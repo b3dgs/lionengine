@@ -34,10 +34,11 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Allocation measure of the cell accesses, the destruction, the rendering and the shape query of {@link TileMap}:
- * {@code set}, {@code get}, {@code isEmpty}, {@code clear}, {@code destroy} with its neighbor updates and a listener,
- * {@code render} and {@code query} allocate nothing (REQ-MAP-003, REQ-MAP-005, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008,
- * ADR-0030, ADR-0086, ADR-0087, ADR-0089, ADR-0090).
+ * Allocation measure of the cell accesses, the destruction, the auto-tiling, the rendering and the shape query of
+ * {@link TileMap}: {@code set}, {@code get}, {@code isEmpty}, {@code clear}, {@code destroy} with its neighbor updates
+ * and a listener, {@code autoTile} and {@code place}, {@code render} and {@code query} allocate nothing (REQ-MAP-003,
+ * REQ-MAP-005, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, REQ-MAP-016, ADR-0030, ADR-0086, ADR-0087, ADR-0089, ADR-0090,
+ * ADR-0275).
  */
 final class TileMapAllocationTest
 {
@@ -273,6 +274,78 @@ final class TileMapAllocationTest
         assertEquals(0L, notified[1]);
         map.close();
         group.release();
+    }
+
+    /**
+     * One hundred rounds that fill a map with a pattern, auto-tile it whole and by areas and place a row of cells,
+     * with the 47 shape rules and a listener that allocates nothing, allocate nothing, measured in steady state by
+     * {@link AllocationMeasure}, after a warm-up round (REQ-MAP-016, ADR-0275).
+     */
+    @Test
+    void testAutoTileAllocatesNothing()
+    {
+        final FakeResourceProvider provider = new FakeResourceProvider(false);
+        provider.put(IMAGE, PngWriter.rgba(8, 6, new int[BlobTiles.TILE_COUNT]).write());
+        final ImageCache cache = new ImageCache(new Resources(provider), new RecordingBackend());
+        final SheetGroup group = new SheetGroup(cache);
+        group.add(TILES, IMAGE, new SheetGrid(1, 1));
+        final TileMap map = new TileMap(group, TILES, SIZE, SIZE);
+        map.getTileset().setAutoTileRules(BlobTiles.createRules());
+        final long[] notified = new long[1];
+        map.setTileChangedListener((tx, ty, oldTile, newTile) -> notified[0]++);
+        autoTileRound(map);
+
+        final long allocated = AllocationMeasure.steadyState(() -> autoTileRounds(map, notified),
+                                                             ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(notified[0] > (long) ROUNDS * SIZE * SIZE / 2, () -> "Notifications: " + notified[0]);
+        map.close();
+        group.release();
+    }
+
+    /**
+     * Runs the measured auto-tiling rounds, with the notification counter reset first.
+     *
+     * @param map The map.
+     * @param notified The notification count, reset then updated by the rounds.
+     */
+    private static void autoTileRounds(TileMap map, long[] notified)
+    {
+        notified[0] = 0L;
+        for (int r = 0; r < ROUNDS; r++)
+        {
+            autoTileRound(map);
+        }
+    }
+
+    /**
+     * Fills the map with a pattern of plain and empty cells, auto-tiles it whole and by areas of 10 by 10 cells, then
+     * places a row of cells.
+     *
+     * @param map The map.
+     */
+    private static void autoTileRound(TileMap map)
+    {
+        for (int ty = 0; ty < SIZE; ty++)
+        {
+            for (int tx = 0; tx < SIZE; tx++)
+            {
+                map.set(tx, ty, (tx * 7 + ty * 3) % 5 == 0 ? TileMap.EMPTY : BlobTiles.PLAIN);
+            }
+        }
+        map.autoTile();
+        for (int ty = 0; ty < SIZE; ty += 10)
+        {
+            for (int tx = 0; tx < SIZE; tx += 10)
+            {
+                map.autoTile(tx, ty, 10, 10);
+            }
+        }
+        for (int tx = 0; tx < SIZE; tx++)
+        {
+            map.place(tx, SIZE / 2, BlobTiles.PLAIN);
+        }
     }
 
     /**

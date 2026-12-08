@@ -67,7 +67,7 @@ Where the implementation stands, batch by batch: the numbers are those of the "B
 
 Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, with their "Remaining" cell):
 
-- [`tile-map-extensions.md`](tile-map-extensions.md): 8 and 9 (the auto-tiling of an area and the map overview, for the real-time strategy showcase, ADR-0272); next: batch 8
+- [`tile-map-extensions.md`](tile-map-extensions.md): 9 (the map overview, for the real-time strategy showcase, ADR-0272); next: batch 9
 
 - [`real-time-strategy.md`](real-time-strategy.md): 1 to 7; next: batch 1 (G1, the world, the selection and the moves), after the engine batches it uses
 
@@ -108,7 +108,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`save-data.md`](save-data.md) | 4 | all: 1 to 4 (2026-12-05, ADR-0190 to ADR-0193) | none |
 | 5–6 | [`timing-and-tweens.md`](timing-and-tweens.md) | 4 | 1, 2, 3, 4 (2026-12-05 and 2026-12-06, ADR-0194) | none; batch 4 moved the one-shot countdowns of five showcase games, the signed and overshoot-carrying ones stay |
 | 5–6 | [`text.md`](text.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0195) | none; the page is done |
-| 5–6 | [`ui-widgets.md`](ui-widgets.md) | 8 | 1 (2026-12-06, ADR-0201), 2 (2026-12-06, ADR-0203), 3 (2026-12-06, ADR-0207), 4 (2026-12-06, ADR-0216), 5 (2026-12-07, ADR-0222), 6 (2026-12-07, ADR-0225), 7 (2026-12-08, ADR-0276), 8 (2026-12-08, ADR-0280) | none |
+| 5–6 | [`ui-widgets.md`](ui-widgets.md) | 8 | 1 (2026-12-06, ADR-0201), 2 (2026-12-06, ADR-0203), 3 (2026-12-06, ADR-0207), 4 (2026-12-06, ADR-0216), 5 (2026-12-07, ADR-0222), 6 (2026-12-07, ADR-0225), 7 (2026-12-08, ADR-0276), 8 (2026-12-08, ADR-0281) | none |
 | 5–6 | [`frame-capture.md`](frame-capture.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0199) | none; the showcase key (`F12`) stays optional |
 | 5–6 | [`localization.md`](localization.md) | 1 | 1 (2026-12-06, ADR-0200) | none |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1, 2 (2026-12-06, ADR-0209), 3 (2026-12-07, ADR-0223), 4 (2026-12-07, ADR-0226) | none |
@@ -118,7 +118,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`texture-atlas.md`](texture-atlas.md) | 4 | 1 (2026-12-07, ADR-0228), 2 (2026-12-07, ADR-0237), 3 (2026-12-07, ADR-0241), 4 (2026-12-07, Grim Hollow) | none |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 1 (2026-12-06, ADR-0215), 2 (2026-12-07, ADR-0215) | none |
-| 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 9 | 1 (2026-12-07, ADR-0231), 2 (2026-12-07, ADR-0236), 3 (2026-12-07, ADR-0240), 4 (2026-12-07, ADR-0263), 5 (2026-12-08, ADR-0264), 6 (2026-12-08, ADR-0267), 7 (2026-12-08, ADR-0268) | 8 and 9 (the auto-tiling of an area and the map overview, for the real-time strategy showcase, ADR-0272); next: batch 8 |
+| 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 9 | 1 (2026-12-07, ADR-0231), 2 (2026-12-07, ADR-0236), 3 (2026-12-07, ADR-0240), 4 (2026-12-07, ADR-0263), 5 (2026-12-08, ADR-0264), 6 (2026-12-08, ADR-0267), 7 (2026-12-08, ADR-0268), 8 (2026-12-08, ADR-0275) | 9 (the map overview, for the real-time strategy showcase, ADR-0272); next: batch 9 |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 12 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped), 11 (2026-12-08), 12 (2026-12-08); 9 dropped (already covered) | none (the device measure of batch 2 is the owner's) |
 | 5–6 | [`game-ai.md`](game-ai.md) | 9 | 1 (2026-12-07, ADR-0232), 2 (2026-12-07, ADR-0235), 3 (2026-12-07, ADR-0238), 4 (2026-12-07, ADR-0255), 5 (2026-12-07, ADR-0262), 6 (2026-12-08, ADR-0265), 7 (2026-12-08, ADR-0274), 8 (2026-12-08, ADR-0278), 9 (2026-12-08, ADR-0279) | none |
 | 5–6 | [`raster-effects.md`](raster-effects.md) | 4 | 1 (2026-12-07, ADR-0246), 2 (2026-12-07, ADR-0247), 3 (2026-12-07, ADR-0248) | 4 (the line scroll is drawn by both renderers since the batches 2 and 3 of the perspective floor, ADR-0259 and ADR-0260) |

@@ -1,4 +1,4 @@
-# ADR-0280 — Interface widgets batch 8: gauges and the grid placement of a page
+# ADR-0281 — Interface widgets batch 8: gauges and the grid placement of a page
 
 - Status: ACCEPTED
 - Date: 2026-12-08

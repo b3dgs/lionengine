@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.ui.UiScreen;
  * ({@link com.b3dgs.lionengine.ui.Page#grid(int, int, int, int, int, int)}), each with its
  * {@link com.b3dgs.lionengine.ui.Icon} from one sheet, its key hint, its shortcut code and its tooltip, two of them
  * disabled, the build command opening a page of buildings, and a {@link com.b3dgs.lionengine.ui.Gauge} of the health
- * of the worker above them, driven by a script (REQ-UI-007, REQ-UI-008, ADR-0272 decision 10, ADR-0276, ADR-0280).
+ * of the worker above them, driven by a script (REQ-UI-007, REQ-UI-008, ADR-0272 decision 10, ADR-0276, ADR-0281).
  *
  * <p>
  * The game builds its pages once ({@link CommandPanel}) and gives the screen its frame as the bounds of the tooltips

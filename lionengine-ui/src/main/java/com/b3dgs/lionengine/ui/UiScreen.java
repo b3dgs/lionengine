@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * focus navigation with the repeat of a held direction, activation by the keys and by the pointer, the page stack and
  * the listener, the values of the value widgets and the selection and scroll of the lists, the image buttons, the
  * tooltips, the shortcut codes, the gauges and the focus of a grid (REQ-UI-001 to REQ-UI-008, ADR-0198, ADR-0201,
- * ADR-0203, ADR-0207, ADR-0216, ADR-0222, ADR-0276, ADR-0280).
+ * ADR-0203, ADR-0207, ADR-0216, ADR-0222, ADR-0276, ADR-0281).
  *
  * <p>
  * Pages: a {@link Page} belongs to the screen given at its creation, and the ids of the widgets of all its pages are

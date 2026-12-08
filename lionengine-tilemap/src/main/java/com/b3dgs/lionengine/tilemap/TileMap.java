@@ -30,7 +30,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 /**
  * A single-layer grid of tiles over a tileset, edited by tile coordinates (REQ-MAP-001, REQ-MAP-003, REQ-SHEET-001,
  * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013,
- * REQ-MAP-014, ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229, ADR-0231, ADR-0236, ADR-0240).
+ * REQ-MAP-014, REQ-MAP-016, ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229, ADR-0231, ADR-0236,
+ * ADR-0240, ADR-0275).
  *
  * <p>
  * The map has {@link #getWidth()} &times; {@link #getHeight()} cells. Tile coordinates are {@code int} indices with
@@ -69,8 +70,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * <p>
  * Static and dynamic content (REQ-MAP-002): the cells as built or loaded are the static content of the map; the
- * changes made at runtime by {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int, int)}
- * and {@link #destroy(int, int)} are its dynamic content, written into the same cells. Every change is seen by the next
+ * changes made at runtime by {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int, int)},
+ * {@link #destroy(int, int)}, {@link #autoTile(int, int, int, int)}, {@link #autoTile()} and
+ * {@link #place(int, int, int)} are its dynamic content, written into the same cells. Every change is seen by the next
  * rendering and reported at once to the {@link TileChangedListener} of the map, if any
  * ({@link #setTileChangedListener(TileChangedListener)}), with the cell, the old and the new tile; a change of the
  * orientation alone is reported with the same old and new tile, and a call that leaves the tile and the orientation as
@@ -84,6 +86,13 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * each neighbor that is not empty or is outside the map; the first rule that matches gives the new tile of the cell,
  * otherwise it is unchanged. A neighbor takes the tile of its rule upright, since the rules describe upright tiles. The
  * re-evaluation stops at the 8 neighbors: a neighbor update never empties a cell, so it changes no other mask.
+ * </p>
+ *
+ * <p>
+ * Auto-tiling (REQ-MAP-016, ADR-0272, ADR-0275): {@link #autoTile(int, int, int, int)} applies the same rules to every
+ * non-empty cell of an area, and {@link #autoTile()} to the whole map, for a map drawn by a program (a random map, a
+ * fog layer); a map whose cells already follow the rules is unchanged. {@link #place(int, int, int)}, the reverse of
+ * {@link #destroy(int, int)}, places a tile and re-evaluates the cell and its non-empty neighbors.
  * </p>
  *
  * <p>
@@ -120,10 +129,10 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * centered on {@code (originX + (tx + 0.5) * tileSize, originY + (ty + 0.5) * tileSize)} of side {@code tileSize}.
  * {@link #query(Box, Box[])} writes one box per solid cell overlapping the area, rows from the bottom up and each row
  * from the left, with no merging; the area is clipped to the map, nothing outside it is solid. Since the query reads
- * the cells, every change by {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int, int)}
- * and {@link #destroy(int, int)} changes the collision at once, for the next query; the orientation of a cell does not
- * change its collision. The one-way platforms (REQ-MAP-009, ADR-0132), the cells whose
- * tile has the property {@link TileCollision#ONE_WAY}, are found apart, by {@link #queryPlatforms(Box, Box[])}, with
+ * the cells, every change by {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int, int)},
+ * {@link #destroy(int, int)} and the auto-tiling changes the collision at once, for the next query; the orientation of
+ * a cell does not change its collision. The one-way platforms (REQ-MAP-009, ADR-0132), the cells whose tile has the
+ * property {@link TileCollision#ONE_WAY}, are found apart, by {@link #queryPlatforms(Box, Box[])}, with
  * the same rules; {@code map::queryPlatforms} is the shape query of the platforms of the collision system. The floor
  * slopes (REQ-MAP-014, ADR-0240), the cells whose tile has the property {@link TileCollision#SLOPE}, are found apart
  * too, by {@link #querySlopes(Box, Slope[])}, each as its box with the surface heights of its tile, swapped by the
@@ -173,16 +182,6 @@ public final class TileMap implements ShapeQuery
     private static final String TIMES = "x";
     /** End of the detail of a message. */
     private static final String END = ")";
-    /** Horizontal offset of each neighbor, by bit of the neighbor mask: north, then clockwise. */
-    private static final int[] NEIGHBOR_X =
-    {
-        0, 1, 1, 1, 0, -1, -1, -1
-    };
-    /** Vertical offset of each neighbor, by bit of the neighbor mask: north, then clockwise. */
-    private static final int[] NEIGHBOR_Y =
-    {
-        1, 1, 0, -1, -1, -1, 0, 1
-    };
 
     /** Width in tiles. */
     private final int width;
@@ -203,6 +202,8 @@ public final class TileMap implements ShapeQuery
     private final Tileset tileset;
     /** The world placement of the map and its shape queries. */
     private final TileQueries queries;
+    /** The neighbor masks and the auto-tiling visits of the map. */
+    private final TileAutoTiling autoTiling;
     /** Tiles drawn around the visible ones on each side, at least {@code 0}. */
     private int renderMargin = DEFAULT_RENDER_MARGIN;
     /** Layer of the render commands. */
@@ -263,6 +264,7 @@ public final class TileMap implements ShapeQuery
         tileCount = sheet.getCellCount();
         this.tileset = new Tileset(tileset, sheet, handle);
         queries = new TileQueries(cells, width, height, this.tileset);
+        autoTiling = new TileAutoTiling(cells, width, height);
     }
 
     /**
@@ -513,18 +515,103 @@ public final class TileMap implements ShapeQuery
             final TileChangedListener current = listener;
             final AutoTileRules rules = tileset.getRules();
             change(current, tx, ty, index, EMPTY);
-            for (int bit = 0; bit < NEIGHBOR_X.length; bit++)
-            {
-                updateNeighbor(current, rules, tx + NEIGHBOR_X[bit], ty + NEIGHBOR_Y[bit]);
-            }
+            autoTiling.destroyed(this, current, rules, tx, ty);
         }
     }
 
     /**
+     * Auto-tiles the whole map, in the update phase: like {@link #autoTile(int, int, int, int)} over every cell
+     * (REQ-MAP-016, ADR-0272, ADR-0275). Allocates nothing.
+     *
+     * @throws IllegalStateException If the map is closed, or if called from the tile-changed listener; nothing is
+     *             changed.
+     * @since 11.0.0
+     */
+    public void autoTile()
+    {
+        checkChange();
+        autoTiling.autoTile(this, listener, tileset.getRules(), 0, 0, width, height);
+    }
+
+    /**
+     * Auto-tiles an area of the map, in the update phase (REQ-MAP-016, ADR-0272, ADR-0275): every non-empty cell of
+     * the area takes the tile of the first auto-tiling rule of the tileset ({@link Tileset#getAutoTileRules()}) that
+     * matches its neighbors, upright; a cell without a match keeps its tile, and empty cells stay empty.
+     *
+     * <p>
+     * The area is its bottom-left cell and its size, clipped to the map. The neighbors of a cell are the mask of
+     * {@link #destroy(int, int)}: bit {@code 0} north then clockwise, a bit set for a neighbor that is not empty or is
+     * outside the map, the neighbors outside the area read as they are. A rule never empties a cell, so the masks do
+     * not change during the call and the result does not depend on the order of the cells; the cells are visited by
+     * rows from the bottom one, each from the left, and the listener receives each real change in that order. A cell
+     * whose tile is the one of its rule is left as it is, its orientation included, and reports nothing; so a map whose
+     * cells already follow the rules is unchanged. Every change goes through the path of {@link #set(int, int, int)}:
+     * the collision at once, the chunks baked again, the listener told. A tileset without rules
+     * ({@link AutoTileRules#NONE}) changes nothing. The rules and the listener are read once at the start of the call;
+     * an exception of the listener propagates, the map left as changed so far. Allocates nothing.
+     * </p>
+     *
+     * @param tx The horizontal tile coordinate of the bottom-left cell of the area (any value, clipped to the map).
+     * @param ty The vertical tile coordinate of the bottom-left cell of the area (any value, clipped to the map).
+     * @param width The width of the area in tiles (positive).
+     * @param height The height of the area in tiles (positive).
+     * @throws IllegalArgumentException If a size is not positive; nothing is changed.
+     * @throws IndexOutOfBoundsException If the area does not overlap the map; nothing is changed.
+     * @throws IllegalStateException If the map is closed, or if called from the tile-changed listener; nothing is
+     *             changed.
+     * @since 11.0.0
+     */
+    public void autoTile(int tx, int ty, int width, int height)
+    {
+        checkChange();
+        autoTiling.checkArea(tx, ty, width, height);
+        autoTiling.autoTile(this, listener, tileset.getRules(), tx, ty, width, height);
+    }
+
+    /**
+     * Places a tile in a cell with its neighbors, in the update phase: the reverse of {@link #destroy(int, int)}
+     * (REQ-MAP-016, ADR-0272, ADR-0275).
+     *
+     * <p>
+     * The cell takes, upright as {@link #set(int, int, int)} sets it, the tile of the first auto-tiling rule of the
+     * tileset that matches its neighbors, or the given tile without a match, in one change reported once. Then its
+     * non-empty neighbors among the 8 are re-evaluated in the order of {@link #destroy(int, int)}, north
+     * ({@code ty + 1}) then clockwise: each takes the tile of its rule upright, and one without a match, or whose tile
+     * is the one of its rule, is left as it is, its orientation included. The listener receives the cell first, then
+     * each neighbor that changed, in the order of the visit. Every change goes through the path of
+     * {@link #set(int, int, int)}. Without rules ({@link AutoTileRules#NONE}) it is {@link #set(int, int, int)}. The
+     * rules and the listener are read once at the start of the call; an exception of the listener propagates, the
+     * place stopping before its remaining neighbors. Allocates nothing.
+     * </p>
+     *
+     * @param tx The horizontal tile coordinate, from {@code 0} on the left.
+     * @param ty The vertical tile coordinate, from {@code 0} at the bottom.
+     * @param tile The tile, from {@code 0} to {@link Tileset#getTileCount()} minus {@code 1}; {@link #EMPTY} is
+     *            refused ({@link #destroy(int, int)} empties a cell).
+     * @throws IndexOutOfBoundsException If the cell is outside the map; nothing is changed.
+     * @throws IllegalArgumentException If the tile is not a tile of the tileset; nothing is changed.
+     * @throws IllegalStateException If the map is closed, or if called from the tile-changed listener; nothing is
+     *             changed.
+     * @since 11.0.0
+     */
+    public void place(int tx, int ty, int tile)
+    {
+        checkChange();
+        index(tx, ty);
+        if (tile == EMPTY)
+        {
+            throw new IllegalArgumentException("Empty tile placed, destroy the cell instead");
+        }
+        TileCells.checkTile(tile, tileCount);
+        autoTiling.place(this, listener, tileset.getRules(), tx, ty, tile);
+    }
+
+    /**
      * Sets the listener of the changes of the cells, called synchronously on each real change by
-     * {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int, int)} and
-     * {@link #destroy(int, int)} (REQ-MAP-007, ADR-0018), a change of the orientation alone included.
-     * One listener per map; a new one replaces the previous one. Set during a notification, it receives the
+     * {@link #set(int, int, int)}, {@link #set(int, int, int, int)}, {@link #clear(int, int)},
+     * {@link #destroy(int, int)}, {@link #autoTile(int, int, int, int)}, {@link #autoTile()} and
+     * {@link #place(int, int, int)} (REQ-MAP-007, ADR-0018), a change of the orientation alone included. One listener
+     * per map; a new one replaces the previous one. Set during a notification, it receives the
      * notifications from the next change of the map on.
      *
      * @param listener The listener, or {@code null} to remove it.
@@ -917,60 +1004,7 @@ public final class TileMap implements ShapeQuery
      */
     int getNeighbors(int tx, int ty)
     {
-        int mask = 0;
-        for (int bit = 0; bit < NEIGHBOR_X.length; bit++)
-        {
-            if (isFilled(tx + NEIGHBOR_X[bit], ty + NEIGHBOR_Y[bit]))
-            {
-                mask |= 1 << bit;
-            }
-        }
-        return mask;
-    }
-
-    /**
-     * Tells whether a cell counts as a neighbor of the auto-tiling rules: not empty, or outside the map.
-     *
-     * @param tx The horizontal tile coordinate (any value).
-     * @param ty The vertical tile coordinate (any value).
-     * @return {@code true} if the cell is outside the map or not empty.
-     */
-    private boolean isFilled(int tx, int ty)
-    {
-        return !isInside(tx, ty) || cells[ty * width + tx] != EMPTY;
-    }
-
-    /**
-     * Tells whether a cell is inside the map.
-     *
-     * @param tx The horizontal tile coordinate (any value).
-     * @param ty The vertical tile coordinate (any value).
-     * @return {@code true} if the cell is inside the map.
-     */
-    private boolean isInside(int tx, int ty)
-    {
-        return tx >= 0 && tx < width && ty >= 0 && ty < height;
-    }
-
-    /**
-     * Re-evaluates a neighbor of a destroyed cell: a non-empty cell inside the map takes the tile of the first rule
-     * that matches its neighbors, if any, upright.
-     *
-     * @param current The listener of the destroy, {@code null} if none.
-     * @param rules The auto-tiling rules of the destroy.
-     * @param tx The horizontal tile coordinate of the neighbor (any value).
-     * @param ty The vertical tile coordinate of the neighbor (any value).
-     */
-    private void updateNeighbor(TileChangedListener current, AutoTileRules rules, int tx, int ty)
-    {
-        if (isInside(tx, ty) && cells[ty * width + tx] != EMPTY)
-        {
-            final int tile = rules.match(getNeighbors(tx, ty));
-            if (tile != AutoTileRules.NO_MATCH)
-            {
-                change(current, tx, ty, ty * width + tx, tile);
-            }
-        }
+        return autoTiling.getNeighbors(tx, ty);
     }
 
     /**
@@ -982,7 +1016,7 @@ public final class TileMap implements ShapeQuery
      * @param index The index of the cell.
      * @param cell The new value of the cell, checked: an upright tile is its own value.
      */
-    private void change(TileChangedListener current, int tx, int ty, int index, int cell)
+    void change(TileChangedListener current, int tx, int ty, int index, int cell)
     {
         final int old = cells[index];
         if (old != cell)

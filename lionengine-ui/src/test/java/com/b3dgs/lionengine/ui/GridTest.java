@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.AllocationMeasure;
  * by 3 grid with a hidden widget keeping its cell, the directions moving the focus in the row and the column with wrap
  * on and off, a partial last row, a link overriding them, value widgets changed by {@code confirm} only, a list keeping
  * {@link Direction#UP} and {@link Direction#DOWN}, the end of the grid by a column, the refusals, and no allocation per
- * update (REQ-UI-008, ADR-0272 decision 10, ADR-0280).
+ * update (REQ-UI-008, ADR-0272 decision 10, ADR-0281).
  *
  * <p>
  * The grid of {@link #grid(String...)} has 3 columns of cells of 32 by 32 pixels, 6 pixels apart, from

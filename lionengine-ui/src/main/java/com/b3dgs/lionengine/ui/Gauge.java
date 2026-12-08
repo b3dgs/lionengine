@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 /**
  * A widget showing a fraction as a bar: the health of a unit, the progress of a building (REQ-UI-008, ADR-0272
- * decision 10, ADR-0280).
+ * decision 10, ADR-0281).
  *
  * <p>
  * The fraction is set by the game, clamped to {@code [0, 1]}, {@code 0} at creation. It is drawn inside the rectangle

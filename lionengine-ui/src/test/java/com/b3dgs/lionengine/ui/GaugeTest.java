@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.testsupport.RecordedCommand;
  * Tests of {@link Gauge} and its drawing on the recording backend: the fraction clamped and refused when not finite,
  * the bar inside the padding in the gauge colors of the theme or its own color, the filled width rounded, the label
  * centered, never focused nor pressed, a tooltip, and no allocation per frame (REQ-UI-008, ADR-0272 decision 10,
- * ADR-0280).
+ * ADR-0281).
  *
  * <p>
  * The gauge {@code HP} is at {@code (10, 20)}, 104 by 12 pixels: with the padding of 2 pixels its bar is at

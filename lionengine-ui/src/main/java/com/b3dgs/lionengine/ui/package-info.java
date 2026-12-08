@@ -32,6 +32,6 @@
  * Command panels (ADR-0276): an {@link com.b3dgs.lionengine.ui.ImageButton} draws an
  * {@link com.b3dgs.lionengine.ui.Icon} and a key hint, every widget may have a tooltip shown after a hover delay or a
  * long press, and a shortcut code the game puts in the input to activate it; a {@link com.b3dgs.lionengine.ui.Gauge}
- * shows a fraction as a bar, and a page placed in a grid moves its focus in two dimensions (ADR-0280).
+ * shows a fraction as a bar, and a page placed in a grid moves its focus in two dimensions (ADR-0281).
  */
 package com.b3dgs.lionengine.ui;
