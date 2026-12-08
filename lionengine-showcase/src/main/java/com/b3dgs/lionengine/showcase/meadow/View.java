@@ -19,8 +19,10 @@ package com.b3dgs.lionengine.showcase.meadow;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewRectangle;
 import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -28,15 +30,16 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Draws a stage through the camera: the tiles of the level as a {@link TileMap}, the coins in view, the den, the
- * hearts, the props (planks, lifts and crates), the monsters and the fox at the positions interpolated between the
- * last two steps, then the effects.
+ * hearts, the props (planks, lifts and crates), the rigid bodies, the monsters and the fox at the positions
+ * interpolated between the last two steps, then the effects.
  *
  * <p>
  * The map is drawn from the pixel rectangle of the camera, so it scrolls and shakes with it. The sprites are one meter
  * square, standing on the bottom of their box. The fox faces where it runs, stands, runs, jumps, falls, winces when
  * hit and blinks while safe; it is thrown when it loses a life and hides in its den once the level is cleared. The
  * monsters face where they go (their sprites face left), and lie flat or dazed once stomped. A bumping block is drawn
- * raised over its hidden tile.
+ * raised over its hidden tile. A rigid body is drawn turned at its angle of the last step: a square one as a crate, a
+ * longer one as a wooden beam, the board of a plank along its long side.
  * </p>
  */
 final class View
@@ -82,6 +85,10 @@ final class View
     private static final double POINTS_RISE = 1.0;
     /** Spin of the fox thrown, in degrees per second. */
     private static final double SPIN = 540.0;
+    /** Height of the board of a plank, the top of {@link Tiles#PLANK}, in pixels. */
+    private static final int BOARD = 10;
+    /** Turn of a beam drawn along the vertical side of its body, in degrees. */
+    private static final double QUARTER = 90.0;
 
     /** Images. */
     private final Assets assets;
@@ -121,6 +128,7 @@ final class View
         renderCoins(stage, view, camera.getViewRectangle(alpha));
         renderItems(stage, view, alpha);
         renderProps(stage, view, alpha);
+        renderBodies(stage, view, alpha);
         renderMonsters(stage, view, alpha);
         renderHero(stage, view, alpha);
         renderEffects(stage, view);
@@ -237,6 +245,100 @@ final class View
                     commands.layer(ITEM_LAYER);
                 }
             }
+        }
+    }
+
+    /**
+     * Draws the rigid bodies, turned at their angle: a square one as a crate, a longer one as a beam.
+     *
+     * @param stage The stage.
+     * @param view The view of the frame.
+     * @param alpha The presentation factor of the loop.
+     */
+    private void renderBodies(Stage stage, ViewTransform view, double alpha)
+    {
+        final Physics physics = stage.getActors().getPhysics();
+        final Query query = physics.getQuery();
+        for (int i = 0; i < query.getCount(); i++)
+        {
+            final long id = query.getId(i);
+            final Transformable position = stage.getActors().getTransformables().get(id);
+            final RigidBody body = physics.getBodies().get(id);
+            if (body.getConvexShape() instanceof final OrientedBox box)
+            {
+                final float x = (float) view.toScreenX(interpolate(position.getPreviousX(), position.getX(), alpha));
+                final float y = (float) view.toScreenY(interpolate(position.getPreviousY(), position.getY(), alpha));
+                final double angle = body.getAngle();
+                if (Double.compare(box.getHalfWidth(), box.getHalfHeight()) == 0)
+                {
+                    renderCrate(box.getHalfWidth(), x, y, (float) angle);
+                }
+                else
+                {
+                    renderBeam(box, x, y, angle);
+                }
+            }
+        }
+    }
+
+    /**
+     * Draws a crate body: the crate tile, scaled to its side and turned around its center.
+     *
+     * @param half The half side of the body, in meters.
+     * @param x The horizontal center on screen, in pixels.
+     * @param y The vertical center on screen, in pixels.
+     * @param angle The angle, in degrees, counter-clockwise.
+     */
+    private void renderCrate(double half, float x, float y, float angle)
+    {
+        final SpriteSheet sheet = assets.getTiles();
+        final float pivot = (float) (sheet.getCellWidth() / 2.0);
+        final float scale = (float) (2.0 * half);
+        commands.add(sheet.getImage().getTexture(),
+                     sheet.getCellX(Tiles.CRATE),
+                     sheet.getCellY(Tiles.CRATE),
+                     sheet.getCellWidth(),
+                     sheet.getCellHeight())
+                .position(x, y)
+                .pivot(pivot, pivot)
+                .scale(scale, scale)
+                .rotation(angle)
+                .layer(ITEM_LAYER);
+    }
+
+    /**
+     * Draws a beam body: the board of a plank in pieces of one meter at most along its long side, as thick as its
+     * short side, each piece turned around the center of the body.
+     *
+     * @param box The box of the body.
+     * @param x The horizontal center on screen, in pixels.
+     * @param y The vertical center on screen, in pixels.
+     * @param angle The angle, in degrees, counter-clockwise.
+     */
+    private void renderBeam(OrientedBox box, float x, float y, double angle)
+    {
+        final SpriteSheet sheet = assets.getTiles();
+        final int cell = sheet.getCellWidth();
+        final boolean upright = box.getHalfHeight() > box.getHalfWidth();
+        final double half = Math.max(box.getHalfWidth(), box.getHalfHeight());
+        final double thickness = 2.0 * Math.min(box.getHalfWidth(), box.getHalfHeight());
+        final float scale = (float) (thickness * cell / BOARD);
+        final float turn = (float) (upright ? angle + QUARTER : angle);
+        final float middle = (float) (BOARD / 2.0);
+        final int count = (int) Math.ceil(2.0 * half);
+        for (int i = 0; i < count; i++)
+        {
+            final int width = (int) Math.min(cell, Math.round((2.0 * half - i) * cell));
+            commands.add(sheet.getImage().getTexture(),
+                         sheet.getCellX(Tiles.PLANK),
+                         sheet.getCellY(Tiles.PLANK),
+                         width,
+                         BOARD)
+                    .position(x, y)
+                    .pivot((float) ((half - i) * cell), middle)
+                    .scale(1.0F, scale)
+                    .rotation(turn)
+                    .layer(ITEM_LAYER);
         }
     }
 

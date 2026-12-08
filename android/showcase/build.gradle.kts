@@ -191,6 +191,7 @@ dependencies {
         "graphics",
         "ecs",
         "physics",
+        "dynamics",
         "traits",
         "tilemap",
         "pathfinding",
