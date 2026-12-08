@@ -1,0 +1,80 @@
+# Benchmark trend job (ADR-0269): the benchmarks only (JUnit tag "benchmark", Maven profile benchmark, ADR-0030
+# decision 3, ADR-0034, ADR-0079) on the desktop reference, the standard Linux runner, with their time budgets
+# asserted (REQ-ECS-009: median step at or under 1 ms for 1,000 objects x 4 traits). Non-blocking: a missed budget
+# marks this job only, never a merge; the report goes to the job summary and to the artifact benchmark-reports kept
+# per run, the trend.
+# A workflow of its own, which no pull request starts (ADR-0152, ADR-0269), so that the pull requests show no skipped
+# benchmark check. It runs on rewrite/v11 after every change of more than documentation: on the push of a merge made
+# by hand, and, for a merge made with the workflow token (which starts no push workflow), when merge-agent-pr.yml
+# starts it by workflow_dispatch beside the build of the merged branch. A batch that touches a benchmarked path starts
+# it by hand on its branch to read its measures before the merge.
+# Java and Maven are set up by the local action .github/actions/setup-build.
+name: benchmark
+
+on:
+  push:
+    branches:
+      - rewrite/v11
+    # The same list as the paths-ignore of build.yml: a change of documentation only measures nothing.
+    paths-ignore:
+      - 'docs/**'
+      - '.claude/**'
+      - 'local-agents/**'
+      - '*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One group per commit, never cancelled: every measured commit of rewrite/v11 keeps its point of the trend.
+concurrency:
+  group: benchmark-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+
+      - name: Cache
+        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ github.job }}-
+            maven-
+
+      - name: Java and Maven
+        uses: ./.github/actions/setup-build
+
+      - name: Benchmarks with their time budgets
+        run: mvn -B -ntp -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics -am verify -Pbenchmark
+
+      # The raster of the AWT renderer is compared with Java2D: without the probes of the coverage agent, which slow
+      # the Java loop and not the loops of Java2D (ADR-0247). A step of its own, so that the other benchmarks keep
+      # their trend; it runs even when a budget above was missed.
+      - name: AWT raster benchmark without coverage instrumentation
+        if: always()
+        run: mvn -B -ntp -pl lionengine-render-awt -am verify -Pbenchmark -Djacoco.skip=true
+
+      - name: Report in the job summary
+        if: always()
+        run: cat lionengine-traits/target/benchmark-reports/*.md lionengine-tilemap/target/benchmark-reports/*.md lionengine-dynamics/target/benchmark-reports/*.md lionengine-render-awt/target/benchmark-reports/*.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload the benchmark reports
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: benchmark-reports
+          path: |
+            lionengine-traits/target/benchmark-reports/
+            lionengine-tilemap/target/benchmark-reports/
+            lionengine-dynamics/target/benchmark-reports/
+            lionengine-render-awt/target/benchmark-reports/
+          if-no-files-found: ignore

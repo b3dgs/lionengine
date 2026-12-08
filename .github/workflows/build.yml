@@ -5,11 +5,10 @@
 # the default build without them.
 # The documentation check runs in docs-check.yml, and in the linux job for the merge job; a change of documentation
 # and agent instructions only (docs/, .claude/, local-agents/ and root Markdown files, the list of the paths-ignore
-# below and of the detection in auto-merge-agent-prs.yml: keep both the same) starts no build.
+# below, of benchmark.yml and of the detection in auto-merge-agent-prs.yml: keep the three the same) starts no build.
 # The android job runs the Android/DEX verification of the
-# android/ Gradle build (ADR-0012, ADR-0044, docs/android-compatibility.md). The benchmark job is the non-blocking trend
-# job of the benchmarks (tag "benchmark", profile benchmark, ADR-0030, ADR-0034, ADR-0079), run on the branch after
-# each merge and by hand, not on pull requests (ADR-0152).
+# android/ Gradle build (ADR-0012, ADR-0044, docs/android-compatibility.md). The benchmarks run in a workflow of their
+# own, benchmark.yml, which no pull request starts (ADR-0269).
 # The merge job squash-merges the pull request of an agent once linux, android and both desktop jobs pass
 # (docs/change-process.md), on its pull_request event or in a build started with the input pull_request after
 # update-agent-branches.yml has merged the base into its branch (ADR-0219).
@@ -42,14 +41,14 @@ on:
     inputs:
       after_merge:
         description: >-
-          Build after an auto-merge: linux (with Sonar) and benchmark only; desktop and android already ran on the
-          merge result of the pull request
+          Build after an auto-merge: linux (with Sonar) only; desktop and android already ran on the merge result of
+          the pull request (merge-agent-pr.yml starts benchmark.yml beside it)
         type: boolean
         default: false
       pull_request:
         description: >-
-          Build of the branch of this agent pull request (its number), updated by update-agent-branches.yml: every job
-          but the benchmark, Sonar analysing it as that pull request, then the merge job (ADR-0219)
+          Build of the branch of this agent pull request (its number), updated by update-agent-branches.yml: every job,
+          Sonar analysing it as that pull request, then the merge job (ADR-0219)
         type: string
         default: ''
 
@@ -254,59 +253,6 @@ jobs:
             android/verification/build/outputs/androidTest-results/
             android/showcase/build/reports/
             android/showcase/build/outputs/androidTest-results/
-          if-no-files-found: ignore
-
-  benchmark:
-    # Non-blocking trend job (ADR-0030, decision 3; ADR-0034; ADR-0079): runs the benchmarks only (tag "benchmark") on
-    # the desktop reference, this standard Linux runner, and checks their time budgets (REQ-ECS-009: median step at
-    # or under 1 ms for 1,000 objects x 4 traits). A missed budget marks this job only; the report goes to the job
-    # summary and to an artifact kept per run, the trend. Not on pull requests (ADR-0152): the trend is the one of
-    # the branch, measured after each merge (push or dispatch), and of a run started by hand on any branch.
-    if: ${{ github.event_name != 'pull_request' && !inputs.pull_request }}
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          fetch-depth: 1
-
-      - name: Cache
-        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
-        with:
-          path: ~/.m2/repository
-          key: maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
-          restore-keys: |
-            maven-${{ github.job }}-
-            maven-
-
-      - name: Java and Maven
-        uses: ./.github/actions/setup-build
-
-      - name: Benchmarks with their time budgets
-        run: mvn -B -ntp -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics -am verify -Pbenchmark
-
-      # The raster of the AWT renderer is compared with Java2D: without the probes of the coverage agent, which slow
-      # the Java loop and not the loops of Java2D (ADR-0247). A step of its own, so that the other benchmarks keep
-      # their trend; it runs even when a budget above was missed.
-      - name: AWT raster benchmark without coverage instrumentation
-        if: always()
-        run: mvn -B -ntp -pl lionengine-render-awt -am verify -Pbenchmark -Djacoco.skip=true
-
-      - name: Report in the job summary
-        if: always()
-        run: cat lionengine-traits/target/benchmark-reports/*.md lionengine-tilemap/target/benchmark-reports/*.md lionengine-dynamics/target/benchmark-reports/*.md lionengine-render-awt/target/benchmark-reports/*.md >> "$GITHUB_STEP_SUMMARY" || true
-
-      - name: Upload the benchmark reports
-        if: always()
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
-        with:
-          name: benchmark-reports
-          path: |
-            lionengine-traits/target/benchmark-reports/
-            lionengine-tilemap/target/benchmark-reports/
-            lionengine-dynamics/target/benchmark-reports/
-            lionengine-render-awt/target/benchmark-reports/
           if-no-files-found: ignore
 
   merge:

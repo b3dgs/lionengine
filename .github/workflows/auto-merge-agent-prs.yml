@@ -85,7 +85,8 @@ jobs:
       - name: Check documentation on the merge result
         run: python3 -I scripts/check-docs.py
 
-      # build: the pull request changes more than documentation (the paths-ignore of build.yml: keep both the same).
+      # build: the pull request changes more than documentation (the paths-ignore of build.yml and benchmark.yml: keep the
+      # three the same).
       # late: such a pull request on an event that starts no build.yml run, built and merged by this workflow.
       - name: Detect changes outside the documentation
         id: changes

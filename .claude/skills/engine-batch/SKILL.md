@@ -248,13 +248,14 @@ several documents. To find the stale mentions, grep before editing, for example
   its exit code 2 (a real conflict, listed) needs a hand resolution.
 - [ ] The `merge` job of `build.yml` merges it (branches `claude/*`, `packet/*`, `ccr-*`) once the `linux` job (build, tests,
   Sonar quality gate, documentation and structural checks), the `android` job and the two `desktop` jobs (Windows, macOS;
-  blocking since ADR-0152) of the same run pass. The `benchmark` job does not run on a pull request: a batch that
-  touches a benchmarked path starts `build.yml` by hand on its branch to read it. A pull request of
+  blocking since ADR-0152) of the same run pass. The benchmarks do not run on a pull request: a batch that
+  touches a benchmarked path starts the workflow `benchmark.yml` by hand on its branch to read them (ADR-0269). A pull request of
   documentation only (`docs/`, `.claude/`, `local-agents/`, root Markdown files) runs no `build.yml`:
   `.github/workflows/auto-merge-agent-prs.yml` merges it after `check-docs.py`. Merge by hand only if the CI cannot;
   close only if the pull request must not be merged.
 - [ ] After the merge: the head branch is gone, and the `build` run of `rewrite/v11` for the merge commit is green with no
-  cancelled job (it runs `linux` and `benchmark` only; `desktop` and `android` ran on the pull request). A Maven Central
+  cancelled job (it runs `linux` only; `desktop` and `android` ran on the pull request), and the `benchmark` run of
+  that commit (`benchmark.yml`) has its report. A Maven Central
   429 in a setup step is not a code failure: re-run the failed jobs once. A branch ruleset can refuse the deletion (HTTP
   422 "Cannot delete this branch" in the merge job log, a warning only): report it, do not work around it.
 - [ ] Open points: asked in one round before coding; without an answer, `open-questions.md`, the assumption in the report, the
