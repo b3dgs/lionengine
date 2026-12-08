@@ -361,7 +361,7 @@ final class Battle
             else if (!monster.getKind().isHeavy() || monster.getMind() == Mind.REST
                      || monster.getMind() == Mind.WANDER)
             {
-                monster.think(Mind.CHASE, 0.0);
+                monster.ask(Mind.CHASE);
             }
         }
     }

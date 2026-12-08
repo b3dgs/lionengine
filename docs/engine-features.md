@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 29 areas stand (the table below): 21 *Available*, 8 *In progress*, 0 *Specified*, 0 *Planned*.
+Where the 29 areas stand (the table below): 22 *Available*, 7 *In progress*, 0 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -48,7 +48,7 @@ Where the 29 areas stand (the table below): 21 *Available*, 8 *In progress*, 0 *
 | [Perspective floor](#perspective-floor) | In progress | 5–6 |
 | [Kinematic collision](#kinematic-collision) | Available | 5–6 |
 | [Rigid bodies](#rigid-bodies) | Available | after 5 |
-| [Game AI: paths, steering and state machines](#game-ai-paths-steering-and-state-machines) | In progress | 5–6 |
+| [Game AI: paths, steering and state machines](#game-ai-paths-steering-and-state-machines) | Available | 5–6 |
 | [Debug overlay](#debug-overlay) | Available | 5–6 |
 
 <!-- generated:end area-states -->
@@ -437,11 +437,11 @@ Specified and decided on 2026-12-07 (owner answers to `OQ-222`, [ADR-0221](decis
 - Not bit for bit the same between desktop and Android (specified).
 
 ## Game AI: paths, steering and state machines
-<!-- area-state: In progress | phase: 5–6 -->
+<!-- area-state: Available | phase: 5–6 -->
 
 [`features/game-ai.md`](features/game-ai.md)
 
-Specified and decided on 2026-12-07 (owner answers to `OQ-227`, [ADR-0230](decisions/0230-game-ai-a-star-steering-and-state-machines.md)), rank 16 of the gap analysis; 6 batches (the last one, the showcase, optional), the first five done. No new module: each part goes where its data lives.
+Specified and decided on 2026-12-07 (owner answers to `OQ-227`, [ADR-0230](decisions/0230-game-ai-a-star-steering-and-state-machines.md)), rank 16 of the gap analysis; 6 batches, all done on 2026-12-07 and 2026-12-08, the last one moving the monsters of Grim Hollow and the jellies of Pearl Puff onto the state machine, and the walk of the monsters onto the steering ([ADR-0265](decisions/0265-game-ai-batch-6-the-showcase-on-the-state-machine-and-the-steering.md)). No new module: each part goes where its data lives.
 
 - The cheapest way between two cells of a grid, with a cost per cell (a road, a forest, a swamp), moving in four or eight directions without cutting the corners of walls, with tunnels between opposite edges; the same way for the same request on every platform, without memory churn (available in `pathfinding`: `CostGrid`, `GridPathFinder`, `GridPath`; example `GridPathExample`, a map of roads, open ground, forest and water).
 - A state machine for the enemies, the characters and anything else: the states of an enum, what happens on entering, during and on leaving each one, the changes allowed between them, one definition shared by every object of a kind, the time spent in the current state; a change asked by another system takes effect at the next update (available in `core`: `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack`; example `StateMachineExample`, a guard that patrols, chases, attacks and gives up).

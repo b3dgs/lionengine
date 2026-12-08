@@ -144,10 +144,10 @@ final class Tuning
     static final double HEAVY_RECOVER = 1.1;
     /** Width of the box of a heavy monster, at its feet. */
     static final double HEAVY_WIDTH = 0.8;
-    /** Distance under which two monsters push each other apart. */
-    static final double CROWD = 0.6;
-    /** Speed at which two monsters push each other apart. */
-    static final double CROWD_PUSH = 1.4;
+    /** Distance under which two monsters push each other apart, the more the closer (the separation radius). */
+    static final double CROWD = 1.0;
+    /** Weight of the separation of the monsters against the walk, of length {@code 1} at their speed. */
+    static final double CROWD_WEIGHT = 1.5;
     /** Distance at which the soldier picks an item up. */
     static final double PICK_RADIUS = 0.75;
     /** Distance the soldier must walk away from an item it left before picking it up again. */

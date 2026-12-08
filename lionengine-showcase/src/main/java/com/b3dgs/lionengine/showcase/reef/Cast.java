@@ -169,12 +169,12 @@ final class Cast
             if (index == 0)
             {
                 walker.place(maze.getExit(), Direction.LEFT);
-                hunter.setMode(HunterMode.ACTIVE);
+                hunter.restart(HunterMode.ACTIVE);
             }
             else
             {
                 walker.place(maze.getHouse(index - 1), Direction.NONE);
-                hunter.setMode(HunterMode.HOME);
+                hunter.restart(HunterMode.HOME);
                 hunter.setRelease(pilots.has(id) ? 0.0 : index * gap);
             }
             walker.setHouse(index != 0);
@@ -224,7 +224,7 @@ final class Cast
             final Hunter hunter = hunters.get(id);
             if (hunter.getMode() == from)
             {
-                hunter.setMode(to);
+                hunter.ask(to);
                 if (!pilots.has(id))
                 {
                     walkers.get(id).reverse();

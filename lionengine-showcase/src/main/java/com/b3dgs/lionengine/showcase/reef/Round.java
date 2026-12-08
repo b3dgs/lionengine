@@ -415,7 +415,7 @@ final class Round implements CollisionListener
      */
     private void gulp(long eater, long hunter)
     {
-        cast.getHunters().get(hunter).setMode(HunterMode.RETURNING);
+        cast.getHunters().get(hunter).ask(HunterMode.RETURNING);
         cast.getCollidables().get(hunter).setLayer(0);
         final Eater trait = cast.getEaters().get(eater);
         trait.setChain(trait.getChain() + 1);

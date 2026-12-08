@@ -16,10 +16,19 @@
  */
 package com.b3dgs.lionengine.showcase.hollow;
 
+import com.b3dgs.lionengine.StateTrack;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
- * The trait of a monster: its kind, what it has in mind, the place it walks to and what its death leaves behind.
+ * The trait of a monster: its kind, the track of its mind on {@link MindMachine#MINDS}, the time its mind lasts, the
+ * place it walks to and what its death leaves behind.
+ *
+ * <p>
+ * The track is started by the {@link MonsterSystem} at its first update of the monster, in the mind the monster was
+ * given (resting at its appearance). A mind asked from outside, by a blow or a death ({@link #ask(Mind)}), is a request
+ * of the state machine, applied at the next update of the minds; {@link #getMind()} tells it at once, so that the
+ * rules read the mind the monster is about to have.
+ * </p>
  */
 final class Monster
 {
@@ -42,12 +51,14 @@ final class Monster
     /** Time before the drop meaning that nothing is to fall. */
     private static final double NO_DROP = -1.0;
 
+    /** The track of the mind. */
+    private final StateTrack<Mind> track = new StateTrack<>();
     /** Kind. */
     private Kind kind = Kind.SKELETON;
-    /** What it has in mind. */
-    private Mind mind = Mind.REST;
-    /** Time left in this mind, in seconds. */
-    private double timer;
+    /** The mind the track starts in. */
+    private Mind initial = Mind.REST;
+    /** The time the current mind lasts, in seconds, for the minds that end with time. */
+    private double duration;
     /** Horizontal coordinate of the place it walks to, in meters. */
     private double targetX;
     /** Vertical coordinate of the place it walks to, in meters. */
@@ -68,16 +79,17 @@ final class Monster
     }
 
     /**
-     * Makes the monster appear.
+     * Makes the monster appear: it rests, its track starts at the next update of the minds.
      *
      * @param appeared Its kind.
      * @param rest The time it rests before its first walk, in seconds.
      */
     void spawn(Kind appeared, double rest)
     {
+        track.clear();
         kind = appeared;
-        mind = Mind.REST;
-        timer = rest;
+        initial = Mind.REST;
+        duration = rest;
         targetX = 0.0;
         targetY = 0.0;
         dealt = false;
@@ -86,16 +98,33 @@ final class Monster
     }
 
     /**
-     * Changes what the monster has in mind.
+     * Asks for a mind from outside the minds (a blow, a death): a request of {@link MindMachine#MINDS}, applied at the
+     * next update of the minds; before its track started, the mind it starts in.
      *
-     * @param next The new mind.
-     * @param seconds The time it lasts.
+     * @param next The mind.
+     * @throws IllegalStateException If the mind does not follow the current one.
      */
-    void think(Mind next, double seconds)
+    void ask(Mind next)
     {
-        mind = next;
-        timer = seconds;
-        dealt = false;
+        if (track.isStarted())
+        {
+            MindMachine.MINDS.request(track, next);
+        }
+        else
+        {
+            initial = next;
+        }
+    }
+
+    /**
+     * Sets how long a mind lasts, counted from its entry: the mind entered next, or the current one to make it last
+     * longer (a mind that goes on is not entered again).
+     *
+     * @param seconds The time, in seconds from the entry of the mind.
+     */
+    void setDuration(double seconds)
+    {
+        duration = seconds;
     }
 
     /**
@@ -111,13 +140,11 @@ final class Monster
     }
 
     /**
-     * Advances the time of the mind.
-     *
-     * @param seconds The step, in seconds.
+     * Readies the blow of a new strike.
      */
-    void tick(double seconds)
+    void ready()
     {
-        timer -= seconds;
+        dealt = false;
     }
 
     /**
@@ -147,13 +174,14 @@ final class Monster
     }
 
     /**
-     * Slays the monster: what it drops falls after {@value Tuning#DROP_DELAY} s.
+     * Slays the monster: it is dead from now on for the rules, its mind at the next update of the minds; what it drops
+     * falls after {@value Tuning#DROP_DELAY} s.
      *
      * @param loot {@code true} if it drops something.
      */
     void die(boolean loot)
     {
-        mind = Mind.DEAD;
+        ask(Mind.DEAD);
         blow = false;
         drop = loot ? Tuning.DROP_DELAY : NO_DROP;
     }
@@ -190,23 +218,56 @@ final class Monster
     }
 
     /**
-     * Returns what the monster has in mind.
+     * Returns the track of the mind.
+     *
+     * @return The track, started by the minds at their first update of the monster.
+     */
+    StateTrack<Mind> getTrack()
+    {
+        return track;
+    }
+
+    /**
+     * Returns the mind the track starts in.
+     *
+     * @return The mind.
+     */
+    Mind getInitial()
+    {
+        return initial;
+    }
+
+    /**
+     * Returns what the monster has in mind, or is about to: the mind asked and not yet entered first.
      *
      * @return The mind.
      */
     Mind getMind()
     {
+        final Mind mind;
+        if (!track.isStarted())
+        {
+            mind = initial;
+        }
+        else if (track.getRequest() != null)
+        {
+            mind = track.getRequest();
+        }
+        else
+        {
+            mind = track.getState();
+        }
         return mind;
     }
 
     /**
-     * Returns the time left in the mind.
+     * Returns the time the current mind lasts.
      *
-     * @return The time, in seconds, negative once over.
+     * @return The time, in seconds.
      */
-    double getTimer()
+    double getDuration()
     {
-        return timer;
+        return duration;
     }
 
     /**
