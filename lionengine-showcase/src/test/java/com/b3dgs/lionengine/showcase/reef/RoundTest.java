@@ -240,7 +240,7 @@ final class RoundTest
         assertEquals(Maze.getCenterX(star), round.getPopups().getX(0), 0.5);
         assertEquals(Maze.getCenterY(star), round.getPopups().getY(0), 0.5);
 
-        round.getCast().getHunters().get(second).setMode(HunterMode.SCARED);
+        round.getCast().getHunters().get(second).restart(HunterMode.SCARED);
         place(round, second, star);
         steps(round, STEP);
         assertEquals(Tuning.STAR_POINTS + Tuning.GULP_POINTS * 3, round.getScore(0));
@@ -401,7 +401,7 @@ final class RoundTest
         final Round round = play(settings(true, 1, 1));
         final long eater = eater(round);
         final long jelly = hunter(round, 0);
-        round.getCast().getHunters().get(jelly).setMode(HunterMode.SCARED);
+        round.getCast().getHunters().get(jelly).restart(HunterMode.SCARED);
         final int tile = round.getCast().getWalkers().get(eater).getOccupied();
         place(round, eater, tile);
         place(round, jelly, tile);
@@ -434,7 +434,7 @@ final class RoundTest
         if (heading != Direction.NONE && maze.canEnter(ahead, false))
         {
             place(round, hunter(round, 0), ahead);
-            round.getCast().getHunters().get(hunter(round, 0)).setMode(HunterMode.ACTIVE);
+            round.getCast().getHunters().get(hunter(round, 0)).restart(HunterMode.ACTIVE);
             steps(round, STEP);
             assertEquals(heading.opposite(), walker.getDirection());
         }

@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.traits.Lifetime;
 import com.b3dgs.lionengine.traits.LifetimeSystem;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.MovementSystem;
+import com.b3dgs.lionengine.traits.Steerer;
 import com.b3dgs.lionengine.traits.TransformCaptureSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
@@ -41,7 +42,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * A walker (the soldier or a monster) has a position, a velocity, a box at its feet of {@value Tuning#BODY_WIDTH} by
  * {@value Tuning#BODY_HEIGHT} m and a {@link Fighter}; the standard collision pushes it out of the solid tiles of the
  * layer of the things, the only way a walker is stopped: walkers cross each other, and blows are measured by
- * distance, so the boxes accept no pair. An item on the ground has a position and a {@link Loot}. Each step runs the
+ * distance, so the boxes accept no pair. A monster has a {@link Monster} and a {@link Steerer} too, through which its
+ * mind walks by the steering of the engine. An item on the ground has a position and a {@link Loot}. Each step runs the
  * standard systems in their slots: the capture of the positions, the minds of the monsters (added by the rules, at
  * {@value MonsterSystem#SLOT}), the movement, the collision and the lifetimes that remove the slain.
  * </p>
@@ -62,6 +64,8 @@ final class Realm implements FollowLookup
     private final TraitStorage<Fighter> fighters;
     /** The monsters. */
     private final TraitStorage<Monster> monsters;
+    /** The steering of the monsters. */
+    private final TraitStorage<Steerer> steerers;
     /** The items on the ground. */
     private final TraitStorage<Loot> loots;
     /** The monsters, in their creation order. */
@@ -90,6 +94,7 @@ final class Realm implements FollowLookup
         lifetimes = world.register(Lifetime.TYPE);
         fighters = world.register(Fighter.TYPE);
         monsters = world.register(Monster.TYPE);
+        steerers = world.register(Steerer.TYPE);
         loots = world.register(Loot.TYPE);
         final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
         field = new Field(level);
@@ -127,6 +132,7 @@ final class Realm implements FollowLookup
     {
         final long id = addWalker(x, y, kind.isHeavy(), kind.getHealth());
         monsters.add(id).spawn(kind, rest);
+        steerers.add(id);
     }
 
     /**
@@ -288,6 +294,57 @@ final class Realm implements FollowLookup
     Monster getMonster(long id)
     {
         return monsters.get(id);
+    }
+
+    /**
+     * Returns the steering of a monster.
+     *
+     * @param id The monster.
+     * @return Its steerer.
+     */
+    Steerer getSteerer(long id)
+    {
+        return steerers.get(id);
+    }
+
+    /**
+     * Returns the world.
+     *
+     * @return The world.
+     */
+    World getWorld()
+    {
+        return world;
+    }
+
+    /**
+     * Returns the positions.
+     *
+     * @return The positions of the objects.
+     */
+    TraitStorage<Transformable> getTransformables()
+    {
+        return transformables;
+    }
+
+    /**
+     * Returns the monsters.
+     *
+     * @return The traits of the monsters.
+     */
+    TraitStorage<Monster> getMonsters()
+    {
+        return monsters;
+    }
+
+    /**
+     * Returns the lifetimes of the slain monsters.
+     *
+     * @return The lifetimes, one per monster buried.
+     */
+    TraitStorage<Lifetime> getLifetimes()
+    {
+        return lifetimes;
     }
 
     /**

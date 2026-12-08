@@ -16,12 +16,21 @@
  */
 package com.b3dgs.lionengine.showcase.reef;
 
+import com.b3dgs.lionengine.StateTrack;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
- * Trait of a jelly, the hunter of the puffers: its index, which gives its color and how the computer hunts with it, its
- * mode, the time left before it leaves the house, and the tile for which the computer last chose its wish. Reset
- * state: index {@code 0}, at home, released at once, no choice made.
+ * Trait of a jelly, the hunter of the puffers: its index, which gives its color and how the computer hunts with it,
+ * the track of its mode on {@link HunterMachine#MODES}, the time it waits in the house before it leaves, and the tile
+ * for which the computer last chose its wish. Reset state: index {@code 0}, at home, released at once, no choice
+ * made.
+ *
+ * <p>
+ * The track starts at the next update of the jellies after {@link #restart(HunterMode)}, in the mode given. A mode
+ * asked from outside ({@link #ask(HunterMode)}: a sea star, the end of its power, a new phase, a jelly eaten) is a
+ * request of the state machine, applied at the next update of the jellies; {@link #getMode()} tells it at once, so
+ * that the rules read the mode the jelly is about to have.
+ * </p>
  */
 final class Hunter
 {
@@ -38,17 +47,18 @@ final class Hunter
         public void reset(Hunter trait)
         {
             trait.index = 0;
-            trait.mode = HunterMode.HOME;
+            trait.restart(HunterMode.HOME);
             trait.release = 0.0;
-            trait.decided = Maze.NONE;
         }
     };
 
+    /** The track of the mode. */
+    private final StateTrack<HunterMode> track = new StateTrack<>();
     /** Index, from {@code 0}. */
     private int index;
-    /** Mode. */
-    private HunterMode mode = HunterMode.HOME;
-    /** Time left before it leaves the house, in seconds. */
+    /** The mode the track starts in. */
+    private HunterMode initial = HunterMode.HOME;
+    /** Time it waits in the house before it leaves, in seconds. */
     private double release;
     /** Tile for which the wish was chosen, {@link Maze#NONE} to choose again. */
     private int decided = Maze.NONE;
@@ -59,6 +69,38 @@ final class Hunter
     Hunter()
     {
         super();
+    }
+
+    /**
+     * Starts the jelly again in a mode, as for a new life: its track starts at the next update of the jellies, a
+     * request not yet entered forgotten; the wish will be chosen again.
+     *
+     * @param mode The mode.
+     */
+    void restart(HunterMode mode)
+    {
+        track.clear();
+        initial = mode;
+        decided = Maze.NONE;
+    }
+
+    /**
+     * Asks for a mode from outside the jellies: a request of {@link HunterMachine#MODES}, applied at the next update
+     * of the jellies; before its track started, the mode it starts in.
+     *
+     * @param mode The mode.
+     * @throws IllegalStateException If the mode does not follow the current one.
+     */
+    void ask(HunterMode mode)
+    {
+        if (track.isStarted())
+        {
+            HunterMachine.MODES.request(track, mode);
+        }
+        else
+        {
+            initial = mode;
+        }
     }
 
     /**
@@ -82,30 +124,52 @@ final class Hunter
     }
 
     /**
-     * Returns the mode.
+     * Returns the mode of the jelly, or the mode it is about to have: the mode asked and not yet entered first.
      *
      * @return The mode.
      */
     HunterMode getMode()
     {
+        final HunterMode mode;
+        if (!track.isStarted())
+        {
+            mode = initial;
+        }
+        else if (track.getRequest() != null)
+        {
+            mode = track.getRequest();
+        }
+        else
+        {
+            mode = track.getState();
+        }
         return mode;
     }
 
     /**
-     * Sets the mode; the wish will be chosen again.
+     * Returns the track of the mode.
      *
-     * @param mode The mode.
+     * @return The track, started by the jellies at their first update after a restart.
      */
-    void setMode(HunterMode mode)
+    StateTrack<HunterMode> getTrack()
     {
-        this.mode = mode;
-        decided = Maze.NONE;
+        return track;
     }
 
     /**
-     * Returns the time left before it leaves the house.
+     * Returns the mode the track starts in.
      *
-     * @return The time, in seconds.
+     * @return The mode.
+     */
+    HunterMode getInitial()
+    {
+        return initial;
+    }
+
+    /**
+     * Returns the time it waits in the house before it leaves.
+     *
+     * @return The time, in seconds, from the start of its wait.
      */
     double getRelease()
     {
@@ -113,9 +177,9 @@ final class Hunter
     }
 
     /**
-     * Sets the time left before it leaves the house.
+     * Sets the time it waits in the house before it leaves.
      *
-     * @param release The time, in seconds.
+     * @param release The time, in seconds, from the start of its wait.
      */
     void setRelease(double release)
     {

@@ -18,13 +18,18 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.StateTrack;
+
 /**
- * Tests of the trait of a monster: its mind and its timer, its blow dealt once, and the fall of what it drops
- * (REQ-DOC-001, ADR-0183).
+ * Tests of the trait of a monster: its mind on the state machine of the minds, asked before or after its track
+ * started, the time its mind lasts, its blow dealt once, and the fall of what it drops (REQ-DOC-001, REQ-FSM-001,
+ * ADR-0183, ADR-0264).
  */
 final class MonsterTest
 {
@@ -43,48 +48,86 @@ final class MonsterTest
     }
 
     /**
-     * A new monster is a resting skeleton; a spawned one has its kind, rests for the time given and has nothing in
-     * mind.
+     * A new monster is a resting skeleton whose track has not started; a spawned one has its kind, rests for the time
+     * given and has nothing in mind.
      */
     @Test
     void testSpawn()
     {
         assertEquals(Kind.SKELETON, monster.getKind());
         assertEquals(Mind.REST, monster.getMind());
+        assertFalse(monster.getTrack().isStarted());
 
         monster.spawn(Kind.GOBLIN, 0.5);
         monster.aim(3.0, 4.0);
-        monster.think(Mind.WANDER, 2.0);
+        monster.ask(Mind.WANDER);
+        monster.setDuration(2.0);
         monster.spawn(Kind.BRUTE, 0.5);
 
         assertEquals(Kind.BRUTE, monster.getKind());
         assertEquals(Mind.REST, monster.getMind());
-        assertEquals(0.5, monster.getTimer(), DELTA);
+        assertEquals(Mind.REST, monster.getInitial());
+        assertEquals(0.5, monster.getDuration(), DELTA);
         assertEquals(0.0, monster.getTargetX(), DELTA);
         assertEquals(0.0, monster.getTargetY(), DELTA);
     }
 
     /**
-     * The mind lasts for its time, which the steps use up and which goes negative once over.
+     * Before its track starts, a mind asked is the mind it starts in; its duration and its place are kept.
      */
     @Test
-    void testThink()
+    void testAskBeforeStart()
     {
-        monster.think(Mind.CHASE, 1.0);
+        monster.ask(Mind.CHASE);
+        monster.setDuration(1.0);
         monster.aim(3.0, 4.0);
 
         assertEquals(Mind.CHASE, monster.getMind());
+        assertEquals(Mind.CHASE, monster.getInitial());
+        assertFalse(monster.getTrack().isStarted());
+        assertEquals(1.0, monster.getDuration(), DELTA);
         assertEquals(3.0, monster.getTargetX(), DELTA);
         assertEquals(4.0, monster.getTargetY(), DELTA);
-        monster.tick(0.4);
-        assertEquals(0.6, monster.getTimer(), DELTA);
-        monster.tick(0.8);
-        assertTrue(monster.getTimer() < 0.0);
+    }
+
+    /**
+     * Once its track started, a mind asked is a request of the minds, told at once by the mind of the monster and
+     * entered at the next update; a death replaces a request not yet entered; a mind that does not follow the current
+     * one is refused, nothing changed.
+     */
+    @Test
+    void testAskStarted()
+    {
+        final Assets assets = LevelTest.load();
+        try
+        {
+            final MonsterSystem system = new MonsterSystem(new Realm(assets.getLevel(), 1L));
+            final StateTrack<Mind> track = monster.getTrack();
+            MindMachine.MINDS.start(track, system, monster.getInitial());
+
+            assertThrows(IllegalStateException.class, () -> monster.ask(Mind.STRIKE));
+            assertNull(track.getRequest());
+            monster.ask(Mind.CHASE);
+
+            assertEquals(Mind.CHASE, monster.getMind());
+            assertEquals(Mind.REST, track.getState());
+            assertEquals(Mind.CHASE, track.getRequest());
+
+            monster.die(false);
+
+            assertEquals(Mind.DEAD, monster.getMind());
+            assertEquals(Mind.DEAD, track.getRequest());
+            assertEquals(Mind.REST, track.getState());
+        }
+        finally
+        {
+            assets.release();
+        }
     }
 
     /**
      * The blow of a strike is dealt once: a blow that landed is taken once, a blow that missed cannot be dealt again,
-     * and a new mind allows a new blow.
+     * and a new strike allows a new blow.
      */
     @Test
     void testBlow()
@@ -96,12 +139,12 @@ final class MonsterTest
         assertTrue(monster.takeBlow());
         assertFalse(monster.takeBlow());
 
-        monster.think(Mind.STRIKE, 0.4);
+        monster.ready();
         monster.deal(false);
         monster.deal(true);
         assertFalse(monster.takeBlow());
 
-        monster.think(Mind.STRIKE, 0.4);
+        monster.ready();
         monster.deal(true);
         assertTrue(monster.takeBlow());
     }
@@ -129,7 +172,7 @@ final class MonsterTest
     }
 
     /**
-     * The type of the trait creates a monster, and resets a used one to a resting skeleton.
+     * The type of the trait creates a monster, and resets a used one to a resting skeleton whose track has not started.
      */
     @Test
     void testType()
@@ -142,6 +185,7 @@ final class MonsterTest
 
         assertEquals(Kind.SKELETON, created.getKind());
         assertEquals(Mind.REST, created.getMind());
+        assertFalse(created.getTrack().isStarted());
         assertFalse(created.fall(1.0));
     }
 }

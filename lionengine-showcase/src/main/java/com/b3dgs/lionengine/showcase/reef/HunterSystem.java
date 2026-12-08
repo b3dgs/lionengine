@@ -17,12 +17,19 @@
 package com.b3dgs.lionengine.showcase.reef;
 
 import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.lionengine.StateTrack;
 import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
 
 /**
- * Runs the jellies: their release from the house, their way out and back home, their speed, and the hunt of the
- * jellies of the computer. Slot {@value #SLOT}, a decision slot of ADR-0034.
+ * Runs the jellies: their modes on the state machine of the engine ({@link HunterMachine#MODES}), their speed, their
+ * way out of the house and back home, and the hunt of the jellies of the computer. Slot {@value #SLOT}, a decision slot
+ * of ADR-0034.
+ *
+ * <p>
+ * Each step, for each jelly, the system selects it, sets its speed from its mode, starts its track at its first update
+ * after a restart, then updates its mode, the context of the handlers being the system.
+ * </p>
  *
  * <p>
  * The wish of a jelly is chosen once per tile, for the tile it heads to, as the direction whose next tile is the
@@ -69,6 +76,16 @@ final class HunterSystem implements GameSystem
     private final RandomSource random;
     /** Target of the jelly being steered: x then y, in tiles. */
     private final int[] target = new int[2];
+    /** The tile of jelly {@code 0} in this step, {@link Maze#NONE} without it. */
+    private int chaserTile = Maze.NONE;
+    /** The jelly selected. */
+    private long selected;
+    /** The trait of the jelly selected. */
+    private Hunter hunter;
+    /** The walk of the jelly selected. */
+    private Walker walker;
+    /** {@code true} if the jelly selected is played by a player. */
+    private boolean piloted;
 
     /**
      * Creates the system.
@@ -87,23 +104,79 @@ final class HunterSystem implements GameSystem
     @Override
     public void update(double stepSeconds)
     {
-        final int chaser = findChaser();
+        chaserTile = findChaser();
         for (int i = 0; i < query.getCount(); i++)
         {
-            final long id = query.getId(i);
-            final Hunter hunter = cast.getHunters().get(id);
-            final Walker walker = cast.getWalkers().get(id);
-            final boolean piloted = cast.getPilots().has(id);
+            selected = query.getId(i);
+            hunter = cast.getHunters().get(selected);
+            walker = cast.getWalkers().get(selected);
+            piloted = cast.getPilots().has(selected);
             walker.setSpeed(getSpeed(hunter.getMode(), piloted));
-            switch (hunter.getMode())
+            final StateTrack<HunterMode> track = hunter.getTrack();
+            if (!track.isStarted())
             {
-                case HOME -> rest(hunter, walker, stepSeconds);
-                case LEAVING -> leave(hunter, walker);
-                case RETURNING -> goHome(id, hunter, walker);
-                case ACTIVE -> hunt(hunter, walker, piloted, chaser);
-                default -> flee(hunter, walker, piloted);
+                HunterMachine.MODES.start(track, this, hunter.getInitial());
             }
+            HunterMachine.MODES.update(track, this, stepSeconds);
         }
+    }
+
+    /**
+     * Returns the trait of the jelly selected.
+     *
+     * @return The trait.
+     */
+    Hunter getHunter()
+    {
+        return hunter;
+    }
+
+    /**
+     * Returns the walk of the jelly selected.
+     *
+     * @return The walk.
+     */
+    Walker getWalker()
+    {
+        return walker;
+    }
+
+    /**
+     * Tells whether a sea star has power.
+     *
+     * @return {@code true} while the jellies are to be scared.
+     */
+    boolean isPowered()
+    {
+        return round.getPower() > 0.0;
+    }
+
+    /**
+     * Tells whether the jelly selected reaches the exit of the house, moving.
+     *
+     * @return {@code true} if it heads to the exit.
+     */
+    boolean isAtExit()
+    {
+        return walker.getNext() == round.getMaze().getExit() && walker.getDirection() != Direction.NONE;
+    }
+
+    /**
+     * Tells whether the jelly selected reaches the center of the house, moving.
+     *
+     * @return {@code true} if it heads to the center of the house.
+     */
+    boolean isAtHome()
+    {
+        return walker.getNext() == round.getMaze().getHome() && walker.getDirection() != Direction.NONE;
+    }
+
+    /**
+     * Makes the jelly selected touchable again, back from the house.
+     */
+    void restoreLayer()
+    {
+        cast.getCollidables().get(selected).setLayer(Cast.HUNTER_LAYER);
     }
 
     /**
@@ -146,73 +219,9 @@ final class HunterSystem implements GameSystem
     }
 
     /**
-     * Waits in the house until the release.
-     *
-     * @param hunter The jelly.
-     * @param walker Its walk.
-     * @param stepSeconds The step.
+     * Hunts with the jelly selected: aims at its target, unless played by a player.
      */
-    private static void rest(Hunter hunter, Walker walker, double stepSeconds)
-    {
-        hunter.setRelease(hunter.getRelease() - stepSeconds);
-        if (hunter.getRelease() <= 0.0)
-        {
-            hunter.setMode(HunterMode.LEAVING);
-            walker.setHouse(true);
-        }
-    }
-
-    /**
-     * Goes out of the house; hunts from the exit on.
-     *
-     * @param hunter The jelly.
-     * @param walker Its walk.
-     */
-    private void leave(Hunter hunter, Walker walker)
-    {
-        final Maze maze = round.getMaze();
-        if (walker.getNext() == maze.getExit() && walker.getDirection() != Direction.NONE)
-        {
-            hunter.setMode(round.getPower() > 0.0 ? HunterMode.SCARED : HunterMode.ACTIVE);
-            walker.setHouse(false);
-        }
-        else
-        {
-            steerHome(hunter, walker, true);
-        }
-    }
-
-    /**
-     * Goes back to the center of the house; leaves again from there.
-     *
-     * @param id The jelly object.
-     * @param hunter The jelly.
-     * @param walker Its walk.
-     */
-    private void goHome(long id, Hunter hunter, Walker walker)
-    {
-        final Maze maze = round.getMaze();
-        walker.setHouse(true);
-        if (walker.getNext() == maze.getHome() && walker.getDirection() != Direction.NONE)
-        {
-            hunter.setMode(HunterMode.LEAVING);
-            cast.getCollidables().get(id).setLayer(Cast.HUNTER_LAYER);
-        }
-        else
-        {
-            steerHome(hunter, walker, false);
-        }
-    }
-
-    /**
-     * Hunts: aims at the target of the jelly, unless played by a player.
-     *
-     * @param hunter The jelly.
-     * @param walker Its walk.
-     * @param piloted {@code true} if played by a player.
-     * @param chaser The tile of jelly {@code 0}, {@link Maze#NONE} without it.
-     */
-    private void hunt(Hunter hunter, Walker walker, boolean piloted, int chaser)
+    void hunt()
     {
         final Maze maze = round.getMaze();
         final int next = walker.getNext();
@@ -226,7 +235,7 @@ final class HunterSystem implements GameSystem
             }
             else
             {
-                aim(hunter.getIndex(), next, chaser);
+                aim(hunter.getIndex(), next);
             }
             walker.setWish(nearest(maze, next, walker.getDirection()));
             hunter.setDecided(next);
@@ -234,13 +243,9 @@ final class HunterSystem implements GameSystem
     }
 
     /**
-     * Flees: turns at random, unless played by a player.
-     *
-     * @param hunter The jelly.
-     * @param walker Its walk.
-     * @param piloted {@code true} if played by a player.
+     * Flees with the jelly selected: turns at random, unless played by a player.
      */
-    private void flee(Hunter hunter, Walker walker, boolean piloted)
+    void flee()
     {
         final Maze maze = round.getMaze();
         final int next = walker.getNext();
@@ -258,9 +263,8 @@ final class HunterSystem implements GameSystem
      *
      * @param index The index of the jelly.
      * @param next The tile it heads to.
-     * @param chaser The tile of jelly {@code 0}, {@link Maze#NONE} without it.
      */
-    private void aim(int index, int next, int chaser)
+    private void aim(int index, int next)
     {
         final Walker prey = findPrey(next);
         final int x = Maze.getX(prey.getOccupied());
@@ -273,10 +277,10 @@ final class HunterSystem implements GameSystem
             target[0] += heading.getDx() * Tuning.AMBUSH;
             target[1] += heading.getDy() * Tuning.AMBUSH;
         }
-        else if (index == FLANKER && chaser != Maze.NONE)
+        else if (index == FLANKER && chaserTile != Maze.NONE)
         {
-            target[0] = 2 * (x + heading.getDx() * Tuning.FLANK) - Maze.getX(chaser);
-            target[1] = 2 * (y + heading.getDy() * Tuning.FLANK) - Maze.getY(chaser);
+            target[0] = 2 * (x + heading.getDx() * Tuning.FLANK) - Maze.getX(chaserTile);
+            target[1] = 2 * (y + heading.getDy() * Tuning.FLANK) - Maze.getY(chaserTile);
         }
         else if (index == SHY && distance(next, x, y) < Tuning.SHY_DISTANCE * Tuning.SHY_DISTANCE)
         {
@@ -308,26 +312,24 @@ final class HunterSystem implements GameSystem
         int best = Integer.MAX_VALUE;
         for (int i = 0; i < eaters.getCount(); i++)
         {
-            final Walker walker = cast.getWalkers().get(eaters.getId(i));
-            final int occupied = walker.getOccupied();
+            final Walker eater = cast.getWalkers().get(eaters.getId(i));
+            final int occupied = eater.getOccupied();
             final int distance = distance(tile, Maze.getX(occupied), Maze.getY(occupied));
             if (distance < best)
             {
                 best = distance;
-                prey = walker;
+                prey = eater;
             }
         }
         return prey;
     }
 
     /**
-     * Steers out of or back into the house, along the distances of the maze.
+     * Steers the jelly selected out of or back into the house, along the distances of the maze.
      *
-     * @param hunter The jelly.
-     * @param walker Its walk.
      * @param out {@code true} toward the exit, {@code false} toward the center of the house.
      */
-    private void steerHome(Hunter hunter, Walker walker, boolean out)
+    void steerHome(boolean out)
     {
         final Maze maze = round.getMaze();
         final int next = walker.getNext();
