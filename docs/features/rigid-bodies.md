@@ -138,6 +138,6 @@ phase: after 5
 modules: `physics`, `dynamics` (new, optional), `traits`, `multiplayer`, `examples`; optional: `showcase`
 requirements: REQ-PHYS-003, REQ-DYN-*
 batches: 6
-done: 6
+done: 1 (2026-12-07, ADR-0224), 2 (2026-12-07, ADR-0227), 3 (2026-12-07, ADR-0233), 4 (2026-12-07, ADR-0239), 5 (2026-12-07, ADR-0257), 6 (2026-12-08, ADR-0266)
 remaining: none
 -->

@@ -121,6 +121,6 @@ phase: 5–6
 modules: `tilemap`, `physics`, `traits`, `examples`; optional: `showcase`
 requirements: REQ-MAP-012 to REQ-MAP-015, REQ-STD-018
 batches: 7
-done: 7
+done: 1 (2026-12-07, ADR-0231), 2 (2026-12-07, ADR-0236), 3 (2026-12-07, ADR-0240), 4 (2026-12-07, ADR-0263), 5 (2026-12-08, ADR-0264), 6 (2026-12-08, ADR-0267), 7 (2026-12-08, ADR-0268)
 remaining: none
 -->

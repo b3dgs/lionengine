@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 29 areas stand (the table below): 23 *Available*, 6 *In progress*, 0 *Specified*, 0 *Planned*.
+Where the 29 areas stand (the table below): 24 *Available*, 5 *In progress*, 0 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -36,7 +36,7 @@ Where the 29 areas stand (the table below): 23 *Available*, 6 *In progress*, 0 *
 | [Multiplayer and network](#multiplayer-and-network) | Available | 5 |
 | [Inventory](#inventory) | Available | 5 |
 | [Save data](#save-data) | Available | 5–6 |
-| [Tweens, timers and easing](#tweens-timers-and-easing) | In progress | 5–6 |
+| [Tweens, timers and easing](#tweens-timers-and-easing) | Available | 5–6 |
 | [Text](#text) | Available | 5–6 |
 | [Interface widgets](#interface-widgets) | Available | 5–6 |
 | [Particles](#particles) | Available | 5–6 |
@@ -279,15 +279,16 @@ Specified on 2026-12-05 from rank 1 of the gap analysis and decided the same day
 - The showcase games keep their options, keys, display and CRT choices.
 
 ## Tweens, timers and easing
-<!-- area-state: In progress | phase: 5–6 -->
+<!-- area-state: Available | phase: 5–6 -->
 
 [`features/timing-and-tweens.md`](features/timing-and-tweens.md)
 
-Specified on 2026-12-05 from rank 5 of the gap analysis and decided the same day (owner answers to `OQ-208`, [ADR-0194](decisions/0194-tweens-timers-and-easing-in-core.md)); in progress since [`features/timing-and-tweens.md`](features/timing-and-tweens.md) batch 1 (2026-12-05): the curves and the tween work now (example `TweenExample`), and since batch 2 (2026-12-06) the timer (example `TimerExample`); the zoom of the camera on the same curves (batch 3) is not done.
+Specified on 2026-12-05 from rank 5 of the gap analysis and decided the same day (owner answers to `OQ-208`, [ADR-0194](decisions/0194-tweens-timers-and-easing-in-core.md)); done with [`features/timing-and-tweens.md`](features/timing-and-tweens.md) batch 4 (2026-12-06): the curves and the tween since batch 1 (2026-12-05, example `TweenExample`), the timer since batch 2 (2026-12-06, example `TimerExample`), the zoom of the camera on the same curves since batch 3 (2026-12-06, example `CameraZoomExample`), and the countdowns of the showcase games on the timer since batch 4 (2026-12-06).
 
 - Works now: a value moves from one number to another over a duration along one of 11 easing curves (slow start, slow end, overshoot, bounce), reaching exactly its target, the same whatever the split of the time into steps, and a tween is restarted without allocation.
 - Works now: a delay, a repeating period or a cooldown counts simulated time, so a paused game stops it and a slow machine gives the same result.
 - Works now: a long step fires a repeating timer as many times as it elapsed, never fewer.
+- Works now: the camera zooms towards a level along the same curves, those that overshoot or bounce refused.
 
 ## Text
 <!-- area-state: Available | phase: 5–6 -->
