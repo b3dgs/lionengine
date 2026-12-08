@@ -80,9 +80,10 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * chunks drawing it over their bake, and the Tiled loader reads the {@code animation} arrays (ADR-0236); an LDtk
  * level saved in its own file loads as one tile map per layer with a tileset, from the bottom one, its rows turned,
  * its flips read, its stacked tiles in an extra map and the collision of the enum tags, and an invalid project is
- * refused at its JSON path, the group unchanged (ADR-0229, ADR-0264). Expected values are the ones of the JVM tests of
- * {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest,
- * AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest, TileMapAnimationTest,
+ * refused at its JSON path, the group unchanged (ADR-0229, ADR-0264); an area and the whole map are auto-tiled, and a
+ * placed cell takes the tile of its rule with its neighbors (ADR-0275). Expected values are the ones of the JVM tests
+ * of {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest,
+ * TileMapAutoTileTest, AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest, TileMapAnimationTest,
  * TileMapAnimationRenderTest, LdtkMapLoaderTest). The tileset image comes from a stand-in decoder, so that the test
  * needs no image encoder.
  */
@@ -677,6 +678,70 @@ public final class TileMapTest
         assertEquals(8, commands.size());
         assertEquals(16, commands.getSourceX(1));
         assertEquals(16, commands.getSourceY(3));
+
+        map.close();
+        group.release();
+    }
+
+    /**
+     * Auto-tiling an area changes its non-empty cells by rows from the bottom one, the cells outside it read and kept;
+     * the whole map auto-tiled again changes nothing; a placed cell takes the tile of its rule in one change, then its
+     * neighbors change from north clockwise; a neighbor that keeps its tile keeps its orientation; the refusals change
+     * nothing; the next rendering draws the cells (REQ-MAP-016, ADR-0275). The values of TileMapAutoTileTest.
+     */
+    @Test
+    public void testAutoTile()
+    {
+        final SheetGroup group = new SheetGroup(createCache(new Textures()));
+        group.add(TILES, IMAGE, new SheetGrid(16, 16));
+        final TileMap map = new TileMap(group, TILES, 3, 3);
+        map.getTileset()
+           .setAutoTileRules(new AutoTileRules.Builder().add(0, AutoTileRules.NORTH, 1)
+                                                        .add(0, AutoTileRules.EAST, 2)
+                                                        .add(0, AutoTileRules.SOUTH, 3)
+                                                        .add(0, AutoTileRules.WEST, 4)
+                                                        .add(0, 0, 0)
+                                                        .build());
+        map.set(0, 0, 5);
+        map.set(1, 0, 5);
+        map.set(2, 0, 5);
+        map.set(0, 1, 5);
+        map.set(2, 1, 5);
+        map.set(1, 2, 5);
+        final StringBuilder log = new StringBuilder();
+        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        {
+            log.append(tx).append(',').append(ty).append(',').append(oldTile).append(',').append(newTile).append(';');
+            assertThrows(IllegalStateException.class, () -> map.autoTile());
+        });
+
+        map.autoTile(0, 0, 2, 2);
+
+        assertEquals("0,0,5,0;1,0,5,1;0,1,5,1;", log.toString());
+        assertEquals(5, map.get(2, 0));
+
+        log.setLength(0);
+        map.clear(2, 0);
+        map.set(0, 0, 5);
+        map.autoTile();
+        map.set(0, 0, 0, TileOrientation.FLIP_HORIZONTAL);
+        log.setLength(0);
+        map.autoTile();
+        assertEquals("", log.toString());
+
+        map.place(1, 1, 5);
+
+        assertEquals("1,1,-1,0;1,0,1,2;", log.toString());
+        assertEquals(TileOrientation.FLIP_HORIZONTAL, map.getOrientation(0, 0));
+        assertThrows(IllegalArgumentException.class, () -> map.autoTile(0, 0, 0, 1));
+        assertThrows(IndexOutOfBoundsException.class, () -> map.autoTile(3, 0, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> map.place(2, 0, TileMap.EMPTY));
+        assertThrows(IndexOutOfBoundsException.class, () -> map.place(3, 0, 1));
+        assertTrue(map.isEmpty(2, 0));
+        final CommandBuffer commands = new CommandBuffer(48, 48, 16);
+        map.setRenderMargin(0);
+        map.render(commands, 0, 0, 48, 48);
+        assertEquals(6, commands.size());
 
         map.close();
         group.release();

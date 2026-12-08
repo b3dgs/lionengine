@@ -288,6 +288,35 @@ final class TileMapChunksTest
     }
 
     /**
+     * The cells changed by an auto-tiling and by a place bake their chunks again at the next frame, the old textures
+     * released, and the picture stays the one of the map (REQ-MAP-016, ADR-0275).
+     */
+    @Test
+    void testAutoTile()
+    {
+        final TileMapChunks chunks = TileMapChunks.create(map, textures, CHUNK, CHUNKS);
+        assertArrayEquals(drawTiles(0, 0), drawChunks(chunks, 0, 0));
+        final RenderCommand command = new RenderCommand();
+        commands.read(0, command);
+        final int before = command.getTexture();
+        map.getTileset()
+           .setAutoTileRules(new AutoTileRules.Builder().add(0, AutoTileRules.SOUTH, 1).add(0, 0, 2).build());
+
+        map.autoTile(0, CHUNK, WIDTH, HEIGHT - CHUNK);
+
+        assertEquals(1, map.get(7, CHUNK));
+        assertEquals(2, map.get(0, CHUNK));
+        assertEquals(2, map.get(0, HEIGHT - 1));
+        assertArrayEquals(drawTiles(0, 0), drawChunks(chunks, 0, 0));
+        assertFalse(backend.isAlive(before));
+
+        map.place(7, 1, 4);
+
+        assertEquals(1, map.get(7, 1));
+        assertArrayEquals(drawTiles(12, 0), drawChunks(chunks, 12, 0));
+    }
+
+    /**
      * Beyond the limit, a frame draws the remaining chunks tile by tile, and a later frame drops the chunks drawn
      * longest ago for the ones it shows; the picture stays the one of the map.
      */
