@@ -118,6 +118,9 @@ final class AwtRotatedTest
     private final AffineTransform transform = new AffineTransform();
     /** Matrix of the transform of an entry. */
     private final double[] matrix = new double[6];
+    /** Inverse of the transform of an entry: from the frame {@code x} and {@code y} to the source {@code x}, then to
+     * the source {@code y}. */
+    private final double[] inverse = new double[4];
     /** Pixels whose center is on a texel boundary or an edge of an entry of the commands. */
     private final boolean[] ties = new boolean[WIDTH * HEIGHT];
 
@@ -182,23 +185,42 @@ final class AwtRotatedTest
             transform.rotate(-Math.toRadians(command.getRotation()));
             transform.scale(command.getScaleX(), command.getScaleY());
             transform.translate(-command.getPivotX(), -command.getPivotY());
-            transform.getMatrix(matrix);
-            final double determinant = matrix[0] * matrix[3] - matrix[2] * matrix[1];
-            final double xx = matrix[3] / determinant;
-            final double xy = -matrix[2] / determinant;
-            final double yx = -matrix[1] / determinant;
-            final double yy = matrix[0] / determinant;
-            final double gradientU = Math.hypot(xx, xy);
-            final double gradientV = Math.hypot(yx, yy);
+            invert();
             for (int i = 0; i < WIDTH * HEIGHT; i++)
             {
-                final double x = i % WIDTH + 0.5 - matrix[4];
-                final double y = i / WIDTH + 0.5 - matrix[5];
-                final double u = xx * x + xy * y;
-                final double v = yx * x + yy * y;
-                ties[i] = ties[i] || isTie(u, gradientU) || isTie(v, gradientV);
+                ties[i] = ties[i] || isTie(i % WIDTH, i / WIDTH);
             }
         }
+    }
+
+    /**
+     * Computes the inverse of the transform of the entry read, as the frame computes the transform.
+     */
+    private void invert()
+    {
+        transform.getMatrix(matrix);
+        final double determinant = matrix[0] * matrix[3] - matrix[2] * matrix[1];
+        inverse[0] = matrix[3] / determinant;
+        inverse[1] = -matrix[2] / determinant;
+        inverse[2] = -matrix[1] / determinant;
+        inverse[3] = matrix[0] / determinant;
+    }
+
+    /**
+     * Tells whether the center of a pixel is within the tie distance of a texel boundary or an edge of the entry
+     * whose transform was inverted last.
+     *
+     * @param i The column of the pixel.
+     * @param j The row of the pixel.
+     * @return {@code true} if it is.
+     */
+    private boolean isTie(int i, int j)
+    {
+        final double x = i + 0.5 - matrix[4];
+        final double y = j + 0.5 - matrix[5];
+        final double u = inverse[0] * x + inverse[1] * y;
+        final double v = inverse[2] * x + inverse[3] * y;
+        return isTie(u, Math.hypot(inverse[0], inverse[1])) || isTie(v, Math.hypot(inverse[2], inverse[3]));
     }
 
     /**
@@ -485,7 +507,8 @@ final class AwtRotatedTest
 
     /**
      * The span of each row of a rotated entry holds the pixels whose center {@link AwtSampler#locate(int, int)} maps
-     * inside, and only them, each with the texel it locates.
+     * inside, and only them, each with the texel it locates when its center is not a tie: the texels of a row are
+     * stepped in fixed point.
      */
     @Test
     void testSpansAsLocated()
@@ -504,6 +527,7 @@ final class AwtRotatedTest
             transform.rotate(-Math.toRadians(command.getRotation()));
             transform.scale(command.getScaleX(), command.getScaleY());
             transform.translate(-command.getPivotX(), -command.getPivotY());
+            invert();
             if (sampler.prepare(command, transform, TEXTURE_WIDTH, TEXTURE_HEIGHT, WIDTH, HEIGHT))
             {
                 covered += checkRows(sampler, indices, entry);
@@ -521,7 +545,7 @@ final class AwtRotatedTest
      * @param entry The number of the entry, for the failures.
      * @return The number of pixels covered.
      */
-    private static int checkRows(AwtSampler sampler, int[] indices, int entry)
+    private int checkRows(AwtSampler sampler, int[] indices, int entry)
     {
         int covered = 0;
         for (int j = sampler.getStartY(); j < sampler.getEndY(); j++)
@@ -538,9 +562,12 @@ final class AwtRotatedTest
                 final boolean inside = sampler.locate(i, j);
                 final String where = "Entry " + entry + ", pixel " + i + ", " + j;
                 assertEquals(Boolean.valueOf(inside), Boolean.valueOf(spanned && i >= start && i < end), where);
-                if (inside)
+                if (inside && !isTie(i, j))
                 {
                     assertEquals(sampler.getTexelY() * TEXTURE_WIDTH + sampler.getTexelX(), indices[i - start], where);
+                }
+                if (inside)
+                {
                     covered++;
                 }
             }
