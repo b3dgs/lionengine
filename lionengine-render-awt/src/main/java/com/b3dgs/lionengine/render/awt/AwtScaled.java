@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.render.RenderCommand;
 
 /**
  * Drawing of the entries of the AWT renderer that name a texture, by a loop over the pixels of the frame (ADR-0253,
- * ADR-0300, ADR-0301, REQ-DEPTH-005, REQ-PERF-001, REQ-RT-006).
+ * ADR-0300, ADR-0302, REQ-DEPTH-005, REQ-PERF-001, REQ-RT-006).
  *
  * <p>
  * It draws the entries with a finite scale and a finite rotation in the {@link BlendMode#NORMAL} mode: at their own

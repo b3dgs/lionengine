@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
- * The wall-clock benchmark of the rotated entries on the AWT renderer (ADR-0301, ADR-0079, REQ-PERF-001): the median
+ * The wall-clock benchmark of the rotated entries on the AWT renderer (ADR-0302, ADR-0079, REQ-PERF-001): the median
  * time of a frame of 200 rotated sprites drawn by the loop of {@link AwtScaled} and, for the comparison, by Java2D,
  * which transforms them with its native loops, on a logical frame of 640 by 360 pixels.
  *
@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * The sprites are those of {@link AwtScaledBenchmarkTest}, 48 by 96 pixels, a quarter of their texels transparent and
  * a translucent rim, at their own size, each turned by its own angle around its center, spread over the frame at
  * fractional positions, some of them partly outside. It is measured as it is, with a tint and an opacity on every
- * other sprite, and with every other sprite in the additive blend mode. The bound decided by the owner (ADR-0301):
+ * other sprite, and with every other sprite in the additive blend mode. The bound decided by the owner (ADR-0302):
  * the frame drawn by the loop, on the median, without tint, costs no more than the same frame drawn by Java2D.
  * </p>
  *
@@ -149,7 +149,7 @@ final class AwtRotatedBenchmarkTest
             best[drawing] = AwtScaledBenchmarkTest.lowest(rounds[drawing]) / MILLISECOND;
         }
         final boolean instrumented = AwtScaledBenchmarkTest.isInstrumented();
-        final String text = new StringBuilder(512).append("## AWT rotated sprites (ADR-0301, REQ-PERF-001)\n\n")
+        final String text = new StringBuilder(512).append("## AWT rotated sprites (ADR-0302, REQ-PERF-001)\n\n")
                                                   .append("Median frame time of the best of ")
                                                   .append(ROUNDS)
                                                   .append(" interleaved rounds of ")

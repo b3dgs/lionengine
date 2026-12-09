@@ -1,4 +1,4 @@
-# ADR-0301 — `render-awt` draws the rotated entries, and the scaled entries of the other blend modes, without Java2D
+# ADR-0302 — `render-awt` draws the rotated entries, and the scaled entries of the other blend modes, without Java2D
 
 - Status: ACCEPTED
 - Date: 2026-12-09

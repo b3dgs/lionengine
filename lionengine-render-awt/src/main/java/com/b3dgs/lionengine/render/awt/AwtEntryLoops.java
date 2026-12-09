@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.render.RenderCommand;
 
 /**
  * Entries of the AWT renderer drawn by a loop over the pixels of the frame instead of Java2D (ADR-0245, ADR-0253,
- * ADR-0300, ADR-0301, REQ-RASTER-001, REQ-DEPTH-005, REQ-PERF-001): an entry with a raster that applies, by
+ * ADR-0300, ADR-0302, REQ-RASTER-001, REQ-DEPTH-005, REQ-PERF-001): an entry with a raster that applies, by
  * {@link AwtRaster}; otherwise an entry with a finite scale and rotation, scaled or not, rotated or not, by
  * {@link AwtScaled}: drawn on the frame in the normal blend mode, copied in another one into the image of
  * {@link AwtBlend}, which blends it.

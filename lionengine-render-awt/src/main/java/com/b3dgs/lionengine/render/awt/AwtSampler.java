@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * viewport and to the frame; {@link #locate(int, int)} then maps the center of a pixel and gives its texel when it
  * falls inside that rectangle. For an entry that is rotated, {@link #span(int)} gives the pixels a row covers, from
  * the first to the last whose center {@link #locate(int, int)} maps inside, and
- * {@link #texels(int, int[], int)} their texels, stepped in fixed point from the first one (ADR-0301). A frame
+ * {@link #texels(int, int[], int)} their texels, stepped in fixed point from the first one (ADR-0302). A frame
  * allocates nothing. Runtime thread only.
  * </p>
  */

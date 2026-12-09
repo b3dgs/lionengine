@@ -35,14 +35,14 @@ import com.b3dgs.lionengine.render.Viewport;
 /**
  * Tests of the rotated entries, and of the scaled entries of the additive and multiplied blend modes, drawn by
  * {@link AwtScaled} instead of Java2D: on every pixel whose center is not on a tie, they have the color Java2D gives
- * them (ADR-0301, REQ-PERF-001, REQ-RT-006).
+ * them (ADR-0302, REQ-PERF-001, REQ-RT-006).
  *
  * <p>
  * Each comparison draws the same commands on two frames, one of them with the entries left to Java2D
  * ({@link AwtFrame#setEntryLoop(boolean)}). A pixel is a tie, left out of the comparison, when its center lies within
  * {@value #TIE} pixel of a texel boundary or an edge of an entry, measured across that line: the loop follows the
  * pixel-center rule of {@link AwtSampler}, and Java2D steps through the source in fixed point and gives such a center
- * to either side (ADR-0253 decision 4, ADR-0301).
+ * to either side (ADR-0253 decision 4, ADR-0302).
  * </p>
  */
 final class AwtRotatedTest

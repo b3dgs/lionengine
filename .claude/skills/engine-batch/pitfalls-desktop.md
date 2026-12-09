@@ -71,7 +71,7 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   2026-12-02).
 - An AWT allocation test (`AwtFrame`) measures entries drawn by the pixel loops, and the test JVM of `render-awt` runs
   without escape analysis (`-XX:-DoEscapeAnalysis`, the property `awt.escapeAnalysis` of its POM, ADR-0300, 2026-12-09):
-  every entry of a texture with a finite scale and rotation, of any blend mode, upright or rotated (ADR-0301,
+  every entry of a texture with a finite scale and rotation, of any blend mode, upright or rotated (ADR-0302,
   2026-12-09), is drawn by `AwtScaled` and allocates nothing whatever the compiler does. Java2D creates three
   `java.awt.Rectangle` per image copy (`DrawImage.blitSurfaceData`, 96 bytes), which only the escape analysis of C2
   removes, and that only where it inlines the copy (ADR-0253 decision 12), and about 350 bytes per scaled or rotated

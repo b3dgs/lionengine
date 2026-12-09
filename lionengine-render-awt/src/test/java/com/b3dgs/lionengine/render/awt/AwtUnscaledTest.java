@@ -393,7 +393,7 @@ final class AwtUnscaledTest
 
     /**
      * The loop takes the entries at their own size, rotated or not, in every blend mode, and the scaled ones: drawn on
-     * the frame in the normal mode, copied for the blending in the others (ADR-0301).
+     * the frame in the normal mode, copied for the blending in the others (ADR-0302).
      */
     @Test
     void testEntriesTaken()

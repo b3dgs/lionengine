@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * (REQ-PERF-001, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016, REQ-DEPTH-005). The test JVM of the module runs
  * without escape analysis: the entries measured here are drawn by the loops of {@link AwtEntryLoops}, which allocate
  * nothing whatever the compiler does (ADR-0300), rotated entries and scaled entries of every blend mode included
- * (ADR-0301).
+ * (ADR-0302).
  */
 final class AwtFrameAllocationTest
 {
@@ -243,7 +243,7 @@ final class AwtFrameAllocationTest
      * Rotated entries, at their own size and scaled, mirrored, at fractional positions, half of them in a viewport,
      * alternating between the tints, the opacities and the three blend modes, and scaled entries of the additive and
      * multiplied modes, allocate nothing: the loop of {@link AwtScaled} draws or copies them, where Java2D allocated
-     * about 350 bytes for each one at each frame (ADR-0301, REQ-RT-006).
+     * about 350 bytes for each one at each frame (ADR-0302, REQ-RT-006).
      */
     @Test
     void testRotatedAllocatesNothing()

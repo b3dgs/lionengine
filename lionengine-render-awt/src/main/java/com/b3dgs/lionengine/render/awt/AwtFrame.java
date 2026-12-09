@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * applies is drawn by {@link AwtRaster} instead, by a loop over the pixels of the frame (ADR-0245), and so is an
  * entry of a finite scale and rotation, by {@link AwtScaled}, with the pixels and the colors of Java2D: in the
  * {@link BlendMode#NORMAL} mode at its own size or scaled, mirrored or flipped (ADR-0253, REQ-DEPTH-005), or rotated
- * (ADR-0301), and in another blend mode copied into the image of {@link AwtBlend} (ADR-0300, ADR-0301);
+ * (ADR-0302), and in another blend mode copied into the image of {@link AwtBlend} (ADR-0300, ADR-0302);
  * {@link AwtEntryLoops} chooses. The stages of the buffer
  * run between the entries of two layers through {@link AwtEffects} (ADR-0209), which draws the normals of each entry
  * after it with the same transform, in a frame with normal maps and a lighting (REQ-SPRITE-017).
@@ -55,7 +55,7 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * to the largest rectangle seen), or when a blended entry has larger bounds than any before (two arrays, grown, and the
  * image of {@link AwtBlend} at the first one), and once per frame for the clip; the command buffer never allocates.
  * The entries drawn by the loops allocate nothing, whatever the just-in-time compiler does
- * ({@code AwtFrameAllocationTest}, run without escape analysis, ADR-0300, ADR-0301). Java2D draws only an entry whose
+ * ({@code AwtFrameAllocationTest}, run without escape analysis, ADR-0300, ADR-0302). Java2D draws only an entry whose
  * scale or rotation is not finite. Runtime thread only.
  * </p>
  */
@@ -242,7 +242,7 @@ final class AwtFrame
      * nodes for it. With a call per blend case here and a call per tint case in {@code drawSource}, a compiled
      * version of this method held the calls of Java2D four times and passed that limit, so that a copy kept its
      * rectangles and its entries allocated at each frame (ADR-0253 decision 12). With one call it holds them twice,
-     * once for each of the two pipes of Java2D. Since ADR-0301 a game draws here only the entries whose scale or
+     * once for each of the two pipes of Java2D. Since ADR-0302 a game draws here only the entries whose scale or
      * rotation is not finite; the one call is kept for the Java2D drawing of the comparison tests and benchmarks
      * ({@link #setEntryLoop(boolean)}).
      * </p>

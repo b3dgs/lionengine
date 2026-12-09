@@ -444,7 +444,7 @@ final class AwtScaledTest
 
     /**
      * The loop takes the entries in the normal blend mode with a finite scale on each axis, a scale of {@code 1}
-     * included (ADR-0300), rotated or not (ADR-0301); the others are not drawn on the frame by it.
+     * included (ADR-0300), rotated or not (ADR-0302); the others are not drawn on the frame by it.
      */
     @Test
     void testApplies()
