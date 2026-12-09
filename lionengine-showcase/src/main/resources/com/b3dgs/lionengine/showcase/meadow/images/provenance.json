@@ -6,6 +6,6 @@
   "license": "GPL-3.0-or-later",
   "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-meadow-assets.py with shading.py of the same folder, deterministic (fixed seeds)",
   "model": "none: drawn by the script, no generative image model, no third-party material; the script itself was written with an AI coding agent",
-  "date": "2026-12-08",
-  "comment": "Images of the Fox Hop showcase game (ADR-0133): the fox, the monsters, the tiles, the items, the den, the backgrounds and the font; the tiles include those of the hill, each with its grass along its slope (ADR-0268). The sprites and the tiles are drawn part by part and lit from the top left by shading.py, each part dropping its shadow. The font reuses the 5 by 7 glyphs of the Neon Rally script with a dark outline; run the script again to regenerate everything."
+  "date": "2026-12-09",
+  "comment": "Images of the Fox Hop showcase game (ADR-0133): the fox, the monsters, the tiles, the items, the den, the backgrounds and the font; the tiles include those of the hill, each with its grass along its slope (ADR-0268), and the two foot tiles under its low ends, drawn with their neighbors so that the grass of a slope joins the grass of the ground (ADR-0298). The sprites and the tiles are drawn part by part and lit from the top left by shading.py, each part dropping its shadow. The font reuses the 5 by 7 glyphs of the Neon Rally script with a dark outline; run the script again to regenerate everything."
 }

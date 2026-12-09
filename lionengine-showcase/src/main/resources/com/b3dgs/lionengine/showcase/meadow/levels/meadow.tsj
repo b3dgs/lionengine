@@ -262,6 +262,26 @@
      "value": 1
     }
    ]
+  },
+  {
+   "id": 28,
+   "properties": [
+    {
+     "name": "collision",
+     "type": "string",
+     "value": "solid"
+    }
+   ]
+  },
+  {
+   "id": 29,
+   "properties": [
+    {
+     "name": "collision",
+     "type": "string",
+     "value": "solid"
+    }
+   ]
   }
  ]
 }
