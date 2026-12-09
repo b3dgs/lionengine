@@ -69,6 +69,8 @@ final class Events
     static final int WIND = 1 << 22;
     /** Ambience: a fire crackles near the soldier. */
     static final int FIRE = 1 << 23;
+    /** The raised shield parried a blow. */
+    static final int PARRY = 1 << 24;
     /** The events of the ambience, which sound beside the events of the hunt. */
     static final int AMBIENCE = RAIN | THUNDER | WIND | FIRE;
 

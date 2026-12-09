@@ -190,6 +190,55 @@ final class WeatherTest
     }
 
     /**
+     * The rain is heard only while drops are drawn, at least {@link Weather#HEARD_DROPS} of them: its sound is told
+     * then only, at the volume of the rain, and the volume is none with fewer drops, as the rain eases in and out.
+     */
+    @Test
+    void testRainHeard()
+    {
+        weather.reset(SEED, true);
+        boolean loud = false;
+        boolean quiet = false;
+        for (int i = 0; i < TEN_MINUTES; i++)
+        {
+            final int events = weather.update(STEP);
+            final boolean drawn = weather.getDropCount() >= Weather.HEARD_DROPS;
+            if ((events & Events.RAIN) != 0)
+            {
+                assertTrue(drawn, "Step " + i);
+            }
+            if (drawn)
+            {
+                assertEquals(weather.getRain(), weather.getRainVolume(), DELTA);
+                loud = true;
+            }
+            else
+            {
+                assertEquals(0.0, weather.getRainVolume(), DELTA);
+                quiet |= weather.getRain() > 0.0;
+            }
+        }
+
+        assertTrue(loud);
+        assertTrue(quiet);
+    }
+
+    /**
+     * Under a still weather the rain is never heard.
+     */
+    @Test
+    void testRainStill()
+    {
+        weather.reset(SEED, false);
+
+        for (int i = 0; i < TEN_MINUTES / 4; i++)
+        {
+            weather.update(STEP);
+            assertEquals(0.0, weather.getRainVolume(), DELTA);
+        }
+    }
+
+    /**
      * The same seed gives the same sounds at the same steps, and another seed gives another weather.
      */
     @Test

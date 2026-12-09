@@ -23,6 +23,7 @@
     "loot.plenty": "REICHLICH",
     "menu.capture": "NEUE TASTE DRÜCKEN  -  ESC: ABBRECHEN",
     "menu.hunt": "GEHEN: {0} {1} {2} {3}   RENNEN: {4}   SCHLAG: MAUS ODER {5}   BEUTEL: {6}   FLASCHEN: 1-4",
+    "menu.guard": "SCHILD: RECHTE MAUSTASTE HALTEN - KURZ VOR EINEM SCHLAG GEHOBEN, PARIERT ER",
     "hud.breath": "AUSSER ATEM",
     "hud.ready": "MACH DICH BEREIT",
     "hud.slay": {"one": "TÖTE {n} MONSTER", "other": "TÖTE {n} MONSTER"},

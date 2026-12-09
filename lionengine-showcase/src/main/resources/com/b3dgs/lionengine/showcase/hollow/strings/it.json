@@ -23,6 +23,7 @@
     "loot.plenty": "ABBONDANTE",
     "menu.capture": "PREMI IL NUOVO TASTO  -  ESC: ANNULLA",
     "menu.hunt": "CAMMINA: {0} {1} {2} {3}   CORSA: {4}   COLPO: MOUSE O {5}   BORSA: {6}   FIALE: 1-4",
+    "menu.guard": "SCUDO: TIENI IL TASTO DESTRO - ALZATO POCO PRIMA DI UN COLPO, LO PARA",
     "hud.breath": "SENZA FIATO",
     "hud.ready": "PREPARATI",
     "hud.slay": {"one": "UCCIDI {n} MOSTRO", "other": "UCCIDI {n} MOSTRI"},

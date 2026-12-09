@@ -23,6 +23,7 @@
     "loot.plenty": "ABONDANT",
     "menu.capture": "APPUYEZ SUR LA NOUVELLE TOUCHE  -  ÉCHAP : ANNULER",
     "menu.hunt": "MARCHE : {0} {1} {2} {3}   COURSE : {4}   COUP : SOURIS OU {5}   SAC : {6}   FIOLES : 1-4",
+    "menu.guard": "BOUCLIER : MAINTENIR LE BOUTON DROIT - LEVÉ JUSTE AVANT UN COUP, IL LE PARE",
     "hud.breath": "À BOUT DE SOUFFLE",
     "hud.ready": "EN GARDE",
     "hud.slay": {"one": "TUEZ {n} MONSTRE", "other": "TUEZ {n} MONSTRES"},

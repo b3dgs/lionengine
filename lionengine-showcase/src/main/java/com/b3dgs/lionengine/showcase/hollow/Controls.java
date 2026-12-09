@@ -31,7 +31,8 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  *
  * <p>
  * The soldier walks with the arrows or W, A, S and D, runs while a shift key is held, swings toward the pointer while
- * the left button is held (or the space bar), and drinks the flasks of its belt with the keys 1 to 4. I or the
+ * the left button is held (or the space bar), raises its shield toward the pointer while the right button is held,
+ * and drinks the flasks of its belt with the keys 1 to 4. I or the
  * tabulation opens and closes the backpack; there, the left button picks and puts the items (half a stack while a
  * control key is held) and the right button uses one. In the menu the arrows or the pointer choose, Enter or a click
  * selects. P pauses, Escape closes the backpack, then leaves; so does the back key of Android.
@@ -64,7 +65,7 @@ final class Controls
     static final Action BAG = new Action(SWING.id() + 1, "bag", ActionKind.DIGITAL);
     /** Pick half of a stack. */
     static final Action SPLIT = new Action(BAG.id() + 1, "split", ActionKind.DIGITAL);
-    /** Right button of the pointer: use an item. */
+    /** Right button of the pointer: use an item in the backpack, raise the shield in a hunt. */
     static final Action USE = new Action(SPLIT.id() + 1, "use", ActionKind.DIGITAL);
     /** Menu: previous option. */
     static final Action UP = new Action(USE.id() + 1, "up", ActionKind.DIGITAL);
@@ -261,6 +262,18 @@ final class Controls
     boolean isSwing(boolean pointerFree)
     {
         return input.getState().isDown(SWING) || pointerFree && isPointerDown();
+    }
+
+    /**
+     * Tells whether the shield is to be raised: the right button, when the inventory screen leaves the pointer to the
+     * hunt. Played by touch, no control raises it.
+     *
+     * @param pointerFree {@code true} if the pointer is not used by the inventory screen.
+     * @return {@code true} while the shield is asked.
+     */
+    boolean isGuard(boolean pointerFree)
+    {
+        return pointerFree && !touch.isEnabled() && input.getState().isDown(USE);
     }
 
     /**

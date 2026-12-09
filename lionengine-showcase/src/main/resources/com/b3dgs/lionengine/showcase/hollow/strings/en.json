@@ -23,6 +23,7 @@
     "loot.plenty": "PLENTY",
     "menu.capture": "PRESS THE NEW KEY  -  ESC: CANCEL",
     "menu.hunt": "WALK: {0} {1} {2} {3}   RUN: {4}   SWING: MOUSE OR {5}   BAG: {6}   FLASKS: 1-4",
+    "menu.guard": "SHIELD: HOLD THE RIGHT MOUSE BUTTON - RAISE IT JUST BEFORE A BLOW TO PARRY",
     "hud.breath": "OUT OF BREATH",
     "hud.ready": "GET READY",
     "hud.slay": {"one": "SLAY {n} MONSTER", "other": "SLAY {n} MONSTERS"},

@@ -33,6 +33,9 @@ import org.junit.jupiter.api.Test;
  */
 final class ConstantsTest
 {
+    /** Farthest the soldier is from the middle of the view, in meters: the dead zone and the lag of the camera. */
+    private static final double CAMERA_SLACK = 1.0;
+
     /**
      * Creates the test.
      */
@@ -78,7 +81,8 @@ final class ConstantsTest
         {
             Events.START, Events.SWING, Events.HIT, Events.HURT, Events.SLAIN, Events.DROP, Events.PICKUP,
             Events.GOLD, Events.EQUIP, Events.DRINK, Events.OPEN, Events.CLOSE, Events.TIRED, Events.REFUSE,
-            Events.GROWL, Events.VICTORY, Events.DEFEAT
+            Events.GROWL, Events.VICTORY, Events.DEFEAT, Events.SHOOT, Events.BREAK, Events.BURN, Events.RAIN,
+            Events.THUNDER, Events.WIND, Events.FIRE, Events.PARRY
         };
         int all = 0;
         for (final int flag : flags)
@@ -92,7 +96,8 @@ final class ConstantsTest
 
     /**
      * The tuning agrees with itself: the steps of the foes, the thresholds of the endurance, the ranges and the times of
-     * the blows, the speeds.
+     * the blows, the speeds, the shield; a fire is heard only on screen: within the half-height of the view, less what
+     * the dead zone and the lag of the camera take.
      */
     @Test
     void testTuning()
@@ -110,5 +115,9 @@ final class ConstantsTest
         assertTrue(Tuning.DROP_DELAY < Tuning.CORPSE_TIME);
         assertTrue(Tuning.RUN_SPEED > Tuning.WALK_SPEED);
         assertTrue(Tuning.SWING_SLOW < 1.0);
+        assertTrue(Tuning.GUARD_SLOW < 1.0);
+        assertTrue(Tuning.GUARD_KEEP > 0.0 && Tuning.GUARD_KEEP < 1.0);
+        assertTrue(Tuning.PARRY_WINDOW > 0.0 && Tuning.PARRY_WINDOW < Tuning.STRIKE_HIT);
+        assertTrue(Tuning.FIRE_HEARD + CAMERA_SLACK <= Tuning.VIEW_WIDTH * Game.HEIGHT / Game.WIDTH / 2.0);
     }
 }

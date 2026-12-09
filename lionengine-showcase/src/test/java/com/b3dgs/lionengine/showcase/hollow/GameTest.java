@@ -1673,7 +1673,7 @@ final class GameTest
     }
 
     /**
-     * The weather is heard: a sound is played at the frame when the rain gets loud enough to be heard.
+     * The weather is heard: a sound is played at the frame when enough drops are drawn for the rain to be heard.
      */
     @Test
     void testWeatherSounds()
@@ -1683,10 +1683,10 @@ final class GameTest
         boolean heard = false;
         for (int i = 0; i < SECOND * 180 && !heard; i++)
         {
-            final double rain = weather.getRain();
+            final int drops = weather.getDropCount();
             final int sounds = played();
             frames(1);
-            if (rain <= 0.2 && weather.getRain() > 0.2)
+            if (drops < Weather.HEARD_DROPS && weather.getDropCount() >= Weather.HEARD_DROPS)
             {
                 heard = true;
                 assertTrue(played() > sounds);

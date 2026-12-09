@@ -40,6 +40,17 @@ final class Tuning
     static final double RUN_SPEED = 5.2;
     /** Part of its speed the soldier keeps while it swings. */
     static final double SWING_SLOW = 0.35;
+    /** Part of its speed the soldier keeps while its shield is raised. */
+    static final double GUARD_SLOW = 0.5;
+    /** Part of the damage of a blow from the front the raised shield lets through, after the armor. */
+    static final double GUARD_KEEP = 0.5;
+    /**
+     * Cosine of the half-angle of the front a raised shield covers, around the side it is raised toward: 90 degrees
+     * each side.
+     */
+    static final double GUARD_ARC = 0.0;
+    /** Longest time between the raise of the shield and a blow from the front for a parry, which blocks it all. */
+    static final double PARRY_WINDOW = 0.2;
     /** Health of the soldier. */
     static final int MAX_HEALTH = 100;
     /** Endurance of the soldier. */

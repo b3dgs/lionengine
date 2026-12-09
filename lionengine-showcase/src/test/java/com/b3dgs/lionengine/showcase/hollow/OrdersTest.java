@@ -51,9 +51,12 @@ final class OrdersTest
         assertEquals(0.0, orders.getMoveY(), DELTA);
         assertFalse(orders.isRun());
         assertFalse(orders.isSwing());
+        assertFalse(orders.isGuard());
 
         orders.move(0.5, -1.0, true);
         orders.aim(true, 3.0, 4.0);
+        orders.guard(true);
+        assertTrue(orders.isGuard());
         assertEquals(0.5, orders.getMoveX(), DELTA);
         assertEquals(-1.0, orders.getMoveY(), DELTA);
         assertTrue(orders.isRun());
@@ -66,6 +69,7 @@ final class OrdersTest
         assertEquals(0.0, orders.getMoveY(), DELTA);
         assertFalse(orders.isRun());
         assertFalse(orders.isSwing());
+        assertFalse(orders.isGuard());
         assertEquals(3.0, orders.getAimX(), DELTA);
     }
 }

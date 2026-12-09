@@ -61,7 +61,7 @@ final class StringsTest
     private static final String[] TEXTS =
     {
         "hud.breath", "hud.slain", "hud.gold", "hud.prompt", "notice.no_room", "touch.run", "touch.info",
-        "touch.split", "map.hollow", "map.random", "loot.low", "loot.normal", "loot.high", "loot.plenty"
+        "touch.split", "menu.guard", "map.hollow", "map.random", "loot.low", "loot.normal", "loot.high", "loot.plenty"
     };
 
     /** Time of the clock of the loop. */
@@ -203,6 +203,7 @@ final class StringsTest
             line.setLength(0);
             strings.append(line, "menu.hunt", keys);
             assertTrue(game.getText().width(line, 1) <= Game.WIDTH, line::toString);
+            assertTrue(game.getText().width(strings.get("menu.guard"), 1) <= Game.WIDTH, language::toString);
             for (final long count : new long[]
             {
                 1L, 2L, 30L

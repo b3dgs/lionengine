@@ -54,6 +54,22 @@ final class ArmTest
         assertEquals(0.0, arm.getReload(), DELTA);
         assertFalse(arm.isRanged());
         assertTrue(arm.isReady());
+        assertFalse(arm.hasShield());
+    }
+
+    /**
+     * The shield is kept beside the weapon, whatever the weapon.
+     */
+    @Test
+    void testShield()
+    {
+        arm.setShield(true);
+        arm.setRanged(9, 6, 0.2, 0.8, true);
+        assertTrue(arm.hasShield());
+        arm.setMelee(14, 12, 0.58);
+        assertTrue(arm.hasShield());
+        arm.setShield(false);
+        assertFalse(arm.hasShield());
     }
 
     /**

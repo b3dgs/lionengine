@@ -94,12 +94,16 @@ final class MenuScene implements Scene, UiListener
     private static final String CAPTURE = "menu.capture";
     /** Key of the text of the help line of the game: the keys of the slots are {@code {0}} to {@code {6}}. */
     private static final String HUNT_KEYS = "menu.hunt";
+    /** Key of the text of the help line of the shield, above the help line of the game. */
+    private static final String GUARD_KEYS = "menu.guard";
     /** Capacity of the help line of the game. */
     private static final int LINE = 96;
     /** Top of the title image, in pixels. */
     private static final int TITLE_Y = 26;
     /** Height of the heading, in pixels. */
     private static final int HEADING_Y = 84;
+    /** Height of the help line of the shield, in pixels. */
+    private static final int GUARD_Y = 306;
     /** Height of the help line of the game, in pixels. */
     private static final int KEYS_Y = 322;
     /** Height of the help line of the menu, in pixels. */
@@ -445,6 +449,7 @@ final class MenuScene implements Scene, UiListener
             {
                 describe();
             }
+            text.drawCentered(strings.get(GUARD_KEYS), center, GUARD_Y, 1, BONE);
             text.drawCentered(hunt, center, KEYS_Y, 1, BONE);
         }
         final String help = page == MAIN ? HELP_MAIN : HELP;

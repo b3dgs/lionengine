@@ -47,6 +47,12 @@ import com.b3dgs.lionengine.traits.Transformable;
  * soldier standing within {@value Tuning#FIRE_RADIUS} m of a fire loses {@value Tuning#BURN_DAMAGE} health every
  * {@value Tuning#BURN_PERIOD} s, whatever its armor and its time without damage. A troll struck keeps to its blow.
  * </p>
+ *
+ * <p>
+ * A blow from the front of the raised shield of the soldier takes {@value Tuning#GUARD_KEEP} of what it would take
+ * otherwise, at least {@code 1}; parried, it takes nothing, neither stops nor throws the soldier back, and strikes a
+ * spark from the shield ({@link #damage(int, int, int)}, {@link Soldier#block(double, double)}).
+ * </p>
  */
 final class Battle
 {
@@ -149,7 +155,8 @@ final class Battle
      *
      * @param soldier The soldier.
      * @param seconds The step, in seconds.
-     * @return The events: {@link Events#HIT}, {@link Events#SLAIN}, {@link Events#HURT}, {@link Events#DROP},
+     * @return The events: {@link Events#HIT}, {@link Events#SLAIN}, {@link Events#HURT}, {@link Events#PARRY},
+     *         {@link Events#DROP},
      *         {@link Events#VICTORY}, {@link Events#DEFEAT}, {@link Events#SHOOT}, {@link Events#BREAK},
      *         {@link Events#BURN} and {@link Events#FIRE}.
      */
@@ -169,7 +176,7 @@ final class Battle
             }
         }
         fly(seconds);
-        suffer(seconds);
+        suffer(soldier, seconds);
         burn(seconds);
         if (!cleansed && kills >= target)
         {
@@ -367,11 +374,32 @@ final class Battle
     }
 
     /**
+     * Returns the health a blow of a monster takes from the soldier.
+     *
+     * @param blow The damage of the blow.
+     * @param armor The armor of the soldier.
+     * @param block What its shield does to the blow: {@link Soldier#OPEN}, {@link Soldier#GUARDED} or
+     *            {@link Soldier#PARRIED}.
+     * @return The health taken: {@code blow x 12 / (12 + armor)}, times {@value Tuning#GUARD_KEEP} when guarded, at
+     *         least {@code 1}; {@code 0} when parried.
+     */
+    static int damage(int blow, int armor, int block)
+    {
+        double kept = Tuning.ARMOR_HALF / (Tuning.ARMOR_HALF + armor);
+        if (block == Soldier.GUARDED)
+        {
+            kept *= Tuning.GUARD_KEEP;
+        }
+        return block == Soldier.PARRIED ? 0 : (int) Math.max(1L, Math.round(blow * kept));
+    }
+
+    /**
      * Takes the blows of the monsters, lets the fallen leave their loot and counts the living.
      *
+     * @param guard The soldier, with its shield.
      * @param seconds The step, in seconds.
      */
-    private void suffer(double seconds)
+    private void suffer(Soldier guard, double seconds)
     {
         final long soldier = realm.getSoldier();
         final Query query = realm.getMonsterQuery();
@@ -386,7 +414,7 @@ final class Battle
             }
             if (monster.takeBlow())
             {
-                hurt(soldier, id, monster.getKind());
+                hurt(guard, soldier, id, monster.getKind());
             }
             if (monster.fall(seconds))
             {
@@ -396,13 +424,14 @@ final class Battle
     }
 
     /**
-     * Hurts the soldier.
+     * Hurts the soldier, unless its shield parries the blow.
      *
+     * @param guard The soldier, with its shield.
      * @param soldier The soldier.
      * @param id The monster that struck.
      * @param kind Its kind.
      */
-    private void hurt(long soldier, long id, Kind kind)
+    private void hurt(Soldier guard, long soldier, long id, Kind kind)
     {
         final Fighter fighter = realm.getFighter(soldier);
         final Transformable position = realm.getPosition(soldier);
@@ -411,13 +440,37 @@ final class Battle
         final double dy = position.getY() - from.getY();
         final double distance = Math.max(NEAR, Math.hypot(dx, dy));
         final double push = Tuning.KNOCK_SPEED / distance;
-        final double kept = Tuning.ARMOR_HALF / (Tuning.ARMOR_HALF + bag.getArmor());
-        final int damage = (int) Math.max(1L, Math.round(kind.getDamage() * kept));
-        if (fighter.strike(damage, dx * push, dy * push))
+        final int block = guard.block(-dx, -dy);
+        final int damage = damage(kind.getDamage(), bag.getArmor(), block);
+        if (block == Soldier.PARRIED)
+        {
+            parry(fighter, position, -dx / distance, -dy / distance);
+        }
+        else if (fighter.strike(damage, dx * push, dy * push))
         {
             fighter.protect(Tuning.SAFE_TIME);
             splashes.add(Splashes.BLOOD, position.getX(), position.getY() + CHEST);
             events |= fighter.isDead() ? Events.HURT | Events.DEFEAT : Events.HURT;
+        }
+    }
+
+    /**
+     * Shows a parry: a spark on the shield, toward the monster that struck.
+     *
+     * @param fighter The body of the soldier.
+     * @param position The position of the soldier.
+     * @param toX The horizontal part of the way to the monster, of length one.
+     * @param toY The vertical part of the way to the monster, of length one.
+     */
+    private void parry(Fighter fighter, Transformable position, double toX, double toY)
+    {
+        if (!fighter.isDead() && !fighter.isSafe())
+        {
+            effects.add(Effects.SLASH,
+                        position.getX() + toX * MUZZLE,
+                        position.getY() + toY * MUZZLE + CHEST,
+                        Math.toDegrees(Math.atan2(toY, toX)));
+            events |= Events.PARRY;
         }
     }
 

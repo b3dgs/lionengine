@@ -331,6 +331,94 @@ final class BattleTest
     }
 
     /**
+     * The damage of a blow on the soldier: weakened by the armor, halved again by the raised shield when guarded, at
+     * least {@code 1} unless parried, which takes nothing.
+     */
+    @Test
+    void testGuardFormula()
+    {
+        assertEquals(20, Battle.damage(20, 0, Soldier.OPEN));
+        assertEquals(10, Battle.damage(20, 0, Soldier.GUARDED));
+        assertEquals(0, Battle.damage(20, 0, Soldier.PARRIED));
+        assertEquals(10, Battle.damage(20, 12, Soldier.OPEN));
+        assertEquals(5, Battle.damage(20, 12, Soldier.GUARDED));
+        assertEquals(1, Battle.damage(1, 0, Soldier.GUARDED));
+        assertEquals(1, Battle.damage(1, 12, Soldier.GUARDED));
+    }
+
+    /**
+     * The shield raised toward a monster for longer than the parry window halves its blow, which still throws the
+     * soldier back; a blow from behind the shield is not weakened.
+     */
+    @Test
+    void testGuarded()
+    {
+        bag.store(bag.create(IRON_SHIELD, 1));
+        final long front = add(Kind.KNIGHT, position().getX() - 2.0, position().getY());
+        final long back = add(Kind.KNIGHT, position().getX() + 2.0, position().getY());
+        final long open = Math.round(Kind.KNIGHT.getDamage() * 12.0 / 16.0);
+        orders.guard(true);
+        orders.aim(false, position().getX() - 5.0, position().getY());
+        steps(SECOND / 2);
+
+        assertEquals(Math.round(Kind.KNIGHT.getDamage() * 12.0 / 16.0 / 2.0), blow(front));
+        assertEquals(Events.HURT, seen & (Events.HURT | Events.PARRY));
+        assertTrue(realm.getFighter(realm.getSoldier()).isStunned());
+        steps(SECOND);
+        assertEquals(open, blow(back));
+    }
+
+    /**
+     * The shield raised toward a monster right before its blow parries it: no health lost, no throw, no time without
+     * damage, the parry heard and a spark shown; the same blow later than the parry window is only guarded.
+     */
+    @Test
+    void testParry()
+    {
+        bag.store(bag.create(IRON_SHIELD, 1));
+        final long monster = add(Kind.KNIGHT, position().getX() - 0.5, position().getY());
+        final Fighter fighter = realm.getFighter(realm.getSoldier());
+        orders.aim(false, position().getX() - 2.0, position().getY());
+        orders.guard(true);
+        seen = 0;
+
+        assertEquals(0, blow(monster));
+        assertEquals(Events.PARRY, seen & (Events.HURT | Events.PARRY));
+        assertFalse(fighter.isStunned());
+        assertFalse(fighter.isSafe());
+        assertEquals(0.0, fighter.getKnockX(), DELTA);
+        assertTrue(effects.isActive(0));
+        assertEquals(Effects.SLASH, effects.getType(0));
+        assertTrue(effects.getX(0) < position().getX());
+
+        steps(4);
+        seen = 0;
+        assertEquals(0, blow(monster));
+        assertEquals(Events.PARRY, seen & Events.PARRY);
+
+        steps((int) Math.ceil(Tuning.PARRY_WINDOW / STEP));
+        seen = 0;
+        assertTrue(blow(monster) > 0);
+        assertEquals(Events.HURT, seen & (Events.HURT | Events.PARRY));
+    }
+
+    /**
+     * Without a shield, asking for it neither weakens nor parries a blow.
+     */
+    @Test
+    void testNoShield()
+    {
+        final long monster = add(Kind.KNIGHT, position().getX() - 0.5, position().getY());
+        orders.aim(false, position().getX() - 2.0, position().getY());
+        orders.guard(true);
+        seen = 0;
+
+        assertEquals(Kind.KNIGHT.getDamage(), blow(monster));
+        assertFalse(soldier.isGuarding());
+        assertEquals(Events.HURT, seen & (Events.HURT | Events.PARRY));
+    }
+
+    /**
      * A blow throws the soldier back from the monster, bleeds, raises the event and leaves the soldier safe for a
      * while, in which no other blow lands; it lands again once the time is over.
      */

@@ -23,6 +23,7 @@
     "loot.plenty": "ABUNDANTE",
     "menu.capture": "PULSA LA NUEVA TECLA  -  ESC: CANCELAR",
     "menu.hunt": "ANDAR: {0} {1} {2} {3}   CORRER: {4}   GOLPE: RATÓN O {5}   BOLSA: {6}   FRASCOS: 1-4",
+    "menu.guard": "ESCUDO: MANTÉN EL BOTÓN DERECHO - ALZADO JUSTO ANTES DE UN GOLPE, LO PARA",
     "hud.breath": "SIN ALIENTO",
     "hud.ready": "¡PREPÁRATE!",
     "hud.slay": {"one": "MATA {n} MONSTRUO", "other": "MATA {n} MONSTRUOS"},

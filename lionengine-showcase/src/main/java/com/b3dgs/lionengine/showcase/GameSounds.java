@@ -35,7 +35,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * <p>
  * The game names its events as bit flags and gives one effect per event, the most important first: of the events of
  * a step, only the first one with an effect is heard. The volumes are the gains of the music and effects groups of the
- * mixer. Without an audio backend (no sound device), the game plays silently: every call does nothing.
+ * mixer; an effect may have a gain of its own ({@link #setGain(int, double)}). Without an audio backend (no sound
+ * device), the game plays silently: every call does nothing.
  * </p>
  *
  * @since 11.0.0
@@ -142,6 +143,27 @@ public final class GameSounds
                 {
                     audio.play(effects[i]);
                     return;
+                }
+            }
+        }
+    }
+
+    /**
+     * Sets the gain of the effect of an event: the voices playing it follow at once, so an effect can fade with what
+     * it tells, such as the rain.
+     *
+     * @param flag The event flag, one of those given at the creation; another one changes nothing.
+     * @param gain The gain, from {@code 0} (silent) to {@code 1} (as recorded).
+     */
+    public void setGain(int flag, double gain)
+    {
+        if (audio != null)
+        {
+            for (int i = 0; i < events.length; i++)
+            {
+                if (events[i] == flag)
+                {
+                    effects[i].setGain(gain);
                 }
             }
         }

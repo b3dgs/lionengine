@@ -32,7 +32,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * The layers are the body, the armor, the helm, the shield and the weapon (the bare fist when no weapon is worn).
  * Their order follows the side faced, so that the shield hides the body it is held in front of and is hidden by it
  * when the soldier shows its back. The frames of a swing are spread over the time of the swing of the weapon worn: a
- * slow axe is shown slow.
+ * slow axe is shown slow. The sheet has no pose of a raised shield: a raised shield is drawn
+ * {@value #GUARD_LIFT} m higher and {@value #GUARD_SHIFT} m toward the side it is raised toward.
  * </p>
  */
 final class Puppet
@@ -69,6 +70,10 @@ final class Puppet
     private static final float DIMMED = 0.45F;
     /** Half of a size. */
     private static final double HALF = 0.5;
+    /** Lift of a raised shield, in meters. */
+    private static final double GUARD_LIFT = 0.12;
+    /** Shift of a raised shield toward the side it is raised toward, in meters. */
+    private static final double GUARD_SHIFT = 0.1;
 
     /** The assets. */
     private final Assets assets;
@@ -112,7 +117,13 @@ final class Puppet
         {
             if (images[layer] != null)
             {
-                final CommandBuffer commands = brush.draw(sheet, images[layer], cell, x, feet);
+                final double shift = shift(layer, soldier);
+                final double lift = shift > 0.0 ? GUARD_LIFT : 0.0;
+                final CommandBuffer commands = brush.draw(sheet,
+                                                          images[layer],
+                                                          cell,
+                                                          x + soldier.getGuardX() * shift,
+                                                          feet + soldier.getGuardY() * shift + lift);
                 commands.scale(facing.isMirrored() ? -1.0F : 1.0F, 1.0F)
                         .alpha(dimmed ? DIMMED : 1.0F)
                         .layer(View.ACTOR_LAYER);
@@ -122,6 +133,18 @@ final class Puppet
                 }
             }
         }
+    }
+
+    /**
+     * Returns the shift of a layer toward the side the shield is raised toward.
+     *
+     * @param layer The layer.
+     * @param soldier The soldier.
+     * @return The shift, in meters: {@value #GUARD_SHIFT} for the raised shield, {@code 0} otherwise.
+     */
+    private static double shift(int layer, Soldier soldier)
+    {
+        return layer == SHIELD && soldier.isGuarding() ? GUARD_SHIFT : 0.0;
     }
 
     /**

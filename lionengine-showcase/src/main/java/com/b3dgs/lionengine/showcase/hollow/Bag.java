@@ -285,7 +285,7 @@ final class Bag
      * Reads the weapon worn.
      *
      * @return The weapon as the fight reads it, the same object at each call: the bare hands when no weapon is worn,
-     *         and a bow or a crossbow ready only while the backpack holds its ammunition.
+     *         a bow or a crossbow ready only while the backpack holds its ammunition, and whether a shield is worn.
      */
     Arm getArm()
     {
@@ -306,6 +306,7 @@ final class Bag
         {
             arm.setRanged(damage, effort, swing, weapon.getNumber(RELOAD), backpack.count(ammo) > 0);
         }
+        arm.setShield(equipment.getItem(SHIELD) != null);
         return arm;
     }
 
