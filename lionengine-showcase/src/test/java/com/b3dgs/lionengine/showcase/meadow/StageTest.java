@@ -22,6 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -265,6 +268,76 @@ final class StageTest
         final int count = stage.getActors().getMonsterQuery().getCount();
         steps((int) (Tuning.SQUASH_TIME * SECOND) + 2, 0, false);
         assertEquals(count - 1, stage.getActors().getMonsterQuery().getCount());
+    }
+
+    /**
+     * A bonus block already used bumps without showing its acorn, gives no coin and no pop-up.
+     */
+    @Test
+    void testUsedBlock()
+    {
+        place(16.5, GROUND);
+        steps(SECOND / 2, 0, true);
+        assertEquals(Tiles.USED, assets.getMap().get(16, 5));
+        steps(SECOND, 0, false);
+        final int coins = stage.getCoins();
+        stage.getEffects().clear();
+
+        place(16.5, GROUND);
+        int events = 0;
+        for (int i = 0; i < SECOND / 2; i++)
+        {
+            stage.update(0, true, STEP);
+            events |= stage.getEvents();
+            if (stage.getBumpTile() >= 0)
+            {
+                assertEquals(Tiles.USED, stage.getBumpCell());
+            }
+        }
+        assertNotEquals(0, events & Stage.EVENT_BUMP);
+        assertEquals(coins, stage.getCoins());
+        assertFalse(stage.getEffects().isActive(0));
+        steps(SECOND, 0, false);
+        assertEquals(Tiles.USED, assets.getMap().get(16, 5));
+    }
+
+    /**
+     * A walking monster turns back before the edge of its ground, never walking into a pit or the water.
+     */
+    @Test
+    void testWalkerLedge()
+    {
+        final Actors actors = stage.getActors();
+        final Query query = actors.getMonsterQuery();
+        final List<Long> walkers = new ArrayList<>();
+        for (int i = 0; i < query.getCount(); i++)
+        {
+            if (actors.getMonsters().get(query.getId(i)).getKind().isWalker())
+            {
+                walkers.add(query.getId(i));
+            }
+        }
+        assertFalse(walkers.isEmpty());
+        final double[] floor = new double[walkers.size()];
+        for (int i = 0; i < floor.length; i++)
+        {
+            floor[i] = actors.getMonsters().get(walkers.get(i)).getOriginY();
+        }
+        for (int step = 0; step < SECOND * 40; step++)
+        {
+            place(1.5, GROUND);
+            stage.update(0, false, STEP);
+            for (int i = 0; i < floor.length; i++)
+            {
+                final long id = walkers.get(i);
+                if (actors.getTransformables().has(id) && !actors.getMonsters().get(id).isDefeated())
+                {
+                    final int index = i;
+                    assertTrue(actors.getTransformables().get(id).getY() > floor[i] - 1.0,
+                               () -> "Walker " + index + " fell at " + actors.getTransformables().get(id).getX());
+                }
+            }
+        }
     }
 
     /**
@@ -548,7 +621,7 @@ final class StageTest
     }
 
     /**
-     * A hedgehog turns back at the edge of its ground, a beetle walks off it, a bee flies around its spawn and a bat
+     * A walker turns back at the edge of its ground, a bee flies around its spawn and a bat
      * up and down.
      */
     @Test
@@ -574,10 +647,8 @@ final class StageTest
 
         assertTrue(hedgehogPosition.getX() > 56.0 && hedgehogPosition.getX() < 66.0);
         assertTrue(hedgehogPosition.getY() > GROUND);
-        assertFalse(stage.getActors().getWorld().isAlive(beetle) && stage.getActors()
-                                                                          .getTransformables()
-                                                                          .get(beetle)
-                                                                          .getY() > 4.0);
+        assertTrue(stage.getActors().getWorld().isAlive(beetle));
+        assertTrue(stage.getActors().getTransformables().get(beetle).getY() > 4.0);
         assertEquals(2.0 * Tuning.BAT_RANGE, highBat - lowBat, 0.2);
         assertEquals(86.5 - Tuning.BEE_RANGE, leftBee, 0.2);
     }

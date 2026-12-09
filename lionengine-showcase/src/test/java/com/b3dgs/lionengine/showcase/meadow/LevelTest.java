@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
 
@@ -57,6 +58,10 @@ final class LevelTest
     private static final int WIDEST_PIT = 4;
     /** Highest step up of the design, in tiles. */
     private static final int HIGHEST_STEP = 3;
+    /** Height of a full jump of the fox, in meters. */
+    private static final double JUMP_HEIGHT = Tuning.JUMP_SPEED * Tuning.JUMP_SPEED / (2.0 * -Tuning.GRAVITY);
+    /** Free height kept over the fox standing under a bonus block, in tiles. */
+    private static final int HEADROOM = 1;
     /** Steps of a full jump press of the bot. */
     private static final int PRESS = 30;
     /** Longest play of the bot, in steps: two minutes. */
@@ -365,6 +370,118 @@ final class LevelTest
         assertThrows(IllegalArgumentException.class, () -> new Level(twoDens));
         assertThrows(IllegalArgumentException.class, () -> new Level(unknown));
         assertEquals(0, new Level(new TiledLevel(map, List.of(start, den))).getSpawns().size());
+    }
+
+    /**
+     * Every bonus block can be hit from below with a normal jump: its bottom is at least a tile over the head of the fox
+     * standing on the floor below it, at most a jump height over that head, and that floor can be reached from the
+     * start by jumps of at most the height of a step of the design.
+     */
+    @Test
+    void testBlocksReachable()
+    {
+        final Level level = assets.getLevel();
+        final boolean[][] reached = reachable(level);
+        int blocks = 0;
+        for (int y = 0; y < level.getHeight(); y++)
+        {
+            for (int x = 0; x < level.getWidth(); x++)
+            {
+                if (level.getTile(x, y) == Tiles.BONUS)
+                {
+                    blocks++;
+                    final int column = x;
+                    final int row = y;
+                    final double floor = highestReached(level, reached, x, y);
+                    assertTrue(floor >= 0.0, () -> "No floor under the block " + column + "," + row);
+                    assertTrue(y - floor >= Tuning.HERO_HEIGHT + HEADROOM,
+                               () -> "Block " + column + "," + row + " too low over " + floor);
+                    assertTrue(y - floor <= Tuning.HERO_HEIGHT + JUMP_HEIGHT,
+                               () -> "Block " + column + "," + row + " out of reach over " + floor);
+                }
+            }
+        }
+        assertTrue(blocks >= 8);
+    }
+
+    /**
+     * Searches the floors the fox can stand on: from the start, by walking, falling and jumping up at most
+     * {@value #HIGHEST_STEP} tiles over at most {@value #WIDEST_PIT} columns.
+     *
+     * @param level The level.
+     * @return The floors reached, by column and by row of the tile holding the fox.
+     */
+    private static boolean[][] reachable(Level level)
+    {
+        final boolean[][] reached = new boolean[level.getWidth()][level.getHeight() + 1];
+        final ArrayDeque<int[]> open = new ArrayDeque<>();
+        final int startX = (int) Math.floor(level.getStart().x());
+        for (int y = level.getHeight() - 1; y >= 0; y--)
+        {
+            if (isFloor(level, startX, y + 1) && y + 1 <= level.getStart().y())
+            {
+                reached[startX][y + 1] = true;
+                open.add(new int[] {startX, y + 1});
+                break;
+            }
+        }
+        while (!open.isEmpty())
+        {
+            final int[] from = open.poll();
+            for (int x = Math.max(0, from[0] - WIDEST_PIT); x <= Math.min(level.getWidth() - 1, from[0] + WIDEST_PIT);
+                 x++)
+            {
+                for (int y = 1; y <= Math.min(level.getHeight(), from[1] + HIGHEST_STEP); y++)
+                {
+                    if (!reached[x][y] && isFloor(level, x, y))
+                    {
+                        reached[x][y] = true;
+                        open.add(new int[] {x, y});
+                    }
+                }
+            }
+        }
+        return reached;
+    }
+
+    /**
+     * Tells whether the fox can stand at a height of a column: ground right under, and two free tiles over.
+     *
+     * @param level The level.
+     * @param x The column.
+     * @param height The height of the floor, in tiles.
+     * @return {@code true} for a floor.
+     */
+    private static boolean isFloor(Level level, int x, int height)
+    {
+        return level.isGround(x, height - 1) && !level.isGround(x, height) && !level.isGround(x, height + 1);
+    }
+
+    /**
+     * Returns the highest floor reached under a block of its column, with nothing solid between them.
+     *
+     * @param level The level.
+     * @param reached The floors reached.
+     * @param x The column of the block.
+     * @param y The row of the block.
+     * @return The height of the floor, negative if none.
+     */
+    private static double highestReached(Level level, boolean[][] reached, int x, int y)
+    {
+        double floor = -1.0;
+        for (int h = y - 1; h >= 1; h--)
+        {
+            if (reached[x][h])
+            {
+                floor = h;
+                break;
+            }
+            if (level.isGround(x, h - 1))
+            {
+                break;
+            }
+        }
+        return floor;
     }
 
     /**
