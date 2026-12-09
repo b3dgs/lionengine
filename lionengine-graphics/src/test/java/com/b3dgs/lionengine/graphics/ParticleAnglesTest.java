@@ -17,11 +17,13 @@
 package com.b3dgs.lionengine.graphics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 
@@ -98,6 +100,38 @@ final class ParticleAnglesTest
     {
         assertEquals(ParticleAngles.sin(degrees), ParticleAngles.sin(degrees + TURN), PERIOD);
         assertEquals(ParticleAngles.cos(degrees), ParticleAngles.cos(degrees + TURN), PERIOD);
+    }
+
+    /**
+     * An angle that is infinite or not a number is refused (ADR-0292).
+     *
+     * @param degrees The angle.
+     */
+    @ParameterizedTest
+    @ValueSource(doubles =
+    {
+        Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY
+    })
+    void testNotFinite(double degrees)
+    {
+        assertThrows(IllegalArgumentException.class, () -> ParticleAngles.sin(degrees));
+        assertThrows(IllegalArgumentException.class, () -> ParticleAngles.cos(degrees));
+    }
+
+    /**
+     * The largest finite angles give a sine and a cosine in [-1, 1], as any other angle.
+     *
+     * @param degrees The angle.
+     */
+    @ParameterizedTest
+    @ValueSource(doubles =
+    {
+        Double.MAX_VALUE, -Double.MAX_VALUE, 1.0e300, -1.0e300, Double.MIN_VALUE, -Double.MIN_VALUE, 360.0, -1.0e-20
+    })
+    void testExtremes(double degrees)
+    {
+        assertTrue(Math.abs(ParticleAngles.sin(degrees)) <= 1.0);
+        assertTrue(Math.abs(ParticleAngles.cos(degrees)) <= 1.0);
     }
 
     /**

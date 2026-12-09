@@ -126,6 +126,7 @@ Android's runtime has no escape analysis and a stop-the-world collector on old d
 - No allocation in steady state: preallocate in constructors or at load time, reuse instances (inbox events, command entries, query buffers), grow capacity only at documented points (flush, between frames).
 - Indexed loops over arrays or `List` with `get(i)`; no enhanced `for` over collections (it allocates an iterator), no streams.
 - No boxing: primitive fields, arrays and own primitive collections; no `Map<Long, ...>` on a hot path. No varargs (they allocate an array). No capturing lambda created per call: keep callbacks in fields.
+- No `StrictMath.sin`, `cos` or `tan` in engine code, even on a small angle: on the JDK each may allocate 32 bytes per call, depending on what the process computed before (ADR-0292), and no allocation test catches it in every order of the build. Reduce the angle to an eighth of a turn by the symmetries of the circle and call `EighthTurn.sin` or `cos` (`core`): the same bits, no array. `Math.sin` is not an alternative where the result must be the same on every platform (`REQ-DET-003`).
 - `enum.values()` clones its array: cache it in a static final field.
 - No string building, formatting or concatenation on a hot path; logging is guarded by `isEnabled` with constant messages (ADR-0031).
 - Exceptions only for contract violations, never for control flow.

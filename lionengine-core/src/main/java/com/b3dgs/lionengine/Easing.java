@@ -24,8 +24,8 @@ package com.b3dgs.lionengine;
  * {@link #BOUNCE_OUT} never decrease and stay in [0, 1]; those two leave the monotone range between their endpoints:
  * {@link #BACK_OUT} goes above {@code 1} before it settles on {@code 1}, and {@link #BOUNCE_OUT} falls back below
  * {@code 1} at each bounce (it stays in [0, 1] but decreases). The formulas are the usual ones of the easing
- * catalogue (Penner, easings.net); the sine uses {@link StrictMath}, so that every platform gives the same bits
- * (REQ-DET-003). Every curve allocates nothing.
+ * catalogue (Penner, easings.net); the sine is the one of {@link EighthTurn}, the bits of {@link StrictMath} on every
+ * platform (REQ-DET-003). Every curve allocates nothing.
  * </p>
  *
  * @since 11.0.0
@@ -118,8 +118,8 @@ public enum Easing
     },
     /**
      * Slow start and slow end, sinusoidal: {@code (1 - cos(pi * t)) / 2}, that is {@code sin(pi * t / 2)^2}, mirrored
-     * above one half: {@code 1 - sin(pi * (1 - t) / 2)^2}. The mirror keeps the sine on [0, pi / 4], where
-     * {@link StrictMath#sin(double)} allocates nothing, unlike its reduction of a larger angle.
+     * above one half: {@code 1 - sin(pi * (1 - t) / 2)^2}. The mirror keeps the sine on [0, pi / 4], the range of
+     * {@link EighthTurn#sin(double)}, which allocates nothing (ADR-0292).
      */
     SINE_IN_OUT
     {
@@ -128,10 +128,10 @@ public enum Easing
         {
             if (t < HALF)
             {
-                final double s = StrictMath.sin(HALF_PI * t);
+                final double s = EighthTurn.sin(HALF_PI * t);
                 return s * s;
             }
-            final double s = StrictMath.sin(HALF_PI * (1.0 - t));
+            final double s = EighthTurn.sin(HALF_PI * (1.0 - t));
             return 1.0 - s * s;
         }
     },

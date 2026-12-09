@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Loads the tile maps of the Tiled map editor, in its JSON format ({@code .tmj} map, {@code .tsj} tileset), within
  * the subset of the engine (REQ-MAP-004, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013, REQ-MAP-014, REQ-DEF-001, ADR-0028,
- * ADR-0032, ADR-0088, ADR-0090, ADR-0229, ADR-0236, ADR-0240, ADR-0291, ADR-0292).
+ * ADR-0032, ADR-0088, ADR-0090, ADR-0229, ADR-0236, ADR-0240, ADR-0291, ADR-0293).
  *
  * <p>
  * Accepted: an {@code orthogonal}, finite map with one tile layer and one or more tilesets; several tile layers through
@@ -87,7 +87,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * </p>
  *
  * <p>
- * Several tilesets (REQ-MAP-004, ADR-0291, ADR-0292): the range of global tile ids of a tileset goes from its
+ * Several tilesets (REQ-MAP-004, ADR-0291, ADR-0293): the range of global tile ids of a tileset goes from its
  * {@code firstgid} up to the next {@code firstgid}, or without end for the last one; the {@code firstgid} values
  * increase strictly in the order of the file, as Tiled writes them. Each tile layer takes its tiles from the one
  * tileset whose range holds its non-empty cells, with the collision, the animations, the slopes and the auto-tiling
@@ -124,7 +124,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * compared and the existence of every new image checked, before a sheet enters the group: such a failed load adds
  * nothing to the group and holds no handle. An image that exists but cannot be read or decoded, or whose grid does
  * not fit, fails while the sheets enter the group: the sheets of the tilesets before it stay in the group, released
- * with it (ADR-0292). Each file is read whole, up to the document limit of the JSON
+ * with it (ADR-0293). Each file is read whole, up to the document limit of the JSON
  * reader. Threads: runtime thread only, like the group; the loader keeps no state between loads.
  * </p>
  *
