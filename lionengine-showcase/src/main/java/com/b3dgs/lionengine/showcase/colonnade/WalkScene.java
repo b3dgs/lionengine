@@ -1,0 +1,148 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.colonnade;
+
+import com.b3dgs.lionengine.camera.Projection;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.runtime.Scene;
+
+/**
+ * The one scene of the demo: each step reads the keys and advances the walker and the walk; each frame sets the camera
+ * of the projection where the walker is, then draws the scenery and the objects (ADR-0304).
+ *
+ * <p>
+ * The frame is {@link Game#WIDTH} by {@link Game#HEIGHT} pixels and the view {@link #VIEW_WIDTH} m wide at the
+ * reference depth: 32 pixels per meter there, the scale the images are drawn at.
+ * </p>
+ */
+final class WalkScene implements Scene
+{
+    /** Width of the view at the reference depth, in meters. */
+    static final double VIEW_WIDTH = 20.0;
+
+    /** The projection. */
+    private final Projection projection = new Projection(Game.WIDTH, Game.HEIGHT, VIEW_WIDTH);
+    /** The walker. */
+    private final Walk walk = new Walk();
+    /** What lies behind the walk. */
+    private final Scenery scenery;
+    /** The walk. */
+    private final Colonnade colonnade;
+    /** The input of the demo. */
+    private final InputState input;
+    /** The render commands of the frame. */
+    private final CommandBuffer commands;
+    /** Called when the player ends the demo. */
+    private final Runnable quit;
+
+    /**
+     * Creates the scene.
+     *
+     * @param art The images of the demo.
+     * @param input The input of the demo, advanced before each step.
+     * @param commands The render commands of the frame.
+     * @param quit Called when the player ends the demo.
+     */
+    WalkScene(Art art, InputState input, CommandBuffer commands, Runnable quit)
+    {
+        super();
+
+        this.input = input;
+        this.commands = commands;
+        this.quit = quit;
+        scenery = new Scenery(art, projection);
+        colonnade = new Colonnade(art, projection);
+    }
+
+    /**
+     * Returns the projection.
+     *
+     * @return The projection, its camera set at each frame.
+     */
+    Projection getProjection()
+    {
+        return projection;
+    }
+
+    /**
+     * Returns the walker.
+     *
+     * @return The walker.
+     */
+    Walk getWalk()
+    {
+        return walk;
+    }
+
+    /**
+     * Returns the walk.
+     *
+     * @return The walk.
+     */
+    Colonnade getColonnade()
+    {
+        return colonnade;
+    }
+
+    /**
+     * Returns the render commands of the frame.
+     *
+     * @return The commands the scene draws into.
+     */
+    CommandBuffer getCommands()
+    {
+        return commands;
+    }
+
+    @Override
+    public void enter()
+    {
+        // Everything is created with the scene.
+    }
+
+    @Override
+    public void update(double stepSeconds)
+    {
+        if (input.wasPressed(Keys.QUIT))
+        {
+            quit.run();
+        }
+        walk.update(Keys.axis(input, Keys.LEFT, Keys.RIGHT), Keys.axis(input, Keys.SLOWER, Keys.FASTER), stepSeconds);
+        colonnade.update(stepSeconds, walk.getZ());
+    }
+
+    @Override
+    public void render(double alpha, double unscaledDeltaSeconds)
+    {
+        projection.setCamera(walk.getX(alpha), walk.getY(alpha), walk.getZ(alpha));
+        scenery.render(commands, projection);
+        colonnade.render(commands, alpha);
+    }
+
+    @Override
+    public void exit()
+    {
+        // Nothing to stop: the demo has no sound.
+    }
+
+    @Override
+    public void dispose()
+    {
+        // The images are released by the demo.
+    }
+}

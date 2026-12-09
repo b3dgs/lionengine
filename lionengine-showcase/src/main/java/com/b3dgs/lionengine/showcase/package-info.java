@@ -16,6 +16,7 @@
  */
 /**
  * Complete small games built on the public APIs of the engine only: each one shows how the modules work together in a
- * real game, beyond the focused examples of {@code lionengine-examples} (ADR-0104).
+ * real game, beyond the focused examples of {@code lionengine-examples} (ADR-0104). The package {@code colonnade}
+ * holds a visual demo of depth instead, with no menu and no text (ADR-0304).
  */
 package com.b3dgs.lionengine.showcase;

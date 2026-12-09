@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-colonnade-assets.py, deterministic (fixed sequence)",
+  "model": "none: drawn by the script, no generative image model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2026-12-09",
+  "comment": "Images of the Moonlit Colonnade depth demo of the showcase (REQ-DEPTH-002 to REQ-DEPTH-004), at 32 pixels per meter: the night sky and the ground, two lines of mountains that repeat side by side, a stone column, a gate, a joint of the paving, a cypress, a firefly and the icon of the window. Run the script again to regenerate them."
+}
