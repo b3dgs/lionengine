@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
@@ -178,6 +179,32 @@ final class CrtMenuTest
 
         tap(Key.ESCAPE, 1);
         assertEquals(1, menu().getPage());
+    }
+
+    /**
+     * With the CRT offered, as the launchers offer it, the options page has eleven options and reaches the help line:
+     * the panel behind them stops above that line, at the row 339, instead of passing under it (ADR-0301).
+     */
+    @Test
+    void testPanel()
+    {
+        game.enableCrt();
+        game.start();
+        frames(2);
+        openOptions();
+        frames(1);
+
+        final int white = game.getAssets().getWhite().getTexture();
+        final RecordedCommand panel = renderer.getLastFrame()
+                                              .stream()
+                                              .filter(command -> command.getTexture() == white)
+                                              .findFirst()
+                                              .orElseThrow();
+        assertEquals(11, menu().size());
+        assertEquals(146.0F, panel.getX());
+        assertEquals(74.0F, panel.getY());
+        assertEquals(348.0F, panel.getScaleX() * panel.getSourceWidth());
+        assertEquals(265.0F, panel.getScaleY() * panel.getSourceHeight());
     }
 
     /**

@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.showcase.meadow;
 
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.ViewRectangle;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.Query;
@@ -40,6 +39,11 @@ import com.b3dgs.lionengine.traits.Transformable;
  * monsters face where they go (their sprites face left), and lie flat or dazed once stomped. A bumping block is drawn
  * raised over its hidden tile. A rigid body is drawn turned at its angle of the last step: a square one as a crate, a
  * longer one as a wooden beam, the board of a plank along its long side.
+ * </p>
+ *
+ * <p>
+ * The map is drawn with a palette per line ({@link Raster}, ADR-0301), and so is every cell of the tileset drawn here
+ * outside the map: a bumping block, a plank, a lift, a crate and a beam take the colors of the tiles around them.
  * </p>
  */
 final class View
@@ -98,6 +102,8 @@ final class View
     private final GameText text;
     /** Background, for the animation time. */
     private final Backdrop backdrop;
+    /** Colors of the tiles line by line, for the cells of the tileset drawn outside the map. */
+    private final Raster raster;
 
     /**
      * Creates the drawing.
@@ -110,6 +116,7 @@ final class View
         commands = game.getCommands();
         text = game.getText();
         backdrop = game.getBackdrop();
+        raster = game.getRaster();
         assets.getMap().setLayer(TILE_LAYER);
     }
 
@@ -123,9 +130,10 @@ final class View
     void render(Stage stage, Camera camera, double alpha)
     {
         final ViewTransform view = camera.getViewTransform(alpha);
-        assets.getMap().render(commands, camera.getPixelX(alpha), camera.getPixelY(alpha), Game.WIDTH, Game.HEIGHT);
+        final int left = camera.getPixelX(alpha);
+        assets.getMap().render(commands, left, camera.getPixelY(alpha), Game.WIDTH, Game.HEIGHT);
         renderBump(stage, view);
-        renderCoins(stage, view, camera.getViewRectangle(alpha));
+        renderCoins(stage, view, left);
         renderItems(stage, view, alpha);
         renderProps(stage, view, alpha);
         renderBodies(stage, view, alpha);
@@ -150,6 +158,7 @@ final class View
             final int row = tile / width;
             drawCell(assets.getTiles(), stage.getBumpCell(), view, tile % width + CENTER, row + rise);
             commands.layer(TILE_LAYER);
+            raster.color(commands);
         }
     }
 
@@ -158,13 +167,14 @@ final class View
      *
      * @param stage The stage.
      * @param view The view of the frame.
-     * @param area The area in view, in meters.
+     * @param left The left edge of the view, in pixels from the start of the level: the columns in view are read
+     *            from it, without a view rectangle created each frame.
      */
-    private void renderCoins(Stage stage, ViewTransform view, ViewRectangle area)
+    private void renderCoins(Stage stage, ViewTransform view, int left)
     {
         final Level level = stage.getLevel();
-        final int first = Math.max(0, (int) Math.floor(area.x()));
-        final int last = Math.min(level.getWidth() - 1, (int) Math.ceil(area.x() + area.width()));
+        final int first = Math.max(0, Math.floorDiv(left, Assets.CELL));
+        final int last = Math.min(level.getWidth() - 1, Math.floorDiv(left + Game.WIDTH, Assets.CELL));
         for (int y = 0; y < level.getHeight(); y++)
         {
             for (int x = first; x <= last; x++)
@@ -243,6 +253,7 @@ final class View
                 {
                     drawCell(assets.getTiles(), Tiles.CRATE, view, x, y - height / 2.0);
                     commands.layer(ITEM_LAYER);
+                    raster.color(commands);
                 }
             }
         }
@@ -304,6 +315,7 @@ final class View
                 .scale(scale, scale)
                 .rotation(angle)
                 .layer(ITEM_LAYER);
+        raster.color(commands);
     }
 
     /**
@@ -339,6 +351,7 @@ final class View
                     .scale(1.0F, scale)
                     .rotation(turn)
                     .layer(ITEM_LAYER);
+            raster.color(commands);
         }
     }
 
@@ -368,6 +381,7 @@ final class View
                          pixels)
                     .position((float) view.toScreenX(left), (float) top)
                     .layer(ITEM_LAYER);
+            raster.color(commands);
         }
     }
 

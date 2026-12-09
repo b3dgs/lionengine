@@ -76,6 +76,8 @@ final class PlayScene implements Scene
     private final View view;
     /** Display. */
     private final Hud hud;
+    /** Height of the level, in lines of pixels. */
+    private final int levelLines;
     /** {@code true} while paused. */
     private boolean paused;
     /** The objects the camera follows. */
@@ -94,6 +96,7 @@ final class PlayScene implements Scene
         view = new View(game);
         hud = new Hud(game);
         camera.setBounds(0.0, 0.0, assets.getLevel().getWidth(), assets.getLevel().getHeight());
+        levelLines = assets.getLevel().getHeight() * Assets.CELL;
         final CameraFollow follow = camera.getFollow();
         follow.setDeadZone(DEAD_WIDTH, DEAD_HEIGHT);
         follow.setTimeConstant(SMOOTHING);
@@ -190,7 +193,10 @@ final class PlayScene implements Scene
         final Backdrop backdrop = game.getBackdrop();
         backdrop.advance(unscaledDeltaSeconds);
         backdrop.render(camera.getPixelX(alpha));
+        final Raster raster = game.getRaster();
+        raster.resolve(levelLines - camera.getPixelY(alpha) - Game.HEIGHT, backdrop.getTime());
         view.render(stage, camera, alpha);
+        raster.renderWater(game.getCommands(), game.getAssets().getWhite());
         hud.render(stage, paused);
         if (!game.getControls().isGamepadConnected())
         {
