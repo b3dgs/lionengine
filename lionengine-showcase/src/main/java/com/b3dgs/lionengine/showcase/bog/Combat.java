@@ -346,6 +346,10 @@ final class Combat implements GameSystem
             realm.getEvents()
                  .add(goblin ? Events.HIT_FLESH : Events.HIT_BONE, unit.getSide(), position.getX(), position.getY());
             alarm(unit.getSide(), position.getX(), position.getY());
+            if (unit.getKind().isWorker())
+            {
+                assault(unit.getSide(), position.getX(), position.getY(), attacker);
+            }
             if (unit.hurt(damage(damage, unit.getKind().getArmor())) <= 0)
             {
                 graves.kill(target, side);
@@ -363,9 +367,30 @@ final class Combat implements GameSystem
             final double y = building.getCellY() + half;
             realm.getEvents().add(Events.HIT_BUILDING, building.getSide(), x, y);
             alarm(building.getSide(), x, y);
+            assault(building.getSide(), x, y, attacker);
             if (building.hurt(damage(damage, building.getKind().getArmor())) <= 0)
             {
                 graves.fall(target);
+            }
+        }
+    }
+
+    /**
+     * Tells a side that an enemy it sees hurt one of its buildings or workers (ADR-0287): its computer player hears it.
+     *
+     * @param side The side hurt.
+     * @param x The horizontal coordinate of the blow, in meters.
+     * @param y The vertical coordinate of the blow, in meters.
+     * @param attacker The unit that hurt it, perhaps gone.
+     */
+    private void assault(int side, double x, double y, long attacker)
+    {
+        if (board.isUnit(attacker) && !board.getUnit(attacker).isDead())
+        {
+            final Transformable position = board.getPosition(attacker);
+            if (realm.getSight().sees(side, position.getX(), position.getY()))
+            {
+                realm.getEvents().add(Events.ASSAULT, side, x, y);
             }
         }
     }

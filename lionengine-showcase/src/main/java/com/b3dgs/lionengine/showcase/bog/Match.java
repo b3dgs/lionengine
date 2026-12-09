@@ -19,9 +19,9 @@ package com.b3dgs.lionengine.showcase.bog;
 /**
  * The rules of a match, created for each match (ADR-0272, "World, steps and orders"): the world of its objects, the
  * passability of its map, its two sides and the systems of a step, in the order of their slots: the orders received
- * (500), the minds of the units (1100), their paths within the budget of the step (1200), their steering (1500), the
- * movement (3000), their collision with the blocked cells (4000), the combat (4500), the economy (4600), the sight of
- * the sides (4700) and the end of the match (4800, ADR-0286).
+ * (500), the computer players (600, ADR-0287), the minds of the units (1100), their paths within the budget of the
+ * step (1200), their steering (1500), the movement (3000), their collision with the blocked cells (4000), the combat
+ * (4500), the economy (4600), the sight of the sides (4700) and the end of the match (4800, ADR-0286).
  *
  * <p>
  * Each side starts with its town hall complete at its start and {@value #WORKERS} workers on the free cells below it;
@@ -53,6 +53,8 @@ final class Match
     private final Moves moves;
     /** The economy. */
     private final Economy economy;
+    /** The computer players. */
+    private final Rivals rivals;
 
     /**
      * Creates a match on a map without fog: the town halls, the workers and the mines placed.
@@ -89,6 +91,7 @@ final class Match
         orders = new Orders(realm, moves, minds, new Works(realm, minds, labor));
         economy = new Economy(realm, minds, labor, moves.getPaths());
         board.addSystem(orders, Orders.SLOT);
+        rivals = Rivals.create(realm, minds, orders);
         board.addSystem(minds, Minds.SLOT);
         board.addSystem(Combat.create(realm, minds), Combat.SLOT);
         board.addSystem(economy, Economy.SLOT);
@@ -156,6 +159,16 @@ final class Match
     }
 
     /**
+     * Returns the computer players, a side given to one before the first step (ADR-0287).
+     *
+     * @return The computer players.
+     */
+    Rivals getRivals()
+    {
+        return rivals;
+    }
+
+    /**
      * Receives an order, applied at the next step.
      *
      * @param order The order of a side.
@@ -175,6 +188,7 @@ final class Match
         realm.getEvents().clear();
         board.update(stepSeconds);
         realm.tick(stepSeconds);
+        rivals.hear(realm.getEvents());
     }
 
     /**

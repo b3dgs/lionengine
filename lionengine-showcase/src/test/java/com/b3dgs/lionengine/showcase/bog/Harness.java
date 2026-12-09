@@ -43,6 +43,8 @@ final class Harness implements AutoCloseable
     static final int SECOND = 60;
     /** Seed of the matches. */
     static final long SEED = 4L;
+    /** Steps of the loop for each frame drawn by {@link #steps(int)}. */
+    static final int BATCH = 10;
     /** A display mode of the monitor. */
     private static final DisplayMode MODE = new DisplayMode(1920, 1080, 60, 32);
 
@@ -95,6 +97,21 @@ final class Harness implements AutoCloseable
         for (int i = 0; i < count; i++)
         {
             now[0] += FRAME;
+            platform.iterate();
+            audio.advance(FakeAudioBackend.PULL_FRAMES);
+        }
+    }
+
+    /**
+     * Runs steps of the game quickly: {@value #BATCH} steps of the loop for each frame drawn, within its lag cap.
+     *
+     * @param steps The steps, a multiple of {@value #BATCH}.
+     */
+    void steps(int steps)
+    {
+        for (int i = 0; i < steps / BATCH; i++)
+        {
+            now[0] += FRAME * BATCH;
             platform.iterate();
             audio.advance(FakeAudioBackend.PULL_FRAMES);
         }

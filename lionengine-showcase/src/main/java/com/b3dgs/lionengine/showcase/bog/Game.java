@@ -39,9 +39,10 @@ import com.b3dgs.lionengine.showcase.ShowcaseGame;
  * with the mouse (a click, a box, {@code SHIFT}, a double click, groups on the digits) and sends them with the right
  * button: a group takes its own destinations around the point ordered, finds its paths within a budget of each step
  * and walks there kept apart. The view scrolls with the keys and at the edges of the frame; the game hides the system
- * cursor and draws its own. The maps are Mire Crossing, Twin Barrows, or a random marsh made from a seed. Batch 1
- * (ADR-0283): the economy, the panel, combat, the computer player and network play join with the next batches; the
- * computer side stands idle meanwhile, and a match has no end.
+ * cursor and draws its own. The maps are Mire Crossing, Twin Barrows, or a random marsh made from a seed (ADR-0283).
+ * Workers gather gold and wood and build, buildings train, soldiers fight under a fog of war until a side wins
+ * (ADR-0284 to ADR-0286); the computer plays the other side at three levels, and the menu shows a demo of two
+ * computers (ADR-0287); network play and touch play join with the next batches.
  * </p>
  *
  * <p>

@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.showcase.Language;
 final class StringsTest
 {
     /** Row of the language in the options. */
-    private static final int LANGUAGE_ROW = 7;
+    private static final int LANGUAGE_ROW = 8;
     /** Keys of the names the game shows. */
     private static final String[] NAMES =
     {
@@ -93,7 +93,7 @@ final class StringsTest
     void testMenu()
     {
         checkPage();
-        harness.tap(Key.DOWN);
+        harness.tap(Key.DOWN, 2);
         harness.tap(Key.ENTER);
         assertEquals(MenuScene.OPTIONS, harness.menu().getPage());
         checkPage();
@@ -159,15 +159,17 @@ final class StringsTest
     void testLanguage()
     {
         assertEquals(Language.ENGLISH, harness.getGame().getStrings().getLanguage());
-        harness.tap(Key.DOWN);
+        harness.tap(Key.DOWN, 2);
         harness.tap(Key.ENTER);
         harness.tap(Key.DOWN, LANGUAGE_ROW);
         assertEquals("LANGUAGE", harness.menu().getChosen());
         harness.tap(Key.RIGHT);
         assertEquals(Language.FRENCH, harness.getGame().getStrings().getLanguage());
-        assertEquals("CARTE", harness.menu().getLabel(1));
+        assertEquals("ORDINATEUR", harness.menu().getLabel(1));
+        assertEquals("CARTE", harness.menu().getLabel(2));
         assertEquals("GOBELINS", harness.menu().getValue(0));
-        assertEquals("GUÉ DU BOURBIER", harness.menu().getValue(1));
+        assertEquals("NORMAL", harness.menu().getValue(1));
+        assertEquals("GUÉ DU BOURBIER", harness.menu().getValue(2));
         harness.tap(Key.LEFT, 2);
         assertEquals(Language.ITALIAN, harness.getGame().getStrings().getLanguage());
         assertEquals("FAZIONE", harness.menu().getLabel(0));

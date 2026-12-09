@@ -184,7 +184,8 @@ final class MenuScene implements Scene, UiListener
         return new Option[][]
         {
             {
-                Option.action("option.play", Game::showMatch),
+                Option.action("option.play", g -> g.getPlay().start(false)),
+                Option.action("option.demo", g -> g.getPlay().start(true)),
                 Option.action(OPTIONS_LABEL, g -> g.getMenu().open(OPTIONS)),
                 Option.action("option.quit", Game::quit)
             },
@@ -211,6 +212,9 @@ final class MenuScene implements Scene, UiListener
         return List.of(Option.value("option.faction",
                                     g -> g.getStrings().get(g.getSettings().getFaction().getKey()),
                                     (g, step) -> g.getSettings().toggleFaction()),
+                       Option.value("option.computer",
+                                    g -> g.getStrings().get(g.getSettings().getComputer().getKey()),
+                                    (g, step) -> g.getSettings().changeComputer(step)),
                        Option.value("option.map",
                                     g -> g.getStrings().get(g.getSettings().getMap().getKey()),
                                     (g, step) -> g.getSettings().changeMap(step)),
