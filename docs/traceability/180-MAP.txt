@@ -21,3 +21,7 @@
 + REQ-MAP-007 | Tests | `SightTest.testShroudAndVeil` (the shroud of Bog and Bone: each cell explored destroyed by `TileMap.destroy`, its neighbours taking their soft edges; real-time-strategy batch 4, ADR-0286)
 + REQ-MAP-016 | Tests | `SightTest.testShroudAndVeil`, `testOptions` (the veil of Bog and Bone written at each update of the sight, the box that changed auto-tiled with its border by `TileMap.autoTile(x, y, w, h)`, the shroud auto-tiled whole when a match opens; real-time-strategy batch 4, ADR-0286)
 + REQ-MAP-017 | Tests | `SightTest.testMinimap` (the minimap of Bog and Bone over six layers, the veil and the shroud of the fog on top, the units of the other side not marked where the player does not see them; real-time-strategy batch 4, ADR-0286)
++ REQ-MAP-012 | ADR | ADR-0298
++ REQ-MAP-012 | Tests | Fox Hop `LevelTest.testHill` (the foot tile under the low end of the descent mirrored as the slope above it, kept by a restore, ADR-0298)
++ REQ-MAP-014 | ADR | ADR-0298
++ REQ-MAP-014 | Tests | Fox Hop `LevelTest.testHill` (the two foot tiles under the low ends of the hill, solid, ADR-0298) and `testDrawn` (every tile the level places has pixels in the tileset image)
