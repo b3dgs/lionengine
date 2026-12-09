@@ -69,6 +69,38 @@ final class DynamicsCouplingTest
     }
 
     /**
+     * A character and a dynamic box moving sideways into a column of three touching kinematic boxes stop at its side,
+     * on the floor: the inner edges between the boxes do not lift them to the top of the column.
+     */
+    @Test
+    void testColumnOfKinematicBoxesStopsAtSide()
+    {
+        final Arena arena = new Arena();
+        for (int i = 0; i < 3; i++)
+        {
+            arena.box(BodyType.KINEMATIC, 3.0, 0.5 + i, 0.5, 0.5);
+        }
+        final long character = arena.character(0.0, 0.0);
+        final long box = arena.box(BodyType.DYNAMIC, 4.5, 0.35, 0.35, 0.35);
+        arena.world.flush();
+        arena.body(box).setFixedRotation(true);
+        double highest = 0.0;
+        for (int i = 0; i < 90; i++)
+        {
+            arena.body(box).setVelocity(-10.0, arena.body(box).getVelocityY());
+            arena.walk(1, character, 7.5);
+            highest = Math.max(highest, Math.max(arena.at(character).getY(), arena.at(box).getY()));
+        }
+
+        assertEquals(2.25, arena.at(character).getX(), 1e-9);
+        assertEquals(0.0, arena.at(character).getY(), 1e-9);
+        assertEquals(3.85, arena.at(box).getX(), REST);
+        assertEquals(0.35, arena.at(box).getY(), REST);
+        final double lifted = highest;
+        assertTrue(lifted < 0.35 + REST, () -> "Lifted to " + lifted);
+    }
+
+    /**
      * The attachment refuses a missing argument, a collision system without the tile storages, a second attachment and
      * an object of the world that is both a rigid body and a mover; a refused attachment attaches nothing.
      */

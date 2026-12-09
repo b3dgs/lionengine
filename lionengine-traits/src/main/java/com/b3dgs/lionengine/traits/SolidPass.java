@@ -39,12 +39,16 @@ import com.b3dgs.lionengine.physics.BroadPhase;
  * previous position (its bottom at the top within {@value #TOLERANCE} m, the two overlapping strictly on X) is a rider:
  * the displacement of the object is added to its position, and its vertical reference (the previous position from
  * which its own resolution measures its vertical displacement) is moved by the vertical displacement, so it falls onto
- * the object as onto a resting floor;</li>
+ * the object as onto a resting floor; for a box whose size changed during the step (the bounding box of a turning
+ * body), the vertical displacement is that of its top, so the rider does not sink into it;</li>
  * <li>any other mover is pushed out of the object on X, then on Y: on X, if the box of a {@link CollisionRole#SOLID}
  * object at its end X and its previous Y overlaps the mover and the mover was on the side the object moves toward at
  * the previous positions (within {@value #TOLERANCE} m), the mover is put against that side; on Y the same with the
  * box of the object at its end position, a {@link CollisionRole#PLATFORM} pushing only moving up, and only a mover
- * whose bottom was at or above its top at the previous positions. A mover lifted by an object is grounded.</li>
+ * whose bottom was at or above its top at the previous positions. A mover lifted by an object is grounded. For a box
+ * whose size changed during the step, the object moves toward a side when that side moves outward (for a mover inside
+ * it, both sides moving outward, the direction of its center decides), so a box growing toward a mover pushes it
+ * instead of covering it.</li>
  * </ul>
  *
  * <p>
@@ -766,7 +770,7 @@ final class SolidPass
                   collidable.getHeight());
         if (carriers[position] == SolidObjects.NONE && isRider(entry))
         {
-            final double displacementY = solids.getDisplacementY(entry);
+            final double displacementY = getShift(entry, true, true);
             transformable.setPosition(transformable.getX() + solids.getDisplacementX(entry),
                                       transformable.getY() + displacementY);
             carriers[position] = entry;
@@ -818,15 +822,16 @@ final class SolidPass
         {
             return;
         }
-        final double displacement = solids.getDisplacementX(entry);
+        final boolean right = getShift(entry, false, true) > 0.0 && isAhead(entry, false, true);
+        final boolean left = getShift(entry, false, false) < 0.0 && isAhead(entry, false, false);
         final double offset = collidable.getOffsetX();
         final double half = collidable.getWidth() * HALF;
-        if (displacement > 0.0 && isAhead(entry, false, true))
+        if (isFirst(right, left, solids.getDisplacementX(entry)))
         {
             transformable.setPosition(TilePushOut.above(probe.getMaxX(), offset, half), transformable.getY());
             pushed(id, position, entry, TileSide.LEFT);
         }
-        else if (displacement < 0.0 && isAhead(entry, false, false))
+        else if (left)
         {
             transformable.setPosition(TilePushOut.below(probe.getMinX(), offset, half), transformable.getY());
             pushed(id, position, entry, TileSide.RIGHT);
@@ -844,22 +849,25 @@ final class SolidPass
      */
     private void pushY(int entry, long id, int position, Transformable transformable, Collidable collidable)
     {
-        final double displacement = solids.getDisplacementY(entry);
+        final double upward = getShift(entry, true, true);
+        final double downward = getShift(entry, true, false);
         final Box solid = solids.getEnd(entry);
         collidable.toBox(transformable, box);
-        if (Math.abs(displacement) <= 0.0 || !solid.overlaps(box))
+        if (upward <= 0.0 && downward >= 0.0 || !solid.overlaps(box))
         {
             return;
         }
+        final boolean up = upward > 0.0 && isAhead(entry, true, true);
+        final boolean down = downward < 0.0 && !solids.isPlatform(entry) && isAhead(entry, true, false);
         final double offset = collidable.getOffsetY();
         final double half = collidable.getHeight() * HALF;
-        if (displacement > 0.0 && isAhead(entry, true, true))
+        if (isFirst(up, down, solids.getDisplacementY(entry)))
         {
             transformable.setPosition(transformable.getX(), TilePushOut.above(solid.getMaxY(), offset, half));
             lifted[position] = true;
             pushed(id, position, entry, TileSide.FLOOR);
         }
-        else if (displacement < 0.0 && !solids.isPlatform(entry) && isAhead(entry, true, false))
+        else if (down)
         {
             transformable.setPosition(transformable.getX(), TilePushOut.below(solid.getMinY(), offset, half));
             pushed(id, position, entry, TileSide.CEILING);
@@ -910,11 +918,76 @@ final class SolidPass
      * Tells whether an object moved during the step.
      *
      * @param entry The object.
-     * @return {@code true} if its displacement is not {@code (0, 0)}.
+     * @return {@code true} if its displacement is not {@code (0, 0)} or its box changed size (a body turning).
      */
     private boolean isMoving(int entry)
     {
-        return Math.abs(solids.getDisplacementX(entry)) > 0.0 || Math.abs(solids.getDisplacementY(entry)) > 0.0;
+        return Math.abs(solids.getDisplacementX(entry)) > 0.0
+               || Math.abs(solids.getDisplacementY(entry)) > 0.0
+               || !isSameSize(entry);
+    }
+
+    /**
+     * Returns the displacement of a side of an object during the step: the displacement of the object for a box of the
+     * same size at the start and at the end of the step, the displacement of that side otherwise (the bounding box of
+     * a turning body grows or shrinks), so that a mover beside or on a box that grows is pushed or carried by the side
+     * it touches instead of entering the box.
+     *
+     * @param entry The object.
+     * @param vertical {@code true} for a side on Y, {@code false} on X.
+     * @param positive {@code true} for the right or top side, {@code false} for the left or bottom side.
+     * @return The displacement of the side, in meters, positive right or up.
+     */
+    private double getShift(int entry, boolean vertical, boolean positive)
+    {
+        final double shift;
+        if (isSameSize(entry))
+        {
+            shift = vertical ? solids.getDisplacementY(entry) : solids.getDisplacementX(entry);
+        }
+        else
+        {
+            final Box before = solids.getPrevious(entry);
+            final Box after = solids.getEnd(entry);
+            if (vertical)
+            {
+                shift = positive ? after.getMaxY() - before.getMaxY() : after.getMinY() - before.getMinY();
+            }
+            else
+            {
+                shift = positive ? after.getMaxX() - before.getMaxX() : after.getMinX() - before.getMinX();
+            }
+        }
+        return shift;
+    }
+
+    /**
+     * Tells whether a push toward the positive side wins: it applies and the push toward the negative side does not,
+     * or both apply (a mover inside a growing box) and the center of the object does not move toward the negative
+     * side.
+     *
+     * @param positive {@code true} if the push right or up applies.
+     * @param negative {@code true} if the push left or down applies.
+     * @param center The displacement of the center of the object on the axis, in meters.
+     * @return {@code true} to push toward the positive side.
+     */
+    private static boolean isFirst(boolean positive, boolean negative, double center)
+    {
+        return positive && (!negative || center >= 0.0);
+    }
+
+    /**
+     * Tells whether the box of an object has the same size at the start and at the end of the step.
+     *
+     * @param entry The object.
+     * @return {@code true} for the same width and height.
+     */
+    private boolean isSameSize(int entry)
+    {
+        final Box before = solids.getPrevious(entry);
+        final Box after = solids.getEnd(entry);
+        return Double.compare(before.getWidth(), after.getWidth()) == 0
+               && Double.compare(before.getHeight(), after.getHeight()) == 0;
     }
 
     /**
