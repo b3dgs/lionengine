@@ -31,7 +31,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * clicks within {@value #DOUBLE_TIME} s and {@value #DRAG} pixels) selects every own unit of its kind in view. No limit
  * on the number of units selected. A building is selected alone; another side's unit or building, or a mine, is
  * selected alone and shown, never commanded. {@code CTRL} and a digit keep the selection as a group, the digit selects
- * it again, and twice within {@value #GROUP_TIME} s centers the view on it. A unit that dies leaves the selection.
+ * it again, and twice within {@value #GROUP_TIME} s centers the view on it. A unit that dies or goes into a mine, and
+ * a building removed, leave the selection.
  * </p>
  */
 final class Selection
@@ -287,7 +288,7 @@ final class Selection
             final Transformable position = board.getPosition(id);
             final double y = position.getY() + BODY;
             final boolean in = position.getX() >= left && position.getX() <= right && y >= bottom && y <= top;
-            if (in && board.getUnit(id).getSide() == side && indexOf(id) < 0)
+            if (in && board.getUnit(id).getSide() == side && indexOf(id) < 0 && isShown(board, id))
             {
                 append(id);
                 own = true;
@@ -316,8 +317,9 @@ final class Selection
             final Building building = board.getBuilding(buildings.getId(i));
             final int size = building.getKind().getSize();
             final boolean across = building.getCellX() < right && building.getCellX() + size > left;
-            if (building.getSide() == side && across && building.getCellY() < top
-                && building.getCellY() + size + ROOF > bottom)
+            final boolean shown = isShown(board, buildings.getId(i));
+            final boolean high = building.getCellY() < top && building.getCellY() + size + ROOF > bottom;
+            if (building.getSide() == side && across && high && shown)
             {
                 found = buildings.getId(i);
             }
@@ -342,7 +344,9 @@ final class Selection
             final long id = units.getId(i);
             final Unit unit = board.getUnit(id);
             final Transformable position = board.getPosition(id);
-            if (unit.getSide() == side && unit.getKind() == kind && lens.isInView(position.getX(), position.getY()))
+            final boolean shown = !unit.getChore().isHidden();
+            if (unit.getSide() == side && unit.getKind() == kind && lens.isInView(position.getX(), position.getY())
+                && shown)
             {
                 append(id);
             }
@@ -421,6 +425,20 @@ final class Selection
     static long pick(Match match, double x, double y)
     {
         final Board board = match.getBoard();
+        final long found = pickUnit(board, x, y);
+        return found == NONE ? pickBuilding(board, x, y) : found;
+    }
+
+    /**
+     * Returns the unit shown nearest a point of the world within {@value #PICK_RADIUS} m of the middle of its body.
+     *
+     * @param board The objects.
+     * @param x The horizontal coordinate, in meters.
+     * @param y The vertical coordinate, in meters.
+     * @return The unit, {@link #NONE} if none.
+     */
+    private static long pickUnit(Board board, double x, double y)
+    {
         final Query units = board.getUnits();
         long found = NONE;
         double nearest = PICK_RADIUS;
@@ -428,17 +446,32 @@ final class Selection
         {
             final Transformable position = board.getPosition(units.getId(i));
             final double distance = Math.hypot(x - position.getX(), y - position.getY() - BODY);
-            if (distance <= nearest)
+            if (distance <= nearest && isShown(board, units.getId(i)))
             {
                 found = units.getId(i);
                 nearest = distance;
             }
         }
+        return found;
+    }
+
+    /**
+     * Returns the building shown or the mine drawn at a point of the world.
+     *
+     * @param board The objects.
+     * @param x The horizontal coordinate, in meters.
+     * @param y The vertical coordinate, in meters.
+     * @return The building or the mine, {@link #NONE} if none.
+     */
+    private static long pickBuilding(Board board, double x, double y)
+    {
+        long found = NONE;
         final Query buildings = board.getBuildings();
         for (int i = 0; i < buildings.getCount() && found == NONE; i++)
         {
             final Building building = board.getBuilding(buildings.getId(i));
-            if (isOn(x, y, building.getCellX(), building.getCellY(), building.getKind().getSize(), ROOF))
+            final boolean on = isOn(x, y, building.getCellX(), building.getCellY(), building.getKind().getSize(), ROOF);
+            if (on && isShown(board, buildings.getId(i)))
             {
                 found = buildings.getId(i);
             }
@@ -453,6 +486,33 @@ final class Selection
             }
         }
         return found;
+    }
+
+    /**
+     * Tells whether an object of the world is shown, so that it can be selected: a unit not inside a mine, a building
+     * whose site started and that was not removed, a mine.
+     *
+     * @param board The objects.
+     * @param id The object, alive.
+     * @return {@code true} if shown.
+     */
+    static boolean isShown(Board board, long id)
+    {
+        final boolean shown;
+        if (board.isUnit(id))
+        {
+            shown = !board.getUnit(id).getChore().isHidden();
+        }
+        else if (board.isBuilding(id))
+        {
+            final int stage = board.getBuilding(id).getStage();
+            shown = stage == Building.SITE || stage == Building.COMPLETE;
+        }
+        else
+        {
+            shown = true;
+        }
+        return shown;
     }
 
     /**
@@ -563,7 +623,7 @@ final class Selection
         int kept = 0;
         for (int i = 0; i < count; i++)
         {
-            if (match.getBoard().getWorld().isAlive(ids[i]))
+            if (match.getBoard().getWorld().isAlive(ids[i]) && isShown(match.getBoard(), ids[i]))
             {
                 ids[kept] = ids[i];
                 kept++;

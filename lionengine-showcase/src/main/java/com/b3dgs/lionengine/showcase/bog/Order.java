@@ -20,9 +20,21 @@ package com.b3dgs.lionengine.showcase.bog;
  * An order of a side, the one path of every change to the world (ADR-0272, "Rules of the game batches"): the player,
  * the computer and a distant player give the same orders, applied at a step and checked there. One small object per
  * order given, the only allocation of the rules at a step.
+ *
+ * <p>
+ * An order names its units (none for the orders of a building), a point or a cell, and what it acts on: a mine or a
+ * site ({@code GATHER}, {@code BUILD}, {@code CANCEL_BUILD}), a building ({@code TRAIN}, {@code CANCEL_TRAIN},
+ * {@code RALLY}), the kind to build or to train ({@code BUILD}, {@code TRAIN}); the slot of {@code CANCEL_TRAIN} is
+ * its horizontal coordinate. A {@code GATHER} without an object names the cell of a tree by its point.
+ * </p>
  */
 final class Order
 {
+    /** No object. */
+    static final long NONE = -1L;
+    /** No unit. */
+    private static final long[] NO_UNITS = new long[0];
+
     /** The type. */
     private final OrderType type;
     /** The side that gives it, {@code 1} or {@code 2}. */
@@ -33,6 +45,10 @@ final class Order
     private final double x;
     /** The vertical coordinate of its point, in meters. */
     private final double y;
+    /** The object it acts on, {@link #NONE} if none. */
+    private final long target;
+    /** The kind to build or to train, {@code null} if none. */
+    private final Kind kind;
 
     /**
      * Creates an order.
@@ -45,11 +61,76 @@ final class Order
      */
     Order(OrderType type, int side, long[] units, double x, double y)
     {
+        this(type, side, units, x, y, NONE, null);
+    }
+
+    /**
+     * Creates an order.
+     *
+     * @param type The type.
+     * @param side The side that gives it.
+     * @param units The units it names; copied.
+     * @param x The horizontal coordinate of its point, in meters, or its slot.
+     * @param y The vertical coordinate of its point, in meters.
+     * @param target The object it acts on, {@link #NONE} if none.
+     * @param kind The kind to build or to train, {@code null} if none.
+     */
+    private Order(OrderType type, int side, long[] units, double x, double y, long target, Kind kind)
+    {
         this.type = type;
         this.side = side;
         this.units = units.clone();
         this.x = x;
         this.y = y;
+        this.target = target;
+        this.kind = kind;
+    }
+
+    /**
+     * Creates an order that names units and an object: workers sent to a mine ({@code GATHER}), to help a site
+     * ({@code BUILD}).
+     *
+     * @param type The type.
+     * @param side The side that gives it.
+     * @param units The units; copied.
+     * @param target The object.
+     * @return The order.
+     */
+    static Order toward(OrderType type, int side, long[] units, long target)
+    {
+        return new Order(type, side, units, 0.0, 0.0, target, null);
+    }
+
+    /**
+     * Creates the order to build a kind on a footprint.
+     *
+     * @param side The side that gives it.
+     * @param units The workers; copied.
+     * @param kind The building.
+     * @param x The column of the bottom-left cell of the footprint.
+     * @param y The row of the bottom-left cell of the footprint.
+     * @return The order.
+     */
+    static Order build(int side, long[] units, Kind kind, int x, int y)
+    {
+        return new Order(OrderType.BUILD, side, units, x, y, NONE, kind);
+    }
+
+    /**
+     * Creates an order of a building: {@code CANCEL_BUILD}, {@code TRAIN} (with its kind), {@code CANCEL_TRAIN} (with
+     * its slot as the horizontal coordinate) or {@code RALLY} (with its point).
+     *
+     * @param type The type.
+     * @param side The side that gives it.
+     * @param building The building.
+     * @param kind The kind to train, {@code null} if none.
+     * @param x The horizontal coordinate of the point, in meters, or the slot.
+     * @param y The vertical coordinate of the point, in meters.
+     * @return The order.
+     */
+    static Order of(OrderType type, int side, long building, Kind kind, double x, double y)
+    {
+        return new Order(type, side, NO_UNITS, x, y, building, kind);
     }
 
     /**
@@ -111,5 +192,55 @@ final class Order
     double getY()
     {
         return y;
+    }
+
+    /**
+     * Returns the object it acts on.
+     *
+     * @return The object, {@link #NONE} if none.
+     */
+    long getTarget()
+    {
+        return target;
+    }
+
+    /**
+     * Returns the kind to build or to train.
+     *
+     * @return The kind, {@code null} if none.
+     */
+    Kind getKind()
+    {
+        return kind;
+    }
+
+    /**
+     * Returns the slot of a {@code CANCEL_TRAIN}: its horizontal coordinate.
+     *
+     * @return The slot.
+     */
+    int getSlot()
+    {
+        return (int) x;
+    }
+
+    /**
+     * Returns the column of the cell of its point.
+     *
+     * @return The column.
+     */
+    int getCellX()
+    {
+        return (int) Math.floor(x);
+    }
+
+    /**
+     * Returns the row of the cell of its point.
+     *
+     * @return The row.
+     */
+    int getCellY()
+    {
+        return (int) Math.floor(y);
     }
 }

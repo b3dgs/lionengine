@@ -18,11 +18,13 @@ package com.b3dgs.lionengine.showcase.bog;
 
 import com.b3dgs.lionengine.StateTrack;
 import com.b3dgs.lionengine.ecs.TraitType;
+import com.b3dgs.lionengine.pathfinding.GoalArea;
 
 /**
  * The trait of a unit (ADR-0272, "World, steps and orders"): its kind, its side, its health, the side it faces and
  * whether it walks, which the view reads, and the state of its move, which only the rules read: the track of its mind,
- * its destination, the world points of its path and the serial of its last path request.
+ * its destination (a point, or an area such as the cells beside a tree), the world points of its path and the serial of
+ * its last path request; and its work ({@link Chore}): what it carries and what it works at.
  *
  * <p>
  * The points of a path are kept in an array that grows when a longer path comes, so the moves allocate nothing once
@@ -52,6 +54,8 @@ final class Unit
 
     /** The track of its mind. */
     private final StateTrack<Mind> track = new StateTrack<>();
+    /** Its work. */
+    private final Chore chore = new Chore();
     /** The kind. */
     private Kind kind = Kind.GOBLIN_DIGGER;
     /** The side, {@code 1} or {@code 2}. */
@@ -86,6 +90,16 @@ final class Unit
     private int revision;
     /** Time it stayed slow near its destination, in seconds. */
     private double slowTime;
+    /** The goal area of its path request, {@code null} for the cell of its destination. */
+    private GoalArea area;
+    /** The action shown at the last step. */
+    private int shown;
+    /** {@code true} while a rally point waits to be taken by its mind. */
+    private boolean rallied;
+    /** The horizontal coordinate of the rally point, in meters. */
+    private double rallyX;
+    /** The vertical coordinate of the rally point, in meters. */
+    private double rallyY;
 
     /**
      * Creates a unit trait in its reset state.
@@ -112,6 +126,10 @@ final class Unit
         count = 0;
         waiting = false;
         slowTime = 0.0;
+        area = null;
+        shown = Chore.NONE;
+        rallied = false;
+        chore.reset();
         track.clear();
     }
 
@@ -130,7 +148,82 @@ final class Unit
         goalX = (int) Math.floor(x);
         goalY = (int) Math.floor(y);
         exact = point;
+        area = null;
         return ask();
+    }
+
+    /**
+     * Sets an area as the goal of a move (the cells beside a tree, a mine or a site) and asks for a new path.
+     *
+     * @param goal The area.
+     * @param x The horizontal coordinate of the middle of the area, in meters.
+     * @param y The vertical coordinate of the middle of the area, in meters.
+     * @return The serial of the path request.
+     */
+    int approach(GoalArea goal, double x, double y)
+    {
+        destinationX = x;
+        destinationY = y;
+        goalX = (int) Math.floor(x);
+        goalY = (int) Math.floor(y);
+        exact = false;
+        area = goal;
+        return ask();
+    }
+
+    /**
+     * Turns the unit toward a side, as it stands.
+     *
+     * @param face The side it faces.
+     */
+    void face(Facing face)
+    {
+        facing = face;
+    }
+
+    /**
+     * Keeps a rally point that its mind sends it to at its first update.
+     *
+     * @param x The horizontal coordinate, in meters.
+     * @param y The vertical coordinate, in meters.
+     */
+    void rally(double x, double y)
+    {
+        rallied = true;
+        rallyX = x;
+        rallyY = y;
+    }
+
+    /**
+     * Takes the rally point kept.
+     *
+     * @return {@code true} if one was kept; it is taken.
+     */
+    boolean takeRally()
+    {
+        final boolean taken = rallied;
+        rallied = false;
+        return taken;
+    }
+
+    /**
+     * Returns the horizontal coordinate of the rally point.
+     *
+     * @return The coordinate, in meters.
+     */
+    double getRallyX()
+    {
+        return rallyX;
+    }
+
+    /**
+     * Returns the vertical coordinate of the rally point.
+     *
+     * @return The coordinate, in meters.
+     */
+    double getRallyY()
+    {
+        return rallyY;
     }
 
     /**
@@ -189,7 +282,7 @@ final class Unit
      */
     void show(boolean walk, Facing face, double stepSeconds)
     {
-        if (walk != walking)
+        if (walk != walking || chore.getAction() != shown)
         {
             poseTime = 0.0;
         }
@@ -198,6 +291,7 @@ final class Unit
             poseTime += stepSeconds;
         }
         walking = walk;
+        shown = chore.getAction();
         facing = face;
     }
 
@@ -382,5 +476,25 @@ final class Unit
     int getRevision()
     {
         return revision;
+    }
+
+    /**
+     * Returns its work.
+     *
+     * @return The chore.
+     */
+    Chore getChore()
+    {
+        return chore;
+    }
+
+    /**
+     * Returns the goal area of its path request.
+     *
+     * @return The area, {@code null} for the cell of its destination.
+     */
+    GoalArea getArea()
+    {
+        return area;
     }
 }

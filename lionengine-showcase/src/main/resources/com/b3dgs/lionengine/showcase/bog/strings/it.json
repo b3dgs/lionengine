@@ -27,6 +27,18 @@
     "unit.skeleton_archer": "ARCIERE SCHELETRO",
     "building.great_hut": "GRANDE CAPANNA",
     "building.crypt": "CRIPTA",
+    "building.mushroom_farm": "FUNGAIA",
+    "building.graveyard": "CIMITERO",
+    "building.war_camp": "ACCAMPAMENTO DI GUERRA",
+    "building.bone_keep": "FORTEZZA D'OSSA",
+    "message.gold": "ORO INSUFFICIENTE",
+    "message.wood": "LEGNA INSUFFICIENTE",
+    "message.food": "CIBO INSUFFICIENTE",
+    "message.cannot_build": "IMPOSSIBILE COSTRUIRE QUI",
+    "message.in_the_way": "QUALCOSA OSTACOLA",
+    "message.exhausted": "LA MINIERA È ESAURITA",
+    "message.trained": "ADDESTRAMENTO COMPLETATO",
+    "message.built": "COSTRUZIONE COMPLETATA",
     "menu.capture": "PREMI IL NUOVO TASTO  -  ESC: ANNULLA"
   }
 }

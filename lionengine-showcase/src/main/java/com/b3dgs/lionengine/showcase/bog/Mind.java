@@ -17,13 +17,19 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * What a unit is doing, the states of the machine of the minds ({@link Minds}): batch 1 has the rest and the move;
- * gather, carry, build, attack and dead join with the batches that use them.
+ * What a unit is doing, the states of the machine of the minds ({@link Minds}): batch 1 has the rest and the move,
+ * batch 2 the work of the workers ({@link Labor}); attack and dead join with batch 4.
  */
 enum Mind
 {
     /** At rest: the unit stands where it is, kept apart from the others. */
     IDLE,
     /** Moving: the unit waits for its path, then follows it to its destination. */
-    MOVE
+    MOVE,
+    /** Gathering: a worker on its way to a tree or a mine, striking the tree or inside the mine. */
+    GATHER,
+    /** Carrying: a worker on its way home with its load. */
+    CARRY,
+    /** Building: a worker on its way to a site or working at it. */
+    BUILD
 }

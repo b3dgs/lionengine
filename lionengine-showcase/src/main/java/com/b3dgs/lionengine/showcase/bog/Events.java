@@ -21,12 +21,61 @@ import java.util.Arrays;
 /**
  * The events of a step that the view hears and shows (ADR-0272, "World, steps and orders"): each a kind, the side it
  * concerns and a place, in arrays reused at every step, so that nothing is allocated. Batch 1 has the order refused;
- * the strokes, the blows and the messages join with the batches that make them.
+ * batch 2 the events of the economy and the messages of a side (from {@value #FIRST_MESSAGE}); the blows join with
+ * batch 4.
  */
 final class Events
 {
-    /** An order refused: nothing changed (a sound and, from batch 2, a message for its side). */
+    /** An order refused: nothing changed (a sound and, with a message event, a text for its side). */
     static final int REFUSED = 0;
+    /** A stroke on a tree: one wood taken. */
+    static final int STROKE = 1;
+    /** A tree felled, its cell opened. */
+    static final int FELLED = 2;
+    /** Gold dropped at a town hall. */
+    static final int GOLD_DROPPED = 3;
+    /** Wood dropped at a town hall. */
+    static final int WOOD_DROPPED = 4;
+    /** A worker gone into a mine. */
+    static final int ENTERED = 5;
+    /** A worker out of a mine with gold. */
+    static final int GLINT = 6;
+    /** A hammer stroke on a site. */
+    static final int HAMMER = 7;
+    /** A site started on its footprint. */
+    static final int STARTED = 8;
+    /** A building complete. */
+    static final int BUILT = 9;
+    /** A unit trained, out of its building. */
+    static final int TRAINED = 10;
+    /** A mine caved in, its gold gone. */
+    static final int CAVED = 11;
+    /** A building placed: the order to build it accepted. */
+    static final int PLACED = 12;
+    /** The first message of a side: the kinds from it are texts shown to the side. */
+    static final int FIRST_MESSAGE = 20;
+    /** Message: the side lacks gold. */
+    static final int NOT_ENOUGH_GOLD = FIRST_MESSAGE;
+    /** Message: the side lacks wood. */
+    static final int NOT_ENOUGH_WOOD = NOT_ENOUGH_GOLD + 1;
+    /** Message: a training waits for food. */
+    static final int NOT_ENOUGH_FOOD = NOT_ENOUGH_WOOD + 1;
+    /** Message: a footprint that cannot be built. */
+    static final int CANNOT_BUILD = NOT_ENOUGH_FOOD + 1;
+    /** Message: a site cancelled after waiting for its footprint. */
+    static final int IN_THE_WAY = CANNOT_BUILD + 1;
+    /** Message: a mine with workers inside caved in. */
+    static final int EXHAUSTED = IN_THE_WAY + 1;
+    /** Message: a unit trained. */
+    static final int TRAINING_COMPLETE = EXHAUSTED + 1;
+    /** Message: a building complete. */
+    static final int CONSTRUCTION_COMPLETE = TRAINING_COMPLETE + 1;
+    /** The keys of the texts of the messages, by kind from {@value #FIRST_MESSAGE}. */
+    private static final String[] MESSAGES =
+    {
+        "message.gold", "message.wood", "message.food", "message.cannot_build", "message.in_the_way",
+        "message.exhausted", "message.trained", "message.built"
+    };
     /** Events kept at first; the arrays grow beyond. */
     private static final int CAPACITY = 32;
 
@@ -133,5 +182,37 @@ final class Events
     double getY(int index)
     {
         return ys[index];
+    }
+
+    /**
+     * Tells whether an event kind is a message of a side.
+     *
+     * @param kind The kind.
+     * @return {@code true} for a message.
+     */
+    static boolean isMessage(int kind)
+    {
+        return kind >= FIRST_MESSAGE && kind < FIRST_MESSAGE + MESSAGES.length;
+    }
+
+    /**
+     * Returns the key of the text of a message.
+     *
+     * @param kind The kind of a message ({@link #isMessage(int)}).
+     * @return The key of its text.
+     */
+    static String getMessageKey(int kind)
+    {
+        return MESSAGES[kind - FIRST_MESSAGE];
+    }
+
+    /**
+     * Returns the number of messages.
+     *
+     * @return The count.
+     */
+    static int getMessageCount()
+    {
+        return MESSAGES.length;
     }
 }

@@ -1,0 +1,37 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Leaves of a tree that falls: scattered all around, drifting down slowly.",
+  "direction": {
+    "angle": 90,
+    "spread": 360
+  },
+  "speed": [
+    0.4,
+    1.4
+  ],
+  "life": [
+    0.8,
+    1.4
+  ],
+  "gravity": [
+    0,
+    -1.5
+  ],
+  "drag": 2,
+  "size": {
+    "start": [
+      0.1,
+      0.16
+    ],
+    "end": 0.1
+  },
+  "color": {
+    "start": "#42623A",
+    "end": "#2A4630"
+  },
+  "opacity": {
+    "start": 1,
+    "end": 0
+  }
+}

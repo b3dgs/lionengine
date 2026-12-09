@@ -96,8 +96,29 @@ final class View
     /** The poses: standing, walking. */
     private static final String[] POSES =
     {
-        "idle-", "walk-"
+        "idle-", "walk-", "carrywood-", "carrygold-", "strike-", "build-"
     };
+    /** The poses of a unit that is not a worker: idle and walk. */
+    private static final int SOLDIER_POSES = 2;
+    /** The first frame of the stages of the sites in the sheet of the buildings. */
+    private static final int FIRST_STAGE = 3;
+    /** The stages of a site. */
+    private static final int STAGES = 3;
+    /** The height drawn of each building, by its frame: town hall, farm, barracks, in pixels. */
+    private static final int[] DRAWN =
+    {
+        64, 40, 56
+    };
+    /** The mark row of a building of 2 by 2 cells. */
+    private static final int SMALL_ROW = 1;
+    /** The frame of the mine with workers inside. */
+    private static final int MINE_LIT = 1;
+    /** The frame of the mine caved in. */
+    private static final int MINE_CAVED = 2;
+    /** The fill of a footprint that can be built. */
+    private static final int PLACE_OK = 0x8056DC56;
+    /** The fill of a footprint that cannot be built. */
+    private static final int PLACE_NO = 0x80E04034;
     /** Height of a health bar over the feet of a unit, in pixels. */
     private static final int UNIT_BAR = 25;
     /** Height of a health bar over the top of a building, in pixels. */
@@ -148,6 +169,16 @@ final class View
     private final Animation[] animations;
     /** The chunks of the layers drawn from chunks, by the index of the map, while a match is shown. */
     private final TileMapChunks[] chunks = new TileMapChunks[Level.NAMES.size()];
+    /** The particles of the world. */
+    private final Effects effects;
+    /** The resources bar and the messages. */
+    private final Hud hud = new Hud();
+    /** The building placed under the pointer, {@code null} if none. */
+    private Kind placing;
+    /** The column of the bottom-left cell of the footprint placed. */
+    private int placeX;
+    /** The row of the bottom-left cell of the footprint placed. */
+    private int placeY;
     /** The objects of the frame, sorted from the farthest to the nearest. */
     private long[] actors = new long[Board.CAPACITY];
     /** The height of the base of each sorted object, in meters. */
@@ -160,11 +191,13 @@ final class View
      *
      * @param commands The command buffer.
      * @param sprites The sheets.
+     * @param effects The particles of the world.
      */
-    View(CommandBuffer commands, Sprites sprites)
+    View(CommandBuffer commands, Sprites sprites, Effects effects)
     {
         this.commands = commands;
         this.sprites = sprites;
+        this.effects = effects;
         final Kind[] kinds = Kind.values();
         animations = new Animation[kinds.length * POSES.length * VIEWS.length];
         for (final Kind kind : kinds)
@@ -184,7 +217,8 @@ final class View
     private void readAnimations(Kind kind)
     {
         final SpriteSheet sheet = sprites.getUnit(kind);
-        for (int pose = 0; pose < POSES.length; pose++)
+        final int poses = kind.isWorker() ? POSES.length : SOLDIER_POSES;
+        for (int pose = 0; pose < poses; pose++)
         {
             for (int view = 0; view < VIEWS.length; view++)
             {
@@ -272,6 +306,8 @@ final class View
         {
             renderActor(match, actors[i], alpha);
         }
+        effects.render(commands, lens, alpha);
+        renderPlacing(match, shapes);
         for (int i = 0; i < selection.size(); i++)
         {
             renderBar(match, selection.get(i), shapes, alpha);
@@ -324,7 +360,10 @@ final class View
         final Query buildings = board.getBuildings();
         for (int i = 0; i < buildings.getCount(); i++)
         {
-            insert(buildings.getId(i), board.getBuilding(buildings.getId(i)).getCellY());
+            if (Selection.isShown(board, buildings.getId(i)))
+            {
+                insert(buildings.getId(i), board.getBuilding(buildings.getId(i)).getCellY());
+            }
         }
         final Query mines = board.getMines();
         for (int i = 0; i < mines.getCount(); i++)
@@ -335,7 +374,10 @@ final class View
         for (int i = 0; i < units.getCount(); i++)
         {
             final Transformable position = board.getPosition(units.getId(i));
-            insert(units.getId(i), interpolate(position.getPreviousY(), position.getY(), alpha));
+            if (Selection.isShown(board, units.getId(i)))
+            {
+                insert(units.getId(i), interpolate(position.getPreviousY(), position.getY(), alpha));
+            }
         }
     }
 
@@ -401,6 +443,7 @@ final class View
             final Faction faction = building.getKind().getFaction();
             renderFootprint(sprites.getBuildings(faction),
                             sprites.getBuildingImage(faction, building.getSide()),
+                            getFrame(building),
                             building.getCellX(),
                             building.getCellY());
         }
@@ -408,26 +451,27 @@ final class View
         {
             final Mine mine = board.getMine(id);
             final SpriteSheet sheet = sprites.getMine();
-            renderFootprint(sheet, sheet.getImage(), mine.getCellX(), mine.getCellY());
+            renderFootprint(sheet, sheet.getImage(), getFrame(mine), mine.getCellX(), mine.getCellY());
         }
     }
 
     /**
-     * Draws the first cell of a sheet over a footprint, its bottom on the bottom of the footprint.
+     * Draws a cell of a sheet over a footprint, its bottom on the bottom of the footprint.
      *
      * @param sheet The sheet.
      * @param image The image drawn, laid out as the sheet.
+     * @param frame The cell.
      * @param cellX The column of the bottom-left cell of the footprint.
      * @param cellY The row of the bottom-left cell of the footprint.
      */
-    private void renderFootprint(SpriteSheet sheet, Image image, int cellX, int cellY)
+    private void renderFootprint(SpriteSheet sheet, Image image, int frame, int cellX, int cellY)
     {
         final Image laid = sheet.getImage();
         final int left = lens.toViewX(cellX);
         final int top = lens.toViewY(cellY) - sheet.getCellHeight();
         commands.add(image.getTexture(),
-                     sheet.getCellX(0) - laid.getTextureX() + image.getTextureX(),
-                     sheet.getCellY(0) - laid.getTextureY() + image.getTextureY(),
+                     sheet.getCellX(frame) - laid.getTextureX() + image.getTextureX(),
+                     sheet.getCellY(frame) - laid.getTextureY() + image.getTextureY(),
                      sheet.getCellWidth(),
                      sheet.getCellHeight())
                 .position((float) left, (float) top)
@@ -449,7 +493,7 @@ final class View
         final Image image = sprites.getUnitImage(kind, unit.getSide());
         final Image laid = sheet.getImage();
         final Facing facing = unit.getFacing();
-        final int pose = unit.isWalking() ? 1 : 0;
+        final int pose = Poses.of(unit);
         final Animation animation = animations[(kind.ordinal() * POSES.length + pose) * VIEWS.length
                                                + facing.getView()];
         final int cell = frame(animation, unit.getPoseTime());
@@ -480,7 +524,7 @@ final class View
         final Board board = match.getBoard();
         final Transformable position = board.getPosition(id);
         final boolean unit = board.isUnit(id);
-        final int cell = (unit ? UNIT_ROW : LARGE_ROW) * COLUMNS + getMarkColumn(board, id);
+        final int cell = getMarkRow(board, id) * COLUMNS + getMarkColumn(board, id);
         final double x = unit ? interpolate(position.getPreviousX(), position.getX(), alpha) : position.getX();
         final double y = unit ? interpolate(position.getPreviousY(), position.getY(), alpha) : position.getY() - HALF;
         final SpriteSheet marks = sprites.getMarks();
@@ -548,7 +592,7 @@ final class View
         else if (board.isBuilding(id))
         {
             final Building building = board.getBuilding(id);
-            final int height = sprites.getBuildings(building.getKind().getFaction()).getCellHeight();
+            final int height = DRAWN[building.getKind().getFrame()];
             final int left = lens.toViewX(board.getPosition(id).getX()) - BAR_WIDTH / 2;
             final int top = lens.toViewY(building.getCellY()) - height - BUILDING_BAR;
             renderBar(shapes, left, top, building.getHealth() / (double) building.getKind().getHealth());
@@ -578,5 +622,123 @@ final class View
         shapes.fillRectangle(commands, (float) left, (float) top, BAR_WIDTH, BAR_HEIGHT);
         final int filled = (int) Math.ceil(BAR_WIDTH * part);
         shapes.color(color).fillRectangle(commands, (float) left, (float) top, (float) filled, BAR_HEIGHT);
+    }
+
+    /**
+     * Returns the frame of a building: complete, or the stage of its site by its progress.
+     *
+     * @param building The building, a site or complete.
+     * @return The frame in the sheet of its faction.
+     */
+    static int getFrame(Building building)
+    {
+        final int frame = building.getKind().getFrame();
+        final int shown;
+        if (building.isComplete())
+        {
+            shown = frame;
+        }
+        else
+        {
+            final int stage = Math.min(STAGES - 1, (int) (building.getProgress() * STAGES));
+            shown = FIRST_STAGE + frame * STAGES + stage;
+        }
+        return shown;
+    }
+
+    /**
+     * Returns the frame of a mine: caved in, lit with workers inside, or still.
+     *
+     * @param mine The mine.
+     * @return The frame.
+     */
+    static int getFrame(Mine mine)
+    {
+        final int frame;
+        if (mine.isCaved())
+        {
+            frame = MINE_CAVED;
+        }
+        else
+        {
+            frame = mine.getInside() > 0 ? MINE_LIT : 0;
+        }
+        return frame;
+    }
+
+    /**
+     * Returns the row of the mark of an object: a unit, a building of 2 by 2 cells, or of 3 by 3 and a mine.
+     *
+     * @param board The objects.
+     * @param id The object.
+     * @return The row.
+     */
+    private static int getMarkRow(Board board, long id)
+    {
+        final int row;
+        if (board.isUnit(id))
+        {
+            row = UNIT_ROW;
+        }
+        else
+        {
+            row = board.isBuilding(id) && board.getBuilding(id).getKind().getSize() == 2 ? SMALL_ROW : LARGE_ROW;
+        }
+        return row;
+    }
+
+    /**
+     * Sets the building placed under the pointer, its footprint drawn in green where it can be built and in red where
+     * not.
+     *
+     * @param kind The building, {@code null} for none.
+     * @param x The column of the bottom-left cell of the footprint.
+     * @param y The row of the bottom-left cell of the footprint.
+     */
+    void setPlacing(Kind kind, int x, int y)
+    {
+        placing = kind;
+        placeX = x;
+        placeY = y;
+    }
+
+    /**
+     * Draws the footprint of the building placed, if any.
+     *
+     * @param match The match.
+     * @param shapes The shapes.
+     */
+    private void renderPlacing(Match match, Shapes shapes)
+    {
+        if (placing != null)
+        {
+            final int size = placing.getSize();
+            shapes.color(match.canBuild(placing, placeX, placeY) ? PLACE_OK : PLACE_NO).layer(BAR_LAYER);
+            final int left = lens.toViewX(placeX);
+            final int edge = placeY + size;
+            final int top = lens.toViewY(edge);
+            final int side = size * Lens.SCALE;
+            shapes.fillRectangle(commands, (float) left, (float) top, (float) side, (float) side);
+        }
+    }
+
+    /**
+     * Returns the resources bar and the messages.
+     *
+     * @return The bar.
+     */
+    Hud getHud()
+    {
+        return hud;
+    }
+
+    /**
+     * Returns the particles of the world.
+     *
+     * @return The effects.
+     */
+    Effects getEffects()
+    {
+        return effects;
     }
 }

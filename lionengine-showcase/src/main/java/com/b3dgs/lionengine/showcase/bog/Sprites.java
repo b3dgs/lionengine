@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.bog;
 import com.b3dgs.lionengine.graphics.ColorTransform;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
@@ -46,6 +47,16 @@ final class Sprites
     private static final String SHEETS = "sheets/";
     /** End of the key of a sheet. */
     private static final String JSON = ".json";
+    /** The index of the icons among the other sheets. */
+    private static final int ICONS = 3;
+    /** The index of the white pixel among the other sheets. */
+    private static final int SPECK_SHEET = 4;
+    /** The image of the white pixel of the particles. */
+    private static final ResourceKey SPECK = new ResourceKey("images/speck.png");
+    /** The id of the sheet of the white pixel. */
+    private static final ResourceKey SPECK_ID = new ResourceKey("images/speck");
+    /** The grid of the sheet of the white pixel: one cell of one pixel. */
+    private static final SheetGrid SPECK_GRID = new SheetGrid(1, 1, 1, 1, 0, 0);
 
     /**
      * Loads the sheets and bakes the team colors, on the thread that owns the cache.
@@ -81,7 +92,9 @@ final class Sprites
         {
             loader.load(sheets, new ResourceKey("sheets/mine.json")),
             loader.load(sheets, new ResourceKey("sheets/cursor.json")),
-            loader.load(sheets, new ResourceKey("sheets/marks.json"))
+            loader.load(sheets, new ResourceKey("sheets/marks.json")),
+            loader.load(sheets, new ResourceKey("sheets/icons.json")),
+            sheets.add(SPECK_ID, SPECK, SPECK_GRID)
         };
         return new Sprites(units, unitImages, buildings, buildingImages, others);
     }
@@ -210,6 +223,26 @@ final class Sprites
     SpriteSheet getMarks()
     {
         return others[2];
+    }
+
+    /**
+     * Returns the sheet of the resource icons: gold, wood, food.
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getIcons()
+    {
+        return others[ICONS];
+    }
+
+    /**
+     * Returns the sheet of the white pixel the particles are drawn with.
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getSpeck()
+    {
+        return others[SPECK_SHEET];
     }
 
     /**

@@ -27,6 +27,18 @@
     "unit.skeleton_archer": "ARQUEIRO ESQUELETO",
     "building.great_hut": "GRANDE CABANA",
     "building.crypt": "CRIPTA",
+    "building.mushroom_farm": "FAZENDA DE COGUMELOS",
+    "building.graveyard": "CEMITÉRIO",
+    "building.war_camp": "ACAMPAMENTO DE GUERRA",
+    "building.bone_keep": "TORRE DE OSSOS",
+    "message.gold": "OURO INSUFICIENTE",
+    "message.wood": "MADEIRA INSUFICIENTE",
+    "message.food": "COMIDA INSUFICIENTE",
+    "message.cannot_build": "NÃO É POSSÍVEL CONSTRUIR AQUI",
+    "message.in_the_way": "ALGO ESTÁ NO CAMINHO",
+    "message.exhausted": "A MINA ESTÁ ESGOTADA",
+    "message.trained": "TREINAMENTO CONCLUÍDO",
+    "message.built": "CONSTRUÇÃO CONCLUÍDA",
     "menu.capture": "PRESSIONE A NOVA TECLA  -  ESC: CANCELAR"
   }
 }

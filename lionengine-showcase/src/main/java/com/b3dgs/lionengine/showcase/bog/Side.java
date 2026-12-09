@@ -17,8 +17,15 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * A side of a match (ADR-0272, "Sides"): its number by slot, {@code 1} (crimson) or {@code 2} (azure), its faction
- * and its resources, game state that later batches extend (food, statistics, defeat).
+ * A side of a match (ADR-0272, "Sides", "Economy"): its number by slot, {@code 1} (crimson) or {@code 2} (azure), its
+ * faction, its gold and wood, and its food used and provided, game state that later batches extend (statistics,
+ * defeat).
+ *
+ * <p>
+ * Food is provided by the complete town halls ({@code 5} each) and farms ({@code 4} each), at most
+ * {@value #FOOD_CAP}; it is used by the units alive and by the unit at the head of each training queue once its
+ * training has started. The economy counts both at each step ({@link Economy}).
+ * </p>
  */
 final class Side
 {
@@ -28,15 +35,21 @@ final class Side
     static final int START_WOOD = 300;
     /** Number of sides of a match. */
     static final int COUNT = 2;
+    /** The most food a side is provided. */
+    static final int FOOD_CAP = 80;
 
     /** The number of the side, {@code 1} or {@code 2}. */
     private final int number;
     /** The faction. */
     private final Faction faction;
     /** The gold. */
-    private final int gold;
+    private int gold;
     /** The wood. */
-    private final int wood;
+    private int wood;
+    /** The food used. */
+    private int foodUsed;
+    /** The food provided. */
+    private int foodProvided;
 
     /**
      * Creates a side with the resources of a start.
@@ -50,6 +63,89 @@ final class Side
         this.faction = faction;
         gold = START_GOLD;
         wood = START_WOOD;
+    }
+
+    /**
+     * Pays the price of a kind.
+     *
+     * @param kind The kind, affordable ({@link #getShort(Kind)}).
+     */
+    void pay(Kind kind)
+    {
+        gold -= kind.getGold();
+        wood -= kind.getWood();
+    }
+
+    /**
+     * Gives back a part of the price of a kind, rounded down.
+     *
+     * @param kind The kind.
+     * @param percent The part given back, in percent.
+     */
+    void refund(Kind kind, int percent)
+    {
+        gold += kind.getGold() * percent / 100;
+        wood += kind.getWood() * percent / 100;
+    }
+
+    /**
+     * Adds gold.
+     *
+     * @param amount The gold, positive.
+     */
+    void addGold(int amount)
+    {
+        gold += amount;
+    }
+
+    /**
+     * Adds wood.
+     *
+     * @param amount The wood, positive.
+     */
+    void addWood(int amount)
+    {
+        wood += amount;
+    }
+
+    /**
+     * Sets the food counted at the step.
+     *
+     * @param used The food used.
+     * @param provided The food provided, before the cap.
+     */
+    void setFood(int used, int provided)
+    {
+        foodUsed = used;
+        foodProvided = Math.min(FOOD_CAP, provided);
+    }
+
+    /**
+     * Uses one more food: a training that starts at this step.
+     */
+    void useFood()
+    {
+        foodUsed++;
+    }
+
+    /**
+     * Returns what the side lacks to pay a kind, gold first.
+     *
+     * @param kind The kind.
+     * @return {@link Events#NOT_ENOUGH_GOLD}, {@link Events#NOT_ENOUGH_WOOD}, or {@code 0} if affordable.
+     */
+    int getShort(Kind kind)
+    {
+        final int lack;
+        if (gold < kind.getGold())
+        {
+            lack = Events.NOT_ENOUGH_GOLD;
+        }
+        else
+        {
+            lack = wood < kind.getWood() ? Events.NOT_ENOUGH_WOOD : 0;
+        }
+        return lack;
     }
 
     /**
@@ -90,5 +186,25 @@ final class Side
     int getWood()
     {
         return wood;
+    }
+
+    /**
+     * Returns the food used.
+     *
+     * @return The units alive and the trainings started.
+     */
+    int getFoodUsed()
+    {
+        return foodUsed;
+    }
+
+    /**
+     * Returns the food provided.
+     *
+     * @return The food of the complete town halls and farms, at most {@value #FOOD_CAP}.
+     */
+    int getFoodProvided()
+    {
+        return foodProvided;
     }
 }

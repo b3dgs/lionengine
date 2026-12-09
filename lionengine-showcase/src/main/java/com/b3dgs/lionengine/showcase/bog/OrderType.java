@@ -17,13 +17,27 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * The orders a side gives (ADR-0272, "World, steps and orders"): batch 1 has the move and the stop; gather, return,
- * build, train, attack and surrender join with the batches that apply them.
+ * The orders a side gives (ADR-0272, "World, steps and orders"): batch 1 has the move and the stop, batch 2 the orders
+ * of the economy; attack and surrender join with batch 4.
  */
 enum OrderType
 {
     /** Units sent to a point: each takes its own destination around it. */
     MOVE,
     /** Units stopped where they are. */
-    STOP
+    STOP,
+    /** Workers sent to a tree (its cell) or a mine (its object). */
+    GATHER,
+    /** Workers carrying sent home with their load, to wait there. */
+    RETURN,
+    /** Workers sent to build a kind on a footprint (its bottom-left cell), or to help a site (its object). */
+    BUILD,
+    /** A building planned or a site cancelled: {@value Sites#REFUND} % of its price given back. */
+    CANCEL_BUILD,
+    /** A unit added to the queue of a building. */
+    TRAIN,
+    /** A unit removed from the queue of a building, its whole price given back. */
+    CANCEL_TRAIN,
+    /** The rally point of a building that trains. */
+    RALLY
 }

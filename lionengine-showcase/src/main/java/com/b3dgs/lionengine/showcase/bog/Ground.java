@@ -47,6 +47,8 @@ final class Ground implements CostGrid, ShapeQuery
     private final int[] footprints;
     /** The goal area of each cell, reached inside, made once so that a path request allocates nothing. */
     private final GoalArea[] areas;
+    /** The goal area of each cell, reached beside (a tree), made once. */
+    private final GoalArea[] besides;
     /** The revision of the passability. */
     private int revision;
 
@@ -63,11 +65,13 @@ final class Ground implements CostGrid, ShapeQuery
         terrain = new boolean[width * height];
         footprints = new int[width * height];
         areas = new GoalArea[width * height];
+        besides = new GoalArea[width * height];
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
             {
                 areas[y * width + x] = new GoalArea(x, y, 1, 1, GoalReach.INSIDE);
+                besides[y * width + x] = new GoalArea(x, y, 1, 1, GoalReach.BESIDE);
             }
         }
     }
@@ -157,6 +161,18 @@ final class Ground implements CostGrid, ShapeQuery
     GoalArea getArea(int x, int y)
     {
         return areas[y * width + x];
+    }
+
+    /**
+     * Returns the goal area of the cells beside a cell.
+     *
+     * @param x The column, inside the map.
+     * @param y The row, inside the map.
+     * @return The area of one cell, reached beside.
+     */
+    GoalArea getBeside(int x, int y)
+    {
+        return besides[y * width + x];
     }
 
     /**

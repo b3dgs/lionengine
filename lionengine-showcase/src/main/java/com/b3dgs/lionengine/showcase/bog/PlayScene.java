@@ -80,7 +80,7 @@ final class PlayScene implements Scene
         this.seed = seed;
         scroll = new Scroll();
         camera = scroll.getCamera();
-        view = new View(game.getCommands(), game.getAssets().getSprites());
+        view = new View(game.getCommands(), game.getAssets().getSprites(), game.getAssets().getEffects());
         pause = new Pause(game);
     }
 
@@ -95,9 +95,9 @@ final class PlayScene implements Scene
         final Level level;
         switch (game.getSettings().getMap())
         {
-            case BARROWS -> level = maps.getBarrows();
+            case BARROWS -> level = maps.play(maps.getBarrows());
             case RANDOM -> level = createMarsh(maps);
-            default -> level = maps.getCrossing();
+            default -> level = maps.play(maps.getCrossing());
         }
         return level;
     }
@@ -115,19 +115,25 @@ final class PlayScene implements Scene
         {
             game.getLog().log(LogLevel.WARNING, "No random map passed its checks; Mire Crossing instead");
         }
-        return marsh == null ? maps.getCrossing() : marsh;
+        return marsh == null ? maps.play(maps.getCrossing()) : marsh;
     }
 
     @Override
     public void enter()
     {
         matches++;
+        if (match != null)
+        {
+            match.close();
+        }
         final Level level = chooseLevel();
         final Faction faction = game.getSettings().getFaction();
         match = new Match(level, faction, faction.getOther(), seed + matches);
         selection.clear();
         commands.cancel();
         paused = false;
+        view.getHud().clear();
+        view.getEffects().clear();
         view.open(level, game.getTextures());
         shapes = new Shapes(game.getTextures());
         final double middle = Kind.GREAT_HUT.getSize() / 2.0;
@@ -207,6 +213,19 @@ final class PlayScene implements Scene
             match.update(stepSeconds);
             match.getLevel().update(stepSeconds);
             hear();
+            view.getEffects().update(stepSeconds);
+            view.getHud().update(stepSeconds);
+            final Kind placing = commands.getPlacing();
+            if (placing != null)
+            {
+                final double worldX = lens.toWorldX(controls.getPointerX());
+                final double worldY = lens.toWorldY(controls.getPointerY());
+                view.setPlacing(placing, Commands.footprintX(placing, worldX), Commands.footprintY(placing, worldY));
+            }
+            else
+            {
+                view.setPlacing(null, 0, 0);
+            }
         }
     }
 
@@ -215,7 +234,7 @@ final class PlayScene implements Scene
      */
     private void back()
     {
-        if (!commands.cancel())
+        if (!commands.back(match, selection))
         {
             if (selection.size() > 0)
             {
@@ -229,18 +248,28 @@ final class PlayScene implements Scene
     }
 
     /**
-     * Plays the sounds of the events of the step that concern the player.
+     * Plays the sounds of the events of the step (the refusals of the player, the sounds of the world around the
+     * view), sets off their particles and shows the messages of the player.
      */
     private void hear()
     {
         final Events events = match.getEvents();
+        final Soundboard sounds = game.getSounds();
+        final double half = Lens.VIEW / 2.0;
+        sounds.setListener(view.getLens().getPixelX() / (double) Lens.SCALE + half,
+                           view.getLens().getPixelY() / (double) Lens.SCALE + Lens.HEIGHT / 2.0 / Lens.SCALE);
         for (int i = 0; i < events.getCount(); i++)
         {
-            if (events.getKind(i) == Events.REFUSED && events.getSide(i) == PLAYER)
+            final int kind = events.getKind(i);
+            if (kind == Events.REFUSED && events.getSide(i) == PLAYER)
             {
-                game.getSounds().play(Soundboard.REFUSED);
+                sounds.play(Soundboard.REFUSED);
             }
+            sounds.ask(kind, events.getX(i), events.getY(i));
         }
+        sounds.playWorld();
+        view.getEffects().hear(events);
+        view.getHud().hear(events, PLAYER, game.getStrings());
     }
 
     /**
@@ -273,7 +302,11 @@ final class PlayScene implements Scene
         final int hover;
         if (id == Selection.NONE)
         {
-            hover = Pointer.HOVER_NONE;
+            hover = isOverTree() ? Pointer.HOVER_TREE : Pointer.HOVER_NONE;
+        }
+        else if (commands.isOwnSite(board, id))
+        {
+            hover = Pointer.HOVER_SITE;
         }
         else if (board.isUnit(id))
         {
@@ -306,13 +339,41 @@ final class PlayScene implements Scene
         }
         else
         {
-            shape = Pointer.choose(scroll.getDirection(),
-                                   world,
-                                   commands.isTargeting(),
-                                   getHover(),
-                                   selection.isCommanding());
+            shape = Pointer.choose(scroll.getDirection(), world, commands.getMode(), getHover(), getCommand());
         }
         return shape;
+    }
+
+    /**
+     * Tells whether the pointer is over a tree with wood.
+     *
+     * @return {@code true} if over a tree.
+     */
+    private boolean isOverTree()
+    {
+        final Controls controls = game.getControls();
+        final Lens lens = view.getLens();
+        final int x = (int) Math.floor(lens.toWorldX(controls.getPointerX()));
+        final int y = (int) Math.floor(lens.toWorldY(controls.getPointerY()));
+        return match.getRealm().getWoods().isTree(x, y);
+    }
+
+    /**
+     * Returns what the selection commands, for the cursor.
+     *
+     * @return {@link Pointer#IDLE}, {@link Pointer#COMMANDING} or {@link Pointer#WORKING}.
+     */
+    private int getCommand()
+    {
+        int command = selection.isCommanding() ? Pointer.COMMANDING : Pointer.IDLE;
+        for (int i = 0; i < selection.size() && command == Pointer.COMMANDING; i++)
+        {
+            if (match.getBoard().getUnit(selection.get(i)).getKind().isWorker())
+            {
+                command = Pointer.WORKING;
+            }
+        }
+        return command;
     }
 
     @Override
@@ -322,6 +383,8 @@ final class PlayScene implements Scene
         view.getLens().aim(camera, factor);
         view.render(match, selection, shapes, factor);
         final CommandBuffer buffer = game.getCommands();
+        view.getHud().render(buffer, game.getText(), game.getAssets().getSprites().getIcons(), match.getSide(PLAYER),
+                   match.getTime());
         if (paused)
         {
             pause.render(buffer, shapes);
@@ -345,6 +408,10 @@ final class PlayScene implements Scene
     @Override
     public void dispose()
     {
+        if (match != null)
+        {
+            match.close();
+        }
         view.close();
         pause.close();
         if (shapes != null)

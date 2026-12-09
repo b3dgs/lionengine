@@ -17,11 +17,14 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 import com.b3dgs.lionengine.ecs.TraitType;
+import com.b3dgs.lionengine.pathfinding.GoalArea;
+import com.b3dgs.lionengine.pathfinding.GoalReach;
 
 /**
  * The trait of a gold mine, neutral (ADR-0272, "Units and buildings"): the gold left in it and the bottom-left cell
- * of its footprint of {@value #SIZE} by {@value #SIZE} cells, which blocks the paths. The workers that go in join with
- * batch 2.
+ * of its footprint of {@value #SIZE} by {@value #SIZE} cells, which blocks the paths, and the workers inside
+ * (ADR-0272, "Economy"): a mine with workers inside is drawn lit; a mine with no gold left has caved in, drawn caved,
+ * and keeps its footprint.
  */
 final class Mine
 {
@@ -50,6 +53,10 @@ final class Mine
     private int cellX;
     /** The row of the bottom-left cell of its footprint. */
     private int cellY;
+    /** The workers inside. */
+    private int inside;
+    /** The cells beside the footprint. */
+    private GoalArea area;
 
     /**
      * Creates a mine trait in its reset state.
@@ -71,6 +78,61 @@ final class Mine
         cellX = x;
         cellY = y;
         gold = amount;
+        inside = 0;
+        area = new GoalArea(x, y, SIZE, SIZE, GoalReach.BESIDE);
+    }
+
+    /**
+     * Counts a worker in or out.
+     *
+     * @param in {@code true} for a worker going in, {@code false} for one coming out.
+     */
+    void enter(boolean in)
+    {
+        inside += in ? 1 : -1;
+    }
+
+    /**
+     * Takes gold out of the mine.
+     *
+     * @param most The most gold taken.
+     * @return The gold taken, what was left when less.
+     */
+    int take(int most)
+    {
+        final int taken = Math.min(most, gold);
+        gold -= taken;
+        return taken;
+    }
+
+    /**
+     * Tells whether the mine caved in: no gold left.
+     *
+     * @return {@code true} if caved.
+     */
+    boolean isCaved()
+    {
+        return gold == 0;
+    }
+
+    /**
+     * Returns the number of workers inside.
+     *
+     * @return The count.
+     */
+    int getInside()
+    {
+        return inside;
+    }
+
+    /**
+     * Returns the cells beside the footprint.
+     *
+     * @return The goal area, reached beside.
+     */
+    GoalArea getArea()
+    {
+        return area;
     }
 
     /**

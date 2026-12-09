@@ -27,6 +27,18 @@
     "unit.skeleton_archer": "ARQUERO ESQUELETO",
     "building.great_hut": "GRAN CHOZA",
     "building.crypt": "CRIPTA",
+    "building.mushroom_farm": "GRANJA DE SETAS",
+    "building.graveyard": "CEMENTERIO",
+    "building.war_camp": "CAMPAMENTO DE GUERRA",
+    "building.bone_keep": "TORREÓN DE HUESO",
+    "message.gold": "NO HAY SUFICIENTE ORO",
+    "message.wood": "NO HAY SUFICIENTE MADERA",
+    "message.food": "NO HAY SUFICIENTE COMIDA",
+    "message.cannot_build": "NO SE PUEDE CONSTRUIR AHÍ",
+    "message.in_the_way": "ALGO ESTORBA",
+    "message.exhausted": "LA MINA ESTÁ AGOTADA",
+    "message.trained": "ENTRENAMIENTO COMPLETADO",
+    "message.built": "CONSTRUCCIÓN COMPLETADA",
     "menu.capture": "PULSA LA NUEVA TECLA  -  ESC: CANCELAR"
   }
 }
