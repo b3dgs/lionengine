@@ -49,4 +49,19 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- ADR-0253 decision 12: Java2D creates three rectangles at each copy of an image, which only
+                         the C2 compiler removes. With the compilation in the foreground, what it compiles and when
+                         no longer depends on the speed of its thread, so an allocation test of a Java2D drawing
+                         gives the same result on every machine. -->
+                    <argLine>@{argLine} -Xbatch</argLine>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>

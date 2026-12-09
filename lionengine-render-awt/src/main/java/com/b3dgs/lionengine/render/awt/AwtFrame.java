@@ -229,10 +229,21 @@ final class AwtFrame
     }
 
     /**
-     * Draws the entry read with Java2D. This method is the one of the entries without raster and is left as it was
-     * before the rasters: the temporary objects of Java2D are removed by the just-in-time compiler only while its
-     * calls are inlined together from here, and a change of this method or one more call above it made it allocate
-     * at each entry.
+     * Draws the entry read with Java2D: on the frame with its opacity when its blend mode is {@link BlendMode#NORMAL},
+     * otherwise through {@link AwtBlend}.
+     *
+     * <p>
+     * Both cases end in the one call of {@link #drawSource(Graphics2D, BufferedImage)} of this method, which makes
+     * the one call of {@code drawImage} for an entry. Java2D creates three rectangles at each copy of an image
+     * ({@code DrawImage.blitSurfaceData}, 96 bytes); the just-in-time compiler removes them only in a compiled method
+     * that inlines the copy down to these rectangles, and it stops inlining in a method once it has created 18,000
+     * nodes for it. With a call per blend case here and a call per tint case in {@code drawSource}, a compiled
+     * version of this method held the calls of Java2D four times and passed that limit, so that a copy kept its
+     * rectangles and its entries allocated at each frame (ADR-0253 decision 12). With one call it holds them twice,
+     * once for each of the two pipes of Java2D. A change here keeps that one call, and is checked with the
+     * compilation log of the JVM ({@code -XX:+LogCompilation}): no call refused with {@code NodeCountInliningCutoff}
+     * under this method.
+     * </p>
      *
      * @param texture The image of its texture.
      */
@@ -245,29 +256,39 @@ final class AwtFrame
         transform.rotate(-Math.toRadians(command.getRotation()));
         transform.scale(command.getScaleX(), command.getScaleY());
         transform.translate(-command.getPivotX(), -command.getPivotY());
-        if (command.getBlend() == BlendMode.NORMAL)
+        final boolean normal = command.getBlend() == BlendMode.NORMAL;
+        final Graphics2D target;
+        if (normal)
         {
             graphics.setTransform(identity);
             clip(viewportX, viewportY, command.getViewportWidth(), command.getViewportHeight());
             graphics.setTransform(transform);
             final double tintAlpha = (command.getTint() >>> ALPHA_SHIFT) / CHANNEL_MAX;
             graphics.setComposite(composite((float) (command.getAlpha() * tintAlpha)));
-            drawSource(graphics, texture);
+            target = graphics;
         }
         else
         {
-            final Graphics2D target = blend.begin(transform, command.getSourceWidth(), command.getSourceHeight());
-            if (target != null)
+            target = blend.begin(transform, command.getSourceWidth(), command.getSourceHeight());
+        }
+        if (target != null)
+        {
+            drawSource(target, texture);
+            if (!normal)
             {
-                drawSource(target, texture);
                 blend.end(image, command);
             }
         }
     }
 
     /**
-     * Draws the source rectangle of the entry read, tinted when it has a tint, with the transform and the composite of
-     * a graphics.
+     * Draws the source rectangle of the entry read with the transform and the composite of a graphics: as it is, or,
+     * when the entry has a tint, the part of it inside its texture with its colors multiplied by the tint.
+     *
+     * <p>
+     * Both cases end in the one call of {@code drawImage} of this class for an entry, for the reason given at
+     * {@link #drawEntry(BufferedImage)}.
+     * </p>
      *
      * @param target The graphics to draw with.
      * @param texture The image of its texture.
@@ -275,66 +296,43 @@ final class AwtFrame
     private void drawSource(Graphics2D target, BufferedImage texture)
     {
         final int argb = command.getTint();
-        final int sourceX = command.getSourceX();
-        final int sourceY = command.getSourceY();
-        final int sourceWidth = command.getSourceWidth();
-        final int sourceHeight = command.getSourceHeight();
-        if ((argb & RGB) == RGB)
+        final int x = command.getSourceX();
+        final int y = command.getSourceY();
+        final boolean tinted = (argb & RGB) != RGB;
+        final int left;
+        final int top;
+        final int width;
+        final int height;
+        if (tinted)
         {
-            target.drawImage(texture,
-                             0,
-                             0,
-                             sourceWidth,
-                             sourceHeight,
-                             sourceX,
-                             sourceY,
-                             sourceX + sourceWidth,
-                             sourceY + sourceHeight,
-                             null);
+            left = Math.max(x, 0);
+            top = Math.max(y, 0);
+            width = Math.min(x + command.getSourceWidth(), texture.getWidth()) - left;
+            height = Math.min(y + command.getSourceHeight(), texture.getHeight()) - top;
         }
         else
         {
-            drawTinted(target, texture, sourceX, sourceY, sourceWidth, sourceHeight, argb);
+            left = x;
+            top = y;
+            width = command.getSourceWidth();
+            height = command.getSourceHeight();
         }
-    }
-
-    /**
-     * Draws the part of a source rectangle inside its texture, with its colors multiplied by a tint.
-     *
-     * @param target The graphics to draw with.
-     * @param texture The texture image.
-     * @param x The source left edge.
-     * @param y The source top edge.
-     * @param sourceWidth The source width.
-     * @param sourceHeight The source height.
-     * @param argb The tint.
-     */
-    private void drawTinted(Graphics2D target,
-                            BufferedImage texture,
-                            int x,
-                            int y,
-                            int sourceWidth,
-                            int sourceHeight,
-                            int argb)
-    {
-        final int left = Math.max(x, 0);
-        final int top = Math.max(y, 0);
-        final int insideWidth = Math.min(x + sourceWidth, texture.getWidth()) - left;
-        final int insideHeight = Math.min(y + sourceHeight, texture.getHeight()) - top;
-        if (insideWidth > 0 && insideHeight > 0)
+        if (!tinted || width > 0 && height > 0)
         {
-            tint(texture, left, top, insideWidth, insideHeight, argb);
+            final BufferedImage source = tinted ? tinted(texture, left, top, width, height, argb) : texture;
+            final int sourceX = tinted ? 0 : left;
+            final int sourceY = tinted ? 0 : top;
             final int offsetX = left - x;
             final int offsetY = top - y;
-            target.drawImage(scratch,
+            target.drawImage(source,
                              offsetX,
                              offsetY,
-                             offsetX + insideWidth,
-                             offsetY + insideHeight,
-                             0,
-                             0,
-                             insideWidth,
-                             insideHeight,
+                             offsetX + width,
+                             offsetY + height,
+                             sourceX,
+                             sourceY,
+                             sourceX + width,
+                             sourceY + height,
                              null);
         }
     }
@@ -400,8 +398,9 @@ final class AwtFrame
      * @param sourceWidth The source width.
      * @param sourceHeight The source height.
      * @param argb The tint.
+     * @return The scratch image, the tinted copy at its origin.
      */
-    private void tint(BufferedImage texture, int x, int y, int sourceWidth, int sourceHeight, int argb)
+    private BufferedImage tinted(BufferedImage texture, int x, int y, int sourceWidth, int sourceHeight, int argb)
     {
         final int count = sourceWidth * sourceHeight;
         if (scratch == null || scratch.getWidth() < sourceWidth || scratch.getHeight() < sourceHeight)
@@ -428,6 +427,7 @@ final class AwtFrame
             pixels[i] = (pixel & ALPHA) | colors;
         }
         scratch.getRaster().setDataElements(0, 0, sourceWidth, sourceHeight, pixels);
+        return scratch;
     }
 
     /**
