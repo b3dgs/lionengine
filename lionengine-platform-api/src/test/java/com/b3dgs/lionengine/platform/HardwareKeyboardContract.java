@@ -34,8 +34,7 @@ import com.b3dgs.lionengine.AllocationMeasure;
  * <p>
  * Published in the {@code platform-api} test JAR: an implementation binds it by extending this class, creating a
  * keyboard in a given state and changing that state as its platform would (the fake by its setter, the Android one by
- * the values of a configuration). The Android implementation runs the same rules in its JVM test
- * {@code AndroidKeyboardTest}, whose Gradle build does not take this test JAR.
+ * the values of a configuration, in its JVM test {@code AndroidKeyboardContractTest}).
  * </p>
  *
  * @since 11.0.0
