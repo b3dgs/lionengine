@@ -52,8 +52,10 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * {@link AlphaComposite}), or when a tinted entry needs a larger scratch than any before (an image and an array, grown
  * to the largest rectangle seen), or when a blended entry has larger bounds than any before (two arrays, grown, and the
  * image of {@link AwtBlend} at the first one), and once per frame for the clip; the command buffer never allocates.
- * Java2D itself allocates about 96 bytes per drawn entry until the JIT compiler has compiled its drawing code, then
- * nothing measurable on OpenJDK 25 for an unrotated, unscaled entry of any blend mode ({@code AwtFrameAllocationTest});
+ * Java2D itself allocates 96 bytes per drawn entry, three rectangles of its image copy, until the JIT compiler has
+ * compiled its drawing code and removed them: then nothing measurable on OpenJDK 25 for an unrotated, unscaled entry
+ * of any blend mode ({@code AwtFrameAllocationTest}; a JVM where the compiler keeps them is possible, ADR-0253 decision
+ * 12);
  * a rotated entry, and a scaled one of another blend mode than {@link BlendMode#NORMAL}, allocate more inside Java2D,
  * about 350 bytes each. The scaled entries drawn by {@link AwtScaled} allocate nothing. Runtime thread only.
  * </p>
@@ -233,8 +235,9 @@ final class AwtFrame
      * otherwise through {@link AwtBlend}.
      *
      * <p>
-     * Both cases end in the one call of {@link #drawSource(Graphics2D, BufferedImage)} of this method, which makes
-     * the one call of {@code drawImage} for an entry. Java2D creates three rectangles at each copy of an image
+     * An entry that is drawn passes in both cases through the one call of
+     * {@link #drawSource(Graphics2D, BufferedImage)} of this method, which makes the one call of {@code drawImage}
+     * for an entry. Java2D creates three rectangles at each copy of an image
      * ({@code DrawImage.blitSurfaceData}, 96 bytes); the just-in-time compiler removes them only in a compiled method
      * that inlines the copy down to these rectangles, and it stops inlining in a method once it has created 18,000
      * nodes for it. With a call per blend case here and a call per tint case in {@code drawSource}, a compiled
@@ -286,8 +289,8 @@ final class AwtFrame
      * when the entry has a tint, the part of it inside its texture with its colors multiplied by the tint.
      *
      * <p>
-     * Both cases end in the one call of {@code drawImage} of this class for an entry, for the reason given at
-     * {@link #drawEntry(BufferedImage)}.
+     * What is drawn passes in both cases through the one call of {@code drawImage} of this class for an entry, for
+     * the reason given at {@link #drawEntry(BufferedImage)}; a tinted entry outside its texture draws nothing.
      * </p>
      *
      * @param target The graphics to draw with.
@@ -301,25 +304,25 @@ final class AwtFrame
         final boolean tinted = (argb & RGB) != RGB;
         final int left;
         final int top;
-        final int width;
-        final int height;
+        final int insideWidth;
+        final int insideHeight;
         if (tinted)
         {
             left = Math.max(x, 0);
             top = Math.max(y, 0);
-            width = Math.min(x + command.getSourceWidth(), texture.getWidth()) - left;
-            height = Math.min(y + command.getSourceHeight(), texture.getHeight()) - top;
+            insideWidth = Math.min(x + command.getSourceWidth(), texture.getWidth()) - left;
+            insideHeight = Math.min(y + command.getSourceHeight(), texture.getHeight()) - top;
         }
         else
         {
             left = x;
             top = y;
-            width = command.getSourceWidth();
-            height = command.getSourceHeight();
+            insideWidth = command.getSourceWidth();
+            insideHeight = command.getSourceHeight();
         }
-        if (!tinted || width > 0 && height > 0)
+        if (!tinted || insideWidth > 0 && insideHeight > 0)
         {
-            final BufferedImage source = tinted ? tinted(texture, left, top, width, height, argb) : texture;
+            final BufferedImage source = tinted ? tinted(texture, left, top, insideWidth, insideHeight, argb) : texture;
             final int sourceX = tinted ? 0 : left;
             final int sourceY = tinted ? 0 : top;
             final int offsetX = left - x;
@@ -327,12 +330,12 @@ final class AwtFrame
             target.drawImage(source,
                              offsetX,
                              offsetY,
-                             offsetX + width,
-                             offsetY + height,
+                             offsetX + insideWidth,
+                             offsetY + insideHeight,
                              sourceX,
                              sourceY,
-                             sourceX + width,
-                             sourceY + height,
+                             sourceX + insideWidth,
+                             sourceY + insideHeight,
                              null);
         }
     }
