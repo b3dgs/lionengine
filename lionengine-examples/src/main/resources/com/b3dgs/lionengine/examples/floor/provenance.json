@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-floor.py, deterministic",
+  "model": "none: drawn by the script, no AI model, no third-party material",
+  "date": "2026-12-08",
+  "comment": "Images of the perspective floor example PerspectiveFloorExample (ADR-0289): a 256 by 96 floor of bands of equal depth whose texels hold their column in their low bits, 256 by 96 clouds on a transparent background, and a 256 by 168 ridge of mountains that repeats side by side, as PNG."
+}
