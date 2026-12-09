@@ -1,4 +1,4 @@
-# ADR-0293 — Tile map extensions batch 10: several tilesets in one Tiled map, details
+# ADR-0295 — Tile map extensions batch 10: several tilesets in one Tiled map, details
 
 - Status: ACCEPTED
 - Date: 2026-12-09

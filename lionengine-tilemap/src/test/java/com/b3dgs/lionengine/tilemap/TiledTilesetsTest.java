@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Tests of several tilesets in one Tiled map (REQ-MAP-004, REQ-MAP-011, ADR-0291, ADR-0293): each tile layer takes its
+ * Tests of several tilesets in one Tiled map (REQ-MAP-004, REQ-MAP-011, ADR-0291, ADR-0295): each tile layer takes its
  * tiles from the one tileset whose range of global ids holds its non-empty cells, with the collision, the animations
  * and the auto-tiling rules of that tileset; the sheet of each used tileset enters the group once; an empty layer
  * takes the first tileset; an unused tileset is checked but does not enter the group; every refusal leaves the group
