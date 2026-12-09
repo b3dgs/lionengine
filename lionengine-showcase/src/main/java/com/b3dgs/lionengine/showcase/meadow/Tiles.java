@@ -31,7 +31,9 @@ package com.b3dgs.lionengine.showcase.meadow;
  * The hills are slope tiles (REQ-MAP-014, REQ-STD-018, ADR-0268), the tileset giving their heights at their left and
  * right sides: each is drawn rising to the right, and a hill descends by the same tile placed mirrored left to right,
  * which swaps its heights (REQ-MAP-012). The flat top of a hill is a slope of full height, not a solid tile, so that a
- * walker coming up the hill is not lifted onto a step (ADR-0263); the cells under a hill are dirt.
+ * walker coming up the hill is not lifted onto a step (ADR-0263); the cells under a hill are dirt. The cell under the
+ * low end of a rise is a foot tile (ADR-0298): dirt with, in its upper corner, the grass of the slope coming down to
+ * the grass of the ground beside it, mirrored under a descent as the slope above it is.
  * </p>
  */
 final class Tiles
@@ -64,6 +66,10 @@ final class Tiles
     static final int HILL_HIGH = 26;
     /** Flat top of a hill: a slope of heights {@code 1} and {@code 1}, drawn as the ground. */
     static final int HILL_TOP = 27;
+    /** Solid earth under the low end of {@link #HILL}: dirt, and the grass of the slope reaching the ground. */
+    static final int HILL_FOOT = 28;
+    /** Solid earth under the low end of {@link #HILL_LOW}: dirt, and the grass of the slope reaching the ground. */
+    static final int HILL_LOW_FOOT = 29;
 
     /**
      * Private constructor.

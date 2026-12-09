@@ -29,6 +29,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -71,8 +72,10 @@ final class LevelTest
         return new Assets(Assets.createResources(), new RecordingBackend().getTextureStore());
     }
 
+    /** The renderer holding the textures of the assets. */
+    private final RecordingBackend backend = new RecordingBackend();
     /** The assets. */
-    private final Assets assets = load();
+    private final Assets assets = new Assets(Assets.createResources(), backend.getTextureStore());
 
     /**
      * Creates the test.
@@ -217,8 +220,9 @@ final class LevelTest
 
     /**
      * The hill before the first pit (ADR-0268): a 45-degree rise, a flat top of slopes of full height and a descent
-     * of one tile over two, the tiles of a rise placed mirrored, on dirt. Its slopes answer the slope query of the map,
-     * the mirrored ones with their heights swapped; a restored map keeps the orientations as designed.
+     * of one tile over two, the tiles of a rise placed mirrored, on dirt, a foot tile under each low end (ADR-0298),
+     * mirrored as the slope above it. Its slopes answer the slope query of the map, the mirrored ones with their
+     * heights swapped; a restored map keeps the orientations as designed.
      */
     @Test
     void testHill()
@@ -229,6 +233,10 @@ final class LevelTest
         final int[] tiles =
         {
             Tiles.HILL, Tiles.HILL_TOP, Tiles.HILL_TOP, Tiles.HILL_HIGH, Tiles.HILL_LOW
+        };
+        final int[] under =
+        {
+            Tiles.HILL_FOOT, Tiles.GROUND + 4, Tiles.GROUND + 4, Tiles.GROUND + 4, Tiles.HILL_LOW_FOOT
         };
         final double[] heights =
         {
@@ -250,7 +258,11 @@ final class LevelTest
             assertEquals(tiles[i], map.get(x, HILL_ROW));
             final int orientation = i < 3 ? TileOrientation.NONE : TileOrientation.FLIP_HORIZONTAL;
             assertEquals(orientation, map.getOrientation(x, HILL_ROW));
-            assertEquals(Tiles.GROUND + 4, map.get(x, HILL_ROW - 1));
+            assertEquals(under[i], map.get(x, HILL_ROW - 1));
+            final int mirrored = i == tiles.length - 1 ? TileOrientation.FLIP_HORIZONTAL : TileOrientation.NONE;
+            assertEquals(mirrored, map.getOrientation(x, HILL_ROW - 1));
+            assertSame(TileCollision.SOLID, tileset.getCollision(under[i]));
+            assertTrue(level.isSolid(x, HILL_ROW - 1));
             assertSame(TileCollision.SLOPE, tileset.getCollision(tiles[i]));
             assertTrue(level.isSlope(x, HILL_ROW));
             assertTrue(level.isGround(x, HILL_ROW));
@@ -267,9 +279,71 @@ final class LevelTest
         assertFalse(level.isSlope(-1, HILL_ROW));
 
         map.set(HILL + 3, HILL_ROW, Tiles.HILL_HIGH);
+        map.set(HILL + 4, HILL_ROW - 1, Tiles.GROUND + 4);
         level.restore();
         assertEquals(TileOrientation.FLIP_HORIZONTAL, map.getOrientation(HILL + 3, HILL_ROW));
         assertEquals(TileOrientation.NONE, map.getOrientation(HILL, HILL_ROW));
+        assertEquals(Tiles.HILL_LOW_FOOT, map.get(HILL + 4, HILL_ROW - 1));
+        assertEquals(TileOrientation.FLIP_HORIZONTAL, map.getOrientation(HILL + 4, HILL_ROW - 1));
+    }
+
+    /**
+     * Every tile the level places is drawn: its cell of the tileset image has opaque pixels; the hidden tile of a
+     * bumping block is drawn empty.
+     */
+    @Test
+    void testDrawn()
+    {
+        final TileMap map = assets.getMap();
+        final SpriteSheet sheet = assets.getTiles();
+        final boolean[] placed = new boolean[sheet.getCellCount()];
+        for (int y = 0; y < map.getHeight(); y++)
+        {
+            for (int x = 0; x < map.getWidth(); x++)
+            {
+                if (map.get(x, y) != TileMap.EMPTY)
+                {
+                    placed[map.get(x, y)] = true;
+                }
+            }
+        }
+        int tiles = 0;
+        for (int tile = 0; tile < placed.length; tile++)
+        {
+            if (placed[tile])
+            {
+                tiles++;
+                assertTrue(countOpaque(sheet, tile) > 0, "Tile " + tile);
+            }
+        }
+        assertEquals(0, countOpaque(sheet, Tiles.HIDDEN));
+        assertTrue(placed[Tiles.HILL_FOOT]);
+        assertTrue(placed[Tiles.HILL_LOW_FOOT]);
+        assertTrue(tiles > 20, "Tiles placed: " + tiles);
+    }
+
+    /**
+     * Counts the opaque pixels of a tile in the tileset image.
+     *
+     * @param sheet The tiles.
+     * @param tile The tile.
+     * @return The number of opaque pixels of its cell.
+     */
+    private int countOpaque(SpriteSheet sheet, int tile)
+    {
+        final int texture = sheet.getImage().getTexture();
+        final int[] pixels = backend.getPixels(texture);
+        final int width = backend.getTextureWidth(texture);
+        int opaque = 0;
+        for (int y = 0; y < sheet.getCellHeight(); y++)
+        {
+            final int row = (sheet.getCellY(tile) + y) * width + sheet.getCellX(tile);
+            for (int x = 0; x < sheet.getCellWidth(); x++)
+            {
+                opaque += pixels[row + x] >>> 24 == 0xFF ? 1 : 0;
+            }
+        }
+        return opaque;
     }
 
     /**

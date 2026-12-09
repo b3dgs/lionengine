@@ -344,28 +344,41 @@ def clouds():
     return canvas.image()
 
 
+def earth(tile, dirt, left=0, top=0):
+    """The earth of a ground tile, in the cell of a canvas whose corner is given: layers with pebbles and roots, over
+    the whole cell (dirt) or under the grass. The rest of the canvas is plain earth."""
+    draw = tile.part(cast=0, closed=False)
+    draw.rectangle([0, 0, tile.width - 1, tile.height - 1], fill=DIRT)
+    rng = random.Random(3)
+    tile.grain(31, 0.12, down=2, up=1, box=(left, top, left + CELL, top + CELL))
+    for band, lift in ((13, 0.0), (21, 1.7), (28, 0.6)):
+        if dirt or band > 13:
+            tile.shift([(left + x, top + band + int(1.5 * math.sin(x * math.pi / 8 + lift))) for x in range(CELL)], -1)
+            tile.shift([(left + x, top + band + 1 + int(1.5 * math.sin(x * math.pi / 8 + lift)))
+                        for x in range(0, CELL, 3)], 1)
+    for _ in range(5):
+        x, y = left + rng.randrange(3, 28), top + rng.randrange(5 if dirt else 14, 29)
+        draw = tile.part(cast=1, depth=1.5)
+        draw.rectangle([x, y, x + 2, y + 1], fill=(160, 124, 92, 255))
+        draw.point([(x, y), (x + 2, y + 1)], fill=DIRT)
+
+
+def ground_grass(draw, top=0):
+    """The grass of a ground tile whose top is at a row of the canvas, from the left side of the canvas: a strip of
+    nine rows, with its blades under it."""
+    draw.rectangle([0, top, CELL - 1, top + 8], fill=GRASS)
+    for x in range(0, CELL, 4):
+        draw.polygon([(x, top + 8), (x + 2, top + 12), (x + 4, top + 8)], fill=GRASS)
+
+
 def ground_tile(dirt, open_left, open_right):
     """A ground tile: grass on top (unless dirt) throwing its shade on the earth, earth in layers with pebbles and
     roots, a lit rounded edge on an open left side and a shaded one on an open right side."""
     tile = lit(wrap=not (open_left or open_right))
-    draw = tile.part(cast=0, closed=False)
-    draw.rectangle([0, 0, 31, 31], fill=DIRT)
-    rng = random.Random(3)
-    tile.grain(31, 0.12, down=2, up=1)
-    for band, lift in ((13, 0.0), (21, 1.7), (28, 0.6)):
-        if dirt or band > 13:
-            tile.shift([(x, band + int(1.5 * math.sin(x * math.pi / 8 + lift))) for x in range(32)], -1)
-            tile.shift([(x, band + 1 + int(1.5 * math.sin(x * math.pi / 8 + lift))) for x in range(0, 32, 3)], 1)
-    for _ in range(5):
-        x, y = rng.randrange(3, 28), rng.randrange(5 if dirt else 14, 29)
-        draw = tile.part(cast=1, depth=1.5)
-        draw.rectangle([x, y, x + 2, y + 1], fill=(160, 124, 92, 255))
-        draw.point([(x, y), (x + 2, y + 1)], fill=DIRT)
+    earth(tile, dirt)
     if not dirt:
         draw = tile.part(cast=3, closed=False, depth=4)
-        draw.rectangle([0, 0, 31, 8], fill=GRASS)
-        for x in range(0, 32, 4):
-            draw.polygon([(x, 8), (x + 2, 12), (x + 4, 8)], fill=GRASS)
+        ground_grass(draw)
         tile.shift([(x, 0) for x in range(32)], 2)
         tile.shift([(x, 1) for x in range(32)], 1)
         tile.shift([(x, 2) for x in range(1, 32, 4)], 1)
@@ -402,15 +415,35 @@ def surface(left, right, x):
     return round(CELL - (left + (right - left) * x / (CELL - 1)) * CELL)
 
 
+def slope_grass(draw, tops, column=0):
+    """The grass of a slope tile whose left side is at a column of the canvas: a band of nine rows under its surface,
+    with its blades under it."""
+    draw.polygon([(column, tops[0]), (column + CELL - 1, tops[-1]), (column + CELL - 1, tops[-1] + 8),
+                  (column, tops[0] + 8)], fill=GRASS)
+    for x in range(0, CELL, 4):
+        tip, end = tops[min(x + 2, CELL - 1)] + 12, tops[min(x + 3, CELL - 1)] + 8
+        draw.polygon([(column + x, tops[x] + 8), (column + x + 2, tip), (column + x + 4, end)], fill=GRASS)
+
+
+def slope_light(tile, tops, column=0):
+    """The light on the surface of the grass of a slope tile and the crease at the bottom of its band."""
+    tile.shift([(column + x, tops[x]) for x in range(CELL)], 2)
+    tile.shift([(column + x, tops[x] + 1) for x in range(CELL)], 1)
+    tile.shift([(column + x, tops[x] + y) for y in (7, 8) for x in range(CELL)], -1)
+
+
 def hill_tile(left, right):
     """A slope tile of a hill (ADR-0268): earth under a straight surface, grass along the surface throwing its shade
     on the earth, as a ground tile is drawn. Drawn rising to the right: a hill descends by the same tile placed
-    mirrored left to right, which swaps its heights."""
-    tile = lit()
+    mirrored left to right, which swaps its heights. The canvas goes on under the cell as far as the blades of the
+    grass reach, so that the grass cut by the bottom of the cell is lit as the whole band the foot tile under it
+    continues (ADR-0298); no earth is left above the grass."""
+    below = CELL + 12
+    tile = lit(CELL, below)
     tops = [surface(left, right, x) for x in range(CELL)]
     draw = tile.part(cast=0, closed=False)
-    draw.polygon([(0, tops[0]), (CELL - 1, tops[-1]), (CELL - 1, CELL - 1), (0, CELL - 1)], fill=DIRT)
-    tile.grain(37, 0.12, down=2, up=1)
+    draw.polygon([(0, tops[0]), (CELL - 1, tops[-1]), (CELL - 1, below - 1), (0, below - 1)], fill=DIRT)
+    tile.grain(37, 0.12, down=2, up=1, box=(0, 0, CELL, CELL))
     rng = random.Random(5)
     for band, lift in ((13, 0.0), (21, 1.7)):
         tile.shift([(x, tops[x] + band + int(1.5 * math.sin(x * math.pi / 8 + lift))) for x in range(CELL)], -1)
@@ -420,14 +453,29 @@ def hill_tile(left, right):
         draw = tile.part(cast=1, depth=1.5)
         draw.rectangle([x, y, x + 2, y + 1], fill=(160, 124, 92, 255))
     draw = tile.part(cast=3, closed=False, depth=4)
-    draw.polygon([(0, tops[0]), (CELL - 1, tops[-1]), (CELL - 1, tops[-1] + 8), (0, tops[0] + 8)], fill=GRASS)
-    for x in range(0, CELL, 4):
-        tip, end = tops[min(x + 2, CELL - 1)] + 12, tops[min(x + 3, CELL - 1)] + 8
-        draw.polygon([(x, tops[x] + 8), (x + 2, tip), (x + 4, end)], fill=GRASS)
-    tile.shift([(x, tops[x]) for x in range(CELL)], 2)
-    tile.shift([(x, tops[x] + 1) for x in range(CELL)], 1)
-    tile.shift([(x, tops[x] + y) for y in (7, 8) for x in range(CELL)], -1)
-    return tile.image()
+    slope_grass(draw, tops)
+    grass = tile.layer().copy().load()
+    slope_light(tile, tops)
+    # The bottom side of the earth reaches the columns the surface has not entered yet.
+    for x in range(CELL):
+        top = next((y for y in range(CELL) if grass[x, y][3]), CELL)
+        tile.base.paste((0, 0, 0, 0), (x, 0, x + 1, top))
+    return tile.image().crop((0, 0, CELL, CELL))
+
+
+def foot_tile(left, right):
+    """The earth under the low end of a slope tile (ADR-0298): the dirt of the ground and, in its upper corner, the
+    grass of the slope coming down to the grass of the ground beside it. Drawn on four cells with its neighbors, the
+    grass of the ground on its left and the slope above it, so that the grass, its light and its shade go on from one
+    tile to the next, then cut out. Rising to the right as the slope is: placed mirrored under a descent."""
+    tile = lit(2 * CELL, 2 * CELL)
+    earth(tile, True, CELL, CELL)
+    tops = [surface(left, right, x) for x in range(CELL)]
+    draw = tile.part(cast=3, closed=False, depth=4)
+    ground_grass(draw, CELL)
+    slope_grass(draw, tops, CELL)
+    slope_light(tile, tops, CELL)
+    return tile.image().crop((CELL, CELL, 2 * CELL, 2 * CELL))
 
 
 def stone():
@@ -625,7 +673,8 @@ def crate():
 def tiles():
     """The tileset: 8 by 4 cells (see Tiles.java); the last row holds the tiles of the hills, slopes rising to the
     right (ADR-0268): 45 degrees, the low and the high half of a rise of one tile over two, and the flat top of a
-    hill, drawn as the ground."""
+    hill, drawn as the ground; then the earth under the low end of the 45-degree slope and of the low half
+    (ADR-0298)."""
     image = sheet(8, 4)
     for index in range(8):
         paste(image, index, ground_tile(index >= 4, index & 1, index & 2), 8)
@@ -647,6 +696,8 @@ def tiles():
     paste(image, 25, hill_tile(0.0, 0.5), 8)
     paste(image, 26, hill_tile(0.5, 1.0), 8)
     paste(image, 27, ground_tile(False, False, False), 8)
+    paste(image, 28, foot_tile(0.0, 1.0), 8)
+    paste(image, 29, foot_tile(0.0, 0.5), 8)
     return image
 
 
