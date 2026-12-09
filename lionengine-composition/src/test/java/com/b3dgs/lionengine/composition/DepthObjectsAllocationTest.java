@@ -44,8 +44,9 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Checks that {@link DepthObjects} allocates nothing per frame: steady frames of objects moving in depth, stepped,
- * fed and drawn, and frames where objects leave the world and new ones are created and attached, within the
- * capacities (REQ-RT-006, REQ-DEPTH-004, ADR-0019, ADR-0250, ADR-0254).
+ * fed and drawn, frames where objects leave the world and new ones are created and attached, within the
+ * capacities, and attaching an object before its flush then clearing the feed, which registers nothing in the world
+ * (REQ-RT-006, REQ-DEPTH-004, ADR-0019, ADR-0250, ADR-0254, ADR-0299).
  */
 final class DepthObjectsAllocationTest
 {
@@ -255,5 +256,29 @@ final class DepthObjectsAllocationTest
         assertEquals(OBJECTS, layer.size());
         assertEquals(OBJECTS, world.getObjectCount());
         assertTrue(sink > 0L);
+    }
+
+    /**
+     * Attaching an object before its flush and clearing the feed allocate nothing within the capacity of the feed:
+     * the feed registers no listener in the world, whose array of listeners would be replaced at each registration
+     * and each removal.
+     */
+    @Test
+    void testAttachBeforeTheFlushAndClearNoAllocation()
+    {
+        final DepthObjects spare = new DepthObjects(world, transformables, depths, new DepthLayer(projection, 1));
+        final long allocated = measure(() ->
+        {
+            final long id = world.create();
+            spare.attach(id, sprite);
+            spare.update(1.0);
+            spare.clear();
+            world.remove(id);
+            world.flush();
+        });
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertEquals(0, spare.size());
+        assertEquals(OBJECTS, world.getObjectCount());
     }
 }
