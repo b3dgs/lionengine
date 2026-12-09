@@ -42,7 +42,8 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * ({@link #apply(Settings)}). {@code ESC} leaves a targeting, else acts as the button of the panel bound to it (the
  * back of the build page, the cancel of a site), else empties the selection, else opens the pause page. In the menu
  * the arrows, the mouse or the first gamepad choose, {@code ENTER}, a click or {@code A} selects, {@code ESC} or
- * {@code B} goes back.
+ * {@code B} goes back. Played by touch, the first finger is the pointer and its left button, the back key is
+ * {@code ESC} ({@link #enableTouch()}).
  * </p>
  */
 final class Controls
@@ -194,7 +195,9 @@ final class Controls
     }
 
     /**
-     * Marks the game as played by touch: the page of the keys is not offered (touch play comes with batch 7).
+     * Marks the game as played by touch (ADR-0290): the page of the keys is not offered, the first finger is the
+     * pointer, a finger on the world plays by gestures ({@link Gesture}) and the panel shows its tooltips to a held
+     * press.
      */
     void enableTouch()
     {

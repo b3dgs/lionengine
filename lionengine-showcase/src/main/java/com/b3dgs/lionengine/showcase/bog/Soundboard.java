@@ -162,7 +162,9 @@ final class Soundboard
     }
 
     /**
-     * Attaches the audio backend and loads the sounds; called once, before the start.
+     * Attaches the audio backend and loads the effects and the voices; called once, before the start, on the thread
+     * that wires the game. The music is streamed at its first play, on the runtime thread, which then owns its loader:
+     * on Android the game is wired on the main thread and runs on the GL thread (ADR-0018, ADR-0290).
      *
      * @param backend The audio backend, {@code null} to stay silent.
      */
@@ -185,6 +187,16 @@ final class Soundboard
                 voices[i] = VariantSet.random(SEED + i, voiceSounds[i * 2], voiceSounds[i * 2 + 1]);
             }
             noises = Noises.load(cache, audio);
+        }
+    }
+
+    /**
+     * Streams the music at its first play, on the runtime thread.
+     */
+    private void openMusic()
+    {
+        if (audio != null && menu == null)
+        {
             menu = stream(MENU_THEME, true);
             march = stream(MARCH_KEY, true);
             battle = stream(BATTLE_KEY, true);
@@ -375,6 +387,7 @@ final class Soundboard
      */
     void playMenuMusic()
     {
+        openMusic();
         playMusic(menu);
     }
 
@@ -383,6 +396,7 @@ final class Soundboard
      */
     void playMarch()
     {
+        openMusic();
         if (audio != null && music != march)
         {
             stopMusic();
@@ -499,11 +513,7 @@ final class Soundboard
         if (audio != null)
         {
             noises.release();
-            menu.release();
-            march.release();
-            battle.release();
-            victory.release();
-            defeat.release();
+            releaseMusic();
             for (final ShortSound effect : effects)
             {
                 effect.release();
@@ -512,6 +522,21 @@ final class Soundboard
             {
                 sound.release();
             }
+        }
+    }
+
+    /**
+     * Releases the music, if it was streamed.
+     */
+    private void releaseMusic()
+    {
+        if (menu != null)
+        {
+            menu.release();
+            march.release();
+            battle.release();
+            victory.release();
+            defeat.release();
         }
     }
 }

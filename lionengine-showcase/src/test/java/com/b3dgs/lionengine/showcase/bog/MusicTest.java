@@ -18,7 +18,12 @@ package com.b3dgs.lionengine.showcase.bog;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,6 +65,70 @@ final class MusicTest
     void close()
     {
         harness.close();
+    }
+
+    /**
+     * The sounds attached on one thread, the thread that wires the game, still alive, play the music on another, the
+     * runtime thread, as on Android where the activity wires the game on the main thread and the loop runs on the GL
+     * thread (regression of ADR-0290: the music was streamed when attached, its loader then refusing the runtime
+     * thread).
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    void testAttachedOnAnotherThread() throws InterruptedException
+    {
+        final Soundboard sounds = new Soundboard(Assets.createResources());
+        final FakeAudioBackend backend = new FakeAudioBackend(harness.getGame().getInbox());
+        final CountDownLatch attached = new CountDownLatch(1);
+        final CountDownLatch played = new CountDownLatch(1);
+        final AtomicReference<Throwable> failure = new AtomicReference<>();
+        final Thread wiring = new Thread(() ->
+        {
+            try
+            {
+                sounds.attach(backend);
+            }
+            catch (final RuntimeException exception)
+            {
+                failure.set(exception);
+            }
+            attached.countDown();
+            awaitQuietly(played);
+        });
+        wiring.start();
+        try
+        {
+            assertTrue(attached.await(10L, TimeUnit.SECONDS));
+            assertNull(failure.get());
+            sounds.playMenuMusic();
+            sounds.playMarch();
+            assertNotEquals(AudioBackend.NO_VOICE, sounds.getMarchVoice());
+            assertNotEquals(AudioBackend.NO_VOICE, sounds.getBattleVoice());
+        }
+        finally
+        {
+            played.countDown();
+            wiring.join();
+        }
+        sounds.release();
+    }
+
+    /**
+     * Waits for a latch, the interruption kept.
+     *
+     * @param latch The latch.
+     */
+    private static void awaitQuietly(CountDownLatch latch)
+    {
+        try
+        {
+            latch.await(10L, TimeUnit.SECONDS);
+        }
+        catch (final InterruptedException exception)
+        {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /**

@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
-import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.runtime.Scene;
@@ -26,7 +25,9 @@ import com.b3dgs.lionengine.runtime.Scene;
  * 2 with the other faction, at the level of the option {@code COMPUTER} ({@link Rival}, ADR-0287). The scene turns the
  * keys and the pointer into the selection and the orders of the player through the panel, the minimap and the world,
  * scrolls the view, runs the rules, plays the sounds of what happens and draws the match, the minimap and the panel,
- * the cursor over them; the pointer over the panel or the top bar never reaches the world (ADR-0285).
+ * the cursor over them; the pointer over the panel or the top bar never reaches the world (ADR-0285). Played by touch,
+ * the panel and the minimap take the taps of a finger as clicks, and a finger on the world selects, orders, draws a
+ * box or drags the view by its {@link Gesture} (ADR-0290); the edges of the frame do not scroll then.
  *
  * <p>
  * Each match takes place on the map of the {@link Settings}: Mire Crossing, Twin Barrows, or a random map made from the
@@ -81,6 +82,8 @@ final class PlayScene implements Scene
     private final long seed;
     /** The camera. */
     private final Camera camera;
+    /** The finger on the world, played by touch. */
+    private final Gesture gesture;
     /** The match, once entered. */
     private Match match;
     /** {@code true} in network play: the view of a client world, the session stepped (ADR-0288). */
@@ -104,6 +107,7 @@ final class PlayScene implements Scene
         this.seed = seed;
         scroll = new Scroll();
         camera = scroll.getCamera();
+        gesture = new Gesture(selection, commands, scroll);
         view = new View(game.getCommands(), game.getAssets().getSprites(), game.getAssets().getEffects());
         pause = new Pause(game);
         panel = new Panel(game);
@@ -119,41 +123,6 @@ final class PlayScene implements Scene
     {
         demo.setOn(shown);
         game.showMatch();
-    }
-
-    /**
-     * Returns the map of a new match.
-     *
-     * @param choice The map chosen.
-     * @return The map, Mire Crossing if no random map could be made.
-     */
-    private Level chooseLevel(MapChoice choice)
-    {
-        final Maps maps = game.getAssets().getMaps();
-        final Level level;
-        switch (choice)
-        {
-            case BARROWS -> level = maps.play(maps.getBarrows());
-            case RANDOM -> level = createMarsh(maps);
-            default -> level = maps.play(maps.getCrossing());
-        }
-        return level;
-    }
-
-    /**
-     * Makes the random map of a new match.
-     *
-     * @param maps The maps.
-     * @return The random map, Mire Crossing if none passed its checks (the log says so).
-     */
-    private Level createMarsh(Maps maps)
-    {
-        final Level marsh = maps.createMarsh(seed + matches);
-        if (marsh == null)
-        {
-            game.getLog().log(LogLevel.WARNING, "No random map passed its checks; Mire Crossing instead");
-        }
-        return marsh == null ? maps.play(maps.getCrossing()) : marsh;
     }
 
     /**
@@ -174,7 +143,11 @@ final class PlayScene implements Scene
         else
         {
             final boolean shown = demo.isOn();
-            final Level level = chooseLevel(shown ? demo.draw(seed + matches) : game.getSettings().getMap());
+            final Level level = game.getAssets()
+                                    .getMaps()
+                                    .play(shown ? demo.draw(seed + matches) : game.getSettings().getMap(),
+                                          seed + matches,
+                                          game.getLog());
             final Faction first = shown ? demo.getFirst() : game.getSettings().getFaction();
             opened = demo.open(level, first, seed + matches, game.getSettings());
         }
@@ -199,6 +172,7 @@ final class PlayScene implements Scene
         ended = 0.0;
         selection.clear();
         commands.cancel();
+        gesture.reset();
         paused = false;
         banner.hide();
         view.getHud().clear();
@@ -313,23 +287,28 @@ final class PlayScene implements Scene
      */
     private void command(Controls controls, double stepSeconds)
     {
+        final boolean touch = controls.isTouch();
         scroll.update(controls.getScrollX(),
                       controls.getScrollY(),
                       controls.getPointerX(),
                       controls.getPointerY(),
-                      controls.isPointerInside(),
+                      controls.isPointerInside() && !touch,
                       stepSeconds);
         final Lens lens = view.getLens();
         lens.aim(camera, 1.0);
         final boolean targeted = commands.isTargeting();
         final boolean over = panel.update(match, selection, commands, controls, stepSeconds);
         view.getMinimap().control(controls, scroll, commands, match, selection);
-        commands.update(match, selection, controls, lens, !over);
+        commands.update(match, selection, controls, lens, !over && !touch);
+        if (touch)
+        {
+            gesture.update(match, controls, lens, over, stepSeconds);
+        }
         if (commands.takeGiven())
         {
             game.getSounds().playVoice(match.getSide(match.getPlayer()).getFaction(), true);
         }
-        selection.update(match, controls, lens, stepSeconds, !targeted && !over);
+        selection.update(match, controls, lens, stepSeconds, !targeted && !over && !touch);
         final Kind voice = selection.takeVoice();
         if (voice != null)
         {
@@ -541,6 +520,7 @@ final class PlayScene implements Scene
     {
         paused = true;
         commands.cancel();
+        gesture.reset();
         pause.show(networked);
     }
 

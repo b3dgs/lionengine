@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.showcase.bog;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -53,6 +55,8 @@ final class Maps
     {
         null, "levels/water.autotile", "levels/mountains.autotile", "levels/forest.autotile"
     };
+    /** Logged when no random map passed its checks. */
+    private static final String NO_MARSH = "No random map passed its checks; Mire Crossing instead";
 
     /** The layers of Mire Crossing. */
     private final TiledLayers crossingLayers;
@@ -179,6 +183,25 @@ final class Maps
     Level createMarsh(long seed)
     {
         return Marsh.create(marsh, seed);
+    }
+
+    /**
+     * Opens the map of a match against the computer or of a demo, in the layers of the matches; a random map is made
+     * from the seed, Mire Crossing when none passed its checks, which the log says.
+     *
+     * @param map The map chosen.
+     * @param seed The seed of the match, that draws a random map.
+     * @param log The log.
+     * @return The level.
+     */
+    Level play(MapChoice map, long seed, Log log)
+    {
+        final Level level = map == MapChoice.RANDOM ? createMarsh(seed) : open(marsh, map, seed);
+        if (level == null)
+        {
+            log.log(LogLevel.WARNING, NO_MARSH);
+        }
+        return level == null ? crossing.copyTo(marsh) : level;
     }
 
     /**

@@ -1,8 +1,8 @@
 /*
- * Android showcase (ADR-0145, ADR-0148, ADR-0184, REQ-DOC-001): an application whose activities run the showcase games
- * Neon Rally, Pearl Puff, Fox Hop, Star Moth and Grim Hollow on an Android device, played by touch, keys or gamepads,
- * with the Android platform (platform-android), the OpenGL ES 2.0 renderer (render-opengl), the asset provider
- * (resources-android), the input (input-android) and the audio backend (audio-android). The game code is the same
+ * Android showcase (ADR-0145, ADR-0148, ADR-0184, ADR-0290, REQ-DOC-001): an application whose activities run the
+ * showcase games Neon Rally, Pearl Puff, Fox Hop, Star Moth, Grim Hollow and Bog and Bone on an Android device, played
+ * by touch, keys or gamepads, with the Android platform (platform-android), the OpenGL ES 2.0 renderer (render-opengl),
+ * the asset provider (resources-android), the input (input-android) and the audio backend (audio-android). The game code is the same
  * source as on the desktop: the task sharedShowcase copies the sources of lionengine-showcase, its desktop launchers
  * excepted, into the generated sources of this application, compiled here at the shared level (Java 21), and the task
  * showcaseAssets copies the files of each game, packaged with the classes on the desktop, into the generated assets,
@@ -134,8 +134,8 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
 
 val showcaseAssets = tasks.register<ShowcaseAssets>("showcaseAssets") {
     sourceRoot.set(repositoryRoot.resolve("lionengine-showcase/src/main/resources"))
-    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW, NEBULA, HOLLOW and COMMON, with their provenance entries; the
-    // folder of Bog and Bone too, whose activity comes with its touch play (real-time-strategy.md, batch 7).
+    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW, NEBULA, HOLLOW and COMMON and of BogAndBoneAndroid.BOG, with
+    // their provenance entries.
     folders.put("rally", "com/b3dgs/lionengine/showcase/rally")
     folders.put("reef", "com/b3dgs/lionengine/showcase/reef")
     folders.put("meadow", "com/b3dgs/lionengine/showcase/meadow")
