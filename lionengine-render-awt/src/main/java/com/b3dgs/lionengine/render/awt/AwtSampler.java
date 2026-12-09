@@ -284,8 +284,8 @@ final class AwtSampler
         limit(reciprocalX, inverseXY * y, left, right);
         limit(reciprocalY, inverseYY * y, top, bottom);
         final double offset = matrix[M02] - HALF;
-        int start = (int) Math.max(startX, Math.min(endX, Math.ceil(low + offset)));
-        int end = (int) Math.max(start, Math.min(endX, Math.floor(high + offset) + 1.0));
+        int start = (int) Math.clamp(Math.ceil(low + offset), startX, endX);
+        int end = (int) Math.clamp(Math.floor(high + offset) + 1.0, start, endX);
         while (start < end && !contains(start, j))
         {
             start++;
@@ -331,8 +331,10 @@ final class AwtSampler
         {
             final double first = (min - base) * reciprocal;
             final double second = (max - base) * reciprocal;
-            low = Math.max(low, Math.min(first, second));
-            high = Math.min(high, Math.max(first, second));
+            final double near = Math.min(first, second);
+            final double far = Math.max(first, second);
+            low = Math.max(low, near);
+            high = Math.min(high, far);
         }
     }
 
@@ -461,8 +463,8 @@ final class AwtSampler
         long line = v;
         for (int i = 0; i < count; i++)
         {
-            final int texelColumn = Math.max(firstX, Math.min(lastX, (int) (column >> FRACTION_BITS)));
-            final int texelLine = Math.max(firstY, Math.min(lastY, (int) (line >> FRACTION_BITS)));
+            final int texelColumn = Math.clamp(column >> FRACTION_BITS, firstX, lastX);
+            final int texelLine = Math.clamp(line >> FRACTION_BITS, firstY, lastY);
             target[i] = origin + texelLine * textureWidth + texelColumn;
             column += stepU;
             line += stepV;
