@@ -32,7 +32,7 @@ Monitor selection; audio (an OpenAL backend is another module, ADR-0022); gamepa
 ### Renderer on the desktop (`render-opengl`, batch 1)
 
 - `GlContext.getShadingLanguageVersion()` gives `100` (OpenGL ES 2.0, Android) or `120` (desktop OpenGL 2.1); `GlRenderBackend` refuses another value and compiles every shader with its header: `#version 100` with the highest fragment precision, or `#version 120` alone (ADR-0033). A custom filter shader is written in the subset of GLSL ES 1.00 that both accept (no `#version`, no precision qualifier, `texture2D`, `gl_FragColor`, `varying`).
-- The same pixels as `render-awt` within 2 units per channel, checked by every Linux CI build (`DesktopRendererParityTest`); a pixel center exactly on a texel boundary of a rotated entry may take either texel in each renderer.
+- The same pixels as `render-awt` within 2 units per channel, checked by every Linux CI build (`DesktopRendererParityTest`); `render-awt` draws a rotated entry by its pixel loop ([ADR-0302](../decisions/0302-render-awt-rotated-entries-and-scaled-blended-entries-drawn-without-java2d.md)); a pixel center within rounding of a texel boundary or an edge of a rotated entry may take either texel in each renderer.
 
 ### Full screen, display modes and the CRT filter (batch 2, ADR-0127)
 
