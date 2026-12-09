@@ -21,6 +21,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.util.Arrays;
 
 import com.b3dgs.lionengine.render.BlendMode;
@@ -32,7 +33,9 @@ import com.b3dgs.lionengine.render.RenderCommand;
  *
  * <p>
  * Such an entry is drawn by Java2D, as a normal entry is (its transform, nearest-neighbor sampling, its tinted copy),
- * on a transparent premultiplied image of the logical frame size, without opacity. The pixels of its bounds inside its
+ * on a transparent premultiplied image of the logical frame size, without opacity; an entry that is not rotated nor
+ * scaled is copied there by {@link AwtScaled} instead, with the pixels Java2D gives it, through
+ * {@link #getPixels()} (ADR-0300). The pixels of its bounds inside its
  * viewport are then combined with the frame on the CPU by the formula of its mode, its opacity (its alpha times the
  * alpha of its tint) applied there, each channel rounded half up; then its bounds are cleared, so that the image is
  * transparent again for the next entry. A source pixel is the color of the texture premultiplied by its alpha, rounded
@@ -41,7 +44,7 @@ import com.b3dgs.lionengine.render.RenderCommand;
  *
  * <p>
  * The image is made at the first such entry. Allocation: only when the bounds of an entry hold more pixels than any
- * before (two arrays, grown), besides what Java2D allocates to draw. Runtime thread only.
+ * before (two arrays, grown), besides what Java2D allocates to draw a rotated or a scaled entry. Runtime thread only.
  * </p>
  */
 final class AwtBlend
@@ -133,6 +136,8 @@ final class AwtBlend
     private BufferedImage image;
     /** Graphics of the image. */
     private Graphics2D graphics;
+    /** Pixels of the image, premultiplied. */
+    private int[] pixels;
     /** Pixels of the image in the bounds of the entry, grown when needed. */
     private int[] sources = new int[0];
     /** Pixels of the frame combined with the entry, grown when needed. */
@@ -200,9 +205,21 @@ final class AwtBlend
             graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                                       RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
             graphics.setComposite(AlphaComposite.Src);
+            pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
         }
         graphics.setTransform(transform);
         return graphics;
+    }
+
+    /**
+     * Returns the pixels of the image the entries are drawn on, for an entry written there directly between
+     * {@link #begin(AffineTransform, int, int)} and {@link #end(BufferedImage, RenderCommand)}.
+     *
+     * @return The pixels, of the logical frame size, premultiplied; {@code null} before the first entry begun.
+     */
+    int[] getPixels()
+    {
+        return pixels;
     }
 
     /**

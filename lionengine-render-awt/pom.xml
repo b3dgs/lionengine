@@ -16,6 +16,7 @@
         <!-- Desktop-only module: Java 25 class files are allowed (ADR-0044); excluded from Android builds. -->
         <jdk.version>25</jdk.version>
         <radial.base-package>com.b3dgs.lionengine.render.awt</radial.base-package>
+        <awt.escapeAnalysis>-XX:-DoEscapeAnalysis</awt.escapeAnalysis>
     </properties>
     <dependencies>
         <dependency>
@@ -55,13 +56,21 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- ADR-0253 decision 12: Java2D creates three rectangles at each copy of an image, which only
-                         the C2 compiler removes. With the compilation in the foreground, what it compiles and when
-                         no longer depends on the speed of its thread, so an allocation test of a Java2D drawing
-                         gives the same result on every machine. -->
-                    <argLine>@{argLine} -Xbatch</argLine>
+                    <!-- ADR-0300: the entries the allocation tests measure are drawn by the pixel loops, which
+                         allocate nothing whatever the compiler does; without escape analysis, an object that only
+                         the C2 compiler would remove fails every run instead of some (the rule of ADR-0206). -->
+                    <argLine>@{argLine} ${awt.escapeAnalysis}</argLine>
                 </configuration>
             </plugin>
         </plugins>
     </build>
+    <profiles>
+        <profile>
+            <!-- ADR-0300: the benchmarks time Java2D as a game runs it, with escape analysis. -->
+            <id>benchmark</id>
+            <properties>
+                <awt.escapeAnalysis>-XX:+DoEscapeAnalysis</awt.escapeAnalysis>
+            </properties>
+        </profile>
+    </profiles>
 </project>

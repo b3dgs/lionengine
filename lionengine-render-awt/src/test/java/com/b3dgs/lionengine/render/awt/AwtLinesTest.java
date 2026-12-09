@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.render.WrapMode;
  * Tests of {@link AwtLines} and {@link AwtLineScroll} beyond the line contract: the same colors from the loops of an
  * entry given a line table in a frame with and without normals, for walks cut in long parts and walks kept by a
  * comparison per pixel, forward and backward; the normals it covers in its direct loop and from half its opacity; the
- * count of the entries drawn; and no allocation in steady state, alone and beside entries drawn by Java2D (ADR-0256,
+ * count of the entries drawn; and no allocation in steady state, alone and beside entries without line table (ADR-0256,
  * ADR-0259, REQ-FLOOR-002, REQ-FLOOR-003, REQ-RASTER-002, REQ-PERF-001).
  */
 final class AwtLinesTest
@@ -385,8 +385,8 @@ final class AwtLinesTest
     }
 
     /**
-     * A frame that mixes entries drawn by Java2D with entries given a line table and line-scroll stages allocates
-     * nothing in steady state either: the lines leave the Java2D drawing of the other entries as it was.
+     * A frame that mixes entries without line table with entries given a line table and line-scroll stages allocates
+     * nothing in steady state either: the lines leave the drawing of the other entries as it was.
      */
     @Test
     void testMixedFrameAllocatesNothing()

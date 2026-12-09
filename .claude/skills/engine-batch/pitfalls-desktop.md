@@ -69,7 +69,23 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   and never waits on a buffer the GPU still reads, so a change aimed at driver synchronization (orphaning, offsets)
   shows no frame-time change under `xvfb-run`: say so and leave the measure to the device (review follow-ups batch 2,
   2026-12-02).
-- An allocation test of a Java2D drawing (`AwtFrame`) needs a long warm-up before `AllocationMeasure.steadyState` (3,000 frames of 40 entries, review follow-ups batch 3, 2026-12-03): until the JIT compiler has compiled the drawing code, `drawImage` allocates about 96 bytes per entry, so a test measured too early passes or fails by the speed of the machine (the macOS runner failed where Linux passed). Compare the result with an absolute bound, and check that the test fails on the former code. A rotated entry, or a scaled one in a blend mode other than `NORMAL`, keeps allocating inside Java2D after the warm-up (about 350 bytes per entry on OpenJDK 25, platform-and-rendering batch 8, 2026-12-06); an upright scaled entry in the `NORMAL` blend mode is drawn by the pixel loop `AwtScaled` and allocates nothing (2.5D depth batch 3, 2026-12-08, ADR-0253): an AWT allocation test measures unrotated entries, in the `NORMAL` blend mode when they are scaled. What `drawImage` allocates is three `java.awt.Rectangle` per image copy (`DrawImage.blitSurfaceData`), which C2 removes only where it inlines the copy, and it stops inlining in a method past 18,000 nodes (`NodeCountInliningCutoff`): `AwtFrame` makes one `drawImage` call per entry, in one place, and the test JVM of `render-awt` compiles in the foreground (`-Xbatch`), so that the result does not depend on the speed of the compiler thread (2.5D depth batch 3, 2026-12-09, ADR-0253 decision 12). An allocation failure seen on the macOS runner only is reproduced on Linux with the test classes in the order of the job log in one JVM (a `main` that executes each class in turn with the `Launcher` of JUnit), the coverage agent, `-XX:ActiveProcessorCount=2` (one C2 thread, as on a 3-processor runner) and a second test JVM beside it, over a few dozen runs; `-XX:-DoEscapeAnalysis` gives the figure of the failure when escape analysis is the cause, and `-XX:+UnlockDiagnosticVMOptions -XX:+LogCompilation` names the refused call (`NodeCountInliningCutoff`), though a log of the compiler can hide a failure that depends on its speed.
+- An AWT allocation test (`AwtFrame`) measures entries drawn by the pixel loops, and the test JVM of `render-awt` runs
+  without escape analysis (`-XX:-DoEscapeAnalysis`, the property `awt.escapeAnalysis` of its POM, ADR-0300, 2026-12-09):
+  every upright entry, at its own size or scaled, of any blend mode at its own size, is drawn by `AwtScaled` and
+  allocates nothing whatever the compiler does. Java2D creates three `java.awt.Rectangle` per image copy
+  (`DrawImage.blitSurfaceData`, 96 bytes), which only the escape analysis of C2 removes, and that only where it
+  inlines the copy (ADR-0253 decision 12): a test of an entry Java2D still draws (a rotated entry, a scaled one in a
+  blend mode other than `NORMAL`, about 350 bytes each) fails without escape analysis, so such an entry stays out of the
+  allocation tests, and a comparison test or a benchmark reaches the Java2D drawing with
+  `AwtFrame.setUprightLoop(false)`. Keep the 3,000 warm-up frames before `AllocationMeasure.steadyState`, compare with an
+  absolute bound and check that the test fails on the former code. A new loop is held to Java2D by a test over random
+  entries that compares every pixel (`AwtUnscaledTest`, `AwtScaledTest`): the blend formulas of Java2D differ between
+  a copy at its own size and a scaled image, so each path finds its own by comparing every alpha, opacity and tint. An
+  allocation failure seen on the macOS runner only is reproduced on Linux with the test classes in the order of the job
+  log in one JVM (a `main` that executes each class in turn with the `Launcher` of JUnit), the coverage agent,
+  `-XX:ActiveProcessorCount=2` (one C2 thread, as on a 3-processor runner) and a second test JVM beside it, over a few
+  dozen runs; `-XX:+UnlockDiagnosticVMOptions -XX:+LogCompilation` names a call the compiler refused to inline.
+  The benchmark profile of the module turns escape analysis back on, so that Java2D is timed as a game runs it.
 - On JDK 25 every LWJGL 3.4.3 binding call allocates a `MemorySegment` (`JNI.invokeXX` wraps the function address
   through FFM, no option selects JNI): 0 bytes once C2 inlines the call, about 40 bytes per call when it does not, for the whole
   run (`SdlGamepadsNativeTest`, 80,000 bytes per round on the CI, ADR-0206, 2026-12-06). A path that must not allocate
