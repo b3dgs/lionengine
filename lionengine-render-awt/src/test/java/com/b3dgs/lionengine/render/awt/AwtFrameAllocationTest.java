@@ -35,8 +35,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Tests of {@link AwtFrame}: entries alternating between tints, opacities and blend modes allocate nothing in steady
- * state, and a tint multiplies each channel as the former {@code RescaleOp} did (REQ-PERF-001, REQ-SPRITE-010,
- * REQ-SPRITE-014, REQ-SPRITE-016).
+ * state, scaled entries neither, and a tint multiplies each channel as the former {@code RescaleOp} did
+ * (REQ-PERF-001, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016, REQ-DEPTH-005).
  */
 final class AwtFrameAllocationTest
 {
@@ -66,6 +66,25 @@ final class AwtFrameAllocationTest
     };
     /** Blend modes used in turn, after the tints and opacities. */
     private static final BlendMode[] MODES = BlendMode.values();
+    /** Scales used in turn, horizontal then vertical: up, down, mirrored, flipped and on one axis. */
+    private static final float[][] SCALES =
+    {
+        {
+            2.0F, 2.0F
+        },
+        {
+            0.5F, 0.75F
+        },
+        {
+            -1.0F, 1.0F
+        },
+        {
+            1.5F, -2.5F
+        },
+        {
+            1.0F, 3.25F
+        }
+    };
 
     /**
      * Fills the commands of a frame, alternating the tint and the opacity from an entry to the next, or none.
@@ -172,6 +191,45 @@ final class AwtFrameAllocationTest
     void testBlendedAllocatesNothing()
     {
         final long allocated = measure(texture(), true, true);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
+     * Scaled entries, scaled up and down, mirrored, flipped and scaled on one axis, at fractional positions, half of
+     * them in a viewport, alternating between the tints and the opacities, allocate nothing: the loop of
+     * {@link AwtScaled} draws them, where Java2D allocated for each one at each frame (ADR-0253, REQ-DEPTH-005).
+     */
+    @Test
+    void testScaledAllocatesNothing()
+    {
+        final int texture = texture();
+        commands.clear();
+        for (int i = 0; i < ENTRIES; i++)
+        {
+            if (i == ENTRIES / 2)
+            {
+                commands.setViewport(new Viewport(6, 5, 40, 30));
+            }
+            commands.add(texture, 0, 0, SIZE, SIZE)
+                    .position(i % 5 * 11.5F, i % 3 * 9.25F)
+                    .pivot(i % 2 * SIZE / 2.0F, i % 4 * SIZE / 4.0F)
+                    .scale(SCALES[i % SCALES.length][0], SCALES[i % SCALES.length][1])
+                    .tint(TINTS[i % TINTS.length])
+                    .alpha(OPACITIES[i % OPACITIES.length]);
+        }
+        for (int i = 0; i < WARM_UP; i++)
+        {
+            frame.draw(commands, textures);
+        }
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int i = 0; i < FRAMES; i++)
+            {
+                frame.draw(commands, textures);
+            }
+        }, ALLOCATION_TOLERANCE);
 
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
     }

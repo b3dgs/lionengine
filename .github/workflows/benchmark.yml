@@ -58,14 +58,16 @@ jobs:
 
       # The raster of the AWT renderer is compared with Java2D: without the probes of the coverage agent, which slow
       # the Java loop and not the loops of Java2D (ADR-0247). A step of its own, so that the other benchmarks keep
-      # their trend; it runs even when a budget above was missed.
+      # their trend; it runs even when a budget above was missed. The scaled sprites of the AWT renderer run here too,
+      # their budget asserted only without the probes (ADR-0253); the depth layer of graphics runs in the step above,
+      # graphics being a module tilemap depends on, and its report is read below.
       - name: AWT raster benchmark without coverage instrumentation
         if: always()
         run: mvn -B -ntp -pl lionengine-render-awt -am verify -Pbenchmark -Djacoco.skip=true
 
       - name: Report in the job summary
         if: always()
-        run: cat lionengine-traits/target/benchmark-reports/*.md lionengine-tilemap/target/benchmark-reports/*.md lionengine-dynamics/target/benchmark-reports/*.md lionengine-render-awt/target/benchmark-reports/*.md >> "$GITHUB_STEP_SUMMARY" || true
+        run: cat lionengine-traits/target/benchmark-reports/*.md lionengine-tilemap/target/benchmark-reports/*.md lionengine-dynamics/target/benchmark-reports/*.md lionengine-render-awt/target/benchmark-reports/*.md lionengine-graphics/target/benchmark-reports/*.md >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Upload the benchmark reports
         if: always()
@@ -77,4 +79,5 @@ jobs:
             lionengine-tilemap/target/benchmark-reports/
             lionengine-dynamics/target/benchmark-reports/
             lionengine-render-awt/target/benchmark-reports/
+            lionengine-graphics/target/benchmark-reports/
           if-no-files-found: ignore

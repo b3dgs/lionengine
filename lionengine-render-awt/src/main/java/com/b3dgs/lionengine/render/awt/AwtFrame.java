@@ -40,9 +40,10 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * drawn over the frame with the source-over composite of its opacity; the composites of the last
  * {@value #MAX_COMPOSITES} distinct opacities are kept, so entries alternating between a few opacities reuse them. An
  * entry of another blend mode is combined with the frame on the CPU by {@link AwtBlend}. An entry with a raster that
- * applies is drawn by {@link AwtRaster} instead, by a loop over the pixels of the frame (ADR-0245). The stages of the
- * buffer run
- * between the entries of two layers through {@link AwtEffects} (ADR-0209), which draws the normals of each entry
+ * applies is drawn by {@link AwtRaster} instead, by a loop over the pixels of the frame (ADR-0245), and so is a
+ * {@link BlendMode#NORMAL} entry that is scaled, mirrored or flipped and not rotated, by {@link AwtScaled}, with the
+ * pixels and the colors of Java2D (ADR-0253, REQ-DEPTH-005); {@link AwtEntryLoops} chooses. The stages of the buffer
+ * run between the entries of two layers through {@link AwtEffects} (ADR-0209), which draws the normals of each entry
  * after it with the same transform, in a frame with normal maps and a lighting (REQ-SPRITE-017).
  * </p>
  *
@@ -51,9 +52,12 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * {@link AlphaComposite}), or when a tinted entry needs a larger scratch than any before (an image and an array, grown
  * to the largest rectangle seen), or when a blended entry has larger bounds than any before (two arrays, grown, and the
  * image of {@link AwtBlend} at the first one), and once per frame for the clip; the command buffer never allocates.
- * Java2D itself allocates about 96 bytes per drawn entry until the JIT compiler has compiled its drawing code, then
- * nothing measurable on OpenJDK 25 for an unrotated, unscaled entry of any blend mode ({@code AwtFrameAllocationTest});
- * a rotated or scaled entry allocates more inside Java2D. Runtime thread only.
+ * Java2D itself allocates 96 bytes per drawn entry, three rectangles of its image copy, until the JIT compiler has
+ * compiled its drawing code and removed them: then nothing measurable on OpenJDK 25 for an unrotated, unscaled entry
+ * of any blend mode ({@code AwtFrameAllocationTest}; a JVM where the compiler keeps them is possible, ADR-0253 decision
+ * 12);
+ * a rotated entry, and a scaled one of another blend mode than {@link BlendMode#NORMAL}, allocate more inside Java2D,
+ * about 350 bytes each. The scaled entries drawn by {@link AwtScaled} allocate nothing. Runtime thread only.
  * </p>
  */
 final class AwtFrame
@@ -96,8 +100,8 @@ final class AwtFrame
     private final AwtBlend blend;
     /** Stages run between the entries of two layers. */
     private final AwtEffects effects;
-    /** Drawing of the entries with a raster. */
-    private final AwtRaster raster;
+    /** Entries drawn by a loop over the pixels of the frame: those with a raster and the scaled ones. */
+    private final AwtEntryLoops loops;
     /** Opacities of {@link #composites}. */
     private final float[] opacities = new float[MAX_COMPOSITES];
     /** Composite of each opacity of {@link #opacities}, the first {@link #composited} entries. */
@@ -134,7 +138,7 @@ final class AwtFrame
         this.height = height;
         blend = new AwtBlend(width, height);
         effects = new AwtEffects(filters, width, height);
-        raster = new AwtRaster(width, height);
+        loops = new AwtEntryLoops(width, height);
         image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
@@ -170,13 +174,13 @@ final class AwtFrame
             }
             else if (texture != null)
             {
-                if (command.getIndexMap() == CommandBuffer.NO_RASTER)
+                if (loops.takes(command))
                 {
-                    drawEntry(texture);
+                    drawLooped(texture, textures);
                 }
                 else
                 {
-                    drawRastered(texture, textures);
+                    drawEntry(texture);
                 }
                 effects.drawNormals(command, transform, textures);
                 drawn++;
@@ -196,30 +200,53 @@ final class AwtFrame
     }
 
     /**
-     * Draws the entry read, which names a raster: by its raster when it applies, otherwise by Java2D as an entry
-     * without raster.
+     * Leaves the scaled entries to Java2D, which drew them before {@link AwtScaled}, or gives them back to the loop:
+     * for the tests and the benchmark that compare the two drawings.
+     *
+     * @param loop {@code true} to draw them by the loop, the default; {@code false} by Java2D.
+     */
+    void setScaledLoop(boolean loop)
+    {
+        loops.setScaledLoop(loop);
+    }
+
+    /**
+     * Draws the entry read, which a loop may draw: by its raster when it applies or by the loop of the scaled
+     * entries, otherwise by Java2D as any other entry.
      *
      * @param texture The image of its texture.
      * @param textures The textures.
      */
-    private void drawRastered(BufferedImage texture, AwtTextures textures)
+    private void drawLooped(BufferedImage texture, AwtTextures textures)
     {
         transform.setToTranslation(command.getViewportX() + (double) command.getX(),
                                    command.getViewportY() + (double) command.getY());
         transform.rotate(-Math.toRadians(command.getRotation()));
         transform.scale(command.getScaleX(), command.getScaleY());
         transform.translate(-command.getPivotX(), -command.getPivotY());
-        if (!raster.draw(command, transform, textures, image))
+        if (!loops.draw(command, transform, textures, image))
         {
             drawEntry(texture);
         }
     }
 
     /**
-     * Draws the entry read with Java2D. This method is the one of the entries without raster and is left as it was
-     * before the rasters: the temporary objects of Java2D are removed by the just-in-time compiler only while its
-     * calls are inlined together from here, and a change of this method or one more call above it made it allocate
-     * at each entry.
+     * Draws the entry read with Java2D: on the frame with its opacity when its blend mode is {@link BlendMode#NORMAL},
+     * otherwise through {@link AwtBlend}.
+     *
+     * <p>
+     * An entry that is drawn passes in both cases through the one call of
+     * {@link #drawSource(Graphics2D, BufferedImage)} of this method, which makes the one call of {@code drawImage}
+     * for an entry. Java2D creates three rectangles at each copy of an image
+     * ({@code DrawImage.blitSurfaceData}, 96 bytes); the just-in-time compiler removes them only in a compiled method
+     * that inlines the copy down to these rectangles, and it stops inlining in a method once it has created 18,000
+     * nodes for it. With a call per blend case here and a call per tint case in {@code drawSource}, a compiled
+     * version of this method held the calls of Java2D four times and passed that limit, so that a copy kept its
+     * rectangles and its entries allocated at each frame (ADR-0253 decision 12). With one call it holds them twice,
+     * once for each of the two pipes of Java2D. A change here keeps that one call, and is checked with the
+     * compilation log of the JVM ({@code -XX:+LogCompilation}): no call refused with {@code NodeCountInliningCutoff}
+     * under this method.
+     * </p>
      *
      * @param texture The image of its texture.
      */
@@ -232,29 +259,39 @@ final class AwtFrame
         transform.rotate(-Math.toRadians(command.getRotation()));
         transform.scale(command.getScaleX(), command.getScaleY());
         transform.translate(-command.getPivotX(), -command.getPivotY());
-        if (command.getBlend() == BlendMode.NORMAL)
+        final boolean normal = command.getBlend() == BlendMode.NORMAL;
+        final Graphics2D target;
+        if (normal)
         {
             graphics.setTransform(identity);
             clip(viewportX, viewportY, command.getViewportWidth(), command.getViewportHeight());
             graphics.setTransform(transform);
             final double tintAlpha = (command.getTint() >>> ALPHA_SHIFT) / CHANNEL_MAX;
             graphics.setComposite(composite((float) (command.getAlpha() * tintAlpha)));
-            drawSource(graphics, texture);
+            target = graphics;
         }
         else
         {
-            final Graphics2D target = blend.begin(transform, command.getSourceWidth(), command.getSourceHeight());
-            if (target != null)
+            target = blend.begin(transform, command.getSourceWidth(), command.getSourceHeight());
+        }
+        if (target != null)
+        {
+            drawSource(target, texture);
+            if (!normal)
             {
-                drawSource(target, texture);
                 blend.end(image, command);
             }
         }
     }
 
     /**
-     * Draws the source rectangle of the entry read, tinted when it has a tint, with the transform and the composite of
-     * a graphics.
+     * Draws the source rectangle of the entry read with the transform and the composite of a graphics: as it is, or,
+     * when the entry has a tint, the part of it inside its texture with its colors multiplied by the tint.
+     *
+     * <p>
+     * What is drawn passes in both cases through the one call of {@code drawImage} of this class for an entry, for
+     * the reason given at {@link #drawEntry(BufferedImage)}; a tinted entry outside its texture draws nothing.
+     * </p>
      *
      * @param target The graphics to draw with.
      * @param texture The image of its texture.
@@ -262,66 +299,43 @@ final class AwtFrame
     private void drawSource(Graphics2D target, BufferedImage texture)
     {
         final int argb = command.getTint();
-        final int sourceX = command.getSourceX();
-        final int sourceY = command.getSourceY();
-        final int sourceWidth = command.getSourceWidth();
-        final int sourceHeight = command.getSourceHeight();
-        if ((argb & RGB) == RGB)
+        final int x = command.getSourceX();
+        final int y = command.getSourceY();
+        final boolean tinted = (argb & RGB) != RGB;
+        final int left;
+        final int top;
+        final int insideWidth;
+        final int insideHeight;
+        if (tinted)
         {
-            target.drawImage(texture,
-                             0,
-                             0,
-                             sourceWidth,
-                             sourceHeight,
-                             sourceX,
-                             sourceY,
-                             sourceX + sourceWidth,
-                             sourceY + sourceHeight,
-                             null);
+            left = Math.max(x, 0);
+            top = Math.max(y, 0);
+            insideWidth = Math.min(x + command.getSourceWidth(), texture.getWidth()) - left;
+            insideHeight = Math.min(y + command.getSourceHeight(), texture.getHeight()) - top;
         }
         else
         {
-            drawTinted(target, texture, sourceX, sourceY, sourceWidth, sourceHeight, argb);
+            left = x;
+            top = y;
+            insideWidth = command.getSourceWidth();
+            insideHeight = command.getSourceHeight();
         }
-    }
-
-    /**
-     * Draws the part of a source rectangle inside its texture, with its colors multiplied by a tint.
-     *
-     * @param target The graphics to draw with.
-     * @param texture The texture image.
-     * @param x The source left edge.
-     * @param y The source top edge.
-     * @param sourceWidth The source width.
-     * @param sourceHeight The source height.
-     * @param argb The tint.
-     */
-    private void drawTinted(Graphics2D target,
-                            BufferedImage texture,
-                            int x,
-                            int y,
-                            int sourceWidth,
-                            int sourceHeight,
-                            int argb)
-    {
-        final int left = Math.max(x, 0);
-        final int top = Math.max(y, 0);
-        final int insideWidth = Math.min(x + sourceWidth, texture.getWidth()) - left;
-        final int insideHeight = Math.min(y + sourceHeight, texture.getHeight()) - top;
-        if (insideWidth > 0 && insideHeight > 0)
+        if (!tinted || insideWidth > 0 && insideHeight > 0)
         {
-            tint(texture, left, top, insideWidth, insideHeight, argb);
+            final BufferedImage source = tinted ? tinted(texture, left, top, insideWidth, insideHeight, argb) : texture;
+            final int sourceX = tinted ? 0 : left;
+            final int sourceY = tinted ? 0 : top;
             final int offsetX = left - x;
             final int offsetY = top - y;
-            target.drawImage(scratch,
+            target.drawImage(source,
                              offsetX,
                              offsetY,
                              offsetX + insideWidth,
                              offsetY + insideHeight,
-                             0,
-                             0,
-                             insideWidth,
-                             insideHeight,
+                             sourceX,
+                             sourceY,
+                             sourceX + insideWidth,
+                             sourceY + insideHeight,
                              null);
         }
     }
@@ -387,8 +401,9 @@ final class AwtFrame
      * @param sourceWidth The source width.
      * @param sourceHeight The source height.
      * @param argb The tint.
+     * @return The scratch image, the tinted copy at its origin.
      */
-    private void tint(BufferedImage texture, int x, int y, int sourceWidth, int sourceHeight, int argb)
+    private BufferedImage tinted(BufferedImage texture, int x, int y, int sourceWidth, int sourceHeight, int argb)
     {
         final int count = sourceWidth * sourceHeight;
         if (scratch == null || scratch.getWidth() < sourceWidth || scratch.getHeight() < sourceHeight)
@@ -415,6 +430,7 @@ final class AwtFrame
             pixels[i] = (pixel & ALPHA) | colors;
         }
         scratch.getRaster().setDataElements(0, 0, sourceWidth, sourceHeight, pixels);
+        return scratch;
     }
 
     /**
