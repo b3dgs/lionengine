@@ -1,1 +1,0 @@
-open: | `OQ-255` | Whether a hardware keyboard is attached (raised by Bog and Bone batch 7) | Assumption taken: the typed lines stay offered on a touch screen, left by the back key without a keyboard (ADR-0290 decision 11) | Before a game batch that offers a typed line on Android to players without a keyboard |

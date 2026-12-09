@@ -1,1 +1,0 @@
-open: | `OQ-249` | Several tilesets in one Tiled map (raised by Bog and Bone batch 1) | Assumption taken: one tileset shared by the four layers of each map (ADR-0283 decision 4) | Before a game batch that needs a second tileset in a Tiled map; none of the next Bog and Bone batches does |
