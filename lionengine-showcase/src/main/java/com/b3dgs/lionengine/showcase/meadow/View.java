@@ -573,7 +573,7 @@ final class View
                          sheet.getCellWidth(),
                          sheet.getCellHeight())
                     .position((float) (view.toScreenX(x) - sheet.getCellWidth() / 2.0),
-                              (float) line - sheet.getCellHeight())
+                              (float) (line - (double) sheet.getCellHeight()))
                     .layer(EFFECT_LAYER);
         }
     }
