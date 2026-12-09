@@ -238,7 +238,7 @@ final class BuildTest
     {
         final int one = build(1);
         final int two = build(2);
-        assertEquals(FARM_STEPS, one, HAMMER_STEPS + 2);
+        assertTrue(Math.abs(one - FARM_STEPS) <= HAMMER_STEPS + 2, () -> "One builder: " + one + " steps");
         final int gap = Math.abs(two * 2 - one);
         assertTrue(gap <= HAMMER_STEPS * 4, () -> "One builder " + one + " steps, two " + two);
     }
