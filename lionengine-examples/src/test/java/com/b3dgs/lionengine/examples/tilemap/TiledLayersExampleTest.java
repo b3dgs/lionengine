@@ -33,12 +33,12 @@ import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Tests of {@link TiledLayersExample}: the three tile layers of a Tiled map, their commands and the collision of the
- * things alone (REQ-MAP-011, REQ-DOC-001).
+ * Tests of {@link TiledLayersExample}: the three tile layers of a Tiled map of two tilesets, their sheets, their
+ * commands and the collision of the things alone (REQ-MAP-004, REQ-MAP-011, REQ-DOC-001, ADR-0291).
  */
 final class TiledLayersExampleTest
 {
-    /** A map of 4 by 3 tiles of 16 pixels on three tile layers, as Tiled saves it: grass, a tree, its top. */
+    /** A map of 4 by 3 tiles of 16 pixels on three tile layers and two tilesets: grass, a tree, its top. */
     private static final String MAP = """
         {"type": "map", "version": "1.10", "orientation": "orthogonal", "renderorder": "right-down",
          "infinite": false, "width": 4, "height": 3, "tilewidth": 16, "tileheight": 16,
@@ -49,12 +49,16 @@ final class TiledLayersExampleTest
            "data": [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0]},
           {"id": 3, "name": "tops", "type": "tilelayer", "width": 4, "height": 3,
            "data": [0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0]}],
-         "tilesets": [{"firstgid": 1, "source": "grove.tsj"}]}""";
-    /** Its tileset: grass, a trunk (solid) and a tree top. */
-    private static final String TILESET = """
-        {"name": "grove", "image": "grove.png", "imagewidth": 48, "imageheight": 16, "tilewidth": 16,
-         "tileheight": 16, "columns": 3, "tilecount": 3,
-         "tiles": [{"id": 1, "properties": [{"name": "collision", "value": "solid"}]}]}""";
+         "tilesets": [{"firstgid": 1, "source": "grove.tsj"}, {"firstgid": 2, "source": "trees.tsj"}]}""";
+    /** Its ground tileset: grass. */
+    private static final String GROVE = """
+        {"name": "grove", "image": "grove.png", "imagewidth": 16, "imageheight": 16, "tilewidth": 16,
+         "tileheight": 16, "columns": 1, "tilecount": 1}""";
+    /** Its trees tileset, from the global id 2: a trunk (solid) and a tree top. */
+    private static final String TREES = """
+        {"name": "trees", "image": "trees.png", "imagewidth": 32, "imageheight": 16, "tilewidth": 16,
+         "tileheight": 16, "columns": 2, "tilecount": 2,
+         "tiles": [{"id": 0, "properties": [{"name": "collision", "value": "solid"}]}]}""";
 
     /**
      * Creates the test.
@@ -81,7 +85,8 @@ final class TiledLayersExampleTest
     }
 
     /**
-     * Three layers, twelve grass tiles, a trunk and a top drawn, the trunk solid and the cell under the top free.
+     * Three layers over two sheets, twelve grass tiles, a trunk and a top drawn, the trunk solid and the cell under the
+     * top free.
      *
      * @throws IOException If a resource cannot be written.
      */
@@ -90,13 +95,16 @@ final class TiledLayersExampleTest
     {
         final MemoryProvider memory = new MemoryProvider();
         write(memory, TiledLayersExample.MAP, MAP.getBytes(StandardCharsets.UTF_8));
-        write(memory, new ResourceKey("levels/grove.tsj"), TILESET.getBytes(StandardCharsets.UTF_8));
-        write(memory, new ResourceKey("levels/grove.png"), PngWriter.rgba(48, 16, new int[48 * 16]).write());
+        write(memory, new ResourceKey("levels/grove.tsj"), GROVE.getBytes(StandardCharsets.UTF_8));
+        write(memory, new ResourceKey("levels/trees.tsj"), TREES.getBytes(StandardCharsets.UTF_8));
+        write(memory, new ResourceKey("levels/grove.png"), PngWriter.rgba(16, 16, new int[16 * 16]).write());
+        write(memory, new ResourceKey("levels/trees.png"), PngWriter.rgba(32, 16, new int[32 * 16]).write());
 
         final TiledLayersExample.Result result = TiledLayersExample.run(new Resources(memory),
                                                                         new RecordingBackend());
 
         assertEquals(3, result.layers());
+        assertEquals(2, result.sheets());
         assertEquals(14, result.commands());
         assertTrue(result.trunkSolid());
         assertFalse(result.topSolid());

@@ -23,15 +23,15 @@ import java.util.List;
  * A Tiled map of several tile layers loaded by
  * {@link TiledMapLoader#loadLayers(com.b3dgs.lionengine.graphics.SheetGroup,
  * com.b3dgs.lionengine.resources.ResourceKey)}: one tile map per tile layer, the names of the layers and the objects
- * of the object layers (REQ-MAP-011, ADR-0182).
+ * of the object layers (REQ-MAP-011, ADR-0182, ADR-0291).
  *
  * <p>
- * The tile maps are in the order of the file: the first one is the layer Tiled draws at the bottom. They have the
- * same size and the same tile size, and share the sheet of the one tileset of the map, each with its own cells and
- * its own {@link Tileset}. A game draws them from the bottom, each on the render layer it gives it
- * ({@link TileMap#setLayer(int)}), so that its objects can be drawn between two of them, and gives its collision the
- * maps whose solid tiles stop the objects. The record owns nothing: the caller closes each map, or all of them with
- * {@link #close()}.
+ * The tile maps are in the order of the file: the first one is the layer Tiled draws at the bottom. They have the same
+ * size and the same tile size; each takes its tiles from one tileset of the map, and the maps of one tileset share its
+ * sheet, each with its own cells and its own {@link Tileset} (ADR-0291). A game draws them from the bottom, each on the
+ * render layer it gives it ({@link TileMap#setLayer(int)}), so that its objects can be drawn between two of them, and
+ * gives its collision the maps whose solid tiles stop the objects. The record owns nothing: the caller closes each map,
+ * or all of them with {@link #close()}.
  * </p>
  *
  * @param names The name of each tile layer, in the order of the file, empty for a layer without name; unmodifiable.
