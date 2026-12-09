@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Module dependency check of the build skeleton (REQ-CORE-005, ADR-0037, ADR-0042, ADR-0045).
+"""Module dependency check of the build skeleton (REQ-CORE-005, ADR-0037, ADR-0042, ADR-0045), and one rule on the
+sources of the engine modules (REQ-PERF-001, ADR-0292, ADR-0294).
 
 Usage (from the repository root):
     python3 -I scripts/check-modules.py [repository-root]
@@ -22,7 +23,16 @@ Rules:
      resolve the test-jar dependencies of a POM, a test line may restate a module of the test-support closure
      when the module also declares test-support;
   7. a shared module (no `jdk.version` property in its POM, an Android module included) never depends on a
-     desktop-only one (a POM with a `jdk.version` property, ADR-0044), in any scope.
+     desktop-only one (a POM with a `jdk.version` property, ADR-0044), in any scope;
+  8. no main source of an engine module (lionengine-<module>/src/main/java of every module but `examples` and
+     `showcase`) calls `StrictMath.sin`, `StrictMath.cos`, `StrictMath.tan` or `StrictMath.pow`, names one of them
+     as a method reference or imports one statically (by its name or by `StrictMath.*`). On the JDK, `sin`, `cos`
+     and `tan` may allocate 32 bytes per call, depending on what the process computed before, and no allocation
+     test catches it in every order of the build: `EighthTurn` of `core` gives the same bits without allocation
+     (ADR-0292). `pow` allocates 96 bytes per call, but for a few exponents (ADR-0294). Comments, Javadoc and
+     string literals are not read; the tests and the two modules of game code may call these methods. A source
+     that cannot be read fails the rule, as does a tree where it reads none; the rule first reads the sources
+     of STRICT_SAMPLES, and fails if one is no longer read as it must.
 Cycles are rejected by Maven itself.
 """
 import os
@@ -38,6 +48,30 @@ TOKEN = re.compile(r"`([^`]+)`")
 ALSO = re.compile(r"`([\w-]+)` also `([\w-]+)`")
 TEST_SUPPORT = "test-support"
 EXAMPLES = "examples"
+GAME_CODE = (EXAMPLES, "showcase")
+STRICT_CALL = re.compile(r"\bStrictMath\s*(?:\.|::)\s*(?:<[^<>;]*>\s*)?(sin|cos|tan|pow)\b")
+STRICT_WILDCARD = re.compile(r"\bStrictMath\s*\.\s*(\*)")
+STRICT_ANGLE = ("may allocate at each call on the JDK: reduce the angle to an eighth of a turn and call "
+                "EighthTurn of core (ADR-0292, ADR-0294)")
+STRICT_WHY = {
+    "sin": STRICT_ANGLE,
+    "cos": STRICT_ANGLE,
+    "tan": STRICT_ANGLE,
+    "pow": "allocates at each call on the JDK: compute the power another way (ADR-0294)",
+    "*": "hides a call of sin, cos, tan or pow, which allocate on the JDK: name the methods by their class (ADR-0294)",
+}
+# Sources rule 8 reads before the tree, each with the line it must report, 0 for none: a change of the rule that
+# no longer reads them fails the check itself.
+STRICT_SAMPLES = (
+    ("return StrictMath.sin(x);", 1),
+    ("return java.lang.StrictMath // why\n    . cos (x);", 1),
+    ("f = StrictMath::<Void>tan;", 1),
+    ("import static java.lang.StrictMath.*;", 1),
+    ('s = """\n \\""" StrictMath.sin(x)\n """; y = StrictMath.pow(x, 1.5);', 3),
+    ("char q = '\"'; String t = \"'\\\"\"; y = StrictMath.sin(x);", 1),
+    ("// StrictMath.sin(x)\n/* StrictMath.cos(x) */ s = \"StrictMath.tan(x)\";", 0),
+    ("y = StrictMath.sinh(x) + StrictMath.expm1(x) + Math.sin(x) + MyStrictMath.sin(x);", 0),
+)
 ANDROID_SUFFIX = "-android"
 GRADLE_INCLUDE = re.compile(r"^include\((.*?)\)", re.DOTALL | re.MULTILINE)
 GRADLE_PROJECT = re.compile(r'":([\w-]+)"')
@@ -151,6 +185,81 @@ def restated(module, dep, deps, support, android):
     return module in android and (TEST_SUPPORT, "jar", "test") in deps and dep in support
 
 
+def code_only(source):
+    """Return a Java source with its comments and its string and character literals blanked, line breaks kept."""
+    out = []
+    i = 0
+    length = len(source)
+    while i < length:
+        two = source[i:i + 2]
+        if two == "//":
+            end = source.find("\n", i)
+            end = length if end < 0 else end
+        elif two == "/*":
+            end = source.find("*/", i + 2)
+            end = length if end < 0 else end + 2
+        elif source.startswith('"""', i):
+            end = i + 3
+            while end < length and not source.startswith('"""', end):
+                end += 2 if source[end] == "\\" else 1
+            end = min(end + 3, length)
+        elif source[i] in "\"'":
+            end = i + 1
+            while end < length and source[end] != source[i] and source[end] != "\n":
+                end += 2 if source[end] == "\\" else 1
+            end = min(end + 1, length)
+        else:
+            out.append(source[i])
+            i += 1
+            continue
+        out.append("".join(c if c == "\n" else " " for c in source[i:end]))
+        i = end
+    return "".join(out)
+
+
+def strict_lines(source):
+    """Return [(line, method)] for the StrictMath methods of rule 8 named in the code of a Java source."""
+    code = code_only(source)
+    found = []
+    for pattern in (STRICT_CALL, STRICT_WILDCARD):
+        for match in pattern.finditer(code):
+            found.append((code.count("\n", 0, match.start()) + 1, match.group(1)))
+    return sorted(found)
+
+
+def strict_calls(root, modules):
+    """Return (messages, number of sources read) for rule 8: the calls of StrictMath.sin, cos, tan and pow in the
+    main sources of the engine modules."""
+    messages = []
+    for number, (sample, wanted) in enumerate(STRICT_SAMPLES, 1):
+        if [line for line, _ in strict_lines(sample)] != ([wanted] if wanted else []):
+            messages.append(f"rule 8 no longer reads its sample {number} as it must: fix scripts/check-modules.py")
+    read = 0
+    for module in sorted(modules):
+        folder = os.path.join(root, PREFIX + module, "src", "main", "java")
+        if module in GAME_CODE or not os.path.isdir(folder):
+            continue
+        for directory, folders, files in os.walk(folder):
+            folders.sort()
+            for name in sorted(files):
+                if not name.endswith(".java"):
+                    continue
+                path = os.path.join(directory, name)
+                where = os.path.relpath(path, root)
+                try:
+                    with open(path, encoding="utf-8") as stream:
+                        source = stream.read()
+                except (OSError, UnicodeDecodeError) as failure:
+                    messages.append(f"{where}: not read for rule 8 ({failure})")
+                    continue
+                read += 1
+                for line, found in strict_lines(source):
+                    messages.append(f"{where}:{line}: StrictMath.{found} in engine code {STRICT_WHY[found]}")
+    if read == 0:
+        messages.append("rule 8 read no source under lionengine-<module>/src/main/java")
+    return messages, read
+
+
 def main(root):
     root = os.path.abspath(root)
     errors = []
@@ -187,13 +296,16 @@ def main(root):
                     errors.append(f"{label}: test-support depends on {module} (ADR-0045)")
             elif dep not in main_closure and not restated(module, dep, deps, support, android):
                 errors.append(f"{label}: test scope may only use modules {module} already depends on (ADR-0045)")
+    strict, sources = strict_calls(root, modules)
+    errors.extend(strict)
     if errors:
         print(f"{len(errors)} problem(s) found:")
         for message in errors:
             print(f"  - {message}")
         return 1
     print(f"OK: {len(modules)} modules ({len(android)} Android), "
-          f"{sum(len(d) for d in modules.values())} engine dependencies.")
+          f"{sum(len(d) for d in modules.values())} engine dependencies, "
+          f"{sources} engine sources without StrictMath.sin, cos, tan or pow.")
     return 0
 
 
