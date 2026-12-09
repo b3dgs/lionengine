@@ -531,15 +531,25 @@ final class View
                                                    view.toScreenY(y + progress * POINTS_RISE),
                                                    1,
                                                    MenuScene.WHITE);
-            default ->
-            {
-                final boolean coin = effects.getType(index) == Effects.COIN;
-                final int frame = Math.min(FRAMES - 1, (int) (progress * FRAMES));
-                final double rise = coin ? Math.sin(progress * Math.PI) * COIN_RISE : -0.5;
-                drawCell(assets.getItems(), (coin ? 0 : MARK_ROW * FRAMES) + frame, view, x, y + rise);
-                commands.layer(EFFECT_LAYER);
-            }
+            default -> drawPop(effects.getType(index) == Effects.COIN, progress, view, x, y);
         }
+    }
+
+    /**
+     * Draws a coin rising out of a block or the mark of a hit.
+     *
+     * @param coin {@code true} for a coin, {@code false} for a mark.
+     * @param progress The progress of the effect, from {@code 0} to {@code 1}.
+     * @param view The view of the frame.
+     * @param x The horizontal center, in meters.
+     * @param y The vertical position, in meters.
+     */
+    private void drawPop(boolean coin, double progress, ViewTransform view, double x, double y)
+    {
+        final int frame = Math.min(FRAMES - 1, (int) (progress * FRAMES));
+        final double rise = coin ? Math.sin(progress * Math.PI) * COIN_RISE : -0.5;
+        drawCell(assets.getItems(), (coin ? 0 : MARK_ROW * FRAMES) + frame, view, x, y + rise);
+        commands.layer(EFFECT_LAYER);
     }
 
     /**
@@ -563,7 +573,7 @@ final class View
                          sheet.getCellWidth(),
                          sheet.getCellHeight())
                     .position((float) (view.toScreenX(x) - sheet.getCellWidth() / 2.0),
-                              line - sheet.getCellHeight())
+                              (float) line - sheet.getCellHeight())
                     .layer(EFFECT_LAYER);
         }
     }
