@@ -5,7 +5,7 @@
 - Decision makers: the batch, within [ADR-0250](0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md) decisions 5, 8, 13 and 15; reviewed in its pull request
 - Related requirements: `REQ-DEPTH-004`
 - Open questions resolved: none
-- Supersedes / superseded by: none
+- Supersedes / superseded by: superseded in part by [ADR-0299](0299-world-is-pending-and-a-depth-feed-without-a-world-listener.md) (the world listener of decisions 4, 6 and 7)
 
 ## Context
 

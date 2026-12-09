@@ -415,6 +415,27 @@ public final class World
     }
 
     /**
+     * Tells whether an ID names a pending object: created, waiting for the flush that makes it alive. Never throws,
+     * whatever the value. No allocation.
+     *
+     * <p>
+     * An object is pending from {@link #create()} to the next {@link #flush()}, which makes it alive, or creates and
+     * removes it if it was removed before (it is then never alive). With {@link #isAlive(long)}, this tells the three
+     * states of an ID apart: pending, alive, or neither (removed by a flush, or never an object of this world).
+     * </p>
+     *
+     * @param objectId The ID, any value.
+     * @return {@code true} if the object was created and the flush that ends its creation has not run yet, its removal
+     *         recorded or not; {@code false} if it is alive, if the ID is stale, or if it never named an object of
+     *         this world ({@link #NO_OBJECT}, a negative value).
+     * @since 11.0.0
+     */
+    public boolean isPending(long objectId)
+    {
+        return objects.isPending(objectId);
+    }
+
+    /**
      * Applies the recorded structural changes, in recorded order, then forgets them.
      *
      * <p>

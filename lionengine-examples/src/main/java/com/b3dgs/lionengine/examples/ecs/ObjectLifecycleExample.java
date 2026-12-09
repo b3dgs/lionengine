@@ -92,8 +92,8 @@ public final class ObjectLifecycleExample
     }
 
     /**
-     * Runs the example: logs the liveness of an object before and after its flush, the bullets alive after each of
-     * eight steps, and the liveness of a stale ID.
+     * Runs the example: logs whether an object is alive and pending before and after its flush, the bullets alive
+     * after each of eight steps, and the liveness of a stale ID.
      *
      * @param log The log, at level {@link LogLevel#INFO} or finer to see the steps.
      * @return The number of bullets alive after the last step.
@@ -104,8 +104,10 @@ public final class ObjectLifecycleExample
         final long[] bullets = new long[VOLLEY * LIFETIME_STEPS];
         final long pending = world.create();
         log.log(LogLevel.INFO, "Alive before the flush (0 = no):", world.isAlive(pending) ? 1 : 0);
+        log.log(LogLevel.INFO, "Pending before the flush (1 = yes):", world.isPending(pending) ? 1 : 0);
         world.flush();
         log.log(LogLevel.INFO, "Alive after the flush (1 = yes):", world.isAlive(pending) ? 1 : 0);
+        log.log(LogLevel.INFO, "Pending after the flush (0 = no):", world.isPending(pending) ? 1 : 0);
         world.remove(pending);
         world.flush();
 
