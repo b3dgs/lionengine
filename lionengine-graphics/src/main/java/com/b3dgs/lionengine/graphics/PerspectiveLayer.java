@@ -36,8 +36,13 @@ import com.b3dgs.lionengine.render.WrapMode;
  *
  * <p>
  * Every row is read from one phase, {@code frac((scrollX * nearFactor + drift) / (W * scaleBottom)) * W} texels,
- * computed from the absolute scroll at each render and never accumulated, so that changing a scale or a factor at a
- * scroll other than {@code 0} moves the whole plane at once. At the pixel {@code x} of a row, counted
+ * computed from the absolute scroll at each render and never accumulated, so that changing the near scale or the near
+ * factor at a scroll other than {@code 0} moves the whole plane at once. A scene that changes them while it has
+ * scrolled, a depth tuned by keys or a speed eased over time, gives its scroll with the change
+ * ({@link #setScale(double, double, double)}, {@link #setFactor(double, double, double)}): the plane then keeps its
+ * place at that scroll (ADR-0297). The drift term of the phase holds what such a change added: from then on the
+ * plane is placed from that change, not from the scroll alone, and the methods without scroll continue from there.
+ * At the pixel {@code x} of a row, counted
  * from the left edge of the plane, the position in the image is {@code ((x + 0.5 - cx) / scale_i + phase) mod W},
  * {@code cx} the vanishing point. The row {@code i} thus moves on screen at {@code nearFactor * scale_i / scaleBottom}
  * times the scroll, the near edge at {@code nearFactor} times the scroll, and every row comes back to its start
@@ -81,6 +86,10 @@ public final class PerspectiveLayer
 
     /** Separator of the values of a message. */
     private static final String SEPARATOR = ", ";
+    /** Name of a scroll, for the messages. */
+    private static final String SCROLL = "Scroll";
+    /** Message of a value that is not finite, after its name. */
+    private static final String NOT_FINITE = " not finite: ";
     /** Half a pixel, the center of a pixel and of a row. */
     private static final double HALF = 0.5;
 
@@ -110,7 +119,21 @@ public final class PerspectiveLayer
     {
         if (!Double.isFinite(first) || !Double.isFinite(second))
         {
-            throw new IllegalArgumentException(name + " not finite: " + first + SEPARATOR + second);
+            throw new IllegalArgumentException(name + NOT_FINITE + first + SEPARATOR + second);
+        }
+    }
+
+    /**
+     * Checks that a scroll is finite.
+     *
+     * @param scrollX The scroll.
+     * @throws IllegalArgumentException If it is not finite.
+     */
+    private static void checkScroll(double scrollX)
+    {
+        if (!Double.isFinite(scrollX))
+        {
+            throw new IllegalArgumentException(SCROLL + NOT_FINITE + scrollX);
         }
     }
 
@@ -134,7 +157,10 @@ public final class PerspectiveLayer
     private double offsetY;
     /** Speed of the drift, in pixels per second at the near edge. */
     private double driftSpeed;
-    /** Drift, as the scroll it is worth in pixels at the near edge, wrapped into the width of the image there. */
+    /**
+     * Drift, and what the changes made at a scroll added to keep the plane in place, as the scroll they are worth in
+     * pixels at the near edge, wrapped into the width of the image there.
+     */
     private double drift;
     /** Vanishing point, in pixels from the left edge of the plane; used unless {@link #centered}. */
     private double vanishingX;
@@ -184,6 +210,37 @@ public final class PerspectiveLayer
     }
 
     /**
+     * Sets the depth of the view as {@link #setScale(double, double)}, keeping the plane where it is at a scroll: the
+     * position of the image under the vanishing point is the same before and after on every row at that scroll, and
+     * the rows spread from it by their new scales. A depth changed while the view has scrolled so does not move the
+     * whole plane at once (ADR-0297). The layer keeps the difference beside its drift, and the renders that follow
+     * continue from there at any scroll. The scale of the far edge does not enter the phase: changing it alone keeps
+     * the plane in place with either method.
+     *
+     * <p>
+     * The place is kept exactly with numbers a {@code double} holds, and otherwise within the rounding of the scroll
+     * times the near factor: one position of the line table at most ten million pixels away, with scales from
+     * {@code 0.1} to {@code 10}. A scroll times a factor beyond the range of a number is accepted, and the plane then
+     * restarts from the scroll alone, its drift lost.
+     * </p>
+     *
+     * @param top The scale of the far edge, in frame pixels per texel, finite and positive.
+     * @param bottom The scale of the near edge, in frame pixels per texel, finite and positive.
+     * @param scrollX The horizontal scroll at which the plane keeps its place, finite: the one the last frame
+     *            showed. A scene that draws between two steps gives the scroll at the start of the step that changes
+     *            the values, where the frames before and after the change meet.
+     * @throws IllegalArgumentException If a scale is not finite and positive or the scroll is not finite; nothing is
+     *             changed.
+     */
+    public void setScale(double top, double bottom, double scrollX)
+    {
+        checkScroll(scrollX);
+        final double before = scaleBottom;
+        setScale(top, bottom);
+        keep(scrollX, nearFactor, before);
+    }
+
+    /**
      * Sets the parts of the scroll the plane follows.
      *
      * @param near The speed of the near edge relative to the horizontal scroll, finite: {@code 0} still, {@code 1}
@@ -196,6 +253,29 @@ public final class PerspectiveLayer
         checkFinite(near, y, "Factors");
         nearFactor = near;
         factorY = y;
+    }
+
+    /**
+     * Sets the parts of the scroll the plane follows as {@link #setFactor(double, double)}, keeping the plane where
+     * it is at a horizontal scroll: every row shows at that scroll what it showed before the change, and moves at its
+     * new speed from there (ADR-0297). The layer keeps the difference beside its drift. The vertical part is set as
+     * by {@link #setFactor(double, double)}: changing it at a vertical scroll other than {@code 0} moves the plane up
+     * or down. The precision and the products beyond the range of a number are those of
+     * {@link #setScale(double, double, double)}.
+     *
+     * @param near The speed of the near edge relative to the horizontal scroll, finite.
+     * @param y The part of the vertical scroll, finite.
+     * @param scrollX The horizontal scroll at which the plane keeps its place, finite: the one the last frame
+     *            showed. A scene that draws between two steps gives the scroll at the start of the step that changes
+     *            the values, where the frames before and after the change meet.
+     * @throws IllegalArgumentException If a value is not finite; nothing is changed.
+     */
+    public void setFactor(double near, double y, double scrollX)
+    {
+        checkScroll(scrollX);
+        final double before = nearFactor;
+        setFactor(near, y);
+        keep(scrollX, before, scaleBottom);
     }
 
     /**
@@ -313,7 +393,7 @@ public final class PerspectiveLayer
     public void render(CommandBuffer commands, double scrollX, double scrollY, int width, int height)
     {
         ImageCache.checkNotNull(commands, "Commands");
-        checkFinite(scrollX, scrollY, "Scroll");
+        checkFinite(scrollX, scrollY, SCROLL);
         if (width <= 0 || height <= 0)
         {
             throw new IllegalArgumentException("Frame size not positive: " + width + SEPARATOR + height);
@@ -376,6 +456,25 @@ public final class PerspectiveLayer
     public int getRowStep(int row)
     {
         return table.getStep(line(row));
+    }
+
+    /**
+     * Keeps the phase of the plane at a scroll after its near factor or its near scale changed: the drift takes the
+     * difference, so that the position under the vanishing point is what it was. Nothing is computed when neither
+     * changed.
+     *
+     * @param scrollX The scroll.
+     * @param near The near factor before the change.
+     * @param bottom The scale of the near edge before the change.
+     */
+    private void keep(double scrollX, double near, double bottom)
+    {
+        if (Double.compare(near, nearFactor) != 0 || Double.compare(bottom, scaleBottom) != 0)
+        {
+            final double texels = image.getWidth();
+            final double position = wrap(scrollX * near + drift, texels * bottom) * scaleBottom / bottom;
+            drift = wrap(position - scrollX * nearFactor, texels * scaleBottom);
+        }
     }
 
     /**
