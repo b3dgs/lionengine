@@ -427,4 +427,63 @@ final class WildsTest
             group.release();
         }
     }
+
+    /**
+     * A dirt or ash cell with no side on the grass but a diagonal one rounds that corner, with the tile of the first
+     * corner on the grass; a cell with a side on the grass keeps its joined tile, and the corner tiles appear in the
+     * levels.
+     */
+    @Test
+    void testCorners()
+    {
+        final int[][] diagonals =
+        {
+            {
+                1, 1
+            },
+            {
+                1, -1
+            },
+            {
+                -1, -1
+            },
+            {
+                -1, 1
+            }
+        };
+        int found = 0;
+        for (long seed = FIRST; seed < FIRST + SEEDS; seed++)
+        {
+            final TileMap ground = assets.createWilds(seed).getGround();
+            for (int y = 1; y < ground.getHeight() - 1; y++)
+            {
+                for (int x = 1; x < ground.getWidth() - 1; x++)
+                {
+                    final int tile = ground.get(x, y);
+                    final boolean dirt = tile >= Tiles.DIRT_CORNERS && tile < Tiles.DIRT_CORNERS + diagonals.length;
+                    final boolean ash = tile >= Tiles.ASH_CORNERS && tile < Tiles.ASH_CORNERS + diagonals.length;
+                    if (dirt || ash)
+                    {
+                        final int corner = tile - (dirt ? Tiles.DIRT_CORNERS : Tiles.ASH_CORNERS);
+                        assertTrue(isGrass(ground.get(x + diagonals[corner][0], y + diagonals[corner][1])));
+                        assertFalse(isGrass(ground.get(x, y + 1)) || isGrass(ground.get(x + 1, y))
+                                    || isGrass(ground.get(x, y - 1)) || isGrass(ground.get(x - 1, y)));
+                        found++;
+                    }
+                }
+            }
+        }
+        assertTrue(found > 0);
+    }
+
+    /**
+     * Tells whether a ground tile is grass.
+     *
+     * @param tile The tile.
+     * @return {@code true} for grass.
+     */
+    private static boolean isGrass(int tile)
+    {
+        return tile >= Tiles.GRASS && tile < Tiles.GRASS + Tiles.GRASS_COUNT;
+    }
 }

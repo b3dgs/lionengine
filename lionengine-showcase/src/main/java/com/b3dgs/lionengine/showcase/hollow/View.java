@@ -204,6 +204,7 @@ final class View
         final Field field = realm.getField();
         final Transformable soldier = realm.getPosition(realm.getSoldier());
         int next = 0;
+        scenery.begin(field.getCount(), stage.getClock());
         for (int i = 0; i < field.getCount(); i++)
         {
             while (next < count && heights[next] > field.getY(i))

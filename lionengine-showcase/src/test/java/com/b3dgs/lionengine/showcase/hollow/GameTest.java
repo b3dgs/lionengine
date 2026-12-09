@@ -1897,7 +1897,7 @@ final class GameTest
     }
 
     /**
-     * A tree in leaf is drawn half clear while the soldier stands behind it, and whole while the soldier is before it.
+     * A tree in leaf fades to half clear while the soldier stands behind it, and back to whole while the soldier is before it.
      */
     @Test
     void testTreeClear()
@@ -1922,12 +1922,18 @@ final class GameTest
         teleport(field.getX(alone), field.getY(alone) - 1.0);
         final int before = drawnClear(View.ACTOR_LAYER, trees);
         teleport(field.getX(alone), field.getY(alone) + 1.0);
+        final int fading = drawnClear(View.ACTOR_LAYER, trees);
+        frames((int) (Scenery.FADE * SECOND) + 2);
         final int behind = drawnClear(View.ACTOR_LAYER, trees);
         teleport(field.getX(alone) + 3.0, field.getY(alone) + 1.0);
+        final int leaving = drawnClear(View.ACTOR_LAYER, trees);
+        frames((int) (Scenery.FADE * SECOND) + 2);
         final int aside = drawnClear(View.ACTOR_LAYER, trees);
 
         assertEquals(0, before);
+        assertEquals(0, fading);
         assertEquals(1, behind);
+        assertEquals(0, leaving);
         assertEquals(0, aside);
     }
 
