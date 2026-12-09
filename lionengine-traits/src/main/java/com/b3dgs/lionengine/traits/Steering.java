@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.EighthTurn;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.physics.Box;
@@ -83,9 +84,9 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * <p>
  * The velocity of the movable is written by {@link #apply()} only; the wander angle and the path index of the steerer
  * are changed by their behaviors. The behaviors are summed in the order of the calls, so the same world, seed and
- * calls give the same velocities on every platform ({@link StrictMath} for the angles, within an eighth of a turn,
- * where it allocates nothing). Runtime thread only; nothing allocates once the buffer of the caster of the avoidance
- * fits (a warm-up cost of {@link RayCaster}).
+ * calls give the same velocities on every platform ({@link EighthTurn} for the angles, within an eighth of a turn:
+ * the bits of {@link StrictMath}, and it allocates nothing). Runtime thread only; nothing allocates once the buffer
+ * of the caster of the avoidance fits (a warm-up cost of {@link RayCaster}).
  * </p>
  *
  * @since 11.0.0
@@ -1105,9 +1106,9 @@ public final class Steering
     }
 
     /**
-     * Sets the unit vector of an angle: the quarter turns are taken exactly, and {@link StrictMath} computes the rest
-     * within an eighth of a turn, where it reduces nothing and so allocates nothing, with the same bits on every
-     * platform.
+     * Sets the unit vector of an angle: the quarter turns are taken exactly, and {@link EighthTurn} computes the rest
+     * within an eighth of a turn, with the bits of {@link StrictMath} on every platform and without allocation
+     * (ADR-0292).
      *
      * @param degrees The angle, in degrees in {@code [0, 360)}, counter-clockwise from {@code +X}.
      */
@@ -1119,13 +1120,13 @@ public final class Steering
         final double sin;
         if (rest <= EIGHTH_TURN)
         {
-            cos = StrictMath.cos(rest * RADIANS);
-            sin = StrictMath.sin(rest * RADIANS);
+            cos = EighthTurn.cos(rest * RADIANS);
+            sin = EighthTurn.sin(rest * RADIANS);
         }
         else
         {
-            cos = StrictMath.sin((QUARTER_TURN - rest) * RADIANS);
-            sin = StrictMath.cos((QUARTER_TURN - rest) * RADIANS);
+            cos = EighthTurn.sin((QUARTER_TURN - rest) * RADIANS);
+            sin = EighthTurn.cos((QUARTER_TURN - rest) * RADIANS);
         }
         directionX = switch (quarter)
         {
