@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 30 areas stand (the table below): 25 *Available*, 5 *In progress*, 0 *Specified*, 0 *Planned*.
+Where the 30 areas stand (the table below): 26 *Available*, 4 *In progress*, 0 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -45,7 +45,7 @@ Where the 30 areas stand (the table below): 25 *Available*, 5 *In progress*, 0 *
 | [Lights and layer effects](#lights-and-layer-effects) | Available | 5–6 |
 | [Raster effects](#raster-effects) | Available | 5–6 |
 | [Depth (2.5D)](#depth-25d) | In progress | 5–6 |
-| [Perspective floor](#perspective-floor) | In progress | 5–6 |
+| [Perspective floor](#perspective-floor) | Available | 5–6 |
 | [Kinematic collision](#kinematic-collision) | Available | 5–6 |
 | [Rigid bodies](#rigid-bodies) | Available | after 5 |
 | [Game AI: paths, steering and state machines](#game-ai-paths-steering-and-state-machines) | Available | 5–6 |
@@ -400,16 +400,17 @@ Specified on 2026-12-07 at the owner's request and decided the same day (owner a
 - Two scenes show it, each in a window and in a window drawn with OpenGL: a corridor of pillars with a door at its end, walked by the camera on its own, whose width, camera height and field of view change with the keys while it runs (`DepthCorridorExample`, `DepthCorridorDesktop`, `DepthCorridorLwjgl`); and asteroids flying toward the player through a star field, dodged with the keys (`DepthFlightExample`, `DepthFlightDesktop`, `DepthFlightLwjgl`). Their images are drawn by a script, the same at each run.
 
 ## Perspective floor
-<!-- area-state: In progress | phase: 5–6 -->
+<!-- area-state: Available | phase: 5–6 -->
 
 [`features/perspective-floor.md`](features/perspective-floor.md)
 
-Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-240`, [ADR-0256](decisions/0256-perspective-floor-a-line-table-with-two-sources-an-exact-walk-and-a-perspective-layer.md)): 4 batches, 3 done (the line table, its entry and its stage, the model and the layer, [ADR-0258](decisions/0258-perspective-floor-batch-1-the-line-table-its-entry-and-stage-the-model-and-the-layer.md); the drawing of a plane and of a line scroll by `render-awt`, [ADR-0259](decisions/0259-perspective-floor-batch-2-the-line-entry-and-the-line-scroll-in-render-awt-their-contract-and-their-benchmark.md), and by `render-opengl`, desktop and Android, with the same pixels on the desktop OpenGL of the tests, [ADR-0260](decisions/0260-perspective-floor-batch-3-the-line-entry-and-the-line-scroll-in-render-opengl-desktop-and-android.md)); the example comes with batch 4.
+Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-240`, [ADR-0256](decisions/0256-perspective-floor-a-line-table-with-two-sources-an-exact-walk-and-a-perspective-layer.md)): 4 batches, all done (the line table, its entry and its stage, the model and the layer, [ADR-0258](decisions/0258-perspective-floor-batch-1-the-line-table-its-entry-and-stage-the-model-and-the-layer.md); the drawing of a plane and of a line scroll by `render-awt`, [ADR-0259](decisions/0259-perspective-floor-batch-2-the-line-entry-and-the-line-scroll-in-render-awt-their-contract-and-their-benchmark.md), and by `render-opengl`, desktop and Android, with the same pixels on the desktop OpenGL of the tests, [ADR-0260](decisions/0260-perspective-floor-batch-3-the-line-entry-and-the-line-scroll-in-render-opengl-desktop-and-android.md); the example, its launchers and its generated images, [ADR-0289](decisions/0289-perspective-floor-batch-4-the-example-its-launchers-its-generated-images-and-its-guide-recipe.md)).
 
-- An image drawn in perspective is shown as a floor that repeats forever: each of its rows is stretched and scrolled by its depth, narrow and slow far away, wide and fast near the view; upside down it is a ceiling of clouds, which may drift by itself (specified).
-- The game tunes it with a few independent values, how deep the view is and how fast the plane goes, and may change them while it runs (specified).
-- No seam, no jump and no drift between rows, at any speed and any scroll, and nothing more in memory than the image (specified).
-- The same pixels on every renderer, desktop and Android (specified).
+- An image drawn in perspective is shown as a floor that repeats forever: each of its rows is stretched and scrolled by its depth, narrow and slow far away, wide and fast near the view; upside down it is a ceiling of clouds, which may drift by itself.
+- The game tunes it with a few independent values, how deep the view is and how fast the plane goes, and may change them while it runs.
+- No seam, no jump and no drift between rows, at any speed and any scroll, and nothing more in memory than the image.
+- The same pixels on the CPU renderer and on the OpenGL renderer, desktop and Android (compared on the desktop OpenGL of the tests and on the Android emulator of the CI; no hardware GPU was tested).
+- A running example shows it: a floor, a ceiling of clouds that drifts by itself and mountains between them, scrolled sideways; keys make the view deeper or flatter and the plane faster or slower while it runs, and the values are written on screen so that a game tunes them by eye: `PerspectiveFloorExample`, in an AWT window (`PerspectiveFloorDesktop`) and in a window drawn with OpenGL (`PerspectiveFloorLwjgl`), with the recipe "a floor in perspective" of the [game development guide](game-development-guide.md).
 
 ## Kinematic collision
 <!-- area-state: Available | phase: 5–6 -->
