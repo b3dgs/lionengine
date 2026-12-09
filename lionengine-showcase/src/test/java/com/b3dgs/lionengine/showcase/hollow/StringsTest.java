@@ -49,7 +49,7 @@ final class StringsTest
     /** Duration of a frame, in nanoseconds: one update step per frame. */
     private static final long FRAME = 16_666_667L;
     /** Row of the language in the options, without the CRT. */
-    private static final int LANGUAGE_ROW = 8;
+    private static final int LANGUAGE_ROW = 6;
     /** Scale of the messages of the display. */
     private static final int MESSAGE_SCALE = 3;
     /** Keys of the messages of the display, drawn large. */
@@ -254,7 +254,7 @@ final class StringsTest
     void testLanguage()
     {
         assertEquals(Language.ENGLISH, game.getStrings().getLanguage());
-        assertEquals("PLAY", menu().getLabel(0));
+        assertEquals("PLAY", menu().getLabel(2));
         tap(Key.DOWN, 1);
         tap(Key.ENTER, 1);
         tap(Key.DOWN, LANGUAGE_ROW);
@@ -262,10 +262,10 @@ final class StringsTest
         tap(Key.RIGHT, 1);
         assertEquals(Language.FRENCH, game.getStrings().getLanguage());
         assertEquals("LANGUE", menu().getChosen());
-        assertEquals("MONSTRES", menu().getLabel(0));
-        assertEquals("COMBE", menu().getValue(1));
+        assertEquals("BUTIN", menu().getLabel(0));
+        assertEquals("MÉTÉO", menu().getLabel(1));
         tap(Key.LEFT, 2);
         assertEquals(Language.ITALIAN, game.getStrings().getLanguage());
-        assertEquals("MOSTRI", menu().getLabel(0));
+        assertEquals("BOTTINO", menu().getLabel(0));
     }
 }

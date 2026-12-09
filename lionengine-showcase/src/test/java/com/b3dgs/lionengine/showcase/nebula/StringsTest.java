@@ -129,10 +129,10 @@ final class StringsTest
         for (final Language language : Language.values())
         {
             strings.setLanguage(language);
-            for (int row = 0; row < menu.size(); row++)
+            for (final MenuEntry entry : MenuEntry.values())
             {
-                assertFalse(menu.getLabel(row).isEmpty(), language + " " + row);
-                menu.getValue(row);
+                assertFalse(menu.getLabel(entry).isEmpty(), language + " " + entry);
+                menu.getValue(entry);
             }
             for (final String key : TEXTS)
             {
@@ -149,18 +149,22 @@ final class StringsTest
     void testLanguage()
     {
         assertEquals(Language.ENGLISH, game.getStrings().getLanguage());
-        assertEquals("PLAY", menu().getLabel(0));
+        assertEquals("PLAY", menu().getLabel(MenuEntry.PLAY));
+        tap(Key.DOWN);
+        tap(Key.ENTER);
+        assertFalse(menu().isMain());
         while (menu().getChosen() != MenuEntry.LANGUAGE)
         {
             tap(Key.DOWN);
         }
         tap(Key.RIGHT);
         assertEquals(Language.FRENCH, game.getStrings().getLanguage());
-        assertEquals("JOUER", menu().getLabel(0));
-        assertEquals("BOUCLIERS", menu().getLabel(1));
+        assertEquals("JOUER", menu().getLabel(MenuEntry.PLAY));
+        assertEquals("BOUCLIERS", menu().getLabel(MenuEntry.SHIELDS));
+        assertEquals("OPTIONS", menu().getLabel(MenuEntry.OPTIONS));
         tap(Key.LEFT);
         tap(Key.LEFT);
         assertEquals(Language.ITALIAN, game.getStrings().getLanguage());
-        assertEquals("SCUDI", menu().getLabel(1));
+        assertEquals("SCUDI", menu().getLabel(MenuEntry.SHIELDS));
     }
 }

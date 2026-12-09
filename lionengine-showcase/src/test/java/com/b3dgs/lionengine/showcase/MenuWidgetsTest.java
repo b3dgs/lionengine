@@ -124,6 +124,12 @@ final class MenuWidgetsTest
         {
             return this != SPEED || game.active;
         }
+
+        @Override
+        public boolean isGapBefore()
+        {
+            return this == KEY;
+        }
     }
 
     /** The cache and its recording backend. */
@@ -202,7 +208,7 @@ final class MenuWidgetsTest
         assertNull(pages.get(0, 3));
         assertEquals(top, pages.get(0, 0).getY());
         assertEquals(top + 20, pages.get(0, 1).getY());
-        assertEquals(top + 40, pages.get(0, 2).getY());
+        assertEquals(top + 60, pages.get(0, 2).getY());
         assertEquals(100, pages.get(0, 0).getX());
         assertEquals(200, pages.get(0, 0).getWidth());
         assertEquals(top, pages.get(1, 0).getY());
@@ -228,6 +234,20 @@ final class MenuWidgetsTest
     }
 
     /**
+     * A row with a gap above it is put one empty row lower, the height of the page counts the gap, and the first row
+     * shown has none.
+     */
+    @Test
+    void testGap()
+    {
+        assertEquals(4 * 20, pages.getHeight(0));
+        assertEquals(20, pages.getHeight(1));
+        game.crt = true;
+        pages.refresh();
+        assertEquals(5 * 20, pages.getHeight(0));
+    }
+
+    /**
      * A row that appears is shown and the rows are placed again, a row that does not apply is disabled.
      */
     @Test
@@ -242,7 +262,7 @@ final class MenuWidgetsTest
         assertEquals(4, pages.size(0));
         assertEquals("CRT", pages.get(0, 2).getLabel().toString());
         assertEquals(top + 40, pages.get(0, 2).getY());
-        assertEquals(top + 60, pages.get(0, 3).getY());
+        assertEquals(top + 80, pages.get(0, 3).getY());
         assertFalse(pages.get(0, 1).isEnabled());
         assertTrue(pages.get(0, 0).isEnabled());
 
@@ -252,7 +272,7 @@ final class MenuWidgetsTest
 
         assertEquals(3, pages.size(0));
         assertEquals("KEY", pages.get(0, 2).getLabel().toString());
-        assertEquals(top + 40, pages.get(0, 2).getY());
+        assertEquals(top + 60, pages.get(0, 2).getY());
         assertTrue(pages.get(0, 1).isEnabled());
     }
 

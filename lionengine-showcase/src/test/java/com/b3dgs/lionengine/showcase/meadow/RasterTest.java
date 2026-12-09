@@ -964,7 +964,7 @@ final class RasterTest
     }
 
     /**
-     * The panel of the menu follows the page shown: on the options page it is as high as its ten options, and never
+     * The panel of the menu follows the page shown: on the options page it is as high as its eight options, and never
      * reaches the help line; it is drawn under the options and their text.
      */
     @Test
@@ -986,13 +986,13 @@ final class RasterTest
                                               .filter(command -> command.getTexture() == white)
                                               .findFirst()
                                               .orElseThrow();
-        assertEquals(10, menu.size());
+        assertEquals(8, menu.size());
         assertEquals(10, panel.getLayer());
         assertTrue(panel.getLayer() < Assets.TEXT_LAYER - 1);
         assertEquals(146.0F, panel.getX());
         assertEquals(74.0F, panel.getY());
         assertEquals(348.0F, panel.getScaleX() * panel.getSourceWidth());
-        assertEquals(258.0F, panel.getScaleY() * panel.getSourceHeight());
+        assertEquals(214.0F, panel.getScaleY() * panel.getSourceHeight());
         assertTrue(panel.getY() + panel.getScaleY() * panel.getSourceHeight() < 340.0F);
     }
 
@@ -1023,7 +1023,7 @@ final class RasterTest
         assertEquals(146.0F, panel.getX());
         assertEquals(74.0F, panel.getY());
         assertEquals(348.0F, panel.getScaleX() * panel.getSourceWidth());
-        assertEquals(104.0F, panel.getScaleY() * panel.getSourceHeight());
+        assertEquals(170.0F, panel.getScaleY() * panel.getSourceHeight());
         assertEquals(0xFF1E3A14, panel.getTint());
         assertEquals(0.6F, panel.getAlpha());
         assertEquals(-(float) (Math.floor(scroll) % Assets.CELL), ground.getX());

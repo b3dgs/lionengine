@@ -53,6 +53,8 @@ final class GamepadGameTest
     private static final int SECOND = 60;
     /** Seed of the game. */
     private static final long SEED = 7L;
+    /** Number of rows between the first option of the main page and the play option. */
+    private static final int ROWS_ABOVE_PLAY = 6;
 
     /** Time of the clock of the loop. */
     private final long[] now = new long[1];
@@ -229,15 +231,15 @@ final class GamepadGameTest
     {
         pads.get(0).connect();
         frames(1);
-        tap(pads.get(0), GamepadButton.DPAD_UP);
-        tap(pads.get(0), GamepadButton.DPAD_UP);
-        tap(pads.get(0), GamepadButton.DPAD_UP);
-        tap(pads.get(0), GamepadButton.DPAD_UP);
+        for (int i = 0; i < ROWS_ABOVE_PLAY; i++)
+        {
+            tap(pads.get(0), GamepadButton.DPAD_UP);
+        }
         tap(pads.get(0), GamepadButton.DPAD_RIGHT);
-        tap(pads.get(0), GamepadButton.DPAD_DOWN);
-        tap(pads.get(0), GamepadButton.DPAD_DOWN);
-        tap(pads.get(0), GamepadButton.DPAD_DOWN);
-        tap(pads.get(0), GamepadButton.DPAD_DOWN);
+        for (int i = 0; i < ROWS_ABOVE_PLAY; i++)
+        {
+            tap(pads.get(0), GamepadButton.DPAD_DOWN);
+        }
     }
 
     /**

@@ -328,6 +328,21 @@ final class MenuScene implements Scene, UiListener
     }
 
     /**
+     * Returns the vertical bounds of an option shown, for the tests.
+     *
+     * @param index The rank of the option on screen.
+     * @return The top and the bottom of its widget, in pixels.
+     */
+    int[] getBounds(int index)
+    {
+        final Widget widget = pages.get(shown.ordinal(), index);
+        return new int[]
+        {
+            widget.getY(), widget.getY() + widget.getHeight()
+        };
+    }
+
+    /**
      * Returns the label of an option shown, for the tests.
      *
      * @param index The rank of the option on screen.

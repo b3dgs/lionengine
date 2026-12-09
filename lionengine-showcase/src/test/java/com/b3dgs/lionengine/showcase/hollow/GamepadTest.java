@@ -134,15 +134,15 @@ final class GamepadTest
         tap(GamepadButton.A);
         assertEquals(MenuScene.OPTIONS, menu.getPage());
 
-        final String monsters = menu.getValue(0);
+        final String loot = menu.getValue(0);
         tap(GamepadButton.DPAD_RIGHT);
-        assertNotEquals(monsters, menu.getValue(0));
+        assertNotEquals(loot, menu.getValue(0));
 
         pad.press(GamepadButton.DPAD_DOWN);
         frames(HELD);
         pad.release(GamepadButton.DPAD_DOWN);
         frames(1);
-        assertEquals("LOOT", menu.getChosen());
+        assertEquals("DISPLAY", menu.getChosen());
 
         tap(GamepadButton.B);
         assertEquals(MenuScene.MAIN, menu.getPage());

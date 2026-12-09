@@ -104,8 +104,8 @@ final class GameTest
     }
 
     /**
-     * The main page offers play, the demo, the options and quit; the options page the faction, the computer, the map,
-     * the fog and the standard options; they change with the arrows; the page of the keys lists the keys of a match.
+     * The main page offers the faction, the computer and the map, then play, the demo, the network, the options and
+     * quit; the options page the fog and the standard options; they change with the arrows; the page of the keys lists the keys of a match.
      */
     @Test
     void testMenu()
@@ -113,33 +113,20 @@ final class GameTest
         harness = new Harness(false);
         final MenuScene menu = harness.menu();
         assertEquals(MenuScene.MAIN, menu.getPage());
-        assertEquals(List.of(PLAY, "DEMO", "NETWORK", OPTIONS, "QUIT"),
-                     List.of(menu.getLabel(0), menu.getLabel(1), menu.getLabel(2), menu.getLabel(3), menu.getLabel(4)));
-        harness.tap(Key.DOWN, 3);
-        harness.tap(Key.ENTER);
-        assertEquals(MenuScene.OPTIONS, menu.getPage());
-        final List<String> labels = new ArrayList<>();
-        for (int i = 0; i < menu.size(); i++)
-        {
-            labels.add(menu.getLabel(i));
-        }
-        assertEquals(List.of("FACTION",
-                             "COMPUTER",
-                             "MAP",
-                             "FOG",
-                             "DISPLAY",
-                             "RESOLUTION",
-                             "MUSIC",
-                             "EFFECTS",
-                             "LANGUAGE",
-                             "CRT",
-                             "KEYS",
-                             "BACK"),
-                     labels);
+        assertEquals(List.of("FACTION", "COMPUTER", "MAP", PLAY, "DEMO", "NETWORK", OPTIONS, "QUIT"),
+                     List.of(menu.getLabel(0),
+                             menu.getLabel(1),
+                             menu.getLabel(2),
+                             menu.getLabel(3),
+                             menu.getLabel(4),
+                             menu.getLabel(5),
+                             menu.getLabel(6),
+                             menu.getLabel(7)));
+        assertEquals(PLAY, menu.getChosen());
         assertEquals("GOBLINS", menu.getValue(0));
         assertEquals("NORMAL", menu.getValue(1));
         assertEquals("MIRE CROSSING", menu.getValue(2));
-        assertEquals("FULL", menu.getValue(3));
+        harness.tap(Key.UP, 3);
         harness.tap(Key.RIGHT);
         assertEquals("SKELETONS", menu.getValue(0));
         assertEquals(Faction.SKELETONS, harness.getGame().getSettings().getFaction());
@@ -158,7 +145,27 @@ final class GameTest
         assertEquals("RANDOM", menu.getValue(2));
         harness.tap(Key.LEFT, 2);
         assertEquals("MIRE CROSSING", menu.getValue(2));
-        harness.tap(Key.DOWN, 2 + 2 + 2 + 2);
+        harness.tap(Key.DOWN, 4);
+        assertEquals(OPTIONS, menu.getChosen());
+        harness.tap(Key.ENTER);
+        assertEquals(MenuScene.OPTIONS, menu.getPage());
+        final List<String> labels = new ArrayList<>();
+        for (int i = 0; i < menu.size(); i++)
+        {
+            labels.add(menu.getLabel(i));
+        }
+        assertEquals(List.of("FOG",
+                             "DISPLAY",
+                             "RESOLUTION",
+                             "MUSIC",
+                             "EFFECTS",
+                             "LANGUAGE",
+                             "CRT",
+                             "KEYS",
+                             "BACK"),
+                     labels);
+        assertEquals("FULL", menu.getValue(0));
+        harness.tap(Key.DOWN, 7);
         assertEquals("KEYS", menu.getChosen());
         harness.tap(Key.ENTER);
         assertEquals(MenuScene.KEYS, menu.getPage());
@@ -581,5 +588,24 @@ final class GameTest
                                          && command.getSourceY() == cursor.getCellY(Pointer.ARROW)
                                          && command.getX() == x - Pointer.getHotX(Pointer.ARROW)
                                          && command.getY() == y - Pointer.getHotY(Pointer.ARROW));
+    }
+
+    /**
+     * The main page leaves one empty row between the gameplay settings and the main choices, and neither page reaches
+     * the help line at the default resolution.
+     */
+    @Test
+    void testMenuLayout()
+    {
+        harness = new Harness(false);
+        final MenuScene menu = harness.menu();
+        assertEquals(38, menu.getBounds(3)[0] - menu.getBounds(2)[0]);
+        assertEquals(19, menu.getBounds(2)[0] - menu.getBounds(1)[0]);
+        assertTrue(menu.getBounds(menu.size() - 1)[1] < 338);
+
+        harness.tap(Key.DOWN, 3);
+        harness.tap(Key.ENTER);
+        assertTrue(menu.getBounds(menu.size() - 1)[1] < 338);
+        harness.tap(Key.ESCAPE);
     }
 }

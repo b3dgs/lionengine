@@ -53,7 +53,7 @@ final class TouchGameTest
     /** Frames per second. */
     private static final int SECOND = 60;
     /** Top of the options row of the main menu, in the middle of its line. */
-    private static final double OPTIONS_ROW_Y = 104.0 + 22.0 + 5.0;
+    private static final double OPTIONS_ROW_Y = 104.0 + 22.0 * 4 + 5.0;
     /** Vertical center of the move and jump buttons: 12 pixels from the bottom, 64 pixels high. */
     private static final double BUTTONS_Y = Game.HEIGHT - 12.0 - 32.0;
     /** Horizontal center of the run-left button. */

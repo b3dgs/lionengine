@@ -203,8 +203,8 @@ final class GameTest
     }
 
     /**
-     * The main page offers who plays and the skill of the computer, the start, the options and the end, the choice on
-     * {@code PLAY}; the options page gathers the other settings; {@code BACK} and {@code ESCAPE} go back to the main
+     * The main page offers who plays, the skill of the computer and the speed, then, after one empty row, the start,
+     * the options and the end, the choice on {@code PLAY}; the options page gathers the technical settings; {@code BACK} and {@code ESCAPE} go back to the main
      * page, the choice on {@code OPTIONS}.
      */
     @Test
@@ -214,6 +214,7 @@ final class GameTest
         assertEquals(Page.MAIN, menu.getPage());
         assertEquals(List.of(MenuOption.MODE,
                              MenuOption.DIFFICULTY,
+                             MenuOption.SPEED,
                              MenuOption.PLAY,
                              MenuOption.OPTIONS,
                              MenuOption.QUIT),
@@ -221,9 +222,8 @@ final class GameTest
         assertEquals(MenuOption.PLAY, menu.getSelected());
 
         openOptions();
-        assertEquals(MenuOption.SPEED, menu.getSelected());
-        assertEquals(List.of(MenuOption.SPEED,
-                             MenuOption.SMOOTHNESS,
+        assertEquals(MenuOption.SMOOTHNESS, menu.getSelected());
+        assertEquals(List.of(MenuOption.SMOOTHNESS,
                              MenuOption.LENGTH,
                              MenuOption.VIEW,
                              MenuOption.DISPLAY,
@@ -534,5 +534,22 @@ final class GameTest
         game.close();
         game = null;
         assertFalse(renderer.isAlive(texture));
+    }
+
+    /**
+     * The main page leaves one empty row between the gameplay settings and the main choices, and neither page reaches
+     * the help line at the default resolution.
+     */
+    @Test
+    void testMenuLayout()
+    {
+        final MenuScene menu = getMenu();
+        assertEquals(46, menu.getBounds(3)[0] - menu.getBounds(2)[0]);
+        assertEquals(23, menu.getBounds(2)[0] - menu.getBounds(1)[0]);
+        assertTrue(menu.getBounds(menu.size() - 1)[1] < 344);
+
+        openOptions();
+        assertTrue(menu.getBounds(menu.size() - 1)[1] < 344);
+        tap(Key.ESCAPE);
     }
 }

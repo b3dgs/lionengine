@@ -24,32 +24,58 @@ import java.util.Locale;
  */
 enum MenuEntry
 {
-    /** Starts a flight. */
-    PLAY,
-    /** The shields of the moth. */
-    SHIELDS,
-    /** The screen mode. */
-    DISPLAY,
-    /** The resolution of the window or of the full screen. */
-    RESOLUTION,
-    /** The CRT filter, where the platform offers it. */
-    CRT,
-    /** The music volume. */
-    MUSIC,
-    /** The effects volume. */
-    EFFECTS,
-    /** The rumble, on or off. */
-    RUMBLE,
-    /** The language of the texts, shown by its own name. */
-    LANGUAGE,
+    /** The shields of the moth, a gameplay setting of the main page. */
+    SHIELDS(true),
+    /** Starts a flight, one empty row under the shields. */
+    PLAY(true),
+    /** Opens the options page. */
+    OPTIONS(true),
     /** Quits the game. */
-    QUIT;
+    QUIT(true),
+    /** The screen mode. */
+    DISPLAY(false),
+    /** The resolution of the window or of the full screen. */
+    RESOLUTION(false),
+    /** The CRT filter, where the platform offers it. */
+    CRT(false),
+    /** The music volume. */
+    MUSIC(false),
+    /** The effects volume. */
+    EFFECTS(false),
+    /** The rumble of the gamepad. */
+    RUMBLE(false),
+    /** The language. */
+    LANGUAGE(false),
+    /** Goes back to the main page. */
+    BACK(false);
 
-    /** Start of the key of the text of a label. */
+    /** Start of the key of the label. */
     private static final String KEY_START = "option.";
 
     /** Key of the text of the label shown. */
     private final String key = KEY_START + name().toLowerCase(Locale.ROOT);
+    /** Whether the option is on the main page. */
+    private final boolean main;
+
+    /**
+     * Creates an option.
+     *
+     * @param main {@code true} for the main page, {@code false} for the options page.
+     */
+    MenuEntry(boolean main)
+    {
+        this.main = main;
+    }
+
+    /**
+     * Tells whether the option is on the main page.
+     *
+     * @return {@code true} for the main page, {@code false} for the options page.
+     */
+    boolean isMain()
+    {
+        return main;
+    }
 
     /**
      * Returns the key of the text of the label.

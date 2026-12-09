@@ -72,4 +72,16 @@ public interface MenuRow<G>
      * @return {@code true} if the row can be chosen.
      */
     boolean isActive(G game);
+
+    /**
+     * Tells whether one empty row of spacing is left above the row: the gap that separates the gameplay settings of a
+     * main page from its main choices. The gap is not a row, nothing in it can be chosen, and it is not left above
+     * the first row shown.
+     *
+     * @return {@code true} for a gap above the row, {@code false} by default.
+     */
+    default boolean isGapBefore()
+    {
+        return false;
+    }
 }

@@ -362,6 +362,6 @@ final class GamepadGameTest
         again.open(Page.OPTIONS);
         frames(1);
         assertEquals(without + 1, again.size());
-        assertEquals(MenuOption.SPEED, again.getSelected());
+        assertEquals(MenuOption.SMOOTHNESS, again.getSelected());
     }
 }

@@ -32,12 +32,13 @@ import com.b3dgs.lionengine.ui.Widget;
  * of the session and a help line.
  *
  * <p>
- * Options: play, the shields of the moth, the display and its resolution, the CRT where the platform offers it, the
- * music and effects volumes, the rumble, the language, quit. They are the widgets of a {@code ui} screen
- * ({@link MenuPage}): the arrows or the pad choose an option and change its value, a held arrow repeats,
- * {@code ENTER} or the button {@code A} activates it, {@code ESCAPE} quits; the pointer chooses the option under it and
- * a click activates it. The resolution is dimmed and skipped in a full window. Display and volume changes apply at
- * once.
+ * Main page: the shields of the moth, then, after one empty row, play, the options and quit. Options page: the
+ * display and its resolution, the CRT where the platform offers it, the music and effects volumes, the rumble, the
+ * language and the way back. They are the widgets of a {@code ui} screen ({@link MenuPage}): the arrows or the pad
+ * choose an option and change its value, a held arrow repeats, {@code ENTER} or the button {@code A} activates it,
+ * {@code ESCAPE} goes back from the options page or quits from the main page; the pointer chooses the option under it
+ * and a click activates it. The resolution is dimmed and skipped in a full window. Display and volume changes apply
+ * at once.
  * </p>
  */
 final class MenuScene implements Scene, UiListener
@@ -53,12 +54,16 @@ final class MenuScene implements Scene, UiListener
 
     /** Heading under the title. */
     private static final String HEADING = "page.main";
+    /** Heading under the title on the options page. */
+    private static final String HEADING_OPTIONS = "page.options";
     /** Title, first part. */
     private static final String TITLE_START = "STAR ";
     /** Title, second part. */
     private static final String TITLE_END = "MOTH";
-    /** Help line. */
+    /** Help line of the main page. */
     private static final String HELP = "menu.help.main";
+    /** Help line of the options page. */
+    private static final String HELP_OPTIONS = "menu.help";
     /** Label of the best score. */
     private static final String BEST = "menu.best";
     /** Scale of the title. */
@@ -130,7 +135,7 @@ final class MenuScene implements Scene, UiListener
                               game.getTextures());
         options = new MenuPage(game, screen);
         screen.setListener(this);
-        screen.open(options.getPage());
+        options.openMain();
         options.refresh();
         writeBest();
     }
@@ -167,6 +172,14 @@ final class MenuScene implements Scene, UiListener
         {
             game.showMatch();
         }
+        else if (entry == MenuEntry.OPTIONS)
+        {
+            options.openOptions();
+        }
+        else if (entry == MenuEntry.BACK)
+        {
+            options.back();
+        }
         else if (entry == MenuEntry.QUIT)
         {
             game.quit();
@@ -186,7 +199,14 @@ final class MenuScene implements Scene, UiListener
     @Override
     public void onBack(Page page)
     {
-        game.quit();
+        if (options.isMain())
+        {
+            game.quit();
+        }
+        else
+        {
+            options.back();
+        }
     }
 
     @Override
@@ -211,10 +231,11 @@ final class MenuScene implements Scene, UiListener
         final GameText text = game.getText();
         final double center = Game.WIDTH / 2.0;
         text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, GOLD, PINK);
-        text.drawCentered(game.getStrings().get(HEADING), center, HEADING_Y, 1, WHITE);
+        final boolean main = options.isMain();
+        text.drawCentered(game.getStrings().get(main ? HEADING : HEADING_OPTIONS), center, HEADING_Y, 1, WHITE);
         screen.render(game.getCommands(), MENU_LAYER);
         text.drawCentered(bestLine, center, BEST_Y, 1, GOLD);
-        text.drawCentered(game.getStrings().get(HELP), center, HELP_Y, 1, LILAC);
+        text.drawCentered(game.getStrings().get(main ? HELP : HELP_OPTIONS), center, HELP_Y, 1, LILAC);
     }
 
     @Override
@@ -251,6 +272,74 @@ final class MenuScene implements Scene, UiListener
     int size()
     {
         return options.size();
+    }
+
+    /**
+     * Tells whether the main page is shown, for the tests.
+     *
+     * @return {@code true} for the main page, {@code false} for the options page.
+     */
+    boolean isMain()
+    {
+        return options.isMain();
+    }
+
+    /**
+     * Tells whether an option is shown on its page, for the tests.
+     *
+     * @param entry The option.
+     * @return {@code false} for the CRT on a platform without it.
+     */
+    boolean isShown(MenuEntry entry)
+    {
+        return options.get(entry).isVisible();
+    }
+
+    /**
+     * Returns the label of an option, whatever the page, for the tests.
+     *
+     * @param entry The option.
+     * @return The label, in the language of the player.
+     */
+    String getLabel(MenuEntry entry)
+    {
+        return options.get(entry).getLabel().toString();
+    }
+
+    /**
+     * Returns the value of an option, whatever the page, for the tests.
+     *
+     * @param entry The option.
+     * @return The value, empty for an option that only acts.
+     */
+    String getValue(MenuEntry entry)
+    {
+        return options.get(entry).getValueText().toString();
+    }
+
+    /**
+     * Tells whether an option can be chosen, whatever the page, for the tests.
+     *
+     * @param entry The option.
+     * @return {@code true} if it is not dimmed.
+     */
+    boolean isActive(MenuEntry entry)
+    {
+        return options.get(entry).isEnabled();
+    }
+
+    /**
+     * Returns the vertical bounds of the rows of the main page, for the tests.
+     *
+     * @return The top of the first row and the bottom of the last one, in pixels.
+     */
+    int[] getMainBounds()
+    {
+        return new int[]
+        {
+            options.get(MenuEntry.SHIELDS).getY(),
+            options.get(MenuEntry.QUIT).getY() + options.get(MenuEntry.QUIT).getHeight()
+        };
     }
 
     /**

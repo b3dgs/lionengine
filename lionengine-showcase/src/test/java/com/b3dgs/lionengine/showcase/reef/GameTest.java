@@ -56,7 +56,7 @@ final class GameTest
     /** Seed of the first game. */
     private static final long SEED = 7L;
     /** A point of the row of the options of the main page, in logical-frame pixels. */
-    private static final double OPTIONS_ROW_Y = 86.0 + 22.0 * 5 + 5.0;
+    private static final double OPTIONS_ROW_Y = 86.0 + 22.0 * 8 + 5.0;
     /** Display mode of the fake monitor. */
     private static final DisplayMode MODE = new DisplayMode(1920, 1080, 60, 32);
 
@@ -237,10 +237,10 @@ final class GameTest
     @Test
     void testReverse()
     {
-        tap(Key.UP, 3);
+        tap(Key.UP, 5);
         tap(Key.RIGHT);
         assertTrue(game.getSettings().isReverse());
-        tap(Key.DOWN, 3);
+        tap(Key.DOWN, 5);
         final Round round = play();
         assertTrue(round.isReverse());
         int pearls = 0;
@@ -293,7 +293,7 @@ final class GameTest
         tap(Key.ENTER);
         final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
         assertEquals(Page.OPTIONS, menu.getPage());
-        tap(Key.DOWN, 4);
+        tap(Key.DOWN, 2);
         tap(Key.LEFT);
         assertEquals(5, context.getSettings().getMusic());
 
@@ -319,7 +319,6 @@ final class GameTest
     {
         tap(Key.DOWN);
         tap(Key.ENTER);
-        tap(Key.DOWN, 2);
         tap(Key.RIGHT, 2);
         assertEquals(ScreenMode.FULL_SCREEN, platform.getEffectiveResult().effective().screenMode());
     }
@@ -330,10 +329,10 @@ final class GameTest
     @Test
     void testRandomMaze()
     {
-        tap(Key.UP);
+        tap(Key.UP, 3);
         tap(Key.LEFT);
         assertEquals(Settings.RANDOM_MAZE, game.getSettings().getMaze());
-        tap(Key.DOWN);
+        tap(Key.DOWN, 3);
         final Round round = play();
         assertEquals(MazeLayouts.RANDOM, round.getMaze().getName());
     }
@@ -381,9 +380,9 @@ final class GameTest
     @Test
     void testTwoPlayers()
     {
-        tap(Key.UP, 4);
+        tap(Key.UP, 6);
         tap(Key.RIGHT);
-        tap(Key.DOWN, 4);
+        tap(Key.DOWN, 6);
         final Round round = play();
         assertEquals(2, round.getPlayers());
 
@@ -444,5 +443,23 @@ final class GameTest
         game.close();
         game = null;
         assertFalse(renderer.isAlive(texture));
+    }
+
+    /**
+     * The main page leaves one empty row between the gameplay settings and the main choices, and neither page reaches
+     * the help line at the default resolution.
+     */
+    @Test
+    void testMenuLayout()
+    {
+        final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
+        assertEquals(44, menu.getBounds(6)[0] - menu.getBounds(5)[0]);
+        assertEquals(22, menu.getBounds(5)[0] - menu.getBounds(4)[0]);
+        assertTrue(menu.getBounds(menu.size() - 1)[1] < 346);
+
+        tap(Key.DOWN);
+        tap(Key.ENTER);
+        assertTrue(menu.getBounds(menu.size() - 1)[1] < 346);
+        tap(Key.ESCAPE);
     }
 }

@@ -349,6 +349,12 @@ enum Option implements MenuRow<Game>
         return this == SCANLINE || this == MASK || this == CURVATURE || this == VIGNETTE;
     }
 
+    @Override
+    public boolean isGapBefore()
+    {
+        return this == PLAY;
+    }
+
     /**
      * Tells whether the platform offers the option.
      *

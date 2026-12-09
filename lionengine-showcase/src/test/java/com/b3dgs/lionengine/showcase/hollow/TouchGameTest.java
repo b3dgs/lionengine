@@ -353,7 +353,7 @@ final class TouchGameTest
     {
         tap(new double[]
         {
-            CENTER_X, FIRST_Y + ROW / 2.0
+            CENTER_X, FIRST_Y + ROW * 3 + ROW / 2.0
         });
         frames(1);
         final Stage stage = stage();

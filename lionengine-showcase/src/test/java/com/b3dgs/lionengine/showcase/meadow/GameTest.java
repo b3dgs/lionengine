@@ -53,7 +53,7 @@ final class GameTest
     /** Frames per second. */
     private static final int SECOND = 60;
     /** Top of the options row of the main menu, in the middle of its line. */
-    private static final double OPTIONS_ROW_Y = 104.0 + 22.0 + 5.0;
+    private static final double OPTIONS_ROW_Y = 104.0 + 22.0 * 4 + 5.0;
     /** A display mode of the monitor. */
     private static final DisplayMode MODE = new DisplayMode(1920, 1080, 60, 32);
 
@@ -294,14 +294,16 @@ final class GameTest
     @Test
     void testOptionsAndKeys()
     {
-        tap(Key.DOWN);
-        tap(Key.ENTER);
         final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
-        assertEquals(1, menu.getPage());
+        assertEquals(0, menu.getPage());
+        tap(Key.UP, 2);
         tap(Key.RIGHT, 2);
         tap(Key.DOWN);
         tap(Key.LEFT);
-        tap(Key.DOWN, 3);
+        tap(Key.DOWN, 2);
+        tap(Key.ENTER);
+        assertEquals(1, menu.getPage());
+        tap(Key.DOWN, 2);
         tap(Key.LEFT);
         assertEquals(Tuning.DEFAULT_LIVES + 2, game.getSettings().getLives());
         assertEquals(Tuning.DEFAULT_HEALTH - 1, game.getSettings().getHealth());
@@ -336,7 +338,6 @@ final class GameTest
     {
         tap(Key.DOWN);
         tap(Key.ENTER);
-        tap(Key.DOWN, 2);
         tap(Key.RIGHT, 2);
         assertEquals(ScreenMode.FULL_SCREEN, platform.getEffectiveResult().effective().screenMode());
     }
@@ -431,5 +432,24 @@ final class GameTest
         game.close();
         game = null;
         assertFalse(renderer.isAlive(texture));
+    }
+
+    /**
+     * The main page leaves one empty row between the gameplay settings and the main choices, and neither page reaches
+     * the help line at the default resolution.
+     */
+    @Test
+    void testMenuLayout()
+    {
+        final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
+        assertEquals(44, menu.getBounds(2)[0] - menu.getBounds(1)[0]);
+        assertEquals(22, menu.getBounds(1)[0] - menu.getBounds(0)[0]);
+        assertTrue(menu.getBounds(menu.size() - 1)[1] < 340);
+
+        tap(Key.DOWN);
+        tap(Key.ENTER);
+        assertTrue(menu.getBounds(menu.size() - 1)[1] < 340);
+        assertTrue(menu.getBounds(menu.size() - 1)[1] + MenuScene.PANEL_MARGIN <= 340 - MenuScene.PANEL_MARGIN);
+        tap(Key.ESCAPE);
     }
 }

@@ -431,7 +431,7 @@ final class GameTest
     {
         assertEquals(PLAY, menu().getChosen());
         assertEquals(MenuScene.MAIN, menu().getPage());
-        assertEquals(3, menu().size());
+        assertEquals(5, menu().size());
         assertEquals(Game.WIDTH * 2, platform.getSurfaceWidth());
         assertFalse(renderer.getLastFrame().isEmpty());
         assertEquals(1, audio.getStreams().size());
@@ -442,15 +442,17 @@ final class GameTest
         assertEquals(OPTIONS, menu().getChosen());
         assertEquals(sounds + 1, played());
 
-        tap(Key.UP, 2);
+        tap(Key.DOWN);
         assertEquals(QUIT, menu().getChosen());
         tap(Key.DOWN);
-        assertEquals(PLAY, menu().getChosen());
+        assertEquals("MONSTERS", menu().getChosen());
+        tap(Key.UP);
+        assertEquals(QUIT, menu().getChosen());
     }
 
     /**
-     * The options page changes the monsters to slay, the hollow and the share of the loot, each shown as its value;
-     * play has no value to change, and Enter changes the value of an option.
+     * The main page changes the monsters to slay and the hollow, the options page the share of the loot, each shown as
+     * its value; play has no value to change, and Enter changes the value of an option.
      */
     @Test
     void testOptions()
@@ -458,10 +460,10 @@ final class GameTest
         final MenuScene menu = menu();
         final Settings settings = game.getSettings();
         tap(Key.RIGHT);
-        assertEquals("", menu.getValue(0));
-        assertEquals(PLAY, menu.getLabel(0));
+        assertEquals("", menu.getValue(2));
+        assertEquals(PLAY, menu.getLabel(2));
 
-        openOptions();
+        tap(Key.UP, 2);
         assertEquals("MONSTERS", menu.getChosen());
         assertEquals("30", menu.getValue(0));
         tap(Key.RIGHT);
@@ -482,16 +484,17 @@ final class GameTest
         assertFalse(settings.isRandom());
 
         tap(Key.DOWN);
+        openOptions();
         assertEquals("LOOT", menu.getChosen());
-        assertEquals("NORMAL", menu.getValue(2));
+        assertEquals("NORMAL", menu.getValue(0));
         tap(Key.RIGHT);
         assertEquals(150, settings.getLoot());
-        assertEquals("HIGH", menu.getValue(2));
+        assertEquals("HIGH", menu.getValue(0));
         tap(Key.RIGHT);
-        assertEquals("PLENTY", menu.getValue(2));
+        assertEquals("PLENTY", menu.getValue(0));
         tap(Key.RIGHT);
         assertEquals(50, settings.getLoot());
-        assertEquals("LOW", menu.getValue(2));
+        assertEquals("LOW", menu.getValue(0));
         tap(Key.LEFT);
         assertEquals(Tuning.MAX_LOOT, settings.getLoot());
     }
@@ -506,12 +509,12 @@ final class GameTest
         final Settings settings = game.getSettings();
         openOptions();
 
-        tap(Key.DOWN, 3);
+        tap(Key.DOWN);
         assertEquals("WEATHER", menu.getChosen());
-        assertEquals("ON", menu.getValue(3));
+        assertEquals("ON", menu.getValue(1));
         tap(Key.ENTER);
         assertFalse(settings.isWeather());
-        assertEquals("OFF", menu.getValue(3));
+        assertEquals("OFF", menu.getValue(1));
         tap(Key.LEFT);
         assertTrue(settings.isWeather());
 
@@ -519,11 +522,11 @@ final class GameTest
         assertEquals("MUSIC", menu.getChosen());
         tap(Key.LEFT);
         assertEquals(5, settings.getMusic());
-        assertEquals("5", menu.getValue(6));
+        assertEquals("5", menu.getValue(4));
         tap(Key.DOWN);
         tap(Key.RIGHT, 3);
         assertEquals(0, settings.getEffects());
-        assertEquals("0", menu.getValue(7));
+        assertEquals("0", menu.getValue(5));
     }
 
     /**
@@ -535,7 +538,7 @@ final class GameTest
     {
         final MenuScene menu = menu();
         openOptions();
-        tap(Key.DOWN, 8);
+        tap(Key.DOWN, 6);
         assertEquals("CRT", menu.getChosen());
         tap(Key.ENTER);
         assertEquals(MenuScene.CRT, menu.getPage());
@@ -575,7 +578,7 @@ final class GameTest
         final MenuScene menu = menu();
         final MenuInput input = game.getControls().getInput();
         openOptions();
-        tap(Key.DOWN, 10);
+        tap(Key.DOWN, 8);
         assertEquals("KEYS", menu.getChosen());
         tap(Key.ENTER);
         assertEquals(MenuScene.KEYS, menu.getPage());
@@ -626,13 +629,13 @@ final class GameTest
     {
         final MenuScene menu = menu();
         openOptions();
-        tap(Key.DOWN, 4);
+        tap(Key.DOWN, 2);
         assertEquals("DISPLAY", menu.getChosen());
-        assertEquals(game.getDisplay().getScreenLabel(game.getStrings()), menu.getValue(4));
-        assertEquals(game.getDisplay().getResolutionLabel(game.getStrings()), menu.getValue(5));
+        assertEquals(game.getDisplay().getScreenLabel(game.getStrings()), menu.getValue(2));
+        assertEquals(game.getDisplay().getResolutionLabel(game.getStrings()), menu.getValue(3));
 
         tap(Key.RIGHT);
-        assertFalse(menu.isActive(5));
+        assertFalse(menu.isActive(3));
         tap(Key.DOWN);
         assertEquals("MUSIC", menu.getChosen());
 
@@ -642,7 +645,7 @@ final class GameTest
         tap(Key.DOWN);
         assertEquals("RESOLUTION", menu.getChosen());
         tap(Key.RIGHT);
-        assertTrue(menu.isActive(5));
+        assertTrue(menu.isActive(3));
     }
 
     /**
@@ -651,7 +654,12 @@ final class GameTest
     @Test
     void testMouse()
     {
-        point(CENTER_X, FIRST_Y + ROW + ROW / 2.0);
+        point(CENTER_X, FIRST_Y + ROW / 2.0);
+        assertEquals("MONSTERS", menu().getChosen());
+        tap(PointerButton.LEFT);
+        assertEquals(Tuning.DEFAULT_FOES + Tuning.FOES_STEP, game.getSettings().getFoes());
+
+        point(CENTER_X, FIRST_Y + ROW * 4 + ROW / 2.0);
         assertEquals(OPTIONS, menu().getChosen());
         final int sounds = played();
 
@@ -660,17 +668,17 @@ final class GameTest
         assertEquals(MenuScene.OPTIONS, menu().getPage());
         assertTrue(played() > sounds);
         point(CENTER_X, FIRST_Y + ROW / 2.0);
-        assertEquals("MONSTERS", menu().getChosen());
+        assertEquals("LOOT", menu().getChosen());
         tap(PointerButton.LEFT);
-        assertEquals(Tuning.DEFAULT_FOES + Tuning.FOES_STEP, game.getSettings().getFoes());
+        assertEquals(Tuning.DEFAULT_LOOT + Tuning.LOOT_STEP, game.getSettings().getLoot());
 
-        point(CENTER_X, FIRST_Y + ROW * 11 + ROW / 2.0);
+        point(CENTER_X, FIRST_Y + ROW * 9 + ROW / 2.0);
         assertEquals("BACK", menu().getChosen());
         tap(PointerButton.LEFT);
         assertEquals(MenuScene.MAIN, menu().getPage());
-        point(CENTER_X, FIRST_Y + ROW * 2 + ROW / 2.0);
+        point(CENTER_X, FIRST_Y + ROW * 5 + ROW / 2.0);
         assertEquals(QUIT, menu().getChosen());
-        point(CENTER_X, FIRST_Y + ROW / 2.0);
+        point(CENTER_X, FIRST_Y + ROW * 3 + ROW / 2.0);
         assertEquals(PLAY, menu().getChosen());
         tap(PointerButton.LEFT);
         frames(1);
@@ -704,7 +712,7 @@ final class GameTest
         }
 
         assertEquals(MenuScene.OPTIONS, menu.getPage());
-        assertEquals(11, menu.size());
+        assertEquals(9, menu.size());
         for (int i = 0; i < menu.size(); i++)
         {
             assertNotEquals("CRT", menu.getLabel(i));
@@ -919,7 +927,7 @@ final class GameTest
     void testQuit()
     {
         final int texture = game.getAssets().getWhite().getTexture();
-        tap(Key.UP);
+        tap(Key.DOWN, 2);
         assertEquals(QUIT, menu().getChosen());
         game.getInput().press(Key.ENTER);
         frames(1);
@@ -1482,7 +1490,7 @@ final class GameTest
         assertEquals(0.8, sounds.getGroup(MixerGroup.EFFECTS).getGain(), 1.0e-9);
 
         openOptions();
-        tap(Key.DOWN, 6);
+        tap(Key.DOWN, 4);
         assertEquals("MUSIC", menu().getChosen());
         tap(Key.LEFT);
         assertEquals(0.5, sounds.getGroup(MixerGroup.MUSIC).getGain(), 1.0e-9);
@@ -1921,5 +1929,22 @@ final class GameTest
         assertEquals(0, before);
         assertEquals(1, behind);
         assertEquals(0, aside);
+    }
+
+    /**
+     * The main page leaves one empty row between the gameplay settings and the main choices, and neither page reaches
+     * the help line at the default resolution.
+     */
+    @Test
+    void testMenuLayout()
+    {
+        final MenuScene menu = menu();
+        assertEquals(38, menu.getBounds(2)[0] - menu.getBounds(1)[0]);
+        assertEquals(19, menu.getBounds(1)[0] - menu.getBounds(0)[0]);
+        assertTrue(menu.getBounds(menu.size() - 1)[1] < 338);
+
+        openOptions();
+        assertTrue(menu.getBounds(menu.size() - 1)[1] < 338);
+        tap(Key.ESCAPE);
     }
 }
