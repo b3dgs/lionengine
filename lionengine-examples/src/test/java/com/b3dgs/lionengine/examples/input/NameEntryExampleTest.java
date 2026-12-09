@@ -18,21 +18,65 @@ package com.b3dgs.lionengine.examples.input;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Collections;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.FakeHardwareKeyboard;
+import com.b3dgs.lionengine.platform.HardwareKeyboard;
+import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
 /**
  * Runs {@link NameEntryExample} step by step, applying the typed characters and the key presses as the inbox delivery
- * would (REQ-DOC-001, REQ-IN-008).
+ * would, on a headless platform without the hardware keyboard capability, as a desktop, and with a fake one plugged in
+ * and out (REQ-DOC-001, REQ-IN-008, REQ-PLATFORM-005).
  */
 final class NameEntryExampleTest
 {
     /** A character outside the Basic Multilingual Plane (grinning face). */
     private static final int EMOJI = 0x1F600;
+
+    /**
+     * Creates a headless platform.
+     *
+     * @param keyboard The hardware keyboard capability, {@code null} for none.
+     * @return The platform.
+     */
+    private static HeadlessPlatform platform(HardwareKeyboard keyboard)
+    {
+        final HeadlessPlatform platform = new HeadlessPlatform(320,
+                                                               240,
+                                                               new DisplayRequest(ScreenMode.WINDOWED,
+                                                                                  null,
+                                                                                  null,
+                                                                                  ScalingPolicy.INTEGER,
+                                                                                  Collections.emptyList()),
+                                                               new Log().getSink());
+        if (keyboard != null)
+        {
+            platform.setCapability(HardwareKeyboard.class, keyboard);
+        }
+        return platform;
+    }
+
+    /**
+     * Creates a field on a platform without the hardware keyboard capability.
+     *
+     * @return The field.
+     */
+    private static NameEntryExample create()
+    {
+        return new NameEntryExample(platform(null));
+    }
 
     /**
      * Runs one step.
@@ -51,7 +95,7 @@ final class NameEntryExampleTest
     @Test
     void testType()
     {
-        final NameEntryExample field = new NameEntryExample();
+        final NameEntryExample field = create();
         final InputState input = field.getInput();
 
         step(field);
@@ -74,7 +118,7 @@ final class NameEntryExampleTest
     @Test
     void testEraseAndClear()
     {
-        final NameEntryExample field = new NameEntryExample();
+        final NameEntryExample field = create();
         final InputState input = field.getInput();
 
         input.press(Key.BACKSPACE);
@@ -106,7 +150,7 @@ final class NameEntryExampleTest
     @Test
     void testMaxLength()
     {
-        final NameEntryExample field = new NameEntryExample();
+        final NameEntryExample field = create();
         final InputState input = field.getInput();
 
         for (int i = 0; i < NameEntryExample.MAX_LENGTH + 4; i++)
@@ -125,7 +169,7 @@ final class NameEntryExampleTest
     @Test
     void testConfirm()
     {
-        final NameEntryExample field = new NameEntryExample();
+        final NameEntryExample field = create();
         final InputState input = field.getInput();
 
         input.press(Key.ENTER);
@@ -143,5 +187,61 @@ final class NameEntryExampleTest
         input.type('y');
         step(field);
         assertEquals("Z", field.getName());
+    }
+
+    /**
+     * Without the capability the platform always has a keyboard: the field is offered.
+     */
+    @Test
+    void testOfferedWithoutCapability()
+    {
+        assertTrue(create().isOffered());
+    }
+
+    /**
+     * With the capability, the field is offered only while a keyboard is attached: unplugged, a step ignores what was
+     * typed and keeps the name; plugged in again, the typing goes on.
+     */
+    @Test
+    void testKeyboard()
+    {
+        final FakeHardwareKeyboard keyboard = new FakeHardwareKeyboard(false);
+        final NameEntryExample field = new NameEntryExample(platform(keyboard));
+        final InputState input = field.getInput();
+        assertFalse(field.isOffered());
+
+        input.type('a');
+        step(field);
+        assertEquals("", field.getName());
+
+        keyboard.setAttached(true);
+        assertTrue(field.isOffered());
+        input.type('b');
+        step(field);
+        assertEquals("b", field.getName());
+
+        keyboard.setAttached(false);
+        input.type('c');
+        input.press(Key.ENTER);
+        step(field);
+        assertEquals("b", field.getName());
+        assertFalse(field.isConfirmed());
+        input.release(Key.ENTER);
+        step(field);
+
+        keyboard.setAttached(true);
+        input.press(Key.ENTER);
+        step(field);
+        assertTrue(field.isConfirmed());
+        assertEquals("b", field.getName());
+    }
+
+    /**
+     * A field needs a platform.
+     */
+    @Test
+    void testArguments()
+    {
+        assertThrows(IllegalArgumentException.class, () -> new NameEntryExample(null));
     }
 }

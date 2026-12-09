@@ -41,6 +41,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.FocusListener;
+import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.platform.LifecycleListener;
 import com.b3dgs.lionengine.platform.MulticastLock;
 import com.b3dgs.lionengine.platform.Platform;
@@ -110,10 +111,12 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * mode nearest to the request ({@code preferredDisplayModeId}); the
  * system may keep another one (battery saver, heat): the result reports the mode in effect, read again at each change
  * the system reports and posted to the display listeners, and tells while it is not the one asked for. The other screen
- * modes ask for no mode. Capabilities: {@link GlContext} (the binding and the context of the GL thread) and, on a
- * device with Wi-Fi, {@link MulticastLock}. The worker pool has one worker. Threads: the constructor,
- * {@link #start(LoopDriver, Inbox)}, {@link #getView()} and {@link #addInputListener(AndroidInputListener)} on the main
- * thread; the other methods on the runtime thread, which is the GL thread.
+ * modes ask for no mode. Capabilities: {@link GlContext} (the binding and the context of the GL thread),
+ * {@link HardwareKeyboard} (whether a typing keyboard is attached, read from the configuration at the creation and at
+ * each configuration change, ADR-0293) and, on a device with Wi-Fi, {@link MulticastLock}. The worker pool has one
+ * worker. Threads: the constructor, {@link #start(LoopDriver, Inbox)}, {@link #getView()} and
+ * {@link #addInputListener(AndroidInputListener)} on the main thread; the other methods on the runtime thread, which is
+ * the GL thread.
  * </p>
  *
  * @since 11.0.0
@@ -194,6 +197,8 @@ public final class AndroidPlatform implements Platform
     private final AndroidScreen screen;
     /** Wi-Fi multicast lock, {@code null} on a device without Wi-Fi. */
     private final AndroidMulticastLock multicastLock;
+    /** Hardware keyboard, registered for the configuration changes from the creation to the destruction. */
+    private final AndroidKeyboard keyboard;
     /** Observer of the lifecycle, {@code null} until the start. */
     private AndroidLifecycle lifecycle;
     /** Back callback from API 33, {@code null} if none. */
@@ -256,6 +261,7 @@ public final class AndroidPlatform implements Platform
         screen = new AndroidScreen(activity, view);
         display = new AndroidDisplay(logicalWidth, logicalHeight, screen.getModes(), screen.readCurrent(), request);
         multicastLock = AndroidMulticastLock.create(activity);
+        keyboard = AndroidKeyboard.create(activity);
     }
 
     /**
@@ -554,6 +560,7 @@ public final class AndroidPlatform implements Platform
         screen.stop();
         endGlThread();
         workerPool.close();
+        keyboard.release();
         activity.getApplication().unregisterActivityLifecycleCallbacks(lifecycle);
         AndroidBack.unregister(activity, backCallback);
     }
@@ -690,6 +697,10 @@ public final class AndroidPlatform implements Platform
         else if (MulticastLock.class.equals(type))
         {
             capability = multicastLock;
+        }
+        else if (HardwareKeyboard.class.equals(type))
+        {
+            capability = keyboard;
         }
         return capability == null ? null : type.cast(capability);
     }
