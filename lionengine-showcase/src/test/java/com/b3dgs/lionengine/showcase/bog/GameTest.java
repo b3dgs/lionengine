@@ -228,7 +228,7 @@ final class GameTest
     }
 
     /**
-     * The commands of the economy without the panel: the axe over a tree with a worker selected and the right click
+     * The commands of the economy by their keys: the axe over a tree with a worker selected and the right click
      * sending it there, the build page and the hammer, a footprint refused with its message, the pick of a gather over
      * a mine, the worker trained by {@code W} at the town hall, the resources bar on the top bar.
      */
@@ -260,7 +260,7 @@ final class GameTest
         assertEquals(tree, match.getBoard().getUnit(worker).getChore().getCell());
 
         harness.tap(Key.B);
-        assertEquals(Commands.PAGE, scene.getCommands().getMode());
+        assertTrue(scene.getPanel().getDeck().isBuildPage());
         harness.tap(Key.F);
         assertEquals(Kind.MUSHROOM_FARM, scene.getCommands().getPlacing());
         assertEquals(Pointer.HAMMER, scene.getCursor());
@@ -285,7 +285,7 @@ final class GameTest
         assertEquals(1, hall.getQueueSize());
         assertEquals(Side.START_GOLD - Kind.GOBLIN_DIGGER.getGold(), match.getSide(PlayScene.PLAYER).getGold());
         final List<RecordedCommand> frame = harness.getRenderer().getLastFrame();
-        assertTrue(frame.stream().anyMatch(command -> command.getLayer() == Hud.ICON_LAYER));
+        assertTrue(frame.stream().anyMatch(command -> command.getLayer() == Panel.CARD_LAYER));
     }
 
     /**

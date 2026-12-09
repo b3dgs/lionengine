@@ -29,8 +29,8 @@ import com.b3dgs.lionengine.tilemap.TileMapChunks;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Draws a match (ADR-0272, "Presentation and camera"): the world through a viewport of the command buffer, then the
- * bands of the top bar and the side panel, filled with a plain dark color until the panel of batch 3.
+ * Draws the world of a match (ADR-0272, "Presentation and camera") through a viewport of the command buffer; the top
+ * bar and the side panel are the panel's ({@link Panel}, ADR-0285).
  *
  * <p>
  * In order: the ground, the mountains and the forest from cached chunks (REQ-MAP-005), the water drawn each frame for
@@ -56,12 +56,8 @@ final class View
     static final int ACTOR_LAYER = 6;
     /** Layer of the health bars and the selection box. */
     static final int BAR_LAYER = 7;
-    /** Layer of the bands of the top bar and the panel. */
+    /** Layer of the frame of the top bar and the panel. */
     static final int FRAME_LAYER = 8;
-    /** Color of the bands. */
-    static final int BAND = 0xFF17151B;
-    /** Color of the edges of the bands. */
-    static final int EDGE = 0xFF3B3441;
     /** Color of the selection box and of a whole health bar. */
     static final int GREEN = 0xFF56DC56;
     /** Color of a health bar above a quarter. */
@@ -137,10 +133,6 @@ final class View
     private static final int COLUMNS = 3;
     /** Half of a size. */
     private static final double HALF = 0.5;
-    /** Health of a bar shown green, in parts of the whole. */
-    private static final double HEALTHY = 0.5;
-    /** Health of a bar shown yellow, in parts of the whole. */
-    private static final double HURT = 0.25;
 
     /**
      * Returns the cell an animation shows after a time.
@@ -171,8 +163,12 @@ final class View
     private final TileMapChunks[] chunks = new TileMapChunks[Level.NAMES.size()];
     /** The particles of the world. */
     private final Effects effects;
-    /** The resources bar and the messages. */
+    /** The messages. */
     private final Hud hud = new Hud();
+    /** The minimap. */
+    private final Minimap minimap = new Minimap();
+    /** The shapes of the bars, the box, the footprint placed and the minimap, once a match was shown. */
+    private Shapes shapes;
     /** The building placed under the pointer, {@code null} if none. */
     private Kind placing;
     /** The column of the bottom-left cell of the footprint placed. */
@@ -229,7 +225,8 @@ final class View
     }
 
     /**
-     * Shows a map: sets the layers of its maps and creates the chunks of its layers, on the runtime thread.
+     * Shows a map: sets the layers of its maps and creates the chunks of its layers and its minimap, and the shapes at
+     * the first map, on the runtime thread.
      *
      * @param level The map.
      * @param textures The texture store of the renderer.
@@ -245,13 +242,32 @@ final class View
         {
             chunks[layer] = TileMapChunks.create(level.getMap(layer), textures, CHUNK, MAX_CHUNKS);
         }
+        minimap.open(level, textures);
+        if (shapes == null)
+        {
+            shapes = new Shapes(textures);
+        }
     }
 
     /**
-     * Closes the chunks, on the runtime thread.
+     * Closes the chunks, the minimap and the shapes, on the runtime thread. Idempotent.
+     */
+    void dispose()
+    {
+        close();
+        if (shapes != null)
+        {
+            shapes.close();
+            shapes = null;
+        }
+    }
+
+    /**
+     * Closes the chunks and the minimap of the map shown, on the runtime thread.
      */
     void close()
     {
+        minimap.close();
         for (int layer = 0; layer < chunks.length; layer++)
         {
             if (chunks[layer] != null)
@@ -273,14 +289,13 @@ final class View
     }
 
     /**
-     * Draws a frame of a match, the lens aimed by the caller.
+     * Draws a frame of a match and its minimap, the lens aimed by the caller.
      *
      * @param match The match.
      * @param selection The selection of the player.
-     * @param shapes The shapes of the bars, the box and the bands.
      * @param alpha The presentation factor of the frame.
      */
-    void render(Match match, Selection selection, Shapes shapes, double alpha)
+    void render(Match match, Selection selection, double alpha)
     {
         commands.setViewport(viewport);
         final Level level = match.getLevel();
@@ -326,25 +341,7 @@ final class View
             final int height = (int) Math.floor(selection.getBoxHeight()) + 1;
             shapes.rectangle(commands, (float) left, (float) top, (float) width, (float) height);
         }
-        renderBands(shapes, commands);
-    }
-
-    /**
-     * Draws the bands of the top bar and the side panel, plain until the panel of batch 3.
-     *
-     * @param shapes The shapes.
-     * @param commands The command buffer, the whole frame as its viewport.
-     */
-    static void renderBands(Shapes shapes, CommandBuffer commands)
-    {
-        shapes.color(BAND).layer(FRAME_LAYER);
-        shapes.fillRectangle(commands, 0.0F, 0.0F, Game.WIDTH, Lens.Y);
-        shapes.fillRectangle(commands, 0.0F, Lens.Y, Lens.X, Lens.HEIGHT);
-        final int edgeY = Lens.Y - 1;
-        final int edgeX = Lens.X - 1;
-        shapes.color(EDGE);
-        shapes.fillRectangle(commands, 0.0F, (float) edgeY, Game.WIDTH, 1.0F);
-        shapes.fillRectangle(commands, (float) edgeX, Lens.Y, 1.0F, Lens.HEIGHT);
+        minimap.render(commands, shapes, match, lens);
     }
 
     /**
@@ -609,15 +606,7 @@ final class View
      */
     private void renderBar(Shapes shapes, int left, int top, double part)
     {
-        final int color;
-        if (part > HEALTHY)
-        {
-            color = GREEN;
-        }
-        else
-        {
-            color = part > HURT ? YELLOW : RED;
-        }
+        final int color = Card.healthColor(part);
         shapes.color(BAR_BACK).layer(BAR_LAYER);
         shapes.fillRectangle(commands, (float) left, (float) top, BAR_WIDTH, BAR_HEIGHT);
         final int filled = (int) Math.ceil(BAR_WIDTH * part);
@@ -730,6 +719,26 @@ final class View
     Hud getHud()
     {
         return hud;
+    }
+
+    /**
+     * Returns the minimap.
+     *
+     * @return The minimap.
+     */
+    Minimap getMinimap()
+    {
+        return minimap;
+    }
+
+    /**
+     * Returns the shapes.
+     *
+     * @return The shapes, {@code null} before the first map shown.
+     */
+    Shapes getShapes()
+    {
+        return shapes;
     }
 
     /**

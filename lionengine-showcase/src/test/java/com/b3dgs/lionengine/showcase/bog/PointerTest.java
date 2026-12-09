@@ -81,7 +81,7 @@ final class PointerTest
         assertEquals(Pointer.AXE, Pointer.choose(Scroll.NONE, true, Commands.GATHER, Pointer.HOVER_TREE, 2));
         assertEquals(Pointer.PICK, Pointer.choose(Scroll.NONE, true, Commands.GATHER, Pointer.HOVER_MINE, 2));
         assertEquals(Pointer.FORBIDDEN, Pointer.choose(Scroll.NONE, true, Commands.GATHER, Pointer.HOVER_NONE, 2));
-        assertEquals(Pointer.SELECT, Pointer.choose(Scroll.NONE, true, Commands.PAGE, Pointer.HOVER_OWN, 2));
+        assertEquals(Pointer.SELECT, Pointer.choose(Scroll.NONE, true, Commands.NONE, Pointer.HOVER_OWN, 2));
     }
 
     /**
