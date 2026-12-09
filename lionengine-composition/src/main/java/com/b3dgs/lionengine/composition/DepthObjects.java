@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * The feed of a depth layer from a world: each attached object of the world is drawn by its sprite in the layer, at
  * the place its {@link Transformable} and its {@link Depth} give (REQ-DEPTH-004, ADR-0031, ADR-0250, ADR-0254,
- * ADR-0298).
+ * ADR-0299).
  *
  * <p>
  * {@code traits} does not depend on {@code graphics}: this class joins them. {@link #attach(long, Sprite)} gives an

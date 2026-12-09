@@ -46,7 +46,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * Checks that {@link DepthObjects} allocates nothing per frame: steady frames of objects moving in depth, stepped,
  * fed and drawn, frames where objects leave the world and new ones are created and attached, within the
  * capacities, and attaching an object before its flush then clearing the feed, which registers nothing in the world
- * (REQ-RT-006, REQ-DEPTH-004, ADR-0019, ADR-0250, ADR-0254, ADR-0298).
+ * (REQ-RT-006, REQ-DEPTH-004, ADR-0019, ADR-0250, ADR-0254, ADR-0299).
  */
 final class DepthObjectsAllocationTest
 {

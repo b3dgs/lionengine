@@ -403,7 +403,7 @@ final class DepthObjectsTest
 
     /**
      * The ID of an object already removed, or one that never named an object of the world, is neither alive nor
-     * pending: attached, it is hidden until the first update, which takes it out (ADR-0298).
+     * pending: attached, it is hidden until the first update, which takes it out (ADR-0299).
      */
     @Test
     void testIdOfNoObjectLeaves()

@@ -1,4 +1,4 @@
-# ADR-0298 — A public `World.isPending`, and a depth feed without a listener of its world
+# ADR-0299 — A public `World.isPending`, and a depth feed without a listener of its world
 
 - Status: ACCEPTED
 - Date: 2026-12-09
