@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.meadow;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameText;
@@ -106,6 +107,14 @@ final class MenuScene implements Scene, UiListener
     private static final double SCROLL = 30.0;
     /** Layer of the fills of the options, under their texts on the text layer. */
     private static final int MENU_LAYER = Assets.TEXT_LAYER - 1;
+    /** Layer of the panel behind the heading and the options, over the background and its parade. */
+    static final int PANEL_LAYER = MENU_LAYER - 1;
+    /** Opacity of the panel, of the color of the band of the display. */
+    static final float PANEL_ALPHA = 0.6F;
+    /** Margin of the panel above the heading and under the last option, in pixels. */
+    static final int PANEL_MARGIN = 8;
+    /** Margin of the panel left of the labels and right of the values, in pixels: the marks of a choice fit in. */
+    static final int PANEL_SIDE = 24;
 
     /** The game. */
     private final Game game;
@@ -384,8 +393,10 @@ final class MenuScene implements Scene, UiListener
     {
         final Backdrop backdrop = game.getBackdrop();
         backdrop.advance(unscaledDeltaSeconds);
-        backdrop.render(backdrop.getTime() * SCROLL);
-        backdrop.renderParade();
+        final double scroll = backdrop.getTime() * SCROLL;
+        backdrop.render(scroll);
+        backdrop.renderParade(scroll);
+        renderPanel();
         final GameText text = game.getText();
         text.drawTitle(TITLE_START, TITLE_END, Game.WIDTH / 2.0, TITLE_Y, TITLE_SCALE, ORANGE, GREEN);
         text.drawCentered(game.getStrings().get(HEADINGS[page]), Game.WIDTH / 2.0, HEADING_Y, 1, WHITE);
@@ -394,6 +405,27 @@ final class MenuScene implements Scene, UiListener
         final String help = page == MAIN ? HELP_MAIN : HELP;
         final String shown = game.getStrings().get(capturing ? CAPTURE : help);
         text.drawCentered(shown, Game.WIDTH / 2.0, HELP_Y, 1, capturing ? ORANGE : CREAM);
+    }
+
+    /**
+     * Draws the panel behind the heading and the options of the page shown: a dark veil, so that their pale text
+     * reads over the clouds, the snow and the far meadow of the background (ADR-0301). It ends above the help line,
+     * which a long page reaches.
+     */
+    private void renderPanel()
+    {
+        final Image white = game.getAssets().getWhite();
+        final int left = LAYOUT.labelX() - PANEL_SIDE;
+        final int top = HEADING_Y - PANEL_MARGIN;
+        final int width = LAYOUT.valueX() + PANEL_SIDE - left;
+        final int bottom = Math.min(LAYOUT.firstY() + pages.size(page) * LAYOUT.row() + PANEL_MARGIN, HELP_Y - 1);
+        game.getCommands()
+            .add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
+            .position((float) left, (float) top)
+            .scale((float) ((double) width / white.getWidth()), (float) ((double) (bottom - top) / white.getHeight()))
+            .tint(Hud.BAND_COLOR)
+            .alpha(PANEL_ALPHA)
+            .layer(PANEL_LAYER);
     }
 
     @Override
