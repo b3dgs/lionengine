@@ -28,15 +28,18 @@ import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 
 /**
- * A top-down map drawn in Tiled on several tile layers: the ground, the things standing on it and the tree tops, read
- * together and drawn around the objects of the game (REQ-MAP-011, ADR-0182).
+ * A top-down map drawn in Tiled on several tile layers and two tilesets: the ground from one tileset, the things
+ * standing on it and the tree tops from another, read together and drawn around the objects of the game (REQ-MAP-004,
+ * REQ-MAP-011, ADR-0182, ADR-0291).
  *
  * <p>
  * {@code TiledMapLoader.loadLayers} gives one tile map per tile layer of the file, from the bottom one, by name. The
  * example draws the ground on the render layer {@value #GROUND_LAYER}, the things on {@value #THINGS_LAYER} and the
  * tree tops on {@value #TOPS_LAYER}, which leaves the render layer {@value #OBJECT_LAYER} between the last two for
- * the objects of the game: they walk in front of the trunks and under the tops. Only the things stop the objects: the
- * collision asks that map alone, although the ground and the tops use the same tileset. Headless; the commands are
+ * the objects of the game: they walk in front of the trunks and under the tops. Each layer takes its tiles from the
+ * tileset of its cells: the ground from {@code grove.tsj}, the things and the tops from {@code trees.tsj}, whose
+ * sheet enters the group once for both, each tile counted from {@code 0} in its own tileset. Only the things stop the
+ * objects: the collision asks that map alone, although the tops use the same tileset. Headless; the commands are
  * recorded, nothing is shown.
  * </p>
  *
@@ -81,7 +84,7 @@ public final class TiledLayersExample
     /**
      * Runs the example.
      *
-     * @param resources The resources, holding the map, its tileset and its image.
+     * @param resources The resources, holding the map, its two tilesets and their images.
      * @param textures The textures of the render backend.
      * @return What the map holds and draws.
      */
@@ -108,7 +111,11 @@ public final class TiledLayersExample
         };
         final int trunk = things.query(new Box(TRUNK_X, TRUNK_Y, SIDE, SIDE), found);
         final int under = things.query(new Box(TRUNK_X, TOP_Y, SIDE, SIDE), found);
-        final Result result = new Result(layers.names().size(), commands.size(), trunk > 0, under > 0);
+        final Result result = new Result(layers.names().size(),
+                                         scene.size(),
+                                         commands.size(),
+                                         trunk > 0,
+                                         under > 0);
         layers.close();
         scene.release();
         return result;
@@ -118,11 +125,12 @@ public final class TiledLayersExample
      * What the map holds and draws.
      *
      * @param layers The number of tile layers.
+     * @param sheets The number of tileset sheets in the group: one per tileset used, however many layers use it.
      * @param commands The number of render commands of the three layers.
      * @param trunkSolid {@code true} if the trunk of the tree stops an object.
      * @param topSolid {@code true} if the cell under the tree top stops an object.
      */
-    public record Result(int layers, int commands, boolean trunkSolid, boolean topSolid)
+    public record Result(int layers, int sheets, int commands, boolean trunkSolid, boolean topSolid)
     {
         // Value type of the example.
     }

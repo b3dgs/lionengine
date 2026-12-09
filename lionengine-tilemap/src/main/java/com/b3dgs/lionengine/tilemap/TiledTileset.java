@@ -28,14 +28,17 @@ import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The tileset of a Tiled map, embedded in the map or read from its {@code .tsj} file, and its sheet in the group
  * (ADR-0032, ADR-0088).
  *
  * <p>
- * Fields read: {@code image} (the path of the image, relative to the file of the tileset; a tileset without one, an
+ * Fields read: {@code name} (for the messages, empty when absent), {@code image} (the path of the image, relative to
+ * the file of the tileset; a tileset without one, an
  * image collection, is refused), {@code tilewidth}, {@code tileheight}, {@code columns} and {@code tilecount}
  * (positive), {@code margin} and {@code spacing} (zero or positive, {@code 0} by default). The grid of the sheet has
  * {@code columns} columns and as many rows as {@code tilecount} needs. The custom property {@code autotile} of the
@@ -57,6 +60,8 @@ final class TiledTileset
     static final String TILE_HEIGHT = "tileheight";
     /** Field of the first global tile id. */
     static final String FIRST_GID = "firstgid";
+    /** Field of the name. */
+    private static final String FIELD_NAME = "name";
     /** Field of the image path. */
     private static final String IMAGE_FIELD = "image";
     /** Field of the columns. */
@@ -74,7 +79,7 @@ final class TiledTileset
     /** Field of the custom properties. */
     private static final String PROPERTIES = "properties";
     /** Field of the name of a property. */
-    private static final String PROPERTY_NAME = "name";
+    private static final String PROPERTY_NAME = FIELD_NAME;
     /** Field of the type of a property. */
     private static final String PROPERTY_TYPE = "type";
     /** Field of the value of a property. */
@@ -122,6 +127,8 @@ final class TiledTileset
     private final ResourceKey id;
     /** The configuration of the tileset, for the errors. */
     private final Configuration configuration;
+    /** The name, empty when absent. */
+    private final String name;
     /** The image key. */
     private final ResourceKey image;
     /** The grid of the sheet. */
@@ -150,6 +157,7 @@ final class TiledTileset
 
         this.id = id;
         this.configuration = configuration;
+        name = configuration.getString(FIELD_NAME, "");
         image = readImage(id, configuration);
         final int tileWidth = readPositive(configuration, TILE_WIDTH);
         final int tileHeight = readPositive(configuration, TILE_HEIGHT);
@@ -593,16 +601,26 @@ final class TiledTileset
     }
 
     /**
-     * Puts the sheet in a group, or checks the sheet already there under its id: its cells must have the tile size
-     * and be at least as many as the tiles.
+     * Returns the name.
+     *
+     * @return The field {@code name} of the tileset, empty when absent.
+     */
+    String getName()
+    {
+        return name;
+    }
+
+    /**
+     * Checks the tileset against a group before any sheet enters it (ADR-0291): a sheet already there under its id
+     * must have the tile size and at least as many cells as the tiles, and the image of a sheet that is not there must
+     * exist.
      *
      * @param group The group.
-     * @throws DefinitionException If the grid does not fit in the image, or the sheet of the group differs.
-     * @throws IllegalStateException If the image would exceed the limit of the cache.
-     * @throws com.b3dgs.lionengine.resources.ResourceException If the image is missing or cannot be read.
-     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If the image cannot be decoded.
+     * @param resources The resources of the image.
+     * @throws DefinitionException If the sheet of the group differs.
+     * @throws ResourceException If the image of a sheet not in the group is missing.
      */
-    void addTo(SheetGroup group)
+    void check(SheetGroup group, Resources resources)
     {
         if (group.has(id))
         {
@@ -614,7 +632,25 @@ final class TiledTileset
                 throw configuration.createError(TILE_COUNT, "Tileset differs from the sheet of the group: " + id);
             }
         }
-        else
+        else if (!resources.exists(image))
+        {
+            throw new ResourceException(image, ResourceException.Reason.MISSING, null);
+        }
+    }
+
+    /**
+     * Puts the sheet in a group, unless the group already holds a sheet under its id, checked by
+     * {@link #check(SheetGroup, Resources)}.
+     *
+     * @param group The group.
+     * @throws DefinitionException If the grid does not fit in the image.
+     * @throws IllegalStateException If the image would exceed the limit of the cache.
+     * @throws ResourceException If the image cannot be read.
+     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If the image cannot be decoded.
+     */
+    void addTo(SheetGroup group)
+    {
+        if (!group.has(id))
         {
             try
             {

@@ -29,27 +29,28 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Loads the tile maps of the Tiled map editor, in its JSON format ({@code .tmj} map, {@code .tsj} tileset), within
  * the subset of the engine (REQ-MAP-004, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013, REQ-MAP-014, REQ-DEF-001, ADR-0028,
- * ADR-0032, ADR-0088, ADR-0090, ADR-0229, ADR-0236, ADR-0240).
+ * ADR-0032, ADR-0088, ADR-0090, ADR-0229, ADR-0236, ADR-0240, ADR-0291, ADR-0292).
  *
  * <p>
- * Accepted: an {@code orthogonal}, finite map with one tile layer and one tileset; several tile layers through
- * {@link #loadLayers(SheetGroup, ResourceKey)} only (REQ-MAP-011, ADR-0182). The tileset is embedded in the map
- * or in a {@code .tsj} file named by its {@code source}, and has one image cut into a grid ({@code tilewidth},
- * {@code tileheight}, {@code columns}, {@code tilecount}, {@code margin}, {@code spacing}), with the tile size of the
- * map. The layer data is a JSON array of global tile ids ({@code csv} encoding, the default) or {@code base64} of
- * unsigned 32-bit little-endian ids, uncompressed, {@code zlib} or {@code gzip}.
+ * Accepted: an {@code orthogonal}, finite map with one tile layer and one or more tilesets; several tile layers through
+ * {@link #loadLayers(SheetGroup, ResourceKey)} only (REQ-MAP-011, ADR-0182). Each tileset is embedded in the map or in
+ * a {@code .tsj} file named by its {@code source}, with its {@code firstgid}, and has one image cut into a grid
+ * ({@code tilewidth}, {@code tileheight}, {@code columns}, {@code tilecount}, {@code margin}, {@code spacing}), with
+ * the tile size of the map. The layer data is a JSON array of global tile ids ({@code csv} encoding, the default) or
+ * {@code base64} of unsigned 32-bit little-endian ids, uncompressed, {@code zlib} or {@code gzip}.
  * </p>
  *
  * <p>
  * Refused with a {@link DefinitionException}: another orientation (isometric, staggered, hexagonal), an infinite map,
- * several tile layers (but through {@link #loadLayers(SheetGroup, ResourceKey)}) or none, several tilesets or none, a
- * tileset without an image (an image collection), the hexagonal rotation flag of a tile (bit {@code 28}), its diagonal
- * flip flag on a map whose tiles are not square, a flip flag on an empty cell, {@code zstd} and any other compression
- * or encoding, a global tile id outside the tileset, a number of cells other than {@code width * height}, invalid
- * base64 or compressed data. Ignored: object, image and group layers, with the layers inside a group, the properties of
- * the map, the properties of the tileset but {@code autotile}, the properties of the tiles but {@code collision} and
- * the slope heights of a slope tile, and every field this list does not name, so that files of newer Tiled versions
- * still load.
+ * several tile layers (but through {@link #loadLayers(SheetGroup, ResourceKey)}) or none, no tileset, a
+ * {@code firstgid} not above the one of the tileset before it, a tile layer whose cells use two tilesets, two embedded
+ * tilesets used by the layers, a tileset without an image (an image collection), the hexagonal rotation flag of a tile
+ * (bit {@code 28}), its diagonal flip flag on a map whose tiles are not square, a flip flag on an empty cell,
+ * {@code zstd} and any other compression or encoding, a global tile id outside the tileset whose range holds it or
+ * below every range, a number of cells other than {@code width * height}, invalid base64 or compressed data. Ignored:
+ * object, image and group layers, with the layers inside a group, the properties of the map, the properties of the
+ * tileset but {@code autotile}, the properties of the tiles but {@code collision} and the slope heights of a slope
+ * tile, and every field this list does not name, so that files of newer Tiled versions still load.
  * </p>
  *
  * <p>
@@ -86,19 +87,31 @@ import com.b3dgs.lionengine.resources.Resources;
  * </p>
  *
  * <p>
+ * Several tilesets (REQ-MAP-004, ADR-0291, ADR-0292): the range of global tile ids of a tileset goes from its
+ * {@code firstgid} up to the next {@code firstgid}, or without end for the last one; the {@code firstgid} values
+ * increase strictly in the order of the file, as Tiled writes them. Each tile layer takes its tiles from the one
+ * tileset whose range holds its non-empty cells, with the collision, the animations, the slopes and the auto-tiling
+ * rules of that tileset; an empty layer takes the first tileset of the file. Every tileset is read and checked, its
+ * rules file included, used or not. The sheet of each tileset used by a layer enters the group once, however many
+ * layers use it; a tileset no layer uses does not enter the group. An embedded tileset has the key of the map as sheet
+ * id, so layers that use two embedded tilesets are refused, the message naming them; the same {@code .tsj} file named
+ * by two entries is one sheet.
+ * </p>
+ *
+ * <p>
  * Conversions: Tiled writes the rows from the top; the rows are flipped, so the first row of the data is the top row
  * of the map ({@code ty = height - 1}) and the cells start from the bottom-left one (ADR-0028, decision 2). A global
- * tile id of {@code 0} is {@link TileMap#EMPTY}; any other is the tile {@code gid - firstgid}, a cell index of the
- * tileset sheet, once its flags are taken out. The flip flags give the orientation of the cell
+ * tile id of {@code 0} is {@link TileMap#EMPTY}; any other is the tile {@code gid - firstgid} of the tileset of its
+ * layer, a cell index of its sheet, once its flags are taken out. The flip flags give the orientation of the cell
  * ({@link TileMap#getOrientation(int, int)}, ADR-0229): bit {@code 31} {@link TileOrientation#FLIP_HORIZONTAL}, bit
  * {@code 30} {@link TileOrientation#FLIP_VERTICAL}, bit {@code 29} {@link TileOrientation#FLIP_DIAGONAL}. The flags of
  * a tile object ({@code gid} of an object) are ignored.
  * </p>
  *
  * <p>
- * Keys: the {@code source} of the tileset is resolved relative to the folder of the map, and the {@code image} of the
+ * Keys: the {@code source} of a tileset is resolved relative to the folder of the map, and the {@code image} of a
  * tileset relative to the folder of the file that holds the tileset ({@code .tsj} or map); {@code ..} is allowed while
- * the path stays inside the root of the resources. The sheet id of the tileset is the key of its {@code .tsj} file, or
+ * the path stays inside the root of the resources. The sheet id of a tileset is the key of its {@code .tsj} file, or
  * the key of the map for an embedded tileset (ADR-0032). When the group already holds a sheet under that id, it is
  * used as is, after a check of its cell size and cell count, so that several maps share one tileset.
  * </p>
@@ -107,8 +120,11 @@ import com.b3dgs.lionengine.resources.Resources;
  * Errors: a missing or unreadable map, {@code .tsj} file or image raises the
  * {@link com.b3dgs.lionengine.resources.ResourceException} of its key; invalid content raises a
  * {@link DefinitionException} giving the key of the file, the line, the column and the JSON path of the faulty value.
- * The map and its tileset are read and checked, and the cells decoded, before the sheet enters the group, so a failed
- * load adds nothing to the group and holds no handle. Each file is read whole, up to the document limit of the JSON
+ * The map, its tilesets and its objects are read and checked, the cells decoded, a sheet already in the group
+ * compared and the existence of every new image checked, before a sheet enters the group: such a failed load adds
+ * nothing to the group and holds no handle. An image that exists but cannot be read or decoded, or whose grid does
+ * not fit, fails while the sheets enter the group: the sheets of the tilesets before it stay in the group, released
+ * with it (ADR-0292). Each file is read whole, up to the document limit of the JSON
  * reader. Threads: runtime thread only, like the group; the loader keeps no state between loads.
  * </p>
  *
@@ -187,14 +203,14 @@ public final class TiledMapLoader implements TileMapLoader
     {
         checkArguments(group, key);
         final TiledMap map = new TiledMap(read(key));
-        return build(group, prepare(key, map), map).get(0);
+        return build(group, prepare(group, key, map), map).get(0);
     }
 
     /**
      * Loads a map with the objects of its object layers (REQ-MAP-010, ADR-0136): the tile map as
      * {@link #load(SheetGroup, ResourceKey)} gives it, and the objects of every {@code objectgroup} layer at the top
      * level, read by the rules of {@link TiledObject}; a map without object layer gives no object. The objects are
-     * read before the tileset enters the group, so an invalid object leaves the group unchanged.
+     * read before a sheet enters the group, so an invalid object leaves the group unchanged.
      *
      * @param group The sheet group of the caller, receiving the tileset sheet.
      * @param key The key of the map, a {@code .tmj} file.
@@ -211,7 +227,7 @@ public final class TiledMapLoader implements TileMapLoader
         checkArguments(group, key);
         final TiledMap map = new TiledMap(read(key));
         final List<TiledObject> objects = TiledObjects.read(map.getObjectLayers(), map);
-        return TiledObjects.level(build(group, prepare(key, map), map).get(0), objects);
+        return TiledObjects.level(build(group, prepare(group, key, map), map).get(0), objects);
     }
 
     /**
@@ -221,14 +237,16 @@ public final class TiledMapLoader implements TileMapLoader
      * one tile layer gives one tile map.
      *
      * <p>
-     * Every layer has the size of the map and the rules of {@link #load(SheetGroup, ResourceKey)} for its data. The
-     * tile maps share the sheet of the one tileset, entered once in the group, and each has its own cells and its own
-     * {@link Tileset}, with the collision and the animation of each tile and the auto-tiling rules of the Tiled
-     * tileset: a change of one layer changes no other, and the game chooses which layers collide by the maps it gives
-     * to its collision. The name of a layer is its field {@code name}, empty when absent; names may repeat. The fields
-     * {@code visible}, {@code opacity}, {@code tintcolor}, the offsets, the parallax factors and the properties of a
-     * layer are ignored: the game draws each map on the layer and with the scroll it chooses. Every layer and every
-     * object is read and checked before the tileset enters the group, so a failed load leaves the group unchanged.
+     * Every layer has the size of the map and the rules of {@link #load(SheetGroup, ResourceKey)} for its data, its
+     * tiles taken from the one tileset whose range holds its non-empty cells (ADR-0291). The tile maps of one tileset
+     * share its sheet, entered once in the group, and each has its own cells and its own {@link Tileset}, with the
+     * collision and the animation of each tile and the auto-tiling rules of its Tiled tileset: a change of one layer
+     * changes no other, and the game chooses which layers collide by the maps it gives to its collision. The name of a
+     * layer is its field {@code name}, empty when absent; names may repeat. The fields {@code visible},
+     * {@code opacity}, {@code tintcolor}, the offsets, the parallax factors and the properties of a layer are
+     * ignored: the game draws each map on the layer and with the scroll it chooses. Every layer, object and tileset is
+     * read and checked before a sheet enters the group, so a failed load leaves the group unchanged, but for an image
+     * that cannot be decoded (see the class).
      * </p>
      *
      * @param group The sheet group of the caller, receiving the tileset sheet.
@@ -246,7 +264,7 @@ public final class TiledMapLoader implements TileMapLoader
         checkArguments(group, key);
         final TiledMap map = new TiledMap(read(key), true);
         final List<TiledObject> objects = TiledObjects.read(map.getObjectLayers(), map);
-        final Prepared prepared = prepare(key, map);
+        final Prepared prepared = prepare(group, key, map);
         return TiledObjects.layers(map.getTileLayers(), build(group, prepared, map), objects);
     }
 
@@ -266,57 +284,149 @@ public final class TiledMapLoader implements TileMapLoader
     }
 
     /**
-     * Reads and checks the tileset, the auto-tiling rules and the cells of every tile layer of a read map; nothing
-     * enters a group.
+     * Reads and checks the tilesets, their auto-tiling rules and the cells of every tile layer of a read map, then the
+     * tilesets used by the layers against the group; nothing enters the group (ADR-0291).
      *
+     * @param group The sheet group.
      * @param key The key of the map.
      * @param map The read map.
-     * @return The tileset, its rules and the cells of each tile layer, in the order of the layers.
-     * @throws DefinitionException If the tileset or a layer is not valid.
-     * @throws com.b3dgs.lionengine.resources.ResourceException If the tileset or its rules file is missing.
+     * @return The tilesets, their rules, the tile layers and the tilesets they use.
+     * @throws DefinitionException If a tileset or a layer is not valid, the layers use two embedded tilesets, or a
+     *             sheet of the group differs from its tileset.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If a tileset, its rules file or the image of a used
+     *             tileset is missing.
      */
-    private Prepared prepare(ResourceKey key, TiledMap map)
+    private Prepared prepare(SheetGroup group, ResourceKey key, TiledMap map)
     {
-        final TiledTileset tileset = readTileset(key, map.getTileset());
-        tileset.checkTileSize(map.getTileWidth(), map.getTileHeight());
-        final int firstGid = TiledTileset.readPositive(map.getTileset(), TiledTileset.FIRST_GID);
-        final List<int[]> cells = new ArrayList<>();
+        final List<TiledTileset> tilesets = readTilesets(key, map);
+        final TiledRanges ranges = TiledRanges.of(map.getTilesets(), tilesets);
+        final List<TiledLayer> layers = new ArrayList<>();
         for (final Configuration layer : map.getTileLayers())
         {
-            cells.add(TiledLayer.decode(layer,
-                                        map.getWidth(),
-                                        map.getHeight(),
-                                        firstGid,
-                                        tileset.getTileCount(),
-                                        map.getTileWidth() == map.getTileHeight()));
+            layers.add(TiledLayer.decode(layer,
+                                         map.getWidth(),
+                                         map.getHeight(),
+                                         ranges,
+                                         map.getTileWidth() == map.getTileHeight()));
         }
-        AutoTileRules rules = AutoTileRules.NONE;
-        final ResourceKey rulesKey = tileset.getRulesKey();
-        if (rulesKey != null)
+        final List<AutoTileRules> rules = new ArrayList<>();
+        for (final TiledTileset tileset : tilesets)
         {
-            rules = rulesLoader.load(rulesKey, tileset.getTileCount());
+            final ResourceKey rulesKey = tileset.getRulesKey();
+            rules.add(rulesKey == null ? AutoTileRules.NONE : rulesLoader.load(rulesKey, tileset.getTileCount()));
         }
-        return new Prepared(tileset, rules, cells);
+        final List<TiledTileset> used = used(key, map, tilesets, layers, ranges);
+        for (final TiledTileset tileset : used)
+        {
+            tileset.check(group, resources);
+        }
+        return new Prepared(tilesets, rules, layers, used);
     }
 
     /**
-     * Puts the tileset in the group and creates the tile map of each tile layer over it.
+     * Reads every tileset of a map, embedded or from its {@code .tsj} file, and checks its tile size and that the
+     * first global tile ids increase.
+     *
+     * @param key The key of the map.
+     * @param map The read map.
+     * @return The tilesets, in the order of the file.
+     * @throws DefinitionException If a tileset is not valid, has another tile size than the map, or its first global
+     *             tile id is not above the one of the tileset before it.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If a {@code .tsj} file is missing or cannot be read.
+     */
+    private List<TiledTileset> readTilesets(ResourceKey key, TiledMap map)
+    {
+        final List<TiledTileset> tilesets = new ArrayList<>();
+        int previous = 0;
+        for (final Configuration entry : map.getTilesets())
+        {
+            final int firstGid = TiledTileset.readPositive(entry, TiledTileset.FIRST_GID);
+            if (firstGid <= previous)
+            {
+                throw entry.createError(TiledTileset.FIRST_GID,
+                                        "Tileset firstgid not above the one before it: " + firstGid + ", before "
+                                                                + previous);
+            }
+            previous = firstGid;
+            final TiledTileset tileset = readTileset(key, entry);
+            tileset.checkTileSize(map.getTileWidth(), map.getTileHeight());
+            tilesets.add(tileset);
+        }
+        return tilesets;
+    }
+
+    /**
+     * Returns the tilesets used by the tile layers, each once, and checks that two of them are not embedded: an
+     * embedded tileset has the key of the map as sheet id (ADR-0032), so two would have one id (ADR-0291).
+     *
+     * @param key The key of the map.
+     * @param map The read map, for the location of the error.
+     * @param tilesets The tilesets, in the order of the file.
+     * @param layers The tile layers.
+     * @param ranges The ranges of the tilesets, for the message.
+     * @return The tilesets used, in the order of their first layer.
+     * @throws DefinitionException If the layers use two embedded tilesets.
+     */
+    private static List<TiledTileset> used(ResourceKey key,
+                                           TiledMap map,
+                                           List<TiledTileset> tilesets,
+                                           List<TiledLayer> layers,
+                                           TiledRanges ranges)
+    {
+        final boolean[] seen = new boolean[tilesets.size()];
+        final List<TiledTileset> used = new ArrayList<>();
+        int embedded = -1;
+        for (final TiledLayer layer : layers)
+        {
+            final int index = layer.getTileset();
+            final TiledTileset tileset = tilesets.get(index);
+            if (!seen[index] && key.equals(tileset.getId()))
+            {
+                if (embedded >= 0)
+                {
+                    throw map.getTilesets()
+                             .get(index)
+                             .createError(TiledTileset.FIRST_GID,
+                                          "Two embedded tilesets used by the layers: "
+                                                                  + ranges.describe(embedded)
+                                                                  + " and "
+                                                                  + ranges.describe(index));
+                }
+                embedded = index;
+            }
+            if (!seen[index])
+            {
+                seen[index] = true;
+                used.add(tileset);
+            }
+        }
+        return used;
+    }
+
+    /**
+     * Puts the sheets of the used tilesets in the group and creates the tile map of each tile layer over the sheet of
+     * its tileset.
      *
      * @param group The sheet group.
-     * @param prepared The tileset, its rules and the cells of each tile layer.
+     * @param prepared The tilesets, their rules, the tile layers and the tilesets they use.
      * @param map The read map.
      * @return The tile maps, in the order of the layers, at least one.
      */
     private static List<TileMap> build(SheetGroup group, Prepared prepared, TiledMap map)
     {
-        final TiledTileset tileset = prepared.tileset();
-        tileset.addTo(group);
-        final List<TileMap> maps = new ArrayList<>();
-        for (final int[] cells : prepared.cells())
+        for (final TiledTileset tileset : prepared.used())
         {
+            tileset.addTo(group);
+        }
+        final List<TileMap> maps = new ArrayList<>();
+        for (final TiledLayer layer : prepared.layers())
+        {
+            final int index = layer.getTileset();
+            final TiledTileset tileset = prepared.tilesets().get(index);
+            final int[] cells = layer.getCells();
             final TileMap result = new TileMap(group, tileset.getId(), map.getWidth(), map.getHeight());
             System.arraycopy(cells, 0, result.getCells(), 0, cells.length);
-            result.getTileset().setAutoTileRules(prepared.rules());
+            result.getTileset().setAutoTileRules(prepared.rules().get(index));
             tileset.setCollisions(result.getTileset());
             tileset.setAnimations(result.getTileset());
             maps.add(result);
@@ -361,11 +471,15 @@ public final class TiledMapLoader implements TileMapLoader
     /**
      * A map read and checked, before anything enters a group.
      *
-     * @param tileset The tileset.
-     * @param rules The auto-tiling rules of the tileset.
-     * @param cells The cells of each tile layer, from the bottom row, in the order of the layers.
+     * @param tilesets The tilesets, in the order of the file.
+     * @param rules The auto-tiling rules of each tileset, in the same order.
+     * @param layers The tile layers, their cells decoded, in the order of the file.
+     * @param used The tilesets used by the layers, each once, in the order of their first layer.
      */
-    private record Prepared(TiledTileset tileset, AutoTileRules rules, List<int[]> cells)
+    private record Prepared(List<TiledTileset> tilesets,
+                            List<AutoTileRules> rules,
+                            List<TiledLayer> layers,
+                            List<TiledTileset> used)
     {
         // Value type of the loader.
     }

@@ -38,7 +38,9 @@ import com.b3dgs.lionengine.JsonValue;
  * little-endian global tile id per cell; zlib and gzip go through {@code java.util.zip}. Tiled writes the rows from the
  * top: the first row of the data is the top row of the map, so the rows are flipped into the cells, which start with
  * the bottom row (ADR-0028, decision 2). A global tile id of {@code 0} is {@link TileMap#EMPTY}, any other the tile
- * {@code gid - firstgid}, below the tile count of the tileset, once the flags of the four high bits are taken out. The
+ * {@code gid - firstgid} of the tileset whose range holds it ({@link TiledRanges}), below the tile count of that
+ * tileset, once the flags of the four high bits are taken out. Every non-empty cell of a layer is in the range of one
+ * tileset, the tileset of the layer; an empty layer has none, and takes the first tileset of the map (ADR-0291). The
  * flip flags give the orientation of the cell ({@link TileOrientation}): bit {@code 31} the horizontal flip, bit
  * {@code 30} the vertical one, bit {@code 29} the diagonal one; bit {@code 28}, the hexagonal rotation, is refused, and
  * so are the diagonal flag on a map whose tiles are not square and a flag on an empty cell.
@@ -50,6 +52,8 @@ final class TiledLayer
     static final String WIDTH_FIELD = "width";
     /** Field of the height. */
     static final String HEIGHT_FIELD = "height";
+    /** Field of the name. */
+    private static final String NAME = "name";
     /** Field of the data. */
     private static final String DATA = "data";
     /** Field of the encoding. */
@@ -97,31 +101,30 @@ final class TiledLayer
     private final int width;
     /** The height of the map in tiles. */
     private final int height;
-    /** The first global tile id of the tileset. */
-    private final long firstGid;
-    /** The number of tiles of the tileset. */
-    private final int tileCount;
+    /** The ranges of global tile ids of the tilesets of the map. */
+    private final TiledRanges ranges;
+    /** The index of the tileset of the layer, {@code -1} while no cell has a tile. */
+    private int tileset = -1;
     /** {@code true} if the tiles are square, so that the diagonal flag is accepted. */
     private final boolean square;
     /** The cells, from the bottom row. */
     private final int[] cells;
 
     /**
-     * Reads and decodes the cells of a tile layer.
+     * Reads and decodes a tile layer.
      *
      * @param configuration The layer object.
      * @param width The width of the map in tiles.
      * @param height The height of the map in tiles, {@code width * height} at most {@link Integer#MAX_VALUE}.
-     * @param firstGid The first global tile id of the tileset, positive.
-     * @param tileCount The number of tiles of the tileset, positive, at most {@link TileMap#MAX_TILES}.
+     * @param ranges The ranges of global tile ids of the tilesets of the map, each of at most
+     *            {@link TileMap#MAX_TILES} tiles.
      * @param square {@code true} if the tiles of the map are square, so that the diagonal flag is accepted.
-     * @return The cells, from the bottom row: the cell {@code (tx, ty)} at {@code ty * width + tx}, each a value of a
-     *         {@link TileMap} cell, its orientation included.
-     * @throws DefinitionException If the layer is not valid.
+     * @return The layer, its cells decoded.
+     * @throws DefinitionException If the layer is not valid, or its cells use two tilesets.
      */
-    static int[] decode(Configuration configuration, int width, int height, int firstGid, int tileCount, boolean square)
+    static TiledLayer decode(Configuration configuration, int width, int height, TiledRanges ranges, boolean square)
     {
-        return new TiledLayer(configuration, width, height, firstGid, tileCount, square).getCells();
+        return new TiledLayer(configuration, width, height, ranges, square);
     }
 
     /**
@@ -130,20 +133,19 @@ final class TiledLayer
      * @param configuration The layer object.
      * @param width The width of the map in tiles.
      * @param height The height of the map in tiles, {@code width * height} at most {@link Integer#MAX_VALUE}.
-     * @param firstGid The first global tile id of the tileset, positive.
-     * @param tileCount The number of tiles of the tileset, positive, at most {@link TileMap#MAX_TILES}.
+     * @param ranges The ranges of global tile ids of the tilesets of the map, each of at most
+     *            {@link TileMap#MAX_TILES} tiles.
      * @param square {@code true} if the tiles of the map are square, so that the diagonal flag is accepted.
-     * @throws DefinitionException If the layer is not valid.
+     * @throws DefinitionException If the layer is not valid, or its cells use two tilesets.
      */
-    TiledLayer(Configuration configuration, int width, int height, int firstGid, int tileCount, boolean square)
+    TiledLayer(Configuration configuration, int width, int height, TiledRanges ranges, boolean square)
     {
         super();
 
         this.configuration = configuration;
         this.width = width;
         this.height = height;
-        this.firstGid = firstGid;
-        this.tileCount = tileCount;
+        this.ranges = ranges;
         this.square = square;
         checkSize(WIDTH_FIELD, width);
         checkSize(HEIGHT_FIELD, height);
@@ -181,6 +183,17 @@ final class TiledLayer
     int[] getCells()
     {
         return cells;
+    }
+
+    /**
+     * Returns the tileset of the layer.
+     *
+     * @return The index of the tileset of its non-empty cells, {@code 0}, the first tileset of the map, for an empty
+     *         layer.
+     */
+    int getTileset()
+    {
+        return Math.max(0, tileset);
     }
 
     /**
@@ -351,7 +364,7 @@ final class TiledLayer
      * @param gid The global tile id, with its flags.
      * @param location The value to locate an error at, {@code null} for the data field.
      * @throws DefinitionException If the id is not a 32-bit value, has a refused flag, or is not empty and outside the
-     *             tileset.
+     *             tileset whose range holds it, or in the range of another tileset than the earlier cells.
      */
     private void put(int index, long gid, JsonValue location)
     {
@@ -364,11 +377,13 @@ final class TiledLayer
         int cell = TileMap.EMPTY;
         if (id != 0L)
         {
-            final long value = id - firstGid;
-            if (value < 0L || value >= tileCount)
+            final int found = ranges.find(id);
+            final long value = id - (found < 0 ? 0L : ranges.getFirstGid(found));
+            if (found < 0 || value >= ranges.getTileCount(found))
             {
                 throw invalid("Tile outside the tileset: gid " + gid + AT_CELL + index, location);
             }
+            checkTileset(found, index, location);
             cell = TileCells.cellOf((int) value, orientation);
         }
         else if (orientation != TileOrientation.NONE)
@@ -377,6 +392,34 @@ final class TiledLayer
         }
         final int row = height - 1 - index / width;
         cells[row * width + index % width] = cell;
+    }
+
+    /**
+     * Checks that a cell uses the tileset of the earlier cells of the layer, the first one setting it (ADR-0291).
+     *
+     * @param found The index of the tileset of the cell.
+     * @param index The index of the cell in the data, for the errors.
+     * @param location The value to locate an error at, {@code null} for the data field.
+     * @throws DefinitionException If the earlier cells use another tileset.
+     */
+    private void checkTileset(int found, int index, JsonValue location)
+    {
+        if (tileset < 0)
+        {
+            tileset = found;
+        }
+        else if (tileset != found)
+        {
+            throw invalid("Layer \""
+                          + configuration.getString(NAME, "")
+                          + "\" uses two tilesets: "
+                          + ranges.describe(tileset)
+                          + " and "
+                          + ranges.describe(found)
+                          + AT_CELL
+                          + index,
+                          location);
+        }
     }
 
     /**

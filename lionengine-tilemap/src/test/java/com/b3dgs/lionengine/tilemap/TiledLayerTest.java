@@ -72,7 +72,30 @@ final class TiledLayerTest
      */
     private static int[] decode(String json)
     {
-        return TiledLayer.decode(layer(json), SIZE, SIZE, FIRST_GID, TILES, true);
+        return decode(layer(json), FIRST_GID, true);
+    }
+
+    /**
+     * Decodes a layer over one tileset.
+     *
+     * @param configuration The layer object.
+     * @param firstGid The first global tile id of the tileset.
+     * @param square {@code true} if the tiles are square.
+     * @return The cells.
+     */
+    private static int[] decode(Configuration configuration, int firstGid, boolean square)
+    {
+        final TiledRanges ranges = new TiledRanges(new int[]
+        {
+            firstGid
+        }, new int[]
+        {
+            TILES
+        }, new String[]
+        {
+            "one"
+        });
+        return new TiledLayer(configuration, SIZE, SIZE, ranges, square).getCells();
     }
 
     /**
@@ -87,12 +110,7 @@ final class TiledLayerTest
     {
         final Configuration configuration = layer(json);
         final DefinitionException exception = assertThrows(DefinitionException.class,
-                                                           () -> TiledLayer.decode(configuration,
-                                                                                   SIZE,
-                                                                                   SIZE,
-                                                                                   FIRST_GID,
-                                                                                   TILES,
-                                                                                   true));
+                                                           () -> decode(configuration, FIRST_GID, true));
         assertTrue(exception.getMessage().startsWith(message), exception.getMessage());
         assertEquals(path, exception.getPath());
         return exception;
@@ -294,12 +312,7 @@ final class TiledLayerTest
     {
         final Configuration configuration = layer("{\"data\": [1, 2, 3, 0]}");
         final DefinitionException exception = assertThrows(DefinitionException.class,
-                                                           () -> TiledLayer.decode(configuration,
-                                                                                   SIZE,
-                                                                                   SIZE,
-                                                                                   2,
-                                                                                   TILES,
-                                                                                   true));
+                                                           () -> decode(configuration, 2, true));
 
         assertTrue(exception.getMessage().startsWith("Tile outside the tileset: gid 1 at cell 0"),
                    exception.getMessage());
@@ -335,12 +348,7 @@ final class TiledLayerTest
     {
         final Configuration configuration = layer("{\"data\": [536870913, 2, 3, 0]}");
         final DefinitionException exception = assertThrows(DefinitionException.class,
-                                                           () -> TiledLayer.decode(configuration,
-                                                                                   SIZE,
-                                                                                   SIZE,
-                                                                                   FIRST_GID,
-                                                                                   TILES,
-                                                                                   false));
+                                                           () -> decode(configuration, FIRST_GID, false));
 
         assertTrue(exception.getMessage()
                             .startsWith("Diagonal flip of tiles that are not square: gid 536870913 at cell 0"),
@@ -425,5 +433,89 @@ final class TiledLayerTest
                                                             DATA);
 
         assertInstanceOf(IOException.class, exception.getCause());
+    }
+
+    /**
+     * Creates the ranges of two tilesets of 4 tiles, {@code ground} from the global id 1 and {@code trees} from 7,
+     * leaving the ids 5 and 6 outside both.
+     *
+     * @return The ranges.
+     */
+    private static TiledRanges two()
+    {
+        return new TiledRanges(new int[]
+        {
+            1, 7
+        }, new int[]
+        {
+            TILES, TILES
+        }, new String[]
+        {
+            "ground", "trees"
+        });
+    }
+
+    /**
+     * Test a layer whose cells are all in the second tileset: its tiles counted from its first id, its tileset the
+     * second one; an empty layer takes the first tileset (ADR-0291).
+     */
+    @Test
+    void testSecondTileset()
+    {
+        final TiledLayer trees = new TiledLayer(layer("{\"data\": [7, 0, 10, 2147483656]}"), SIZE, SIZE, two(), true);
+        final TiledLayer empty = new TiledLayer(layer("{\"data\": [0, 0, 0, 0]}"), SIZE, SIZE, two(), true);
+
+        assertEquals(1, trees.getTileset());
+        assertEquals(0, trees.getCells()[2]);
+        assertEquals(TileMap.EMPTY, trees.getCells()[3]);
+        assertEquals(3, TileCells.tileOf(trees.getCells()[0]));
+        assertEquals(1, TileCells.tileOf(trees.getCells()[1]));
+        assertEquals(TileOrientation.FLIP_HORIZONTAL, TileCells.orientationOf(trees.getCells()[1]));
+        assertEquals(0, empty.getTileset());
+    }
+
+    /**
+     * Test a layer whose cells use two tilesets: refused at the first cell of the second one, naming the layer and
+     * both tilesets.
+     */
+    @Test
+    void testTwoTilesets()
+    {
+        final Configuration configuration = layer("{\"name\": \"mixed\", \"data\": [0, 8, 1, 0]}");
+        final TiledRanges ranges = two();
+
+        final DefinitionException exception = assertThrows(DefinitionException.class,
+                                                           () -> new TiledLayer(configuration,
+                                                                                SIZE,
+                                                                                SIZE,
+                                                                                ranges,
+                                                                                true));
+
+        assertTrue(exception.getMessage()
+                            .startsWith("Layer \"mixed\" uses two tilesets: \"trees\" (firstgid 7) and \"ground\" "
+                                        + "(firstgid 1) at cell 2"),
+                   exception.getMessage());
+        assertEquals("$.data[2]", exception.getPath());
+    }
+
+    /**
+     * Test a global id between the end of the first tileset and the first id of the second one: outside the tileset
+     * whose range holds it.
+     */
+    @Test
+    void testBetweenTilesets()
+    {
+        final Configuration configuration = layer("{\"data\": [1, 5, 0, 0]}");
+        final TiledRanges ranges = two();
+
+        final DefinitionException exception = assertThrows(DefinitionException.class,
+                                                           () -> new TiledLayer(configuration,
+                                                                                SIZE,
+                                                                                SIZE,
+                                                                                ranges,
+                                                                                true));
+
+        assertTrue(exception.getMessage().startsWith("Tile outside the tileset: gid 5 at cell 1"),
+                   exception.getMessage());
     }
 }
