@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.tilemap;
 import java.util.Arrays;
 
 import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.IndexMap;
+import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.Box;
@@ -120,6 +122,13 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
+ * Raster (REQ-RASTER-004, ADR-0245, ADR-0249): {@link #setRaster(IndexMap, LinePalette)} draws the map with a palette
+ * per line of the logical frame, a color gradient by bands of lines for example: every tile entry then carries the
+ * index map of the tileset image and the line palette, and {@link TileMapChunks} bakes an index-map chunk beside each
+ * chunk. The map releases neither: they stay owned by the code that baked and created them.
+ * </p>
+ *
+ * <p>
  * Collision (REQ-MAP-008, ADR-0028, ADR-0090): the map is the {@link ShapeQuery} of its solid tiles, for the
  * collision system of the standard traits, which never sees the map otherwise ({@code tilemap} does not depend on
  * {@code ecs}). A cell is solid when its tile has the property {@link TileCollision#SOLID} in the tileset
@@ -217,6 +226,10 @@ public final class TileMap implements ShapeQuery
     private TileMapOverview overview;
     /** The normal map of the tileset, {@code null} for none. */
     private Image normalMap;
+    /** The index map of the raster of the tileset image, {@code null} for none. */
+    private IndexMap indexMap;
+    /** The line palette of the raster, {@code null} for none. */
+    private LinePalette linePalette;
     /** The tile-changed listener, {@code null} if none. */
     private TileChangedListener listener;
     /** {@code true} while the listener is called. */
@@ -737,6 +750,65 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
+     * Returns the index map of the raster.
+     *
+     * @return The index map of the tileset image, owned by the code that baked it, or {@code null} for none, the
+     *         default.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public IndexMap getIndexMap()
+    {
+        checkOpen();
+        return indexMap;
+    }
+
+    /**
+     * Returns the line palette of the raster.
+     *
+     * @return The line palette, owned by the code that created it, or {@code null} for none, the default.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public LinePalette getLinePalette()
+    {
+        checkOpen();
+        return linePalette;
+    }
+
+    /**
+     * Sets the raster written on every tile entry (ADR-0245, ADR-0249, REQ-RASTER-004): the map is then drawn with a
+     * palette per line of the logical frame, each pixel whose color is a source color of the palette taking the color
+     * the line palette holds for the frame line it is drawn on. The index map is the one of the tileset image
+     * ({@link com.b3dgs.lionengine.graphics.ImageCache#bakeIndexMap(Image,
+     * com.b3dgs.lionengine.graphics.RasterPalette)}); the line palette is resolved from a
+     * {@link com.b3dgs.lionengine.graphics.LineProgram} by its owner, once per frame. The map releases nothing. The
+     * chunks of the map, if any, are baked again at the next frame that shows them when the index map changes; a
+     * change of the line palette alone bakes nothing.
+     *
+     * @param indexMap The index map, or {@code null} with a {@code null} line palette for no raster.
+     * @param linePalette The line palette, or {@code null} with a {@code null} index map for no raster.
+     * @throws IllegalArgumentException If only one of the two is {@code null}, if the index map is not of the size of
+     *             the tileset image or not at its place in its texture, or if it does not have as many colors as the
+     *             line palette; nothing is changed.
+     * @throws IllegalStateException If the map is closed, the index map is released or the line palette is closed;
+     *             nothing is changed.
+     */
+    public void setRaster(IndexMap indexMap, LinePalette linePalette)
+    {
+        checkOpen();
+        if (indexMap != null || linePalette != null)
+        {
+            TileIndexChunk.check(tileset, indexMap, linePalette);
+        }
+        final boolean changed = this.indexMap != indexMap;
+        this.indexMap = indexMap;
+        this.linePalette = linePalette;
+        if (changed && chunks != null)
+        {
+            chunks.invalidateAll();
+        }
+    }
+
+    /**
      * Adds the render commands of the tiles that intersect a visible rectangle of the map, plus the render margin, in
      * the render phase. Each non-empty cell of the range adds one entry: the texture of the tileset image, the source
      * rectangle of its sheet cell, its normal map if any, the position of its top-left corner relative to the current
@@ -765,7 +837,8 @@ public final class TileMap implements ShapeQuery
      * @param height The height of the visible rectangle in pixels, usually the viewport height (positive).
      * @throws IllegalArgumentException If {@code commands} is {@code null} or a size is not positive; nothing is
      *             added.
-     * @throws IllegalStateException If the map is closed; nothing is added.
+     * @throws IllegalStateException If the map is closed, or if its normal map or the index map of its raster is
+     *             released or its line palette closed; nothing is added.
      */
     public void render(CommandBuffer commands, int x, int y, int width, int height)
     {
@@ -1084,6 +1157,8 @@ public final class TileMap implements ShapeQuery
         final SpriteSheet sheet = tileset.getSheet();
         final int texture = sheet.getImage().getTexture();
         final int normal = normalMap == null ? CommandBuffer.NO_NORMAL_MAP : normalMap.getTexture();
+        final int slots = indexMap == null ? CommandBuffer.NO_RASTER : indexMap.getHandle();
+        final int colors = linePalette == null ? CommandBuffer.NO_RASTER : linePalette.getHandle();
         final int[] frames = tileset.getFrames();
         final int base = ty * width;
         for (int tx = firstColumn; tx <= lastColumn; tx++)
@@ -1096,7 +1171,8 @@ public final class TileMap implements ShapeQuery
                 commands.add(texture, sheet.getCellX(tile), sheet.getCellY(tile), tileWidth, tileHeight)
                         .position((float) screenX, (float) screenY)
                         .layer(layer)
-                        .normalMap(normal);
+                        .normalMap(normal)
+                        .raster(slots, colors);
                 if (cell > TileCells.TILE_MASK)
                 {
                     final int orientation = cell >>> TileCells.ORIENTATION_SHIFT;

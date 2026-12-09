@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,6 +29,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.testsupport.RecordedLinePalette;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Test {@link LinePalette}: the source colors of a new table, the lines rewritten by a program only when their row
@@ -46,6 +50,8 @@ final class LinePaletteTest
     /** Bytes tolerated for the measurement itself: far below one allocation per call. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
 
+    /** The render backend, whose texture store holds the line palette. */
+    private RecordingBackend backend;
     /** Palette of the tests: three colors, two replacement rows. */
     private RasterPalette palette;
     /** Table under test. */
@@ -70,7 +76,8 @@ final class LinePaletteTest
         final PixelBuffer pixels = new PixelBuffer(COLORS, COLORS);
         pixels.setPixels(argb);
         palette = RasterPalette.of(pixels);
-        table = new LinePalette(palette, LINES);
+        backend = new RecordingBackend();
+        table = new LinePalette(backend, palette, LINES);
         program = new LineProgram(LINES);
     }
 
@@ -116,8 +123,9 @@ final class LinePaletteTest
     @Test
     void testConstructorRefused()
     {
-        assertThrows(IllegalArgumentException.class, () -> new LinePalette(null, LINES));
-        assertThrows(IllegalArgumentException.class, () -> new LinePalette(palette, 0));
+        assertThrows(IllegalArgumentException.class, () -> new LinePalette(null, palette, LINES));
+        assertThrows(IllegalArgumentException.class, () -> new LinePalette(backend, null, LINES));
+        assertThrows(IllegalArgumentException.class, () -> new LinePalette(backend, palette, 0));
     }
 
     /**
@@ -275,6 +283,152 @@ final class LinePaletteTest
         final RasterPalette wide = RasterPalette.of(pixels);
         final int lines = Integer.MAX_VALUE / RasterPalette.MAX_COLORS + 1;
 
-        assertThrows(IllegalArgumentException.class, () -> new LinePalette(wide, lines));
+        assertThrows(IllegalArgumentException.class, () -> new LinePalette(backend, wide, lines));
+    }
+
+    /**
+     * A store that holds no raster resource: only the abstract methods of the texture store, the defaults refusing.
+     */
+    private static final class PlainStore implements TextureStore
+    {
+        /**
+         * Creates the store.
+         */
+        PlainStore()
+        {
+            super();
+        }
+
+        @Override
+        public int create(int width, int height, int[] argb)
+        {
+            return 1;
+        }
+
+        @Override
+        public void prepare(int texture)
+        {
+            // Nothing to prepare.
+        }
+
+        @Override
+        public void release(int texture)
+        {
+            // Nothing to release.
+        }
+    }
+
+    /**
+     * Returns the number of updates of the store for the table.
+     *
+     * @return The updates since its creation.
+     */
+    private int updates()
+    {
+        return backend.getLinePalette(table.getHandle()).updates();
+    }
+
+    /**
+     * The constructor creates the line palette of the store, over the source colors of every line.
+     */
+    @Test
+    void testStoreCreated()
+    {
+        final RecordedLinePalette recorded = backend.getLinePalette(table.getHandle());
+        final int[] stored = backend.getLineColors(table.getHandle());
+
+        assertEquals(COLORS, recorded.colors());
+        assertEquals(LINES, recorded.lines());
+        assertEquals(0, recorded.updates());
+        assertEquals(COLORS * LINES, stored.length);
+        for (int line = 0; line < LINES; line++)
+        {
+            for (int c = 0; c < COLORS; c++)
+            {
+                assertEquals(palette.getSource(c) & 0xFFFFFF, stored[line * COLORS + c] & 0xFFFFFF);
+            }
+        }
+    }
+
+    /**
+     * A resolve that changes a line updates the store once, and the colors of the store are the new ones; a resolve
+     * that changes nothing updates nothing.
+     */
+    @Test
+    void testStoreUpdated()
+    {
+        program.bands(1, 2, 1, 2);
+
+        assertTrue(table.resolve(program));
+        assertEquals(1, updates());
+        assertFalse(table.resolve(program));
+        assertEquals(1, updates());
+        final int[] stored = backend.getLineColors(table.getHandle());
+        for (int line = 0; line < LINES; line++)
+        {
+            for (int c = 0; c < COLORS; c++)
+            {
+                assertEquals(table.getColor(line, c), stored[line * COLORS + c]);
+            }
+        }
+        assertEquals(palette.getColor(2, 1), stored[3 * COLORS + 1]);
+        program.set(5, 1);
+        assertTrue(table.resolve(program));
+        assertEquals(2, updates());
+        assertEquals(palette.getColor(1, 2), backend.getLineColors(table.getHandle())[5 * COLORS + 2]);
+    }
+
+    /**
+     * A refused program updates nothing.
+     */
+    @Test
+    void testStoreNotUpdatedByRefusal()
+    {
+        final LineProgram other = new LineProgram(LINES + 1);
+        other.fill(0, LINES + 1, 1);
+        program.fill(0, LINES, 1);
+        program.set(LINES - 1, 3);
+
+        assertThrows(IllegalArgumentException.class, () -> table.resolve(other));
+        assertThrows(IllegalArgumentException.class, () -> table.resolve(program));
+        assertThrows(IllegalArgumentException.class, () -> table.resolve(null));
+
+        assertEquals(0, updates());
+    }
+
+    /**
+     * Closing releases the resource of the store, idempotently; the handle and the resolution are then refused and
+     * the plain getters still answer.
+     */
+    @Test
+    void testClose()
+    {
+        final int handle = table.getHandle();
+
+        assertFalse(table.isClosed());
+        table.close();
+        table.close();
+
+        assertTrue(table.isClosed());
+        assertNull(backend.getLinePalette(handle));
+        assertNull(backend.getLineColors(handle));
+        assertThrows(IllegalStateException.class, table::getHandle);
+        assertThrows(IllegalStateException.class, () -> table.resolve(program));
+        assertSame(palette, table.getPalette());
+        assertEquals(LINES, table.getLineCount());
+        assertEquals(COLORS, table.getColorCount());
+        assertEquals(0, table.getRow(0));
+        assertEquals(palette.getSource(0), table.getColor(0, 0));
+    }
+
+    /**
+     * A store without raster resources refuses the table.
+     */
+    @Test
+    void testStoreWithoutRaster()
+    {
+        final TextureStore plain = new PlainStore();
+
+        assertThrows(UnsupportedOperationException.class, () -> new LinePalette(plain, palette, LINES));
     }
 }

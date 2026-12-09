@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 30 areas stand (the table below): 24 *Available*, 6 *In progress*, 0 *Specified*, 0 *Planned*.
+Where the 30 areas stand (the table below): 25 *Available*, 5 *In progress*, 0 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -43,7 +43,7 @@ Where the 30 areas stand (the table below): 24 *Available*, 6 *In progress*, 0 *
 | [Texture atlas](#texture-atlas) | Available | 5–6 |
 | [Frame capture](#frame-capture) | Available | 5–6 |
 | [Lights and layer effects](#lights-and-layer-effects) | Available | 5–6 |
-| [Raster effects](#raster-effects) | In progress | 5–6 |
+| [Raster effects](#raster-effects) | Available | 5–6 |
 | [Depth (2.5D)](#depth-25d) | In progress | 5–6 |
 | [Perspective floor](#perspective-floor) | In progress | 5–6 |
 | [Kinematic collision](#kinematic-collision) | Available | 5–6 |
@@ -373,17 +373,18 @@ Specified on 2026-12-06 from rank 19 of the gap analysis and decided the same da
 - The same pixels on every renderer, desktop and Android (available for the effects, the lights and the normal maps).
 
 ## Raster effects
-<!-- area-state: In progress | phase: 5–6 -->
+<!-- area-state: Available | phase: 5–6 -->
 
 [`features/raster-effects.md`](features/raster-effects.md)
 
-Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-235`, [ADR-0245](decisions/0245-raster-effects-a-palette-per-line-line-programs-and-a-line-scroll.md)): 4 batches; in progress since batch 1 (2026-12-07, [ADR-0246](decisions/0246-raster-effects-batch-1-palette-program-and-table-signatures.md)): a game reads its palettes and writes its line programs and line-scroll tables now; drawing with them comes with the next batches.
+Specified on 2026-12-07 at the owner's request and decided the same day (owner answer to `OQ-235`, [ADR-0245](decisions/0245-raster-effects-a-palette-per-line-line-programs-and-a-line-scroll.md)): 4 batches, all done (2026-12-08, [ADR-0249](decisions/0249-raster-effects-batch-4-the-opt-in-of-sprites-and-tile-maps-and-the-example.md)); the line scroll is drawn by the batches of the [perspective floor](#perspective-floor).
 
-- The few colors of an image are replaced line by line of the screen, without one more image in memory: tiles take a vertical gradient by bands, and below a line that moves every frame, a water surface, tiles and characters take their underwater colors (specified).
-- Each object has its own palette: the gradient of the tiles leaves the hero alone, and the hero changes color only under the water line (specified).
-- Works now: the game writes which set of colors each line uses as a few segments (bands, a split, nothing), every frame, from its camera and its water level, and reads its palettes from small image files; it fills the shifts of the lines as a wave or as steps travelling down the lines, and the lines of a reflection, with the same values on every platform and nothing allocated per frame.
-- After a chosen layer, the lines of the picture are shifted by a few pixels each, as a wave or as steps travelling down the lines, or show another line for a reflection: the world moves, the heads-up display drawn after it does not (specified).
-- The same pixels on every renderer, desktop and Android, in a split screen too (specified).
+- The few colors of an image are replaced line by line of the screen, without one more image in memory: tiles take a vertical gradient by bands, and below a line that moves every frame, a water surface, tiles and characters take their underwater colors.
+- Each object has its own palette: the gradient of the tiles leaves the hero alone, and the hero changes color only under the water line. A sprite or a tile map takes it in one call, cached tile chunks included.
+- The game writes which set of colors each line uses as a few segments (bands, a split, nothing), every frame, from its camera and its water level, and reads its palettes from small image files an artist edits as any image; nothing is allocated per frame, and no image is baked per color variant.
+- After a chosen layer, the lines of the picture are shifted by a few pixels each, as a wave or as steps travelling down the lines, or show another line for a reflection: the world moves, the heads-up display drawn after it does not.
+- The same pixels on the CPU renderer and on the OpenGL renderer, desktop and Android, in a split screen too (compared on the desktop OpenGL of the tests and on the Android emulator of the CI; no hardware GPU was tested).
+- Example: `RasterEffectsExample`, a shore with a sky gradient, a tide, a hero wading through the water line and ripples under it, in an AWT window (`RasterEffectsDesktop`) and in a window drawn with OpenGL (`RasterEffectsLwjgl`).
 
 ## Depth (2.5D)
 <!-- area-state: In progress | phase: 5–6 -->

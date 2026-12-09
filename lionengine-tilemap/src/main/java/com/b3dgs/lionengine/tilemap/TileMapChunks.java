@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.tilemap;
 import java.util.Arrays;
 
 import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.IndexMap;
+import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -55,6 +57,20 @@ import com.b3dgs.lionengine.render.TextureStore;
  * </p>
  *
  * <p>
+ * <b>Raster</b> (REQ-RASTER-004, ADR-0245, ADR-0249). While the map has a raster
+ * ({@link TileMap#setRaster(IndexMap, LinePalette)}), an index-map chunk is baked beside each chunk, in the same step:
+ * the slots of its cells in the index map of the tileset image, turned as the cells are, an empty or animated cell
+ * left at the slot {@code 0}, created in the texture store with the size of the chunk
+ * ({@link TextureStore#createIndexMap(int, int, int, int, int, byte[])}); the command of the chunk carries it with the
+ * line palette of the map, so that the chunks and the tiles drawn one by one show the same colors on every line. It is
+ * released with its chunk, and every baked chunk is baked again after the index map of the map changes; a change of
+ * the line palette alone bakes nothing. A map whose index map is released, or whose line palette is closed, is not
+ * drawn: {@link #render(CommandBuffer, int, int, int, int)} throws an {@link IllegalStateException} before it adds
+ * or bakes anything, as the rendering of the map does. It costs one byte per pixel of the chunk in an array, and as
+ * much in the backend, a quarter of the pixels of the chunk.
+ * </p>
+ *
+ * <p>
  * <b>Animated tiles</b> (REQ-MAP-013, ADR-0236). A chunk is baked without its cells whose tile has an animation in the
  * tileset ({@link Tileset#setAnimation(int, com.b3dgs.lionengine.graphics.Animation)}): they are left transparent, in
  * the chunk and its normal chunk, and drawn each frame as entries over the chunk, as the map draws them (the current
@@ -72,7 +88,8 @@ import com.b3dgs.lionengine.render.TextureStore;
  *
  * <p>
  * <b>Memory.</b> A baked chunk holds its pixels twice, 8 bytes per pixel: the texture of the backend, and the array
- * shared with it ({@link TextureStore#create(int, int, int[])}), and twice more for its normal chunk. At most
+ * shared with it ({@link TextureStore#create(int, int, int[])}), twice more for its normal chunk and 2 bytes per
+ * pixel for its index-map chunk. At most
  * {@link #getMaxChunks()} chunks are kept; when all are taken, the chunk drawn longest ago and not shown by the
  * current frame is dropped for the new one. When the frame itself shows more chunks than the limit, the chunks beyond
  * it are drawn tile by tile, as the map does, so the picture stays complete. The arrays are allocated at the first
@@ -133,6 +150,10 @@ public final class TileMapChunks
     private final int[] normalHandles;
     /** Normal pixels per slot, allocated at the first bake of the slot with a normal map. */
     private final int[][] normalPixels;
+    /** Index-map handle per slot, {@link #NO_TEXTURE} without one. */
+    private final int[] indexHandles;
+    /** Slots of the index-map chunk per slot, allocated at the first bake of the slot with a raster. */
+    private final byte[][] indexSlots;
     /** Animated cells per slot, indices in the cells of the map, allocated at the first bake that finds one. */
     private final int[][] animated;
     /** Number of animated cells per slot. */
@@ -141,6 +162,10 @@ public final class TileMapChunks
     private int animationChanges;
     /** Current frame, counted by the renders. */
     private long frame;
+    /** Line-palette handle of the frame being rendered, {@link CommandBuffer#NO_RASTER} without raster. */
+    private int linePalette;
+    /** Number of colors of the index map of the map at the frame being rendered, {@code 0} without raster. */
+    private int rasterColors;
     /** Whether the cache is closed. */
     private boolean closed;
 
@@ -171,6 +196,8 @@ public final class TileMapChunks
         pixels = new int[maxChunks][];
         normalHandles = new int[maxChunks];
         normalPixels = new int[maxChunks][];
+        indexHandles = new int[maxChunks];
+        indexSlots = new byte[maxChunks][];
         animated = new int[maxChunks][];
         animatedCounts = new int[maxChunks];
         animationChanges = map.getTileset().getAnimationChanges();
@@ -266,7 +293,9 @@ public final class TileMapChunks
      * @param height The height of the visible rectangle in pixels (positive).
      * @throws IllegalArgumentException If {@code commands} is {@code null} or a size is not positive; nothing is
      *             added.
-     * @throws IllegalStateException If the chunks or the map are closed; nothing is added.
+     * @throws IllegalStateException If the chunks or the map are closed, or the line palette of the map is closed or
+     *             its index map released: nothing is added. If the normal map of the map is released: the chunks
+     *             drawn before the one that needs a bake are added.
      */
     public void render(CommandBuffer commands, int x, int y, int width, int height)
     {
@@ -278,6 +307,7 @@ public final class TileMapChunks
         {
             throw new IllegalArgumentException("Commands null or size not positive: " + width + SEPARATOR + height);
         }
+        readRaster();
         final int changes = map.getTileset().getAnimationChanges();
         if (changes != animationChanges)
         {
@@ -312,6 +342,20 @@ public final class TileMapChunks
     public int getChunkTiles()
     {
         return chunkTiles;
+    }
+
+    /**
+     * Reads the raster of the map for the frame being rendered, before anything is added or baked: the handle of its
+     * line palette and the number of colors of its index map.
+     *
+     * @throws IllegalStateException If the line palette of the map is closed or its index map is released.
+     */
+    private void readRaster()
+    {
+        final LinePalette palette = map.getLinePalette();
+        final IndexMap indexMap = map.getIndexMap();
+        linePalette = palette == null ? CommandBuffer.NO_RASTER : palette.getHandle();
+        rasterColors = indexMap == null ? 0 : indexMap.getColorCount();
     }
 
     /**
@@ -366,6 +410,7 @@ public final class TileMapChunks
                 release(slot);
                 pixels[slot] = null;
                 normalPixels[slot] = null;
+                indexSlots[slot] = null;
                 animated[slot] = null;
             }
             map.setChunks(null);
@@ -373,8 +418,8 @@ public final class TileMapChunks
     }
 
     /**
-     * Marks every baked chunk, called by the map when its normal map changes: each is baked again at the next frame
-     * that shows it.
+     * Marks every baked chunk, called by the map when its normal map or the index map of its raster changes: each is
+     * baked again at the next frame that shows it.
      */
     void invalidateAll()
     {
@@ -437,7 +482,8 @@ public final class TileMapChunks
                          (lastTy - firstTy + 1) * tileHeight)
                     .position((float) screenX, (float) screenY)
                     .layer(map.getLayer())
-                    .normalMap(normalHandles[slot]);
+                    .normalMap(normalHandles[slot])
+                    .raster(indexHandles[slot], linePalette);
             renderAnimated(commands, slot, x, top);
         }
         else if (slot == NONE)
@@ -571,6 +617,11 @@ public final class TileMapChunks
             textures.release(normalHandles[slot]);
             normalHandles[slot] = NO_TEXTURE;
         }
+        if (indexHandles[slot] != NO_TEXTURE)
+        {
+            textures.release(indexHandles[slot]);
+            indexHandles[slot] = NO_TEXTURE;
+        }
         chunks[slot] = NONE;
         dirty[slot] = false;
         animatedCounts[slot] = 0;
@@ -649,10 +700,11 @@ public final class TileMapChunks
     }
 
     /**
-     * Bakes a chunk into the texture of its slot, and its normal chunk beside it when the map has a normal map:
-     * copies the pixels of its tiles, rows from the top, an empty cell transparent. The previous textures of the slot
-     * are released first, so that their arrays can be written again. A normal map that is released throws before any
-     * texture is created.
+     * Bakes a chunk into the texture of its slot, its normal chunk beside it when the map has a normal map and its
+     * index-map chunk when the map has a raster: copies the pixels of its tiles, rows from the top, an empty cell
+     * transparent. The previous textures of the slot are released first, so that their arrays can be written again. A
+     * normal map that is released throws before any texture is created, and the chunk stays to bake: the next frame
+     * that shows it throws again, until the map gets another normal map or none.
      *
      * @param slot The slot.
      * @param firstTx The first column of the chunk, in tiles.
@@ -666,6 +718,8 @@ public final class TileMapChunks
         final int chunk = chunks[slot];
         release(slot);
         chunks[slot] = chunk;
+        // Until the bake is complete the chunk stays to bake: a bake stopped by a released image is tried again.
+        dirty[slot] = true;
         final int size = chunkTiles * map.getTileWidth() * chunkTiles * map.getTileHeight();
         if (pixels[slot] == null)
         {
@@ -688,12 +742,30 @@ public final class TileMapChunks
             }
             paint(normalPixels[slot], normal, true, firstTx, firstTy, lastTx, lastTy);
         }
+        final IndexMap indexMap = map.getIndexMap();
+        if (indexMap == null)
+        {
+            indexSlots[slot] = null;
+        }
+        else
+        {
+            if (indexSlots[slot] == null)
+            {
+                indexSlots[slot] = new byte[size];
+            }
+            TileIndexChunk.paint(map, indexMap, indexSlots[slot], firstTx, firstTy, lastTx, lastTy);
+        }
         handles[slot] = textures.create(stride, rows, pixels[slot]);
         created[slot] = true;
         if (normal != null)
         {
             normalHandles[slot] = textures.create(stride, rows, normalPixels[slot]);
         }
+        if (indexMap != null)
+        {
+            indexHandles[slot] = textures.createIndexMap(0, 0, stride, rows, rasterColors, indexSlots[slot]);
+        }
+        dirty[slot] = false;
     }
 
     /**
@@ -834,7 +906,7 @@ public final class TileMapChunks
      * @param bit The flip bit of the axis.
      * @return {@code last - value} with the bit, otherwise {@code value}.
      */
-    private static int flip(int value, int last, int orientation, int bit)
+    static int flip(int value, int last, int orientation, int bit)
     {
         if ((orientation & bit) != 0)
         {

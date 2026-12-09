@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.tilemap;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
+import com.b3dgs.lionengine.testsupport.RecordedIndexMap;
+import com.b3dgs.lionengine.testsupport.RecordedLinePalette;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
@@ -140,6 +142,34 @@ final class TileRaster
      */
     int[] draw(CommandBuffer commands, boolean normals)
     {
+        return draw(commands, normals, false);
+    }
+
+    /**
+     * Draws the colors of the commands of a buffer as {@link #draw(CommandBuffer, boolean)} does, with the raster of
+     * each entry applied by the rule of the page of the raster effects (REQ-RASTER-001): for a pixel of line
+     * {@code y} drawn from a texel whose slot {@code s} is at least {@code 1}, the red, green and blue become the
+     * color {@code s - 1} of line {@code min(y, lines - 1)} of the line palette, the alpha kept; slot {@code 0}, or a
+     * texel outside the rectangle of the index map, keeps the texel. The geometry is the one of the other drawings.
+     *
+     * @param commands The command buffer.
+     * @return The picture, row-major from the top.
+     */
+    int[] drawRastered(CommandBuffer commands)
+    {
+        return draw(commands, false, true);
+    }
+
+    /**
+     * Draws the commands of a buffer.
+     *
+     * @param commands The command buffer.
+     * @param normals {@code true} to draw the normals, {@code false} for the colors.
+     * @param rastered {@code true} to apply the raster of the entries to the colors.
+     * @return The picture, row-major from the top.
+     */
+    private int[] draw(CommandBuffer commands, boolean normals, boolean rastered)
+    {
         final int[] picture = new int[width * height];
         final RenderCommand command = new RenderCommand();
         for (int rank = 0; rank < commands.size(); rank++)
@@ -149,7 +179,7 @@ final class TileRaster
             {
                 for (int x = 0; x < width; x++)
                 {
-                    drawPixel(command, normals, picture, x, y);
+                    drawPixel(command, normals, rastered, picture, x, y);
                 }
             }
         }
@@ -161,11 +191,12 @@ final class TileRaster
      *
      * @param command The entry.
      * @param normals {@code true} to draw the normals, {@code false} for the colors.
+     * @param rastered {@code true} to apply the raster of the entry to the colors.
      * @param picture The picture.
      * @param x The horizontal pixel of the view.
      * @param y The vertical pixel of the view, from the top.
      */
-    private void drawPixel(RenderCommand command, boolean normals, int[] picture, int x, int y)
+    private void drawPixel(RenderCommand command, boolean normals, boolean rastered, int[] picture, int x, int y)
     {
         final int cos = cos(command.getRotation());
         final int sin = sin(command.getRotation());
@@ -188,11 +219,57 @@ final class TileRaster
                     final int normal = backend.getPixels(command.getNormalMap())[index];
                     picture[y * width + x] = turn(normal, command, cos, sin);
                 }
+                else if (rastered)
+                {
+                    final int slot = slot(command, command.getSourceX() + texelX, command.getSourceY() + texelY);
+                    picture[y * width + x] = slot == 0 ? color : paint(command, color, slot, y);
+                }
                 else
                 {
                     picture[y * width + x] = color;
                 }
             }
         }
+    }
+
+    /**
+     * Reads the slot of a texel of the texture of an entry in its index map.
+     *
+     * @param command The entry.
+     * @param textureX The column of the texel in its texture.
+     * @param textureY The row of the texel in its texture.
+     * @return The slot, {@code 0} without index map or outside the rectangle of the index map.
+     */
+    private int slot(RenderCommand command, int textureX, int textureY)
+    {
+        int slot = 0;
+        final RecordedIndexMap map = backend.getIndexMap(command.getIndexMap());
+        if (command.getIndexMap() != CommandBuffer.NO_RASTER && map != null)
+        {
+            final int column = textureX - map.x();
+            final int row = textureY - map.y();
+            if (column >= 0 && column < map.width() && row >= 0 && row < map.height())
+            {
+                slot = backend.getSlots(command.getIndexMap())[row * map.width() + column] & COMPONENT;
+            }
+        }
+        return slot;
+    }
+
+    /**
+     * Replaces the color of a texel by the color of its slot on the line of its pixel, the alpha kept.
+     *
+     * @param command The entry.
+     * @param color The texel, {@code 0xAARRGGBB}.
+     * @param slot The slot of the texel, at least {@code 1}.
+     * @param line The line of the pixel in the frame.
+     * @return The color drawn.
+     */
+    private int paint(RenderCommand command, int color, int slot, int line)
+    {
+        final RecordedLinePalette palette = backend.getLinePalette(command.getLinePalette());
+        final int[] colors = backend.getLineColors(command.getLinePalette());
+        final int rgb = colors[Math.min(line, palette.lines() - 1) * palette.colors() + slot - 1];
+        return color & 0xFF000000 | rgb & 0xFFFFFF;
     }
 }

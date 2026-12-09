@@ -139,6 +139,53 @@ public final class Sprite
     }
 
     /**
+     * Checks that a raster fits an image: an index map of the size of the image, at its place in its texture, with as
+     * many colors as the line palette (ADR-0249).
+     *
+     * @param indexMap The index map.
+     * @param linePalette The line palette.
+     * @param image The image the entries are drawn from.
+     * @throws IllegalArgumentException If one of the two is {@code null}, or they do not fit.
+     * @throws IllegalStateException If the index map or the image is released, or the line palette is closed.
+     */
+    static void checkRaster(IndexMap indexMap, LinePalette linePalette, Image image)
+    {
+        if (indexMap == null || linePalette == null)
+        {
+            throw new IllegalArgumentException("Raster with an index map and no line palette, or the reverse: "
+                                               + image.getKey());
+        }
+        linePalette.getHandle();
+        final int width = indexMap.getWidth();
+        final int height = indexMap.getHeight();
+        if (width != image.getWidth() || height != image.getHeight())
+        {
+            throw new IllegalArgumentException("Index map not of the size of the image "
+                                               + image.getKey()
+                                               + COLON
+                                               + width
+                                               + SIZE_SEPARATOR
+                                               + height);
+        }
+        if (indexMap.getTextureX() != image.getTextureX() || indexMap.getTextureY() != image.getTextureY())
+        {
+            throw new IllegalArgumentException("Index map not at the place of the image in its texture "
+                                               + image.getKey()
+                                               + COLON
+                                               + indexMap.getTextureX()
+                                               + ERROR_SEPARATOR
+                                               + indexMap.getTextureY());
+        }
+        if (indexMap.getColorCount() != linePalette.getColorCount())
+        {
+            throw new IllegalArgumentException("Index map of "
+                                               + indexMap.getColorCount()
+                                               + " colors for a line palette of "
+                                               + linePalette.getColorCount());
+        }
+    }
+
+    /**
      * Returns the image of a sheet, for the constructor drawing the sheet from its own image.
      *
      * @param sheet The sheet.
@@ -199,8 +246,8 @@ public final class Sprite
     private double alpha = 1.0;
     /** Layer of the render command. */
     private int layer;
-    /** The normal map, {@code null} for none. */
-    private Image normalMap;
+    /** The normal map and the raster of the entries, {@code null} while none was ever set. */
+    private SpriteMaps maps;
 
     /**
      * Creates a sprite showing a whole image, with its pivot at the center of the image.
@@ -577,7 +624,7 @@ public final class Sprite
      */
     public Image getNormalMap()
     {
-        return normalMap;
+        return maps == null ? null : maps.getNormalMap();
     }
 
     /**
@@ -608,7 +655,72 @@ public final class Sprite
             }
             checkSamePlace(normalMap, image);
         }
-        this.normalMap = normalMap;
+        if (normalMap != null || maps != null)
+        {
+            maps().setNormalMap(normalMap);
+        }
+    }
+
+    /**
+     * Returns the index map of the raster.
+     *
+     * @return The index map, owned by the code that baked it, or {@code null} for none, the default.
+     */
+    public IndexMap getIndexMap()
+    {
+        return maps == null ? null : maps.getIndexMap();
+    }
+
+    /**
+     * Returns the line palette of the raster.
+     *
+     * @return The line palette, owned by the code that created it, or {@code null} for none, the default.
+     */
+    public LinePalette getLinePalette()
+    {
+        return maps == null ? null : maps.getLinePalette();
+    }
+
+    /**
+     * Sets the raster written on every entry of the sprite (ADR-0245, ADR-0249, REQ-RASTER-004): the sprite is then
+     * drawn with a palette per line of the logical frame, each pixel whose color is a source color of the palette
+     * taking the color the line palette holds for the frame line it is drawn on, whatever the position, the scale and
+     * the rotation of the sprite. The index map is the one of the image the frames are drawn from
+     * ({@link ImageCache#bakeIndexMap(Image, RasterPalette)}), or of an image of its size at its place; the line
+     * palette is resolved from a {@link LineProgram} by its owner, once per frame. The sprite releases nothing.
+     *
+     * @param indexMap The index map, or {@code null} with a {@code null} line palette for no raster.
+     * @param linePalette The line palette, or {@code null} with a {@code null} index map for no raster.
+     * @throws IllegalArgumentException If only one of the two is {@code null}, if the index map is not of the size of
+     *             the image of the sprite or not at its place in its texture, or if it does not have as many colors
+     *             as the line palette; nothing is changed.
+     * @throws IllegalStateException If the index map is released or the line palette is closed; nothing is changed.
+     */
+    public void setRaster(IndexMap indexMap, LinePalette linePalette)
+    {
+        if (indexMap != null || linePalette != null)
+        {
+            checkRaster(indexMap, linePalette, image);
+            maps().setRaster(indexMap, linePalette);
+        }
+        else if (maps != null)
+        {
+            maps.setRaster(null, null);
+        }
+    }
+
+    /**
+     * Returns the normal map and the raster of the entries, created at the first one set.
+     *
+     * @return The second textures of the entries.
+     */
+    private SpriteMaps maps()
+    {
+        if (maps == null)
+        {
+            maps = new SpriteMaps();
+        }
+        return maps;
     }
 
     /**
@@ -617,7 +729,7 @@ public final class Sprite
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @throws IllegalArgumentException If the buffer is {@code null}.
-     * @throws IllegalStateException If the image is released; nothing is added then.
+     * @throws IllegalStateException If the image, the normal map or the raster is released; nothing is added then.
      */
     public void render(CommandBuffer commands)
     {
@@ -633,14 +745,16 @@ public final class Sprite
      * @param x The horizontal position of the pivot in logical-frame pixels, relative to the viewport (finite).
      * @param y The vertical position of the pivot in logical-frame pixels, relative to the viewport, Y down (finite).
      * @throws IllegalArgumentException If the buffer is {@code null} or a position is not finite.
-     * @throws IllegalStateException If the image or the normal map is released; nothing is added then.
+     * @throws IllegalStateException If the image, the normal map or the raster is released; nothing is added then.
      */
     public void render(CommandBuffer commands, double x, double y)
     {
         ImageCache.checkNotNull(commands, "Commands");
         checkFinite(NAME_POSITION, x, y);
         final int texture = image.getTexture();
-        final int normal = normalMap == null ? CommandBuffer.NO_NORMAL_MAP : normalMap.getTexture();
+        final int normal = maps == null ? CommandBuffer.NO_NORMAL_MAP : maps.normal();
+        final int slots = maps == null ? CommandBuffer.NO_RASTER : maps.slots();
+        final int colors = maps == null ? CommandBuffer.NO_RASTER : maps.colors();
         if (sourceWidth > 0 && sourceHeight > 0)
         {
             commands.add(texture, sourceX, sourceY, sourceWidth, sourceHeight)
@@ -651,7 +765,8 @@ public final class Sprite
                     .tint(tint)
                     .alpha((float) alpha)
                     .layer(layer)
-                    .normalMap(normal);
+                    .normalMap(normal)
+                    .raster(slots, colors);
         }
     }
 }
