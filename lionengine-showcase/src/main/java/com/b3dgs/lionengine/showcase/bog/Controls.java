@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.input.TypedText;
+import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.showcase.KeySlots;
 import com.b3dgs.lionengine.showcase.MenuInput;
 
@@ -173,6 +174,8 @@ final class Controls
     private final MenuInput input;
     /** {@code true} when played by touch. */
     private boolean touch;
+    /** Whether a hardware keyboard is attached, {@code null} when the platform does not tell (ADR-0293). */
+    private HardwareKeyboard keyboard;
 
     /**
      * Creates the input.
@@ -212,6 +215,27 @@ final class Controls
     boolean isTouch()
     {
         return touch;
+    }
+
+    /**
+     * Sets the capability that tells whether a hardware keyboard is attached (ADR-0291 decision 5, ADR-0296).
+     *
+     * @param keyboard The capability of the platform, {@code null} when the platform does not give it.
+     */
+    void setKeyboard(HardwareKeyboard keyboard)
+    {
+        this.keyboard = keyboard;
+    }
+
+    /**
+     * Tells whether the player can type a line now (an address, a name, the chat): a platform that does not tell is
+     * taken as having a keyboard (ADR-0291 decision 4). Allocates nothing.
+     *
+     * @return {@code true} without the capability, else whether a hardware keyboard is attached.
+     */
+    boolean canType()
+    {
+        return keyboard == null || keyboard.isAttached();
     }
 
     /**

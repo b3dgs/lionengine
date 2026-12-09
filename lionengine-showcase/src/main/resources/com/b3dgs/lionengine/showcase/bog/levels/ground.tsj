@@ -1,0 +1,16 @@
+{
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.11.0",
+  "name": "ground",
+  "image": "ground.png",
+  "imagewidth": 128,
+  "imageheight": 64,
+  "tilewidth": 16,
+  "tileheight": 16,
+  "columns": 8,
+  "tilecount": 31,
+  "margin": 0,
+  "spacing": 0,
+  "tiles": []
+}

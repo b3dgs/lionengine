@@ -197,6 +197,42 @@ public final class SettingsReader
     }
 
     /**
+     * Returns a text member, such as a name the player typed (ADR-0291 decision 3): a string of at most
+     * {@code maxLength} characters of the showcase font ({@link GameText#CHARACTERS}), trimmed.
+     *
+     * @param name The member name.
+     * @param defaultValue The value of a member that is missing or not offered.
+     * @param maxLength The largest number of characters offered, from {@code 1}.
+     * @return The text as stored, trimmed; the default when the member is missing (without a word), or when it is not
+     *         a string, is empty once trimmed, is longer than {@code maxLength} characters or holds a character the
+     *         font does not have (a warning is logged for these cases).
+     * @throws IllegalArgumentException If {@code maxLength} is below {@code 1}.
+     * @since 11.0.0
+     */
+    public String getText(String name, String defaultValue, int maxLength)
+    {
+        if (maxLength < 1)
+        {
+            throw new IllegalArgumentException("Length below 1: " + maxLength);
+        }
+        String result = defaultValue;
+        final String text = getString(name);
+        if (text != null)
+        {
+            final String trimmed = text.trim();
+            if (isText(trimmed, maxLength))
+            {
+                result = trimmed;
+            }
+            else
+            {
+                notOffered(name);
+            }
+        }
+        return result;
+    }
+
+    /**
      * Returns the reader of an object member.
      *
      * @param name The member name.
@@ -349,6 +385,23 @@ public final class SettingsReader
             strings &= array.get(i).getKind() == JsonValue.Kind.STRING;
         }
         return strings;
+    }
+
+    /**
+     * Tells whether a trimmed text is offered: not empty, not too long, every character in the font.
+     *
+     * @param text The text, trimmed.
+     * @param maxLength The largest number of characters.
+     * @return {@code true} if the text is offered.
+     */
+    private static boolean isText(String text, int maxLength)
+    {
+        boolean offered = !text.isEmpty() && text.length() <= maxLength;
+        for (int i = 0; offered && i < text.length(); i++)
+        {
+            offered = GameText.CHARACTERS.indexOf(text.charAt(i)) >= 0;
+        }
+        return offered;
     }
 
     /**

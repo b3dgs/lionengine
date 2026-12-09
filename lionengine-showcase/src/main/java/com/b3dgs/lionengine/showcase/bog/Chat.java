@@ -151,7 +151,8 @@ final class Chat implements ChatListener
 
     /**
      * Types the line of the chat in play: {@code ENTER} opens it, {@code ENTER} sends it, {@code ESC} drops it; while
-     * it is open, the keys give no order (ADR-0288).
+     * it is open, the keys give no order (ADR-0288). It does not open while the platform tells that no hardware
+     * keyboard is attached; a line already open is typed and left as before (ADR-0291 decision 5, ADR-0296).
      *
      * @param controls The input.
      * @param send What sends a line.
@@ -173,7 +174,7 @@ final class Chat implements ChatListener
                 typist.close();
             }
         }
-        else if (controls.wasPressed(Controls.CONFIRM))
+        else if (controls.wasPressed(Controls.CONFIRM) && controls.canType())
         {
             typist.open("", GameText.CHARACTERS, LENGTH);
             typing = true;
