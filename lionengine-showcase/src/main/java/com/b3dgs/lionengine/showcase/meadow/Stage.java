@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
+import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Collidable;
@@ -62,6 +63,8 @@ final class Stage
     static final int EVENT_OVER = 1 << 9;
     /** Event: a life starts. */
     static final int EVENT_START = 1 << 10;
+    /** Event: something entered the water. */
+    static final int EVENT_SPLASH = 1 << 11;
 
     /** Slot of the rules of the contacts, after the collision (4000) and before the lifetime (5000). */
     private static final int CONTACT_SLOT = 4500;
@@ -194,6 +197,37 @@ final class Stage
             case PLAYING -> play(move, jump, seconds);
             case DYING -> die(seconds);
             default -> actors.getWorld().update(seconds);
+        }
+        splash();
+    }
+
+    /**
+     * Starts the splash of the fox and of each monster whose feet crossed the surface of the water downward during the
+     * step. Drawn and heard only: no rule reads the water (ADR-0303), which is the line at rest, whatever the tide.
+     */
+    private void splash()
+    {
+        final long hero = actors.getHero();
+        splash(actors.getTransformables().get(hero));
+        final Query query = actors.getMonsterQuery();
+        for (int i = 0; i < query.getCount(); i++)
+        {
+            splash(actors.getTransformables().get(query.getId(i)));
+        }
+    }
+
+    /**
+     * Starts the splash of an object whose feet crossed the surface of the water downward during the step.
+     *
+     * @param object The object.
+     */
+    private void splash(Transformable object)
+    {
+        final double half = object.getHeight() / 2.0;
+        if (object.getPreviousY() - half >= Tuning.WATER_HEIGHT && object.getY() - half < Tuning.WATER_HEIGHT)
+        {
+            effects.add(Effects.SPLASH, object.getX(), Tuning.WATER_HEIGHT, 0);
+            events |= EVENT_SPLASH;
         }
     }
 

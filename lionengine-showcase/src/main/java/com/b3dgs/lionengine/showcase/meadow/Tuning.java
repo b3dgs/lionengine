@@ -64,6 +64,8 @@ final class Tuning
     static final double STOMP_MARGIN = 0.25;
     /** Vertical speed of the fox leaving the level when it loses a life. */
     static final double DEATH_LIFT = 13.0;
+    /** Height of the surface of the water at rest, in meters from the bottom of the level: the line 440 of 480. */
+    static final double WATER_HEIGHT = 1.25;
     /** Height under which the fox fell into a pit. */
     static final double PIT_DEPTH = -1.5;
 
@@ -136,6 +138,8 @@ final class Tuning
     static final double POP_TIME = 0.5;
     /** Time of a hit mark. */
     static final double MARK_TIME = 0.3;
+    /** Time of the splash where something enters the water, drawn. */
+    static final double SPLASH_TIME = 0.4;
     /** Time of the points shown over a stomp. */
     static final double POINTS_TIME = 0.8;
 

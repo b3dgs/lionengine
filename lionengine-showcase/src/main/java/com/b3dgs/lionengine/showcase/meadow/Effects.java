@@ -19,8 +19,9 @@ package com.b3dgs.lionengine.showcase.meadow;
 import java.util.Arrays;
 
 /**
- * The short effects of the stage, drawn only: a coin rising out of a block, the points of a stomp, the mark of a hit.
- * A fixed pool, so the game allocates nothing while it plays; the oldest effect is replaced when the pool is full.
+ * The short effects of the stage, drawn only: a coin rising out of a block, the points of a stomp, the mark of a hit
+ * and the splash on the water. A fixed pool, so the game allocates nothing while it plays; the oldest effect is
+ * replaced when the pool is full.
  */
 final class Effects
 {
@@ -30,12 +31,14 @@ final class Effects
     static final int POINTS = 1;
     /** The mark of a hit. */
     static final int MARK = 2;
+    /** A splash where something enters the water. */
+    static final int SPLASH = 3;
     /** Size of the pool. */
     static final int COUNT = 16;
     /** Duration of each type. */
     private static final double[] DURATIONS =
     {
-        Tuning.POP_TIME, Tuning.POINTS_TIME, Tuning.MARK_TIME
+        Tuning.POP_TIME, Tuning.POINTS_TIME, Tuning.MARK_TIME, Tuning.SPLASH_TIME
     };
 
     /** Type of each effect. */
@@ -62,7 +65,7 @@ final class Effects
     /**
      * Starts an effect.
      *
-     * @param type The type: {@link #COIN}, {@link #POINTS} or {@link #MARK}.
+     * @param type The type: {@link #COIN}, {@link #POINTS}, {@link #MARK} or {@link #SPLASH}.
      * @param x The horizontal position, in meters.
      * @param y The vertical position, in meters.
      * @param value The points, for {@link #POINTS}.
