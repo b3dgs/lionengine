@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.FakeSystemCursor;
+import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
@@ -80,6 +81,19 @@ final class Harness implements AutoCloseable
      */
     Harness(boolean systemCursor, boolean touch)
     {
+        this(systemCursor, touch, null);
+    }
+
+    /**
+     * Creates and starts the game, the menu shown, the CRT offered, played by touch as on Android if asked, the
+     * platform telling whether a hardware keyboard is attached if a capability is given (ADR-0293).
+     *
+     * @param systemCursor {@code true} to offer the system cursor capability.
+     * @param touch {@code true} to play by touch ({@link Game#enableTouch()}).
+     * @param keyboard The capability of the keyboard, {@code null} for none, as on a desktop.
+     */
+    Harness(boolean systemCursor, boolean touch, HardwareKeyboard keyboard)
+    {
         platform = new HeadlessPlatform(Game.WIDTH,
                                         Game.HEIGHT,
                                         DisplayOptions.initialRequest(Game.WIDTH, Game.HEIGHT),
@@ -90,6 +104,10 @@ final class Harness implements AutoCloseable
         if (cursor != null)
         {
             platform.setCapability(SystemCursor.class, cursor);
+        }
+        if (keyboard != null)
+        {
+            platform.setCapability(HardwareKeyboard.class, keyboard);
         }
         game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
         game.enableCrt();

@@ -67,7 +67,7 @@ Where the implementation stands, batch by batch: the numbers are those of the "B
 
 Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, with their "Remaining" cell):
 
-- [`real-time-strategy.md`](real-time-strategy.md): 8 (the four tilesets, the name as text, the typed lines with a keyboard, ADR-0291), after tile-map-extensions batch 10 and platform-and-rendering batch 10; next: batch 8 once they are merged
+- none: no page has a `next-rank`; the owner chooses the next batch.
 
 <!-- generated:end next-batch -->
 
@@ -122,7 +122,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`raster-effects.md`](raster-effects.md) | 4 | 1 (2026-12-07, ADR-0246), 2 (2026-12-07, ADR-0247), 3 (2026-12-07, ADR-0248), 4 (2026-12-08, ADR-0249) | none |
 | 5–6 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | 4 | 1 (2026-12-07, ADR-0251), 2 (2026-12-07, ADR-0252), 3 (2026-12-09, ADR-0253), 4 (2026-12-07, ADR-0254) | none |
 | 5–6 | [`perspective-floor.md`](perspective-floor.md) | 4 | 1 (2026-12-08, ADR-0258), 2 (2026-12-08, ADR-0259), 3 (2026-12-08, ADR-0260), 4 (2026-12-08, ADR-0289) | none |
-| 6 | [`real-time-strategy.md`](real-time-strategy.md) | 8 | 1 (2026-12-08, ADR-0283), 2 (2026-12-09, ADR-0284), 3 (2026-12-09, ADR-0285), 4 (2026-12-09, ADR-0286), 5 (2026-12-09, ADR-0287), 6 (2026-12-09, ADR-0288), 7 (2026-12-09, ADR-0290) | 8 (the four tilesets, the name as text, the typed lines with a keyboard, ADR-0291), after tile-map-extensions batch 10 and platform-and-rendering batch 10; next: batch 8 once they are merged |
+| 6 | [`real-time-strategy.md`](real-time-strategy.md) | 8 | 1 (2026-12-08, ADR-0283), 2 (2026-12-09, ADR-0284), 3 (2026-12-09, ADR-0285), 4 (2026-12-09, ADR-0286), 5 (2026-12-09, ADR-0287), 6 (2026-12-09, ADR-0288), 7 (2026-12-09, ADR-0290), 8 (2026-12-09, ADR-0296) | none |
 
 <!-- generated:end batch-status -->
 

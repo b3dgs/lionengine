@@ -31,13 +31,14 @@ import com.b3dgs.lionengine.showcase.GameText;
  *
  * <ul>
  * <li>{@code NETWORK}: {@code HOST}, {@code JOIN}, {@code JOIN BY ADDRESS} ({@code host} or {@code host:port}, typed),
- * {@code NAME} (typed, at most {@value Session#NAME_LENGTH} characters of the font, kept in the settings),
- * {@code BACK}; the end of the last session shown under them.</li>
+ * {@code NAME} (typed, at most {@value Session#NAME_LENGTH} characters of the font, kept in the settings), the two
+ * typed lines offered only while the player can type (ADR-0296), {@code BACK}; the end of the last session shown
+ * under them.</li>
  * <li>{@code JOIN}: the games of the local network ({@link Search}), {@code BACK}.</li>
  * <li>The lobby: {@code FACTION} and {@code READY} of the player, {@code MAP} and {@code FOG} of the host,
- * {@code CHAT}, {@code START} for the host once both players are ready, {@code BACK} that leaves; the two players
- * with their faction and ready flag, the addresses of the host, the chat. {@code ENTER} activates the option chosen:
- * the line of the chat opens with {@code CHAT} or with the first character typed.</li>
+ * {@code CHAT} (while the player can type), {@code START} for the host once both players are ready, {@code BACK} that
+ * leaves; the two players with their faction and ready flag, the addresses of the host, the chat. {@code ENTER}
+ * activates the option chosen: the line of the chat opens with {@code CHAT} or with the first character typed.</li>
  * </ul>
  */
 final class Lobby
@@ -81,8 +82,10 @@ final class Lobby
             Option.action("option.join", g -> g.getMenu().getLobby().search()),
             Option.text("option.address",
                         g -> g.getMenu().getLobby().show(ADDRESS),
-                        g -> g.getMenu().getLobby().type(ADDRESS)),
-            Option.text("option.name", g -> g.getMenu().getLobby().show(NAME), g -> g.getMenu().getLobby().type(NAME)),
+                        g -> g.getMenu().getLobby().type(ADDRESS))
+                  .offeredWhen(Lobby::canType),
+            Option.text("option.name", g -> g.getMenu().getLobby().show(NAME), g -> g.getMenu().getLobby().type(NAME))
+                  .offeredWhen(Lobby::canType),
             back
         };
     }
@@ -132,12 +135,26 @@ final class Lobby
                                                                                          .getHosting()
                                                                                          .changeFog(step))
                   .appliesWhen(Lobby::isHost),
-            Option.action("option.chat", g -> g.getMenu().getLobby().openChat()).appliesWhen(Lobby::isConnected),
+            Option.action("option.chat", g -> g.getMenu().getLobby().openChat())
+                  .offeredWhen(Lobby::canType)
+                  .appliesWhen(Lobby::isConnected),
             Option.action("option.start", g -> g.getSession().start())
                   .offeredWhen(Lobby::isHost)
                   .appliesWhen(g -> g.getSession() != null && g.getSession().canStart()),
             back
         };
+    }
+
+    /**
+     * Tells whether the player can type a line: the address, the name and the chat are offered only then (ADR-0291
+     * decision 5, ADR-0296).
+     *
+     * @param game The game.
+     * @return {@code true} without the capability of the keyboard, else whether a hardware keyboard is attached.
+     */
+    private static boolean canType(Game game)
+    {
+        return game.getControls().canType();
     }
 
     /**
@@ -451,7 +468,7 @@ final class Lobby
             {
                 typed = send(session, chat);
             }
-            else if (controls.getTyped().getCount() > 0)
+            else if (controls.getTyped().getCount() > 0 && controls.canType())
             {
                 chat.open("", GameText.CHARACTERS, Chat.LENGTH);
             }

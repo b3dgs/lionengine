@@ -22,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 import org.junit.jupiter.api.AfterEach;
@@ -30,17 +32,27 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.network.UdpTransport;
+import com.b3dgs.lionengine.platform.FakeHardwareKeyboard;
+import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Network play through the menus of two games on a loopback network (ADR-0272, "Network play"; ADR-0288): a host and
  * a player joined by address, the lobby, the start, a unit moved, the chat, the pause page that does not stop the
- * match, and a player leaving.
+ * match, and a player leaving; the typed lines offered only with a hardware keyboard (ADR-0291 decision 5, ADR-0296).
  */
 final class LobbyTest
 {
     /** The most frames waited for something. */
     private static final int MOST = 600;
+    /** The most options of a page. */
+    private static final int ROWS = 12;
+    /** Label of the address typed. */
+    private static final String ADDRESS = "JOIN BY ADDRESS";
+    /** Label of the name typed. */
+    private static final String NAME = "NAME";
+    /** Label of the chat of the lobby. */
+    private static final String CHAT = "CHAT";
 
     /** The game of the host. */
     private Harness host;
@@ -106,11 +118,53 @@ final class LobbyTest
     }
 
     /**
+     * Returns the labels of the options offered on the page shown, reached by the keys.
+     *
+     * @param game The game.
+     * @return The labels.
+     */
+    private static Set<String> labels(Harness game)
+    {
+        final Set<String> labels = new HashSet<>();
+        for (int i = 0; i < ROWS; i++)
+        {
+            labels.add(game.menu().getChosen());
+            game.tap(Key.DOWN);
+        }
+        return labels;
+    }
+
+    /**
+     * Moves the choice of the menu down to an option.
+     *
+     * @param game The game.
+     * @param label The label of the option.
+     */
+    private static void choose(Harness game, String label)
+    {
+        for (int i = 0; i < ROWS && !label.equals(game.menu().getChosen()); i++)
+        {
+            game.tap(Key.DOWN);
+        }
+        assertEquals(label, game.menu().getChosen());
+    }
+
+    /**
      * Hosts from the menu, joins by address from the other game, makes both ready, starts the match.
      */
     private void meet()
     {
-        host = new Harness(false);
+        meet(null);
+    }
+
+    /**
+     * Hosts from the menu, joins by address from the other game, makes both ready, starts the match.
+     *
+     * @param keyboard The capability of the keyboard of the host, {@code null} for none.
+     */
+    private void meet(HardwareKeyboard keyboard)
+    {
+        host = new Harness(false, false, keyboard);
         guest = new Harness(false);
         final Loopback lan = new Loopback(Loopback.LAN, host.getTime());
         host.getGame().setLan(lan);
@@ -140,8 +194,7 @@ final class LobbyTest
         host.tap(Key.ENTER);
         final Session hosting = host.getGame().getSession();
         until(hosting::canStart);
-        host.tap(Key.DOWN, 4);
-        assertEquals("START", host.menu().getChosen());
+        choose(host, "START");
         host.tap(Key.ENTER);
         until(() -> host.getGame().getScenes().getActive() instanceof PlayScene
                     && guest.getGame().getScenes().getActive() instanceof PlayScene
@@ -264,5 +317,69 @@ final class LobbyTest
         assertNull(guest.getGame().getSession());
         until(() -> host.getGame().getSession().getPlayer(2) == null);
         assertEquals(1, host.getGame().getSession().getDeparted());
+    }
+
+    /**
+     * While the platform tells that no hardware keyboard is attached, the page {@code NETWORK} does not offer
+     * {@code JOIN BY ADDRESS} and {@code NAME} and the lobby does not offer {@code CHAT}; they are offered again once
+     * one is attached, and always without the capability (ADR-0291 decision 5, ADR-0296).
+     */
+    @Test
+    void testTypedLinesNeedKeyboard()
+    {
+        final FakeHardwareKeyboard keyboard = new FakeHardwareKeyboard(false);
+        host = new Harness(false, true, keyboard);
+        guest = new Harness(false, true);
+        host.getGame().setLan(new Loopback(Loopback.LAN, host.getTime()));
+        for (final Harness game : new Harness[]
+        {
+            host, guest
+        })
+        {
+            game.tap(Key.DOWN, 2);
+            game.tap(Key.ENTER);
+            assertEquals(MenuScene.NETWORK, game.menu().getPage());
+        }
+        assertEquals(Set.of("HOST", "JOIN", "BACK"), labels(host));
+        assertEquals(Set.of("HOST", "JOIN", ADDRESS, NAME, "BACK"), labels(guest));
+        keyboard.setAttached(true);
+        host.frames(1);
+        assertEquals(Set.of("HOST", "JOIN", ADDRESS, NAME, "BACK"), labels(host));
+        keyboard.setAttached(false);
+        host.frames(1);
+        assertFalse(labels(host).contains(NAME));
+
+        choose(host, "HOST");
+        host.tap(Key.ENTER);
+        assertEquals(MenuScene.ROOM, host.menu().getPage());
+        until(() -> host.getGame().getSession().isConnected());
+        assertFalse(labels(host).contains(CHAT));
+        host.type("A");
+        assertFalse(host.getGame().getSession().getChat().getTypist().isOpen());
+        keyboard.setAttached(true);
+        host.frames(1);
+        assertTrue(labels(host).contains(CHAT));
+    }
+
+    /**
+     * In a match, {@code ENTER} does not open the chat while the platform tells that no hardware keyboard is attached;
+     * it opens it once one is attached, and a line open when the keyboard goes is typed and dropped as before.
+     */
+    @Test
+    void testMatchChatNeedsKeyboard()
+    {
+        final FakeHardwareKeyboard keyboard = new FakeHardwareKeyboard(false);
+        meet(keyboard);
+        final Chat chat = host.getGame().getSession().getChat();
+        host.tap(Key.ENTER);
+        assertFalse(chat.getTypist().isOpen());
+        keyboard.setAttached(true);
+        host.tap(Key.ENTER);
+        assertTrue(chat.getTypist().isOpen());
+        keyboard.setAttached(false);
+        host.type("HI");
+        assertEquals("HI", chat.getTypist().getText());
+        host.tap(Key.ESCAPE);
+        assertFalse(chat.getTypist().isOpen());
     }
 }

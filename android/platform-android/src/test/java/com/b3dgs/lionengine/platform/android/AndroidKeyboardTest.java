@@ -20,10 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
-
 import org.junit.jupiter.api.Test;
 
 import android.content.res.Configuration;
@@ -31,10 +27,10 @@ import android.content.res.Configuration;
 /**
  * Test the hardware keyboard of the Android platform on the JVM, over configuration values given as the system would
  * give them (REQ-PLATFORM-005, ADR-0291, ADR-0293): the mapping of every value of {@code Configuration.keyboard} and
- * {@code Configuration.hardKeyboardHidden}, and the rules of the {@code HardwareKeyboardContract} suite of the
- * {@code platform-api} test JAR (the state of the creation, a change in both directions, a change seen by another
- * thread), run here because the Gradle build of the module does not take that test JAR. The registration on the
- * application context is checked by {@code AndroidPlatformTest} on the emulator.
+ * {@code Configuration.hardKeyboardHidden}, a slide-out keyboard hidden then shown, and a release without a context.
+ * The rules of the {@code HardwareKeyboardContract} suite of the {@code platform-api} test JAR are bound by
+ * {@code AndroidKeyboardContractTest}; the registration on the application context is checked by
+ * {@code AndroidPlatformTest} on the emulator.
  */
 final class AndroidKeyboardTest
 {
@@ -55,8 +51,6 @@ final class AndroidKeyboardTest
         Configuration.HARDKEYBOARDHIDDEN_YES,
         99
     };
-    /** Longest wait of the reading thread, in seconds. */
-    private static final long TIMEOUT_SECONDS = 10L;
 
     /**
      * Creates a keyboard, not registered, in a state.
@@ -144,68 +138,6 @@ final class AndroidKeyboardTest
 
         keyboard.update(Configuration.KEYBOARD_QWERTY, Configuration.HARDKEYBOARDHIDDEN_YES);
         assertFalse(keyboard.isAttached());
-    }
-
-    /**
-     * The state of the creation is read back (rule of the contract suite).
-     */
-    @Test
-    void testInitial()
-    {
-        assertTrue(create(true).isAttached());
-        assertFalse(create(false).isAttached());
-    }
-
-    /**
-     * A change is read back in both directions, and the same state given again keeps it (rule of the contract suite).
-     */
-    @Test
-    void testChange()
-    {
-        final AndroidKeyboard keyboard = create(false);
-
-        setAttached(keyboard, true);
-        assertTrue(keyboard.isAttached());
-        setAttached(keyboard, true);
-        assertTrue(keyboard.isAttached());
-        setAttached(keyboard, false);
-        assertFalse(keyboard.isAttached());
-        setAttached(keyboard, false);
-        assertFalse(keyboard.isAttached());
-        setAttached(keyboard, true);
-        assertTrue(keyboard.isAttached());
-    }
-
-    /**
-     * A change written on one thread is seen by another thread that reads in a loop, as the GL thread reads what the
-     * main thread wrote (rule of the contract suite).
-     *
-     * @throws InterruptedException If the test is interrupted.
-     */
-    @Test
-    void testOtherThread() throws InterruptedException
-    {
-        final AndroidKeyboard keyboard = create(false);
-        final CountDownLatch reading = new CountDownLatch(1);
-        final AtomicBoolean seen = new AtomicBoolean();
-        final Thread reader = new Thread(() ->
-        {
-            final long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS);
-            reading.countDown();
-            boolean attached = keyboard.isAttached();
-            while (!attached && System.nanoTime() < end)
-            {
-                attached = keyboard.isAttached();
-            }
-            seen.set(attached);
-        }, "lionengine-keyboard-reader");
-        reader.start();
-        assertTrue(reading.await(TIMEOUT_SECONDS, TimeUnit.SECONDS));
-
-        setAttached(keyboard, true);
-        reader.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS * 2));
-
-        assertTrue(seen.get());
     }
 
     /**

@@ -61,7 +61,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * model of the page, the keys and their limits, the drift, the values drawn, the release of the textures, and, through
  * the AWT renderer on a headless platform, the pixels of the floor (no jump in both directions, the frame after the
  * loop distance), then the absence of allocation (REQ-FLOOR-001, REQ-FLOOR-002, REQ-FLOOR-003, REQ-DOC-001, ADR-0256,
- * ADR-0289).
+ * ADR-0289, ADR-0297).
  */
 final class PerspectiveFloorExampleTest
 {
@@ -100,6 +100,8 @@ final class PerspectiveFloorExampleTest
     private static final int HELD = 30;
     /** Times the motion of a step without key a step with a key may move a row. */
     private static final long LIMIT = 4L;
+    /** Steps played after a frame to observe the speed of the planes. */
+    private static final int SPEED_STEPS = 5;
     /** Width of the image of the mountains, in pixels. */
     private static final int MOUNTAINS_WIDTH = 256;
     /** Scroll of a step of half a second by itself, in pixels. */
@@ -366,8 +368,75 @@ final class PerspectiveFloorExampleTest
     }
 
     /**
-     * Checks that both planes of a frame show the values and the scroll of the scene: the values are those expected,
-     * and the tables those of the model given them and the scroll plus the shift of the planes.
+     * Counts the rows of a plane of a frame whose step differs from the model: a fresh layer over the same image given
+     * the scales (the steps depend on neither the scroll nor the offset the layer keeps), and, for the near, middle
+     * and far rows, {@code round(4096 / scale)} with the scale of the page.
+     *
+     * @param entry The entry of the plane.
+     * @param ceiling {@code true} for the ceiling.
+     * @param top The scale of the far edge the plane must show.
+     * @param bottom The scale of the near edge the plane must show.
+     * @return The number of differences.
+     */
+    private int stepsDiffering(RecordedCommand entry, boolean ceiling, double top, double bottom)
+    {
+        final Image image = cache.load(ceiling ? FloorArt.CLOUDS : FloorArt.FLOOR);
+        final PerspectiveLayer model = new PerspectiveLayer(image);
+        model.setOrientation(ceiling ? PerspectiveLayer.Orientation.CEILING : PerspectiveLayer.Orientation.FLOOR);
+        model.setScale(top, bottom);
+        model.render(new CommandBuffer(WIDTH, HEIGHT, PerspectiveFloorDesktop.COMMANDS), 0.0, 0.0, WIDTH, HEIGHT);
+        image.release();
+        final RecordedLineTable table = entry.getLineTable();
+        int different = 0;
+        for (int row = 0; row < ROWS; row++)
+        {
+            final int line = ceiling ? ROWS - 1 - row : row;
+            different += table.getStep(line) == model.getRowStep(row) ? 0 : 1;
+        }
+        for (final int row : SAMPLES)
+        {
+            final int line = ceiling ? ROWS - 1 - row : row;
+            different += table.getStep(line) == (int) Math.round(LineTable.ONE / scale(top, bottom, row)) ? 0 : 1;
+        }
+        return different;
+    }
+
+    /**
+     * Returns the start of every line of an entry.
+     *
+     * @param entry The entry of a plane.
+     * @return The starts, in 1/4096 of a texel, copied (the table of a layer is rewritten by its next render).
+     */
+    private static long[] allStarts(RecordedCommand entry)
+    {
+        final long[] starts = new long[ROWS];
+        for (int line = 0; line < ROWS; line++)
+        {
+            starts[line] = entry.getLineTable().getStart(line);
+        }
+        return starts;
+    }
+
+    /**
+     * Releases the keys that change a value, so that the scene scrolls by itself.
+     */
+    private void releaseValueKeys()
+    {
+        input.release(Key.Q);
+        input.release(Key.W);
+        input.release(Key.A);
+        input.release(Key.S);
+        input.release(Key.Z);
+        input.release(Key.X);
+    }
+
+    /**
+     * Checks that both planes of a frame show the values of the scene, where the layers keep an offset (the near scale
+     * or the near factor changed at a scroll): the values are those expected, the step of every row is the model's
+     * (and the formula's for the near, middle and far rows), and the speed of the planes is the expected one. The
+     * speed is observed by releasing the keys of the values, playing {@link #SPEED_STEPS} more steps and rendering a
+     * frame again: the start of every row of both planes moved by the scroll played times the speed of the near edge
+     * over its scale. The ceiling must not drift (see {@link #still()}).
      *
      * @param frame The frame, rendered at the end of the last step.
      * @param top The scale of the far edge expected.
@@ -376,13 +445,73 @@ final class PerspectiveFloorExampleTest
      */
     private void checkPlanes(List<RecordedCommand> frame, double top, double bottom, double near)
     {
-        final double scroll = example.getScroll() + example.getPlaneShift();
+        checkValues(top, bottom, near);
+        assertEquals(0, stepsDiffering(frame.get(0), true, top, bottom));
+        assertEquals(0, stepsDiffering(floorEntry(frame), false, top, bottom));
+        final long[] ceilingBefore = allStarts(frame.get(0));
+        final long[] floorBefore = allStarts(floorEntry(frame));
+        final double scrollBefore = example.getScroll();
 
+        releaseValueKeys();
+        run(SPEED_STEPS);
+        final List<RecordedCommand> after = present();
+        final long moved = Math.round((example.getScroll() - scrollBefore) * near / bottom * LineTable.ONE);
+
+        assertEquals(0, notMoved(ceilingBefore, allStarts(after.get(0)), moved));
+        assertEquals(0, notMoved(floorBefore, allStarts(floorEntry(after)), moved));
+    }
+
+    /**
+     * Checks that both planes of a frame show the values of the scene, where the layers keep no offset (the near scale
+     * and the near factor never changed, only the far scale did): the values are those expected, and the tables those
+     * of a fresh model given them and the scroll of the scene. The ceiling must not drift (see {@link #still()}).
+     *
+     * @param frame The frame, rendered at the end of the last step.
+     * @param top The scale of the far edge expected.
+     * @param bottom The scale of the near edge expected.
+     * @param near The speed of the near edge expected.
+     */
+    private void checkPlain(List<RecordedCommand> frame, double top, double bottom, double near)
+    {
+        final double scroll = example.getScroll();
+
+        checkValues(top, bottom, near);
+        assertEquals(0, differing(frame.get(0), true, top, bottom, near, scroll));
+        assertEquals(0, differing(floorEntry(frame), false, top, bottom, near, scroll));
+    }
+
+    /**
+     * Checks the three values of the scene.
+     *
+     * @param top The scale of the far edge expected.
+     * @param bottom The scale of the near edge expected.
+     * @param near The speed of the near edge expected.
+     */
+    private void checkValues(double top, double bottom, double near)
+    {
         assertEquals(top, example.getValues().getTop(), TOLERANCE);
         assertEquals(bottom, example.getValues().getBottom(), TOLERANCE);
         assertEquals(near, example.getValues().getNear(), TOLERANCE);
-        assertEquals(0, differing(frame.get(0), true, top, bottom, near, scroll));
-        assertEquals(0, differing(floorEntry(frame), false, top, bottom, near, scroll));
+    }
+
+    /**
+     * Counts the rows of a plane of a frame that differ from a fresh model given the values of the scene and the plain
+     * scroll: where a near scale or near factor changed at a scroll, a plane that keeps its place differs from it on
+     * the rows, as one given the values with the plain setters would not.
+     *
+     * @param frame The frame, rendered at the end of the last step.
+     * @param ceiling {@code true} for the ceiling, {@code false} for the floor.
+     * @return The number of differences.
+     */
+    private int plainDiffering(List<RecordedCommand> frame, boolean ceiling)
+    {
+        final FloorValues values = example.getValues();
+        return differing(ceiling ? frame.get(0) : floorEntry(frame),
+                         ceiling,
+                         values.getTop(),
+                         values.getBottom(),
+                         values.getNear(),
+                         example.getScroll());
     }
 
     /**
@@ -390,7 +519,7 @@ final class PerspectiveFloorExampleTest
      * frame, at {@code floor(-position * 0.5)} modulo the width of the image, then one each width.
      *
      * @param frame The frame.
-     * @param position The scroll of the frame, without the shift of the planes.
+     * @param position The scroll of the frame.
      * @return The number of differences.
      */
     private int wrongMountains(List<RecordedCommand> frame, double position)
@@ -677,9 +806,9 @@ final class PerspectiveFloorExampleTest
     }
 
     /**
-     * Holds {@code X} then {@code Z}: at each stop the line tables of the floor and of the ceiling are those of a plane
-     * whose factor is the new value, built from the model with the scroll the scene gives (the scroll plus the shift
-     * that keeps the phase).
+     * Holds {@code X} then {@code Z}: at each stop both planes show the new factor with the steps of the model and
+     * move at the speed it gives, and differ on their rows from a fresh model at the plain scroll, as the planes of
+     * the plain setters would not (the layers keep their place at the scroll of the change).
      */
     @Test
     void testNearReachesPlanes()
@@ -687,16 +816,22 @@ final class PerspectiveFloorExampleTest
         still();
         input.press(Key.X);
         run(SECOND / 2);
-        checkPlanes(present(), FloorValues.START_TOP, FloorValues.START_BOTTOM, 1.5);
+        final List<RecordedCommand> frame = present();
+        assertNotEquals(0, plainDiffering(frame, true));
+        assertNotEquals(0, plainDiffering(frame, false));
+        checkPlanes(frame, FloorValues.START_TOP, FloorValues.START_BOTTOM, 1.5);
 
-        input.release(Key.X);
         input.press(Key.Z);
         run(SECOND);
-        checkPlanes(present(), FloorValues.START_TOP, FloorValues.START_BOTTOM, 0.5);
+        final List<RecordedCommand> second = present();
+        assertNotEquals(0, plainDiffering(second, true));
+        assertNotEquals(0, plainDiffering(second, false));
+        checkPlanes(second, FloorValues.START_TOP, FloorValues.START_BOTTOM, 0.5);
     }
 
     /**
-     * Holds {@code W} then {@code Q}: both planes show the far scale the keys give, by the model.
+     * Holds {@code W} then {@code Q}: the far scale does not enter the phase, so both planes show the far scale the
+     * keys give exactly as a fresh model at the plain scroll does.
      */
     @Test
     void testTopReachesPlanes()
@@ -704,17 +839,18 @@ final class PerspectiveFloorExampleTest
         still();
         input.press(Key.W);
         run(SECOND / 2);
-        checkPlanes(present(), 1.0, FloorValues.START_BOTTOM, FloorValues.START_NEAR);
+        checkPlain(present(), 1.0, FloorValues.START_BOTTOM, FloorValues.START_NEAR);
 
         input.release(Key.W);
         input.press(Key.Q);
         run(SECOND / 4);
-        checkPlanes(present(), 0.75, FloorValues.START_BOTTOM, FloorValues.START_NEAR);
+        checkPlain(present(), 0.75, FloorValues.START_BOTTOM, FloorValues.START_NEAR);
     }
 
     /**
-     * Holds {@code S} then {@code A}: both planes show the near scale the keys give, by the model, with the scroll
-     * shifted to keep their phase.
+     * Holds {@code S} then {@code A}: both planes show the near scale the keys give with the steps of the model and
+     * the speed it gives, and differ on their rows from a fresh model at the plain scroll (the layers keep their
+     * phase).
      */
     @Test
     void testBottomReachesPlanes()
@@ -722,13 +858,17 @@ final class PerspectiveFloorExampleTest
         still();
         input.press(Key.S);
         run(SECOND / 2);
-        checkPlanes(present(), FloorValues.START_TOP, 2.5, FloorValues.START_NEAR);
+        final List<RecordedCommand> frame = present();
+        assertNotEquals(0, plainDiffering(frame, true));
+        assertNotEquals(0, plainDiffering(frame, false));
+        checkPlanes(frame, FloorValues.START_TOP, 2.5, FloorValues.START_NEAR);
 
-        input.release(Key.S);
         input.press(Key.A);
         run(SECOND);
-        checkPlanes(present(), FloorValues.START_TOP, 1.5, FloorValues.START_NEAR);
-        assertNotEquals(0.0, example.getPlaneShift(), 0.0);
+        final List<RecordedCommand> second = present();
+        assertNotEquals(0, plainDiffering(second, true));
+        assertNotEquals(0, plainDiffering(second, false));
+        checkPlanes(second, FloorValues.START_TOP, 1.5, FloorValues.START_NEAR);
     }
 
     /**
@@ -760,8 +900,8 @@ final class PerspectiveFloorExampleTest
     }
 
     /**
-     * Mountains follow the scroll alone: with the planes shifted to keep their phase, the mountains stay where the
-     * scroll puts them.
+     * Mountains follow the scroll alone: with the floor keeping its phase (its rows differ from a fresh model at the
+     * plain scroll after the near scale changed), the mountains stay where the scroll puts them.
      */
     @Test
     void testMountainsKeepScroll()
@@ -771,7 +911,7 @@ final class PerspectiveFloorExampleTest
         run(SECOND / 2);
         final List<RecordedCommand> frame = present();
 
-        assertNotEquals(0.0, example.getPlaneShift(), 0.0);
+        assertNotEquals(0, plainDiffering(frame, false));
         assertEquals(0, wrongMountains(frame, example.getScroll()));
     }
 
@@ -942,54 +1082,119 @@ final class PerspectiveFloorExampleTest
     }
 
     /**
-     * Returns the start of the near row of the floor of a frame.
+     * Returns the start of the near row of a plane of a frame.
      *
      * @param frame The frame.
+     * @param ceiling {@code true} for the ceiling, whose near row is its first line.
      * @return The start, in 1/4096 of a texel.
      */
-    private long nearStart(List<RecordedCommand> frame)
+    private long nearStart(List<RecordedCommand> frame, boolean ceiling)
     {
-        return floorEntry(frame).getLineTable().getStart(ROWS - 1);
+        return ceiling ? frame.get(0).getLineTable().getStart(0) : floorEntry(frame).getLineTable().getStart(ROWS - 1);
     }
 
     /**
      * Scrolls by itself for a minute, then holds a key for a number of steps and counts the steps where the near row
-     * of the floor moved, between two frames at alpha 1, by more than a few times what it moves in a step without a
-     * key (the shorter way round the image).
+     * of the floor or of the ceiling moved, between two frames at alpha 1, by more than a few times what the near row
+     * of the floor moves in a step without a key (the shorter way round the image). The clouds drift by a quarter of
+     * that motion besides.
      *
      * @param key The key held.
-     * @return The number of steps that moved too far, {@code -1} if the motion without a key is nil.
+     * @return The number of moves too far, {@code -1} if the motion without a key is nil.
      */
     private int jumps(int key)
     {
         run(MINUTE, STEP_60);
-        long previous = nearStart(present());
+        long floor = nearStart(present(), false);
         run(1, STEP_60);
-        long now = nearStart(present());
-        final long rest = distance(now, previous);
+        List<RecordedCommand> frame = present();
+        final long rest = distance(nearStart(frame, false), floor);
+        floor = nearStart(frame, false);
+        long ceiling = nearStart(frame, true);
         int bad = rest > 0L ? 0 : -1;
         input.press(key);
         for (int i = 0; i < HELD; i++)
         {
-            previous = now;
             run(1, STEP_60);
-            now = nearStart(present());
-            bad += distance(now, previous) > LIMIT * rest ? 1 : 0;
+            frame = present();
+            bad += distance(nearStart(frame, false), floor) > LIMIT * rest ? 1 : 0;
+            bad += distance(nearStart(frame, true), ceiling) > LIMIT * rest ? 1 : 0;
+            floor = nearStart(frame, false);
+            ceiling = nearStart(frame, true);
         }
         return bad;
     }
 
     /**
+     * Counts the rows of both planes that are not, in the first frame after a step (alpha 0), where they were in the
+     * last frame before it (alpha 1), within one position: both frames are drawn at the same scroll, so a plane kept
+     * at the scroll at the start of the step shows the same rows, whatever the step changed.
+     *
+     * @param steps The number of steps played, the keys as they are.
+     * @return The number of rows that moved.
+     */
+    private int movedAtStepStart(int steps)
+    {
+        int moved = 0;
+        for (int i = 0; i < steps; i++)
+        {
+            final List<RecordedCommand> before = present(1.0);
+            final long[] ceiling = allStarts(before.get(0));
+            final long[] floor = allStarts(floorEntry(before));
+            run(1, STEP_60);
+            final List<RecordedCommand> after = present(0.0);
+            moved += notMoved(ceiling, allStarts(after.get(0)), 0L);
+            moved += notMoved(floor, allStarts(floorEntry(after)), 0L);
+        }
+        return moved;
+    }
+
+    /**
+     * Holds a key that changes the near scale or the near factor after a minute of scroll: no step moves the near row
+     * of the floor by more than four times its motion without a key, and the floor at the end differs on its rows from
+     * a fresh model given the values and the plain scroll, as a floor given the plain setters would not.
+     *
+     * @param key The key held.
+     */
+    private void checkPhaseKept(int key)
+    {
+        assertEquals(0, jumps(key));
+        assertNotEquals(0, plainDiffering(present(), false));
+    }
+
+    /**
+     * The speed of the near edge changed at each step, up then down, after a minute of scroll with the right arrow
+     * held: the first frame after each step shows every row of both planes where the last frame before it did, the
+     * clouds held still. The planes are kept at the scroll at the start of the step, where the two frames meet; kept
+     * at its end, the rows are tens of positions away.
+     */
+    @Test
+    void testKeptAtStepStart()
+    {
+        still();
+        input.press(Key.RIGHT);
+        run(MINUTE, STEP_60);
+        final int plain = movedAtStepStart(HELD);
+        input.press(Key.X);
+        final int faster = movedAtStepStart(HELD);
+        input.release(Key.X);
+        input.press(Key.Z);
+        final int slower = movedAtStepStart(HELD);
+
+        assertEquals(0, plain);
+        assertEquals(0, faster);
+        assertEquals(0, slower);
+        assertEquals(1.0, example.getValues().getNear(), TOLERANCE);
+    }
+
+    /**
      * The phase is kept when the speed of the near edge goes up: no step of {@code X} moves the near row by more than
-     * four times its motion without a key, after a minute of scroll, and the shift of the planes was {@code 0}
-     * before.
+     * four times its motion without a key, after a minute of scroll.
      */
     @Test
     void testPhaseKeptNearMore()
     {
-        assertEquals(0.0, example.getPlaneShift(), 0.0);
-        assertEquals(0, jumps(Key.X));
-        assertNotEquals(0.0, example.getPlaneShift(), 0.0);
+        checkPhaseKept(Key.X);
     }
 
     /**
@@ -998,8 +1203,7 @@ final class PerspectiveFloorExampleTest
     @Test
     void testPhaseKeptNearLess()
     {
-        assertEquals(0, jumps(Key.Z));
-        assertNotEquals(0.0, example.getPlaneShift(), 0.0);
+        checkPhaseKept(Key.Z);
     }
 
     /**
@@ -1008,8 +1212,7 @@ final class PerspectiveFloorExampleTest
     @Test
     void testPhaseKeptBottomMore()
     {
-        assertEquals(0, jumps(Key.S));
-        assertNotEquals(0.0, example.getPlaneShift(), 0.0);
+        checkPhaseKept(Key.S);
     }
 
     /**
@@ -1018,30 +1221,25 @@ final class PerspectiveFloorExampleTest
     @Test
     void testPhaseKeptBottomLess()
     {
-        assertEquals(0, jumps(Key.A));
-        assertNotEquals(0.0, example.getPlaneShift(), 0.0);
+        checkPhaseKept(Key.A);
     }
 
     /**
-     * The far scale does not change the phase: holding {@code W} then {@code Q} leaves the shift of the planes as it
-     * was after a change of the speed of the near edge.
+     * The far scale does not enter the phase: after a minute of scroll, holding {@code W} then {@code Q} leaves both
+     * planes equal to a fresh model given the values and the plain scroll, on every row.
      */
     @Test
-    void testFarScaleKeepsShift()
+    void testFarScaleKeepsPlanes()
     {
+        still();
         run(MINUTE, STEP_60);
-        input.press(Key.X);
-        run(HELD, STEP_60);
-        input.release(Key.X);
-        final double shift = example.getPlaneShift();
         input.press(Key.W);
-        run(HELD, STEP_60);
+        run(2 * HELD, STEP_60);
         input.release(Key.W);
         input.press(Key.Q);
         run(HELD, STEP_60);
 
-        assertNotEquals(0.0, shift, 0.0);
-        assertEquals(shift, example.getPlaneShift(), 0.0);
+        checkPlain(present(), 1.0, FloorValues.START_BOTTOM, FloorValues.START_NEAR);
         assertTrue(example.getValues().getTop() > FloorValues.MIN_SCALE - TOLERANCE);
     }
 
@@ -1057,8 +1255,9 @@ final class PerspectiveFloorExampleTest
         input.press(Key.RIGHT);
         run(SECOND / 2);
         final double scroll = example.getScroll();
-        final double shift = example.getPlaneShift();
-        final long[] before = starts(present().get(0));
+        final List<RecordedCommand> shown = present();
+        final long[] before = starts(shown.get(0));
+        final long[] floorBefore = starts(floorEntry(shown));
         input.advance();
 
         assertThrows(IllegalArgumentException.class, () -> example.update(input, Double.NaN));
@@ -1072,9 +1271,9 @@ final class PerspectiveFloorExampleTest
         assertEquals(FloorValues.START_TOP + 0.5, example.getValues().getTop(), TOLERANCE);
         assertEquals(FloorValues.START_NEAR + 0.5, example.getValues().getNear(), TOLERANCE);
         assertEquals(FloorValues.START_BOTTOM, example.getValues().getBottom(), TOLERANCE);
-        assertEquals(shift, example.getPlaneShift(), 0.0);
         final List<RecordedCommand> frame = present();
         assertEquals(0, notMoved(before, starts(frame.get(0)), 0L));
+        assertEquals(0, notMoved(floorBefore, starts(floorEntry(frame)), 0L));
         assertTrue(frame.size() > glyphs());
     }
 

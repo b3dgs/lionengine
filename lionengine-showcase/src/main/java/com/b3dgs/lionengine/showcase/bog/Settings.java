@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.showcase.bog;
 
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.input.Key;
-import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.KeySlots;
 import com.b3dgs.lionengine.showcase.SettingsContent;
 import com.b3dgs.lionengine.showcase.SettingsReader;
@@ -56,17 +55,10 @@ final class Settings implements SettingsContent
     /** Member of the settings file: the fog. */
     private static final String MEMBER_FOG = "fog";
     /**
-     * Member of the settings file: the name of the player in network play, an object of its length and its characters
-     * by rank ({@code length}, {@code c0}, {@code c1}...), their code points: the shared reader reads no text member
-     * (ADR-0288).
+     * Member of the settings file: the name of the player in network play, a text (ADR-0291 decision 3, ADR-0296); a
+     * file of the former form, an object of code points (ADR-0288), gives the default name once, with a warning.
      */
     private static final String MEMBER_NAME = "name";
-    /** Member of the name: its length. */
-    private static final String NAME_LENGTH = "length";
-    /** Prefix of a member of the name: a character. */
-    private static final String NAME_CHARACTER = "c";
-    /** The highest code point of a character of the name. */
-    private static final int HIGHEST = 0xFFFF;
     /** Member of the settings file: the music volume. */
     private static final String MEMBER_MUSIC = "music";
     /** Member of the settings file: the effects volume. */
@@ -136,14 +128,7 @@ final class Settings implements SettingsContent
               .name(MEMBER_FOG)
               .value(fog.name())
               .name(MEMBER_NAME)
-              .beginObject()
-              .name(NAME_LENGTH)
-              .value(name.length());
-        for (int i = 0; i < name.length(); i++)
-        {
-            writer.name(NAME_CHARACTER + i).value(name.charAt(i));
-        }
-        writer.endObject()
+              .value(name)
               .name(MEMBER_MUSIC)
               .value(music)
               .name(MEMBER_EFFECTS)
@@ -158,33 +143,10 @@ final class Settings implements SettingsContent
         computer = reader.getEnum(MEMBER_COMPUTER, Skill.class, computer);
         map = reader.getEnum(MEMBER_MAP, MapChoice.class, map);
         fog = reader.getEnum(MEMBER_FOG, Fog.class, fog);
-        name = readName(reader.getObject(MEMBER_NAME), name);
+        name = reader.getText(MEMBER_NAME, name, Session.NAME_LENGTH);
         music = reader.getInt(MEMBER_MUSIC, music, 0, MAX_VOLUME);
         effects = reader.getInt(MEMBER_EFFECTS, effects, 0, MAX_VOLUME);
         keys.read(reader, MEMBER_KEYS);
-    }
-
-    /**
-     * Reads the name of the player, kept when the member is missing or holds a character the font has not.
-     *
-     * @param reader The reader of the member of the name.
-     * @param kept The name kept otherwise.
-     * @return The name.
-     */
-    private static String readName(SettingsReader reader, String kept)
-    {
-        final int length = reader.getInt(NAME_LENGTH, 0, 0, Session.NAME_LENGTH);
-        final StringBuilder read = new StringBuilder(length);
-        for (int i = 0; i < length; i++)
-        {
-            final int character = reader.getInt(NAME_CHARACTER + i, 0, 0, HIGHEST);
-            if (GameText.CHARACTERS.indexOf(character) >= 0)
-            {
-                read.append((char) character);
-            }
-        }
-        final String text = read.toString().trim();
-        return text.isEmpty() || text.length() != length ? kept : text;
     }
 
     /**

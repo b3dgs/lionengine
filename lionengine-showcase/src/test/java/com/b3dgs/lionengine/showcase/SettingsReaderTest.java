@@ -139,6 +139,34 @@ final class SettingsReaderTest
     }
 
     /**
+     * A text member is read trimmed (ADR-0291 decision 3); missing, it gives the default without a word; not a string,
+     * empty, too long or with a character outside the font, it gives the default with a warning.
+     */
+    @Test
+    void testText()
+    {
+        final SettingsReader reader = read("\"name\": \"  MARSH KING \", \"accent\": \"\\u00c9TOILE 2\", \"number\": 1, "
+                                           + "\"object\": {}, \"empty\": \"   \", \"long\": \"ABCDEFGHIJKLM\", "
+                                           + "\"lower\": \"player\", \"twelve\": \"ABCDEFGHIJKL\"");
+
+        assertEquals("MARSH KING", reader.getText("name", "PLAYER", 12));
+        assertEquals(new String(new char[]
+        {
+            (char) 0xC9
+        }) + "TOILE 2", reader.getText("accent", "PLAYER", 12));
+        assertEquals("ABCDEFGHIJKL", reader.getText("twelve", "PLAYER", 12));
+        assertEquals("PLAYER", reader.getText("missing", "PLAYER", 12));
+        assertEquals(0, saves.getWarnings());
+        assertEquals("PLAYER", reader.getText("number", "PLAYER", 12));
+        assertEquals("PLAYER", reader.getText("object", "PLAYER", 12));
+        assertEquals("PLAYER", reader.getText("empty", "PLAYER", 12));
+        assertEquals("PLAYER", reader.getText("long", "PLAYER", 12));
+        assertEquals("PLAYER", reader.getText("lower", "PLAYER", 12));
+        assertEquals(5, saves.getWarnings());
+        assertThrows(IllegalArgumentException.class, () -> reader.getText("name", "PLAYER", 0));
+    }
+
+    /**
      * An object member gives a reader of its own, whose warnings name its path; a missing object, or a member that is
      * not an object, gives a reader whose every value is its default.
      */

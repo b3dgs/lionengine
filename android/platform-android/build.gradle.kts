@@ -5,9 +5,9 @@
  * GlContext capability of render-opengl, the log sink, and the Wi-Fi multicast lock capability
  * (com.b3dgs.lionengine.platform.MulticastLock of platform-api). It depends on the engine modules installed in the local
  * Maven repository by `mvn -B install`, like the verification application, whose instrumentation tests run it on an
- * API 26 emulator. Its plain-Java parts (the display modes, the insets and the display state, ADR-0144) are tested on
- * the JVM by its unit tests, JUnit 6 at the version of the aggregator pom.xml (ADR-0050):
- * :platform-android:testDebugUnitTest. Its lint runs with NewApi as an error, through :api-lint:lintDebug.
+ * API 26 emulator. Its plain-Java parts (the display modes, the insets and the display state, ADR-0144, and the hardware
+ * keyboard on the HardwareKeyboardContract suite of the platform-api test JAR, ADR-0293) are tested on the JVM by its
+ * unit tests, JUnit 6 at the version of the aggregator pom.xml (ADR-0050): :platform-android:testDebugUnitTest. Its lint runs with NewApi as an error, through :api-lint:lintDebug.
  */
 plugins {
     alias(libs.plugins.android.library)
@@ -56,4 +56,9 @@ dependencies {
     testImplementation(platform("org.junit:junit-bom:$junitVersion"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    // ADR-0293: the HardwareKeyboardContract suite of the platform-api test JAR, whose allocation rule measures with
+    // AllocationMeasure of the core test JAR. Gradle does not resolve the test-jar dependencies of a POM: both are
+    // declared.
+    testImplementation("com.b3dgs.lionengine:lionengine-platform-api:$engineVersion:tests")
+    testImplementation("com.b3dgs.lionengine:lionengine-core:$engineVersion:tests")
 }

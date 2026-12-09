@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 /**
  * A floor and a ceiling in perspective: each is one image drawn line by line, each row at its own scale and speed,
  * looping forever without a seam or a jump, with the three values that tune the depth of the view changed while the
- * scene runs (REQ-FLOOR-001, REQ-FLOOR-002, REQ-DOC-001, ADR-0256, ADR-0289).
+ * scene runs (REQ-FLOOR-001, REQ-FLOOR-002, REQ-DOC-001, ADR-0256, ADR-0289, ADR-0297).
  *
  * <p>
  * The scene is the constructor and two calls per frame. The constructor makes a {@link PerspectiveLayer} over the
@@ -55,10 +55,11 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * The phase of a plane is computed from the absolute scroll at each frame, never accumulated (ADR-0256 decision 16):
  * its near edge has moved by the scroll times the speed of the near edge, counted in images of the width of the
  * image times the near scale. Changing the near scale or that speed at a scroll other than {@code 0} would so move
- * the whole plane at once, the farther the scroll the more. The scene keeps the plane where it is, as a game that
- * tunes a view while it runs does: when one of the two changes, it shifts the scroll it gives the planes by what
- * keeps their phase ({@link #update(InputState, double)}), two lines. The clouds also drift by themselves, from
- * their own absolute time: that part still slides a little when the near scale changes.
+ * the whole plane at once, the farther the scroll the more. The scene keeps the planes where they are, as a game
+ * that tunes a view while it runs does: it gives with each change the scroll at the start of the step
+ * ({@link PerspectiveLayer#setScale(double, double, double)} and
+ * {@link PerspectiveLayer#setFactor(double, double, double)}, ADR-0297), and each plane keeps its place at that
+ * scroll, the drift of the clouds included.
  * </p>
  *
  * <p>
@@ -135,8 +136,6 @@ public final class PerspectiveFloorExample
     private double scroll;
     /** Scroll at the start of the last step, in pixels. */
     private double previousScroll;
-    /** Shift of the scroll given to the planes, in pixels: what kept their phase when a value changed. */
-    private double planeShift;
     /** Number of steps played. */
     private int steps;
 
@@ -173,14 +172,15 @@ public final class PerspectiveFloorExample
     }
 
     /**
-     * Gives the layers the three values.
+     * Gives the layers the three values, with the scroll at the start of the step: the last frame before the step and
+     * the first one after it are drawn there, so the planes keep their place from one to the other.
      */
     private void apply()
     {
-        floor.setScale(values.getTop(), values.getBottom());
-        floor.setFactor(values.getNear(), 0.0);
-        ceiling.setScale(values.getTop(), values.getBottom());
-        ceiling.setFactor(values.getNear(), 0.0);
+        floor.setScale(values.getTop(), values.getBottom(), previousScroll);
+        floor.setFactor(values.getNear(), 0.0, previousScroll);
+        ceiling.setScale(values.getTop(), values.getBottom(), previousScroll);
+        ceiling.setFactor(values.getNear(), 0.0, previousScroll);
     }
 
     /**
@@ -224,16 +224,6 @@ public final class PerspectiveFloorExample
     }
 
     /**
-     * Returns the shift of the scroll given to the planes.
-     *
-     * @return The shift, in pixels: {@code 0} until the near scale or the speed of the near edge changes.
-     */
-    public double getPlaneShift()
-    {
-        return planeShift;
-    }
-
-    /**
      * Returns the number of steps played.
      *
      * @return The number of steps.
@@ -262,15 +252,8 @@ public final class PerspectiveFloorExample
         final double speed = Double.compare(direction, 0.0) == 0 ? AUTO_SPEED : direction * SCROLL_SPEED;
         scroll += speed * stepSeconds;
         ceiling.advance(stepSeconds);
-        final double bottom = values.getBottom();
-        final double near = values.getNear();
         if (values.update(input, stepSeconds))
         {
-            if (Double.compare(bottom, values.getBottom()) != 0 || Double.compare(near, values.getNear()) != 0)
-            {
-                // The phase is scroll * near / (width * bottom) images: the same phase with the new values.
-                planeShift = (scroll + planeShift) * (near * values.getBottom()) / (values.getNear() * bottom) - scroll;
-            }
             apply();
         }
         steps++;
@@ -285,9 +268,9 @@ public final class PerspectiveFloorExample
     public void render(CommandBuffer commands, double alpha)
     {
         final double position = previousScroll + (scroll - previousScroll) * alpha;
-        ceiling.render(commands, position + planeShift, 0.0, WIDTH, HEIGHT);
+        ceiling.render(commands, position, 0.0, WIDTH, HEIGHT);
         mountains.render(commands, position, 0.0, WIDTH, HEIGHT);
-        floor.render(commands, position + planeShift, 0.0, WIDTH, HEIGHT);
+        floor.render(commands, position, 0.0, WIDTH, HEIGHT);
         write(commands, values.getTopText(), TOP_LINE);
         write(commands, values.getBottomText(), BOTTOM_LINE);
         write(commands, values.getNearText(), NEAR_LINE);

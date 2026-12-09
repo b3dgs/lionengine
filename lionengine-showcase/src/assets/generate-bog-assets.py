@@ -7,15 +7,15 @@ Usage (from the repository root, Python 3 with Pillow, and ffmpeg with libvorbis
     python3 -I lionengine-showcase/src/assets/generate-bog-assets.py
 
 Writes into lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/bog/: images/*.png, sheets/*.json,
-levels/marsh.png with its tileset levels/marsh.tsj, the auto-tiling rules levels/<layer>.autotile and the maps
-levels/crossing.tmj and levels/barrows.tmj, fonts/proportional.*, sounds/*.wav and sounds/*.ogg. Everything is drawn,
+levels/<tileset>.png with levels/<tileset>.tsj for the four tilesets ground, water, mountains and forest, the
+auto-tiling rules levels/<layer>.autotile and the maps levels/crossing.tmj and levels/barrows.tmj, fonts/proportional.*, sounds/*.wav and sounds/*.ogg. Everything is drawn,
 laid out or synthesized here, without third-party material and without a generative image or audio model.
 
 A drowned marsh at dusk between a goblin bog town and a skeleton barrow (ADR-0272): peat browns, olive and moss
 greens, black water, grey stone and bone white; the team colors are the only bright colors. The maps are 64 by 64
-cells of 16 pixels in four tile layers over one tileset (a Tiled map has one tileset, ADR-0182, ADR-0283): "ground"
+cells of 16 pixels in four tile layers, each over its own tileset (ADR-0291, ADR-0295, ADR-0296): "ground"
 (always full), "water" (47 shapes, each in 4 frames of 0.25 s), "mountains" and "forest" (47 shapes each, one tree a
-cell). A shape is the look of a filled cell from its 8 neighbours, a corner counted only beside two filled sides; the
+cell); each tileset numbers its tiles from 0. A shape is the look of a filled cell from its 8 neighbours, a corner counted only beside two filled sides; the
 border of a filled cell is drawn inside it, over the ground. The rules files give the tile of each shape, the same
 rules this script auto-tiles the maps with, so the game auto-tiling them again at load changes nothing. Every map is
 fair by a half turn: the cell (x, y) is the cell (63 - x, 63 - y).
@@ -251,22 +251,24 @@ def depth(mask, x, y, margin, radius):
 
 # --- Tiles ------------------------------------------------------------------------------------------------------------
 
+# Four tilesets, each numbering its tiles from 0 (ADR-0296): the ground in 8 columns, the others in 16.
 COLUMNS = 16
+GROUND_COLUMNS = 8
 GROUND = 0
 GROUND_TILES = 16
-# The row after the ground: the stumps of the felled trees (batch 2), then the rubble (batch 4): of a 2 by 2 footprint
+# After the ground: the stumps of the felled trees (batch 2), then the rubble (batch 4): of a 2 by 2 footprint
 # (4 tiles) and of a 3 by 3 footprint (9 tiles), each by rows from the top.
 STUMP_BASE = 16
 STUMPS = 2
 SMALL_RUBBLE = STUMP_BASE + STUMPS
 LARGE_RUBBLE = SMALL_RUBBLE + 4
-WATER_BASE = 32
+GROUND_COUNT = LARGE_RUBBLE + 9
+# The water: the 47 shapes of each of its 4 frames, one frame after the other.
 WATER_FRAMES = 4
-FRAME_SLOTS = 48
+FRAME_SLOTS = 47
 WATER_MILLIS = 250
-MOUNTAINS_BASE = WATER_BASE + WATER_FRAMES * FRAME_SLOTS
-FOREST_BASE = MOUNTAINS_BASE + FRAME_SLOTS
-TILE_COUNT = FOREST_BASE + FRAME_SLOTS
+WATER_COUNT = WATER_FRAMES * FRAME_SLOTS
+SHAPE_COUNT = 47
 # Ground tiles: grass, mud, peat, moss, then grass with reeds and mud with a puddle.
 GRASS_TILES = (0, 1, 2, 3)
 MUD_TILES = (4, 5, 6, 7)
@@ -277,8 +279,8 @@ PUDDLE_TILES = (14, 15)
 
 
 def water_tile(shape_index, frame):
-    """The index of a frame of the water tile of a shape."""
-    return WATER_BASE + frame * FRAME_SLOTS + shape_index
+    """The index of a frame of the water tile of a shape, in the tileset of the water."""
+    return frame * FRAME_SLOTS + shape_index
 
 
 def speckle(image, seed, colors, density):
@@ -498,47 +500,62 @@ def forest_tile(mask, seed):
     return image
 
 
-def tileset_image():
-    """The tileset: 16 columns by 20 rows of 16 by 16 tiles: the ground, the stumps and the rubble of a 2 by 2 and a
-    3 by 3 footprint, the four frames of the water, the crags and the forest, each family starting a row."""
-    image = canvas(COLUMNS * TILE, TILE_COUNT // COLUMNS * TILE)
-
-    def put(index, tile):
-        image.alpha_composite(tile, ((index % COLUMNS) * TILE, (index // COLUMNS) * TILE))
-
-    for index in range(GROUND_TILES):
-        put(GROUND + index, ground_tile(index))
-    for index in range(STUMPS):
-        put(STUMP_BASE + index, stump_tile(index))
-    for base, size in ((SMALL_RUBBLE, 2), (LARGE_RUBBLE, 3)):
-        for index, tile in enumerate(rubble(size)):
-            put(base + index, tile)
-    for rank, mask in enumerate(SHAPES):
-        for frame in range(WATER_FRAMES):
-            put(water_tile(rank, frame), water_tile_image(mask, frame))
-        put(MOUNTAINS_BASE + rank, crag_tile(mask, 3000 + rank))
-        put(FOREST_BASE + rank, forest_tile(mask, 4000 + rank))
+def sheet(columns, count, tiles):
+    """A tileset image of count tiles of 16 by 16 in a number of columns, the tiles from the top left by rows."""
+    image = canvas(columns * TILE, -(-count // columns) * TILE)
+    for index, tile in tiles:
+        image.alpha_composite(tile, ((index % columns) * TILE, (index // columns) * TILE))
     return image
 
 
-def tileset():
-    """The Tiled tileset: the water, the crags and the forest are solid; each water shape is animated over its four
-    frames."""
-    tiles = []
-    for rank in range(len(SHAPES)):
-        tiles.append({"id": water_tile(rank, 0),
-                      "properties": [{"name": "collision", "type": "string", "value": "solid"}],
-                      "animation": [{"tileid": water_tile(rank, frame), "duration": WATER_MILLIS}
-                                    for frame in range(WATER_FRAMES)]})
-    for base in (MOUNTAINS_BASE, FOREST_BASE):
-        for rank in range(len(SHAPES)):
-            tiles.append({"id": base + rank,
-                          "properties": [{"name": "collision", "type": "string", "value": "solid"}]})
-    tiles.sort(key=lambda entry: entry["id"])
-    return {"type": "tileset", "version": "1.10", "tiledversion": "1.11.0", "name": "marsh",
-            "image": "marsh.png", "imagewidth": COLUMNS * TILE, "imageheight": TILE_COUNT // COLUMNS * TILE,
-            "tilewidth": TILE, "tileheight": TILE, "columns": COLUMNS, "tilecount": TILE_COUNT, "margin": 0,
+def ground_image():
+    """The tileset of the ground: 8 columns by 4 rows, the ground, the stumps and the rubble of a 2 by 2 and a 3 by 3
+    footprint."""
+    tiles = [(GROUND + index, ground_tile(index)) for index in range(GROUND_TILES)]
+    tiles += [(STUMP_BASE + index, stump_tile(index)) for index in range(STUMPS)]
+    for base, size in ((SMALL_RUBBLE, 2), (LARGE_RUBBLE, 3)):
+        tiles += [(base + index, tile) for index, tile in enumerate(rubble(size))]
+    return sheet(GROUND_COLUMNS, GROUND_COUNT, tiles)
+
+
+def water_image():
+    """The tileset of the water: the 47 shapes of its first frame, then of each other frame, 16 columns."""
+    return sheet(COLUMNS, WATER_COUNT, [(water_tile(rank, frame), water_tile_image(mask, frame))
+                                        for rank, mask in enumerate(SHAPES) for frame in range(WATER_FRAMES)])
+
+
+def mountains_image():
+    """The tileset of the crags: the 47 shapes, 16 columns."""
+    return sheet(COLUMNS, SHAPE_COUNT, [(rank, crag_tile(mask, 3000 + rank)) for rank, mask in enumerate(SHAPES)])
+
+
+def forest_image():
+    """The tileset of the forest: the 47 shapes, 16 columns."""
+    return sheet(COLUMNS, SHAPE_COUNT, [(rank, forest_tile(mask, 4000 + rank)) for rank, mask in enumerate(SHAPES)])
+
+
+SOLID = [{"name": "collision", "type": "string", "value": "solid"}]
+
+
+def tileset(name, columns, count, tiles):
+    """A Tiled tileset of its image name.png, count tiles of 16 by 16 in a number of columns."""
+    return {"type": "tileset", "version": "1.10", "tiledversion": "1.11.0", "name": name,
+            "image": name + ".png", "imagewidth": columns * TILE, "imageheight": -(-count // columns) * TILE,
+            "tilewidth": TILE, "tileheight": TILE, "columns": columns, "tilecount": count, "margin": 0,
             "spacing": 0, "tiles": tiles}
+
+
+def tilesets():
+    """The four Tiled tilesets by name, in the order of the layers: the ground, never solid; the water, solid, each
+    shape animated over its four frames; the crags and the forest, solid."""
+    water = [{"id": water_tile(rank, 0), "properties": SOLID,
+              "animation": [{"tileid": water_tile(rank, frame), "duration": WATER_MILLIS}
+                            for frame in range(WATER_FRAMES)]} for rank in range(SHAPE_COUNT)]
+    solid = [{"id": rank, "properties": SOLID} for rank in range(SHAPE_COUNT)]
+    return {"ground": tileset("ground", GROUND_COLUMNS, GROUND_COUNT, []),
+            "water": tileset("water", COLUMNS, WATER_COUNT, water),
+            "mountains": tileset("mountains", COLUMNS, SHAPE_COUNT, solid),
+            "forest": tileset("forest", COLUMNS, SHAPE_COUNT, solid)}
 
 
 # --- Maps -------------------------------------------------------------------------------------------------------------
@@ -865,12 +882,17 @@ def level_map(board):
     """The Tiled map of a board: four tile layers, auto-tiled by the rules of their tileset, and the object layer of
     the starts (property side, the bottom-left cell of the town hall) and the mines (property gold, the bottom-left
     cell of the footprint)."""
-    bases = {WATER_LAYER: WATER_BASE, MOUNTAINS_LAYER: MOUNTAINS_BASE, FOREST_LAYER: FOREST_BASE}
+    sets = tilesets()
+    firsts = []
+    first = 1
+    for name in LAYERS:
+        firsts.append(first)
+        first += sets[name]["tilecount"]
     layers = [{"id": 1, "name": LAYERS[0], "type": "tilelayer", "x": 0, "y": 0, "width": SIZE, "height": SIZE,
                "opacity": 1, "visible": True,
-               "data": [board.ground[y][x] + 1 for y in reversed(range(SIZE)) for x in range(SIZE)]}]
+               "data": [board.ground[y][x] + firsts[0] for y in reversed(range(SIZE)) for x in range(SIZE)]}]
     for layer in (WATER_LAYER, MOUNTAINS_LAYER, FOREST_LAYER):
-        data = [board.tile(layer, x, y, bases[layer]) + 1 if board.cells[y][x] == layer else 0
+        data = [board.tile(layer, x, y, 0) + firsts[layer] if board.cells[y][x] == layer else 0
                 for y in reversed(range(SIZE)) for x in range(SIZE)]
         layers.append({"id": layer + 1, "name": LAYERS[layer], "type": "tilelayer", "x": 0, "y": 0, "width": SIZE,
                        "height": SIZE, "opacity": 1, "visible": True, "data": data})
@@ -884,7 +906,7 @@ def level_map(board):
     return {"compressionlevel": -1, "type": "map", "version": "1.10", "tiledversion": "1.11.0",
             "orientation": "orthogonal", "renderorder": "right-down", "infinite": False, "width": SIZE,
             "height": SIZE, "tilewidth": TILE, "tileheight": TILE, "nextlayerid": 6,
-            "nextobjectid": len(objects) + 1, "tilesets": [{"firstgid": 1, "source": "marsh.tsj"}],
+            "nextobjectid": len(objects) + 1, "tilesets": [{"firstgid": firsts[index], "source": name + ".tsj"} for index, name in enumerate(LAYERS)],
             "layers": layers}
 
 
@@ -2398,12 +2420,16 @@ def themes():
 def main():
     for folder in (IMAGES, SHEETS, LEVELS, SOUNDS, FONTS, PARTICLES_DIR):
         os.makedirs(folder, exist_ok=True)
-    tileset_image().save(os.path.join(LEVELS, "marsh.png"))
-    write_json(LEVELS, "marsh.tsj", tileset())
-    for name, base in (("water", WATER_BASE), ("mountains", MOUNTAINS_BASE), ("forest", FOREST_BASE)):
+    for name, make in (("ground", ground_image), ("water", water_image), ("mountains", mountains_image),
+                       ("forest", forest_image)):
+        make().save(os.path.join(LEVELS, name + ".png"))
+    for name, value in tilesets().items():
+        write_json(LEVELS, name + ".tsj", value)
+    for name in LAYERS[1:]:
         write_json(LEVELS, name + ".autotile",
-                   rules(base, "The rules of the layer " + name + ": the tile of each of the 47 shapes, its mask, the "
-                               "sides and the corners that matter (ADR-0272, ADR-0283)."))
+                   rules(0, "The rules of the layer " + name + ": the tile of each of the 47 shapes in the tileset of "
+                            "the layer, its mask, the sides and the corners that matter (ADR-0272, ADR-0283, "
+                            "ADR-0296)."))
     fog_image(255).save(os.path.join(LEVELS, "shroud.png"))
     fog_image(VEIL_ALPHA).save(os.path.join(LEVELS, "veil.png"))
     write_json(LEVELS, "fog.autotile",
@@ -2416,10 +2442,10 @@ def main():
         if "--preview" in sys.argv:
             print(name)
             print(preview(board))
-    provenance(LEVELS, "The tileset and the maps of the Bog and Bone showcase game (ADR-0272, ADR-0283, ADR-0286): one "
-                       "tileset of the four layers (the ground in variants, the stumps and the rubble of the fallen "
-                       "buildings, the 47 shapes of the water in four frames of 0.25 s, of the crags and of the "
-                       "forest), the auto-tiling rules of the water, the crags and the forest, the 47 shapes of the "
+    provenance(LEVELS, "The tilesets and the maps of the Bog and Bone showcase game (ADR-0272, ADR-0283, ADR-0286, "
+                       "ADR-0296): the four tilesets of the layers, each numbering its tiles from 0 (the ground in "
+                       "variants with the stumps and the rubble of the fallen buildings; the 47 shapes of the water in "
+                       "four frames of 0.25 s; the 47 shapes of the crags; the 47 shapes of the forest), the auto-tiling rules of the water, the crags and the forest, the 47 shapes of the "
                        "shroud and of the veil of the fog with their rules, and the maps Mire Crossing and Twin "
                        "Barrows, 64 by 64 cells, fair by a half turn, openable in Tiled 1.10 and later; the script "
                        "checks the starts, the mines, the trees near each start and that no free cell is out of "

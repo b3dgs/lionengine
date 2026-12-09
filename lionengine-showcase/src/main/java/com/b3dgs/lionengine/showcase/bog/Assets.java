@@ -60,7 +60,8 @@ final class Assets
         "images/skeleton_guard.png", "images/skeleton_archer.png", "images/goblin_buildings.png",
         "images/skeleton_buildings.png", "images/mine.png", "images/cursor.png", "images/marks.png",
         "images/icons.png", "images/speck.png", "images/shots.png",
-        "levels/marsh.png", "levels/shroud.png", "levels/veil.png", "fonts/proportional.png"
+        "levels/ground.png", "levels/water.png", "levels/mountains.png", "levels/forest.png",
+        "levels/shroud.png", "levels/veil.png", "fonts/proportional.png"
     };
 
     /**

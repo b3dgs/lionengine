@@ -59,10 +59,10 @@ final class Skirmish implements AutoCloseable
      */
     Skirmish()
     {
-        final TileMap model = fixtures.getMaps().getCrossing().getMap(Level.GROUND_LAYER);
         final List<TileMap> maps = new ArrayList<>();
         for (int layer = 0; layer < Level.NAMES.size(); layer++)
         {
+            final TileMap model = fixtures.getMaps().getCrossing().getMap(layer);
             final TileMap map = new TileMap(fixtures.getGroup(), model.getTileset().getId(), Level.SIZE, Level.SIZE);
             if (layer == Level.GROUND_LAYER)
             {

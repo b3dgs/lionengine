@@ -537,9 +537,9 @@ final class Marsh
             {
                 final byte fill = cells[y * SIZE + x];
                 layers.get(Level.GROUND_LAYER).set(x, y, ground(x, y));
-                set(layers.get(Level.WATER_LAYER), x, y, fill == WATER, Level.WATER_BASE);
-                set(layers.get(Level.MOUNTAINS_LAYER), x, y, fill == CRAG, Level.MOUNTAINS_BASE);
-                set(layers.get(Level.FOREST_LAYER), x, y, fill == TREE, Level.FOREST_BASE);
+                set(layers.get(Level.WATER_LAYER), x, y, fill == WATER);
+                set(layers.get(Level.MOUNTAINS_LAYER), x, y, fill == CRAG);
+                set(layers.get(Level.FOREST_LAYER), x, y, fill == TREE);
             }
         }
         final Level level = new Level(layers, starts, mines);
@@ -595,19 +595,19 @@ final class Marsh
     }
 
     /**
-     * Writes a cell of a layer that is auto-tiled: a tile of the layer, given its shape by the auto-tiling, or empty.
+     * Writes a cell of a layer that is auto-tiled: a tile of its tileset, given its shape by the auto-tiling, or
+     * empty.
      *
      * @param map The layer.
      * @param x The column.
      * @param y The row.
      * @param filled {@code true} if the cell holds the layer.
-     * @param base The first tile of the layer.
      */
-    private static void set(TileMap map, int x, int y, boolean filled, int base)
+    private static void set(TileMap map, int x, int y, boolean filled)
     {
         if (filled)
         {
-            map.set(x, y, base + Level.SHAPES - 1);
+            map.set(x, y, Level.SHAPES - 1);
         }
         else if (!map.isEmpty(x, y))
         {
