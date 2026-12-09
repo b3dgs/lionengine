@@ -436,21 +436,12 @@ final class TiledMapLoaderTest
     }
 
     /**
-     * Several tilesets are refused, at the second one; no tileset is refused.
+     * A map without tileset is refused; several tilesets are tested by {@link TiledTilesetsTest}.
      */
     @Test
     void testTilesetCount()
     {
-        final String layer = TiledJson.LAYER.replace("DATA", TiledJson.DATA);
-
-        final DefinitionException exception = assertRefused(TiledJson.map(layer,
-                                                                          TiledJson.EMBEDDED
-                                                                                 + ", "
-                                                                                 + TiledJson.EMBEDDED.replace("\"firstgid\": 1",
-                                                                                                              "\"firstgid\": 7")),
-                                                            "Several tilesets are not supported");
-        assertEquals("$.tilesets[1]", exception.getPath());
-        assertRefused(TiledJson.map(layer, ""), "No tileset");
+        assertRefused(TiledJson.map(TiledJson.LAYER.replace("DATA", TiledJson.DATA), ""), "No tileset");
     }
 
     /**

@@ -1105,7 +1105,10 @@ public final class TileMapTest
     /**
      * A Tiled map of two tile layers and an object layer loads as one tile map per tile layer, in the order of the
      * file, found by their names, with the objects; the maps share the sheet of the tileset, released by the last
-     * close, and the loader of one map still refuses the second layer (REQ-MAP-011, ADR-0182, TiledLayersTest).
+     * close, and the loader of one map still refuses the second layer (REQ-MAP-011, ADR-0182, TiledLayersTest). A map
+     * of two tilesets, one embedded and one in its {@code .tsj} file, gives each layer the tiles, the sheet and the
+     * collision of its tileset, and a layer using both is refused with the group unchanged (REQ-MAP-004, ADR-0291,
+     * TiledTilesetsTest).
      *
      * @throws IOException If a resource cannot be written.
      */
@@ -1148,6 +1151,55 @@ public final class TileMapTest
         assertTrue(ground.isClosed());
         assertTrue(tops.isClosed());
         group.release();
+
+        checkTwoTilesets(memory, textures);
+    }
+
+    /**
+     * Loads a map of two tilesets: the ground from the embedded one, the trees from {@code trees.tsj} from the global
+     * id 7, its tile 1 solid; then a layer using both is refused, the group unchanged (ADR-0291).
+     *
+     * @param memory The memory provider, holding the image of the embedded tileset.
+     * @param textures The texture store.
+     * @throws IOException If a resource cannot be written.
+     */
+    private static void checkTwoTilesets(MemoryProvider memory, Textures textures) throws IOException
+    {
+        final ResourceKey trees = new ResourceKey("tiles/trees.tsj");
+        write(memory, trees, "{\"name\": \"trees\", \"image\": \"trees.raw\", \"tilewidth\": 16, "
+                             + "\"tileheight\": 16, \"columns\": 3, \"tilecount\": 6, \"tiles\": [{\"id\": 1, "
+                             + "\"properties\": [{\"name\": \"collision\", \"value\": \"solid\"}]}]}");
+        write(memory, new ResourceKey("tiles/trees.raw"), "0");
+        final String twoTilesets = TILED.replace("\"tilecount\": 6}]", "\"tilecount\": 6}, {\"firstgid\": 7, "
+                                                                     + "\"source\": \"trees.tsj\"}]");
+        final String layers = "\"name\": \"ground\", \"data\": [1, 2, 0, 0, 3, 6]}, {\"type\": \"tilelayer\", "
+                              + "\"name\": \"trees\", \"width\": 3, \"height\": 2, \"data\": [8, 0, 0, 0, 0, 12]}]";
+        write(memory, LEVEL, twoTilesets.replace("DATA}]", layers));
+        final SheetGroup group = new SheetGroup(createCache(textures, memory));
+        final TiledMapLoader loader = new TiledMapLoader(new Resources(memory));
+
+        final TiledLayers loaded = loader.loadLayers(group, LEVEL);
+
+        final TileMap ground = loaded.getMap("ground");
+        final TileMap forest = loaded.getMap("trees");
+        assertEquals(2, group.size());
+        assertEquals(LEVEL, ground.getTileset().getId());
+        assertEquals(trees, forest.getTileset().getId());
+        assertEquals(5, ground.get(2, 0));
+        assertEquals(1, forest.get(0, 1));
+        assertEquals(5, forest.get(2, 0));
+        assertEquals(TileCollision.SOLID, forest.getTileset().getCollision(1));
+        assertEquals(TileCollision.EMPTY, ground.getTileset().getCollision(1));
+        loaded.close();
+        group.release();
+
+        write(memory, LEVEL, twoTilesets.replace("DATA", "\"name\": \"mixed\", \"data\": [1, 8, 0, 0, 0, 0]"));
+        final SheetGroup empty = new SheetGroup(createCache(textures, memory));
+        final DefinitionException exception = assertThrows(DefinitionException.class,
+                                                           () -> loader.loadLayers(empty, LEVEL));
+        assertTrue(exception.getMessage(), exception.getMessage().startsWith("Layer \"mixed\" uses two tilesets"));
+        assertEquals(0, empty.size());
+        empty.release();
     }
 
     /**

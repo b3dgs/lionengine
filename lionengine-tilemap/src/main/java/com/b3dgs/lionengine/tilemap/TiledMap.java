@@ -22,7 +22,6 @@ import java.util.List;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
-import com.b3dgs.lionengine.JsonValue;
 
 /**
  * The root object of a Tiled map file, checked against the subset of the loader (ADR-0032, ADR-0088).
@@ -34,7 +33,7 @@ import com.b3dgs.lionengine.JsonValue;
  * {@link TiledMapLoader#loadLayers} (ADR-0182); the {@code objectgroup} layers at the top level kept for
  * {@link TiledObjects}, read by {@link TiledMapLoader#loadLevel} and {@link TiledMapLoader#loadLayers} only (ADR-0136);
  * {@code imagelayer} and {@code group} layers ignored with their content; any other type refused) and
- * {@code tilesets} (exactly one). Other fields, properties included, are ignored.
+ * {@code tilesets} (one or more, in the order of the file, ADR-0291). Other fields, properties included, are ignored.
  * </p>
  */
 final class TiledMap
@@ -72,8 +71,8 @@ final class TiledMap
     private final int tileHeight;
     /** The tile layers at the top level, in their order: the first one is drawn at the bottom. */
     private final List<Configuration> tileLayers = new ArrayList<>();
-    /** The tileset entry: an embedded tileset or a {@code source} and a {@code firstgid}. */
-    private final Configuration tileset;
+    /** The tileset entries, in the order of the file: each an embedded tileset or a {@code source}, and a firstgid. */
+    private final List<Configuration> tilesetEntries = new ArrayList<>();
     /** The object layers at the top level, in their order. */
     private final List<Configuration> objectLayers = new ArrayList<>();
 
@@ -117,7 +116,7 @@ final class TiledMap
         tileWidth = TiledTileset.readPositive(root, TiledTileset.TILE_WIDTH);
         tileHeight = TiledTileset.readPositive(root, TiledTileset.TILE_HEIGHT);
         readLayers(root, several);
-        tileset = readTileset(root);
+        readTilesets(root);
     }
 
     /**
@@ -170,25 +169,22 @@ final class TiledMap
     }
 
     /**
-     * Finds the tileset entry.
+     * Finds the tileset entries.
      *
      * @param root The root object.
-     * @return The entry.
-     * @throws DefinitionException If there is not exactly one tileset.
+     * @throws DefinitionException If there is no tileset, or an entry is not an object.
      */
-    private static Configuration readTileset(Configuration root)
+    private void readTilesets(Configuration root)
     {
-        final JsonArray tilesets = root.getArray(TILESETS);
-        if (tilesets.size() == 0)
+        final JsonArray entries = root.getArray(TILESETS);
+        if (entries.size() == 0)
         {
             throw root.createError(TILESETS, "No tileset");
         }
-        if (tilesets.size() > 1)
+        for (int i = 0; i < entries.size(); i++)
         {
-            final JsonValue second = tilesets.get(1);
-            throw new DefinitionException("Several tilesets are not supported", second, null, TILESETS);
+            tilesetEntries.add(new Configuration(entries.get(i).asObject()));
         }
-        return new Configuration(tilesets.get(0).asObject());
     }
 
     /**
@@ -252,12 +248,12 @@ final class TiledMap
     }
 
     /**
-     * Returns the tileset entry.
+     * Returns the tileset entries.
      *
-     * @return The entry object.
+     * @return The entry objects, in the order of the file, at least one.
      */
-    Configuration getTileset()
+    List<Configuration> getTilesets()
     {
-        return tileset;
+        return tilesetEntries;
     }
 }
