@@ -237,6 +237,7 @@ final class SettingsSaveTest
         game.getStrings().setLanguage(Language.GERMAN);
         game.getDisplay().cycleResolution(1);
         game.getDisplay().toggleCrt();
+        game.getSettings().setName("\u00C9L\u00C9 7");
         assertEquals(0, saves.getWrites(NAME));
         tap(Key.ESCAPE);
         assertEquals(MenuScene.MAIN, getMenu().getPage());
@@ -254,6 +255,7 @@ final class SettingsSaveTest
         assertEquals(Language.GERMAN, game.getStrings().getLanguage());
         assertEquals("1920X1080", game.getDisplay().getResolutionLabel(game.getStrings()));
         assertTrue(game.getDisplay().isCrtOn());
+        assertEquals("\u00C9L\u00C9 7", game.getSettings().getName());
     }
 
     /**

@@ -16,6 +16,10 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
+import java.util.function.Consumer;
+
+import com.b3dgs.lionengine.ecs.World;
+
 /**
  * The rules of a match, created for each match (ADR-0272, "World, steps and orders"): the world of its objects, the
  * passability of its map, its two sides and the systems of a step, in the order of their slots: the orders received
@@ -28,6 +32,13 @@ package com.b3dgs.lionengine.showcase.bog;
  * the mines of the map hold their gold. Every change to the world is an order ({@link #give(Order)}) applied at the
  * next step, the same path for the player, the computer and a distant player. The rules depend on the seed of the
  * match, the orders and the steps they are applied at, never on the wall clock. Headless: the view only reads them.
+ * </p>
+ *
+ * <p>
+ * In network play (ADR-0288) the host runs the rules over the world of its server world, its objects replicated; the
+ * view of each player, the host's included, reads a match of its own made over its client world: the same objects,
+ * sides, events, map and passability that the view reads, without rules, its fog computed by its own sight; an order
+ * given there goes to the server ({@code bog:order}).
  * </p>
  */
 final class Match
@@ -55,6 +66,10 @@ final class Match
     private final Economy economy;
     /** The computer players. */
     private final Rivals rivals;
+    /** The side of the player whose view reads the match. */
+    private final int player;
+    /** Where the orders given go: the orders of the rules, or the server. */
+    private final Consumer<Order> courier;
 
     /**
      * Creates a match on a map without fog: the town halls, the workers and the mines placed.
@@ -81,14 +96,32 @@ final class Match
      */
     Match(Level level, Faction first, Faction second, long seed, Fog fog)
     {
+        this(level, first, second, fog, Board.create(seed), null);
+    }
+
+    /**
+     * Creates the rules of a match over a world: the town halls, the workers and the mines placed, what each side
+     * sees from them computed.
+     *
+     * @param level The map, its layers auto-tiled.
+     * @param first The faction of side 1.
+     * @param second The faction of side 2.
+     * @param fog The option of the fog.
+     * @param world The world of the match, drawing from the seed of the match.
+     * @param replica How its replicated traits are registered, {@code null} for a local match.
+     */
+    Match(Level level, Faction first, Faction second, Fog fog, World world, Replica replica)
+    {
         this.level = level;
-        realm = new Realm(level, first, second, seed, fog);
-        ground = realm.getGround();
-        board = realm.getBoard();
+        ground = Realm.read(level);
+        board = Board.simulate(world, replica == null ? Replica.of(world) : replica, ground);
+        realm = new Realm(level, first, second, fog, ground, board);
+        player = PlayScene.PLAYER;
         moves = new Moves(board, ground);
         final Labor labor = new Labor(realm, moves.getPaths());
         minds = new Minds(board, ground, moves.getPaths(), labor, Fights.create(realm, moves.getPaths()));
         orders = new Orders(realm, moves, minds, new Works(realm, minds, labor));
+        courier = orders::add;
         economy = new Economy(realm, minds, labor, moves.getPaths());
         board.addSystem(orders, Orders.SLOT);
         rivals = Rivals.create(realm, minds, orders);
@@ -97,6 +130,16 @@ final class Match
         board.addSystem(economy, Economy.SLOT);
         board.addSystem(realm.getSight(), Sight.SLOT);
         board.addSystem(Ending.create(realm), Ending.SLOT);
+        placeStarts();
+        economy.countFood();
+        realm.getSight().look();
+    }
+
+    /**
+     * Places the mines with their gold, the town hall of each side at its start and its workers, flushed.
+     */
+    private void placeStarts()
+    {
         for (final Spot mine : level.getMines())
         {
             board.addMine(mine);
@@ -116,8 +159,44 @@ final class Match
             placeWorkers(realm.getSide(number));
         }
         board.flush();
-        economy.countFood();
-        realm.getSight().look();
+    }
+
+    /**
+     * Creates the match the view of a player reads in network play, over its client world: no rule, no object but
+     * those of the snapshots; its sight computed from them at its slot; the orders given sent to the server.
+     *
+     * @param level The map, its layers auto-tiled, a copy of the server's.
+     * @param first The faction of side 1.
+     * @param second The faction of side 2.
+     * @param fog The option of the fog.
+     * @param board The objects of the client world.
+     * @param player The side of the player.
+     * @param courier Where the orders given go.
+     */
+    Match(Level level, Faction first, Faction second, Fog fog, Board board, int player, Consumer<Order> courier)
+    {
+        this.level = level;
+        ground = Realm.read(level);
+        this.board = board;
+        realm = new Realm(level, first, second, fog, ground, board);
+        this.player = player;
+        this.courier = courier;
+        moves = null;
+        minds = null;
+        orders = null;
+        economy = null;
+        rivals = null;
+        board.addSystem(realm.getSight(), Sight.SLOT);
+    }
+
+    /**
+     * Returns the side of the player whose view reads the match.
+     *
+     * @return The side: {@code 1} in a local match, the side of the player in network play.
+     */
+    int getPlayer()
+    {
+        return player;
     }
 
     /**
@@ -175,11 +254,11 @@ final class Match
      */
     void give(Order order)
     {
-        orders.add(order);
+        courier.accept(order);
     }
 
     /**
-     * Runs a step of the rules.
+     * Runs a step of the rules of a local match.
      *
      * @param stepSeconds The step, in seconds.
      */

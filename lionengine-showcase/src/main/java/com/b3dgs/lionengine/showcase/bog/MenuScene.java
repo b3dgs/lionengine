@@ -69,6 +69,12 @@ final class MenuScene implements Scene, UiListener
     static final int KEYS = 2;
     /** CRT page, offered with the CRT. */
     static final int CRT = 3;
+    /** The page of network play (ADR-0288). */
+    static final int NETWORK = 4;
+    /** The page of the games found on the local network (ADR-0288). */
+    static final int JOIN = 5;
+    /** The lobby of a network match (ADR-0288). */
+    static final int ROOM = 6;
     /** Number of parameters of the CRT. */
     private static final int CRT_PARAMETERS = 4;
     /** Key of the text of the label of the options. */
@@ -80,12 +86,14 @@ final class MenuScene implements Scene, UiListener
     /** Keys of the texts of the headings of the pages. */
     private static final String[] HEADINGS =
     {
-        "page.main", "page.options", "page.keys", "page.crt"
+        "page.main", "page.options", "page.keys", "page.crt", "page.network", "page.join", "page.lobby"
     };
     /** Key of the text of the help line of the main page. */
     private static final String HELP_MAIN = "menu.help.main";
     /** Key of the text of the help line of the other pages. */
     private static final String HELP = "menu.help";
+    /** The help line while a line is typed (ADR-0288). */
+    private static final String HELP_TYPING = "lobby.help_typing";
     /** Where the options are put. */
     private static final MenuLayout LAYOUT = new MenuLayout(2, 104, 19, 180, 460);
     /** Key of the text of the help line while a key is captured. */
@@ -113,6 +121,8 @@ final class MenuScene implements Scene, UiListener
     private final Game game;
     /** The input of the screen. */
     private final MenuUi pad;
+    /** The pages of network play. */
+    private final Lobby lobby;
     /** Options of each page. */
     private final Option[][] rows;
     /** The help line of the game, with the keys of a match. */
@@ -147,6 +157,7 @@ final class MenuScene implements Scene, UiListener
                                          Controls.BACK,
                                          Controls.CLICK));
         rows = buildPages();
+        lobby = new Lobby(game);
         describe();
     }
 
@@ -186,6 +197,7 @@ final class MenuScene implements Scene, UiListener
             {
                 Option.action("option.play", g -> g.getPlay().start(false)),
                 Option.action("option.demo", g -> g.getPlay().start(true)),
+                Option.action("option.network", g -> g.getMenu().open(NETWORK)),
                 Option.action(OPTIONS_LABEL, g -> g.getMenu().open(OPTIONS)),
                 Option.action("option.quit", Game::quit)
             },
@@ -198,7 +210,10 @@ final class MenuScene implements Scene, UiListener
                 Option.key("option.pause", Settings.PAUSE),
                 back
             },
-            crtPage(back)
+            crtPage(back),
+            Lobby.network(back),
+            Lobby.join(back),
+            Lobby.room(back)
         };
     }
 
@@ -292,6 +307,7 @@ final class MenuScene implements Scene, UiListener
     void back()
     {
         game.saveSettings();
+        leave(page);
         if (page == MAIN)
         {
             game.quit();
@@ -300,6 +316,23 @@ final class MenuScene implements Scene, UiListener
         {
             screen.closePage();
             page = pages.getIndex(screen.getPage());
+        }
+    }
+
+    /**
+     * Leaves a page: the search of {@code JOIN} stops, the session of the lobby closes.
+     *
+     * @param left The page left.
+     */
+    private void leave(int left)
+    {
+        if (left == JOIN)
+        {
+            lobby.stopSearch();
+        }
+        else if (left == ROOM)
+        {
+            lobby.leave();
         }
     }
 
@@ -352,7 +385,8 @@ final class MenuScene implements Scene, UiListener
     {
         pages.refresh();
         final MenuInput input = game.getControls().getInput();
-        if (input.isCapturing())
+        final boolean typed = lobby.update(stepSeconds, page);
+        if (!typed && input.isCapturing())
         {
             final Option selected = getSelected();
             if (selected != null && input.capture(game.getSettings().getKeys(), selected.slot()))
@@ -362,7 +396,7 @@ final class MenuScene implements Scene, UiListener
                 game.getSounds().play(Soundboard.MENU_CHOICE);
             }
         }
-        else
+        else if (!typed)
         {
             pad.update(screen, stepSeconds);
             final int now = pages.getIndex(screen.getPage());
@@ -370,6 +404,7 @@ final class MenuScene implements Scene, UiListener
             {
                 game.saveSettings();
                 game.getSounds().play(Soundboard.MENU_BACK);
+                leave(page);
                 page = now;
             }
         }
@@ -439,6 +474,7 @@ final class MenuScene implements Scene, UiListener
         final GameStrings strings = game.getStrings();
         text.drawCentered(strings.get(HEADINGS[page]), center, HEADING_Y, 1, ASH);
         screen.render(commands, MENU_LAYER);
+        lobby.render(text, page);
         final boolean capturing = game.getControls().getInput().isCapturing();
         if (page == MAIN && !game.getControls().isTouch())
         {
@@ -448,7 +484,11 @@ final class MenuScene implements Scene, UiListener
             }
             text.drawCentered(line, center, KEYS_Y, 1, BONE);
         }
-        final String help = page == MAIN ? HELP_MAIN : HELP;
+        String help = page == MAIN ? HELP_MAIN : HELP;
+        if (lobby.isTyping())
+        {
+            help = HELP_TYPING;
+        }
         text.drawCentered(strings.get(capturing ? CAPTURE : help), center, HELP_Y, 1, capturing ? EMBER : ASH);
         final Controls controls = game.getControls();
         game.getPointer()
@@ -479,11 +519,22 @@ final class MenuScene implements Scene, UiListener
     /**
      * Returns the page shown.
      *
-     * @return {@link #MAIN}, {@link #OPTIONS}, {@link #KEYS} or {@link #CRT}.
+     * @return {@link #MAIN}, {@link #OPTIONS}, {@link #KEYS}, {@link #CRT}, {@link #NETWORK}, {@link #JOIN} or
+     *         {@link #ROOM}.
      */
     int getPage()
     {
         return page;
+    }
+
+    /**
+     * Returns the pages of network play.
+     *
+     * @return The lobby.
+     */
+    Lobby getLobby()
+    {
+        return lobby;
     }
 
     /**

@@ -204,6 +204,8 @@ dependencies {
         "ui",
         "audio-codec-ogg",
         "composition",
+        "network",
+        "multiplayer",
     )
     for (module in gameModules) {
         implementation("com.b3dgs.lionengine:lionengine-$module:$engineVersion")

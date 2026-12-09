@@ -56,7 +56,7 @@ final class Selection
     static final double GROUP_TIME = 0.4;
 
     /** The side of the player. */
-    private final int side;
+    private int side;
     /** The objects selected. */
     private long[] ids = new long[Board.CAPACITY];
     /** Number of objects selected. */
@@ -112,6 +112,16 @@ final class Selection
     Selection(int side)
     {
         this.side = side;
+    }
+
+    /**
+     * Sets the side of the player, at the start of a match: its own side in network play (ADR-0288).
+     *
+     * @param number The side.
+     */
+    void setSide(int number)
+    {
+        side = number;
     }
 
     /**

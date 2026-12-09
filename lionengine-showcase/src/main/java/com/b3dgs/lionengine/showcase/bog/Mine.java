@@ -83,6 +83,27 @@ final class Mine
     }
 
     /**
+     * Takes the state of a mine of the server, on the client world of a player (ADR-0288), the cells beside it made
+     * again only when its footprint changes.
+     *
+     * @param x The column of its bottom-left cell.
+     * @param y The row of its bottom-left cell.
+     * @param amount The gold left.
+     * @param workers The workers inside.
+     */
+    void mirror(int x, int y, int amount, int workers)
+    {
+        if (area == null || cellX != x || cellY != y)
+        {
+            area = new GoalArea(x, y, SIZE, SIZE, GoalReach.BESIDE);
+        }
+        cellX = x;
+        cellY = y;
+        gold = amount;
+        inside = workers;
+    }
+
+    /**
      * Counts a worker in or out.
      *
      * @param in {@code true} for a worker going in, {@code false} for one coming out.

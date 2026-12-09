@@ -55,7 +55,7 @@ final class Commands
     private static final double HALF = 0.5;
 
     /** The side of the player. */
-    private final int side;
+    private int side;
     /** The point under the pointer at the step. */
     private final Point point = new Point();
     /** The mode. */
@@ -73,6 +73,16 @@ final class Commands
     Commands(int side)
     {
         this.side = side;
+    }
+
+    /**
+     * Sets the side of the player, at the start of a match: its own side in network play (ADR-0288).
+     *
+     * @param number The side.
+     */
+    void setSide(int number)
+    {
+        side = number;
     }
 
     /**

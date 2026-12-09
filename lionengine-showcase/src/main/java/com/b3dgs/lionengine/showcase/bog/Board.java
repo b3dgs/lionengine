@@ -16,11 +16,15 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.ecs.WorldConfig;
+import com.b3dgs.lionengine.multiplayer.StandardCodecs;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
 import com.b3dgs.lionengine.traits.Jumpable;
@@ -41,6 +45,14 @@ import com.b3dgs.lionengine.traits.Transformable;
  * pair), a {@link Steerer} and its {@link Unit}. A building and a mine have a {@link Transformable} at the middle of
  * their footprint and their trait. A shot and a body have a {@link Transformable} and their trait (ADR-0286). The
  * world draws its random numbers from the seed of the match.
+ * </p>
+ *
+ * <p>
+ * In network play (ADR-0288) the replicated traits (positions, units, buildings, mines, shots, bodies, sides) are
+ * registered through a {@link Replica}, and every object added is marked with its replicated type. The board of the
+ * rules (a local match, the server of a network match) runs the standard systems ({@link #simulate(Ground)}); the
+ * board of the view of a player in network play runs none: its objects are the proxies of the snapshots. The server
+ * holds every system of its board until the tick the match starts at ({@link #hold(boolean)}).
  * </p>
  */
 final class Board
@@ -84,35 +96,84 @@ final class Board
     private final Query shotQuery;
     /** The bodies, with their positions. */
     private final Query bodyQuery;
+    /** The replicated sides. */
+    private final TraitStorage<Side> sides;
+    /** The replicated sides, alone. */
+    private final Query sideQuery;
+    /** The heights, read by the collision. */
+    private final TraitStorage<Jumpable> jumpables;
+    /** How the replicated traits are registered and the objects marked. */
+    private final Replica replica;
+    /** The systems added, held together. */
+    private final List<GameSystem> systems = new ArrayList<>();
 
     /**
-     * Creates the world of a match and its standard systems.
+     * Creates the board of a world whose replicated traits are registered through a replica, without system.
      *
-     * @param ground The passability the units are pushed out of.
-     * @param seed The seed of the random source of the world.
+     * @param world The world of the match, its replicated traits not registered yet.
+     * @param replica How the replicated traits are registered and the objects marked.
      */
-    Board(Ground ground, long seed)
+    Board(World world, Replica replica)
     {
-        world = new World(new WorldConfig(CAPACITY, CAPACITY, seed));
-        transformables = world.register(Transformable.TYPE);
+        this.world = world;
+        this.replica = replica;
+        transformables = replica.register(StandardCodecs.TRANSFORMABLE);
         movables = world.register(Movable.TYPE);
         collidables = world.register(Collidable.TYPE);
         steerers = world.register(Steerer.TYPE);
-        units = world.register(Unit.TYPE);
-        buildings = world.register(Building.TYPE);
-        mines = world.register(Mine.TYPE);
-        shots = world.register(Shot.TYPE);
-        bodies = world.register(Body.TYPE);
-        final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
+        units = replica.register(Codecs.UNIT);
+        buildings = replica.register(Codecs.BUILDING);
+        mines = replica.register(Codecs.MINE);
+        shots = replica.register(Codecs.SHOT);
+        bodies = replica.register(Codecs.BODY);
+        jumpables = world.register(Jumpable.TYPE);
+        sides = replica.register(Codecs.SIDE);
         unitQuery = world.createQuery(transformables, movables, units);
         buildingQuery = world.createQuery(transformables, buildings);
         mineQuery = world.createQuery(transformables, mines);
         shotQuery = world.createQuery(transformables, shots);
         bodyQuery = world.createQuery(transformables, bodies);
-        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
-        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
-        world.addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables, ground),
-                        CollisionSystem.SLOT);
+        sideQuery = world.createQuery(sides);
+    }
+
+    /**
+     * Creates the world of a match.
+     *
+     * @param seed The seed of its random source.
+     * @return The world.
+     */
+    static World create(long seed)
+    {
+        return new World(new WorldConfig(CAPACITY, CAPACITY, seed));
+    }
+
+    /**
+     * Creates the board of the rules of a match, with the standard systems ({@link #simulate(Ground)}).
+     *
+     * @param world The world of the match, its replicated traits not registered yet.
+     * @param replica How the replicated traits are registered and the objects marked.
+     * @param ground The passability the units are pushed out of.
+     * @return The board.
+     */
+    static Board simulate(World world, Replica replica, Ground ground)
+    {
+        final Board board = new Board(world, replica);
+        board.simulate(ground);
+        return board;
+    }
+
+    /**
+     * Adds the standard systems of the rules: the capture of the positions, the movement, the collision with the
+     * blocked cells.
+     *
+     * @param ground The passability the units are pushed out of.
+     */
+    void simulate(Ground ground)
+    {
+        addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+        addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables, ground),
+                  CollisionSystem.SLOT);
     }
 
     /**
@@ -124,6 +185,56 @@ final class Board
     void addSystem(GameSystem system, int slot)
     {
         world.addSystem(system, slot);
+        systems.add(system);
+    }
+
+    /**
+     * Holds every system added, or lets them run: a held world only flushes at its updates.
+     *
+     * @param held {@code true} to hold them.
+     */
+    void hold(boolean held)
+    {
+        for (int i = 0; i < systems.size(); i++)
+        {
+            world.setSystemEnabled(systems.get(i), !held);
+        }
+    }
+
+    /**
+     * Adds the replicated side of a side of the match, in network play: a copy that the server updates at each step.
+     *
+     * @param side The side of the match.
+     * @return The replicated side, pending.
+     */
+    Side addSide(Side side)
+    {
+        final long id = world.create();
+        final Side replicated = sides.add(id);
+        replicated.copy(side, 0.0);
+        replica.mark(id, Wire.SIDE);
+        return replicated;
+    }
+
+    /**
+     * Returns the replicated sides.
+     *
+     * @return The query of the objects with a {@link Side}.
+     */
+    Query getSides()
+    {
+        return sideQuery;
+    }
+
+    /**
+     * Returns a replicated side.
+     *
+     * @param id The object.
+     * @return Its side.
+     */
+    Side getSide(long id)
+    {
+        return sides.get(id);
     }
 
     /**
@@ -178,6 +289,7 @@ final class Board
         steerers.add(id).setMaxAcceleration(ACCELERATION);
         final Unit unit = units.add(id);
         unit.spawn(kind, side);
+        replica.mark(id, Wire.UNIT);
         return unit;
     }
 
@@ -196,6 +308,7 @@ final class Board
         final double half = kind.getSize() * HALF;
         transformables.add(id).setPosition(x + half, y + half);
         buildings.add(id).raise(kind, side, x, y);
+        replica.mark(id, Wire.BUILDING);
         return id;
     }
 
@@ -215,6 +328,7 @@ final class Board
         final double half = kind.getSize() * HALF;
         transformables.add(id).setPosition(x + half, y + half);
         buildings.add(id).plan(kind, side, x, y);
+        replica.mark(id, Wire.BUILDING);
         return id;
     }
 
@@ -240,6 +354,7 @@ final class Board
         final double half = Mine.SIZE * HALF;
         transformables.add(id).setPosition(spot.x() + half, spot.y() + half);
         mines.add(id).open(spot.x(), spot.y(), spot.gold());
+        replica.mark(id, Wire.MINE);
         return id;
     }
 
@@ -256,6 +371,7 @@ final class Board
         final Transformable transformable = transformables.add(id);
         transformable.setPosition(x, y);
         transformable.setPreviousPosition(x, y);
+        replica.mark(id, Wire.SHOT);
         return shots.add(id);
     }
 
@@ -273,6 +389,7 @@ final class Board
         transformable.setPosition(x, y);
         transformable.setPreviousPosition(x, y);
         bodies.add(id).lay(unit.getKind(), unit.getSide(), unit.getFacing());
+        replica.mark(id, Wire.BODY);
     }
 
     /**
@@ -439,6 +556,16 @@ final class Board
     Movable getMovable(long id)
     {
         return movables.get(id);
+    }
+
+    /**
+     * Returns the velocities, which the client of a player adds to the units of the snapshots (ADR-0288).
+     *
+     * @return The storage.
+     */
+    TraitStorage<Movable> getMovables()
+    {
+        return movables;
     }
 
     /**
