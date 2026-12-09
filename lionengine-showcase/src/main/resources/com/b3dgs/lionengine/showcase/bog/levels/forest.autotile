@@ -1,242 +1,242 @@
 {
   "format": "lionengine.autotile",
   "version": 1,
-  "comment": "The rules of the layer forest: the tile of each of the 47 shapes, its mask, the sides and the corners that matter (ADR-0272, ADR-0283).",
+  "comment": "The rules of the layer forest: the tile of each of the 47 shapes in the tileset of the layer, its mask, the sides and the corners that matter (ADR-0272, ADR-0283, ADR-0296).",
   "rules": [
     {
       "neighbors": 0,
       "care": 85,
-      "tile": 272
+      "tile": 0
     },
     {
       "neighbors": 1,
       "care": 85,
-      "tile": 273
+      "tile": 1
     },
     {
       "neighbors": 4,
       "care": 85,
-      "tile": 274
+      "tile": 2
     },
     {
       "neighbors": 5,
       "care": 87,
-      "tile": 275
+      "tile": 3
     },
     {
       "neighbors": 7,
       "care": 87,
-      "tile": 276
+      "tile": 4
     },
     {
       "neighbors": 16,
       "care": 85,
-      "tile": 277
+      "tile": 5
     },
     {
       "neighbors": 17,
       "care": 85,
-      "tile": 278
+      "tile": 6
     },
     {
       "neighbors": 20,
       "care": 93,
-      "tile": 279
+      "tile": 7
     },
     {
       "neighbors": 21,
       "care": 95,
-      "tile": 280
+      "tile": 8
     },
     {
       "neighbors": 23,
       "care": 95,
-      "tile": 281
+      "tile": 9
     },
     {
       "neighbors": 28,
       "care": 93,
-      "tile": 282
+      "tile": 10
     },
     {
       "neighbors": 29,
       "care": 95,
-      "tile": 283
+      "tile": 11
     },
     {
       "neighbors": 31,
       "care": 95,
-      "tile": 284
+      "tile": 12
     },
     {
       "neighbors": 64,
       "care": 85,
-      "tile": 285
+      "tile": 13
     },
     {
       "neighbors": 65,
       "care": 213,
-      "tile": 286
+      "tile": 14
     },
     {
       "neighbors": 68,
       "care": 85,
-      "tile": 287
+      "tile": 15
     },
     {
       "neighbors": 69,
       "care": 215,
-      "tile": 288
+      "tile": 16
     },
     {
       "neighbors": 71,
       "care": 215,
-      "tile": 289
+      "tile": 17
     },
     {
       "neighbors": 80,
       "care": 117,
-      "tile": 290
+      "tile": 18
     },
     {
       "neighbors": 81,
       "care": 245,
-      "tile": 291
+      "tile": 19
     },
     {
       "neighbors": 84,
       "care": 125,
-      "tile": 292
+      "tile": 20
     },
     {
       "neighbors": 85,
       "care": 255,
-      "tile": 293
+      "tile": 21
     },
     {
       "neighbors": 87,
       "care": 255,
-      "tile": 294
+      "tile": 22
     },
     {
       "neighbors": 92,
       "care": 125,
-      "tile": 295
+      "tile": 23
     },
     {
       "neighbors": 93,
       "care": 255,
-      "tile": 296
+      "tile": 24
     },
     {
       "neighbors": 95,
       "care": 255,
-      "tile": 297
+      "tile": 25
     },
     {
       "neighbors": 112,
       "care": 117,
-      "tile": 298
+      "tile": 26
     },
     {
       "neighbors": 113,
       "care": 245,
-      "tile": 299
+      "tile": 27
     },
     {
       "neighbors": 116,
       "care": 125,
-      "tile": 300
+      "tile": 28
     },
     {
       "neighbors": 117,
       "care": 255,
-      "tile": 301
+      "tile": 29
     },
     {
       "neighbors": 119,
       "care": 255,
-      "tile": 302
+      "tile": 30
     },
     {
       "neighbors": 124,
       "care": 125,
-      "tile": 303
+      "tile": 31
     },
     {
       "neighbors": 125,
       "care": 255,
-      "tile": 304
+      "tile": 32
     },
     {
       "neighbors": 127,
       "care": 255,
-      "tile": 305
+      "tile": 33
     },
     {
       "neighbors": 193,
       "care": 213,
-      "tile": 306
+      "tile": 34
     },
     {
       "neighbors": 197,
       "care": 215,
-      "tile": 307
+      "tile": 35
     },
     {
       "neighbors": 199,
       "care": 215,
-      "tile": 308
+      "tile": 36
     },
     {
       "neighbors": 209,
       "care": 245,
-      "tile": 309
+      "tile": 37
     },
     {
       "neighbors": 213,
       "care": 255,
-      "tile": 310
+      "tile": 38
     },
     {
       "neighbors": 215,
       "care": 255,
-      "tile": 311
+      "tile": 39
     },
     {
       "neighbors": 221,
       "care": 255,
-      "tile": 312
+      "tile": 40
     },
     {
       "neighbors": 223,
       "care": 255,
-      "tile": 313
+      "tile": 41
     },
     {
       "neighbors": 241,
       "care": 245,
-      "tile": 314
+      "tile": 42
     },
     {
       "neighbors": 245,
       "care": 255,
-      "tile": 315
+      "tile": 43
     },
     {
       "neighbors": 247,
       "care": 255,
-      "tile": 316
+      "tile": 44
     },
     {
       "neighbors": 253,
       "care": 255,
-      "tile": 317
+      "tile": 45
     },
     {
       "neighbors": 255,
       "care": 255,
-      "tile": 318
+      "tile": 46
     }
   ]
 }

@@ -25,17 +25,18 @@ import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledObject;
 
 /**
- * A map of the marsh (ADR-0272, "Map and layers"): four tile layers of {@value #SIZE} by {@value #SIZE} cells over one
- * tileset, the starts of the two sides and the mines.
+ * A map of the marsh (ADR-0272, "Map and layers"): four tile layers of {@value #SIZE} by {@value #SIZE} cells, each
+ * over its own tileset, the starts of the two sides and the mines.
  *
  * <p>
  * The layers are {@value #GROUND} (always full), {@value #WATER} (animated, solid), {@value #MOUNTAINS} and
- * {@value #FOREST} (one tree a cell, solid); a cell holds at most one of the last three. The tiles of a layer are
- * rows of the tileset ({@code levels/marsh.png}, ADR-0283): the ground from {@code 0}, the 47 shapes of the water from
- * {@value #WATER_BASE} (their three other frames {@value #FRAME_SLOTS} tiles apart), of the crags from
- * {@value #MOUNTAINS_BASE} and of the forest from {@value #FOREST_BASE}, each shape the tile its rules give for the
- * 8 neighbours of the cell. A map drawn in Tiled and a map made by {@link Marsh} are both a level; the maps belong to
- * the assets, which close them.
+ * {@value #FOREST} (one tree a cell, solid); a cell holds at most one of the last three. Each layer has its tileset
+ * ({@code levels/<layer>.tsj} and its image, ADR-0291, ADR-0296), its tiles numbered from {@code 0}: the ground and
+ * its variants, then the stumps and the rubble; the {@value #SHAPES} shapes of the water, then their three other
+ * frames, each {@value #FRAME_SLOTS} tiles after the one before; the {@value #SHAPES} shapes of the crags; the
+ * {@value #SHAPES} shapes of the forest. Each shape is the tile its rules give for the 8 neighbours of the cell. A
+ * map drawn in Tiled and a map made by {@link Marsh} are both a level; the maps belong to the assets, which close
+ * them.
  * </p>
  *
  * <p>
@@ -74,16 +75,10 @@ final class Level
     static final int MUD = 4;
     /** First tile of the moss, in 2 variants. */
     static final int MOSS = 10;
-    /** First tile of the water, the first frame of its first shape. */
-    static final int WATER_BASE = 32;
-    /** Tiles between two frames of the water. */
-    static final int FRAME_SLOTS = 48;
-    /** First tile of the crags. */
-    static final int MOUNTAINS_BASE = 224;
-    /** First tile of the forest. */
-    static final int FOREST_BASE = 272;
     /** Number of shapes of a layer that is auto-tiled. */
     static final int SHAPES = 47;
+    /** Tiles between two frames of the water in its tileset: one per shape. */
+    static final int FRAME_SLOTS = SHAPES;
     /** Type of the object of a start. */
     static final String TYPE_START = "start";
     /** Type of the object of a mine. */
@@ -169,7 +164,7 @@ final class Level
     }
 
     /**
-     * Copies the map into other layers of the same tileset, so that a match changes the copy (a tree felled, a stump)
+     * Copies the map into other layers of the same tilesets, so that a match changes the copy (a tree felled, a stump)
      * and never the map loaded with the assets.
      *
      * @param layers The four layers to write, of the size of the map.

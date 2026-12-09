@@ -17,13 +17,14 @@ Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
 LionEngine is a library, not an editor: you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 26) or headless in a test. Version 11 is a rewrite, developed on the branch `rewrite/v11`; the previous engine line stays on `master`.
 
 <p align="center">
-  <img src="docs/images/showcase-grim-hollow.png" width="19%" alt="Grim Hollow, the hack and slash of the showcase"/>
-  <img src="docs/images/showcase-fox-hop.png" width="19%" alt="Fox Hop, the platform game of the showcase"/>
-  <img src="docs/images/showcase-star-moth.png" width="19%" alt="Star Moth, the shooter of the showcase"/>
-  <img src="docs/images/showcase-pearl-puff.png" width="19%" alt="Pearl Puff, the maze chase of the showcase"/>
-  <img src="docs/images/showcase-neon-rally.png" width="19%" alt="Neon Rally, the ball game of the showcase"/>
+  <img src="docs/images/showcase-bog-and-bone.png" width="16%" alt="Bog and Bone, the real-time strategy game of the showcase"/>
+  <img src="docs/images/showcase-grim-hollow.png" width="16%" alt="Grim Hollow, the hack and slash of the showcase"/>
+  <img src="docs/images/showcase-fox-hop.png" width="16%" alt="Fox Hop, the platform game of the showcase"/>
+  <img src="docs/images/showcase-star-moth.png" width="16%" alt="Star Moth, the shooter of the showcase"/>
+  <img src="docs/images/showcase-pearl-puff.png" width="16%" alt="Pearl Puff, the maze chase of the showcase"/>
+  <img src="docs/images/showcase-neon-rally.png" width="16%" alt="Neon Rally, the ball game of the showcase"/>
 </p>
-<p align="center"><em>The five games of <code>lionengine-showcase</code>, written on the public API of the engine (screenshots of the AWT platform).</em></p>
+<p align="center"><em>The six games of <code>lionengine-showcase</code>, written on the public API of the engine (screenshots of the AWT platform).</em></p>
 
 ## Why LionEngine
 
@@ -45,7 +46,7 @@ LionEngine is a library, not an editor: you write a game in Java against small e
 | Tile maps and camera | Tiled maps (JSON) with object layers, auto-tiling, destroyable and one-way tiles, tile collision; a camera that follows, zooms, shakes and stays inside the level |
 | Input | Actions bound to keys, mouse, touch and gamepads, rebinding, several local players, recording and replay |
 | Network | A server as the reference with client prediction and interpolation, player list and chat, local discovery, a simulated bad link for tests |
-| Extras | A distance-map path finder, five small complete games in `lionengine-showcase` |
+| Extras | A distance-map path finder, six small complete games in `lionengine-showcase` |
 
 The detail, area by area, with what works today: [`docs/engine-features.md`](docs/engine-features.md). How it works, in a few diagrams: [`docs/how-the-engine-works.md`](docs/how-the-engine-works.md).
 
@@ -61,13 +62,13 @@ git clone -b rewrite/v11 https://github.com/b3dgs/lionengine.git
 cd lionengine && mvn -B -q install -DskipTests
 ```
 
-Play a showcase game (Neon Rally, a two-paddle ball game; Pearl Puff, a maze chase in a coral reef; Fox Hop, a platform game in a meadow; Star Moth, a shooter in a nebula; Grim Hollow, a hack and slash with an inventory, bows and a random map; Bog and Bone, a real-time strategy game of goblins against skeletons on a marsh, its first batch: the maps and the group moves):
+Play a showcase game (Neon Rally, a two-paddle ball game; Pearl Puff, a maze chase in a coral reef; Fox Hop, a platform game in a meadow; Star Moth, a shooter in a nebula; Grim Hollow, a hack and slash with an inventory, bows and a random map; Bog and Bone, a real-time strategy game of goblins against skeletons on a marsh, against the computer at three levels or another player over the network):
 
 ```bash
 mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengine.showcase.meadow.FoxHop
 ```
 
-The other games are `com.b3dgs.lionengine.showcase.rally.NeonRally`, `com.b3dgs.lionengine.showcase.reef.PearlPuff`, `com.b3dgs.lionengine.showcase.nebula.StarMoth`, `com.b3dgs.lionengine.showcase.hollow.GrimHollow` (keyboard and mouse; virtual buttons and taps on Android) and `com.b3dgs.lionengine.showcase.bog.BogAndBone` (mouse and keyboard, desktop only for now). Each one opens in an AWT window; add `--debug` to the arguments for the development build of Fox Hop, whose `F3` key shows the debug overlay (frame times, draw calls, memory, collision boxes, log console) over the play scene (the other games ignore it; desktop only); add `-Dexec.args=--lwjgl` for the OpenGL window of the LWJGL platform, with gamepads (set `MAVEN_OPTS="--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"` to silence the JDK warnings of the native libraries; on macOS that platform needs `-XstartOnFirstThread`, so launch it from an IDE; it is unverified on macOS, as are physical gamepads there). Both platforms offer a CRT setting in the menus. On Android, the application `android/showcase` runs the first five games from the same code, played by touch or with gamepads ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build).
+The other games are `com.b3dgs.lionengine.showcase.rally.NeonRally`, `com.b3dgs.lionengine.showcase.reef.PearlPuff`, `com.b3dgs.lionengine.showcase.nebula.StarMoth`, `com.b3dgs.lionengine.showcase.hollow.GrimHollow` (keyboard and mouse; virtual buttons and taps on Android) and `com.b3dgs.lionengine.showcase.bog.BogAndBone` (mouse and keyboard; workers, buildings, soldiers and a fog of war, a computer player at three levels, a demo, network play over the local network or by address; taps on Android, `BogAndBoneAndroid` in `android/showcase`). Each one opens in an AWT window; add `--debug` to the arguments for the development build of Fox Hop, whose `F3` key shows the debug overlay (frame times, draw calls, memory, collision boxes, log console) over the play scene (the other games ignore it; desktop only); add `-Dexec.args=--lwjgl` for the OpenGL window of the LWJGL platform, with gamepads (set `MAVEN_OPTS="--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"` to silence the JDK warnings of the native libraries; on macOS that platform needs `-XstartOnFirstThread`, so launch it from an IDE; it is unverified on macOS, as are physical gamepads there). Both platforms offer a CRT setting in the menus. On Android, the application `android/showcase` runs the six games from the same code, played by touch or with gamepads ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build).
 
 A game in a desktop window is a platform, a renderer, scenes and a loop (from the compiled example [`MovingRectangleDesktop`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/render/MovingRectangleDesktop.java)):
 
@@ -98,7 +99,7 @@ Thirty-nine Maven modules (`lionengine-<name>`), plus the Android library module
 | Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound |
 | Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `render-opengl`) | Activity, assets, the files folder of the application (saves), image decoding, touch and gamepads, `AudioTrack` |
 | Development | `debug` | Debug overlay: frame times, draw calls, memory, collision boxes and the last log lines, drawn over the game |
-| Tests and samples | `test-support`, `examples`, `showcase` | Headless platform and recording renderer; one example per capability; five small games |
+| Tests and samples | `test-support`, `examples`, `showcase` | Headless platform and recording renderer; one example per capability; six small games |
 
 Boundaries and allowed dependencies: [`docs/architecture/modules.md`](docs/architecture/modules.md), checked by `scripts/check-modules.py`.
 

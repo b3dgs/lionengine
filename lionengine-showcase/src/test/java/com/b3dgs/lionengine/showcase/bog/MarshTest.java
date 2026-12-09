@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -31,13 +32,24 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * Tests of the random maps (ADR-0272, "Random map", ADR-0283): 200 seeds give maps fair by a half turn that pass every
- * check, their starts and mines where the rules put them, auto-tiled; the same seed gives the same map.
+ * Tests of the random maps (ADR-0272, "Random map", ADR-0283, ADR-0296): 200 seeds give maps fair by a half turn that
+ * pass every check, their starts and mines where the rules put them, auto-tiled; the same seed gives the same map, over
+ * the four tilesets of the drawn maps, showing the same pixels as over the one tileset before the split.
  */
 final class MarshTest
 {
     /** Seeds tried. */
     private static final int SEEDS = 200;
+    /** The seed of the map whose pixels are compared. */
+    private static final long SEED = 42L;
+    /**
+     * The pixels each layer of the map of {@link #SEED} showed over the one tileset before the split (ADR-0283 decision
+     * 4), hashed by {@link LayerPixels}, by layer.
+     */
+    private static final List<String> PIXELS = List.of("6a5ba83b560d082f",
+                                                       "47d02d807b43392b",
+                                                       "e2fa008e85a2d0e7",
+                                                       "8a9ac307e6b62338");
 
     /** The maps. */
     private final Fixtures fixtures = new Fixtures();
@@ -138,5 +150,21 @@ final class MarshTest
         final int[] again = tiles(fixtures.getMaps().createMarsh(42L));
         assertArrayEquals(first, again);
         assertFalse(Arrays.equals(first, other));
+    }
+
+    /**
+     * A random map is written over the tileset of each layer of the drawn maps (ADR-0296) and shows the same pixels as
+     * over the one tileset before the split.
+     */
+    @Test
+    void testSamePixels()
+    {
+        final Level level = fixtures.getMaps().createMarsh(SEED);
+        for (int layer = 0; layer < Level.NAMES.size(); layer++)
+        {
+            assertEquals(fixtures.getMaps().getCrossing().getMap(layer).getTileset().getId(),
+                         level.getMap(layer).getTileset().getId());
+            assertEquals(PIXELS.get(layer), LayerPixels.hash(level.getMap(layer)), Level.NAMES.get(layer));
+        }
     }
 }

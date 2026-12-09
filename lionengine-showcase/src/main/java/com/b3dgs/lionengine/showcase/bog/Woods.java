@@ -36,7 +36,7 @@ final class Woods implements TileChangedListener
 {
     /** Wood in a tree at the start. */
     static final int WOOD = 40;
-    /** The first of the two stump tiles of the ground (ADR-0283 decision 4, the free row of the tileset). */
+    /** The first of the two stump tiles of the tileset of the ground, after its 16 tiles (ADR-0296). */
     static final int STUMP = 16;
     /** Number of stump tiles. */
     static final int STUMPS = 2;

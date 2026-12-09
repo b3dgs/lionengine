@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkTime;
+import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
@@ -176,6 +177,7 @@ public final class Game extends ShowcaseGame
         assets = new Assets(resources, renderer.getTextureStore());
         sounds = new Soundboard(resources);
         pointer = new Pointer(platform);
+        controls.setKeyboard(platform.getCapability(HardwareKeyboard.class));
         setFont(assets.getFont());
     }
 

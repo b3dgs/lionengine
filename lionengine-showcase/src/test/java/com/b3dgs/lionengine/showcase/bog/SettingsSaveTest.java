@@ -243,6 +243,7 @@ final class SettingsSaveTest
         assertEquals(MenuScene.MAIN, getMenu().getPage());
         assertEquals(1, saves.getWrites(NAME));
         assertTrue(saves.get(NAME).contains("\"faction\": \"SKELETONS\""), saves.get(NAME));
+        assertTrue(saves.get(NAME).contains("\"name\": \"\u00C9L\u00C9 7\""), saves.get(NAME));
         stop();
         final int warnings = saves.getWarnings();
 
@@ -330,5 +331,28 @@ final class SettingsSaveTest
         assertEquals(3, game.getSettings().getEffects());
         assertTrue(saves.getWarnings() >= 2, saves.getMessages().toString());
         assertEquals(0, saves.getWrites(NAME));
+    }
+
+    /**
+     * The name is read back as a text member, trimmed (ADR-0291 decision 3, ADR-0296); the former object of its code
+     * points (ADR-0288 decision 12) gives the default name once, with a warning, the other members kept.
+     */
+    @Test
+    void testNameAsText()
+    {
+        saves.put(NAME, "{\"format\": \"showcase.bog.settings\", \"version\": 1, \"name\": \" MARSH KING \"}");
+        start();
+        assertEquals(0, saves.getWarnings(), saves.getMessages().toString());
+        assertEquals("MARSH KING", game.getSettings().getName());
+        stop();
+        final int warnings = saves.getWarnings();
+
+        saves.put(NAME,
+                  "{\"format\": \"showcase.bog.settings\", \"version\": 1, \"map\": \"BARROWS\", \"name\": "
+                        + "{\"length\": 2, \"c0\": 65, \"c1\": 66}}");
+        start();
+        assertEquals(warnings + 1, saves.getWarnings(), saves.getMessages().toString());
+        assertEquals(Settings.DEFAULT_NAME, game.getSettings().getName());
+        assertEquals(MapChoice.BARROWS, game.getSettings().getMap());
     }
 }

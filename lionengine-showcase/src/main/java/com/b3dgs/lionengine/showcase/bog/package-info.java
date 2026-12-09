@@ -16,12 +16,12 @@
  */
 /**
  * Bog and Bone, a real-time strategy game of the showcase (ADR-0272): two factions, the goblins of a bog town and the
- * skeletons of a barrow, on a drowned marsh at dusk. The map is a Tiled map of four tile layers over one tileset, the
- * ground, the water animated in game time, the crags and the forest, auto-tiled by the rules of each layer (ADR-0275),
- * or a map made from a seed and mirrored by a half turn; the units are objects of an ECS world, their orders applied
- * at a step, their group moves taken around the cell ordered by a cost field and found by budgeted searches in one
- * queue (ADR-0274, ADR-0278), their steering kept apart over a neighbour grid (ADR-0279); the game hides the system
- * cursor and draws its own (ADR-0277). The menu, the settings, the texts in six languages and the sounds share the
- * helpers of the showcase.
+ * skeletons of a barrow, on a drowned marsh at dusk. The map is a Tiled map of four tile layers, each over its own
+ * tileset (ADR-0296): the ground, the water animated in game time, the crags and the forest, auto-tiled by the rules of
+ * each layer (ADR-0275), or a map made from a seed and mirrored by a half turn; the units are objects of an ECS world,
+ * their orders applied at a step, their group moves taken around the cell ordered by a cost field and found by budgeted
+ * searches in one queue (ADR-0274, ADR-0278), their steering kept apart over a neighbour grid (ADR-0279); the game
+ * hides the system cursor and draws its own (ADR-0277). The menu, the settings, the texts in six languages and the
+ * sounds share the helpers of the showcase.
  */
 package com.b3dgs.lionengine.showcase.bog;
