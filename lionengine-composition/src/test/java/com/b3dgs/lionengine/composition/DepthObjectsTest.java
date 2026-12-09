@@ -402,31 +402,56 @@ final class DepthObjectsTest
     }
 
     /**
-     * The ID of an object already removed names no object: attached, it stays hidden, through the updates and the
-     * flushes, until it is detached.
+     * The ID of an object already removed, or one that never named an object of the world, is neither alive nor
+     * pending: attached, it is hidden until the first update, which takes it out (ADR-0298).
      */
     @Test
-    void testIdOfRemovedObjectStaysUntilDetached()
+    void testIdOfNoObjectLeaves()
     {
         final long removed = create(0.0, 0.0, 20.0);
         world.flush();
         world.remove(removed);
         world.flush();
         final int handle = objects.attach(removed, sprite);
-
-        objects.update(1.0);
-        world.flush();
-        objects.update(1.0);
+        objects.attach(Long.MAX_VALUE, other);
 
         assertTrue(objects.isAttached(removed));
         assertFalse(layer.isVisible(handle));
-        assertEquals(0, render());
+        assertEquals(2, layer.size());
 
-        objects.detach(removed);
+        objects.update(1.0);
 
         assertFalse(objects.isAttached(removed));
+        assertFalse(objects.isAttached(Long.MAX_VALUE));
         assertEquals(0, objects.size());
         assertEquals(0, layer.size());
+    }
+
+    /**
+     * An object attached before its flush, which lived several steps between two frames and was removed before the
+     * frame, leaves at that frame without ever being drawn; one attached before its flush and still waiting through
+     * several updates stays hidden.
+     */
+    @Test
+    void testLivedBetweenTwoFramesLeaves()
+    {
+        final long brief = create(0.0, 0.0, 20.0);
+        objects.attach(brief, sprite);
+        objects.update(1.0);
+        world.flush();
+        world.flush();
+        world.remove(brief);
+        world.flush();
+        final long waiting = create(1.0, 0.0, 20.0);
+        final int handle = objects.attach(waiting, sprite);
+
+        objects.update(1.0);
+        objects.update(1.0);
+
+        assertFalse(objects.isAttached(brief));
+        assertTrue(objects.isAttached(waiting));
+        assertFalse(layer.isVisible(handle));
+        assertEquals(1, layer.size());
     }
 
     /**
@@ -527,9 +552,8 @@ final class DepthObjectsTest
     }
 
     /**
-     * A listener of the world may attach, at the event of an object, other objects that still wait for their flush,
-     * while the feed listens to nothing yet: the feed hears of them from the next event on. One removed before its
-     * flush leaves at the first update, and one that lives is drawn.
+     * A listener of the world may attach, at the event of an object, other objects that still wait for their flush in
+     * that same flush. One removed before its flush leaves at the first update, and one that lives is drawn.
      */
     @Test
     void testWaitingObjectsAttachedByAListenerOfTheWorld()
@@ -746,7 +770,7 @@ final class DepthObjectsTest
 
     /**
      * A game that clears the layer before the feed gets the refusal of the layer from the clearing of the feed, which
-     * empties the feed and stops listening all the same: the feed then takes other objects as a new one.
+     * empties the feed all the same: the feed then takes other objects as a new one.
      */
     @Test
     void testLayerClearedBeforeTheFeed()

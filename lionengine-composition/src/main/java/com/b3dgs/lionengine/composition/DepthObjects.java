@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.composition;
 
 import java.util.Arrays;
 
-import com.b3dgs.lionengine.ecs.ObjectListener;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.graphics.DepthLayer;
@@ -28,7 +27,8 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The feed of a depth layer from a world: each attached object of the world is drawn by its sprite in the layer, at
- * the place its {@link Transformable} and its {@link Depth} give (REQ-DEPTH-004, ADR-0031, ADR-0250, ADR-0254).
+ * the place its {@link Transformable} and its {@link Depth} give (REQ-DEPTH-004, ADR-0031, ADR-0250, ADR-0254,
+ * ADR-0298).
  *
  * <p>
  * {@code traits} does not depend on {@code graphics}: this class joins them. {@link #attach(long, Sprite)} gives an
@@ -53,13 +53,11 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <b>Life of an attached object.</b> An object may be attached as soon as it is created, before the flush that makes
  * it alive and gives it its traits: it stays hidden until the first update that finds it alive with a
  * {@link Transformable} and a {@link Depth}, and is drawn from that frame. It leaves the layer and the feed by itself
- * at the first update that finds it no longer alive, or, once it was drawn, without one of the two traits: a game
- * removes an object from its world and does nothing else. This holds for an object that lived between two updates
- * only, or that was removed before the flush that created it: from the first object attached before its flush, the
- * feed listens to its world (an {@link ObjectListener}) to know the objects that become alive, until
- * {@link #clear()}. An ID that names no object of the world when it is attached (that of a removed object) is the one
- * case left to the game: nothing ever tells it apart from a waiting object, so it stays attached and hidden until
- * {@link #detach(long)} or {@link #clear()}.
+ * at the first update that finds it neither alive nor pending ({@link World#isAlive(long)},
+ * {@link World#isPending(long)}), or, once it was drawn, without one of the two traits: a game removes an object from
+ * its world and does nothing else. This holds for an object that lived between two updates only, or that was removed
+ * before the flush that created it. An ID that names no object of the world when it is attached (that of a removed
+ * object) leaves at the first update too.
  * </p>
  *
  * <p>
@@ -80,10 +78,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  *
  * <p>
  * Room for as many objects as the layer holds is allocated at the creation; the feed doubles it when more objects are
- * attached, the only allocation after the creation with the registration of its listener (at the first object
- * attached before its flush, again after a {@link #clear()}) and its removal by {@link #clear()}:
- * {@link #update(double)} allocates nothing. A plain object with no resource of its own, which needs no closing; the
- * sprites and their images are the game's. Runtime thread only: {@link #update(double)} in the render phase, before
+ * attached, the only allocation after the creation: {@link #update(double)} allocates nothing. A plain object with
+ * no resource of its own, which registers nothing in the world and needs no closing: a feed may be dropped at any
+ * time, its world going on or not; the sprites and their images are the game's. Runtime thread only:
+ * {@link #update(double)} in the render phase, before
  * {@link DepthLayer#render(com.b3dgs.lionengine.render.CommandBuffer)}; the other methods at any time, also from a
  * system or from a listener of the world.
  * </p>
@@ -92,14 +90,12 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 public final class DepthObjects
 {
-    /** State of an attached object that was never alive: hidden, waiting for its flush. */
-    private static final byte PENDING = 0;
-    /** State of an attached object that was alive, not yet found with its two traits: hidden. */
-    private static final byte ALIVE = 1;
+    /** State of an attached object not yet found alive with its two traits: hidden, pending or alive. */
+    private static final byte HIDDEN = 0;
     /** State of an attached object found alive with its two traits: drawn. */
-    private static final byte DRAWN = 2;
+    private static final byte DRAWN = 1;
     /** State of an object that is gone: it leaves at the end of the update. */
-    private static final byte GONE = 3;
+    private static final byte GONE = 2;
     /** Growth factor of the capacity. */
     private static final int GROWTH = 2;
 
@@ -111,27 +107,6 @@ public final class DepthObjects
     private final TraitStorage<Depth> depths;
     /** The layer that draws the objects. */
     private final DepthLayer layer;
-    /**
-     * Listener of the world, registered from the first object attached before its flush until the clearing: an
-     * attached object that waited for its flush is known as alive from then on, so that the first update that finds
-     * it no longer alive takes it out.
-     */
-    private final ObjectListener arrivals = new ObjectListener()
-    {
-        @Override
-        public void onCreated(long objectId)
-        {
-            if (waiting > 0)
-            {
-                final int rank = Arrays.binarySearch(ids, 0, count, objectId);
-                if (rank >= 0 && states[rank] == PENDING)
-                {
-                    states[rank] = ALIVE;
-                    waiting--;
-                }
-            }
-        }
-    };
     /** IDs of the attached objects, in increasing order. */
     private long[] ids;
     /** Handles of the attached objects in the layer, by rank. */
@@ -140,10 +115,6 @@ public final class DepthObjects
     private byte[] states;
     /** Number of attached objects. */
     private int count;
-    /** Number of attached objects that were never alive, waiting for their flush. */
-    private int waiting;
-    /** Whether the listener is registered in the world. */
-    private boolean listening;
 
     /**
      * Creates the feed of a layer from a world, with no object attached.
@@ -176,7 +147,8 @@ public final class DepthObjects
      * it alive with a {@link Transformable} and a {@link Depth}, then drawn. Attaching an object that is already
      * attached changes its sprite and nothing else.
      *
-     * @param objectId The ID of an object of the world, alive or created and waiting for its flush.
+     * @param objectId The ID of an object of the world, alive or created and waiting for its flush; any other ID
+     *            leaves at the next update.
      * @param sprite The sprite that draws the object, read at each rendering of the layer.
      * @return The handle of the object in the layer, for its scale, its tint, its alpha and its visibility; good as
      *         long as the object is attached.
@@ -202,14 +174,6 @@ public final class DepthObjects
             handle = layer.add(sprite, 0.0, 0.0, 0.0);
             layer.setVisible(handle, false);
             insert(-found - 1, objectId, handle);
-            if (world.isAlive(objectId))
-            {
-                states[-found - 1] = ALIVE;
-            }
-            else
-            {
-                await();
-            }
         }
         return handle;
     }
@@ -228,10 +192,6 @@ public final class DepthObjects
         if (rank >= 0)
         {
             final int handle = handles[rank];
-            if (states[rank] == PENDING)
-            {
-                waiting--;
-            }
             final int after = count - rank - 1;
             System.arraycopy(ids, rank + 1, ids, rank, after);
             System.arraycopy(handles, rank + 1, handles, rank, after);
@@ -281,24 +241,16 @@ public final class DepthObjects
     }
 
     /**
-     * Takes every attached object out of the layer, and stops listening to the world. The objects the game added to
-     * the layer itself stay. A feed that is dropped while its world goes on is cleared first, so that the world keeps
-     * nothing of it.
+     * Takes every attached object out of the layer. The objects the game added to the layer itself stay.
      *
      * @throws IllegalArgumentException If the game removed the handle of an attached object from the layer itself, or
-     *             cleared the layer first: the feed is empty and listens no longer all the same, and every handle the
-     *             layer still knew is removed from it.
+     *             cleared the layer first: the feed is empty all the same, and every handle the layer still knew is
+     *             removed from it.
      */
     public void clear()
     {
         final int attached = count;
         count = 0;
-        waiting = 0;
-        if (listening)
-        {
-            listening = false;
-            world.removeObjectListener(arrivals);
-        }
         release(0, attached);
     }
 
@@ -306,8 +258,8 @@ public final class DepthObjects
      * Writes the place of every attached object into the layer: for each one that is alive with a
      * {@link Transformable} and a {@link Depth}, the position {@code previous + (current - previous) * alpha} on the
      * three axes and the anchor of its {@link Depth}; such an object found for the first time is shown. An object that
-     * is no longer alive, or that was drawn and has lost one of the two traits, leaves the layer and the feed.
-     * Allocates nothing.
+     * is pending waits hidden. An object that is neither alive nor pending, or that was drawn and has lost one of the
+     * two traits, leaves the layer and the feed. Allocates nothing.
      *
      * @param alpha The interpolation factor of the frame, from {@code 0} (the start of the last step) to {@code 1}
      *            (its end).
@@ -327,11 +279,12 @@ public final class DepthObjects
         {
             for (int rank = 0; rank < count; rank++)
             {
-                if (world.isAlive(ids[rank]))
+                final long objectId = ids[rank];
+                if (world.isAlive(objectId))
                 {
-                    place(rank, alpha);
+                    place(rank, objectId, alpha);
                 }
-                else if (states[rank] != PENDING)
+                else if (!world.isPending(objectId))
                 {
                     states[rank] = GONE;
                 }
@@ -352,14 +305,14 @@ public final class DepthObjects
 
     /**
      * Places an alive object: written into the layer when it has its two traits; gone when it was drawn and has lost
-     * one; otherwise still hidden, and known as alive.
+     * one; otherwise still hidden.
      *
      * @param rank The rank of the object.
+     * @param objectId The ID of the object, alive.
      * @param alpha The interpolation factor.
      */
-    private void place(int rank, double alpha)
+    private void place(int rank, long objectId, double alpha)
     {
-        final long objectId = ids[rank];
         if (transformables.has(objectId) && depths.has(objectId))
         {
             write(rank, objectId, alpha);
@@ -367,10 +320,6 @@ public final class DepthObjects
         else if (states[rank] == DRAWN)
         {
             states[rank] = GONE;
-        }
-        else
-        {
-            states[rank] = ALIVE;
         }
     }
 
@@ -399,20 +348,6 @@ public final class DepthObjects
             states[rank] = DRAWN;
             layer.setVisible(handle, true);
         }
-    }
-
-    /**
-     * Counts one more attached object that waits for its flush, and starts listening to the world for the first one:
-     * the listener then stays, since registering it for each object would allocate at each one.
-     */
-    private void await()
-    {
-        if (!listening)
-        {
-            listening = true;
-            world.addObjectListener(arrivals);
-        }
-        waiting++;
     }
 
     /**
@@ -477,7 +412,7 @@ public final class DepthObjects
     }
 
     /**
-     * Inserts an object at its rank, as never found alive, growing the feed when it is full.
+     * Inserts an object at its rank, hidden, growing the feed when it is full.
      *
      * @param rank The rank that keeps the IDs in increasing order.
      * @param objectId The ID of the object.
@@ -498,7 +433,7 @@ public final class DepthObjects
         System.arraycopy(states, rank, states, rank + 1, after);
         ids[rank] = objectId;
         handles[rank] = handle;
-        states[rank] = PENDING;
+        states[rank] = HIDDEN;
         count++;
     }
 

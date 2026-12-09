@@ -127,6 +127,118 @@ final class WorldTest
     }
 
     /**
+     * An object is pending from its creation to its flush, then alive and no longer pending; removed by a later flush,
+     * it is neither (REQ-ECS-002).
+     */
+    @Test
+    void testIsPendingOverTheLife()
+    {
+        final World world = new World();
+        final long id = world.create();
+
+        assertTrue(world.isPending(id));
+        assertFalse(world.isAlive(id));
+
+        world.flush();
+
+        assertFalse(world.isPending(id));
+        assertTrue(world.isAlive(id));
+
+        world.remove(id);
+
+        assertFalse(world.isPending(id));
+
+        world.flush();
+
+        assertFalse(world.isPending(id));
+        assertFalse(world.isAlive(id));
+    }
+
+    /**
+     * An object removed before its flush stays pending until that flush, which creates and removes it: it is then
+     * neither pending nor alive, and was never alive.
+     */
+    @Test
+    void testIsPendingRemovedBeforeItsFlush()
+    {
+        final World world = new World();
+        final long id = world.create();
+        world.remove(id);
+
+        assertTrue(world.isPending(id));
+
+        world.flush();
+
+        assertFalse(world.isPending(id));
+        assertFalse(world.isAlive(id));
+    }
+
+    /**
+     * The stale ID of a reused index is not pending while the new object of that index is, then neither once the new
+     * object is alive.
+     */
+    @Test
+    void testIsPendingStaleAfterReuse()
+    {
+        final World world = new World(new WorldConfig(1, WorldConfig.DEFAULT_TRAIT_CAPACITY));
+        final long old = world.create();
+        world.flush();
+        world.remove(old);
+        world.flush();
+
+        final long reused = world.create();
+
+        assertEquals(ObjectTable.index(old), ObjectTable.index(reused));
+        assertTrue(world.isPending(reused));
+        assertFalse(world.isPending(old));
+
+        world.flush();
+
+        assertFalse(world.isPending(reused));
+        assertFalse(world.isPending(old));
+    }
+
+    /**
+     * An object created beyond the capacity of the table, before the flush that grows it, is pending.
+     */
+    @Test
+    void testIsPendingBeyondTheCapacity()
+    {
+        final World world = new World(new WorldConfig(1, WorldConfig.DEFAULT_TRAIT_CAPACITY));
+        final long first = world.create();
+        final long beyond = world.create();
+
+        assertTrue(world.isPending(first));
+        assertTrue(world.isPending(beyond));
+
+        world.flush();
+
+        assertFalse(world.isPending(beyond));
+        assertTrue(world.isAlive(beyond));
+    }
+
+    /**
+     * An ID that never named an object of the world is not pending, and the check never throws: {@link World#NO_OBJECT},
+     * negative values, an index never given, and the pending ID of another world beyond the objects of this one.
+     */
+    @Test
+    void testIsPendingForeignIds()
+    {
+        final World world = new World();
+        final World other = new World();
+        other.create();
+        final long foreign = other.create();
+        world.create();
+
+        assertFalse(world.isPending(World.NO_OBJECT));
+        assertFalse(world.isPending(-1L));
+        assertFalse(world.isPending(Long.MIN_VALUE));
+        assertFalse(world.isPending(Long.MAX_VALUE));
+        assertFalse(world.isPending(foreign));
+        assertTrue(other.isPending(foreign));
+    }
+
+    /**
      * Many create and remove cycles on one index never give an ID twice, and every old ID stays stale.
      */
     @Test
