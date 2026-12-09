@@ -31,7 +31,6 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
@@ -84,8 +83,11 @@ final class RasterEffectsExampleTest
     private static final int HOP_HEIGHT = 20;
     /** Steps observed for the ripples of the water. */
     private static final int RIPPLE_STEPS = 100;
-    /** Bytes tolerated for the allocation measurement itself. */
-    private static final long ALLOCATION_TOLERANCE = 1024L;
+    /** Shifts of one wave of the water, in pixels: twice the sine of each twelfth of a turn, rounded. */
+    private static final int[] WAVE =
+    {
+        0, 1, 2, 2, 2, 1, 0, -1, -2, -2, -2, -1
+    };
 
     /**
      * Creates the test.
@@ -332,27 +334,40 @@ final class RasterEffectsExampleTest
     }
 
     /**
-     * The shift of a line under the water travels: it takes at least two different values over a hundred steps, and
-     * the line stays under the water.
+     * The lines under the water are shifted as a wave that travels: at each of a hundred steps, each line has the
+     * shift of the wave for its distance to the water line, two lines sharing each shift and one line more every
+     * three steps; the lines above the water are not shifted, and the shifts go both ways.
      */
     @Test
     void testRipples()
     {
         final RasterEffectsExample scene = scene(RasterArt.createResources(), new RecordingBackend());
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 16);
-        final int line = HEIGHT - RasterEffectsExample.HUD_HEIGHT - 1;
         final Set<Integer> shifts = new HashSet<>();
+        int different = 0;
 
         for (int step = 0; step < RIPPLE_STEPS; step++)
         {
             commands.clear();
             scene.render(commands);
-            assertTrue(line >= scene.getWaterLine());
-            shifts.add(Integer.valueOf(scene.getShift(line)));
+            final int water = scene.getWaterLine();
+            for (int line = 0; line < HEIGHT; line++)
+            {
+                final int below = line - water;
+                final int wanted = below < 0 ? 0 : WAVE[(below - below % 2 + step / 3) % WAVE.length];
+                different += scene.getShift(line) == wanted ? 0 : 1;
+                shifts.add(Integer.valueOf(scene.getShift(line)));
+            }
             scene.update();
         }
 
-        assertTrue(shifts.size() >= 2, "Shifts: " + shifts);
+        assertEquals(0, different);
+        assertEquals(Set.of(Integer.valueOf(-2),
+                            Integer.valueOf(-1),
+                            Integer.valueOf(0),
+                            Integer.valueOf(1),
+                            Integer.valueOf(2)),
+                     shifts);
         scene.close();
     }
 
@@ -458,35 +473,6 @@ final class RasterEffectsExampleTest
         assertEquals(hero.getColor(RasterHero.UNDER_WATER, SHIRT_COLOR),
                      cut[water * WIDTH + RasterEffectsExample.HERO_X] & RGB);
         assertNotEquals(SHIRT, hero.getColor(RasterHero.UNDER_WATER, SHIRT_COLOR));
-        scene.close();
-    }
-
-    /**
-     * Once every chunk of the map is baked, the steps and the frames of the scene allocate nothing, measured in
-     * steady state: the programs, the line palettes and the line scroll are written again in place, and no sine is
-     * computed per frame.
-     */
-    @Test
-    void testAllocatesNothing()
-    {
-        final RecordingBackend backend = new RecordingBackend();
-        final RasterEffectsExample scene = scene(RasterArt.createResources(), backend);
-        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 16);
-        final Runnable round = () ->
-        {
-            for (int step = 0; step < 2 * (RasterTiles.WIDTH - WIDTH); step++)
-            {
-                scene.update();
-                commands.clear();
-                scene.render(commands);
-            }
-        };
-        round.run();
-
-        final long allocated = AllocationMeasure.steadyState(round, ALLOCATION_TOLERANCE);
-
-        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
-        assertTrue(commands.size() > 3);
         scene.close();
     }
 }

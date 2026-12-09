@@ -295,6 +295,7 @@ Specified on 2026-12-05 from rank 5 of the gap analysis and decided the same day
 - Works now: a delay, a repeating period or a cooldown counts simulated time, so a paused game stops it and a slow machine gives the same result.
 - Works now: a long step fires a repeating timer as many times as it elapsed, never fewer.
 - Works now: the camera zooms towards a level along the same curves, those that overshoot or bounce refused.
+- Works now: a sine or a cosine of an angle reduced to an eighth of a turn is the same on every platform and never allocates, whatever the process computed before (`EighthTurn`, [ADR-0292](decisions/0292-a-sine-and-a-cosine-of-an-eighth-of-a-turn-that-never-allocate.md)); the sinusoidal curve, the particles, the waves of the line scroll and the wander of the steering use it.
 
 ## Text
 <!-- area-state: Available | phase: 5–6 -->

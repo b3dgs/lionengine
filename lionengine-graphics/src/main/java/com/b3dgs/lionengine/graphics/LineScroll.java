@@ -53,8 +53,9 @@ import com.b3dgs.lionengine.render.LineTable;
  *
  * <p>
  * Nothing is allocated after the creation, and the same calls give the same tables on every platform (the sine of a
- * wave is computed by {@link StrictMath} on an angle reduced to an eighth of a turn, which neither depends on the
- * platform nor allocates). Not thread-safe: owned by the code that writes it, on the runtime thread.
+ * wave is the one of {@link com.b3dgs.lionengine.EighthTurn} on an angle reduced to an eighth of a turn, which
+ * neither depends on the platform nor allocates). Not thread-safe: owned by the code that writes it, on the runtime
+ * thread.
  * </p>
  *
  * @since 11.0.0
