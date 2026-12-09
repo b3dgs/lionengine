@@ -85,6 +85,24 @@
     "hud.building": "COSTRUZIONE {0}%",
     "hud.training": "ADDESTRAMENTO {0}%",
     "hud.more": "+{0}",
-    "menu.capture": "PREMI IL NUOVO TASTO  -  ESC: ANNULLA"
+    "menu.capture": "PREMI IL NUOVO TASTO  -  ESC: ANNULLA",
+    "option.fog": "NEBBIA",
+    "fog.off": "NESSUNA",
+    "fog.explored": "ESPLORATA",
+    "fog.full": "COMPLETA",
+    "option.surrender": "ARRENDERSI",
+    "message.attacked": "LA TUA BASE È SOTTO ATTACCO",
+    "end.victory": "VITTORIA",
+    "end.defeat": "SCONFITTA",
+    "end.draw": "PAREGGIO",
+    "end.time": "DURATA DELLA PARTITA: {0}",
+    "end.trained": "UNITÀ ADDESTRATE",
+    "end.lost": "UNITÀ PERSE",
+    "end.slain": "NEMICI UCCISI",
+    "end.built": "EDIFICI COSTRUITI",
+    "end.razed": "EDIFICI PERSI",
+    "end.gold": "ORO RACCOLTO",
+    "end.wood": "LEGNA RACCOLTA",
+    "end.continue": "PREMI UN TASTO O FAI CLIC"
   }
 }

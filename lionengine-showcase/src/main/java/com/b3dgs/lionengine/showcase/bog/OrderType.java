@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.showcase.bog;
 
 /**
  * The orders a side gives (ADR-0272, "World, steps and orders"): batch 1 has the move and the stop, batch 2 the orders
- * of the economy; attack and surrender join with batch 4.
+ * of the economy, batch 4 the attack, the attack-move and the surrender (ADR-0286).
  */
 enum OrderType
 {
@@ -39,5 +39,11 @@ enum OrderType
     /** A unit removed from the queue of a building, its whole price given back. */
     CANCEL_TRAIN,
     /** The rally point of a building that trains. */
-    RALLY
+    RALLY,
+    /** Units sent to attack a target (its object): a unit of another side it sees, a building it knows. */
+    ATTACK,
+    /** Units sent to a point, fighting what they meet on the way. */
+    ATTACK_MOVE,
+    /** The side gives up: defeated at once. */
+    SURRENDER
 }

@@ -30,11 +30,13 @@ import com.b3dgs.lionengine.traits.Transformable;
  * track of its {@link Unit} (REQ-FSM-001, ADR-0230, ADR-0272).
  *
  * <p>
- * A unit at rest stays at rest. A moving unit waits for its path, then has arrived within {@value #ARRIVED} m of its
- * destination, or when it stayed under {@value #SLOW} m/s for {@value #CROWDED} s within {@value #NEAR} m of it (a
- * crowd at its target); it then rests. When the next cell of its path became blocked since the path was found, it
- * asks for a new path from where it is. A worker gathering, carrying or building runs its work ({@link Labor}). A unit
- * trained with a rally point walks to it from its first update. An order asks for a change
+ * A unit at rest stays at rest; a soldier at rest looks for an enemy every {@value #SCAN} steps and fights it
+ * ({@link Fights}). A moving unit ignores the enemies; it waits for its path, then has arrived within
+ * {@value #ARRIVED} m of its destination, or when it stayed under {@value #SLOW} m/s for {@value #CROWDED} s within
+ * {@value #NEAR} m of it (a crowd at its target); it then rests. When the next cell of its path became blocked since
+ * the path was found, it asks for a new path from where it is. A worker gathering, carrying or building runs its work
+ * ({@link Labor}). A unit trained with a rally point walks to it from its first update. A unit in a fight attacks,
+ * walks to its target or looks for another one ({@link Fights}, ADR-0286). An order asks for a change
  * ({@link #request(long, Mind)}), taken at the next update.
  * </p>
  */
@@ -42,6 +44,8 @@ final class Minds implements GameSystem
 {
     /** Slot of the system: the decisions of the units. */
     static final int SLOT = 1100;
+    /** Steps between two looks of a unit for an enemy, by turns of its id. */
+    static final int SCAN = 6;
     /** Distance to its destination within which a unit has arrived, in meters. */
     static final double ARRIVED = 0.25;
     /** Speed under which a unit is slow, in meters per second. */
@@ -62,10 +66,11 @@ final class Minds implements GameSystem
     {
         final StateMachineBuilder<Mind, Minds> builder = new StateMachineBuilder<>(Mind.class);
         builder.handler(Mind.IDLE, new Idle()).handler(Mind.MOVE, new Move());
+        builder.handler(Mind.ATTACK, new Attack());
         builder.handler(Mind.GATHER, new Work(Mind.GATHER))
                .handler(Mind.CARRY, new Work(Mind.CARRY))
                .handler(Mind.BUILD, new Work(Mind.BUILD));
-        builder.allowAll().allow(Mind.IDLE, Mind.IDLE).allow(Mind.MOVE, Mind.MOVE);
+        builder.allowAll().allow(Mind.IDLE, Mind.IDLE).allow(Mind.MOVE, Mind.MOVE).allow(Mind.ATTACK, Mind.ATTACK);
         return builder.allow(Mind.GATHER, Mind.GATHER)
                       .allow(Mind.CARRY, Mind.CARRY)
                       .allow(Mind.BUILD, Mind.BUILD)
@@ -80,6 +85,10 @@ final class Minds implements GameSystem
     private final Paths paths;
     /** The work of the workers. */
     private final Labor labor;
+    /** The fights of the units. */
+    private final Fights fights;
+    /** Steps since the start, for the looks of the units at rest. */
+    private long steps;
     /** The unit selected for the calls of the machine. */
     private long selected;
 
@@ -90,13 +99,51 @@ final class Minds implements GameSystem
      * @param ground The passability.
      * @param paths The path requests.
      * @param labor The work of the workers.
+     * @param fights The fights of the units.
      */
-    Minds(Board board, Ground ground, Paths paths, Labor labor)
+    Minds(Board board, Ground ground, Paths paths, Labor labor, Fights fights)
     {
         this.board = board;
         this.ground = ground;
         this.paths = paths;
         this.labor = labor;
+        this.fights = fights;
+    }
+
+    /**
+     * Tells whether a change of the mind of a unit waits for its next update.
+     *
+     * @param id The unit, alive.
+     * @return {@code true} if a change was asked.
+     */
+    boolean isRequested(long id)
+    {
+        final StateTrack<Mind> track = board.getUnit(id).getTrack();
+        return track.isStarted() && track.getRequest() != null;
+    }
+
+    /**
+     * Runs a step of the unit selected at rest: a soldier looks for an enemy at its turn.
+     *
+     * @return The mind it keeps or takes.
+     */
+    Mind rest()
+    {
+        final Unit unit = getUnit();
+        final boolean turn = Math.floorMod(steps + selected, SCAN) == 0;
+        return turn && !unit.getKind().isWorker() ? fights.look(selected, unit) : Mind.IDLE;
+    }
+
+    /**
+     * Runs a step of the unit selected in a fight.
+     *
+     * @param stepSeconds The step, in seconds.
+     * @return The mind it keeps or takes.
+     */
+    Mind fight(double stepSeconds)
+    {
+        final boolean turn = Math.floorMod(steps + selected, SCAN) == 0;
+        return fights.attack(this, selected, turn, stepSeconds);
     }
 
     /**
@@ -197,6 +244,7 @@ final class Minds implements GameSystem
     @Override
     public void update(double stepSeconds)
     {
+        steps++;
         final Query units = board.getUnits();
         for (int i = 0; i < units.getCount(); i++)
         {
@@ -217,7 +265,7 @@ final class Minds implements GameSystem
     }
 
     /**
-     * At rest: no path; the steering keeps the unit where it is.
+     * At rest: no path; the steering keeps the unit where it is; a soldier looks for an enemy at its turn.
      */
     private static final class Idle implements StateHandler<Mind, Minds>
     {
@@ -227,6 +275,12 @@ final class Minds implements GameSystem
         Idle()
         {
             super();
+        }
+
+        @Override
+        public Mind update(StateTrack<Mind> track, Minds minds, double stepSeconds)
+        {
+            return minds.rest();
         }
     }
 
@@ -296,6 +350,32 @@ final class Minds implements GameSystem
             {
                 chore.stand();
             }
+        }
+    }
+
+    /**
+     * The fight: the attacks, the walks to the target, the looks for another one ({@link Fights}).
+     */
+    private static final class Attack implements StateHandler<Mind, Minds>
+    {
+        /**
+         * Creates the handler.
+         */
+        Attack()
+        {
+            super();
+        }
+
+        @Override
+        public Mind update(StateTrack<Mind> track, Minds minds, double stepSeconds)
+        {
+            return minds.fight(stepSeconds);
+        }
+
+        @Override
+        public void exit(StateTrack<Mind> track, Minds minds)
+        {
+            minds.getUnit().getFight().rest();
         }
     }
 }

@@ -7,5 +7,5 @@
   "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-bog-assets.py, deterministic (fixed seeds)",
   "model": "none: drawn, laid out and synthesized by the script, no generative image or audio model, no third-party material; the script itself was written with an AI coding agent",
   "date": "2026-12-08",
-  "comment": "Particle definition files of the Bog and Bone showcase game (ADR-0211, ADR-0214, ADR-0284): wood chips, leaves, gold glints and dust, written by the script. Run the script again to regenerate everything."
+  "comment": "Particle definition files of the Bog and Bone showcase game (ADR-0211, ADR-0214, ADR-0284, ADR-0286): wood chips, leaves, gold glints, dust, ichor, bone shards, fire, smoke, debris and the puff of a sling stone, written by the script. Run the script again to regenerate everything."
 }

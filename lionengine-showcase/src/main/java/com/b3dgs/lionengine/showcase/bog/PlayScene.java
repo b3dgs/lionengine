@@ -23,19 +23,21 @@ import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * A match against the computer (ADR-0272): the player plays side 1 with the faction of its settings, the computer side
- * 2 with the other faction, standing idle with its town hall and its workers until batch 5; a match has no end until
- * batch 4. The scene turns the keys and the pointer into the selection and the orders of the player through the
- * panel, the minimap and the world, scrolls the view, runs the rules, plays the sounds of what happens and draws the
- * match, the minimap and the panel, the cursor over them; the pointer over the panel or the top bar never reaches the
- * world (ADR-0285).
+ * 2 with the other faction, standing idle with its town hall and its workers until batch 5 (its soldiers and workers
+ * still answer an attack). The scene turns the keys and the pointer into the selection and the orders of the player
+ * through the panel, the minimap and the world, scrolls the view, runs the rules, plays the sounds of what happens and
+ * draws the match, the minimap and the panel, the cursor over them; the pointer over the panel or the top bar never
+ * reaches the world (ADR-0285).
  *
  * <p>
- * Each match takes place on the map of the {@link Settings}: Mire Crossing, Twin Barrows, or a random map made from
- * the seed of the game and the count of matches played, Mire Crossing when no random map passed its checks (the log
- * says so). {@code ESC} leaves a targeting, else acts on the command of the panel bound to it, else empties the
- * selection, else opens the pause page; the key of the pause opens it too (ADR-0283). The chunks of the layers, the
- * overview of the minimap, the screens of the panel, the shapes and the pause page create and release their textures
- * here, on the runtime thread (ADR-0018).
+ * Each match takes place on the map of the {@link Settings}: Mire Crossing, Twin Barrows, or a random map made from the
+ * seed of the game and the count of matches played, Mire Crossing when no random map passed its checks (the log says
+ * so), under the fog of the settings ({@link Veil}). When the match ends, it plays on without orders under the banner
+ * of its result ({@link Banner}), the march fades out and the theme of the result plays; any key, click or touch after
+ * {@value Banner#WAIT} s goes back to the menu (ADR-0286). The pause page offers the surrender. {@code ESC} leaves a
+ * targeting, else acts on the command of the panel bound to it, else empties the selection, else opens the pause page;
+ * the key of the pause opens it too (ADR-0283). The chunks of the layers, the overview of the minimap, the screens of
+ * the panel, the shapes and the pause page create and release their textures here, on the runtime thread (ADR-0018).
  * </p>
  */
 final class PlayScene implements Scene
@@ -59,6 +61,8 @@ final class PlayScene implements Scene
     private final Pause pause;
     /** The panel. */
     private final Panel panel;
+    /** The banner of the end of a match. */
+    private final Banner banner = Banner.create();
     /** The seed of the game. */
     private final long seed;
     /** The camera. */
@@ -131,13 +135,14 @@ final class PlayScene implements Scene
         }
         final Level level = chooseLevel();
         final Faction faction = game.getSettings().getFaction();
-        match = new Match(level, faction, faction.getOther(), seed + matches);
+        match = new Match(level, faction, faction.getOther(), seed + matches, game.getSettings().getFog());
         selection.clear();
         commands.cancel();
         paused = false;
+        banner.hide();
         view.getHud().clear();
         view.getEffects().clear();
-        view.open(level, game.getTextures());
+        view.open(match, game.getAssets().getMaps().getVeil(), game.getTextures());
         panel.open(faction);
         panel.show(match, selection);
         final double middle = Kind.GREAT_HUT.getSize() / 2.0;
@@ -162,6 +167,10 @@ final class PlayScene implements Scene
             {
                 pause.update(stepSeconds);
             }
+        }
+        else if (banner.isShown())
+        {
+            finish(controls, stepSeconds);
         }
         else
         {
@@ -216,12 +225,7 @@ final class PlayScene implements Scene
             {
                 scroll.center(selection.getCenterX(), selection.getCenterY());
             }
-            match.update(stepSeconds);
-            match.getLevel().update(stepSeconds);
-            hear();
-            view.getEffects().update(stepSeconds);
-            view.getHud().update(stepSeconds);
-            view.getMinimap().step(stepSeconds);
+            step(stepSeconds);
             selection.prune(match);
             panel.show(match, selection);
             final Kind placing = commands.getPlacing();
@@ -235,6 +239,59 @@ final class PlayScene implements Scene
             {
                 view.setPlacing(null, 0, 0);
             }
+            if (match.getResult() != Realm.PLAYING)
+            {
+                end();
+            }
+        }
+    }
+
+    /**
+     * Runs a step of the rules and of what shows them: the map, the fog, the sounds, the particles, the messages and
+     * the minimap.
+     *
+     * @param stepSeconds The step, in seconds.
+     */
+    private void step(double stepSeconds)
+    {
+        match.update(stepSeconds);
+        match.getLevel().update(stepSeconds);
+        view.getVeil().update(match);
+        hear(stepSeconds);
+        view.getEffects().burn(match, PLAYER, stepSeconds);
+        view.getEffects().update(stepSeconds);
+        view.getHud().update(stepSeconds);
+        view.getMinimap().step(stepSeconds);
+    }
+
+    /**
+     * Ends the match: the banner of its result and its statistics, the stinger and the theme.
+     */
+    private void end()
+    {
+        commands.cancel();
+        view.setPlacing(null, 0, 0);
+        banner.show(match, PLAYER, game.getStrings());
+        game.getSounds().end(match.getResult() == PLAYER);
+    }
+
+    /**
+     * Runs a step after the end of the match: the match plays on under the banner, without orders, so that its deaths
+     * and its fires end, the texts of the banner fixed at the end; any key, click or touch goes back to the menu once
+     * the banner was shown {@value Banner#WAIT} s.
+     *
+     * @param controls The input.
+     * @param stepSeconds The step, in seconds.
+     */
+    private void finish(Controls controls, double stepSeconds)
+    {
+        banner.update(stepSeconds);
+        step(stepSeconds);
+        selection.prune(match);
+        panel.show(match, selection);
+        if (banner.isReady() && controls.wasAnyPressed())
+        {
+            game.showMenu();
         }
     }
 
@@ -258,13 +315,17 @@ final class PlayScene implements Scene
     }
 
     /**
-     * Plays the sounds of the events of the step (the refusals of the player, the sounds of the world around the
-     * view), sets off their particles and shows the messages of the player.
+     * Plays the sounds of the events of the step (the refusals of the player, the alarm of an attack on the player with
+     * its alert on the minimap, the sounds of the world around the view, the battle layer of the music while a fight is
+     * seen), sets off their particles and shows the messages of the player.
+     *
+     * @param stepSeconds The step, in seconds.
      */
-    private void hear()
+    private void hear(double stepSeconds)
     {
         final Events events = match.getEvents();
         final Soundboard sounds = game.getSounds();
+        boolean fight = false;
         final double half = Lens.VIEW / 2.0;
         sounds.setListener(view.getLens().getPixelX() / (double) Lens.SCALE + half,
                            view.getLens().getPixelY() / (double) Lens.SCALE + Lens.HEIGHT / 2.0 / Lens.SCALE);
@@ -275,11 +336,29 @@ final class PlayScene implements Scene
             {
                 sounds.play(Soundboard.REFUSED);
             }
+            else if (kind == Events.UNDER_ATTACK && events.getSide(i) == PLAYER)
+            {
+                sounds.play(Soundboard.ALARM);
+                view.getMinimap().alert(events.getX(i), events.getY(i));
+            }
+            fight = fight || isFight(kind) && view.getLens().isInView(events.getX(i), events.getY(i));
             sounds.ask(kind, events.getX(i), events.getY(i));
         }
+        sounds.hearFight(stepSeconds, fight);
         sounds.playWorld();
         view.getEffects().hear(events);
         view.getHud().hear(events, PLAYER, game.getStrings());
+    }
+
+    /**
+     * Tells whether an event is a blow or a shot.
+     *
+     * @param kind The kind of the event.
+     * @return {@code true} for a blow or a shot that leaves.
+     */
+    private static boolean isFight(int kind)
+    {
+        return kind >= Events.CLEAVER && kind <= Events.BOW;
     }
 
     /**
@@ -298,6 +377,15 @@ final class PlayScene implements Scene
     void resume()
     {
         paused = false;
+    }
+
+    /**
+     * Surrenders: the side of the player is defeated at the next step, and the match resumes to end.
+     */
+    void surrender()
+    {
+        match.give(Order.surrender(PLAYER));
+        resume();
     }
 
     /**
@@ -343,7 +431,7 @@ final class PlayScene implements Scene
         final Controls controls = game.getControls();
         final boolean world = Lens.isInside(controls.getPointerX(), controls.getPointerY());
         final int shape;
-        if (paused)
+        if (paused || banner.isShown())
         {
             shape = Pointer.ARROW;
         }
@@ -394,6 +482,7 @@ final class PlayScene implements Scene
         view.render(match, selection, factor);
         final CommandBuffer buffer = game.getCommands();
         view.getHud().render(game.getText());
+        banner.render(buffer, view.getShapes(), game.getText());
         panel.render(buffer);
         if (paused)
         {
@@ -505,6 +594,16 @@ final class PlayScene implements Scene
     View getView()
     {
         return view;
+    }
+
+    /**
+     * Returns the banner of the end of a match.
+     *
+     * @return The banner.
+     */
+    Banner getBanner()
+    {
+        return banner;
     }
 
     /**

@@ -25,18 +25,20 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.tilemap.TileMapOverview;
 
 /**
- * The minimap (ADR-0272, "Minimap"; REQ-MAP-017, ADR-0282, ADR-0285): the overview of the layers {@code ground},
- * {@code water}, {@code mountains} and {@code forest} of the match, one pixel per cell, the mean color of each tile,
+ * The minimap (ADR-0272, "Minimap"; REQ-MAP-017, ADR-0282, ADR-0285, ADR-0286): the overview of the layers
+ * {@code ground}, {@code water}, {@code mountains} and {@code forest} of the match and of the {@code veil} and the
+ * {@code shroud} of the fog of the player over them, one pixel per cell, the mean color of each tile,
  * drawn at scale {@value #SCALE} at {@code (}{@value #X}{@code , }{@value #Y}{@code )}, 128 by 128 pixels, the width of
  * the panel; its texture is updated every {@value #UPDATE_STEPS} steps, four times a second, so that a felled tree
  * shows at the next update.
  *
  * <p>
- * Over it, with {@link Shapes}: each unit as 2 by 2 pixels in the color of its side, each building and site as its
- * footprint in that color, the mines in gold (grey once caved in), the view as a white frame, and an alert as a red
- * ring growing for {@value #ALERT_TIME} s where the side is attacked, at most one every {@value #ALERT_PAUSE} s (the
- * code ready for batch 4, which tells the attacks). A left click or a drag on it centers the view on the cell under the
- * pointer; a right click gives the own units selected a move to the middle of that cell. The fog over it is batch 4.
+ * Over it, with {@link Shapes}, what the player sees ({@link Selection#isSeen(Match, int, long)}): each unit as 2 by 2
+ * pixels in the color of its side, each building and site as its footprint in that color, the mines explored in gold
+ * (grey once caved in); the start of the other side as a frame of its color, known from the start; the view as a white
+ * frame, and an alert as a red ring growing for {@value #ALERT_TIME} s where the side is attacked, at most one every
+ * {@value #ALERT_PAUSE} s. A left click or a drag on it centers the view on the cell under the pointer; a right click
+ * gives the own units selected a move to the middle of that cell.
  * The overview is created when a match is shown and closed with it, on the runtime thread.
  * </p>
  */
@@ -95,6 +97,10 @@ final class Minimap
     private double alertX;
     /** Vertical coordinate of the last alert, in meters. */
     private double alertY;
+    /** The column of the start of the other side, known from the start. */
+    private int otherX;
+    /** The row of the start of the other side. */
+    private int otherY;
 
     /**
      * Creates the minimap, closed.
@@ -105,19 +111,24 @@ final class Minimap
     }
 
     /**
-     * Shows the layers of a map: creates their overview, on the runtime thread.
+     * Shows the layers of a map and the fog of the player over them: creates their overview, on the runtime thread.
      *
      * @param level The map.
+     * @param fog The layers of the fog, opened for the match.
      * @param textures The texture store of the renderer.
      */
-    void open(Level level, TextureStore textures)
+    void open(Level level, Veil fog, TextureStore textures)
     {
         close();
         overview = TileMapOverview.create(textures,
                                           List.of(level.getMap(Level.GROUND_LAYER),
                                                   level.getMap(Level.WATER_LAYER),
                                                   level.getMap(Level.MOUNTAINS_LAYER),
-                                                  level.getMap(Level.FOREST_LAYER)));
+                                                  level.getMap(Level.FOREST_LAYER),
+                                                  fog.getVeil(),
+                                                  fog.getShroud()));
+        otherX = level.getStartX(Side.COUNT + 1 - PlayScene.PLAYER);
+        otherY = level.getStartY(Side.COUNT + 1 - PlayScene.PLAYER);
         steps = 0;
         dragging = false;
         time = 0.0;
@@ -262,14 +273,18 @@ final class Minimap
         for (int i = 0; i < mines.getCount(); i++)
         {
             final Mine mine = board.getMine(mines.getId(i));
-            shapes.color(mine.isCaved() ? CAVED : GOLD);
-            footprint(commands, shapes, mine.getCellX(), mine.getCellY(), Mine.SIZE);
+            if (Selection.isSeen(match, PlayScene.PLAYER, mines.getId(i)))
+            {
+                shapes.color(mine.isCaved() ? CAVED : GOLD);
+                footprint(commands, shapes, mine.getCellX(), mine.getCellY(), Mine.SIZE);
+            }
         }
+        renderStart(commands, shapes);
         final Query buildings = board.getBuildings();
         for (int i = 0; i < buildings.getCount(); i++)
         {
             final long id = buildings.getId(i);
-            if (Selection.isShown(board, id))
+            if (Selection.isSeen(match, PlayScene.PLAYER, id))
             {
                 final Building building = board.getBuilding(id);
                 shapes.color(getColor(building.getSide()));
@@ -280,7 +295,7 @@ final class Minimap
         for (int i = 0; i < units.getCount(); i++)
         {
             final long id = units.getId(i);
-            if (Selection.isShown(board, id))
+            if (Selection.isSeen(match, PlayScene.PLAYER, id))
             {
                 final int left = toFrameX(board.getPosition(id).getX()) - 1;
                 final int top = toFrameY(board.getPosition(id).getY()) - 1;
@@ -290,6 +305,23 @@ final class Minimap
         }
         renderView(commands, shapes, lens);
         renderAlert(commands, shapes);
+    }
+
+    /**
+     * Draws the start of the other side, known from the start (ADR-0272, "Fog"): a frame of its color around the
+     * footprint of its town hall.
+     *
+     * @param commands The command buffer.
+     * @param shapes The shapes of the view.
+     */
+    private void renderStart(CommandBuffer commands, Shapes shapes)
+    {
+        final int size = Kind.GREAT_HUT.getSize();
+        final int left = X + otherX * SCALE;
+        final int top = Y + (Level.SIZE - otherY - size) * SCALE;
+        final int side = size * SCALE;
+        shapes.color(getColor(Side.COUNT + 1 - PlayScene.PLAYER));
+        shapes.rectangle(commands, (float) left, (float) top, (float) side, (float) side);
     }
 
     /**

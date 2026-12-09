@@ -38,7 +38,8 @@ import com.b3dgs.lionengine.ui.Widget;
  * build commands, the build command opening the build page (town hall, farm, barracks of the faction of the player,
  * and back); other own units, the move, stop, attack and attack-move commands; an own complete town hall, the worker;
  * own complete barracks, the close combat and the distant soldiers; an own site, its cancel; anything else, no page.
- * The attacks stay disabled until batch 4; the return is disabled while no worker carries; a building or a unit the
+ * The attacks target a unit or a building of another side, or a point (ADR-0286); the return is disabled while no
+ * worker carries; a building or a unit the
  * side cannot pay, or a full queue, is disabled. The screen keeps an empty page at the bottom of its stack, so that
  * the page of a selection replaces the one before.
  * </p>
@@ -199,7 +200,7 @@ final class Deck
         final Page page = new Page(screen);
         page.add(command(MOVE, 'M', Looks.MOVE));
         page.add(command(STOP, 'S', Looks.STOP));
-        page.add(disabled(command(ATTACK, 'A', Looks.ATTACK)));
+        page.add(command(ATTACK, 'A', Looks.ATTACK));
         page.add(command(GATHER, 'G', Looks.GATHER));
         carry = command(RETURN, 'R', Looks.RETURN);
         page.add(carry);
@@ -221,8 +222,8 @@ final class Deck
         final Page page = new Page(screen);
         page.add(button(SOLDIER + MOVE, 'M', "M", Looks.command(Looks.MOVE), tip(MOVE)));
         page.add(button(SOLDIER + STOP, 'S', "S", Looks.command(Looks.STOP), tip(STOP)));
-        page.add(disabled(button(SOLDIER + ATTACK, 'A', "A", Looks.command(Looks.ATTACK), tip(ATTACK))));
-        page.add(disabled(command(ATTACK_MOVE, 'D', Looks.ATTACK_MOVE)));
+        page.add(button(SOLDIER + ATTACK, 'A', "A", Looks.command(Looks.ATTACK), tip(ATTACK)));
+        page.add(command(ATTACK_MOVE, 'D', Looks.ATTACK_MOVE));
         fill(page, CELLS - 2 * 2);
         place(page);
         return page;
@@ -282,18 +283,6 @@ final class Deck
             empty.setVisible(false);
             page.add(empty);
         }
-    }
-
-    /**
-     * Disables a command: the attacks until batch 4.
-     *
-     * @param button The command.
-     * @return The command.
-     */
-    private static ImageButton disabled(ImageButton button)
-    {
-        button.setEnabled(false);
-        return button;
     }
 
     /**
@@ -564,6 +553,8 @@ final class Deck
         {
             case MOVE -> commands.target(Commands.MOVE);
             case GATHER -> commands.target(Commands.GATHER);
+            case ATTACK -> commands.target(Commands.ATTACK);
+            case ATTACK_MOVE -> commands.target(Commands.ADVANCE);
             case STOP -> commands.stop(match, selection);
             case RETURN -> commands.carry(match, selection);
             case BACK -> screen.closePage();

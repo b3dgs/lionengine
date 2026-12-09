@@ -56,6 +56,8 @@ final class Unit
     private final StateTrack<Mind> track = new StateTrack<>();
     /** Its work. */
     private final Chore chore = new Chore();
+    /** Its fight. */
+    private final Fight fight = new Fight();
     /** The kind. */
     private Kind kind = Kind.GOBLIN_DIGGER;
     /** The side, {@code 1} or {@code 2}. */
@@ -130,6 +132,7 @@ final class Unit
         shown = Chore.NONE;
         rallied = false;
         chore.reset();
+        fight.reset();
         track.clear();
     }
 
@@ -479,9 +482,41 @@ final class Unit
     }
 
     /**
-     * Returns its work.
+     * Returns its fight.
      *
-     * @return The chore.
+     * @return The fight.
+     */
+    Fight getFight()
+    {
+        return fight;
+    }
+
+    /**
+     * Takes health away.
+     *
+     * @param amount The health taken, positive.
+     * @return The health left, {@code 0} or less when dead.
+     */
+    int hurt(int amount)
+    {
+        health -= amount;
+        return health;
+    }
+
+    /**
+     * Tells whether the unit died this step: its health is gone, it leaves the world at the end of the step.
+     *
+     * @return {@code true} if dead.
+     */
+    boolean isDead()
+    {
+        return health <= 0;
+    }
+
+    /**
+     * Returns the work of the unit.
+     *
+     * @return Its chore.
      */
     Chore getChore()
     {

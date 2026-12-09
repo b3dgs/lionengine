@@ -325,7 +325,7 @@ final class Labor
     private Mind nearestTree(long id, Unit unit)
     {
         final Transformable position = board.getPosition(id);
-        final CostField field = homes.getTrees();
+        final CostField field = homes.getTrees(unit.getSide());
         final int goal = homes.goal(field, position.getX(), position.getY());
         final int tree = goal < 0 ? -1 : findTree(goal);
         Mind mind = Mind.IDLE;

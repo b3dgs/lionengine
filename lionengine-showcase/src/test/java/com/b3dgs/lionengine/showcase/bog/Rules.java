@@ -267,7 +267,7 @@ final class Rules implements AutoCloseable
     int tree(double x, double y)
     {
         final Homes homes = match.getRealm().getHomes();
-        final CostField field = homes.getTrees();
+        final CostField field = homes.getTrees(1);
         final int goal = homes.goal(field, x, y);
         final int gx = goal % Level.SIZE;
         final int gy = goal / Level.SIZE;
@@ -308,7 +308,7 @@ final class Rules implements AutoCloseable
         int found = -1;
         for (int cell = y * Level.SIZE + x; cell < Level.SIZE * Level.SIZE && found < 0; cell++)
         {
-            if (match.canBuild(kind, cell % Level.SIZE, cell / Level.SIZE))
+            if (match.canBuild(kind, 1, cell % Level.SIZE, cell / Level.SIZE))
             {
                 found = cell;
             }

@@ -21,8 +21,8 @@ import java.util.Arrays;
 /**
  * The events of a step that the view hears and shows (ADR-0272, "World, steps and orders"): each a kind, the side it
  * concerns and a place, in arrays reused at every step, so that nothing is allocated. Batch 1 has the order refused;
- * batch 2 the events of the economy and the messages of a side (from {@value #FIRST_MESSAGE}); the blows join with
- * batch 4.
+ * batch 2 the events of the economy and the messages of a side (from {@value #FIRST_MESSAGE}); batch 4 the blows, the
+ * shots, the hits, the deaths and the falls (ADR-0286).
  */
 final class Events
 {
@@ -52,8 +52,30 @@ final class Events
     static final int CAVED = 11;
     /** A building placed: the order to build it accepted. */
     static final int PLACED = 12;
+    /** A blow of a goblin, at the attacker: the cleaver (batch 4). */
+    static final int CLEAVER = 13;
+    /** A blow of a skeleton, at the attacker: the sword. */
+    static final int SWORD = 14;
+    /** A sling stone that leaves, at the slinger. */
+    static final int SLING = 15;
+    /** An arrow that leaves, at the archer. */
+    static final int BOW = 16;
+    /** A goblin hurt, at it: its side the side of the goblin. */
+    static final int HIT_FLESH = 17;
+    /** A skeleton hurt, at it. */
+    static final int HIT_BONE = 18;
+    /** A building or a site hurt, at its middle. */
+    static final int HIT_BUILDING = 19;
+    /** A sling stone that hits or falls, where it lands. */
+    static final int PEBBLE = 20;
+    /** A goblin that dies, at its feet. */
+    static final int GOBLIN_DEATH = 21;
+    /** A skeleton that falls apart, at its feet. */
+    static final int SKELETON_DEATH = 22;
+    /** A building or a site that falls, at its middle. */
+    static final int FALLEN = 23;
     /** The first message of a side: the kinds from it are texts shown to the side. */
-    static final int FIRST_MESSAGE = 20;
+    static final int FIRST_MESSAGE = 32;
     /** Message: the side lacks gold. */
     static final int NOT_ENOUGH_GOLD = FIRST_MESSAGE;
     /** Message: the side lacks wood. */
@@ -70,11 +92,13 @@ final class Events
     static final int TRAINING_COMPLETE = EXHAUSTED + 1;
     /** Message: a building complete. */
     static final int CONSTRUCTION_COMPLETE = TRAINING_COMPLETE + 1;
+    /** Message: a unit or a building of the side was hurt, at most once every {@value Combat#ALARM} s. */
+    static final int UNDER_ATTACK = CONSTRUCTION_COMPLETE + 1;
     /** The keys of the texts of the messages, by kind from {@value #FIRST_MESSAGE}. */
     private static final String[] MESSAGES =
     {
         "message.gold", "message.wood", "message.food", "message.cannot_build", "message.in_the_way",
-        "message.exhausted", "message.trained", "message.built"
+        "message.exhausted", "message.trained", "message.built", "message.attacked"
     };
     /** Events kept at first; the arrays grow beyond. */
     private static final int CAPACITY = 32;

@@ -30,7 +30,8 @@ import com.b3dgs.lionengine.ui.Widget;
 
 /**
  * The pause page of a match (ADR-0272, "Menus, options and settings"; ADR-0283): {@code RESUME} and {@code QUIT},
- * which goes back to the main menu, over the world dimmed; {@code SURRENDER} joins with batch 4. The page is a
+ * which goes back to the main menu, over the world dimmed, and between them {@code SURRENDER} (ADR-0286), which
+ * defeats the side of the player at the next step. The page is a
  * {@code ui} screen of the menu helpers of the showcase (ADR-0225), created each time the match pauses, on the runtime
  * thread, its first option chosen, and closed when it resumes; {@code ESC} or the key of the pause resumes.
  */
@@ -80,6 +81,7 @@ final class Pause implements UiListener
         {
             {
                 Option.action("option.resume", g -> g.getPlay().resume()),
+                Option.action("option.surrender", g -> g.getPlay().surrender()),
                 Option.action("option.quit", Game::showMenu)
             }
         };

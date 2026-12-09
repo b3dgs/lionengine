@@ -1,0 +1,37 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Dark green drops of a blow on a goblin: thrown up and aside, falling.",
+  "direction": {
+    "angle": 90,
+    "spread": 150
+  },
+  "speed": [
+    0.8,
+    2.0
+  ],
+  "life": [
+    0.25,
+    0.5
+  ],
+  "gravity": [
+    0,
+    -9
+  ],
+  "drag": 1,
+  "size": {
+    "start": [
+      0.08,
+      0.14
+    ],
+    "end": 0.05
+  },
+  "color": {
+    "start": "#3A6A2A",
+    "end": "#1E3A18"
+  },
+  "opacity": {
+    "start": 1,
+    "end": 0.2
+  }
+}

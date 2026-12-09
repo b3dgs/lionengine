@@ -270,11 +270,11 @@ final class SelectionTest
         final Level level = match.getLevel();
         final double hallX = level.getStartX(1) + 1.5;
         final double hallY = level.getStartY(1) + 1.5;
-        assertTrue(match.getBoard().isBuilding(Selection.pick(match, hallX, hallY)));
+        assertTrue(match.getBoard().isBuilding(Selection.pick(match, 1, hallX, hallY)));
         final Spot mine = level.getMines().get(0);
-        final long picked = Selection.pick(match, mine.x() + 1.5, mine.y() + 1.0);
+        final long picked = Selection.pick(match, 1, mine.x() + 1.5, mine.y() + 1.0);
         assertTrue(match.getBoard().getMine(picked).getGold() > 0);
-        assertEquals(Selection.NONE, Selection.pick(match, MIDDLE + 1.5, MIDDLE + 1.5));
+        assertEquals(Selection.NONE, Selection.pick(match, 1, MIDDLE + 1.5, MIDDLE + 1.5));
         final Camera camera = new Scroll().getCamera();
         camera.setPosition(hallX + 2.0, hallY + 2.0);
         camera.snap();

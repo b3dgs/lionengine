@@ -1,7 +1,7 @@
 {
   "format": "lionengine.sheet",
   "version": 1,
-  "comment": "The buildings of the skeletons: the crypt (town hall), the graveyard (farm) and the bone keep (barracks); frames: the town hall, the farm and the barracks complete, then the three stages of the site of each.",
+  "comment": "The buildings of the skeletons: the crypt (town hall), the graveyard (farm) and the bone keep (barracks); frames: the town hall, the farm and the barracks complete, then the three stages of the site of each, then the damaged look of each.",
   "image": "images/skeleton_buildings.png",
   "cellWidth": 48,
   "cellHeight": 64,

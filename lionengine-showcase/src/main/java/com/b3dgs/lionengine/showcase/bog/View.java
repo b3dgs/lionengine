@@ -89,13 +89,20 @@ final class View
     {
         "down", "downside", "side", "upside", "up"
     };
-    /** The poses: standing, walking. */
+    /** The poses, by {@link Poses} index. */
     private static final String[] POSES =
     {
-        "idle-", "walk-", "carrywood-", "carrygold-", "strike-", "build-"
+        "idle-", "walk-", "carrywood-", "carrygold-", "strike-", "build-", "attack-"
     };
-    /** The poses of a unit that is not a worker: idle and walk. */
-    private static final int SOLDIER_POSES = 2;
+    /** The poses of a unit that is not a worker: rest, walk, attack. */
+    private static final int[] SOLDIER_POSES =
+    {
+        Poses.IDLE, Poses.WALK, Poses.ATTACK
+    };
+    /** First frame of the damaged look of the buildings in their sheet. */
+    private static final int DAMAGED = 12;
+    /** Part of its health under which a building looks damaged. */
+    private static final double BATTERED = 0.5;
     /** The first frame of the stages of the sites in the sheet of the buildings. */
     private static final int FIRST_STAGE = 3;
     /** The stages of a site. */
@@ -167,6 +174,12 @@ final class View
     private final Hud hud = new Hud();
     /** The minimap. */
     private final Minimap minimap = new Minimap();
+    /** The bodies and the shots. */
+    private final Battlefield battlefield;
+    /** The layers of the fog of the player, {@code null} until a match opens. */
+    private Veil veil;
+    /** The chunks of the shroud and of the veil. */
+    private final TileMapChunks[] fogChunks = new TileMapChunks[2];
     /** The shapes of the bars, the box, the footprint placed and the minimap, once a match was shown. */
     private Shapes shapes;
     /** The building placed under the pointer, {@code null} if none. */
@@ -194,6 +207,7 @@ final class View
         this.commands = commands;
         this.sprites = sprites;
         this.effects = effects;
+        battlefield = Battlefield.create(commands, sprites);
         final Kind[] kinds = Kind.values();
         animations = new Animation[kinds.length * POSES.length * VIEWS.length];
         for (final Kind kind : kinds)
@@ -213,27 +227,47 @@ final class View
     private void readAnimations(Kind kind)
     {
         final SpriteSheet sheet = sprites.getUnit(kind);
-        final int poses = kind.isWorker() ? POSES.length : SOLDIER_POSES;
-        for (int pose = 0; pose < poses; pose++)
+        for (int pose = 0; pose < POSES.length; pose++)
         {
-            for (int view = 0; view < VIEWS.length; view++)
+            if (kind.isWorker() || isSoldierPose(pose))
             {
-                final String name = POSES[pose] + VIEWS[view];
-                animations[(kind.ordinal() * POSES.length + pose) * VIEWS.length + view] = sheet.getAnimation(name);
+                for (int view = 0; view < VIEWS.length; view++)
+                {
+                    final String name = POSES[pose] + VIEWS[view];
+                    animations[(kind.ordinal() * POSES.length + pose) * VIEWS.length + view] = sheet.getAnimation(name);
+                }
             }
         }
     }
 
     /**
-     * Shows a map: sets the layers of its maps and creates the chunks of its layers and its minimap, and the shapes at
-     * the first map, on the runtime thread.
+     * Tells whether a soldier has a pose.
      *
-     * @param level The map.
+     * @param pose The pose.
+     * @return {@code true} for the rest, the walk and the attack.
+     */
+    private static boolean isSoldierPose(int pose)
+    {
+        boolean found = false;
+        for (final int soldier : SOLDIER_POSES)
+        {
+            found = found || soldier == pose;
+        }
+        return found;
+    }
+
+    /**
+     * Shows a match: sets the layers of its maps and creates the chunks of its layers, the fog of the player over it
+     * and its minimap, and the shapes at the first match, on the runtime thread.
+     *
+     * @param match The match.
+     * @param fog The layers of the fog.
      * @param textures The texture store of the renderer.
      */
-    void open(Level level, TextureStore textures)
+    void open(Match match, Veil fog, TextureStore textures)
     {
         close();
+        final Level level = match.getLevel();
         for (int layer = 0; layer < LAYERS.length; layer++)
         {
             level.getMap(layer).setLayer(LAYERS[layer]);
@@ -242,7 +276,13 @@ final class View
         {
             chunks[layer] = TileMapChunks.create(level.getMap(layer), textures, CHUNK, MAX_CHUNKS);
         }
-        minimap.open(level, textures);
+        veil = fog;
+        veil.open(match, PlayScene.PLAYER);
+        veil.getVeil().setLayer(ACTOR_LAYER);
+        veil.getShroud().setLayer(ACTOR_LAYER);
+        fogChunks[0] = TileMapChunks.create(veil.getVeil(), textures, CHUNK, MAX_CHUNKS);
+        fogChunks[1] = TileMapChunks.create(veil.getShroud(), textures, CHUNK, MAX_CHUNKS);
+        minimap.open(level, veil, textures);
         if (shapes == null)
         {
             shapes = new Shapes(textures);
@@ -268,6 +308,14 @@ final class View
     void close()
     {
         minimap.close();
+        for (int layer = 0; layer < fogChunks.length; layer++)
+        {
+            if (fogChunks[layer] != null)
+            {
+                fogChunks[layer].close();
+                fogChunks[layer] = null;
+            }
+        }
         for (int layer = 0; layer < chunks.length; layer++)
         {
             if (chunks[layer] != null)
@@ -321,7 +369,9 @@ final class View
         {
             renderActor(match, actors[i], alpha);
         }
+        battlefield.renderShots(match, PlayScene.PLAYER, lens, alpha);
         effects.render(commands, lens, alpha);
+        renderFog(x, y);
         renderPlacing(match, shapes);
         for (int i = 0; i < selection.size(); i++)
         {
@@ -331,6 +381,7 @@ final class View
         {
             renderBar(match, selection.getHovered(), shapes, alpha);
         }
+        renderWounded(match, selection, alpha);
         commands.resetViewport();
         if (selection.isDragging())
         {
@@ -357,7 +408,7 @@ final class View
         final Query buildings = board.getBuildings();
         for (int i = 0; i < buildings.getCount(); i++)
         {
-            if (Selection.isShown(board, buildings.getId(i)))
+            if (Selection.isSeen(match, PlayScene.PLAYER, buildings.getId(i)))
             {
                 insert(buildings.getId(i), board.getBuilding(buildings.getId(i)).getCellY());
             }
@@ -365,17 +416,92 @@ final class View
         final Query mines = board.getMines();
         for (int i = 0; i < mines.getCount(); i++)
         {
-            insert(mines.getId(i), board.getMine(mines.getId(i)).getCellY());
+            if (Selection.isSeen(match, PlayScene.PLAYER, mines.getId(i)))
+            {
+                insert(mines.getId(i), board.getMine(mines.getId(i)).getCellY());
+            }
         }
         final Query units = board.getUnits();
         for (int i = 0; i < units.getCount(); i++)
         {
             final Transformable position = board.getPosition(units.getId(i));
-            if (Selection.isShown(board, units.getId(i)))
+            if (Selection.isSeen(match, PlayScene.PLAYER, units.getId(i)))
             {
                 insert(units.getId(i), interpolate(position.getPreviousY(), position.getY(), alpha));
             }
         }
+        final Query bodies = board.getBodies();
+        for (int i = 0; i < bodies.getCount(); i++)
+        {
+            if (Selection.isSeen(match, PlayScene.PLAYER, bodies.getId(i)))
+            {
+                insert(bodies.getId(i), board.getPosition(bodies.getId(i)).getY());
+            }
+        }
+    }
+
+    /**
+     * Draws the fog of the player over the world: the veil, then the shroud, after everything of the world.
+     *
+     * @param x The left of the view, in pixels of the world.
+     * @param y The bottom of the view, in pixels of the world.
+     */
+    private void renderFog(int x, int y)
+    {
+        if (veil != null && veil.isDrawn())
+        {
+            for (final TileMapChunks fog : fogChunks)
+            {
+                fog.render(commands, x, y, Lens.WIDTH, Lens.HEIGHT);
+            }
+        }
+    }
+
+    /**
+     * Draws a health bar over each unit and building the player sees that is hurt, neither selected nor hovered.
+     *
+     * @param match The match.
+     * @param selection The selection.
+     * @param alpha The interpolation of the positions.
+     */
+    private void renderWounded(Match match, Selection selection, double alpha)
+    {
+        final Board board = match.getBoard();
+        final Query units = board.getUnits();
+        for (int i = 0; i < units.getCount(); i++)
+        {
+            final long id = units.getId(i);
+            final Unit unit = board.getUnit(id);
+            if (unit.getHealth() < unit.getKind().getHealth() && isBare(match, selection, id))
+            {
+                renderBar(match, id, shapes, alpha);
+            }
+        }
+        final Query buildings = board.getBuildings();
+        for (int i = 0; i < buildings.getCount(); i++)
+        {
+            final long id = buildings.getId(i);
+            final Building building = board.getBuilding(id);
+            if (building.isComplete() && building.getHealth() < building.getKind().getHealth()
+                && isBare(match, selection, id))
+            {
+                renderBar(match, id, shapes, alpha);
+            }
+        }
+    }
+
+    /**
+     * Tells whether an object seen has no bar yet: neither selected nor hovered.
+     *
+     * @param match The match.
+     * @param selection The selection.
+     * @param id The object.
+     * @return {@code true} if seen without a bar.
+     */
+    private static boolean isBare(Match match, Selection selection, long id)
+    {
+        final boolean marked = selection.contains(id) || selection.getHovered() == id;
+        return !marked && Selection.isSeen(match, PlayScene.PLAYER, id);
     }
 
     /**
@@ -434,12 +560,15 @@ final class View
         {
             renderUnit(board, id, alpha);
         }
+        else if (board.isBody(id))
+        {
+            battlefield.renderBody(board, id, lens);
+        }
         else if (board.isBuilding(id))
         {
             final Building building = board.getBuilding(id);
-            final Faction faction = building.getKind().getFaction();
-            renderFootprint(sprites.getBuildings(faction),
-                            sprites.getBuildingImage(faction, building.getSide()),
+            renderFootprint(sprites.getBuildings(building.getKind().getFaction()),
+                            sprites.getBuildingImage(building.getKind().getFaction(), building.getSide()),
                             getFrame(building),
                             building.getCellX(),
                             building.getCellY());
@@ -489,11 +618,10 @@ final class View
         final SpriteSheet sheet = sprites.getUnit(kind);
         final Image image = sprites.getUnitImage(kind, unit.getSide());
         final Image laid = sheet.getImage();
-        final Facing facing = unit.getFacing();
         final int pose = Poses.of(unit);
         final Animation animation = animations[(kind.ordinal() * POSES.length + pose) * VIEWS.length
-                                               + facing.getView()];
-        final int cell = frame(animation, unit.getPoseTime());
+                                               + unit.getFacing().getView()];
+        final int cell = pose == Poses.ATTACK ? strike(animation, unit) : frame(animation, unit.getPoseTime());
         final Transformable position = board.getPosition(id);
         final int x = lens.toViewX(interpolate(position.getPreviousX(), position.getX(), alpha));
         final int y = lens.toViewY(interpolate(position.getPreviousY(), position.getY(), alpha));
@@ -504,8 +632,22 @@ final class View
                      sheet.getCellHeight())
                 .position((float) x, (float) y)
                 .pivot((float) sheet.getPivotX(), (float) sheet.getPivotY())
-                .scale(facing.isMirrored() ? -1.0F : 1.0F, 1.0F)
+                .scale(unit.getFacing().isMirrored() ? -1.0F : 1.0F, 1.0F)
                 .layer(ACTOR_LAYER);
+    }
+
+    /**
+     * Returns the cell of the attack of a unit: its frames spread over its attack time.
+     *
+     * @param animation The attack of the unit.
+     * @param unit The unit, attacking.
+     * @return The cell.
+     */
+    private static int strike(Animation animation, Unit unit)
+    {
+        final int frames = animation.getFrameCount();
+        final double part = unit.getFight().getTime() / unit.getKind().getAttackTime();
+        return animation.getFrame(Math.min(frames - 1, (int) (part * frames)));
     }
 
     /**
@@ -625,7 +767,8 @@ final class View
         final int shown;
         if (building.isComplete())
         {
-            shown = frame;
+            final boolean battered = building.getHealth() < building.getKind().getHealth() * BATTERED;
+            shown = battered ? DAMAGED + frame : frame;
         }
         else
         {
@@ -702,7 +845,8 @@ final class View
         if (placing != null)
         {
             final int size = placing.getSize();
-            shapes.color(match.canBuild(placing, placeX, placeY) ? PLACE_OK : PLACE_NO).layer(BAR_LAYER);
+            final boolean free = match.canBuild(placing, PlayScene.PLAYER, placeX, placeY);
+            shapes.color(free ? PLACE_OK : PLACE_NO).layer(BAR_LAYER);
             final int left = lens.toViewX(placeX);
             final int edge = placeY + size;
             final int top = lens.toViewY(edge);
@@ -729,6 +873,16 @@ final class View
     Minimap getMinimap()
     {
         return minimap;
+    }
+
+    /**
+     * Returns the fog of the player of the match shown.
+     *
+     * @return The fog, {@code null} before the first match.
+     */
+    Veil getVeil()
+    {
+        return veil;
     }
 
     /**

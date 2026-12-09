@@ -59,8 +59,8 @@ final class Assets
         "images/goblin_digger.png", "images/goblin_raider.png", "images/goblin_slinger.png", "images/bone_thrall.png",
         "images/skeleton_guard.png", "images/skeleton_archer.png", "images/goblin_buildings.png",
         "images/skeleton_buildings.png", "images/mine.png", "images/cursor.png", "images/marks.png",
-        "images/icons.png", "images/speck.png",
-        "levels/marsh.png", "fonts/proportional.png"
+        "images/icons.png", "images/speck.png", "images/shots.png",
+        "levels/marsh.png", "levels/shroud.png", "levels/veil.png", "fonts/proportional.png"
     };
 
     /**

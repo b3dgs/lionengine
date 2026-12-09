@@ -35,6 +35,8 @@ final class Poses
     static final int STRIKE = 4;
     /** Pose: hammering a site. */
     static final int HAMMER = 5;
+    /** An attack (ADR-0286). */
+    static final int ATTACK = 6;
 
     /**
      * Hides the constructor of a utility class.
@@ -48,13 +50,17 @@ final class Poses
      * Returns the pose of a unit.
      *
      * @param unit The unit.
-     * @return The pose: a worker walking (with wood or gold), striking, hammering, or idle; another unit walking or
-     *         idle.
+     * @return The pose: a unit attacking; a worker walking (with wood or gold), striking, hammering, or idle; another
+     *         unit walking or idle.
      */
     static int of(Unit unit)
     {
         final int pose;
-        if (!unit.getKind().isWorker())
+        if (unit.getFight().isStriking())
+        {
+            pose = ATTACK;
+        }
+        else if (!unit.getKind().isWorker())
         {
             pose = unit.isWalking() ? WALK : IDLE;
         }

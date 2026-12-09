@@ -1,0 +1,33 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "A puff where a sling stone hits or falls.",
+  "direction": {
+    "angle": 90,
+    "spread": 180
+  },
+  "speed": [
+    0.3,
+    0.9
+  ],
+  "life": [
+    0.2,
+    0.4
+  ],
+  "drag": 3,
+  "size": {
+    "start": [
+      0.08,
+      0.14
+    ],
+    "end": 0.2
+  },
+  "color": {
+    "start": "#8A8478",
+    "end": "#5E5A54"
+  },
+  "opacity": {
+    "start": 0.8,
+    "end": 0
+  }
+}

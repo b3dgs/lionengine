@@ -29,10 +29,12 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  *
  * <p>
  * The shape follows the context: the arrow; the select bracket over a unit or a building; the red cross-hair over
- * another side's unit or building with own units selected, and in the targeting of a move; with workers selected, the
+ * another side's unit or building with own units selected, in the targeting of a move or of an attack-move, and over
+ * another side's unit or building in the targeting of an attack (ADR-0286); with workers selected, the
  * axe over a tree with wood, the pick over a mine and the hammer over an own site (batch 2); in the targeting of a
  * gather, the axe or the pick over a tree or a mine; the hammer while a building is placed; the forbidden sign over a
- * target a targeting mode refuses (the panel and the top bar, a gather of nothing); the scroll arrow of the edge while
+ * target a targeting mode refuses (the panel and the top bar, a gather of nothing, an attack of nothing); the scroll
+ * arrow of the edge while
  * the view scrolls by it. Each shape has its hot spot, the pixel at the pointer.
  * </p>
  */
@@ -127,6 +129,7 @@ final class Pointer
         {
             case Commands.PLACE -> HAMMER;
             case Commands.GATHER -> resource(hover, FORBIDDEN);
+            case Commands.ATTACK -> hover == HOVER_OTHER ? TARGET : FORBIDDEN;
             default -> TARGET;
         };
     }

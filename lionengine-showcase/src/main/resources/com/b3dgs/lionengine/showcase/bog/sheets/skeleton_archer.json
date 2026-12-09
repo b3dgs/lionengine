@@ -1,7 +1,7 @@
 {
   "format": "lionengine.sheet",
   "version": 1,
-  "comment": "The skeleton archer: rows by pose (idle, walk) and facing (down, down-side, side, up-side, up; the left facings mirrored by the game), 24 by 24 pixels, the feet at the pivot; the templates side1 and side2 map the key color of its team parts, every light level.",
+  "comment": "The skeleton archer: rows by pose (idle, walk, attack) and facing (down, down-side, side, up-side, up; the left facings mirrored by the game), then its death and its body facing down, 24 by 24 pixels, the feet at the pivot; the templates side1 and side2 map the key color of its team parts, every light level.",
   "image": "images/skeleton_archer.png",
   "cellWidth": 24,
   "cellHeight": 24,
@@ -97,6 +97,73 @@
       ],
       "frameDuration": 0.12,
       "loop": "loop"
+    },
+    "attack-down": {
+      "frames": [
+        40,
+        41,
+        42,
+        43
+      ],
+      "frameDuration": 0.375,
+      "loop": "loop"
+    },
+    "attack-downside": {
+      "frames": [
+        44,
+        45,
+        46,
+        47
+      ],
+      "frameDuration": 0.375,
+      "loop": "loop"
+    },
+    "attack-side": {
+      "frames": [
+        48,
+        49,
+        50,
+        51
+      ],
+      "frameDuration": 0.375,
+      "loop": "loop"
+    },
+    "attack-upside": {
+      "frames": [
+        52,
+        53,
+        54,
+        55
+      ],
+      "frameDuration": 0.375,
+      "loop": "loop"
+    },
+    "attack-up": {
+      "frames": [
+        56,
+        57,
+        58,
+        59
+      ],
+      "frameDuration": 0.375,
+      "loop": "loop"
+    },
+    "die": {
+      "frames": [
+        60,
+        61,
+        62,
+        63
+      ],
+      "frameDuration": 0.12,
+      "loop": "once"
+    },
+    "body": {
+      "frames": [
+        64
+      ],
+      "frameDuration": 1.0,
+      "loop": "once"
     }
   },
   "templates": {

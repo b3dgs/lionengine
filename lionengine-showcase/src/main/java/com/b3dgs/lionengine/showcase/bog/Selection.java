@@ -31,8 +31,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  * clicks within {@value #DOUBLE_TIME} s and {@value #DRAG} pixels) selects every own unit of its kind in view. No limit
  * on the number of units selected. A building is selected alone; another side's unit or building, or a mine, is
  * selected alone and shown, never commanded. {@code CTRL} and a digit keep the selection as a group, the digit selects
- * it again, and twice within {@value #GROUP_TIME} s centers the view on it. A unit that dies or goes into a mine, and
- * a building removed, leave the selection.
+ * it again, and twice within {@value #GROUP_TIME} s centers the view on it. Only what the side sees can be picked
+ * ({@link #isSeen(Match, int, long)}, ADR-0286). A unit that dies or goes into a mine, a building removed, and what the
+ * side no longer sees leave the selection.
  * </p>
  */
 final class Selection
@@ -130,7 +131,7 @@ final class Selection
         final double x = controls.getPointerX();
         final double y = controls.getPointerY();
         final boolean world = controls.isPointerInside() && Lens.isInside(x, y);
-        hovered = world ? pick(match, lens.toWorldX(x), lens.toWorldY(y)) : NONE;
+        hovered = world ? pick(match, side, lens.toWorldX(x), lens.toWorldY(y)) : NONE;
         if (clicks && world && controls.wasPressed(Controls.CLICK))
         {
             pressed = true;
@@ -191,7 +192,7 @@ final class Selection
         }
         else
         {
-            click(match, lens, pick(match, lens.toWorldX(pressX), lens.toWorldY(pressY)), add);
+            click(match, lens, pick(match, side, lens.toWorldX(pressX), lens.toWorldY(pressY)), add);
         }
     }
 
@@ -414,31 +415,72 @@ final class Selection
     }
 
     /**
-     * Returns the object under a point of the world: the unit nearest it within {@value #PICK_RADIUS} m of the middle
-     * of its body, else the building or the mine drawn there.
+     * Returns the object a side sees under a point of the world: the unit nearest it within {@value #PICK_RADIUS} m
+     * of the middle of its body, else the building or the mine drawn there (ADR-0272, "Fog").
      *
      * @param match The match.
+     * @param side The side that looks.
      * @param x The horizontal coordinate, in meters.
      * @param y The vertical coordinate, in meters.
      * @return The object, {@link #NONE} if none.
      */
-    static long pick(Match match, double x, double y)
+    static long pick(Match match, int side, double x, double y)
     {
-        final Board board = match.getBoard();
-        final long found = pickUnit(board, x, y);
-        return found == NONE ? pickBuilding(board, x, y) : found;
+        final long found = pickUnit(match, side, x, y);
+        return found == NONE ? pickBuilding(match, side, x, y) : found;
     }
 
     /**
-     * Returns the unit shown nearest a point of the world within {@value #PICK_RADIUS} m of the middle of its body.
+     * Tells whether a side sees an object of the world (ADR-0272, "Fog"; ADR-0286): its own units and buildings, a
+     * unit of another side on a cell it sees, a building of another side it knows, a mine on an explored cell, a shot
+     * or a body on a cell it sees.
      *
-     * @param board The objects.
+     * @param match The match.
+     * @param side The side that looks.
+     * @param id The object, alive.
+     * @return {@code true} if seen.
+     */
+    static boolean isSeen(Match match, int side, long id)
+    {
+        final Board board = match.getBoard();
+        final Sight sight = match.getSight();
+        final boolean seen;
+        if (board.isUnit(id))
+        {
+            final Transformable position = board.getPosition(id);
+            final boolean own = board.getUnit(id).getSide() == side;
+            seen = isShown(board, id) && (own || sight.sees(side, position.getX(), position.getY()));
+        }
+        else if (board.isBuilding(id))
+        {
+            seen = isShown(board, id) && sight.knows(side, board.getBuilding(id));
+        }
+        else if (board.isMine(id))
+        {
+            final Mine mine = board.getMine(id);
+            seen = sight.isExplored(side, mine.getCellX() + 1, mine.getCellY() + 1);
+        }
+        else
+        {
+            final Transformable position = board.getPosition(id);
+            seen = sight.sees(side, position.getX(), position.getY());
+        }
+        return seen;
+    }
+
+    /**
+     * Returns the unit a side sees nearest a point of the world within {@value #PICK_RADIUS} m of the middle of its
+     * body.
+     *
+     * @param match The match.
+     * @param side The side that looks.
      * @param x The horizontal coordinate, in meters.
      * @param y The vertical coordinate, in meters.
      * @return The unit, {@link #NONE} if none.
      */
-    private static long pickUnit(Board board, double x, double y)
+    private static long pickUnit(Match match, int side, double x, double y)
     {
+        final Board board = match.getBoard();
         final Query units = board.getUnits();
         long found = NONE;
         double nearest = PICK_RADIUS;
@@ -446,7 +488,7 @@ final class Selection
         {
             final Transformable position = board.getPosition(units.getId(i));
             final double distance = Math.hypot(x - position.getX(), y - position.getY() - BODY);
-            if (distance <= nearest && isShown(board, units.getId(i)))
+            if (distance <= nearest && isSeen(match, side, units.getId(i)))
             {
                 found = units.getId(i);
                 nearest = distance;
@@ -456,22 +498,24 @@ final class Selection
     }
 
     /**
-     * Returns the building shown or the mine drawn at a point of the world.
+     * Returns the building or the mine a side sees at a point of the world.
      *
-     * @param board The objects.
+     * @param match The match.
+     * @param side The side that looks.
      * @param x The horizontal coordinate, in meters.
      * @param y The vertical coordinate, in meters.
      * @return The building or the mine, {@link #NONE} if none.
      */
-    private static long pickBuilding(Board board, double x, double y)
+    private static long pickBuilding(Match match, int side, double x, double y)
     {
+        final Board board = match.getBoard();
         long found = NONE;
         final Query buildings = board.getBuildings();
         for (int i = 0; i < buildings.getCount() && found == NONE; i++)
         {
             final Building building = board.getBuilding(buildings.getId(i));
             final boolean on = isOn(x, y, building.getCellX(), building.getCellY(), building.getKind().getSize(), ROOF);
-            if (on && isShown(board, buildings.getId(i)))
+            if (on && isSeen(match, side, buildings.getId(i)))
             {
                 found = buildings.getId(i);
             }
@@ -480,7 +524,7 @@ final class Selection
         for (int i = 0; i < mines.getCount() && found == NONE; i++)
         {
             final Mine mine = board.getMine(mines.getId(i));
-            if (isOn(x, y, mine.getCellX(), mine.getCellY(), Mine.SIZE, MOUND))
+            if (isOn(x, y, mine.getCellX(), mine.getCellY(), Mine.SIZE, MOUND) && isSeen(match, side, mines.getId(i)))
             {
                 found = mines.getId(i);
             }
@@ -629,7 +673,8 @@ final class Selection
     }
 
     /**
-     * Drops the objects that left the match: at each update, and after the step of the match, before the panel and the
+     * Drops the objects that left the match or that the side no longer sees: at each update, and after the step of the
+     * match, before the panel and the
      * frame read the selection.
      *
      * @param match The match.
@@ -639,7 +684,7 @@ final class Selection
         int kept = 0;
         for (int i = 0; i < count; i++)
         {
-            if (match.getBoard().getWorld().isAlive(ids[i]) && isShown(match.getBoard(), ids[i]))
+            if (match.getBoard().getWorld().isAlive(ids[i]) && isSeen(match, side, ids[i]))
             {
                 ids[kept] = ids[i];
                 kept++;

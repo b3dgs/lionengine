@@ -1,0 +1,37 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Flames of a building under half of its health: rising, shrinking, glowing.",
+  "direction": {
+    "angle": 90,
+    "spread": 40
+  },
+  "speed": [
+    0.6,
+    1.4
+  ],
+  "life": [
+    0.3,
+    0.6
+  ],
+  "gravity": [
+    0,
+    1
+  ],
+  "size": {
+    "start": [
+      0.25,
+      0.4
+    ],
+    "end": 0.06
+  },
+  "color": {
+    "start": "#FFC850",
+    "end": "#C83C1E"
+  },
+  "opacity": {
+    "start": 1,
+    "end": 0
+  },
+  "blend": "ADDITIVE"
+}

@@ -1,0 +1,37 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Bone shards of a blow on a skeleton and of a skeleton that falls apart.",
+  "direction": {
+    "angle": 90,
+    "spread": 170
+  },
+  "speed": [
+    0.8,
+    2.4
+  ],
+  "life": [
+    0.3,
+    0.6
+  ],
+  "gravity": [
+    0,
+    -10
+  ],
+  "drag": 1,
+  "size": {
+    "start": [
+      0.08,
+      0.12
+    ],
+    "end": 0.08
+  },
+  "color": {
+    "start": "#DED6BE",
+    "end": "#A09880"
+  },
+  "opacity": {
+    "start": 1,
+    "end": 0.3
+  }
+}

@@ -42,13 +42,13 @@ import com.b3dgs.lionengine.ui.Widget;
  * gamepad or the mouse (ADR-0272, "Menus, options and settings").
  *
  * <p>
- * The options page holds every setting of the game: the faction of the player, the map (Mire Crossing, Twin Barrows
- * or a random one), then the standard options of the other games: the display, the resolution, the volumes, the
- * language, the CRT where the platform offers it and the keys. It leads to the page of the keys of a match (the
- * scroll and the pause), each chosen by pressing it, and to the page of the CRT filter. Played by touch, the page of
- * the keys is not offered. The options are the widgets of a {@code ui} screen ({@link MenuWidgets}), made when the menu
- * is entered; a held direction repeats, and the first gamepad plays the menu (the D-pad, {@code A} to activate,
- * {@code B} to go back). The menu theme plays, and the game draws its arrow over the menu.
+ * The options page holds every setting of the game: the faction of the player, the map (Mire Crossing, Twin Barrows or
+ * a random one), the fog (off, explored, full), then the standard options of the other games: the display, the
+ * resolution, the volumes, the language, the CRT where the platform offers it and the keys. It leads to the page of the
+ * keys of a match (the scroll and the pause), each chosen by pressing it, and to the page of the CRT filter. Played by
+ * touch, the page of the keys is not offered. The options are the widgets of a {@code ui} screen ({@link MenuWidgets}),
+ * made when the menu is entered; a held direction repeats, and the first gamepad plays the menu (the D-pad, {@code A}
+ * to activate, {@code B} to go back). The menu theme plays, and the game draws its arrow over the menu.
  * </p>
  */
 final class MenuScene implements Scene, UiListener
@@ -204,7 +204,7 @@ final class MenuScene implements Scene, UiListener
     /**
      * Lists the options of a match.
      *
-     * @return The faction of the player and the map.
+     * @return The faction of the player, the map and the fog.
      */
     private static List<Option> gameOptions()
     {
@@ -213,7 +213,10 @@ final class MenuScene implements Scene, UiListener
                                     (g, step) -> g.getSettings().toggleFaction()),
                        Option.value("option.map",
                                     g -> g.getStrings().get(g.getSettings().getMap().getKey()),
-                                    (g, step) -> g.getSettings().changeMap(step)));
+                                    (g, step) -> g.getSettings().changeMap(step)),
+                       Option.value("option.fog",
+                                    g -> g.getStrings().get(g.getSettings().getFog().getKey()),
+                                    (g, step) -> g.getSettings().changeFog(step)));
     }
 
     /**

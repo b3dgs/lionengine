@@ -254,9 +254,12 @@ def depth(mask, x, y, margin, radius):
 COLUMNS = 16
 GROUND = 0
 GROUND_TILES = 16
-# The row after the ground: the stumps of the felled trees (batch 2), then the rubble (batch 4).
+# The row after the ground: the stumps of the felled trees (batch 2), then the rubble (batch 4): of a 2 by 2 footprint
+# (4 tiles) and of a 3 by 3 footprint (9 tiles), each by rows from the top.
 STUMP_BASE = 16
 STUMPS = 2
+SMALL_RUBBLE = STUMP_BASE + STUMPS
+LARGE_RUBBLE = SMALL_RUBBLE + 4
 WATER_BASE = 32
 WATER_FRAMES = 4
 FRAME_SLOTS = 48
@@ -359,6 +362,33 @@ def stump_tile(index):
         x, y = rng.randrange(1, TILE - 1), rng.randrange(10, TILE - 1)
         draw.point((x, y), fill=THATCH)
     return image
+
+
+def rubble(size):
+    """The rubble of a fallen building of a footprint of size by size cells, over the grass: a scorched patch, broken
+    beams, heaps of stones and ash; cut into its tiles by rows from the top."""
+    side = size * TILE
+    image = canvas(side, color=GRASS)
+    speckle(image, 8000 + size, (GRASS_DARK, GRASS_DARK, GRASS_LIGHT), 0.22)
+    rng = random.Random(8100 + size)
+    cell = lit(side)
+    ash = cell.paint()
+    ash.ellipse([2, 2, side - 3, side - 3], fill=(48, 42, 40, 255))
+    stones = cell.part(depth=2, cast=1)
+    for _ in range(size * 5):
+        x, y = rng.randrange(2, side - 6), rng.randrange(2, side - 6)
+        stones.ellipse([x, y, x + rng.randrange(3, 6), y + rng.randrange(2, 5)], fill=rng.choice((STONE, STONE_DARK)))
+    beams = cell.part(depth=1, cast=1)
+    for _ in range(size + 1):
+        x, y = rng.randrange(2, side - 12), rng.randrange(4, side - 4)
+        beams.line([(x, y), (x + rng.randrange(6, 12), y + rng.randrange(-4, 5))], fill=BARK, width=2)
+    embers = cell.flat()
+    for _ in range(size * 2):
+        embers.point((rng.randrange(4, side - 4), rng.randrange(4, side - 4)), fill=EMBER)
+    cell.outline(OUTLINE)
+    image.alpha_composite(cell.image())
+    return [image.crop((column * TILE, row * TILE, (column + 1) * TILE, (row + 1) * TILE))
+            for row in range(size) for column in range(size)]
 
 
 def water_tile_image(mask, frame):
@@ -469,8 +499,8 @@ def forest_tile(mask, seed):
 
 
 def tileset_image():
-    """The tileset: 16 columns by 20 rows of 16 by 16 tiles: the ground, the stumps (the rest of their row left for
-    the rubble of batch 4), the four frames of the water, the crags and the forest, each family starting a row."""
+    """The tileset: 16 columns by 20 rows of 16 by 16 tiles: the ground, the stumps and the rubble of a 2 by 2 and a
+    3 by 3 footprint, the four frames of the water, the crags and the forest, each family starting a row."""
     image = canvas(COLUMNS * TILE, TILE_COUNT // COLUMNS * TILE)
 
     def put(index, tile):
@@ -480,6 +510,9 @@ def tileset_image():
         put(GROUND + index, ground_tile(index))
     for index in range(STUMPS):
         put(STUMP_BASE + index, stump_tile(index))
+    for base, size in ((SMALL_RUBBLE, 2), (LARGE_RUBBLE, 3)):
+        for index, tile in enumerate(rubble(size)):
+            put(base + index, tile)
     for rank, mask in enumerate(SHAPES):
         for frame in range(WATER_FRAMES):
             put(water_tile(rank, frame), water_tile_image(mask, frame))
@@ -872,6 +905,16 @@ POSES = (("idle", 2, 0.5), ("walk", 4, 0.12))
 # stroke on a site (3 frames over 0.8 s).
 WORKER_POSES = POSES + (("carrywood", 4, 0.12), ("carrygold", 4, 0.12), ("strike", 3, 0.2), ("build", 3, 0.2667))
 WORKERS = ("goblin_digger", "bone_thrall")
+# The time of an attack of each unit, in seconds (ADR-0272, "Units and buildings", tuned by ADR-0286): the attack pose
+# lasts it, 3 frames for a worker, 4 for a soldier. The death (4 frames of 0.12 s) and the body are drawn facing down.
+ATTACK_TIMES = {"goblin_digger": 1.0, "goblin_raider": 1.0, "goblin_slinger": 1.3, "bone_thrall": 1.0,
+                "skeleton_guard": 1.2, "skeleton_archer": 1.5}
+# How high the weapon of a soldier is held at each frame of an attack: drawn back, raised, struck, recovered.
+ATTACK_SWING = (-4, -7, 1, 3)
+DEATH_FRAMES = 4
+DEATH_SECONDS = 0.12
+# The angle of a unit falling at each frame of its death, in degrees, its feet the pivot.
+DEATH_ANGLES = (20, 45, 70, 90)
 # How high the tool is swung at each frame of a stroke: raised, falling, struck.
 SWING = (-5, -2, 2)
 UNIT_COLUMNS = 4
@@ -922,8 +965,11 @@ def torso(cell, kind, facing, bob):
 
 
 def poses_of(kind):
-    """The poses of a unit: the workers carry and work."""
-    return WORKER_POSES if kind in WORKERS else POSES
+    """The poses of a unit: the workers carry and work; every unit attacks (batch 4), 3 frames for a worker and 4 for
+    a soldier over its attack time."""
+    frames = 3 if kind in WORKERS else 4
+    attack = (("attack", frames, round(ATTACK_TIMES[kind] / frames, 4)),)
+    return (WORKER_POSES if kind in WORKERS else POSES) + attack
 
 
 def arms(cell, kind, facing, phase, bob, front, swing=0):
@@ -1048,7 +1094,10 @@ def figure(kind, facing, pose, frame):
         bob = WALK_BOB[frame]
     else:
         bob = IDLE_BOB[frame] if pose == "idle" else 0
-    swing = SWING[frame] if pose in ("strike", "build") else 0
+    if pose == "attack":
+        swing = SWING[frame] if kind in WORKERS else ATTACK_SWING[frame]
+    else:
+        swing = SWING[frame] if pose in ("strike", "build") else 0
     cell = lit(FRAME)
     back = facing in (3, 4)
     if back and not carrying:
@@ -1073,16 +1122,49 @@ def figure(kind, facing, pose, frame):
     return result
 
 
+def fallen(kind, frame):
+    """A frame of the death of a unit, facing down: the figure tilting to the ground around its feet; the last frame
+    lying."""
+    figure_image = figure(kind, 0, "idle", 0)
+    angle = DEATH_ANGLES[frame]
+    turned = figure_image.rotate(-angle if kind.startswith(("bone", "skeleton")) else angle, Image.NEAREST,
+                                 center=(FEET_X, FEET_Y))
+    result = canvas(FRAME)
+    ImageDraw.Draw(result).ellipse([5, 19, 19, 23], fill=(10, 8, 14, 64))
+    result.alpha_composite(turned, (0, frame // 2))
+    return result
+
+
+def body(kind):
+    """The body of a unit: lying, darker but for its team parts; a dark green stain under a goblin, scattered bones
+    around a skeleton."""
+    lying = fallen(kind, DEATH_FRAMES - 1)
+    dim(lying, 0, lying.height, 3 / 4)
+    result = canvas(FRAME)
+    draw = ImageDraw.Draw(result)
+    if kind.startswith(("bone", "skeleton")):
+        for x, y in ((4, 20), (18, 21), (7, 22), (20, 19)):
+            draw.line([(x, y), (x + 2, y)], fill=BONE_DARK)
+    else:
+        draw.ellipse([5, 18, 20, 23], fill=(30, 52, 26, 160))
+    result.alpha_composite(lying)
+    return result
+
+
 def unit_image(kind):
-    """The sheet of a unit: one row per pose and facing, the frames from the left."""
+    """The sheet of a unit: one row per pose and facing, the frames from the left; then a row of its death and one of
+    its body, facing down."""
     poses = poses_of(kind)
-    image = canvas(UNIT_COLUMNS * FRAME, len(poses) * len(FACINGS) * FRAME)
+    image = canvas(UNIT_COLUMNS * FRAME, (len(poses) * len(FACINGS) + 2) * FRAME)
     row = 0
     for pose, count, _ in poses:
         for facing in range(len(FACINGS)):
             for frame in range(count):
                 image.alpha_composite(figure(kind, facing, pose, frame), (frame * FRAME, row * FRAME))
             row += 1
+    for frame in range(DEATH_FRAMES):
+        image.alpha_composite(fallen(kind, frame), (frame * FRAME, row * FRAME))
+    image.alpha_composite(body(kind), (0, (row + 1) * FRAME))
     return image
 
 
@@ -1097,11 +1179,15 @@ def unit_sheet(kind):
             animations[pose + "-" + facing] = {"frames": [row * UNIT_COLUMNS + frame for frame in range(count)],
                                                "frameDuration": duration, "loop": "loop"}
             row += 1
+    animations["die"] = {"frames": [row * UNIT_COLUMNS + frame for frame in range(DEATH_FRAMES)],
+                         "frameDuration": DEATH_SECONDS, "loop": "once"}
+    animations["body"] = {"frames": [(row + 1) * UNIT_COLUMNS], "frameDuration": 1.0, "loop": "once"}
     return {"format": "lionengine.sheet", "version": 1,
             "comment": "The " + kind.replace("_", " ") + ": rows by pose (" + ", ".join(pose for pose, _, _ in poses)
                        + ") and facing (down, down-side, "
-                       "side, up-side, up; the left facings mirrored by the game), 24 by 24 pixels, the feet at the "
-                       "pivot; the templates side1 and side2 map the key color of its team parts, every light level.",
+                       "side, up-side, up; the left facings mirrored by the game), then its death and its body facing "
+                       "down, 24 by 24 pixels, the feet at the pivot; the templates side1 and side2 map the key color "
+                       "of its team parts, every light level.",
             "image": "images/" + kind + ".png", "cellWidth": FRAME, "cellHeight": FRAME, "pivotX": FEET_X,
             "pivotY": FEET_Y, "animations": animations, "templates": templates()}
 
@@ -1335,13 +1421,61 @@ def stage(picture, size, index):
     return image
 
 
+def team_levels():
+    """Every light level of the key color of the team parts, which the templates map: a picture darkened keeps them
+    as they are, so that its team parts still take the color of their side."""
+    return set(SHADING.template(DUSK, {TEAM[:3]: CRIMSON[:3]}))
+
+
+def dim(image, top, bottom, share):
+    """Darkens the rows of an image from top to bottom by a share, its team parts kept."""
+    pixels = image.load()
+    keep = team_levels()
+    for y in range(top, bottom):
+        for x in range(image.width):
+            r, g, b, a = pixels[x, y]
+            if a and (r, g, b) not in keep:
+                pixels[x, y] = (int(r * share), int(g * share), int(b * share), a)
+
+
+def damaged(picture, seed):
+    """The damaged look of a building (batch 4): its roof dimmer, cracks across its walls, a few holes; its team
+    parts kept."""
+    image = picture.copy()
+    box = image.getbbox()
+    pixels = image.load()
+    roof = box[1] + (box[3] - box[1]) * 2 // 5
+    dim(image, box[1], roof, 2 / 3)
+    keep = team_levels()
+    rng = random.Random(seed)
+    draw = ImageDraw.Draw(image)
+    for _ in range(5):
+        x = rng.randrange(box[0] + 4, box[2] - 4)
+        y = rng.randrange(roof, box[3] - 6)
+        points = [(x, y)]
+        for _ in range(3):
+            x += rng.choice((-2, -1, 1, 2))
+            y += rng.randrange(1, 4)
+            points.append((x, y))
+        inside = [pixels[px, py] for px, py in points if 0 <= px < image.width and 0 <= py < image.height]
+        if all(pixel[3] and pixel[:3] not in keep for pixel in inside):
+            draw.line(points, fill=OUTLINE)
+    for _ in range(3):
+        x = rng.randrange(box[0] + 6, box[2] - 6)
+        y = rng.randrange(box[1] + 2, roof)
+        if pixels[x, y][3] and pixels[x + 1, y + 1][3] and pixels[x, y][:3] not in keep:
+            draw.rectangle([x, y, x + 1, y + 1], fill=CAVITY)
+    return image
+
+
 def building_image(hall, farm, barracks):
     """The sheet of the buildings of a faction: the town hall, the farm and the barracks complete, then the three
-    stages of the site of each, in cells of 48 by 64 pixels, 4 columns."""
+    stages of the site of each, then the damaged look of each (batch 4), in cells of 48 by 64 pixels, 4 columns."""
     pictures = [(hall, HALL), (farm, 2), (barracks, HALL)]
     frames = [picture for picture, _ in pictures]
     for picture, size in pictures:
         frames += [stage(picture, size, index) for index in range(len(STAGES))]
+    frames += [damaged(picture, 7000 + index) for index, (picture, _) in enumerate(pictures)]
     image = canvas(BUILDING_COLUMNS * BUILDING_WIDTH, -(-len(frames) // BUILDING_COLUMNS) * BUILDING_HEIGHT)
     for index, frame in enumerate(frames):
         image.alpha_composite(frame, ((index % BUILDING_COLUMNS) * BUILDING_WIDTH,
@@ -2087,6 +2221,170 @@ def march_music():
     score.write("music_march")
 
 
+# --- Fog (batch 4) ----------------------------------------------------------------------------------------------------
+
+FOG_COLUMNS = 16
+FOG_SOFT = 8.0
+SHROUD = (8, 6, 12)
+VEIL_ALPHA = 128
+
+
+def fog_tile(mask, alpha):
+    """A tile of the fog of one of the 47 shapes: black over the filled part, fading to clear over FOG_SOFT pixels
+    toward each open side and around each open corner, so that the edge of the explored land is soft."""
+    image = canvas(TILE)
+    pixels = image.load()
+    for y in range(TILE):
+        for x in range(TILE):
+            inside = depth(mask, x, y, 0, FOG_SOFT)
+            share = max(0.0, min(1.0, inside / FOG_SOFT))
+            pixels[x, y] = SHROUD + (int(round(alpha * share)),)
+    return image
+
+
+def fog_image(alpha):
+    """A fog layer: the 47 shapes, 16 a row (256 by 48)."""
+    image = canvas(FOG_COLUMNS * TILE, -(-len(SHAPES) // FOG_COLUMNS) * TILE)
+    for rank, mask in enumerate(SHAPES):
+        image.alpha_composite(fog_tile(mask, alpha), ((rank % FOG_COLUMNS) * TILE, (rank // FOG_COLUMNS) * TILE))
+    return image
+
+
+# --- Shots (batch 4) --------------------------------------------------------------------------------------------------
+
+SHOT = 8
+
+
+def shots_image():
+    """The shots: an arrow pointing right (turned by the render), a sling stone and their shadow, 8 by 8 each."""
+    image = canvas(3 * SHOT, SHOT)
+    draw = ImageDraw.Draw(image)
+    draw.line([(1, 4), (6, 4)], fill=WOOD)
+    draw.polygon([(5, 2), (7, 4), (5, 6)], fill=IRON_LIGHT)
+    draw.point((0, 3), fill=BONE)
+    draw.point((0, 5), fill=BONE)
+    draw.point((1, 3), fill=BONE_DARK)
+    draw.point((1, 5), fill=BONE_DARK)
+    draw.ellipse([SHOT + 2, 2, SHOT + 5, 5], fill=STONE_DARK)
+    draw.point((SHOT + 3, 3), fill=STONE_LIGHT)
+    draw.ellipse([2 * SHOT + 1, 3, 2 * SHOT + 6, 5], fill=(10, 8, 14, 110))
+    return image
+
+
+# --- Particles of batch 4 ---------------------------------------------------------------------------------------------
+
+def battle_particles():
+    """The particle definition files of batch 4: ichor of a goblin hurt, bone shards of a skeleton hurt or fallen,
+    the fire and the smoke of a building damaged, the debris of a building that falls, the puff of a sling stone."""
+    header = {"format": "lionengine.particles", "version": 1}
+    files = {
+        "ichor.json": {"comment": "Dark green drops of a blow on a goblin: thrown up and aside, falling.",
+                       "direction": {"angle": 90, "spread": 150}, "speed": [0.8, 2.0], "life": [0.25, 0.5],
+                       "gravity": [0, -9], "drag": 1, "size": {"start": [0.08, 0.14], "end": 0.05},
+                       "color": {"start": "#3A6A2A", "end": "#1E3A18"}, "opacity": {"start": 1, "end": 0.2}},
+        "bones.json": {"comment": "Bone shards of a blow on a skeleton and of a skeleton that falls apart.",
+                       "direction": {"angle": 90, "spread": 170}, "speed": [0.8, 2.4], "life": [0.3, 0.6],
+                       "gravity": [0, -10], "drag": 1, "size": {"start": [0.08, 0.12], "end": 0.08},
+                       "color": {"start": "#DED6BE", "end": "#A09880"}, "opacity": {"start": 1, "end": 0.3}},
+        "fire.json": {"comment": "Flames of a building under half of its health: rising, shrinking, glowing.",
+                      "direction": {"angle": 90, "spread": 40}, "speed": [0.6, 1.4], "life": [0.3, 0.6],
+                      "gravity": [0, 1], "size": {"start": [0.25, 0.4], "end": 0.06},
+                      "color": {"start": "#FFC850", "end": "#C83C1E"}, "opacity": {"start": 1, "end": 0},
+                      "blend": "ADDITIVE"},
+        "smoke.json": {"comment": "Smoke of a building under a quarter of its health: rising slowly, growing.",
+                       "direction": {"angle": 90, "spread": 30}, "speed": [0.4, 0.9], "life": [1.0, 1.8],
+                       "gravity": [0.3, 0.4], "drag": 0.5, "size": {"start": [0.3, 0.45], "end": 1.0},
+                       "color": {"start": "#3C383A", "end": "#5A5658"}, "opacity": {"start": 0.6, "end": 0}},
+        "debris.json": {"comment": "Debris and dust of a building that falls: thrown all around, falling, fading.",
+                        "direction": {"angle": 90, "spread": 360}, "speed": [1.0, 3.5], "life": [0.5, 1.2],
+                        "gravity": [0, -6], "drag": 1.5, "size": {"start": [0.12, 0.3], "end": 0.2},
+                        "color": {"start": "#6E5A40", "end": "#4A4038"}, "opacity": {"start": 1, "end": 0}},
+        "pebble.json": {"comment": "A puff where a sling stone hits or falls.",
+                        "direction": {"angle": 90, "spread": 180}, "speed": [0.3, 0.9], "life": [0.2, 0.4],
+                        "drag": 3, "size": {"start": [0.08, 0.14], "end": 0.2},
+                        "color": {"start": "#8A8478", "end": "#5E5A54"}, "opacity": {"start": 0.8, "end": 0}},
+    }
+    for name, body_ in files.items():
+        write_json(PARTICLES_DIR, name, {**header, **body_})
+
+
+# --- Sounds of batch 4 ------------------------------------------------------------------------------------------------
+
+def battle_sounds():
+    """Effects of batch 4: the cleaver and the sword of a blow, the whirl of a sling and the bow of an arrow, hits on
+    flesh, on bone and on a building, the death of a goblin, a skeleton falling apart, a building falling, the horn of
+    the alarm, and the stingers of a victory and of a defeat."""
+    write_wav("cleaver.wav", mix((0.0, sweep(900, 300, 0.12, "square", 6.0, 0.15)),
+                                 (0.08, smooth(note(0, 0.08, "noise", 12.0, 0.6), 0.55)),
+                                 (0.08, note(160, 0.1, "sine", 12.0, 0.5))))
+    write_wav("sword.wav", mix((0.0, sweep(1800, 900, 0.1, "sine", 5.0, 0.25)),
+                               (0.06, note(1320, 0.2, "triangle", 10.0, 0.35)),
+                               (0.06, note(1980, 0.15, "sine", 12.0, 0.2))))
+    write_wav("sling.wav", mix((0.0, smooth(sweep(220, 420, 0.25, "sine", 1.0, 0.4, wobble=0.3), 0.3)),
+                               (0.0, smooth(note(0, 0.28, "noise", 4.0, 0.25), 0.8))))
+    write_wav("bow.wav", mix((0.0, note(110, 0.18, "triangle", 10.0, 0.6)),
+                             (0.0, sweep(600, 200, 0.06, "square", 8.0, 0.1)),
+                             (0.02, smooth(note(0, 0.12, "noise", 10.0, 0.25), 0.6))))
+    write_wav("hit_flesh.wav", mix((0.0, smooth(note(0, 0.09, "noise", 10.0, 0.7), 0.85)),
+                                   (0.0, note(90, 0.12, "sine", 10.0, 0.6))))
+    write_wav("hit_bone.wav", mix(*rattle(3, 0.03, 0.2), (0.0, note(700, 0.06, "square", 16.0, 0.2))))
+    write_wav("hit_building.wav", mix((0.0, smooth(note(0, 0.12, "noise", 8.0, 0.7), 0.75)),
+                                      (0.0, note(70, 0.18, "sine", 8.0, 0.7)),
+                                      (0.04, note(140, 0.1, "triangle", 10.0, 0.3))))
+    write_wav("goblin_death.wav", smooth(mix(*chatter([900, 600, 380, 240], 0.09, "square", 0.45)), 0.5))
+    write_wav("skeleton_collapse.wav", mix(*rattle(8, 0.04, 0.25), (0.0, sweep(160, 70, 0.4, "sine", 4.0, 0.4))))
+    write_wav("building_fall.wav", mix((0.0, smooth(note(0, 1.2, "noise", 2.5, 0.9), 0.88)),
+                                       (0.0, sweep(80, 35, 1.0, "sine", 2.0, 0.8)),
+                                       (0.2, smooth(note(0, 0.6, "noise", 4.0, 0.5), 0.7))))
+    write_wav("alarm.wav", mix(*[(when, pad(hertz(semitone - 12), length, 0.5, 0.04, 0.12,
+                                            (1.0, 0.8, 0.6, 0.4, 0.25, 0.12)))
+                                 for when, semitone, length in ((0.0, -7, 0.3), (0.35, -7, 0.3), (0.7, 0, 0.8))]))
+    write_wav("stinger_victory.wav", mix(*melody([(-7, 1), (-2, 1), (2, 1), (5, 4)], 0.11, "square", 3.0, 0.35),
+                                         (0.0, drum(0.6))))
+    write_wav("stinger_defeat.wav", mix(*melody([(2, 2), (1, 2), (-2, 2), (-7, 5)], 0.13, "triangle", 2.5, 0.45),
+                                        (0.0, drum(0.5, 56.0))))
+
+
+# --- Music of batch 4 -------------------------------------------------------------------------------------------------
+
+def battle_music():
+    """The battle layer: war drums and brass over the march, the same 20 bars at 75 beats a minute (64 s), looped,
+    so that it starts with the march and fades in and out over it."""
+    beat = 60.0 / 75.0
+    score = Score(len(MARCH_BARS) * 4 * beat)
+    for index, (root, third) in enumerate(MARCH_BARS):
+        start = index * 4 * beat
+        for hit in range(8):
+            score.add(start + hit * beat / 2, drum(0.55 if hit % 2 == 0 else 0.3, 58.0 if hit % 4 == 0 else 84.0))
+        score.add(start + 3.75 * beat, drum(0.25, 110.0))
+        if index % 2 == 1:
+            for when, interval, length in ((0.0, 0, 1.5), (1.5, third, 0.5), (2.0, 7, 2.0)):
+                score.add(start + when * beat, pad(hertz(root + interval), length * beat * 0.95, 0.09, 0.03, 0.15,
+                                                   (1.0, 0.85, 0.7, 0.5, 0.35, 0.2)))
+    score.write("music_battle")
+
+
+def theme(name, notes, beat, partials, roots):
+    """A short theme played once, 8 s: a melody of brass over held chords and a drum, then its last chord held."""
+    score = Score(8.0)
+    for when, root in roots:
+        score.add(when * beat, pad(hertz(root - 12), 4 * beat, 0.12, 0.2, 1.2))
+        score.add(when * beat, pad(hertz(root - 5), 4 * beat, 0.06, 0.3, 1.2))
+        score.add(when * beat, drum(0.45))
+    for when, semitone, length in notes:
+        score.add(when * beat, pad(hertz(semitone), length * beat * 0.95, 0.12, 0.03, 0.3, partials))
+    score.write(name)
+
+
+def themes():
+    """The victory theme (D major, rising) and the defeat theme (D minor, falling), 8 s each, played once."""
+    brass = (1.0, 0.8, 0.6, 0.45, 0.3, 0.15)
+    theme("victory", ((0, -7, 1), (1, -2, 1), (2, 2, 1), (3, 5, 1), (4, 9, 2), (6, 7, 1), (7, 9, 4)), 0.6, brass,
+          ((0, -19), (4, -14), (8, -19)))
+    theme("defeat", ((0, 5, 2), (2, 4, 1), (3, 1, 1), (4, 0, 2), (6, -2, 2), (8, -7, 4)), 0.65, (1.0, 0.5, 0.3),
+          ((0, -19), (4, -23), (8, -19)))
+
+
 # --- Main -------------------------------------------------------------------------------------------------------------
 
 def main():
@@ -2098,6 +2396,11 @@ def main():
         write_json(LEVELS, name + ".autotile",
                    rules(base, "The rules of the layer " + name + ": the tile of each of the 47 shapes, its mask, the "
                                "sides and the corners that matter (ADR-0272, ADR-0283)."))
+    fog_image(255).save(os.path.join(LEVELS, "shroud.png"))
+    fog_image(VEIL_ALPHA).save(os.path.join(LEVELS, "veil.png"))
+    write_json(LEVELS, "fog.autotile",
+               rules(0, "The rules of the two layers of the fog, the shroud and the veil: the tile of each of the 47 "
+                        "shapes in their own sheets (ADR-0272, ADR-0286)."))
     for name, make in (("crossing", crossing), ("barrows", barrows)):
         board = make()
         check(board, name)
@@ -2105,12 +2408,14 @@ def main():
         if "--preview" in sys.argv:
             print(name)
             print(preview(board))
-    provenance(LEVELS, "The tileset and the maps of the Bog and Bone showcase game (ADR-0272, ADR-0283): one tileset "
-                       "of the four layers (the ground in variants, the 47 shapes of the water in four frames of "
-                       "0.25 s, of the crags and of the forest), the auto-tiling rules of the water, the crags and "
-                       "the forest, and the maps Mire Crossing and Twin Barrows, 64 by 64 cells, fair by a half "
-                       "turn, openable in Tiled 1.10 and later; the script checks the starts, the mines, the trees "
-                       "near each start and that no free cell is out of reach.", lit_art=True)
+    provenance(LEVELS, "The tileset and the maps of the Bog and Bone showcase game (ADR-0272, ADR-0283, ADR-0286): one "
+                       "tileset of the four layers (the ground in variants, the stumps and the rubble of the fallen "
+                       "buildings, the 47 shapes of the water in four frames of 0.25 s, of the crags and of the "
+                       "forest), the auto-tiling rules of the water, the crags and the forest, the 47 shapes of the "
+                       "shroud and of the veil of the fog with their rules, and the maps Mire Crossing and Twin "
+                       "Barrows, 64 by 64 cells, fair by a half turn, openable in Tiled 1.10 and later; the script "
+                       "checks the starts, the mines, the trees near each start and that no free cell is out of "
+                       "reach.", lit_art=True)
 
     for kind in UNITS:
         unit_image(kind).save(os.path.join(IMAGES, kind + ".png"))
@@ -2118,7 +2423,7 @@ def main():
     building_image(great_hut(), mushroom_farm(), war_camp()).save(os.path.join(IMAGES, "goblin_buildings.png"))
     building_image(crypt(), graveyard(), bone_keep()).save(os.path.join(IMAGES, "skeleton_buildings.png"))
     frames = ("; frames: the town hall, the farm and the barracks complete, then the three stages of the site of "
-              "each.")
+              "each, then the damaged look of each.")
     write_json(SHEETS, "goblin_buildings.json", building_sheet(
         "goblin_buildings", "The buildings of the goblins: the great hut (town hall), the mushroom farm and the war "
                             "camp (barracks)" + frames))
@@ -2136,6 +2441,12 @@ def main():
                                                  "10 pixels each.", "image": "images/icons.png", "cellWidth": ICON,
                                       "cellHeight": ICON})
     canvas(1, 1, WHITE).save(os.path.join(IMAGES, "speck.png"))
+    shots_image().save(os.path.join(IMAGES, "shots.png"))
+    write_json(SHEETS, "shots.json", {"format": "lionengine.sheet", "version": 1,
+                                      "comment": "The shots: an arrow pointing right, turned by the game, a sling "
+                                                 "stone and their shadow, 8 by 8 pixels each, centered.",
+                                      "image": "images/shots.png", "cellWidth": SHOT, "cellHeight": SHOT,
+                                      "pivotX": SHOT // 2, "pivotY": SHOT // 2})
     frame_image().save(os.path.join(IMAGES, "frame.png"))
     for state in BUTTON_STATES:
         button_image(state).save(os.path.join(IMAGES, "button_" + state + ".png"))
@@ -2162,7 +2473,8 @@ def main():
                        "glyphs of the Neon Rally script and the menu picture; the panel (ADR-0285): the nine-slice "
                        "frame of dark stone and bone, the four looks of the command buttons, the icons of the "
                        "commands, the units, the buildings and the mine (28 by 28) and the small icons of the units "
-                       "(16 by 16).", lit_art=True)
+                       "(16 by 16); the fight (ADR-0286): the attacks, deaths and bodies of the units, the damaged "
+                       "look of the buildings, the arrow, the sling stone and their shadow.", lit_art=True)
     provenance(SHEETS, "Sheet definitions of the Bog and Bone showcase game (ADR-0272, ADR-0283); the templates "
                        "side1 and side2 list every light level of the key color they map to crimson and azure.",
                lit_art=True)
@@ -2184,16 +2496,23 @@ def main():
 
     sounds()
     economy_sounds()
+    battle_sounds()
     menu_music()
     march_music()
-    provenance(SOUNDS, "Sound effects and music of the Bog and Bone showcase game (ADR-0272, ADR-0283, ADR-0284): "
-                       "the menu, the voices of the goblins and the skeletons (2 variants each), the refusal, the "
-                       "sounds of the economy (strokes, a tree felled, loads dropped, the mine, the hammer, a "
-                       "building placed and complete, a unit trained, a mine caved in), the menu theme and the "
-                       "march. The tone shapes come from the Pearl Puff script.", music=True)
+    battle_music()
+    themes()
+    provenance(SOUNDS, "Sound effects and music of the Bog and Bone showcase game (ADR-0272, ADR-0283, ADR-0284, "
+                       "ADR-0286): the menu, the voices of the goblins and the skeletons (2 variants each), the "
+                       "refusal, the sounds of the economy (strokes, a tree felled, loads dropped, the mine, the "
+                       "hammer, a building placed and complete, a unit trained, a mine caved in), the sounds of the "
+                       "fight (blows, shots, hits, deaths, a building falling, the alarm, the stingers of a victory "
+                       "and a defeat), the menu theme, the march, its battle layer and the victory and defeat "
+                       "themes. The tone shapes come from the Pearl Puff script.", music=True)
     particles()
+    battle_particles()
     provenance(PARTICLES_DIR, "Particle definition files of the Bog and Bone showcase game (ADR-0211, ADR-0214, "
-                              "ADR-0284): wood chips, leaves, gold glints and dust, written by the script.")
+                              "ADR-0284, ADR-0286): wood chips, leaves, gold glints, dust, ichor, bone shards, fire, "
+                              "smoke, debris and the puff of a sling stone, written by the script.")
     return 0
 
 

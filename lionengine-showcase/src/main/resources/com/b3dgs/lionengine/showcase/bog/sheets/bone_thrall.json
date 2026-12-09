@@ -1,7 +1,7 @@
 {
   "format": "lionengine.sheet",
   "version": 1,
-  "comment": "The bone thrall: rows by pose (idle, walk, carrywood, carrygold, strike, build) and facing (down, down-side, side, up-side, up; the left facings mirrored by the game), 24 by 24 pixels, the feet at the pivot; the templates side1 and side2 map the key color of its team parts, every light level.",
+  "comment": "The bone thrall: rows by pose (idle, walk, carrywood, carrygold, strike, build, attack) and facing (down, down-side, side, up-side, up; the left facings mirrored by the game), then its death and its body facing down, 24 by 24 pixels, the feet at the pivot; the templates side1 and side2 map the key color of its team parts, every light level.",
   "image": "images/bone_thrall.png",
   "cellWidth": 24,
   "cellHeight": 24,
@@ -287,6 +287,68 @@
       ],
       "frameDuration": 0.2667,
       "loop": "loop"
+    },
+    "attack-down": {
+      "frames": [
+        120,
+        121,
+        122
+      ],
+      "frameDuration": 0.3333,
+      "loop": "loop"
+    },
+    "attack-downside": {
+      "frames": [
+        124,
+        125,
+        126
+      ],
+      "frameDuration": 0.3333,
+      "loop": "loop"
+    },
+    "attack-side": {
+      "frames": [
+        128,
+        129,
+        130
+      ],
+      "frameDuration": 0.3333,
+      "loop": "loop"
+    },
+    "attack-upside": {
+      "frames": [
+        132,
+        133,
+        134
+      ],
+      "frameDuration": 0.3333,
+      "loop": "loop"
+    },
+    "attack-up": {
+      "frames": [
+        136,
+        137,
+        138
+      ],
+      "frameDuration": 0.3333,
+      "loop": "loop"
+    },
+    "die": {
+      "frames": [
+        140,
+        141,
+        142,
+        143
+      ],
+      "frameDuration": 0.12,
+      "loop": "once"
+    },
+    "body": {
+      "frames": [
+        144
+      ],
+      "frameDuration": 1.0,
+      "loop": "once"
     }
   },
   "templates": {

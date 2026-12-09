@@ -51,6 +51,8 @@ final class Sprites
     private static final int ICONS = 3;
     /** The index of the white pixel among the other sheets. */
     private static final int SPECK_SHEET = 4;
+    /** Index of the sheet of the shots among the others. */
+    private static final int SHOTS_SHEET = 5;
     /** The image of the white pixel of the particles. */
     private static final ResourceKey SPECK = new ResourceKey("images/speck.png");
     /** The id of the sheet of the white pixel. */
@@ -94,7 +96,8 @@ final class Sprites
             loader.load(sheets, new ResourceKey("sheets/cursor.json")),
             loader.load(sheets, new ResourceKey("sheets/marks.json")),
             loader.load(sheets, new ResourceKey("sheets/icons.json")),
-            sheets.add(SPECK_ID, SPECK, SPECK_GRID)
+            sheets.add(SPECK_ID, SPECK, SPECK_GRID),
+            loader.load(sheets, new ResourceKey("sheets/shots.json"))
         };
         return new Sprites(units, unitImages, buildings, buildingImages, others);
     }
@@ -243,6 +246,16 @@ final class Sprites
     SpriteSheet getSpeck()
     {
         return others[SPECK_SHEET];
+    }
+
+    /**
+     * Returns the sheet of the shots: an arrow pointing right, a sling stone and their shadow (ADR-0286).
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getShots()
+    {
+        return others[SHOTS_SHEET];
     }
 
     /**
