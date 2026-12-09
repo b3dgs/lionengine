@@ -33,6 +33,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import android.app.Application;
+import android.content.res.Configuration;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 
@@ -44,6 +46,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.ThreadConfinement;
 import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.android.AndroidLogSink;
@@ -66,8 +69,10 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * GL thread, then gained back, a close request vetoed then accepted with the back key, the activity finished by the
  * platform, and its GL thread ended once the activity is destroyed, so that an object confined to the GL thread is
  * handed to another thread (ADR-0119); the background told to the lifecycle listener on the GL thread before
- * {@code onPause} returns and the foreground after the resume, in order (ADR-0146, OQ-191). The pixels are those of the
- * JVM checks of the renderer against the AWT renderer.
+ * {@code onPause} returns and the foreground after the resume, in order (ADR-0146, OQ-191); the hardware keyboard
+ * capability read against the configuration of the activity, then following the configuration changes the application
+ * reports, until the activity is destroyed (REQ-PLATFORM-005, ADR-0293). The pixels are those of the JVM checks of the
+ * renderer against the AWT renderer.
  */
 @RunWith(AndroidJUnit4.class)
 public final class AndroidPlatformTest
@@ -117,6 +122,30 @@ public final class AndroidPlatformTest
             final int difference = Math.abs((expected >> shift & 0xFF) - (actual >> shift & 0xFF));
             assertTrue(Integer.toHexString(actual) + " is not " + Integer.toHexString(expected), difference <= TOLERANCE);
         }
+    }
+
+    /**
+     * Reports a configuration change of the keyboard to the application on the main thread, as the system does when a
+     * keyboard is plugged in or out: the components registered on the application are told.
+     *
+     * @param application The application.
+     * @param base The configuration the change starts from.
+     * @param attached {@code true} for a typing keyboard shown, {@code false} for no keys.
+     */
+    private static void changeKeyboard(Application application, Configuration base, boolean attached)
+    {
+        final Configuration changed = new Configuration(base);
+        if (attached)
+        {
+            changed.keyboard = Configuration.KEYBOARD_QWERTY;
+            changed.hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_NO;
+        }
+        else
+        {
+            changed.keyboard = Configuration.KEYBOARD_NOKEYS;
+            changed.hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES;
+        }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> application.onConfigurationChanged(changed));
     }
 
     /**
@@ -243,6 +272,54 @@ public final class AndroidPlatformTest
     }
 
     /**
+     * The hardware keyboard capability gives the state of the configuration of the activity, whatever the keyboard of
+     * the emulator; a configuration change the application reports, a typing keyboard shown then no keys, is read on
+     * the GL thread; once the activity is destroyed, the capability no longer follows the changes (REQ-PLATFORM-005,
+     * ADR-0293).
+     */
+    @Test
+    public void testHardwareKeyboard()
+    {
+        final Game game = new Game();
+        final AtomicReference<Application> application = new AtomicReference<>();
+        final AtomicReference<Configuration> original = new AtomicReference<>();
+        try (ActivityScenario<GameActivity> scenario = ActivityScenario.launch(GameActivity.class))
+        {
+            scenario.onActivity(activity ->
+            {
+                game.start(activity);
+                application.set(activity.getApplication());
+                final Configuration current = activity.getResources().getConfiguration();
+                original.set(new Configuration(current));
+                final boolean expected = current.keyboard == Configuration.KEYBOARD_QWERTY
+                                         && current.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO;
+                assertNotNull(game.keyboard);
+                assertEquals(expected, game.keyboard.isAttached());
+            });
+            assertTrue(waitFor(() -> game.frames.get() >= 3));
+            assertEquals(game.keyboard.isAttached() ? 1 : 0, game.keyboardRead);
+
+            changeKeyboard(application.get(), original.get(), true);
+            assertTrue(game.keyboard.isAttached());
+            assertTrue(waitFor(() -> game.keyboardRead == 1));
+
+            changeKeyboard(application.get(), original.get(), false);
+            assertFalse(game.keyboard.isAttached());
+            assertTrue(waitFor(() -> game.keyboardRead == 0));
+        }
+        finally
+        {
+            if (application.get() != null)
+            {
+                InstrumentationRegistry.getInstrumentation()
+                                       .runOnMainSync(() -> application.get().onConfigurationChanged(original.get()));
+            }
+        }
+        changeKeyboard(application.get(), original.get(), true);
+        assertFalse(game.keyboard.isAttached());
+    }
+
+    /**
      * Condition to wait for.
      */
     @FunctionalInterface
@@ -315,6 +392,10 @@ public final class AndroidPlatformTest
         volatile String focusThread;
         /** Thread of the last lifecycle change. */
         volatile Thread lifecycleThread;
+        /** Hardware keyboard capability of the platform. */
+        HardwareKeyboard keyboard;
+        /** State of the keyboard read by the render callback: {@code -1} until read, then {@code 1} if attached. */
+        volatile int keyboardRead = -1;
 
         /**
          * Creates the game.
@@ -334,6 +415,7 @@ public final class AndroidPlatformTest
             final AndroidLogSink sink = new AndroidLogSink();
             platform = new AndroidPlatform(activity, WIDTH, HEIGHT, request(), sink);
             context = platform.getCapability(GlContext.class);
+            keyboard = platform.getCapability(HardwareKeyboard.class);
             backend = new GlRenderBackend(platform, new Resources());
             platform.attach(backend);
             texture = backend.getTextureStore().create(2, 2, new int[]
@@ -377,6 +459,7 @@ public final class AndroidPlatformTest
             surfaceWidth = platform.getSurfaceWidth();
             surfaceHeight = platform.getSurfaceHeight();
             screenMode = platform.getEffectiveResult().effective().screenMode();
+            keyboardRead = keyboard.isAttached() ? 1 : 0;
             final PresentationGeometry geometry = platform.getPresentationGeometry();
             if (surface.length != surfaceWidth * surfaceHeight)
             {

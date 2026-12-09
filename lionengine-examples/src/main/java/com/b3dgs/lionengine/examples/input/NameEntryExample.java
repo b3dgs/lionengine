@@ -23,6 +23,8 @@ import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.TypedText;
+import com.b3dgs.lionengine.platform.HardwareKeyboard;
+import com.b3dgs.lionengine.platform.Platform;
 
 /**
  * A name entry field: the player types a name, {@code BACKSPACE} erases the last character, {@code ENTER} confirms and
@@ -35,6 +37,14 @@ import com.b3dgs.lionengine.input.TypedText;
  * never carries backspace or enter. The field takes at most {@link #MAX_LENGTH} characters and ignores the typed text
  * once confirmed. The update step calls {@link #update()} after {@link InputState#advance()}; the text lives in a
  * preallocated builder, so a step allocates nothing.
+ * </p>
+ *
+ * <p>
+ * The field is offered only while the player can type (REQ-PLATFORM-005, ADR-0293): on Android the typed text comes
+ * from a hardware keyboard only, so the field asks the {@link HardwareKeyboard} capability of the platform at each step
+ * ({@link #isOffered()}); while it says no keyboard is attached, the step ignores the input and keeps the name, and the
+ * game shows no field. A platform without the capability, a desktop, always has a keyboard: the field is always
+ * offered there.
  * </p>
  *
  * @since 11.0.0
@@ -56,6 +66,8 @@ public final class NameEntryExample
                                                                   .bind(CLEAR, Key.ESCAPE)
                                                                   .build();
 
+    /** The hardware keyboard of the platform, {@code null} where the platform always has a keyboard. */
+    private final HardwareKeyboard keyboard;
     /** The input of the player. */
     private final InputState input = new InputState(BINDINGS);
     /** The name typed, UTF-16, sized for {@link #MAX_LENGTH} characters of the supplementary planes. */
@@ -66,20 +78,39 @@ public final class NameEntryExample
     private boolean confirmed;
 
     /**
-     * Creates an empty field.
+     * Creates an empty field on a platform.
+     *
+     * @param platform The platform, asked once for its {@link HardwareKeyboard} capability (never {@code null}).
+     * @throws IllegalArgumentException If {@code platform} is {@code null}.
      */
-    public NameEntryExample()
+    public NameEntryExample(Platform platform)
     {
-        // The fields are initialized above.
+        if (platform == null)
+        {
+            throw new IllegalArgumentException("Missing platform");
+        }
+        keyboard = platform.getCapability(HardwareKeyboard.class);
+    }
+
+    /**
+     * Tells whether the field is offered: a keyboard is attached, or the platform does not tell (it always has one).
+     * Asked at each step, so a keyboard plugged in or out is followed at once.
+     *
+     * @return {@code true} if the player can type the name now.
+     */
+    public boolean isOffered()
+    {
+        return keyboard == null || keyboard.isAttached();
     }
 
     /**
      * Applies one update step of the field, after {@link InputState#advance()}: the characters typed in the step are
-     * appended in order, then the erase and clear keys act, then the confirmation.
+     * appended in order, then the erase and clear keys act, then the confirmation. Nothing while the field is not
+     * offered ({@link #isOffered()}) or once the name is confirmed.
      */
     public void update()
     {
-        if (!confirmed)
+        if (!confirmed && isOffered())
         {
             final TypedText typed = input.getTypedText();
             final int taken = Math.min(typed.getCount(), MAX_LENGTH - length);
