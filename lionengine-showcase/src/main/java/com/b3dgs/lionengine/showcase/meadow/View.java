@@ -506,30 +506,38 @@ final class View
         {
             if (effects.isActive(i))
             {
-                final double progress = effects.getProgress(i);
-                final double x = effects.getX(i);
-                final double y = effects.getY(i);
-                final int type = effects.getType(i);
-                if (type == Effects.SPLASH)
-                {
-                    drawSplash(x, progress, view);
-                }
-                else if (type == Effects.POINTS)
-                {
-                    text.drawNumber(effects.getValue(i),
-                                    view.toScreenX(x),
-                                    view.toScreenY(y + progress * POINTS_RISE),
-                                    1,
-                                    MenuScene.WHITE);
-                }
-                else
-                {
-                    final boolean coin = type == Effects.COIN;
-                    final int frame = Math.min(FRAMES - 1, (int) (progress * FRAMES));
-                    final double rise = coin ? Math.sin(progress * Math.PI) * COIN_RISE : -0.5;
-                    drawCell(assets.getItems(), (coin ? 0 : MARK_ROW * FRAMES) + frame, view, x, y + rise);
-                    commands.layer(EFFECT_LAYER);
-                }
+                renderEffect(effects, i, view);
+            }
+        }
+    }
+
+    /**
+     * Draws one effect playing.
+     *
+     * @param effects The effects.
+     * @param index The effect, playing.
+     * @param view The view of the frame.
+     */
+    private void renderEffect(Effects effects, int index, ViewTransform view)
+    {
+        final double progress = effects.getProgress(index);
+        final double x = effects.getX(index);
+        final double y = effects.getY(index);
+        switch (effects.getType(index))
+        {
+            case Effects.SPLASH -> drawSplash(x, progress, view);
+            case Effects.POINTS -> text.drawNumber(effects.getValue(index),
+                                                   view.toScreenX(x),
+                                                   view.toScreenY(y + progress * POINTS_RISE),
+                                                   1,
+                                                   MenuScene.WHITE);
+            default ->
+            {
+                final boolean coin = effects.getType(index) == Effects.COIN;
+                final int frame = Math.min(FRAMES - 1, (int) (progress * FRAMES));
+                final double rise = coin ? Math.sin(progress * Math.PI) * COIN_RISE : -0.5;
+                drawCell(assets.getItems(), (coin ? 0 : MARK_ROW * FRAMES) + frame, view, x, y + rise);
+                commands.layer(EFFECT_LAYER);
             }
         }
     }
@@ -555,7 +563,7 @@ final class View
                          sheet.getCellWidth(),
                          sheet.getCellHeight())
                     .position((float) (view.toScreenX(x) - sheet.getCellWidth() / 2.0),
-                              (float) (line - sheet.getCellHeight()))
+                              line - sheet.getCellHeight())
                     .layer(EFFECT_LAYER);
         }
     }
