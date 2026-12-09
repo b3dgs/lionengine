@@ -31,7 +31,6 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
@@ -114,7 +113,8 @@ final class LaunchTest
     }
 
     /**
-     * Chooses a random map and starts a match from the menu.
+     * Chooses a random map and starts a match from the menu: the action of {@code PLAY} posted to the runtime thread,
+     * since the pointer of a window may rest over another row of the menu.
      *
      * @return {@code true} once the match runs on a map that is not one of the two drawn.
      */
@@ -122,9 +122,8 @@ final class LaunchTest
     {
         final Game played = game.get();
         played.getSettings().changeMap(2);
-        played.getInput().press(Key.ENTER);
+        played.getInbox().post(() -> played.getPlay().start(false));
         final boolean entered = await(() -> played.getScenes().getActive() instanceof PlayScene);
-        played.getInput().release(Key.ENTER);
         final Maps maps = played.getAssets().getMaps();
         return entered && await(() -> played.getScenes().getActive() instanceof final PlayScene scene
                                      && scene.getMatch().getLevel() != maps.getCrossing()

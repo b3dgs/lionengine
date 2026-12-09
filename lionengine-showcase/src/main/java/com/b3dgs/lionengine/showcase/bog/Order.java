@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
+import java.util.Arrays;
+
 /**
  * An order of a side, the one path of every change to the world (ADR-0272, "Rules of the game batches"): the player,
  * the computer and a distant player give the same orders, applied at a step and checked there. One small object per
@@ -61,7 +63,7 @@ final class Order
      */
     Order(OrderType type, int side, long[] units, double x, double y)
     {
-        this(type, side, units, x, y, NONE, null);
+        this(type, side, units.clone(), x, y, NONE, null);
     }
 
     /**
@@ -69,7 +71,7 @@ final class Order
      *
      * @param type The type.
      * @param side The side that gives it.
-     * @param units The units it names; copied.
+     * @param units The units it names, owned by the order.
      * @param x The horizontal coordinate of its point, in meters, or its slot.
      * @param y The vertical coordinate of its point, in meters.
      * @param target The object it acts on, {@link #NONE} if none.
@@ -79,7 +81,7 @@ final class Order
     {
         this.type = type;
         this.side = side;
-        this.units = units.clone();
+        this.units = units;
         this.x = x;
         this.y = y;
         this.target = target;
@@ -98,7 +100,40 @@ final class Order
      */
     static Order toward(OrderType type, int side, long[] units, long target)
     {
-        return new Order(type, side, units, 0.0, 0.0, target, null);
+        return new Order(type, side, units.clone(), 0.0, 0.0, target, null);
+    }
+
+    /**
+     * Creates an order that names the first units of an array and a point: {@code MOVE} or {@code ATTACK_MOVE} of a
+     * computer player (ADR-0287), its array reused from a decision to the next.
+     *
+     * @param type The type.
+     * @param side The side that gives it.
+     * @param units The units; the first ones copied.
+     * @param count The units named, at most the length of the array.
+     * @param x The horizontal coordinate of the point, in meters.
+     * @param y The vertical coordinate of the point, in meters.
+     * @return The order.
+     */
+    static Order group(OrderType type, int side, long[] units, int count, double x, double y)
+    {
+        return new Order(type, side, Arrays.copyOf(units, count), x, y, NONE, null);
+    }
+
+    /**
+     * Creates an order that names the first units of an array and an object: workers of a computer player sent to a
+     * mine ({@code GATHER}) or to help a site ({@code BUILD}), its array reused from a decision to the next.
+     *
+     * @param type The type.
+     * @param side The side that gives it.
+     * @param units The units; the first ones copied.
+     * @param count The units named, at most the length of the array.
+     * @param target The object.
+     * @return The order.
+     */
+    static Order groupToward(OrderType type, int side, long[] units, int count, long target)
+    {
+        return new Order(type, side, Arrays.copyOf(units, count), 0.0, 0.0, target, null);
     }
 
     /**
@@ -113,7 +148,7 @@ final class Order
      */
     static Order build(int side, long[] units, Kind kind, int x, int y)
     {
-        return new Order(OrderType.BUILD, side, units, x, y, NONE, kind);
+        return new Order(OrderType.BUILD, side, units.clone(), x, y, NONE, kind);
     }
 
     /**

@@ -572,7 +572,7 @@ final class PanelTest
         match.getSide(PlayScene.COMPUTER).addGold(25);
         harness.frames(1);
         assertTrue(tally.isShown(1));
-        assertEquals("525", tally.getText(1, Tally.GOLD).toString());
+        assertEquals(String.valueOf(match.getSide(PlayScene.COMPUTER).getGold()), tally.getText(1, Tally.GOLD).toString());
         scene.getPanel().setDemo(false);
         harness.frames(1);
         assertFalse(tally.isShown(1));

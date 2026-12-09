@@ -48,6 +48,8 @@ final class GameTest
     private static final String PLAY = "PLAY";
     /** Label of the option that opens the options. */
     private static final String OPTIONS = "OPTIONS";
+    /** Height of a point on the title of the menu, over no option, in pixels. */
+    private static final double TITLE = 30.0;
 
     /** The game. */
     private Harness harness;
@@ -102,8 +104,8 @@ final class GameTest
     }
 
     /**
-     * The main page offers play, the options and quit; the options page the faction, the map and the standard options;
-     * the faction and the map change with the arrows; the page of the keys lists the keys of a match.
+     * The main page offers play, the demo, the options and quit; the options page the faction, the computer, the map,
+     * the fog and the standard options; they change with the arrows; the page of the keys lists the keys of a match.
      */
     @Test
     void testMenu()
@@ -111,8 +113,9 @@ final class GameTest
         harness = new Harness(false);
         final MenuScene menu = harness.menu();
         assertEquals(MenuScene.MAIN, menu.getPage());
-        assertEquals(List.of(PLAY, OPTIONS, "QUIT"), List.of(menu.getLabel(0), menu.getLabel(1), menu.getLabel(2)));
-        harness.tap(Key.DOWN);
+        assertEquals(List.of(PLAY, "DEMO", OPTIONS, "QUIT"),
+                     List.of(menu.getLabel(0), menu.getLabel(1), menu.getLabel(2), menu.getLabel(3)));
+        harness.tap(Key.DOWN, 2);
         harness.tap(Key.ENTER);
         assertEquals(MenuScene.OPTIONS, menu.getPage());
         final List<String> labels = new ArrayList<>();
@@ -121,6 +124,7 @@ final class GameTest
             labels.add(menu.getLabel(i));
         }
         assertEquals(List.of("FACTION",
+                             "COMPUTER",
                              "MAP",
                              "FOG",
                              "DISPLAY",
@@ -133,18 +137,27 @@ final class GameTest
                              "BACK"),
                      labels);
         assertEquals("GOBLINS", menu.getValue(0));
-        assertEquals("MIRE CROSSING", menu.getValue(1));
-        assertEquals("FULL", menu.getValue(2));
+        assertEquals("NORMAL", menu.getValue(1));
+        assertEquals("MIRE CROSSING", menu.getValue(2));
+        assertEquals("FULL", menu.getValue(3));
         harness.tap(Key.RIGHT);
         assertEquals("SKELETONS", menu.getValue(0));
         assertEquals(Faction.SKELETONS, harness.getGame().getSettings().getFaction());
         harness.tap(Key.DOWN);
         harness.tap(Key.RIGHT);
-        assertEquals("TWIN BARROWS", menu.getValue(1));
+        assertEquals("HARD", menu.getValue(1));
+        assertEquals(Skill.HARD, harness.getGame().getSettings().getComputer());
         harness.tap(Key.RIGHT);
-        assertEquals("RANDOM", menu.getValue(1));
+        assertEquals("EASY", menu.getValue(1));
         harness.tap(Key.LEFT, 2);
-        assertEquals("MIRE CROSSING", menu.getValue(1));
+        assertEquals("NORMAL", menu.getValue(1));
+        harness.tap(Key.DOWN);
+        harness.tap(Key.RIGHT);
+        assertEquals("TWIN BARROWS", menu.getValue(2));
+        harness.tap(Key.RIGHT);
+        assertEquals("RANDOM", menu.getValue(2));
+        harness.tap(Key.LEFT, 2);
+        assertEquals("MIRE CROSSING", menu.getValue(2));
         harness.tap(Key.DOWN, 2 + 2 + 2 + 2);
         assertEquals("KEYS", menu.getChosen());
         harness.tap(Key.ENTER);
@@ -437,12 +450,27 @@ final class GameTest
                      harness.getRenderer()
                             .getLastFrame()
                             .stream()
-                            .filter(entry -> entry.getTexture() == shots && entry.getLayer() == View.ACTOR_LAYER)
+                            .filter(entry -> entry.getTexture() == shots
+                                             && entry.getLayer() == View.ACTOR_LAYER
+                                             && isInFrame(entry.getX(), entry.getY()))
                             .count());
         match.getRealm().getGraves().kill(raider, PlayScene.COMPUTER);
         harness.frames(Harness.SECOND);
         assertEquals(1, match.getBoard().getBodies().getCount());
         assertFalse(match.getBoard().isUnit(raider));
+    }
+
+    /**
+     * Tells whether a point is inside the frame: the particles of the base of the computer, out of the view, share the
+     * texture of the shots.
+     *
+     * @param x The horizontal coordinate, in pixels.
+     * @param y The vertical coordinate, in pixels.
+     * @return {@code true} if inside.
+     */
+    private static boolean isInFrame(float x, float y)
+    {
+        return x >= 0.0F && x < Game.WIDTH && y >= 0.0F && y < Game.HEIGHT;
     }
 
     /**
@@ -522,8 +550,8 @@ final class GameTest
         harness = new Harness(true);
         assertEquals(List.of(Boolean.FALSE), harness.getCursor().getRequests());
         assertTrue(harness.getGame().getPointer().isDrawn());
-        harness.point(Game.WIDTH / 2.0, Game.HEIGHT / 2.0);
-        assertTrue(hasCursor(harness, Game.WIDTH / 2, Game.HEIGHT / 2));
+        harness.point(Game.WIDTH / 2.0, TITLE);
+        assertTrue(hasCursor(harness, Game.WIDTH / 2, (int) TITLE));
         harness.startMatch();
         harness.point(Lens.X + 10.0, Lens.Y + 10.0);
         assertTrue(hasCursor(harness, Lens.X + 10, Lens.Y + 10));

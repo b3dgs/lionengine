@@ -74,6 +74,11 @@ final class Events
     static final int SKELETON_DEATH = 22;
     /** A building or a site that falls, at its middle. */
     static final int FALLEN = 23;
+    /**
+     * An enemy its side sees hurt one of its buildings or workers (ADR-0287): the side hurt and the place of the
+     * blow, heard by its computer player; no sound, no particle.
+     */
+    static final int ASSAULT = 24;
     /** The first message of a side: the kinds from it are texts shown to the side. */
     static final int FIRST_MESSAGE = 32;
     /** Message: the side lacks gold. */

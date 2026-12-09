@@ -23,11 +23,10 @@ import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * A match against the computer (ADR-0272): the player plays side 1 with the faction of its settings, the computer side
- * 2 with the other faction, standing idle with its town hall and its workers until batch 5 (its soldiers and workers
- * still answer an attack). The scene turns the keys and the pointer into the selection and the orders of the player
- * through the panel, the minimap and the world, scrolls the view, runs the rules, plays the sounds of what happens and
- * draws the match, the minimap and the panel, the cursor over them; the pointer over the panel or the top bar never
- * reaches the world (ADR-0285).
+ * 2 with the other faction, at the level of the option {@code COMPUTER} ({@link Rival}, ADR-0287). The scene turns the
+ * keys and the pointer into the selection and the orders of the player through the panel, the minimap and the world,
+ * scrolls the view, runs the rules, plays the sounds of what happens and draws the match, the minimap and the panel,
+ * the cursor over them; the pointer over the panel or the top bar never reaches the world (ADR-0285).
  *
  * <p>
  * Each match takes place on the map of the {@link Settings}: Mire Crossing, Twin Barrows, or a random map made from the
@@ -38,6 +37,13 @@ import com.b3dgs.lionengine.runtime.Scene;
  * targeting, else acts on the command of the panel bound to it, else empties the selection, else opens the pause page;
  * the key of the pause opens it too (ADR-0283). The chunks of the layers, the overview of the minimap, the screens of
  * the panel, the shapes and the pause page create and release their textures here, on the runtime thread (ADR-0018).
+ * </p>
+ *
+ * <p>
+ * The same scene shows the demo of the menu ({@link Demo}, ADR-0287): two computer players, the faction of each side
+ * and the map drawn, the fog off, the resources of both sides on the top bar, no command, no message, the camera led by
+ * the {@link Director}; any key, click or touch goes back to the menu, and the next match starts {@value Demo#NEXT} s
+ * after the end of one, under the banner of the winning faction.
  * </p>
  */
 final class PlayScene implements Scene
@@ -57,6 +63,8 @@ final class PlayScene implements Scene
     private final Selection selection = new Selection(PLAYER);
     /** The orders of the player. */
     private final Commands commands = new Commands(PLAYER);
+    /** The demo. */
+    private final Demo demo = Demo.create();
     /** The pause page. */
     private final Pause pause;
     /** The panel. */
@@ -71,6 +79,8 @@ final class PlayScene implements Scene
     private Match match;
     /** Matches entered: each one has its own random map. */
     private int matches;
+    /** Time since the end of the match, in seconds. */
+    private double ended;
     /** {@code true} while paused. */
     private boolean paused;
 
@@ -89,18 +99,31 @@ final class PlayScene implements Scene
         view = new View(game.getCommands(), game.getAssets().getSprites(), game.getAssets().getEffects());
         pause = new Pause(game);
         panel = new Panel(game);
+        demo.attach(camera);
+    }
+
+    /**
+     * Starts a match against the computer or a demo, at the end of the current step.
+     *
+     * @param shown {@code true} for a demo.
+     */
+    void start(boolean shown)
+    {
+        demo.setOn(shown);
+        game.showMatch();
     }
 
     /**
      * Returns the map of a new match.
      *
-     * @return The map of the settings, Mire Crossing if no random map could be made.
+     * @param choice The map chosen.
+     * @return The map, Mire Crossing if no random map could be made.
      */
-    private Level chooseLevel()
+    private Level chooseLevel(MapChoice choice)
     {
         final Maps maps = game.getAssets().getMaps();
         final Level level;
-        switch (game.getSettings().getMap())
+        switch (choice)
         {
             case BARROWS -> level = maps.play(maps.getBarrows());
             case RANDOM -> level = createMarsh(maps);
@@ -133,9 +156,11 @@ final class PlayScene implements Scene
         {
             match.close();
         }
-        final Level level = chooseLevel();
-        final Faction faction = game.getSettings().getFaction();
-        match = new Match(level, faction, faction.getOther(), seed + matches, game.getSettings().getFog());
+        final boolean shown = demo.isOn();
+        final Level level = chooseLevel(shown ? demo.draw(seed + matches) : game.getSettings().getMap());
+        final Faction faction = shown ? demo.getFirst() : game.getSettings().getFaction();
+        match = demo.open(level, faction, seed + matches, game.getSettings());
+        ended = 0.0;
         selection.clear();
         commands.cancel();
         paused = false;
@@ -144,9 +169,11 @@ final class PlayScene implements Scene
         view.getEffects().clear();
         view.open(match, game.getAssets().getMaps().getVeil(), game.getTextures());
         panel.open(faction);
+        panel.setDemo(shown);
         panel.show(match, selection);
         final double middle = Kind.GREAT_HUT.getSize() / 2.0;
         scroll.center(level.getStartX(PLAYER) + middle, level.getStartY(PLAYER) + middle);
+        Demo.prepare(camera);
         camera.snap();
         camera.capture();
         game.getSounds().playMarch();
@@ -171,6 +198,10 @@ final class PlayScene implements Scene
         else if (banner.isShown())
         {
             finish(controls, stepSeconds);
+        }
+        else if (demo.isOn())
+        {
+            watch(controls, stepSeconds);
         }
         else
         {
@@ -255,6 +286,10 @@ final class PlayScene implements Scene
     private void step(double stepSeconds)
     {
         match.update(stepSeconds);
+        if (demo.isOn())
+        {
+            demo.follow(match, camera, stepSeconds);
+        }
         match.getLevel().update(stepSeconds);
         view.getVeil().update(match);
         hear(stepSeconds);
@@ -271,8 +306,32 @@ final class PlayScene implements Scene
     {
         commands.cancel();
         view.setPlacing(null, 0, 0);
-        banner.show(match, PLAYER, game.getStrings());
-        game.getSounds().end(match.getResult() == PLAYER);
+        banner.show(match, PLAYER, game.getStrings(), demo.isOn());
+        final int result = match.getResult();
+        game.getSounds().end(demo.isOn() ? result != Realm.DRAW : result == PLAYER);
+    }
+
+    /**
+     * Runs a step of a demo: the rules, the camera, the end; any key, click or touch goes back to the menu.
+     *
+     * @param controls The input of the game.
+     * @param stepSeconds The step, in seconds.
+     */
+    private void watch(Controls controls, double stepSeconds)
+    {
+        if (controls.wasAnyPressed())
+        {
+            game.showMenu();
+        }
+        else
+        {
+            step(stepSeconds);
+            panel.show(match, selection);
+            if (match.getResult() != Realm.PLAYING)
+            {
+                end();
+            }
+        }
     }
 
     /**
@@ -286,12 +345,17 @@ final class PlayScene implements Scene
     private void finish(Controls controls, double stepSeconds)
     {
         banner.update(stepSeconds);
+        ended += stepSeconds;
         step(stepSeconds);
         selection.prune(match);
         panel.show(match, selection);
         if (banner.isReady() && controls.wasAnyPressed())
         {
             game.showMenu();
+        }
+        else if (demo.isOn() && ended >= Demo.NEXT)
+        {
+            enter();
         }
     }
 
@@ -332,11 +396,12 @@ final class PlayScene implements Scene
         for (int i = 0; i < events.getCount(); i++)
         {
             final int kind = events.getKind(i);
-            if (kind == Events.REFUSED && events.getSide(i) == PLAYER)
+            final boolean own = events.getSide(i) == PLAYER && !demo.isOn();
+            if (kind == Events.REFUSED && own)
             {
                 sounds.play(Soundboard.REFUSED);
             }
-            else if (kind == Events.UNDER_ATTACK && events.getSide(i) == PLAYER)
+            else if (kind == Events.UNDER_ATTACK && own)
             {
                 sounds.play(Soundboard.ALARM);
                 view.getMinimap().alert(events.getX(i), events.getY(i));
@@ -347,7 +412,7 @@ final class PlayScene implements Scene
         sounds.hearFight(stepSeconds, fight);
         sounds.playWorld();
         view.getEffects().hear(events);
-        view.getHud().hear(events, PLAYER, game.getStrings());
+        view.getHud().hear(events, demo.isOn() ? 0 : PLAYER, game.getStrings());
     }
 
     /**
@@ -431,7 +496,7 @@ final class PlayScene implements Scene
         final Controls controls = game.getControls();
         final boolean world = Lens.isInside(controls.getPointerX(), controls.getPointerY());
         final int shape;
-        if (paused || banner.isShown())
+        if (paused || banner.isShown() || demo.isOn())
         {
             shape = Pointer.ARROW;
         }
@@ -514,6 +579,16 @@ final class PlayScene implements Scene
         view.dispose();
         panel.close();
         pause.close();
+    }
+
+    /**
+     * Returns the demo.
+     *
+     * @return The demo.
+     */
+    Demo getDemo()
+    {
+        return demo;
     }
 
     /**

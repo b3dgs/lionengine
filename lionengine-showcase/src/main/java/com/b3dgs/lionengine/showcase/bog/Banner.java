@@ -104,22 +104,27 @@ final class Banner
     }
 
     /**
-     * Shows the end of a match for the player.
+     * Shows the end of a match for the player, or of a demo: the name of the winning faction (ADR-0287).
      *
      * @param match The match, ended.
-     * @param player The side of the player.
+     * @param player The side of the player, side 1 in a demo.
      * @param strings The texts.
+     * @param demo {@code true} for a demo.
      */
-    void show(Match match, int player, GameStrings strings)
+    void show(Match match, int player, GameStrings strings, boolean demo)
     {
         final int result = match.getResult();
-        if (result == player)
+        if (result == Realm.DRAW)
         {
-            title = strings.get("end.victory");
+            title = strings.get("end.draw");
+        }
+        else if (demo)
+        {
+            title = strings.get(match.getSide(result).getFaction().getKey());
         }
         else
         {
-            title = strings.get(result == Realm.DRAW ? "end.draw" : "end.defeat");
+            title = strings.get(result == player ? "end.victory" : "end.defeat");
         }
         time = strings.append(new StringBuilder(), "end.time", clock(match.getTime())).toString();
         next = strings.get("end.continue");

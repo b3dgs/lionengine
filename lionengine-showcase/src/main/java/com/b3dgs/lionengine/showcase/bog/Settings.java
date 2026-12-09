@@ -46,6 +46,8 @@ final class Settings implements SettingsContent
     static final int MAX_VOLUME = 10;
     /** Member of the settings file: the faction of the player. */
     private static final String MEMBER_FACTION = "faction";
+    /** Member of the settings file: the level of the computer player (ADR-0287). */
+    private static final String MEMBER_COMPUTER = "computer";
     /** Member of the settings file: the map. */
     private static final String MEMBER_MAP = "map";
     /** Member of the settings file: the fog. */
@@ -86,6 +88,8 @@ final class Settings implements SettingsContent
     private final KeySlots keys = new KeySlots(Key.UP, Key.DOWN, Key.LEFT, Key.RIGHT, Key.P);
     /** The faction of the player. */
     private Faction faction = Faction.GOBLINS;
+    /** The level of the computer player. */
+    private Skill computer = Skill.NORMAL;
     /** The map. */
     private MapChoice map = MapChoice.CROSSING;
     /** The fog of a match. */
@@ -108,6 +112,8 @@ final class Settings implements SettingsContent
     {
         writer.name(MEMBER_FACTION)
               .value(faction.name())
+              .name(MEMBER_COMPUTER)
+              .value(computer.name())
               .name(MEMBER_MAP)
               .value(map.name())
               .name(MEMBER_FOG)
@@ -123,6 +129,7 @@ final class Settings implements SettingsContent
     public void read(SettingsReader reader)
     {
         faction = reader.getEnum(MEMBER_FACTION, Faction.class, faction);
+        computer = reader.getEnum(MEMBER_COMPUTER, Skill.class, computer);
         map = reader.getEnum(MEMBER_MAP, MapChoice.class, map);
         fog = reader.getEnum(MEMBER_FOG, Fog.class, fog);
         music = reader.getInt(MEMBER_MUSIC, music, 0, MAX_VOLUME);
@@ -136,6 +143,16 @@ final class Settings implements SettingsContent
     void toggleFaction()
     {
         faction = faction.getOther();
+    }
+
+    /**
+     * Changes the level of the computer player, cyclically.
+     *
+     * @param step The direction, {@code -1} or {@code 1}.
+     */
+    void changeComputer(int step)
+    {
+        computer = computer.next(step);
     }
 
     /**
@@ -196,6 +213,16 @@ final class Settings implements SettingsContent
     Faction getFaction()
     {
         return faction;
+    }
+
+    /**
+     * Returns the level of the computer player.
+     *
+     * @return The level.
+     */
+    Skill getComputer()
+    {
+        return computer;
     }
 
     /**
