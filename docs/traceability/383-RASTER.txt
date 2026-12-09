@@ -11,3 +11,5 @@
 + REQ-RASTER-003 | Tests | Fox Hop `RasterTest.testBands` and `testTide` (the row of every line of the frame from the world lines of the level at any camera line, the colors in the texture store, the surface of the water moved by its tide, ADR-0301)
 + REQ-RASTER-004 | ADR | ADR-0301
 + REQ-RASTER-004 | Tests | Fox Hop `RasterTest` (the raster of the map of the level, every opaque pixel of the tileset in the index map, the camera line given by the scene, no allocation per frame, the release) and its platform test `LaunchTest` (the game drawn with its raster in an AWT window and in an OpenGL window, ADR-0301)
++ REQ-RASTER-004 | ADR | ADR-0303
++ REQ-RASTER-004 | Tests | Fox Hop `RasterTest.testSheets`, `testSheetRows`, `testSplash` and `testClose` (the palette and the index map of the fox and of the monsters given entry by entry and to no other entry, their rows above and under the surface with the tide and the camera, their colors under water those of the tiles, no allocation per frame, the release, ADR-0303)

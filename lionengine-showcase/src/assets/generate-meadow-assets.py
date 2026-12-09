@@ -827,6 +827,28 @@ def tiles_palette(tileset):
     return image
 
 
+def actor_palette(sheet):
+    """The palette image of a sheet of actors (RasterPaletteLoader): its first row holds every color of the sheet, in
+    the order of their first pixel, whatever its alpha, and each next row the colors that replace them under water,
+    one row per band of lines under the surface: the same function of the colors as the tiles take, so that an actor
+    and the tiles beside it change together (see Raster.java)."""
+    colors = []
+    pixels = sheet.load()
+    for y in range(sheet.height):
+        for x in range(sheet.width):
+            color = pixels[x, y][:3] + (255,)
+            if pixels[x, y][3] > 0 and color not in colors:
+                colors.append(color)
+    if len(colors) > 255:
+        raise SystemExit("A sheet of actors has more than 255 colors: %d" % len(colors))
+    rows = [colors] + [[sunk(color, band) for color in colors] for band in range(WATER_BANDS)]
+    image = Image.new("RGBA", (len(colors), len(rows)))
+    for y, row in enumerate(rows):
+        for x, color in enumerate(row):
+            image.putpixel((x, y), color)
+    return image
+
+
 def fox(pose, frame):
     """The fox, facing right, standing on the bottom of the cell. Poses: stand, run, jump, fall, hurt, thrown. Its
     tail, legs, body and head are lit one by one, each shading the one behind it."""
@@ -1114,13 +1136,34 @@ def mark(frame):
     return cell
 
 
+def splash(frame):
+    """A splash where something enters the water: a crown of drops that rises from a ring on the surface, spreads
+    and falls back, white at its heart and pale blue at its edge, fading. Its base is the last row of its cell,
+    which the game puts on the surface."""
+    cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(cell)
+    alpha = (255, 240, 190, 110)[frame]
+    height = (6, 13, 10, 4)[frame]
+    spread = (5, 9, 13, 15)[frame]
+    foam, edge = (236, 250, 255, alpha), (140, 205, 248, alpha)
+    base = CELL - 1
+    draw.ellipse([16 - spread, base - 2, 16 + spread, base], outline=edge)
+    draw.polygon([(14, base - 1), (18, base - 1), (17, base - height), (15, base - height)], fill=foam)
+    for side in (-1, 1):
+        for reach, rise in ((0.4, 0.55), (0.75, 1.0), (1.0, 0.45)):
+            x, y = 16 + side * spread * reach, base - 1 - (height - 1) * rise
+            draw.ellipse([x - 1.5, y - 1.5, x + 1.5, y + 1.5], fill=foam, outline=edge)
+    return cell
+
+
 def items():
-    """The items sheet: the coin turning, the heart beating, the hit mark."""
-    image = sheet(4, 3)
+    """The items sheet: the coin turning, the heart beating, the hit mark, the splash."""
+    image = sheet(4, 4)
     for frame in range(4):
         paste(image, frame, coin(frame), 4)
         paste(image, 4 + frame, heart((16, 18, 20, 18)[frame]), 4)
         paste(image, 8 + frame, mark(frame), 4)
+        paste(image, 12 + frame, splash(frame), 4)
     return image
 
 
@@ -1216,7 +1259,7 @@ def write_wav(name, samples):
 
 
 def sounds():
-    """Effects: jump, coin, stomp, hurt, bump, heart, extra life, life lost, level cleared, game over and menu."""
+    """Effects: jump, coin, stomp, hurt, bump, heart, extra life, life lost, level cleared, game over, menu and splash."""
     write_wav("jump.wav", sweep(260, 720, 0.16, "square", 3.0, 0.35))
     write_wav("coin.wav", mix(*melody([(27, 1), (31, 1), (34, 3)], 0.045, "triangle", 2.0, 0.5)))
     write_wav("stomp.wav", mix((0.0, sweep(420, 90, 0.14, "square", 3.5, 0.45)),
@@ -1236,6 +1279,7 @@ def sounds():
     write_wav("over.wav", mix(*melody(over, 0.13, "triangle", 1.5, 0.55),
                               *melody([(-21, 7), (-24, 7), (-26, 10)], 0.13, "square", 1.2, 0.2, duty=0.5)))
     write_wav("menu.wav", sweep(1100, 1400, 0.035, volume=0.35, decay=5.0))
+    write_wav("splash.wav", mix((0.0, note(0, 0.22, "noise", 5.0, 0.3)), (0.03, sweep(900, 300, 0.12, "sine", 6.0, 0.3))))
 
 
 MELODY = [
@@ -1317,8 +1361,11 @@ def main():
     tileset = tiles()
     tileset.save(os.path.join(IMAGES, "tiles.png"))
     tiles_palette(tileset).convert("RGB").save(os.path.join(IMAGES, "tiles-palette.png"))
-    foxes().save(os.path.join(IMAGES, "fox.png"))
-    monsters().save(os.path.join(IMAGES, "monsters.png"))
+    fox_sheet, monster_sheet = foxes(), monsters()
+    fox_sheet.save(os.path.join(IMAGES, "fox.png"))
+    monster_sheet.save(os.path.join(IMAGES, "monsters.png"))
+    actor_palette(fox_sheet).convert("RGB").save(os.path.join(IMAGES, "fox-palette.png"))
+    actor_palette(monster_sheet).convert("RGB").save(os.path.join(IMAGES, "monsters-palette.png"))
     items().save(os.path.join(IMAGES, "items.png"))
     dens().save(os.path.join(IMAGES, "den.png"))
     icons().save(os.path.join(IMAGES, "icons.png"))

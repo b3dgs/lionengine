@@ -107,6 +107,8 @@ final class Assets
     static final ResourceKey CLEAR = new ResourceKey("sounds/clear.wav");
     /** Jingle of the game over. */
     static final ResourceKey OVER = new ResourceKey("sounds/over.wav");
+    /** Sound of something entering the water. */
+    static final ResourceKey SPLASH = new ResourceKey("sounds/splash.wav");
     /** Sound of a menu choice. */
     static final ResourceKey MENU = new ResourceKey("sounds/menu.wav");
     /** Music, OGG Vorbis. */
@@ -260,8 +262,8 @@ final class Assets
     }
 
     /**
-     * Returns the items: a row of the coin turning, a row of the heart beating, a row of the hit mark, four frames
-     * each.
+     * Returns the items: a row of the coin turning, a row of the heart beating, a row of the hit mark, a row of the
+     * splash, four frames each.
      *
      * @return The sheet.
      */
