@@ -1,0 +1,33 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Dust of a hammer stroke, and the ring of a site started or a building complete.",
+  "direction": {
+    "angle": 90,
+    "spread": 360
+  },
+  "speed": [
+    0.3,
+    1.0
+  ],
+  "life": [
+    0.4,
+    0.8
+  ],
+  "drag": 3,
+  "size": {
+    "start": [
+      0.15,
+      0.25
+    ],
+    "end": 0.4
+  },
+  "color": {
+    "start": "#8A7A5C",
+    "end": "#5A5040"
+  },
+  "opacity": {
+    "start": 0.7,
+    "end": 0
+  }
+}

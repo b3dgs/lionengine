@@ -27,6 +27,18 @@
     "unit.skeleton_archer": "ARCHER SQUELETTE",
     "building.great_hut": "GRANDE HUTTE",
     "building.crypt": "CRYPTE",
+    "building.mushroom_farm": "CHAMPIGNONNIÈRE",
+    "building.graveyard": "CIMETIÈRE",
+    "building.war_camp": "CAMP DE GUERRE",
+    "building.bone_keep": "DONJON D'OS",
+    "message.gold": "PAS ASSEZ D'OR",
+    "message.wood": "PAS ASSEZ DE BOIS",
+    "message.food": "PAS ASSEZ DE NOURRITURE",
+    "message.cannot_build": "IMPOSSIBLE DE CONSTRUIRE ICI",
+    "message.in_the_way": "QUELQUE CHOSE GÊNE",
+    "message.exhausted": "LA MINE EST ÉPUISÉE",
+    "message.trained": "ENTRAÎNEMENT TERMINÉ",
+    "message.built": "CONSTRUCTION TERMINÉE",
     "menu.capture": "APPUYEZ SUR LA NOUVELLE TOUCHE  -  ÉCHAP : ANNULER"
   }
 }

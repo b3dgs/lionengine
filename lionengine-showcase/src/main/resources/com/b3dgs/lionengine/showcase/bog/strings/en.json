@@ -27,6 +27,18 @@
     "unit.skeleton_archer": "SKELETON ARCHER",
     "building.great_hut": "GREAT HUT",
     "building.crypt": "CRYPT",
+    "building.mushroom_farm": "MUSHROOM FARM",
+    "building.graveyard": "GRAVEYARD",
+    "building.war_camp": "WAR CAMP",
+    "building.bone_keep": "BONE KEEP",
+    "message.gold": "NOT ENOUGH GOLD",
+    "message.wood": "NOT ENOUGH WOOD",
+    "message.food": "NOT ENOUGH FOOD",
+    "message.cannot_build": "CANNOT BUILD THERE",
+    "message.in_the_way": "SOMETHING IS IN THE WAY",
+    "message.exhausted": "THE MINE IS EXHAUSTED",
+    "message.trained": "TRAINING COMPLETE",
+    "message.built": "CONSTRUCTION COMPLETE",
     "menu.capture": "PRESS THE NEW KEY  -  ESC: CANCEL"
   }
 }

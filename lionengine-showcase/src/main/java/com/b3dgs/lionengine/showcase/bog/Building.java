@@ -17,11 +17,19 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 import com.b3dgs.lionengine.ecs.TraitType;
+import com.b3dgs.lionengine.pathfinding.GoalArea;
+import com.b3dgs.lionengine.pathfinding.GoalReach;
 
 /**
- * The trait of a building (ADR-0272, "World, steps and orders"): its kind, its side, its health and the bottom-left
- * cell of its square footprint, which blocks the paths. Batch 1 has the town halls, complete from the start;
- * construction, training and the rally point join with batch 2.
+ * The trait of a building (ADR-0272, "World, steps and orders", "Economy"): its kind, its side, its health, the
+ * bottom-left cell of its footprint and its stage: planned (the order to build it accepted, its footprint not yet
+ * taken), a site (its footprint taken, built by the work of its workers) or complete. A complete building that trains
+ * has a queue of at most {@value #QUEUE} units, the progress of the head of the queue and a rally point.
+ *
+ * <p>
+ * A site starts with {@code 1/10} of the health of the building and gains health with its progress. The cells beside
+ * its footprint are its goal area ({@link #getArea()}), made at each raise.
+ * </p>
  */
 final class Building
 {
@@ -41,16 +49,53 @@ final class Building
         }
     };
 
+    /** Stage: the order accepted, the footprint not yet taken. */
+    static final int PLANNED = 0;
+    /** Stage: a site on its footprint. */
+    static final int SITE = 1;
+    /** Stage: complete. */
+    static final int COMPLETE = 2;
+    /** Stage: removed (cancelled or destroyed), gone at the next flush. */
+    static final int GONE = 3;
+    /** The most units of a training queue. */
+    static final int QUEUE = 5;
+    /** The part of the health of a building a site starts with. */
+    static final double SITE_HEALTH = 0.1;
+
+    /** The units of the queue, the head first. */
+    private final Kind[] trainees = new Kind[QUEUE];
     /** The kind. */
     private Kind kind = Kind.GREAT_HUT;
     /** The side, {@code 1} or {@code 2}. */
     private int side;
     /** The health. */
     private int health;
-    /** The column of the bottom-left cell of its footprint. */
+    /** The column of the bottom-left cell of the footprint. */
     private int cellX;
-    /** The row of the bottom-left cell of its footprint. */
+    /** The row of the bottom-left cell of the footprint. */
     private int cellY;
+    /** The stage. */
+    private int stage;
+    /** The work done on the site, in seconds of one worker. */
+    private double work;
+    /** Time a planned building waited for its footprint, in seconds. */
+    private double wait;
+    /** The cells beside the footprint. */
+    private GoalArea area;
+    /** The number of units in the queue. */
+    private int size;
+    /** Time the head of the queue trained, in seconds. */
+    private double training;
+    /** {@code true} once the training of the head started (its food used). */
+    private boolean started;
+    /** {@code true} once the lack of food was told for the head. */
+    private boolean told;
+    /** {@code true} if a rally point is set. */
+    private boolean rallied;
+    /** The horizontal coordinate of the rally point, in meters. */
+    private double rallyX;
+    /** The vertical coordinate of the rally point, in meters. */
+    private double rallyY;
 
     /**
      * Creates a building trait in its reset state.
@@ -61,7 +106,7 @@ final class Building
     }
 
     /**
-     * Gives the building its kind, side and place, whole.
+     * Gives the building its kind, side and footprint, complete and whole.
      *
      * @param kind The kind.
      * @param side The side, {@code 1} or {@code 2}.
@@ -75,6 +120,158 @@ final class Building
         health = kind.getHealth();
         cellX = x;
         cellY = y;
+        stage = COMPLETE;
+        work = kind.getTime();
+        wait = 0.0;
+        area = new GoalArea(Math.max(0, x), Math.max(0, y), kind.getSize(), kind.getSize(), GoalReach.BESIDE);
+        size = 0;
+        training = 0.0;
+        started = false;
+        told = false;
+        rallied = false;
+    }
+
+    /**
+     * Gives the building its kind, side and footprint, planned: no health and no work yet.
+     *
+     * @param kind The kind.
+     * @param side The side, {@code 1} or {@code 2}.
+     * @param x The column of the bottom-left cell of its footprint.
+     * @param y The row of the bottom-left cell of its footprint.
+     */
+    void plan(Kind kind, int side, int x, int y)
+    {
+        raise(kind, side, x, y);
+        stage = PLANNED;
+        health = 0;
+        work = 0.0;
+    }
+
+    /**
+     * Starts the site on its footprint, with its health of a site.
+     */
+    void start()
+    {
+        stage = SITE;
+        health = Math.max(1, (int) Math.round(kind.getHealth() * SITE_HEALTH));
+    }
+
+    /**
+     * Adds work to the site; its health follows the progress.
+     *
+     * @param seconds The work, in seconds of one worker.
+     * @return {@code true} if the building is complete.
+     */
+    boolean build(double seconds)
+    {
+        work = Math.min(kind.getTime(), work + seconds);
+        final double progress = getProgress();
+        health = Math.max(health, (int) Math.round(kind.getHealth() * (SITE_HEALTH + (1.0 - SITE_HEALTH) * progress)));
+        if (work >= kind.getTime())
+        {
+            stage = COMPLETE;
+            health = kind.getHealth();
+        }
+        return stage == COMPLETE;
+    }
+
+    /**
+     * Marks the building removed: cancelled or destroyed, gone at the next flush.
+     */
+    void remove()
+    {
+        stage = GONE;
+        size = 0;
+    }
+
+    /**
+     * Adds time to the wait of a planned building for its footprint.
+     *
+     * @param seconds The time, in seconds.
+     * @return The time waited, in seconds.
+     */
+    double waitFor(double seconds)
+    {
+        wait += seconds;
+        return wait;
+    }
+
+    /**
+     * Adds a unit at the end of the queue.
+     *
+     * @param unit The unit, the queue not full.
+     */
+    void enqueue(Kind unit)
+    {
+        trainees[size] = unit;
+        size++;
+    }
+
+    /**
+     * Removes a unit of the queue; removing the head drops its training.
+     *
+     * @param slot The slot, {@code 0} for the head.
+     * @return The unit removed.
+     */
+    Kind dequeue(int slot)
+    {
+        final Kind removed = trainees[slot];
+        System.arraycopy(trainees, slot + 1, trainees, slot, size - slot - 1);
+        size--;
+        trainees[size] = null;
+        if (slot == 0)
+        {
+            training = 0.0;
+            started = false;
+            told = false;
+        }
+        return removed;
+    }
+
+    /**
+     * Starts the training of the head.
+     */
+    void startTraining()
+    {
+        started = true;
+        told = false;
+    }
+
+    /**
+     * Adds time to the training of the head.
+     *
+     * @param seconds The time, in seconds.
+     * @return The time trained, in seconds.
+     */
+    double train(double seconds)
+    {
+        training += seconds;
+        return training;
+    }
+
+    /**
+     * Marks the lack of food as told for the head.
+     *
+     * @return {@code true} if it was not told yet.
+     */
+    boolean tell()
+    {
+        final boolean first = !told;
+        told = true;
+        return first;
+    }
+
+    /**
+     * Sets the rally point.
+     *
+     * @param x The horizontal coordinate, in meters.
+     * @param y The vertical coordinate, in meters.
+     */
+    void setRally(double x, double y)
+    {
+        rallied = true;
+        rallyX = x;
+        rallyY = y;
     }
 
     /**
@@ -108,7 +305,7 @@ final class Building
     }
 
     /**
-     * Returns the column of the bottom-left cell of its footprint.
+     * Returns the column of the bottom-left cell of the footprint.
      *
      * @return The column.
      */
@@ -118,12 +315,123 @@ final class Building
     }
 
     /**
-     * Returns the row of the bottom-left cell of its footprint.
+     * Returns the row of the bottom-left cell of the footprint.
      *
      * @return The row.
      */
     int getCellY()
     {
         return cellY;
+    }
+
+    /**
+     * Returns the stage.
+     *
+     * @return {@link #PLANNED}, {@link #SITE}, {@link #COMPLETE} or {@link #GONE}.
+     */
+    int getStage()
+    {
+        return stage;
+    }
+
+    /**
+     * Tells whether the building is complete.
+     *
+     * @return {@code true} if complete.
+     */
+    boolean isComplete()
+    {
+        return stage == COMPLETE;
+    }
+
+    /**
+     * Returns the progress of the construction.
+     *
+     * @return The work done over the work needed, {@code 0} to {@code 1}.
+     */
+    double getProgress()
+    {
+        return work / kind.getTime();
+    }
+
+    /**
+     * Returns the cells beside the footprint.
+     *
+     * @return The goal area, reached beside.
+     */
+    GoalArea getArea()
+    {
+        return area;
+    }
+
+    /**
+     * Returns the number of units in the queue.
+     *
+     * @return The count, at most {@value #QUEUE}.
+     */
+    int getQueueSize()
+    {
+        return size;
+    }
+
+    /**
+     * Returns a unit of the queue.
+     *
+     * @param slot The slot, {@code 0} for the head.
+     * @return The unit.
+     */
+    Kind getQueued(int slot)
+    {
+        return trainees[slot];
+    }
+
+    /**
+     * Tells whether the training of the head started.
+     *
+     * @return {@code true} once started.
+     */
+    boolean isTraining()
+    {
+        return started;
+    }
+
+    /**
+     * Returns the progress of the training of the head.
+     *
+     * @return The time trained over the time of the unit, {@code 0} without a queue.
+     */
+    double getTrainingProgress()
+    {
+        return size == 0 ? 0.0 : Math.min(1.0, training / trainees[0].getTime());
+    }
+
+    /**
+     * Tells whether a rally point is set.
+     *
+     * @return {@code true} if set.
+     */
+    boolean isRallied()
+    {
+        return rallied;
+    }
+
+    /**
+     * Returns the horizontal coordinate of the rally point.
+     *
+     * @return The coordinate, in meters.
+     */
+    double getRallyX()
+    {
+        return rallyX;
+    }
+
+    /**
+     * Returns the vertical coordinate of the rally point.
+     *
+     * @return The coordinate, in meters.
+     */
+    double getRallyY()
+    {
+        return rallyY;
     }
 }

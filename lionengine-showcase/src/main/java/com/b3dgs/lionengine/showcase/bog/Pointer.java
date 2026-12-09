@@ -29,9 +29,11 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  *
  * <p>
  * The shape follows the context: the arrow; the select bracket over a unit or a building; the red cross-hair over
- * another side's unit or building with own units selected, and in a targeting mode; the forbidden sign over a target a
- * targeting mode refuses (the panel and the top bar in batch 1); the scroll arrow of the edge while the view scrolls by
- * it. Each shape has its hot spot, the pixel at the pointer.
+ * another side's unit or building with own units selected, and in the targeting of a move; with workers selected, the
+ * axe over a tree with wood, the pick over a mine and the hammer over an own site (batch 2); in the targeting of a
+ * gather, the axe or the pick over a tree or a mine; the hammer while a building is placed; the forbidden sign over a
+ * target a targeting mode refuses (the panel and the top bar, a gather of nothing); the scroll arrow of the edge while
+ * the view scrolls by it. Each shape has its hot spot, the pixel at the pointer.
  * </p>
  */
 final class Pointer
@@ -46,6 +48,12 @@ final class Pointer
     static final int FORBIDDEN = 3;
     /** The first scroll arrow, to the north; the others follow clockwise. */
     static final int SCROLL = 4;
+    /** The axe, over a tree. */
+    static final int AXE = 12;
+    /** The pick, over a mine. */
+    static final int PICK = 13;
+    /** The hammer, over an own site or while a building is placed. */
+    static final int HAMMER = 14;
     /** Nothing under the pointer. */
     static final int HOVER_NONE = 0;
     /** An own unit or building under the pointer. */
@@ -54,17 +62,27 @@ final class Pointer
     static final int HOVER_OTHER = 2;
     /** A mine under the pointer. */
     static final int HOVER_MINE = 3;
+    /** A tree with wood under the pointer, no object over it. */
+    static final int HOVER_TREE = 4;
+    /** An own site under the pointer. */
+    static final int HOVER_SITE = 5;
+    /** No own unit selected. */
+    static final int IDLE = 0;
+    /** Own units selected, none a worker. */
+    static final int COMMANDING = 1;
+    /** Own units selected, workers among them. */
+    static final int WORKING = 2;
     /** Layer of the cursor, over everything. */
     static final int LAYER = 20;
     /** Horizontal hot spot of each shape, in pixels from the left. */
     private static final int[] HOT_X =
     {
-        1, 8, 8, 8, 7, 14, 14, 14, 7, 0, 0, 0
+        1, 8, 8, 8, 7, 14, 14, 14, 7, 0, 0, 0, 3, 3, 3
     };
     /** Vertical hot spot of each shape, in pixels from the top. */
     private static final int[] HOT_Y =
     {
-        1, 8, 8, 8, 0, 0, 7, 14, 14, 14, 7, 0
+        1, 8, 8, 8, 0, 0, 7, 14, 14, 14, 7, 0, 3, 3, 3
     };
 
     /**
@@ -72,32 +90,106 @@ final class Pointer
      *
      * @param scroll The direction of an edge scroll, {@link Scroll#NONE} if none.
      * @param world {@code true} if the pointer is over the world, {@code false} over the panel or the top bar.
-     * @param targeting {@code true} in a targeting mode.
-     * @param hover What is under the pointer: {@link #HOVER_NONE}, {@link #HOVER_OWN}, {@link #HOVER_OTHER} or
-     *            {@link #HOVER_MINE}.
-     * @param commanding {@code true} if own units are selected.
+     * @param mode The mode of the commands ({@link Commands#getMode()}).
+     * @param hover What is under the pointer: {@link #HOVER_NONE}, {@link #HOVER_OWN}, {@link #HOVER_OTHER},
+     *            {@link #HOVER_MINE}, {@link #HOVER_TREE} or {@link #HOVER_SITE}.
+     * @param command What is selected: {@link #IDLE}, {@link #COMMANDING} or {@link #WORKING}.
      * @return The shape.
      */
-    static int choose(int scroll, boolean world, boolean targeting, int hover, boolean commanding)
+    static int choose(int scroll, boolean world, int mode, int hover, int command)
     {
         final int shape;
         if (scroll != Scroll.NONE)
         {
             shape = SCROLL + scroll;
         }
-        else if (targeting)
+        else if (mode == Commands.NONE || mode == Commands.PAGE)
         {
-            shape = world ? TARGET : FORBIDDEN;
-        }
-        else if (world && hover == HOVER_OTHER && commanding)
-        {
-            shape = TARGET;
+            shape = world ? hovering(hover, command) : ARROW;
         }
         else
         {
-            shape = world && hover != HOVER_NONE ? SELECT : ARROW;
+            shape = world ? targeting(mode, hover) : FORBIDDEN;
         }
         return shape;
+    }
+
+    /**
+     * Chooses the shape of a targeting over the world.
+     *
+     * @param mode The mode, a targeting.
+     * @param hover What is under the pointer.
+     * @return The shape.
+     */
+    private static int targeting(int mode, int hover)
+    {
+        return switch (mode)
+        {
+            case Commands.PLACE -> HAMMER;
+            case Commands.GATHER -> resource(hover, FORBIDDEN);
+            default -> TARGET;
+        };
+    }
+
+    /**
+     * Returns the shape of a resource under the pointer.
+     *
+     * @param hover What is under the pointer.
+     * @param otherwise The shape when it is no resource.
+     * @return The axe over a tree, the pick over a mine, the other shape else.
+     */
+    private static int resource(int hover, int otherwise)
+    {
+        final int shape;
+        if (hover == HOVER_TREE)
+        {
+            shape = AXE;
+        }
+        else
+        {
+            shape = hover == HOVER_MINE ? PICK : otherwise;
+        }
+        return shape;
+    }
+
+    /**
+     * Chooses the shape over the world out of a targeting.
+     *
+     * @param hover What is under the pointer.
+     * @param command What is selected.
+     * @return The shape.
+     */
+    private static int hovering(int hover, int command)
+    {
+        final int shape;
+        if (hover == HOVER_OTHER && command != IDLE)
+        {
+            shape = TARGET;
+        }
+        else if (command == WORKING && hover == HOVER_SITE)
+        {
+            shape = HAMMER;
+        }
+        else if (command == WORKING)
+        {
+            shape = resource(hover, plain(hover));
+        }
+        else
+        {
+            shape = plain(hover);
+        }
+        return shape;
+    }
+
+    /**
+     * Returns the plain shape over what is under the pointer.
+     *
+     * @param hover What is under the pointer.
+     * @return The select bracket over an object, the arrow else.
+     */
+    private static int plain(int hover)
+    {
+        return hover == HOVER_NONE || hover == HOVER_TREE ? ARROW : SELECT;
     }
 
     /**

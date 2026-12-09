@@ -419,6 +419,7 @@ The showcase's own: every engine module it uses through its public API, `network
 Specified and decided on 2026-12-08 (owner answers to `OQ-243`, ADR-0272). Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
 - **Batch 1 (G1), 2026-12-08, [ADR-0283](../decisions/0283-bog-and-bone-batch-1-the-world-the-selection-and-the-moves.md).** The package `bog` with its launcher `BogAndBone` (desktop list, `showcaseAssets`, game icon) and `generate-bog-assets.py` with every asset of batch 1; Mire Crossing, Twin Barrows and the random map (`Marsh`), their four layers auto-tiled at load; the world, its steps and the orders `MOVE` and `STOP`; the units of both factions, the town halls and the mines; the selection, the right click and the group moves (destinations, the queue of paths with its budget, the steering over the neighbour grid); the camera, the hidden system cursor and the drawn cursor; the sounds and the music of batch 1; the menus, the pause page with `RESUME` and `QUIT`, the options and the settings, in six languages. The computer side stays idle (its town hall and 4 workers) until batch 5; no match ends until batch 4. Gap found: the Tiled loader takes one tileset per map, so the four layers share one tileset (ADR-0283 decision 4, `OQ-249`); the random map and the middle mines of Twin Barrows were tuned (decisions 6 and 7).
+- **Batch 2 (G2), 2026-12-09, [ADR-0284](../decisions/0284-bog-and-bone-batch-2-the-economy-and-the-buildings.md).** "Economy" whole: wood (strokes, a felled tree destroyed in the `forest` layer with its borders, the stump, the open cell), gold (into the mine, out with 10, the mine lit and caved), the way home along the field of each side, the nearest tree along the field of the trees, construction (the building planned, the units sent off its footprint, the site and its stages, several builders, cancel and refunds, a site destroyed), training (the queue of 5, the costs, the food, the rally point) and food; the orders `GATHER`, `RETURN`, `BUILD`, `CANCEL_BUILD`, `TRAIN`, `CANCEL_TRAIN` and `RALLY`; the farm and the barracks of both factions; the right-click orders, the command keys and the targeting modes without the panel (owner instruction: decision 2), the resources bar on the top bar (decision 1), the messages, the axe, pick and hammer cursors, the sounds (positional) and particles of batch 2, their assets from the script, the texts in six languages. No engine gap. Tuned with a test (decision 3): a worker is beside a footprint within 1.0 m (decision 6); units at rest step aside when pushed, so that a unit walking through a row of them is not slowed (decision 16); the pan of a sound is `±0.5` at the edges of the view, the engine's law (decision 15). Until the fog of batch 4, one field of the trees serves both sides (decision 7). A match plays on a copy of a drawn map (decision 4). `CANCEL_TRAIN` has no input until the queue icons of batch 3.
 
 ## Acceptance criteria
 
@@ -436,7 +437,7 @@ phase: 6
 modules: `showcase`, `android/showcase`; from batch 6 `network`, `multiplayer`
 requirements: REQ-PATH-003 to REQ-PATH-005, REQ-STD-021, REQ-MAP-016, REQ-MAP-017, REQ-UI-007, REQ-UI-008, REQ-PLATFORM-004 (by the engine batches of their pages)
 batches: 7
-done: 1 (2026-12-08, ADR-0283)
-remaining: 2 to 7; next: batch 2 (G2, the economy and the buildings)
+done: 1 (2026-12-08, ADR-0283), 2 (2026-12-09, ADR-0284)
+remaining: 3 to 7; next: batch 3 (G3, the panel and the minimap)
 next-rank: 5
 -->

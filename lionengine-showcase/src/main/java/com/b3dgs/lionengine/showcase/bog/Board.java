@@ -125,6 +125,36 @@ final class Board
     long addUnit(Kind kind, int side, double x, double y)
     {
         final long id = world.create();
+        place(id, kind, side, x, y);
+        return id;
+    }
+
+    /**
+     * Adds a unit trained, at rest; it joins the queries at the next flush.
+     *
+     * @param kind Its kind.
+     * @param side Its side.
+     * @param x The horizontal coordinate of its feet, in meters.
+     * @param y The vertical coordinate of its feet, in meters.
+     * @return Its trait, set up before the flush.
+     */
+    Unit addTrained(Kind kind, int side, double x, double y)
+    {
+        return place(world.create(), kind, side, x, y);
+    }
+
+    /**
+     * Gives a new object the traits of a unit.
+     *
+     * @param id The object, pending.
+     * @param kind Its kind.
+     * @param side Its side.
+     * @param x The horizontal coordinate of its feet, in meters.
+     * @param y The vertical coordinate of its feet, in meters.
+     * @return Its unit trait.
+     */
+    private Unit place(long id, Kind kind, int side, double x, double y)
+    {
         final Transformable transformable = transformables.add(id);
         transformable.setPosition(x, y);
         transformable.setPreviousPosition(x, y);
@@ -133,8 +163,9 @@ final class Board
         collidable.setRadius(RADIUS);
         collidable.setMask(0);
         steerers.add(id).setMaxAcceleration(ACCELERATION);
-        units.add(id).spawn(kind, side);
-        return id;
+        final Unit unit = units.add(id);
+        unit.spawn(kind, side);
+        return unit;
     }
 
     /**
@@ -153,6 +184,35 @@ final class Board
         transformables.add(id).setPosition(x + half, y + half);
         buildings.add(id).raise(kind, side, x, y);
         return id;
+    }
+
+    /**
+     * Adds a building planned: the order to build it accepted, its footprint not yet taken; it joins the queries at
+     * the next flush.
+     *
+     * @param kind Its kind.
+     * @param side Its side.
+     * @param x The column of the bottom-left cell of its footprint.
+     * @param y The row of the bottom-left cell of its footprint.
+     * @return Its id.
+     */
+    long planBuilding(Kind kind, int side, int x, int y)
+    {
+        final long id = world.create();
+        final double half = kind.getSize() * HALF;
+        transformables.add(id).setPosition(x + half, y + half);
+        buildings.add(id).plan(kind, side, x, y);
+        return id;
+    }
+
+    /**
+     * Removes an object at the next flush; it stays readable until then.
+     *
+     * @param id The object, alive.
+     */
+    void remove(long id)
+    {
+        world.remove(id);
     }
 
     /**
@@ -197,6 +257,17 @@ final class Board
     boolean isUnit(long id)
     {
         return world.isAlive(id) && units.has(id);
+    }
+
+    /**
+     * Tells whether an object is a mine of the match.
+     *
+     * @param id The object.
+     * @return {@code true} if it lives and is a mine.
+     */
+    boolean isMine(long id)
+    {
+        return world.isAlive(id) && mines.has(id);
     }
 
     /**

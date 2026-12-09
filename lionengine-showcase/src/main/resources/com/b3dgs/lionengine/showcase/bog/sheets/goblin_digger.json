@@ -1,7 +1,7 @@
 {
   "format": "lionengine.sheet",
   "version": 1,
-  "comment": "The goblin digger: rows by pose (idle, walk) and facing (down, down-side, side, up-side, up; the left facings mirrored by the game), 24 by 24 pixels, the feet at the pivot; the templates side1 and side2 map the key color of its team parts, every light level.",
+  "comment": "The goblin digger: rows by pose (idle, walk, carrywood, carrygold, strike, build) and facing (down, down-side, side, up-side, up; the left facings mirrored by the game), 24 by 24 pixels, the feet at the pivot; the templates side1 and side2 map the key color of its team parts, every light level.",
   "image": "images/goblin_digger.png",
   "cellWidth": 24,
   "cellHeight": 24,
@@ -96,6 +96,196 @@
         39
       ],
       "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "carrywood-down": {
+      "frames": [
+        40,
+        41,
+        42,
+        43
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "carrywood-downside": {
+      "frames": [
+        44,
+        45,
+        46,
+        47
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "carrywood-side": {
+      "frames": [
+        48,
+        49,
+        50,
+        51
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "carrywood-upside": {
+      "frames": [
+        52,
+        53,
+        54,
+        55
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "carrywood-up": {
+      "frames": [
+        56,
+        57,
+        58,
+        59
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "carrygold-down": {
+      "frames": [
+        60,
+        61,
+        62,
+        63
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "carrygold-downside": {
+      "frames": [
+        64,
+        65,
+        66,
+        67
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "carrygold-side": {
+      "frames": [
+        68,
+        69,
+        70,
+        71
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "carrygold-upside": {
+      "frames": [
+        72,
+        73,
+        74,
+        75
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "carrygold-up": {
+      "frames": [
+        76,
+        77,
+        78,
+        79
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "strike-down": {
+      "frames": [
+        80,
+        81,
+        82
+      ],
+      "frameDuration": 0.2,
+      "loop": "loop"
+    },
+    "strike-downside": {
+      "frames": [
+        84,
+        85,
+        86
+      ],
+      "frameDuration": 0.2,
+      "loop": "loop"
+    },
+    "strike-side": {
+      "frames": [
+        88,
+        89,
+        90
+      ],
+      "frameDuration": 0.2,
+      "loop": "loop"
+    },
+    "strike-upside": {
+      "frames": [
+        92,
+        93,
+        94
+      ],
+      "frameDuration": 0.2,
+      "loop": "loop"
+    },
+    "strike-up": {
+      "frames": [
+        96,
+        97,
+        98
+      ],
+      "frameDuration": 0.2,
+      "loop": "loop"
+    },
+    "build-down": {
+      "frames": [
+        100,
+        101,
+        102
+      ],
+      "frameDuration": 0.2667,
+      "loop": "loop"
+    },
+    "build-downside": {
+      "frames": [
+        104,
+        105,
+        106
+      ],
+      "frameDuration": 0.2667,
+      "loop": "loop"
+    },
+    "build-side": {
+      "frames": [
+        108,
+        109,
+        110
+      ],
+      "frameDuration": 0.2667,
+      "loop": "loop"
+    },
+    "build-upside": {
+      "frames": [
+        112,
+        113,
+        114
+      ],
+      "frameDuration": 0.2667,
+      "loop": "loop"
+    },
+    "build-up": {
+      "frames": [
+        116,
+        117,
+        118
+      ],
+      "frameDuration": 0.2667,
       "loop": "loop"
     }
   },

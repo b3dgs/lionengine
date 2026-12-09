@@ -55,20 +55,33 @@ final class PointerTest
 
     /**
      * The shape follows the context: the scroll arrow first, then a targeting (forbidden off the world), then the
-     * cross-hair over another side with own units selected, the bracket over anything else, the arrow.
+     * cross-hair over another side with own units selected, the tools of the workers (axe, pick, hammer), the bracket
+     * over anything else, the arrow.
      */
     @Test
     void testShapes()
     {
-        assertEquals(Pointer.SCROLL + 3, Pointer.choose(3, true, true, Pointer.HOVER_OTHER, true));
-        assertEquals(Pointer.TARGET, Pointer.choose(Scroll.NONE, true, true, Pointer.HOVER_NONE, true));
-        assertEquals(Pointer.FORBIDDEN, Pointer.choose(Scroll.NONE, false, true, Pointer.HOVER_NONE, true));
-        assertEquals(Pointer.TARGET, Pointer.choose(Scroll.NONE, true, false, Pointer.HOVER_OTHER, true));
-        assertEquals(Pointer.SELECT, Pointer.choose(Scroll.NONE, true, false, Pointer.HOVER_OTHER, false));
-        assertEquals(Pointer.SELECT, Pointer.choose(Scroll.NONE, true, false, Pointer.HOVER_OWN, true));
-        assertEquals(Pointer.SELECT, Pointer.choose(Scroll.NONE, true, false, Pointer.HOVER_MINE, true));
-        assertEquals(Pointer.ARROW, Pointer.choose(Scroll.NONE, true, false, Pointer.HOVER_NONE, true));
-        assertEquals(Pointer.ARROW, Pointer.choose(Scroll.NONE, false, false, Pointer.HOVER_OWN, false));
+        final int none = Commands.NONE;
+        assertEquals(Pointer.SCROLL + 3, Pointer.choose(3, true, Commands.MOVE, Pointer.HOVER_OTHER, Pointer.COMMANDING));
+        assertEquals(Pointer.TARGET, Pointer.choose(Scroll.NONE, true, Commands.MOVE, Pointer.HOVER_NONE, 1));
+        assertEquals(Pointer.FORBIDDEN, Pointer.choose(Scroll.NONE, false, Commands.MOVE, Pointer.HOVER_NONE, 1));
+        assertEquals(Pointer.TARGET, Pointer.choose(Scroll.NONE, true, none, Pointer.HOVER_OTHER, Pointer.COMMANDING));
+        assertEquals(Pointer.SELECT, Pointer.choose(Scroll.NONE, true, none, Pointer.HOVER_OTHER, Pointer.IDLE));
+        assertEquals(Pointer.SELECT, Pointer.choose(Scroll.NONE, true, none, Pointer.HOVER_OWN, Pointer.COMMANDING));
+        assertEquals(Pointer.SELECT, Pointer.choose(Scroll.NONE, true, none, Pointer.HOVER_MINE, Pointer.COMMANDING));
+        assertEquals(Pointer.ARROW, Pointer.choose(Scroll.NONE, true, none, Pointer.HOVER_NONE, Pointer.COMMANDING));
+        assertEquals(Pointer.ARROW, Pointer.choose(Scroll.NONE, false, none, Pointer.HOVER_OWN, Pointer.IDLE));
+        assertEquals(Pointer.AXE, Pointer.choose(Scroll.NONE, true, none, Pointer.HOVER_TREE, Pointer.WORKING));
+        assertEquals(Pointer.ARROW, Pointer.choose(Scroll.NONE, true, none, Pointer.HOVER_TREE, Pointer.COMMANDING));
+        assertEquals(Pointer.PICK, Pointer.choose(Scroll.NONE, true, none, Pointer.HOVER_MINE, Pointer.WORKING));
+        assertEquals(Pointer.HAMMER, Pointer.choose(Scroll.NONE, true, none, Pointer.HOVER_SITE, Pointer.WORKING));
+        assertEquals(Pointer.SELECT, Pointer.choose(Scroll.NONE, true, none, Pointer.HOVER_SITE, Pointer.IDLE));
+        assertEquals(Pointer.HAMMER, Pointer.choose(Scroll.NONE, true, Commands.PLACE, Pointer.HOVER_TREE, 2));
+        assertEquals(Pointer.FORBIDDEN, Pointer.choose(Scroll.NONE, false, Commands.PLACE, Pointer.HOVER_NONE, 2));
+        assertEquals(Pointer.AXE, Pointer.choose(Scroll.NONE, true, Commands.GATHER, Pointer.HOVER_TREE, 2));
+        assertEquals(Pointer.PICK, Pointer.choose(Scroll.NONE, true, Commands.GATHER, Pointer.HOVER_MINE, 2));
+        assertEquals(Pointer.FORBIDDEN, Pointer.choose(Scroll.NONE, true, Commands.GATHER, Pointer.HOVER_NONE, 2));
+        assertEquals(Pointer.SELECT, Pointer.choose(Scroll.NONE, true, Commands.PAGE, Pointer.HOVER_OWN, 2));
     }
 
     /**
@@ -85,6 +98,9 @@ final class PointerTest
         assertEquals(0, Pointer.getHotY(Pointer.SCROLL));
         assertEquals(14, Pointer.getHotX(Pointer.SCROLL + 2));
         assertEquals(0, Pointer.getHotX(Pointer.SCROLL + 7));
+        assertEquals(3, Pointer.getHotX(Pointer.AXE));
+        assertEquals(3, Pointer.getHotY(Pointer.PICK));
+        assertEquals(3, Pointer.getHotX(Pointer.HAMMER));
     }
 
     /**

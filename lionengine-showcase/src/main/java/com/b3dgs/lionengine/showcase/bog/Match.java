@@ -20,7 +20,7 @@ package com.b3dgs.lionengine.showcase.bog;
  * The rules of a match, created for each match (ADR-0272, "World, steps and orders"): the world of its objects, the
  * passability of its map, its two sides and the systems of a step, in the order of their slots: the orders received
  * (500), the minds of the units (1100), their paths within the budget of the step (1200), their steering (1500), the
- * movement (3000) and their collision with the blocked cells (4000).
+ * movement (3000), their collision with the blocked cells (4000) and the economy (4600).
  *
  * <p>
  * Each side starts with its town hall complete at its start and {@value #WORKERS} workers on the free cells below it;
@@ -36,22 +36,22 @@ final class Match
     /** The middle of a cell. */
     private static final double HALF = 0.5;
 
+    /** The state of the rules. */
+    private final Realm realm;
     /** The map. */
     private final Level level;
     /** The passability. */
     private final Ground ground;
     /** The objects. */
     private final Board board;
-    /** The sides, side 1 first. */
-    private final Side[] sides;
-    /** The events of the step. */
-    private final Events events = new Events();
     /** The orders received. */
     private final Orders orders;
     /** The minds of the units. */
     private final Minds minds;
     /** The moves of the units. */
     private final Moves moves;
+    /** The economy. */
+    private final Economy economy;
     /** Time of the match, in seconds. */
     private double time;
 
@@ -66,36 +66,37 @@ final class Match
     Match(Level level, Faction first, Faction second, long seed)
     {
         this.level = level;
-        ground = new Ground(Level.SIZE, Level.SIZE);
-        ground.read(level);
-        board = new Board(ground, seed);
+        realm = new Realm(level, first, second, seed);
+        ground = realm.getGround();
+        board = realm.getBoard();
         moves = new Moves(board, ground);
-        minds = new Minds(board, ground, moves.getPaths());
-        orders = new Orders(board, ground, moves, minds, events);
+        final Labor labor = new Labor(realm, moves.getPaths());
+        minds = new Minds(board, ground, moves.getPaths(), labor);
+        orders = new Orders(realm, moves, minds, new Works(realm, minds, labor));
+        economy = new Economy(realm, minds, labor, moves.getPaths());
         board.addSystem(orders, Orders.SLOT);
         board.addSystem(minds, Minds.SLOT);
-        sides = new Side[]
-        {
-            new Side(1, first), new Side(2, second)
-        };
+        board.addSystem(economy, Economy.SLOT);
         for (final Spot mine : level.getMines())
         {
             board.addMine(mine);
             ground.occupy(mine.x(), mine.y(), Mine.SIZE, true);
         }
-        for (final Side side : sides)
+        for (int number = 1; number <= Side.COUNT; number++)
         {
+            final Side side = realm.getSide(number);
             final Kind hall = side.getFaction().getHall();
             final int x = level.getStartX(side.getNumber());
             final int y = level.getStartY(side.getNumber());
             board.addBuilding(hall, side.getNumber(), x, y);
             ground.occupy(x, y, hall.getSize(), true);
         }
-        for (final Side side : sides)
+        for (int number = 1; number <= Side.COUNT; number++)
         {
-            placeWorkers(side);
+            placeWorkers(realm.getSide(number));
         }
         board.flush();
+        economy.countFood();
     }
 
     /**
@@ -153,7 +154,7 @@ final class Match
      */
     void update(double stepSeconds)
     {
-        events.clear();
+        realm.getEvents().clear();
         board.update(stepSeconds);
         time += stepSeconds;
     }
@@ -217,7 +218,7 @@ final class Match
      */
     Side getSide(int number)
     {
-        return sides[number - 1];
+        return realm.getSide(number);
     }
 
     /**
@@ -227,7 +228,38 @@ final class Match
      */
     Events getEvents()
     {
-        return events;
+        return realm.getEvents();
+    }
+
+    /**
+     * Returns the state of the rules: the trees, the fields, the sites.
+     *
+     * @return The realm.
+     */
+    Realm getRealm()
+    {
+        return realm;
+    }
+
+    /**
+     * Tells whether a building can be built on a footprint (the view shows it under the pointer).
+     *
+     * @param kind The building.
+     * @param x The column of the bottom-left cell of the footprint.
+     * @param y The row of the bottom-left cell of the footprint.
+     * @return {@code true} if it can be built there.
+     */
+    boolean canBuild(Kind kind, int x, int y)
+    {
+        return realm.getSites().canBuild(kind, x, y);
+    }
+
+    /**
+     * Stops listening to the layers of the map: the match is over.
+     */
+    void close()
+    {
+        realm.getWoods().close();
     }
 
     /**

@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -168,7 +167,7 @@ final class GameTest
         harness = new Harness(false);
         final PlayScene scene = harness.startMatch();
         final Match match = scene.getMatch();
-        assertSame(harness.getGame().getAssets().getMaps().getCrossing(), match.getLevel());
+        assertSameMap(harness.getGame().getAssets().getMaps().getCrossing(), match.getLevel());
         assertEquals(2, match.getBoard().getBuildings().getCount());
         assertEquals(Match.WORKERS * Side.COUNT, match.getBoard().getUnits().getCount());
         assertEquals(Side.COUNT * 2, match.getBoard().getMines().getCount());
@@ -209,6 +208,84 @@ final class GameTest
         harness.tap(Key.S);
         harness.frames(2);
         assertEquals(Mind.IDLE, match.getMind(worker));
+    }
+
+    /**
+     * Returns the point of the frame over the middle of a cell of the world.
+     *
+     * @param scene The scene.
+     * @param x The column.
+     * @param y The row.
+     * @return The point, {@code x, y} in pixels of the frame.
+     */
+    private static double[] cell(PlayScene scene, int x, int y)
+    {
+        final Lens lens = scene.getView().getLens();
+        return new double[]
+        {
+            Lens.X + lens.toViewX(x + 0.5) + 0.5, Lens.Y + lens.toViewY(y + 0.5) + 0.5
+        };
+    }
+
+    /**
+     * The commands of the economy without the panel: the axe over a tree with a worker selected and the right click
+     * sending it there, the build page and the hammer, a footprint refused with its message, the pick of a gather over
+     * a mine, the worker trained by {@code W} at the town hall, the resources bar on the top bar.
+     */
+    @Test
+    void testEconomy()
+    {
+        harness = new Harness(true);
+        final PlayScene scene = harness.startMatch();
+        final Match match = scene.getMatch();
+        final long worker = worker(match);
+        final double[] at = place(scene, worker);
+        harness.click(PointerButton.LEFT, at[0], at[1]);
+        final Transformable position = match.getBoard().getPosition(worker);
+        int tree = -1;
+        for (int cell = 0; cell < Level.SIZE * Level.SIZE && tree < 0; cell++)
+        {
+            final double distance = Math.hypot(cell % Level.SIZE - position.getX(), cell / Level.SIZE - position.getY());
+            if (match.getRealm().getWoods().isTree(cell % Level.SIZE, cell / Level.SIZE) && distance < 10.0)
+            {
+                tree = cell;
+            }
+        }
+        final double[] wood = cell(scene, tree % Level.SIZE, tree / Level.SIZE);
+        harness.point(wood[0], wood[1]);
+        assertEquals(Pointer.AXE, scene.getCursor());
+        harness.click(PointerButton.RIGHT, wood[0], wood[1]);
+        harness.frames(2);
+        assertEquals(Mind.GATHER, match.getMind(worker));
+        assertEquals(tree, match.getBoard().getUnit(worker).getChore().getCell());
+
+        harness.tap(Key.B);
+        assertEquals(Commands.PAGE, scene.getCommands().getMode());
+        harness.tap(Key.F);
+        assertEquals(Kind.MUSHROOM_FARM, scene.getCommands().getPlacing());
+        assertEquals(Pointer.HAMMER, scene.getCursor());
+        harness.tap(PointerButton.LEFT);
+        harness.frames(2);
+        assertEquals("CANNOT BUILD THERE", scene.getView().getHud().getMessage());
+
+        final Spot mine = match.getLevel().getMines().get(0);
+        final double[] gold = cell(scene, mine.x() + 1, mine.y() + 1);
+        harness.tap(Key.G);
+        harness.point(gold[0], gold[1]);
+        assertEquals(Pointer.PICK, scene.getCursor());
+        harness.tap(Key.ESCAPE);
+        assertFalse(scene.getCommands().isTargeting());
+
+        final Building hall = match.getBoard().getBuilding(match.getBoard().getBuildings().getId(0));
+        final double[] roof = cell(scene, hall.getCellX() + 1, hall.getCellY() + 1);
+        harness.click(PointerButton.LEFT, roof[0], roof[1]);
+        assertEquals(1, scene.getSelection().size());
+        harness.tap(Key.W);
+        harness.frames(2);
+        assertEquals(1, hall.getQueueSize());
+        assertEquals(Side.START_GOLD - Kind.GOBLIN_DIGGER.getGold(), match.getSide(PlayScene.PLAYER).getGold());
+        final List<RecordedCommand> frame = harness.getRenderer().getLastFrame();
+        assertTrue(frame.stream().anyMatch(command -> command.getLayer() == Hud.ICON_LAYER));
     }
 
     /**
@@ -279,6 +356,31 @@ final class GameTest
     }
 
     /**
+     * Checks that a match plays on a copy of a drawn map: the same starts, mines and tiles in other layers, so that a
+     * felled tree never changes the map loaded (ADR-0284).
+     *
+     * @param drawn The map loaded.
+     * @param played The map of the match.
+     */
+    private static void assertSameMap(Level drawn, Level played)
+    {
+        assertNotSame(drawn, played);
+        assertEquals(drawn.getStartX(1), played.getStartX(1));
+        assertEquals(drawn.getStartY(2), played.getStartY(2));
+        assertEquals(drawn.getMines(), played.getMines());
+        for (int layer = 0; layer < Level.NAMES.size(); layer++)
+        {
+            assertNotSame(drawn.getMap(layer), played.getMap(layer));
+            for (int cell = 0; cell < Level.SIZE * Level.SIZE; cell++)
+            {
+                final int x = cell % Level.SIZE;
+                final int y = cell / Level.SIZE;
+                assertEquals(drawn.getMap(layer).get(x, y), played.getMap(layer).get(x, y));
+            }
+        }
+    }
+
+    /**
      * The map of the options is the map of the next match: Twin Barrows, then a random map, another one each match.
      */
     @Test
@@ -288,7 +390,7 @@ final class GameTest
         final Settings settings = harness.getGame().getSettings();
         settings.changeMap(1);
         PlayScene scene = harness.startMatch();
-        assertSame(harness.getGame().getAssets().getMaps().getBarrows(), scene.getMatch().getLevel());
+        assertSameMap(harness.getGame().getAssets().getMaps().getBarrows(), scene.getMatch().getLevel());
         harness.tap(Key.P);
         harness.tap(Key.DOWN);
         harness.tap(Key.ENTER);

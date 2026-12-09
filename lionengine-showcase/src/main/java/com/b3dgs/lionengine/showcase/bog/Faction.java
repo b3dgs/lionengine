@@ -72,6 +72,46 @@ enum Faction
     }
 
     /**
+     * Returns the farm of the faction.
+     *
+     * @return The mushroom farm or the graveyard.
+     */
+    Kind getFarm()
+    {
+        return this == GOBLINS ? Kind.MUSHROOM_FARM : Kind.GRAVEYARD;
+    }
+
+    /**
+     * Returns the barracks of the faction.
+     *
+     * @return The war camp or the bone keep.
+     */
+    Kind getBarracks()
+    {
+        return this == GOBLINS ? Kind.WAR_CAMP : Kind.BONE_KEEP;
+    }
+
+    /**
+     * Returns the close combat soldier of the faction.
+     *
+     * @return The raider or the guard.
+     */
+    Kind getMelee()
+    {
+        return this == GOBLINS ? Kind.GOBLIN_RAIDER : Kind.SKELETON_GUARD;
+    }
+
+    /**
+     * Returns the distant combat soldier of the faction.
+     *
+     * @return The slinger or the archer.
+     */
+    Kind getDistant()
+    {
+        return this == GOBLINS ? Kind.GOBLIN_SLINGER : Kind.SKELETON_ARCHER;
+    }
+
+    /**
      * Returns the other faction.
      *
      * @return The skeletons for the goblins, the goblins for the skeletons.

@@ -254,7 +254,9 @@ def depth(mask, x, y, margin, radius):
 COLUMNS = 16
 GROUND = 0
 GROUND_TILES = 16
-# The row after the ground is left for the stumps (batch 2) and the rubble (batch 4).
+# The row after the ground: the stumps of the felled trees (batch 2), then the rubble (batch 4).
+STUMP_BASE = 16
+STUMPS = 2
 WATER_BASE = 32
 WATER_FRAMES = 4
 FRAME_SLOTS = 48
@@ -331,6 +333,31 @@ def ground_tile(index):
                      fill=WATER)
         draw.line([(left + 3, 7), (left + 6, 7)], fill=WATER_LIGHT)
         draw.line([(left + 1, 10), (left + 6, 11)], fill=BANK)
+    return image
+
+
+def stump_tile(index):
+    """A stump where a tree was felled, on the moss: the cut trunk with its pale face and rings, chips around it."""
+    image = ground_tile(MOSS_TILES[index % len(MOSS_TILES)])
+    rng = random.Random(1500 + index)
+    cell = lit(TILE)
+    trunk = cell.part(depth=2, cast=1)
+    left = 4 + index
+    trunk.rectangle([left, 7, left + 6, 12], fill=BARK)
+    trunk.ellipse([left, 10, left + 6, 14], fill=BARK)
+    face = cell.flat()
+    face.ellipse([left, 5, left + 6, 9], fill=WOOD)
+    face.ellipse([left + 2, 6, left + 4, 8], outline=BARK)
+    face.point((left + 3, 7), fill=THATCH_DARK)
+    roots = cell.paint()
+    roots.line([(left - 1, 13), (left + 1, 12)], fill=BARK)
+    roots.line([(left + 6, 12), (left + 8, 13)], fill=BARK)
+    cell.outline(OUTLINE)
+    image.alpha_composite(cell.image())
+    draw = ImageDraw.Draw(image)
+    for _ in range(4):
+        x, y = rng.randrange(1, TILE - 1), rng.randrange(10, TILE - 1)
+        draw.point((x, y), fill=THATCH)
     return image
 
 
@@ -442,8 +469,8 @@ def forest_tile(mask, seed):
 
 
 def tileset_image():
-    """The tileset: 16 columns by 20 rows of 16 by 16 tiles: the ground, a free row, the four frames of the water,
-    the crags and the forest, each family starting a row."""
+    """The tileset: 16 columns by 20 rows of 16 by 16 tiles: the ground, the stumps (the rest of their row left for
+    the rubble of batch 4), the four frames of the water, the crags and the forest, each family starting a row."""
     image = canvas(COLUMNS * TILE, TILE_COUNT // COLUMNS * TILE)
 
     def put(index, tile):
@@ -451,6 +478,8 @@ def tileset_image():
 
     for index in range(GROUND_TILES):
         put(GROUND + index, ground_tile(index))
+    for index in range(STUMPS):
+        put(STUMP_BASE + index, stump_tile(index))
     for rank, mask in enumerate(SHAPES):
         for frame in range(WATER_FRAMES):
             put(water_tile(rank, frame), water_tile_image(mask, frame))
@@ -839,6 +868,12 @@ def point(identifier, kind, column, row, name, value):
 UNITS = ("goblin_digger", "goblin_raider", "goblin_slinger", "bone_thrall", "skeleton_guard", "skeleton_archer")
 FACINGS = ("down", "downside", "side", "upside", "up")
 POSES = (("idle", 2, 0.5), ("walk", 4, 0.12))
+# The poses of the workers (batch 2): walking with wood or gold, a stroke on a tree (3 frames over 0.6 s) and a hammer
+# stroke on a site (3 frames over 0.8 s).
+WORKER_POSES = POSES + (("carrywood", 4, 0.12), ("carrygold", 4, 0.12), ("strike", 3, 0.2), ("build", 3, 0.2667))
+WORKERS = ("goblin_digger", "bone_thrall")
+# How high the tool is swung at each frame of a stroke: raised, falling, struck.
+SWING = (-5, -2, 2)
 UNIT_COLUMNS = 4
 FEET_X, FEET_Y = 12, 21
 WALK_PHASE = (1, 0, -1, 0)
@@ -886,15 +921,21 @@ def torso(cell, kind, facing, bob):
         belt.line([(left, 16 + bob), (right, 16 + bob)], fill=LEATHER)
 
 
-def arms(cell, kind, facing, phase, bob, front):
-    """The arms: both seen from the front or the back, swinging with the walk; the far one first."""
+def poses_of(kind):
+    """The poses of a unit: the workers carry and work."""
+    return WORKER_POSES if kind in WORKERS else POSES
+
+
+def arms(cell, kind, facing, phase, bob, front, swing=0):
+    """The arms: both seen from the front or the back, swinging with the walk; the far one first; the front one
+    raised by the swing of a stroke."""
     bony = kind.startswith(("bone", "skeleton"))
     color = BONE if bony else GOBLIN
     draw = cell.part(depth=1, cast=1, shift=0 if front else -1)
     width = 1 if bony else 2
     if facing in (0, 1, 4) or front:
         hand_x, hand_y = HANDS[facing]
-        hand_y += bob
+        hand_y += bob + swing
         if front:
             draw.line([(hand_x - 2, 11 + bob), (hand_x, hand_y)], fill=color, width=width)
         elif facing in (0, 4):
@@ -939,10 +980,11 @@ def head(cell, kind, facing, bob):
             face.point((eye, top + 5), fill=OUTLINE)
 
 
-def tool(cell, kind, facing, bob):
-    """What the unit holds in its front hand: a pick, a spade, a cleaver, a sling, a sword and a shield, a bow."""
+def tool(cell, kind, facing, bob, swing=0):
+    """What the unit holds in its front hand: a pick, a spade, a cleaver, a sling, a sword and a shield, a bow; raised
+    by the swing of a stroke."""
     hand_x, hand_y = HANDS[facing]
-    hand_y += bob
+    hand_y += bob + swing
     draw = cell.part(depth=1, cast=1)
     if kind == "goblin_digger":
         draw.line([(hand_x - 1, hand_y + 2), (hand_x + 2, hand_y - 6)], fill=WOOD, width=1)
@@ -976,26 +1018,53 @@ def shield(cell, facing, bob):
     draw.ellipse([left + 1, 11 + bob, left + 5, 16 + bob], fill=TEAM)
 
 
+def burden(cell, pose, facing, bob):
+    """What a worker carries on its head: a bundle of logs, or a sack of gold with a glint."""
+    top = 2 + bob
+    shift = (0, 1, 1, 0, 0)[facing]
+    draw = cell.part(depth=1, cast=1)
+    if pose == "carrywood":
+        for row, offset in ((0, 0), (2, 1)):
+            draw.rectangle([6 + shift + offset, top - row, 17 + shift - offset, top - row + 1], fill=WOOD)
+        ends = cell.flat()
+        ends.point((6 + shift, top), fill=THATCH)
+        ends.point((17 + shift, top), fill=THATCH)
+    else:
+        draw.ellipse([8 + shift, top - 4, 15 + shift, top + 2], fill=LEATHER)
+        tie = cell.flat()
+        tie.line([(10 + shift, top - 3), (13 + shift, top - 3)], fill=BARK)
+        tie.point((11 + shift, top - 1), fill=GOLD_LIGHT)
+        tie.point((12 + shift, top), fill=GOLD)
+
+
 def figure(kind, facing, pose, frame):
     """One frame of a unit: its legs, body, arms, head and what it holds, in that order (what is behind it first when
-    it faces up), lit, outlined, over its shadow."""
+    it faces up), lit, outlined, over its shadow; a worker carrying holds its load on its head and no tool."""
     bony = kind.startswith(("bone", "skeleton"))
-    phase = WALK_PHASE[frame] if pose == "walk" else 0
-    bob = WALK_BOB[frame] if pose == "walk" else IDLE_BOB[frame]
+    walking = pose in ("walk", "carrywood", "carrygold")
+    carrying = pose.startswith("carry")
+    phase = WALK_PHASE[frame] if walking else 0
+    if walking:
+        bob = WALK_BOB[frame]
+    else:
+        bob = IDLE_BOB[frame] if pose == "idle" else 0
+    swing = SWING[frame] if pose in ("strike", "build") else 0
     cell = lit(FRAME)
     back = facing in (3, 4)
-    if back:
-        tool(cell, kind, facing, bob)
-        arms(cell, kind, facing, phase, bob, True)
+    if back and not carrying:
+        tool(cell, kind, facing, bob, swing)
+        arms(cell, kind, facing, phase, bob, True, swing)
     legs(cell, facing, phase, bony)
     torso(cell, kind, facing, bob)
     arms(cell, kind, facing, phase, bob, False)
     head(cell, kind, facing, bob)
     if kind == "skeleton_guard":
         shield(cell, facing, bob)
-    if not back:
-        arms(cell, kind, facing, phase, bob, True)
-        tool(cell, kind, facing, bob)
+    if carrying:
+        burden(cell, pose, facing, bob)
+    elif not back:
+        arms(cell, kind, facing, phase, bob, True, swing)
+        tool(cell, kind, facing, bob, swing)
     cell.outline(OUTLINE)
     picture = cell.image()
     result = canvas(FRAME)
@@ -1006,9 +1075,10 @@ def figure(kind, facing, pose, frame):
 
 def unit_image(kind):
     """The sheet of a unit: one row per pose and facing, the frames from the left."""
-    image = canvas(UNIT_COLUMNS * FRAME, len(POSES) * len(FACINGS) * FRAME)
+    poses = poses_of(kind)
+    image = canvas(UNIT_COLUMNS * FRAME, len(poses) * len(FACINGS) * FRAME)
     row = 0
-    for pose, count, _ in POSES:
+    for pose, count, _ in poses:
         for facing in range(len(FACINGS)):
             for frame in range(count):
                 image.alpha_composite(figure(kind, facing, pose, frame), (frame * FRAME, row * FRAME))
@@ -1021,13 +1091,15 @@ def unit_sheet(kind):
     templates."""
     animations = {}
     row = 0
-    for pose, count, duration in POSES:
+    poses = poses_of(kind)
+    for pose, count, duration in poses:
         for facing in FACINGS:
             animations[pose + "-" + facing] = {"frames": [row * UNIT_COLUMNS + frame for frame in range(count)],
                                                "frameDuration": duration, "loop": "loop"}
             row += 1
     return {"format": "lionengine.sheet", "version": 1,
-            "comment": "The " + kind.replace("_", " ") + ": rows by pose (idle, walk) and facing (down, down-side, "
+            "comment": "The " + kind.replace("_", " ") + ": rows by pose (" + ", ".join(pose for pose, _, _ in poses)
+                       + ") and facing (down, down-side, "
                        "side, up-side, up; the left facings mirrored by the game), 24 by 24 pixels, the feet at the "
                        "pivot; the templates side1 and side2 map the key color of its team parts, every light level.",
             "image": "images/" + kind + ".png", "cellWidth": FRAME, "cellHeight": FRAME, "pivotX": FEET_X,
@@ -1037,6 +1109,7 @@ def unit_sheet(kind):
 # --- Buildings and the mine -------------------------------------------------------------------------------------------
 
 BUILDING_WIDTH, BUILDING_HEIGHT = 48, 64
+BUILDING_COLUMNS = 4
 MINE_WIDTH, MINE_HEIGHT = 48, 56
 
 
@@ -1124,8 +1197,163 @@ def crypt():
     return grounded(cell.image(), [0, 50, 47, 63])
 
 
-def mine():
-    """The gold mine, still: a mound of rocks with veins of gold, a timbered entrance and a heap of nuggets."""
+def mushroom_farm():
+    """The mushroom farm of the goblins (2 by 2 cells, 32 by 40 pixels in the lower left of its cell): a tilled bed
+    of mud with three great mushrooms, one capped in the team color, and a little shed of thatch."""
+    cell = lit(BUILDING_WIDTH, BUILDING_HEIGHT)
+    bed = cell.part(depth=2, cast=1)
+    bed.ellipse([1, 46, 30, 62], fill=MUD)
+    furrows = cell.paint()
+    for y in (50, 54, 58):
+        furrows.line([(5, y), (26, y)], fill=MUD_DARK)
+    shed = cell.part(depth=3, cast=2)
+    shed.rectangle([18, 34, 29, 48], fill=WALL)
+    shed.polygon([(16, 36), (23, 26), (31, 36)], fill=THATCH)
+    door = cell.flat()
+    door.rectangle([21, 41, 25, 48], fill=CAVITY)
+    stems = cell.part(depth=1, cast=1)
+    for x, top in ((5, 40), (12, 44), (8, 51)):
+        stems.rectangle([x + 1, top + 3, x + 3, top + 8], fill=BONE)
+    caps = cell.part(depth=2, cast=1)
+    caps.ellipse([3, 38, 11, 44], fill=TEAM)
+    caps.ellipse([10, 42, 18, 48], fill=EMBER)
+    caps.ellipse([6, 49, 14, 55], fill=RUST)
+    spots = cell.flat()
+    for x, y in ((5, 40), (8, 39), (13, 44), (9, 51)):
+        spots.point((x, y), fill=BONE)
+    cell.grain(61, 0.12)
+    cell.outline(OUTLINE)
+    return grounded(cell.image(), [0, 52, 31, 63])
+
+
+def graveyard():
+    """The graveyard of the skeletons (2 by 2 cells, 32 by 40 pixels in the lower left of its cell): a plot of dark
+    earth behind a fence of bones, three tombstones and a banner of the team."""
+    cell = lit(BUILDING_WIDTH, BUILDING_HEIGHT)
+    plot = cell.part(depth=2, cast=1)
+    plot.rectangle([2, 42, 29, 61], fill=PEAT)
+    stones = cell.part(depth=2, cast=2)
+    for x, top in ((5, 38), (14, 41), (22, 37)):
+        stones.rectangle([x, top + 3, x + 5, top + 12], fill=STONE)
+        stones.ellipse([x, top, x + 5, top + 6], fill=STONE)
+    marks = cell.flat()
+    for x, top in ((5, 38), (14, 41), (22, 37)):
+        marks.line([(x + 2, top + 4), (x + 2, top + 8)], fill=STONE_DARK)
+        marks.line([(x + 1, top + 5), (x + 3, top + 5)], fill=STONE_DARK)
+    fence = cell.part(depth=1, cast=1)
+    for x in range(2, 30, 4):
+        fence.line([(x, 54), (x, 61)], fill=BONE)
+    fence.line([(2, 57), (29, 57)], fill=BONE_DARK)
+    pole = cell.part(depth=1, cast=1)
+    pole.line([(29, 26), (29, 52)], fill=WOOD)
+    banner = cell.part(depth=1, cast=1)
+    banner.polygon([(24, 27), (28, 27), (28, 38), (26, 35), (24, 38)], fill=TEAM)
+    cell.grain(62, 0.12)
+    cell.outline(OUTLINE)
+    return grounded(cell.image(), [0, 52, 31, 63])
+
+
+def war_camp():
+    """The war camp of the goblins, their barracks (3 by 3 cells, 48 by 56 pixels): a hide tent striped in the team
+    color inside a palisade of sharpened stakes, a rack of cleavers and a skull on a pole."""
+    cell = lit(BUILDING_WIDTH, BUILDING_HEIGHT)
+    tent = cell.part(depth=5, cast=2)
+    tent.polygon([(6, 52), (24, 14), (42, 52)], fill=LEATHER)
+    stripes = cell.paint()
+    for offset in (-8, 0, 8):
+        stripes.line([(24, 16), (24 + offset * 2, 52)], fill=TEAM, width=2)
+    door = cell.flat()
+    door.polygon([(20, 52), (24, 40), (28, 52)], fill=CAVITY)
+    stakes = cell.part(depth=1, cast=1)
+    for x in range(1, 48, 4):
+        top = 46 + (x * 7) % 5
+        stakes.polygon([(x, 61), (x + 1, top), (x + 3, 61)], fill=WOOD)
+    rack = cell.flat()
+    rack.line([(36, 38), (36, 30)], fill=IRON_LIGHT)
+    rack.line([(39, 38), (39, 31)], fill=IRON)
+    pole = cell.part(depth=1, cast=1)
+    pole.line([(7, 22), (7, 50)], fill=WOOD)
+    skull = cell.part(depth=1, cast=1)
+    skull.ellipse([4, 17, 10, 23], fill=BONE)
+    eyes = cell.flat()
+    eyes.point((6, 20), fill=CAVITY)
+    eyes.point((8, 20), fill=CAVITY)
+    cell.grain(63, 0.12)
+    cell.outline(OUTLINE)
+    return grounded(cell.image(), [0, 50, 47, 63])
+
+
+def bone_keep():
+    """The bone keep of the skeletons, their barracks (3 by 3 cells, 48 by 56 pixels): a square tower of grey stone
+    with a slate roof, crowned with bone spikes, a barred gate and two banners of the team."""
+    cell = lit(BUILDING_WIDTH, BUILDING_HEIGHT)
+    wall = cell.part(depth=3, cast=2)
+    wall.rectangle([6, 24, 41, 60], fill=STONE)
+    roof = cell.part(depth=4, cast=2)
+    roof.polygon([(3, 26), (24, 9), (44, 26)], fill=SLATE)
+    spikes = cell.part(depth=1, cast=1)
+    for x in (8, 16, 31, 39):
+        spikes.polygon([(x - 1, 26), (x, 18), (x + 1, 26)], fill=BONE)
+    gate = cell.flat()
+    gate.rectangle([18, 42, 29, 60], fill=CAVITY)
+    gate.ellipse([18, 37, 29, 47], fill=CAVITY)
+    for x in (20, 23, 26):
+        gate.line([(x, 40), (x, 60)], fill=IRON)
+    seams = cell.paint()
+    for y in range(30, 58, 6):
+        seams.line([(8, y), (15, y)], fill=STONE_DARK)
+        seams.line([(32, y + 3), (39, y + 3)], fill=STONE_DARK)
+    banners = cell.part(depth=1, cast=1)
+    for x in (9, 34):
+        banners.polygon([(x, 30), (x + 5, 30), (x + 5, 40), (x + 2, 37), (x, 40)], fill=TEAM)
+    cell.grain(64, 0.14)
+    cell.outline(OUTLINE)
+    return grounded(cell.image(), [0, 50, 47, 63])
+
+
+# The parts of a building shown at each stage of its site.
+STAGES = (0.3, 0.55, 0.8)
+
+
+def stage(picture, size, index):
+    """A stage of the site of a building: the lower part of the complete building, stakes at the corners of its
+    footprint and a scaffold of poles to its height, more of it shown at each stage."""
+    image = canvas(BUILDING_WIDTH, BUILDING_HEIGHT)
+    box = picture.getbbox()
+    width = size * TILE
+    cut = int(box[3] - (box[3] - box[1]) * STAGES[index])
+    image.alpha_composite(picture.crop((0, cut, BUILDING_WIDTH, BUILDING_HEIGHT)), (0, cut))
+    draw = ImageDraw.Draw(image)
+    bottom = BUILDING_HEIGHT - 1
+    for x in (1, width - 2):
+        draw.line([(x, box[1] + 4), (x, bottom)], fill=OUTLINE, width=3)
+        draw.line([(x, box[1] + 4), (x, bottom)], fill=WOOD, width=1)
+    for y in range(cut, bottom, 8):
+        draw.line([(1, y), (width - 2, y)], fill=THATCH_DARK)
+    for x, y in ((0, bottom - 1), (width - 2, bottom - 1)):
+        draw.rectangle([x, y - 3, x + 1, y], fill=BARK)
+    return image
+
+
+def building_image(hall, farm, barracks):
+    """The sheet of the buildings of a faction: the town hall, the farm and the barracks complete, then the three
+    stages of the site of each, in cells of 48 by 64 pixels, 4 columns."""
+    pictures = [(hall, HALL), (farm, 2), (barracks, HALL)]
+    frames = [picture for picture, _ in pictures]
+    for picture, size in pictures:
+        frames += [stage(picture, size, index) for index in range(len(STAGES))]
+    image = canvas(BUILDING_COLUMNS * BUILDING_WIDTH, -(-len(frames) // BUILDING_COLUMNS) * BUILDING_HEIGHT)
+    for index, frame in enumerate(frames):
+        image.alpha_composite(frame, ((index % BUILDING_COLUMNS) * BUILDING_WIDTH,
+                                      (index // BUILDING_COLUMNS) * BUILDING_HEIGHT))
+    return image
+
+
+def mine(state="still"):
+    """The gold mine: a mound of rocks with veins of gold, a timbered entrance and a heap of nuggets; lit, a warm
+    glow in its entrance and a lantern while workers are inside; caved, its entrance fallen in, its timbers broken and
+    its gold gone."""
+    caved = state == "caved"
     cell = lit(MINE_WIDTH, MINE_HEIGHT)
     draw = cell.part(depth=6, cast=2)
     draw.ellipse([2, 12, 45, 54], fill=STONE_DARK)
@@ -1135,26 +1363,53 @@ def mine():
         rocks.ellipse([left, top, left + size, top + size - 2], fill=STONE)
     veins = cell.flat()
     for x, y in ((12, 24), (13, 25), (33, 20), (34, 21), (38, 33), (8, 36)):
-        veins.point((x, y), fill=GOLD)
+        veins.point((x, y), fill=STONE_LIGHT if caved else GOLD)
     hole = cell.flat()
     hole.rectangle([17, 32, 30, 50], fill=CAVITY)
+    if state == "lit":
+        glow = cell.flat()
+        glow.ellipse([19, 38, 28, 50], fill=(120, 60, 30, 255))
+        glow.ellipse([21, 42, 26, 50], fill=EMBER)
+        glow.point((23, 46), fill=GOLD_LIGHT)
     timber = cell.part(depth=1, cast=1)
-    timber.rectangle([14, 30, 16, 50], fill=WOOD)
-    timber.rectangle([31, 30, 33, 50], fill=WOOD)
-    timber.rectangle([13, 28, 34, 30], fill=WOOD)
-    heap = cell.part(depth=2, cast=1)
-    heap.ellipse([33, 44, 44, 52], fill=GOLD)
-    shine = cell.flat()
-    shine.point((37, 46), fill=GOLD_LIGHT)
-    shine.point((40, 47), fill=GOLD_LIGHT)
+    if caved:
+        timber.rectangle([14, 36, 16, 50], fill=WOOD)
+        timber.line([(13, 34), (30, 42)], fill=WOOD, width=2)
+        fallen = cell.part(depth=3, cast=1)
+        for left, top, size in ((16, 34, 9), (22, 38, 10), (17, 43, 8), (26, 44, 7)):
+            fallen.ellipse([left, top, left + size, top + size - 2], fill=STONE)
+    else:
+        timber.rectangle([14, 30, 16, 50], fill=WOOD)
+        timber.rectangle([31, 30, 33, 50], fill=WOOD)
+        timber.rectangle([13, 28, 34, 30], fill=WOOD)
+        heap = cell.part(depth=2, cast=1)
+        heap.ellipse([33, 44, 44, 52], fill=GOLD)
+        shine = cell.flat()
+        shine.point((37, 46), fill=GOLD_LIGHT)
+        shine.point((40, 47), fill=GOLD_LIGHT)
+    if state == "lit":
+        lantern = cell.flat()
+        lantern.line([(32, 30), (32, 33)], fill=IRON)
+        lantern.rectangle([31, 33, 33, 36], fill=GOLD_LIGHT)
     cell.grain(53, 0.16)
     cell.outline(OUTLINE)
     return grounded(cell.image(), [0, 44, 47, 55])
 
 
+MINE_STATES = ("still", "lit", "caved")
+
+
+def mine_image():
+    """The sheet of the mine: still, lit and caved, side by side."""
+    image = canvas(len(MINE_STATES) * MINE_WIDTH, MINE_HEIGHT)
+    for index, state in enumerate(MINE_STATES):
+        image.alpha_composite(mine(state), (index * MINE_WIDTH, 0))
+    return image
+
+
 def building_sheet(name, comment):
-    """The sheet definition of the buildings of a faction: one cell of 48 by 64 pixels a building, its footprint the
-    lower 48 by 48 pixels; the team templates."""
+    """The sheet definition of the buildings of a faction: cells of 48 by 64 pixels, the footprint of a building in
+    their lower left (48 by 48 pixels, 32 by 32 for a farm); the team templates."""
     return {"format": "lionengine.sheet", "version": 1, "comment": comment, "image": "images/" + name + ".png",
             "cellWidth": BUILDING_WIDTH, "cellHeight": BUILDING_HEIGHT, "templates": templates()}
 
@@ -1203,9 +1458,28 @@ def scroll_arrow(direction):
     return outlined(image)
 
 
+def tool_cursor(kind):
+    """A cursor of work, its head at the top left (its hot spot at 3, 3) and its handle down to the right: the axe
+    over a tree, the pick over a mine, the hammer over a site."""
+    image = canvas(CURSOR)
+    draw = ImageDraw.Draw(image)
+    draw.line([(4, 4), (13, 13)], fill=WOOD, width=2)
+    if kind == "axe":
+        draw.polygon([(1, 5), (5, 1), (8, 4), (4, 8)], fill=IRON_LIGHT)
+        draw.line([(1, 5), (5, 1)], fill=HIGHLIGHT)
+    elif kind == "pick":
+        draw.line([(1, 7), (3, 3), (7, 1)], fill=IRON_LIGHT, width=2)
+        draw.point((1, 8), fill=HIGHLIGHT)
+        draw.point((8, 1), fill=HIGHLIGHT)
+    else:
+        draw.rectangle([1, 3, 7, 6], fill=IRON)
+        draw.line([(1, 3), (7, 3)], fill=IRON_LIGHT)
+    return outlined(image)
+
+
 def cursor_image():
-    """The cursor sheet: arrow, select, target, forbidden, then the eight scroll arrows from north clockwise; the
-    last four cells are left for the axe, the pick and the hammer (batch 2)."""
+    """The cursor sheet: arrow, select, target, forbidden, then the eight scroll arrows from north clockwise, then
+    the axe, the pick and the hammer (batch 2); the last cell is free."""
     image = canvas(CURSOR_COLUMNS * CURSOR, CURSOR_ROWS * CURSOR)
     arrow = canvas(CURSOR)
     draw = ImageDraw.Draw(arrow)
@@ -1227,6 +1501,7 @@ def cursor_image():
     draw.line([(4, 11), (11, 4)], fill=TARGET_RED, width=2)
     pictures = [outlined(arrow), outlined(select), outlined(target), outlined(forbidden)]
     pictures += [scroll_arrow(direction) for direction in range(8)]
+    pictures += [tool_cursor(kind) for kind in ("axe", "pick", "hammer")]
     for index, picture in enumerate(pictures):
         image.alpha_composite(picture, ((index % CURSOR_COLUMNS) * CURSOR, (index // CURSOR_COLUMNS) * CURSOR))
     return image
@@ -1244,6 +1519,67 @@ def marks_image():
             draw.ellipse([left, top, left + width - 1, top + height - 1], outline=color[:3] + (150,), width=2)
             draw.ellipse([left, top, left + width - 1, top + height - 1], outline=color, width=1)
     return image
+
+
+ICON = 10
+FOOD_CAP = (196, 64, 48, 255)
+
+
+def icons_image():
+    """The resource icons of the bar of the frame, 10 by 10 pixels each: a gold coin, a log and a mushroom (the
+    food)."""
+    image = canvas(3 * ICON, ICON)
+    coin = canvas(ICON)
+    draw = ImageDraw.Draw(coin)
+    draw.ellipse([1, 1, 8, 8], fill=GOLD)
+    draw.ellipse([3, 3, 6, 6], outline=(178, 136, 46, 255))
+    draw.point((3, 2), fill=GOLD_LIGHT)
+    log = canvas(ICON)
+    draw = ImageDraw.Draw(log)
+    draw.rectangle([1, 3, 8, 7], fill=WOOD)
+    draw.line([(1, 3), (8, 3)], fill=THATCH)
+    draw.ellipse([6, 3, 8, 7], fill=THATCH)
+    draw.point((7, 5), fill=BARK)
+    food = canvas(ICON)
+    draw = ImageDraw.Draw(food)
+    draw.rectangle([4, 5, 5, 8], fill=BONE)
+    draw.chord([1, 1, 8, 8], 180, 360, fill=FOOD_CAP)
+    draw.point((3, 3), fill=BONE)
+    draw.point((6, 2), fill=BONE)
+    for index, picture in enumerate((coin, log, food)):
+        image.alpha_composite(outlined(picture).crop((0, 0, ICON, ICON)), (index * ICON, 0))
+    return image
+
+
+# --- Particles --------------------------------------------------------------------------------------------------------
+
+PARTICLES_DIR = os.path.join(ROOT, "particles")
+
+
+def particles():
+    """The particle definition files of batch 2 (ADR-0211, ADR-0214), drawn with the white pixel images/speck.png."""
+    header = {"format": "lionengine.particles", "version": 1}
+    files = {
+        "chips.json": {"comment": "Wood chips of a stroke on a tree: thrown up and aside, falling.",
+                       "direction": {"angle": 90, "spread": 140}, "speed": [1.0, 2.5], "life": [0.25, 0.5],
+                       "gravity": [0, -9], "drag": 1, "size": {"start": [0.08, 0.12], "end": 0.06},
+                       "color": {"start": "#8C6A40", "end": "#5A4028"}, "opacity": {"start": 1, "end": 0}},
+        "leaves.json": {"comment": "Leaves of a tree that falls: scattered all around, drifting down slowly.",
+                        "direction": {"angle": 90, "spread": 360}, "speed": [0.4, 1.4], "life": [0.8, 1.4],
+                        "gravity": [0, -1.5], "drag": 2, "size": {"start": [0.1, 0.16], "end": 0.1},
+                        "color": {"start": "#42623A", "end": "#2A4630"}, "opacity": {"start": 1, "end": 0}},
+        "glint.json": {"comment": "Glints of gold of a worker out of a mine with gold.",
+                       "direction": {"angle": 90, "spread": 120}, "speed": [0.5, 1.2], "life": [0.3, 0.6],
+                       "gravity": [0, -2], "size": {"start": 0.1, "end": 0.02},
+                       "color": {"start": "#FFE896", "end": "#E8BA48"}, "opacity": {"start": 1, "end": 0},
+                       "blend": "ADDITIVE"},
+        "dust.json": {"comment": "Dust of a hammer stroke, and the ring of a site started or a building complete.",
+                      "direction": {"angle": 90, "spread": 360}, "speed": [0.3, 1.0], "life": [0.4, 0.8],
+                      "drag": 3, "size": {"start": [0.15, 0.25], "end": 0.4},
+                      "color": {"start": "#8A7A5C", "end": "#5A5040"}, "opacity": {"start": 0.7, "end": 0}},
+    }
+    for name, body in files.items():
+        write_json(PARTICLES_DIR, name, {**header, **body})
 
 
 # --- Title and backdrop -----------------------------------------------------------------------------------------------
@@ -1458,6 +1794,34 @@ def sounds():
     write_wav("refused.wav", mix(*melody([(-14, 1), (-15, 2)], 0.07, "square", 4.0, 0.3)))
 
 
+def economy_sounds():
+    """Effects of batch 2: a stroke on a tree, a tree felled, gold and wood dropped at the hall, a worker into the
+    mine, a hammer stroke, a construction complete, a training complete, a mine caved in, a building placed."""
+    write_wav("stroke.wav", mix((0.0, smooth(note(0, 0.05, "noise", 14.0, 0.7), 0.35)),
+                                (0.0, note(150, 0.09, "sine", 10.0, 0.6))))
+    write_wav("felled.wav", mix((0.0, sweep(420, 160, 0.35, "square", 3.0, 0.15)),
+                                (0.3, smooth(note(0, 0.5, "noise", 5.0, 0.8), 0.7)),
+                                (0.32, note(70, 0.4, "sine", 6.0, 0.7))))
+    write_wav("gold_drop.wav", mix((0.0, note(2093, 0.12, "sine", 12.0, 0.4)),
+                                   (0.05, note(2637, 0.14, "sine", 10.0, 0.35)),
+                                   (0.1, note(3136, 0.16, "sine", 9.0, 0.3))))
+    write_wav("wood_drop.wav", mix((0.0, note(196, 0.1, "triangle", 12.0, 0.6)),
+                                   (0.08, note(165, 0.12, "triangle", 12.0, 0.6)),
+                                   (0.0, smooth(note(0, 0.06, "noise", 16.0, 0.3), 0.5))))
+    write_wav("mine_in.wav", mix((0.0, smooth(note(0, 0.08, "noise", 12.0, 0.5), 0.8)),
+                                 (0.14, smooth(note(0, 0.08, "noise", 12.0, 0.35), 0.85)),
+                                 (0.28, smooth(note(0, 0.08, "noise", 12.0, 0.2), 0.9))))
+    write_wav("hammer.wav", mix((0.0, note(880, 0.08, "sine", 18.0, 0.5)),
+                                (0.0, smooth(note(0, 0.03, "noise", 20.0, 0.5), 0.3)),
+                                (0.0, note(220, 0.06, "triangle", 14.0, 0.4))))
+    write_wav("built.wav", mix(*melody([(-5, 1), (-2, 1), (2, 1), (7, 3)], 0.09, "triangle", 4.0, 0.5)))
+    write_wav("trained.wav", mix(*melody([(0, 1), (7, 2)], 0.08, "square", 5.0, 0.3)))
+    write_wav("caved.wav", mix((0.0, smooth(note(0, 0.9, "noise", 3.0, 0.9), 0.9)),
+                               (0.0, sweep(90, 45, 0.8, "sine", 3.0, 0.6))))
+    write_wav("placed.wav", mix((0.0, note(120, 0.12, "sine", 9.0, 0.7)),
+                                (0.06, note(660, 0.05, "square", 16.0, 0.15))))
+
+
 # --- Music ------------------------------------------------------------------------------------------------------------
 
 # D minor; a chord is its root in semitones from A4 and whether its third is minor.
@@ -1565,7 +1929,7 @@ def march_music():
 # --- Main -------------------------------------------------------------------------------------------------------------
 
 def main():
-    for folder in (IMAGES, SHEETS, LEVELS, SOUNDS, FONTS):
+    for folder in (IMAGES, SHEETS, LEVELS, SOUNDS, FONTS, PARTICLES_DIR):
         os.makedirs(folder, exist_ok=True)
     tileset_image().save(os.path.join(LEVELS, "marsh.png"))
     write_json(LEVELS, "marsh.tsj", tileset())
@@ -1590,22 +1954,32 @@ def main():
     for kind in UNITS:
         unit_image(kind).save(os.path.join(IMAGES, kind + ".png"))
         write_json(SHEETS, kind + ".json", unit_sheet(kind))
-    great_hut().save(os.path.join(IMAGES, "goblin_buildings.png"))
-    crypt().save(os.path.join(IMAGES, "skeleton_buildings.png"))
+    building_image(great_hut(), mushroom_farm(), war_camp()).save(os.path.join(IMAGES, "goblin_buildings.png"))
+    building_image(crypt(), graveyard(), bone_keep()).save(os.path.join(IMAGES, "skeleton_buildings.png"))
+    frames = ("; frames: the town hall, the farm and the barracks complete, then the three stages of the site of "
+              "each.")
     write_json(SHEETS, "goblin_buildings.json", building_sheet(
-        "goblin_buildings", "The buildings of the goblins: the great hut, their town hall."))
+        "goblin_buildings", "The buildings of the goblins: the great hut (town hall), the mushroom farm and the war "
+                            "camp (barracks)" + frames))
     write_json(SHEETS, "skeleton_buildings.json", building_sheet(
-        "skeleton_buildings", "The buildings of the skeletons: the crypt, their town hall."))
-    mine().save(os.path.join(IMAGES, "mine.png"))
+        "skeleton_buildings", "The buildings of the skeletons: the crypt (town hall), the graveyard (farm) and the "
+                              "bone keep (barracks)" + frames))
+    mine_image().save(os.path.join(IMAGES, "mine.png"))
     write_json(SHEETS, "mine.json", {"format": "lionengine.sheet", "version": 1,
-                                     "comment": "The gold mine, still: 48 by 56 pixels, its footprint the lower 48 "
-                                                "by 48.", "image": "images/mine.png", "cellWidth": MINE_WIDTH,
-                                     "cellHeight": MINE_HEIGHT})
+                                     "comment": "The gold mine: still, lit (a worker inside) and caved, 48 by 56 "
+                                                "pixels each, its footprint the lower 48 by 48.",
+                                     "image": "images/mine.png", "cellWidth": MINE_WIDTH, "cellHeight": MINE_HEIGHT})
+    icons_image().save(os.path.join(IMAGES, "icons.png"))
+    write_json(SHEETS, "icons.json", {"format": "lionengine.sheet", "version": 1,
+                                      "comment": "The resource icons of the bar of the frame: gold, wood, food, 10 by "
+                                                 "10 pixels each.", "image": "images/icons.png", "cellWidth": ICON,
+                                      "cellHeight": ICON})
+    canvas(1, 1, WHITE).save(os.path.join(IMAGES, "speck.png"))
     cursor_image().save(os.path.join(IMAGES, "cursor.png"))
     write_json(SHEETS, "cursor.json", {"format": "lionengine.sheet", "version": 1,
-                                       "comment": "The cursor: arrow, select, target, forbidden, then the scroll "
-                                                  "arrows from north clockwise, 16 by 16 pixels each; the hot spots "
-                                                  "are in the game.", "image": "images/cursor.png",
+                                       "comment": "The cursor: arrow, select, target, forbidden, the scroll arrows "
+                                                  "from north clockwise, then axe, pick and hammer, 16 by 16 pixels "
+                                                  "each; the hot spots are in the game.", "image": "images/cursor.png",
                                        "cellWidth": CURSOR, "cellHeight": CURSOR})
     marks_image().save(os.path.join(IMAGES, "marks.png"))
     write_json(SHEETS, "marks.json", {"format": "lionengine.sheet", "version": 1,
@@ -1614,9 +1988,11 @@ def main():
                                       "cellWidth": MARK_WIDTH, "cellHeight": MARK_HEIGHT})
     title().save(os.path.join(IMAGES, "title.png"))
     backdrop().convert("RGB").save(os.path.join(IMAGES, "backdrop.png"))
-    provenance(IMAGES, "Images of the Bog and Bone showcase game (ADR-0272, ADR-0283): the six units by pose and "
-                       "facing, the great hut and the crypt, the gold mine, drawn part by part and lit from the top "
-                       "left, their team parts in one key color; the cursor, the selection marks, the title in the "
+    provenance(IMAGES, "Images of the Bog and Bone showcase game (ADR-0272, ADR-0283, ADR-0284): the six units by "
+                       "pose and facing (the workers also carrying and working), the town halls, farms and barracks "
+                       "of both factions with the stages of their sites, the gold mine still, lit and caved, drawn "
+                       "part by part and lit from the top left, their team parts in one key color; the cursor, the "
+                       "selection marks, the resource icons, the white pixel of the particles, the title in the "
                        "glyphs of the Neon Rally script and the menu picture.", lit_art=True)
     provenance(SHEETS, "Sheet definitions of the Bog and Bone showcase game (ADR-0272, ADR-0283); the templates "
                        "side1 and side2 list every light level of the key color they map to crimson and azure.",
@@ -1638,11 +2014,17 @@ def main():
                     "lionengine-showcase/src/assets/generate-bog-assets.py")
 
     sounds()
+    economy_sounds()
     menu_music()
     march_music()
-    provenance(SOUNDS, "Sound effects and music of the Bog and Bone showcase game (ADR-0272, ADR-0283): the menu, "
-                       "the voices of the goblins and the skeletons (2 variants each), the refusal, the menu theme "
-                       "and the march. The tone shapes come from the Pearl Puff script.", music=True)
+    provenance(SOUNDS, "Sound effects and music of the Bog and Bone showcase game (ADR-0272, ADR-0283, ADR-0284): "
+                       "the menu, the voices of the goblins and the skeletons (2 variants each), the refusal, the "
+                       "sounds of the economy (strokes, a tree felled, loads dropped, the mine, the hammer, a "
+                       "building placed and complete, a unit trained, a mine caved in), the menu theme and the "
+                       "march. The tone shapes come from the Pearl Puff script.", music=True)
+    particles()
+    provenance(PARTICLES_DIR, "Particle definition files of the Bog and Bone showcase game (ADR-0211, ADR-0214, "
+                              "ADR-0284): wood chips, leaves, gold glints and dust, written by the script.")
     return 0
 
 

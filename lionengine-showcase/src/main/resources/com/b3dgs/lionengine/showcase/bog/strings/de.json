@@ -27,6 +27,18 @@
     "unit.skeleton_archer": "SKELETTSCHÜTZE",
     "building.great_hut": "GROSSE HÜTTE",
     "building.crypt": "GRUFT",
+    "building.mushroom_farm": "PILZFARM",
+    "building.graveyard": "FRIEDHOF",
+    "building.war_camp": "KRIEGSLAGER",
+    "building.bone_keep": "KNOCHENFESTE",
+    "message.gold": "NICHT GENUG GOLD",
+    "message.wood": "NICHT GENUG HOLZ",
+    "message.food": "NICHT GENUG NAHRUNG",
+    "message.cannot_build": "HIER KANN NICHT GEBAUT WERDEN",
+    "message.in_the_way": "ETWAS IST IM WEG",
+    "message.exhausted": "DIE MINE IST ERSCHÖPFT",
+    "message.trained": "AUSBILDUNG ABGESCHLOSSEN",
+    "message.built": "BAU ABGESCHLOSSEN",
     "menu.capture": "NEUE TASTE DRÜCKEN  -  ESC: ABBRECHEN"
   }
 }

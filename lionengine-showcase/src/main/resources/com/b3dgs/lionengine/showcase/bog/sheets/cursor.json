@@ -1,7 +1,7 @@
 {
   "format": "lionengine.sheet",
   "version": 1,
-  "comment": "The cursor: arrow, select, target, forbidden, then the scroll arrows from north clockwise, 16 by 16 pixels each; the hot spots are in the game.",
+  "comment": "The cursor: arrow, select, target, forbidden, the scroll arrows from north clockwise, then axe, pick and hammer, 16 by 16 pixels each; the hot spots are in the game.",
   "image": "images/cursor.png",
   "cellWidth": 16,
   "cellHeight": 16

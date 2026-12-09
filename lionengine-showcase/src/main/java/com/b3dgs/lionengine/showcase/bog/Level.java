@@ -169,6 +169,62 @@ final class Level
     }
 
     /**
+     * Copies the map into other layers of the same tileset, so that a match changes the copy (a tree felled, a stump)
+     * and never the map loaded with the assets.
+     *
+     * @param layers The four layers to write, of the size of the map.
+     * @return The copy, over those layers.
+     */
+    Level copyTo(List<TileMap> layers)
+    {
+        for (int layer = 0; layer < maps.size(); layer++)
+        {
+            copy(maps.get(layer), layers.get(layer));
+        }
+        return new Level(layers, starts, mines);
+    }
+
+    /**
+     * Copies a layer.
+     *
+     * @param from The layer read.
+     * @param to The layer written.
+     */
+    private static void copy(TileMap from, TileMap to)
+    {
+        for (int y = 0; y < SIZE; y++)
+        {
+            for (int x = 0; x < SIZE; x++)
+            {
+                copy(from, to, x, y);
+            }
+        }
+    }
+
+    /**
+     * Copies a cell of a layer.
+     *
+     * @param from The layer read.
+     * @param to The layer written.
+     * @param x The column.
+     * @param y The row.
+     */
+    private static void copy(TileMap from, TileMap to, int x, int y)
+    {
+        if (from.isEmpty(x, y))
+        {
+            if (!to.isEmpty(x, y))
+            {
+                to.clear(x, y);
+            }
+        }
+        else
+        {
+            to.set(x, y, from.get(x, y), from.getOrientation(x, y));
+        }
+    }
+
+    /**
      * Gives each layer that is auto-tiled the shapes of its rules, the tile of each filled cell from its 8 neighbours
      * (REQ-MAP-016, ADR-0275): a map drawn by the asset script, from the same rules, does not change.
      */

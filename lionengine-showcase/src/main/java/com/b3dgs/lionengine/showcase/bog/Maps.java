@@ -125,6 +125,17 @@ final class Maps
     }
 
     /**
+     * Copies a drawn map into the layers of the matches, so that a match never changes the map loaded.
+     *
+     * @param level The map, Mire Crossing or Twin Barrows.
+     * @return Its copy for a match.
+     */
+    Level play(Level level)
+    {
+        return level.copyTo(marsh);
+    }
+
+    /**
      * Makes a random map, written over the previous one.
      *
      * @param seed The seed.

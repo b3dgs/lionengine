@@ -50,6 +50,14 @@ final class Steer implements GameSystem
     static final double SEPARATION = 1.2;
     /** Speed above which a unit walks, in meters per second. */
     static final double WALK = 0.2;
+    /** Angle a unit at rest turns its push by, in degrees. */
+    static final double YIELD = 45.0;
+    /** Speed above which a unit at rest is pushed, in meters per second. */
+    static final double PUSHED = 0.05;
+    /** The cosine of the turn of a push. */
+    private static final double COS = Math.cos(Math.toRadians(YIELD));
+    /** The sine of the turn of a push. */
+    private static final double SIN = Math.sin(Math.toRadians(YIELD));
     /** Side of a cell of the neighbour grid, in meters. */
     private static final double CELL = 1.0;
 
@@ -96,10 +104,31 @@ final class Steer implements GameSystem
             }
             steering.separate(grid, SEPARATION_RADIUS, SEPARATION);
             steering.apply();
+            if (unit.getCount() == 0)
+            {
+                yieldTo(movable);
+            }
             final double vx = movable.getVelocityX();
             final double vy = movable.getVelocityY();
             final boolean walking = Math.hypot(vx, vy) > WALK;
             unit.show(walking, walking ? Facing.of(vx, vy) : unit.getFacing(), stepSeconds);
+        }
+    }
+
+    /**
+     * Turns the push of a unit at rest by {@value #YIELD} degrees counter-clockwise, so that it steps aside: a unit
+     * pushed straight ahead by another one walking through it would be pushed along the walker's way, slowing it down
+     * (ADR-0284).
+     *
+     * @param movable The motion of the unit at rest.
+     */
+    private static void yieldTo(Movable movable)
+    {
+        final double vx = movable.getVelocityX();
+        final double vy = movable.getVelocityY();
+        if (Math.hypot(vx, vy) > PUSHED)
+        {
+            movable.setVelocity(vx * COS - vy * SIN, vx * SIN + vy * COS);
         }
     }
 }

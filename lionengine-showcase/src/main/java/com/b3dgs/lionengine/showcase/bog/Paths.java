@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 import com.b3dgs.lionengine.ecs.GameSystem;
+import com.b3dgs.lionengine.pathfinding.GoalArea;
 import com.b3dgs.lionengine.pathfinding.GridMoves;
 import com.b3dgs.lionengine.pathfinding.GridPath;
 import com.b3dgs.lionengine.pathfinding.GridPathFinder;
@@ -26,7 +27,8 @@ import com.b3dgs.lionengine.pathfinding.SearchResult;
  * The path requests of the units (slot {@value #SLOT}), in one queue (ADR-0272, "Movement and group moves"): each step
  * the searches share a budget of {@value #BUDGET} closed cells, a search started with what is left of it and continued
  * at the next step when it runs out (REQ-PATH-003, ADR-0274). A search goes to the cell of the destination with eight
- * moves that cut no corner, or to the closest reachable cell when that cell cannot be reached.
+ * moves that cut no corner, or to the cells beside a tree, a mine or a site (ADR-0284), or to the closest reachable
+ * cell when the goal cannot be reached.
  *
  * <p>
  * A path becomes world points: the middle of each of its cells after the one the unit stands in, the destination
@@ -222,12 +224,24 @@ final class Paths implements GameSystem
                 result = finder.search(ground,
                                        cell % ground.getWidth(),
                                        cell / ground.getWidth(),
-                                       ground.getArea(unit.getGoalX(), unit.getGoalY()),
+                                       area(unit),
                                        budget,
                                        path);
             }
         }
         return result;
+    }
+
+    /**
+     * Returns the goal area of the request of a unit: the area it approaches, or the cell of its destination.
+     *
+     * @param unit The unit.
+     * @return The area.
+     */
+    private GoalArea area(Unit unit)
+    {
+        final GoalArea area = unit.getArea();
+        return area == null ? ground.getArea(unit.getGoalX(), unit.getGoalY()) : area;
     }
 
     /**

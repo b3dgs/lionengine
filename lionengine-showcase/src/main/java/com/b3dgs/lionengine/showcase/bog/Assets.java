@@ -36,10 +36,10 @@ import com.b3dgs.lionengine.showcase.PackagedResources;
  *
  * <p>
  * Everything was made for the showcase by {@code src/assets/generate-bog-assets.py} (provenance records beside the
- * files). Every image the game loads is packed into shared pages first (ADR-0228, REQ-ATLAS-001), so that the sheets,
- * the font, the tileset and the pictures acquired next share them; the team colors baked from the packed images keep a
- * texture of their own ({@link Sprites}). The maps and the layers of the random maps are created here, on the thread
- * that owns the cache ({@link Maps}).
+ * files), the particle definitions included ({@link Effects}). Every image the game loads is packed into shared pages
+ * first (ADR-0228, REQ-ATLAS-001), so that the sheets, the font, the tileset and the pictures acquired next share them;
+ * the team colors baked from the packed images keep a texture of their own ({@link Sprites}). The maps and the layers
+ * of the random maps are created here, on the thread that owns the cache ({@link Maps}).
  * </p>
  */
 final class Assets
@@ -59,6 +59,7 @@ final class Assets
         "images/goblin_digger.png", "images/goblin_raider.png", "images/goblin_slinger.png", "images/bone_thrall.png",
         "images/skeleton_guard.png", "images/skeleton_archer.png", "images/goblin_buildings.png",
         "images/skeleton_buildings.png", "images/mine.png", "images/cursor.png", "images/marks.png",
+        "images/icons.png", "images/speck.png",
         "levels/marsh.png", "fonts/proportional.png"
     };
 
@@ -103,6 +104,8 @@ final class Assets
     private final Image[] images;
     /** The maps. */
     private final Maps maps;
+    /** The particles of the world. */
+    private final Effects effects;
 
     /**
      * Packs the images of the game, then loads everything: the loads share the packed images.
@@ -123,6 +126,7 @@ final class Assets
             cache.load(TITLE), cache.load(BACKDROP)
         };
         maps = new Maps(resources, sheets);
+        effects = Effects.create(resources, sprites.getSpeck());
     }
 
     /**
@@ -130,6 +134,7 @@ final class Assets
      */
     void release()
     {
+        effects.release();
         maps.close();
         sprites.release();
         sheets.release();
@@ -148,6 +153,16 @@ final class Assets
     Sprites getSprites()
     {
         return sprites;
+    }
+
+    /**
+     * Returns the particles of the world.
+     *
+     * @return The effects.
+     */
+    Effects getEffects()
+    {
+        return effects;
     }
 
     /**

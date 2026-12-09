@@ -32,8 +32,10 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  *
  * <p>
  * In a match, the left button selects (a click, a box dragged, {@code SHIFT} to add or remove, a double click for every
- * unit of a kind in view), the right button orders a move, {@code S} stops the units selected and {@code M} enters
- * the targeting of a move; {@code CTRL} and a digit keep the selection as a group, the digit selects it again. The keys
+ * unit of a kind in view), the right button orders (a move, a gather, a return, a help to a site, a rally point),
+ * {@code S} stops the units selected and {@code M} enters the targeting of a move; the fixed command keys
+ * {@code G}, {@code R}, {@code B}, {@code H}, {@code F}, {@code K} and {@code W} give the orders of the economy
+ * ({@link Commands}); {@code CTRL} and a digit keep the selection as a group, the digit selects it again. The keys
  * of the scroll and of the pause are those of the {@link Settings}, which the menu changes ({@link #apply(Settings)}).
  * {@code ESC} leaves a targeting, else empties the selection, else opens the pause page. In the menu the arrows, the
  * mouse or the first gamepad choose, {@code ENTER}, a click or {@code A} selects, {@code ESC} or {@code B} goes back.
@@ -71,8 +73,22 @@ final class Controls
     static final Action STOP = new Action(GROUP.id() + 1, "stop", ActionKind.DIGITAL);
     /** The command move: the next left click gives the move. */
     static final Action MOVE = new Action(STOP.id() + 1, "move", ActionKind.DIGITAL);
+    /** Command key {@code G}: the targeting of a gather. */
+    static final Action GATHER = new Action(MOVE.id() + 1, "gather", ActionKind.DIGITAL);
+    /** Command key {@code R}: the workers home; the distant soldier of the barracks. */
+    static final Action RETURN = new Action(GATHER.id() + 1, "return", ActionKind.DIGITAL);
+    /** Command key {@code B}: the build page. */
+    static final Action BUILD = new Action(RETURN.id() + 1, "build", ActionKind.DIGITAL);
+    /** Command key {@code H}: a town hall placed. */
+    static final Action HALL = new Action(BUILD.id() + 1, "hall", ActionKind.DIGITAL);
+    /** Command key {@code F}: a farm placed; the close combat soldier of the barracks. */
+    static final Action FARM = new Action(HALL.id() + 1, "farm", ActionKind.DIGITAL);
+    /** Command key {@code K}: the barracks placed. */
+    static final Action BARRACKS = new Action(FARM.id() + 1, "barracks", ActionKind.DIGITAL);
+    /** Command key {@code W}: a worker trained. */
+    static final Action WORKER = new Action(BARRACKS.id() + 1, "worker", ActionKind.DIGITAL);
     /** The first of the nine digits of the groups. */
-    static final int FIRST_DIGIT = MOVE.id() + 1;
+    static final int FIRST_DIGIT = WORKER.id() + 1;
     /** Number of groups. */
     static final int GROUPS = 9;
 
@@ -124,7 +140,14 @@ final class Controls
                .bind(GROUP, Key.CONTROL_LEFT)
                .bind(GROUP, Key.CONTROL_RIGHT)
                .bind(STOP, Key.S)
-               .bind(MOVE, Key.M);
+               .bind(MOVE, Key.M)
+               .bind(GATHER, Key.G)
+               .bind(RETURN, Key.R)
+               .bind(BUILD, Key.B)
+               .bind(HALL, Key.H)
+               .bind(FARM, Key.F)
+               .bind(BARRACKS, Key.K)
+               .bind(WORKER, Key.W);
         for (int digit = 0; digit < GROUPS; digit++)
         {
             builder.bind(DIGITS[digit], Key.DIGIT_1 + digit);

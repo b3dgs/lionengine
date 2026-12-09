@@ -33,8 +33,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  * A unit at rest stays at rest. A moving unit waits for its path, then has arrived within {@value #ARRIVED} m of its
  * destination, or when it stayed under {@value #SLOW} m/s for {@value #CROWDED} s within {@value #NEAR} m of it (a
  * crowd at its target); it then rests. When the next cell of its path became blocked since the path was found, it
- * asks for a new path from where it is. An order asks for a change ({@link #request(long, Mind)}), taken at the next
- * update.
+ * asks for a new path from where it is. A worker gathering, carrying or building runs its work ({@link Labor}). A unit
+ * trained with a rally point walks to it from its first update. An order asks for a change
+ * ({@link #request(long, Mind)}), taken at the next update.
  * </p>
  */
 final class Minds implements GameSystem
@@ -61,7 +62,14 @@ final class Minds implements GameSystem
     {
         final StateMachineBuilder<Mind, Minds> builder = new StateMachineBuilder<>(Mind.class);
         builder.handler(Mind.IDLE, new Idle()).handler(Mind.MOVE, new Move());
-        return builder.allowAll().allow(Mind.IDLE, Mind.IDLE).allow(Mind.MOVE, Mind.MOVE).build();
+        builder.handler(Mind.GATHER, new Work(Mind.GATHER))
+               .handler(Mind.CARRY, new Work(Mind.CARRY))
+               .handler(Mind.BUILD, new Work(Mind.BUILD));
+        builder.allowAll().allow(Mind.IDLE, Mind.IDLE).allow(Mind.MOVE, Mind.MOVE);
+        return builder.allow(Mind.GATHER, Mind.GATHER)
+                      .allow(Mind.CARRY, Mind.CARRY)
+                      .allow(Mind.BUILD, Mind.BUILD)
+                      .build();
     }
 
     /** The objects. */
@@ -70,6 +78,8 @@ final class Minds implements GameSystem
     private final Ground ground;
     /** The path requests. */
     private final Paths paths;
+    /** The work of the workers. */
+    private final Labor labor;
     /** The unit selected for the calls of the machine. */
     private long selected;
 
@@ -79,12 +89,14 @@ final class Minds implements GameSystem
      * @param board The objects.
      * @param ground The passability.
      * @param paths The path requests.
+     * @param labor The work of the workers.
      */
-    Minds(Board board, Ground ground, Paths paths)
+    Minds(Board board, Ground ground, Paths paths, Labor labor)
     {
         this.board = board;
         this.ground = ground;
         this.paths = paths;
+        this.labor = labor;
     }
 
     /**
@@ -114,6 +126,25 @@ final class Minds implements GameSystem
     {
         final StateTrack<Mind> track = board.getUnit(id).getTrack();
         return track.isStarted() ? track.getState() : Mind.IDLE;
+    }
+
+    /**
+     * Runs a step of the work of the selected worker.
+     *
+     * @param mind Its mind: {@link Mind#GATHER}, {@link Mind#CARRY} or {@link Mind#BUILD}.
+     * @param stepSeconds The step, in seconds.
+     * @return The mind it keeps or takes.
+     */
+    Mind work(Mind mind, double stepSeconds)
+    {
+        final Mind next;
+        switch (mind)
+        {
+            case GATHER -> next = labor.gather(selected, stepSeconds);
+            case CARRY -> next = labor.carry(selected, stepSeconds);
+            default -> next = labor.build(selected, stepSeconds);
+        }
+        return next;
     }
 
     /**
@@ -170,10 +201,16 @@ final class Minds implements GameSystem
         for (int i = 0; i < units.getCount(); i++)
         {
             selected = units.getId(i);
-            final StateTrack<Mind> track = getUnit().getTrack();
+            final Unit unit = getUnit();
+            final StateTrack<Mind> track = unit.getTrack();
             if (!track.isStarted())
             {
                 MACHINE.start(track, this, Mind.IDLE);
+            }
+            if (unit.takeRally())
+            {
+                paths.request(selected, unit.moveTo(unit.getRallyX(), unit.getRallyY(), true));
+                MACHINE.request(track, Mind.MOVE);
             }
             MACHINE.update(track, this, stepSeconds);
         }
@@ -224,6 +261,41 @@ final class Minds implements GameSystem
                 }
             }
             return next;
+        }
+    }
+
+    /**
+     * Working: the work of a worker ({@link Labor}); a worker that leaves it shows no action.
+     */
+    private static final class Work implements StateHandler<Mind, Minds>
+    {
+        /** The mind of the work. */
+        private final Mind mind;
+
+        /**
+         * Creates the handler.
+         *
+         * @param mind The mind of the work.
+         */
+        Work(Mind mind)
+        {
+            this.mind = mind;
+        }
+
+        @Override
+        public Mind update(StateTrack<Mind> track, Minds minds, double stepSeconds)
+        {
+            return minds.work(mind, stepSeconds);
+        }
+
+        @Override
+        public void exit(StateTrack<Mind> track, Minds minds)
+        {
+            final Chore chore = minds.getUnit().getChore();
+            if (chore.getPhase() != Chore.INSIDE)
+            {
+                chore.stand();
+            }
         }
     }
 }

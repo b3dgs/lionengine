@@ -38,7 +38,8 @@ import com.b3dgs.lionengine.resources.Resources;
  *
  * <p>
  * The shared {@code GameSounds} plays one effect a step and one music: the game has its own board. An effect is not
- * started again within {@value #REPEAT} s, so it plays at most once a step. The voices draw their variant from a
+ * started again within {@value #REPEAT} s, so it plays at most once a step. The sounds of the world (batch 2,
+ * {@link Noises}) are positional, the listener at the middle of the view. The voices draw their variant from a
  * random source of the view, never from the rules. Without an audio backend the game plays silently: every call does
  * nothing.
  * </p>
@@ -102,6 +103,8 @@ final class Soundboard
     private LongSound music;
     /** The voice of the music playing. */
     private int musicVoice;
+    /** The sounds of the world, once attached. */
+    private Noises noises;
     /** Time of the board, in seconds. */
     private double time;
 
@@ -141,6 +144,7 @@ final class Soundboard
                 voiceSounds[i * 2 + 1] = cache.load(new ResourceKey(FOLDER + VOICE_NAMES[i] + "_2" + WAV));
                 voices[i] = VariantSet.random(SEED + i, voiceSounds[i * 2], voiceSounds[i * 2 + 1]);
             }
+            noises = Noises.load(cache, audio);
             menu = stream(MENU_THEME);
             march = stream(MARCH_KEY);
         }
@@ -231,6 +235,47 @@ final class Soundboard
     }
 
     /**
+     * Asks for the sound of an event of the world at its place, started by {@link #playWorld()}.
+     *
+     * @param kind The kind of the event; an event without a sound is left.
+     * @param x The horizontal coordinate, in meters.
+     * @param y The vertical coordinate, in meters.
+     */
+    void ask(int kind, double x, double y)
+    {
+        final int sound = Noises.of(kind);
+        if (noises != null && sound >= 0)
+        {
+            noises.ask(sound, x, y);
+        }
+    }
+
+    /**
+     * Starts the sounds of the world asked at the step.
+     */
+    void playWorld()
+    {
+        if (noises != null)
+        {
+            noises.play(time);
+        }
+    }
+
+    /**
+     * Places the listener of the sounds of the world.
+     *
+     * @param x The horizontal coordinate of the middle of the view, in meters.
+     * @param y The vertical coordinate of the middle of the view, in meters.
+     */
+    void setListener(double x, double y)
+    {
+        if (audio != null)
+        {
+            audio.setListener(x, y);
+        }
+    }
+
+    /**
      * Plays the menu theme, the march stopped.
      */
     void playMenuMusic()
@@ -296,6 +341,7 @@ final class Soundboard
     {
         if (audio != null)
         {
+            noises.release();
             menu.release();
             march.release();
             for (final ShortSound effect : effects)

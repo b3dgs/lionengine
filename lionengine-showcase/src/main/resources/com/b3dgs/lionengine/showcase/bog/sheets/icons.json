@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The resource icons of the bar of the frame: gold, wood, food, 10 by 10 pixels each.",
+  "image": "images/icons.png",
+  "cellWidth": 10,
+  "cellHeight": 10
+}
