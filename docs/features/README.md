@@ -16,7 +16,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 1–2 | [`game-loop.md`](game-loop.md) | `runtime` | REQ-LOOP-*, REQ-RT-001 to REQ-RT-004, REQ-RT-009, REQ-RT-010 |
 | 1–2 | [`scenes.md`](scenes.md) | `runtime` | REQ-SCENE-* |
 | 1 | [`resources.md`](resources.md) | `resources`, `resources-*` | REQ-RES-* |
-| 1–2 | [`platform-and-rendering.md`](platform-and-rendering.md) | `platform-api`, `render-api`, `platform-awt`, `render-awt`, `test-support`; `platform-lwjgl` (batch 9) | REQ-FE-*, REQ-PLATFORM-*, REQ-RT-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015 |
+| 1–2 | [`platform-and-rendering.md`](platform-and-rendering.md) | `platform-api`, `render-api`, `platform-awt`, `render-awt`, `test-support`; `platform-lwjgl` (batch 9); `platform-android` (batch 10) | REQ-FE-*, REQ-PLATFORM-*, REQ-RT-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-015 |
 | 2 | [`sprite-sheet.md`](sprite-sheet.md) | `graphics` | REQ-SHEET-*, REQ-SPRITE-009 |
 | 2 | [`sprite.md`](sprite.md) | `graphics` | REQ-SPRITE-* |
 | 2 | [`animated-sprite.md`](animated-sprite.md) | `graphics` | REQ-ANIM-* |
@@ -49,13 +49,13 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 5–6 | [`texture-atlas.md`](texture-atlas.md) | `graphics`, `tilemap`, `ui`, `inventory-ui`, `examples`; optional: `showcase` | REQ-ATLAS-001 to REQ-ATLAS-004 |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `examples` | REQ-AUDIO-014 to REQ-AUDIO-016 |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples` | REQ-DEBUG-001 to REQ-DEBUG-004 |
-| 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | `tilemap`, `physics`, `traits`, `examples`; optional: `showcase` | REQ-MAP-012 to REQ-MAP-017, REQ-STD-018 |
+| 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | `tilemap`, `physics`, `traits`, `examples`; optional: `showcase` | REQ-MAP-012 to REQ-MAP-017, REQ-STD-018; REQ-MAP-004 and REQ-MAP-011 (batch 10) |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/`, `docs/`, the tests of the decoders | REQ-PERF-001, REQ-PERF-002, REQ-CORE-005, REQ-TECH-006 (no new requirement) |
 | 5–6 | [`game-ai.md`](game-ai.md) | `pathfinding`, `core`, `graphics`, `traits` | REQ-PATH-002, REQ-FSM-001, REQ-ANIM-004, REQ-STD-019, REQ-STD-020, REQ-PATH-003, REQ-PATH-004, REQ-PATH-005, REQ-STD-021 |
 | 5–6 | [`raster-effects.md`](raster-effects.md) | `graphics`, `render-api`, `render-awt`, `render-opengl`, `test-support`, `tilemap`, `examples` | REQ-RASTER-001 to REQ-RASTER-005 |
 | 5–6 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | `camera`, `graphics`, `traits`, `composition`, `render-awt`, `examples` | REQ-DEPTH-001 to REQ-DEPTH-005 |
 | 5–6 | [`perspective-floor.md`](perspective-floor.md) | `graphics`, `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples` | REQ-FLOOR-001 to REQ-FLOOR-003 |
-| 6 | [`real-time-strategy.md`](real-time-strategy.md) | `showcase`, `android/showcase`; from batch 6 `network`, `multiplayer` | REQ-PATH-003 to REQ-PATH-005, REQ-STD-021, REQ-MAP-016, REQ-MAP-017, REQ-UI-007, REQ-UI-008, REQ-PLATFORM-004 (by the engine batches of their pages) |
+| 6 | [`real-time-strategy.md`](real-time-strategy.md) | `showcase`, `android/showcase`; from batch 6 `network`, `multiplayer` | REQ-PATH-003 to REQ-PATH-005, REQ-STD-021, REQ-MAP-016, REQ-MAP-017, REQ-UI-007, REQ-UI-008, REQ-PLATFORM-004; for batch 8 REQ-PLATFORM-005, REQ-MAP-004 and REQ-MAP-011 (by the engine batches of their pages) |
 
 <!-- generated:end feature-pages -->
 
@@ -67,7 +67,11 @@ Where the implementation stands, batch by batch: the numbers are those of the "B
 
 Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, with their "Remaining" cell):
 
-- none: no page has a `next-rank`; the owner chooses the next batch.
+- [`tile-map-extensions.md`](tile-map-extensions.md): 10 (several tilesets in one Tiled map, for the real-time strategy showcase, ADR-0291); next: batch 10
+
+- [`platform-and-rendering.md`](platform-and-rendering.md): 10 (whether a hardware keyboard is attached, for the real-time strategy showcase, ADR-0291); next: batch 10
+
+- [`real-time-strategy.md`](real-time-strategy.md): 8 (the four tilesets, the name as text, the typed lines with a keyboard, ADR-0291), after tile-map-extensions batch 10 and platform-and-rendering batch 10; next: batch 8 once they are merged
 
 <!-- generated:end next-batch -->
 
@@ -83,7 +87,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 1–2 | [`game-loop.md`](game-loop.md) | 4 | 1 to 3 (2026-11-24), 4 (2026-11-26) | none |
 | 1–2 | [`scenes.md`](scenes.md) | 4 | 1 (2026-11-24), 2 (2026-11-26, #935), 3 (2026-11-26, #936), 4 (2026-11-26, #937) | none |
 | 1 | [`resources.md`](resources.md) | 5 | 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0116: `resources-android`; 2026-12-06, ADR-0212: `resources-archive`), 5 (2026-12-01, ADR-0140) | none |
-| 1–2 | [`platform-and-rendering.md`](platform-and-rendering.md) | 9 | 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0139), 5 (2026-12-02, ADR-0154), 6 (2026-12-02, ADR-0156), 7 (2026-12-06, ADR-0196, blend modes), 8 (2026-12-06, ADR-0197, drawn primitives), 9 (2026-12-08, ADR-0277, the hidden system cursor); the engine icon by default (2026-12-05, ADR-0187) | none |
+| 1–2 | [`platform-and-rendering.md`](platform-and-rendering.md) | 10 | 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0139), 5 (2026-12-02, ADR-0154), 6 (2026-12-02, ADR-0156), 7 (2026-12-06, ADR-0196, blend modes), 8 (2026-12-06, ADR-0197, drawn primitives), 9 (2026-12-08, ADR-0277, the hidden system cursor); the engine icon by default (2026-12-05, ADR-0187) | 10 (whether a hardware keyboard is attached, for the real-time strategy showcase, ADR-0291); next: batch 10 |
 | 2 | [`sprite-sheet.md`](sprite-sheet.md) | 5 | 1 to 4 (2026-11-25), 5 (2026-11-30, ADR-0105), `graphics-android` (2026-12-01, ADR-0116), `GifDecoder` (2026-12-01, ADR-0120) | none |
 | 2 | [`sprite.md`](sprite.md) | 7 | 1 to 3 (2026-11-26), 4 (2026-11-26, #931), 5 (2026-11-30, ADR-0111), 6 (2026-12-01, ADR-0136), 7 (2026-12-01, ADR-0142) | none; `REQ-SPRITE-004` parity on OpenGL and Android done with [`android-frontend.md`](android-frontend.md) batch 5 (ADR-0144) |
 | 2 | [`animated-sprite.md`](animated-sprite.md) | 3 | 1 (2026-11-26, #932), 2 (2026-11-26, #933), 3 (2026-11-26, #934) | none |
@@ -116,13 +120,13 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`texture-atlas.md`](texture-atlas.md) | 4 | 1 (2026-12-07, ADR-0228), 2 (2026-12-07, ADR-0237), 3 (2026-12-07, ADR-0241), 4 (2026-12-07, Grim Hollow) | none |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 1 (2026-12-06, ADR-0215), 2 (2026-12-07, ADR-0215) | none |
-| 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 9 | 1 (2026-12-07, ADR-0231), 2 (2026-12-07, ADR-0236), 3 (2026-12-07, ADR-0240), 4 (2026-12-07, ADR-0263), 5 (2026-12-08, ADR-0264), 6 (2026-12-08, ADR-0267), 7 (2026-12-08, ADR-0268), 8 (2026-12-08, ADR-0275), 9 (2026-12-08, ADR-0282) | none |
+| 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 10 | 1 (2026-12-07, ADR-0231), 2 (2026-12-07, ADR-0236), 3 (2026-12-07, ADR-0240), 4 (2026-12-07, ADR-0263), 5 (2026-12-08, ADR-0264), 6 (2026-12-08, ADR-0267), 7 (2026-12-08, ADR-0268), 8 (2026-12-08, ADR-0275), 9 (2026-12-08, ADR-0282) | 10 (several tilesets in one Tiled map, for the real-time strategy showcase, ADR-0291); next: batch 10 |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 12 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped), 11 (2026-12-08), 12 (2026-12-08); 9 dropped (already covered) | none (the device measure of batch 2 is the owner's) |
 | 5–6 | [`game-ai.md`](game-ai.md) | 9 | 1 (2026-12-07, ADR-0232), 2 (2026-12-07, ADR-0235), 3 (2026-12-07, ADR-0238), 4 (2026-12-07, ADR-0255), 5 (2026-12-07, ADR-0262), 6 (2026-12-08, ADR-0265), 7 (2026-12-08, ADR-0274), 8 (2026-12-08, ADR-0278), 9 (2026-12-08, ADR-0279) | none |
 | 5–6 | [`raster-effects.md`](raster-effects.md) | 4 | 1 (2026-12-07, ADR-0246), 2 (2026-12-07, ADR-0247), 3 (2026-12-07, ADR-0248), 4 (2026-12-08, ADR-0249) | none |
 | 5–6 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | 4 | 1, 2, 4 | 3 (renderers), once the batches 2 and 3 of raster effects are merged |
 | 5–6 | [`perspective-floor.md`](perspective-floor.md) | 4 | 1 (2026-12-08, ADR-0258), 2 (2026-12-08, ADR-0259), 3 (2026-12-08, ADR-0260), 4 (2026-12-08, ADR-0289) | none |
-| 6 | [`real-time-strategy.md`](real-time-strategy.md) | 7 | 1 (2026-12-08, ADR-0283), 2 (2026-12-09, ADR-0284), 3 (2026-12-09, ADR-0285), 4 (2026-12-09, ADR-0286), 5 (2026-12-09, ADR-0287), 6 (2026-12-09, ADR-0288), 7 (2026-12-09, ADR-0290) | none |
+| 6 | [`real-time-strategy.md`](real-time-strategy.md) | 8 | 1 (2026-12-08, ADR-0283), 2 (2026-12-09, ADR-0284), 3 (2026-12-09, ADR-0285), 4 (2026-12-09, ADR-0286), 5 (2026-12-09, ADR-0287), 6 (2026-12-09, ADR-0288), 7 (2026-12-09, ADR-0290) | 8 (the four tilesets, the name as text, the typed lines with a keyboard, ADR-0291), after tile-map-extensions batch 10 and platform-and-rendering batch 10; next: batch 8 once they are merged |
 
 <!-- generated:end batch-status -->
 

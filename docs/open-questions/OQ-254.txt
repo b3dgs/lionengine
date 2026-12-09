@@ -1,1 +1,0 @@
-open: | `OQ-254` | A text member of the shared settings reader (raised by Bog and Bone batch 6) | Assumption taken: the name of the player kept as its code points (ADR-0288 decision 12) | Before a showcase batch that keeps another text setting |
