@@ -237,6 +237,16 @@ public final class Image
     }
 
     /**
+     * Returns the cached image this handle acquired, for the package.
+     *
+     * @return The entry of the cache.
+     */
+    ImageEntry getEntry()
+    {
+        return entry;
+    }
+
+    /**
      * Tells whether the image is a region of an atlas page, for the package.
      *
      * @return {@code true} for a packed image, also after the release.

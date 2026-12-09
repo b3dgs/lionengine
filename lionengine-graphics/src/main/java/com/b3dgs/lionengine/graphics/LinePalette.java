@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.render.TextureStore;
+
 /**
  * Line palette: the colors of a {@link RasterPalette} for each line of the logical frame, as a {@link LineProgram}
  * chooses them (ADR-0245, REQ-RASTER-003).
@@ -30,17 +32,28 @@ package com.b3dgs.lionengine.graphics;
  * <p>
  * {@link #resolve(LineProgram)} follows a program: it writes only the lines whose row changed since the last call, and
  * tells whether a line changed, so that a frame whose program did not change costs one comparison per line and nothing
- * else. Nothing is allocated after the creation, and the same programs give the same colors on every platform. Not
- * thread-safe: owned by the code that resolves it, on the runtime thread.
+ * else. Nothing is allocated after the creation, and the same programs give the same colors on every platform.
+ * </p>
+ *
+ * <p>
+ * The table is also a resource of the texture store of the render backend (ADR-0249, REQ-RASTER-004), created over the
+ * same colors ({@link TextureStore#createLinePalette(int, int, int[])}) and named by {@link #getHandle()}: a sprite or
+ * a tile map given it with an {@link IndexMap} ({@link Sprite#setRaster(IndexMap, LinePalette)}) is drawn with the
+ * colors of each line. A resolution that changes a line tells the store once ({@link TextureStore#update(int)}), so
+ * the backend draws the new colors from the next present and uploads nothing in a frame whose program did not change.
+ * Resolve before the present of the frame, never during it. Not thread-safe: owned by the code that creates it,
+ * resolves it and closes it ({@link #close()}), on the runtime thread.
  * </p>
  *
  * @since 11.0.0
  */
-public final class LinePalette
+public final class LinePalette implements AutoCloseable
 {
     /** Start of the range of an index, in the messages. */
     private static final String OUTSIDE = " outside [0, ";
 
+    /** The texture store holding the line palette of the backend. */
+    private final TextureStore textures;
     /** The palette. */
     private final RasterPalette palette;
     /** Number of colors per line. */
@@ -49,19 +62,27 @@ public final class LinePalette
     private final int[] colors;
     /** Row resolved on each line. */
     private final int[] rows;
+    /** Handle of the line palette in the texture store. */
+    private final int handle;
+    /** {@code true} once closed. */
+    private boolean closed;
 
     /**
-     * Creates the line palette of a palette, with the source colors on every line.
+     * Creates the line palette of a palette, with the source colors on every line, and its resource in a texture
+     * store, over the same colors.
      *
+     * @param textures The texture store of the render backend (never {@code null}).
      * @param palette The palette (never {@code null}).
      * @param lines The number of lines of the logical frame: its height in pixels (positive).
-     * @throws IllegalArgumentException If {@code palette} is {@code null}, {@code lines} is not positive, or the
-     *             table would hold more values than an array can.
+     * @throws IllegalArgumentException If an argument is {@code null}, {@code lines} is not positive, or the table
+     *             would hold more values than an array can.
+     * @throws UnsupportedOperationException If the texture store holds no raster resource.
      */
-    public LinePalette(RasterPalette palette, int lines)
+    public LinePalette(TextureStore textures, RasterPalette palette, int lines)
     {
         super();
 
+        ImageCache.checkNotNull(textures, "Texture store");
         ImageCache.checkNotNull(palette, "Palette");
         LineProgram.checkPositive(lines, "Lines");
         this.palette = palette;
@@ -76,6 +97,8 @@ public final class LinePalette
         {
             palette.copyRow(LineProgram.NO_ROW, colors, line * colorCount);
         }
+        this.textures = textures;
+        handle = textures.createLinePalette(colorCount, lines, colors);
     }
 
     /**
@@ -83,12 +106,16 @@ public final class LinePalette
      *
      * @param program The program, of the same number of lines, whose rows are at most the number of replacement rows
      *            of the palette (never {@code null}).
-     * @return {@code true} if the colors of at least one line changed.
+     * @return {@code true} if the colors of at least one line changed: the texture store was then told once.
      * @throws IllegalArgumentException If {@code program} is {@code null}, has another number of lines, or gives a
-     *             line a row above the rows of the palette; nothing is changed then.
+     *             line a row above the rows of the palette; nothing is changed then. The resource of the texture store
+     *             is released by {@link #close()} only: released another way, the store refuses the update after the
+     *             lines were written.
+     * @throws IllegalStateException If the line palette is closed.
      */
     public boolean resolve(LineProgram program)
     {
+        checkOpen();
         ImageCache.checkNotNull(program, "Program");
         final int lines = rows.length;
         if (program.getLineCount() != lines)
@@ -121,7 +148,48 @@ public final class LinePalette
                 changed = true;
             }
         }
+        if (changed)
+        {
+            textures.update(handle);
+        }
         return changed;
+    }
+
+    /**
+     * Returns the handle of the line palette in the texture store, for
+     * {@link com.b3dgs.lionengine.render.CommandBuffer#raster(int, int)}.
+     *
+     * @return The handle.
+     * @throws IllegalStateException If the line palette is closed.
+     */
+    public int getHandle()
+    {
+        checkOpen();
+        return handle;
+    }
+
+    /**
+     * Tells whether the line palette is closed.
+     *
+     * @return {@code true} once {@link #close()} was called.
+     */
+    public boolean isClosed()
+    {
+        return closed;
+    }
+
+    /**
+     * Releases the line palette of the texture store. Idempotent: a second call has no effect. The code that created
+     * the line palette closes it; an entry that still names it is then drawn without raster.
+     */
+    @Override
+    public void close()
+    {
+        if (!closed)
+        {
+            closed = true;
+            textures.release(handle);
+        }
     }
 
     /**
@@ -183,6 +251,19 @@ public final class LinePalette
             throw new IndexOutOfBoundsException("Color " + color + OUTSIDE + colorCount + ')');
         }
         return colors[line * colorCount + color];
+    }
+
+    /**
+     * Checks that the line palette is not closed.
+     *
+     * @throws IllegalStateException If it is closed.
+     */
+    private void checkOpen()
+    {
+        if (closed)
+        {
+            throw new IllegalStateException("Line palette closed");
+        }
     }
 
     /**

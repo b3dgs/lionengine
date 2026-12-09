@@ -212,11 +212,49 @@ public final class AnimatedSprite
     }
 
     /**
+     * Returns the index map of the raster of the sprite.
+     *
+     * @return The index map, or {@code null} for none, the default.
+     */
+    public IndexMap getIndexMap()
+    {
+        return sprite.getIndexMap();
+    }
+
+    /**
+     * Returns the line palette of the raster of the sprite.
+     *
+     * @return The line palette, or {@code null} for none, the default.
+     */
+    public LinePalette getLinePalette()
+    {
+        return sprite.getLinePalette();
+    }
+
+    /**
+     * Sets the raster of the sprite, written on every entry of every frame: the index map of the image of the sheet
+     * and a line palette (see {@link Sprite#setRaster(IndexMap, LinePalette)}).
+     *
+     * @param indexMap The index map, owned by the code that baked it, or {@code null} with a {@code null} line
+     *            palette for no raster.
+     * @param linePalette The line palette, owned by the code that created it, or {@code null} with a {@code null}
+     *            index map for no raster.
+     * @throws IllegalArgumentException If only one of the two is {@code null}, if the index map is not of the size
+     *             and at the place of the image of the sprite, or if it does not have as many colors as the line
+     *             palette; nothing is changed.
+     * @throws IllegalStateException If the index map is released or the line palette is closed; nothing is changed.
+     */
+    public void setRaster(IndexMap indexMap, LinePalette linePalette)
+    {
+        sprite.setRaster(indexMap, linePalette);
+    }
+
+    /**
      * Adds the render command of the current frame at the position of the sprite; reads only.
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @throws IllegalArgumentException If the buffer is {@code null}.
-     * @throws IllegalStateException If the image or the normal map of the sprite is released.
+     * @throws IllegalStateException If the image, the normal map or the raster of the sprite is released.
      */
     public void render(CommandBuffer commands)
     {

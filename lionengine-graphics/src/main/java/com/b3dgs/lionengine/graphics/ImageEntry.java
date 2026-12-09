@@ -57,6 +57,8 @@ final class ImageEntry
     private int[] argb;
     /** Number of handles not released. */
     private int references;
+    /** Number of times the pixels were replaced by a development reload. */
+    private int version;
 
     /**
      * Creates the entry and its texture.
@@ -166,6 +168,7 @@ final class ImageEntry
      */
     void replace(int newWidth, int newHeight, int[] newArgb)
     {
+        version++;
         if (page == null)
         {
             final int newTexture = textures.create(newWidth, newHeight, newArgb);
@@ -179,6 +182,16 @@ final class ImageEntry
         {
             page.replace(textureX, textureY, newArgb, newWidth);
         }
+    }
+
+    /**
+     * Returns the number of times the pixels were replaced, for what was computed from them.
+     *
+     * @return The number of development reloads of the entry.
+     */
+    int getVersion()
+    {
+        return version;
     }
 
     /**

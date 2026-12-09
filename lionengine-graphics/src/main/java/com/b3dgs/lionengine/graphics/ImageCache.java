@@ -48,7 +48,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * </p>
  *
  * <p>
- * Memory: {@link #getUsedBytes()} counts 4 bytes per cached pixel. A limit in bytes is opt-in, none by default
+ * Memory: {@link #getUsedBytes()} counts 4 bytes per cached pixel, and 1 byte per pixel of an index map baked by
+ * {@link #bakeIndexMap(Image, RasterPalette)}. A limit in bytes is opt-in, none by default
  * ({@link #NO_LIMIT}): with a limit, an image that would exceed it is refused with an {@link IllegalStateException}
  * and nothing is cached, since every cached image is in use and nothing can be evicted (ADR-0055).
  * </p>
@@ -180,6 +181,8 @@ public final class ImageCache
     private final Map<String, ImageDecoder> decoders = new HashMap<>();
     /** Cached images. */
     private final Map<ImageKey, ImageEntry> entries = new HashMap<>();
+    /** Baked index maps, by the key of their image followed by the source key of their palette. */
+    private final Map<ImageKey, IndexMapEntry> indexMaps = new HashMap<>();
     /** The runtime thread check. */
     private final ThreadConfinement thread = new ThreadConfinement("ImageCache");
     /** The limit of the cached pixels in bytes, {@link #NO_LIMIT} if none. */
@@ -424,6 +427,92 @@ public final class ImageCache
     }
 
     /**
+     * Bakes the index map of an image for a palette, and caches it (ADR-0245, ADR-0249, REQ-RASTER-004): the slot of
+     * each pixel among the source colors of the palette, one byte per pixel, which lets the image be drawn with a
+     * palette per line ({@link Sprite#setRaster(IndexMap, LinePalette)}).
+     *
+     * <p>
+     * The index map is cached under the key and the discriminator of the image followed by {@code +} and the source
+     * key of the palette ({@link RasterPalette#getSourceKey()}): every code baking the same image for palettes of the
+     * same source colors shares one index map, computed once from the pixels of the image, and releases its own
+     * handle. It is created in the texture store at the place of the image in its texture, also for a packed image,
+     * and counts one byte per pixel in the memory of the cache. The image never changes, and a development reload of
+     * the image leaves the index map unchanged, as a baked variant.
+     * </p>
+     *
+     * <p>
+     * An index map is shared only for the image it was computed from, as it is cached now: after the image left the
+     * cache and was cached again (other pixels added under its key, the image packed into an atlas) or was reloaded,
+     * this method computes a new index map, and the handles of the earlier one keep it, with its bytes, until they
+     * are released. The code that drew with the earlier one sets the new one
+     * ({@link Sprite#setRaster(IndexMap, LinePalette)}).
+     * </p>
+     *
+     * @param image The image, from this cache (never {@code null}).
+     * @param palette The palette whose source colors give the slots (never {@code null}).
+     * @return A new handle on the index map, to release once it is no longer needed.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the image belongs to another cache.
+     * @throws IllegalStateException If the image is released, if the index map would exceed the limit of the cache,
+     *             or if called on another thread than the owner of the cache.
+     * @throws UnsupportedOperationException If the texture store holds no raster resource.
+     */
+    public IndexMap bakeIndexMap(Image image, RasterPalette palette)
+    {
+        thread.check();
+        checkNotNull(image, "Image");
+        checkNotNull(palette, "Palette");
+        if (!image.belongsTo(this))
+        {
+            throw new IllegalArgumentException(ERROR_OTHER_CACHE + image.getKey());
+        }
+        final ResourceKey key = image.getKey();
+        if (image.isReleased())
+        {
+            throw new IllegalStateException(ERROR_RELEASED + key);
+        }
+        final ImageKey mapKey = new ImageKey(key, image.getDiscriminator() + BAKED + palette.getSourceKey());
+        return indexMaps.compute(mapKey, (cached, entry) -> share(cached, entry, image, palette)).acquire();
+    }
+
+    /**
+     * Returns the index map to share for an image and a palette: the one cached under their key if it was computed
+     * from the image as it is cached now, otherwise a new one, which takes its place under the key.
+     *
+     * @param mapKey The key of the index map.
+     * @param entry The index map cached under the key, {@code null} for none.
+     * @param image The image, alive.
+     * @param palette The palette.
+     * @return The index map, without the handle of this call yet.
+     * @throws IllegalStateException If a new index map would exceed the limit of the cache; nothing is changed then.
+     */
+    private IndexMapEntry share(ImageKey mapKey, IndexMapEntry entry, Image image, RasterPalette palette)
+    {
+        if (entry != null && entry.isOf(image))
+        {
+            return entry;
+        }
+        return bakeEntry(mapKey, image, palette);
+    }
+
+    /**
+     * Bakes the index map of an image for a palette and counts its bytes.
+     *
+     * @param mapKey The key of the index map.
+     * @param image The image, alive.
+     * @param palette The palette.
+     * @return The index map, without handle yet.
+     * @throws IllegalStateException If the index map would exceed the limit of the cache; nothing is counted then.
+     */
+    private IndexMapEntry bakeEntry(ImageKey mapKey, Image image, RasterPalette palette)
+    {
+        final long bytes = (long) image.getWidth() * image.getHeight();
+        reserve(image.getKey(), bytes, 0L);
+        final IndexMapEntry entry = IndexMapEntry.bake(this, mapKey, image, palette);
+        usedBytes += bytes;
+        return entry;
+    }
+
+    /**
      * Packs images into the pages of an atlas of the default page size, {@link ImageAtlas#DEFAULT_PAGE_SIZE}
      * (ADR-0228).
      *
@@ -517,7 +606,9 @@ public final class ImageCache
     }
 
     /**
-     * Returns the number of cached images, for example to check that a scene released everything it acquired.
+     * Returns the number of cached images, for example to check that a scene released everything it acquired. The
+     * index maps baked by {@link #bakeIndexMap(Image, RasterPalette)} are not counted here: {@link #getUsedBytes()}
+     * counts their bytes, and is {@code 0} once every image and every index map is released.
      *
      * @return The number of images with at least one handle not released.
      * @throws IllegalStateException If called on another thread than the owner of the cache.
@@ -581,7 +672,8 @@ public final class ImageCache
     /**
      * Returns the memory held by the cached pixels.
      *
-     * @return The bytes of the cached images, 4 per pixel, derived images included.
+     * @return The bytes of the cached images, 4 per pixel, derived images included, and of the baked index maps, 1
+     *         per pixel.
      * @throws IllegalStateException If called on another thread than the owner of the cache.
      */
     public long getUsedBytes()
@@ -630,6 +722,19 @@ public final class ImageCache
     {
         entries.remove(key);
         usedBytes -= bytes;
+    }
+
+    /**
+     * Forgets an index map whose last handle was released: its bytes, and its place under its key unless a newer one
+     * took it.
+     *
+     * @param key The key of the index map.
+     * @param entry The index map.
+     */
+    void removeIndexMap(ImageKey key, IndexMapEntry entry)
+    {
+        indexMaps.remove(key, entry);
+        usedBytes -= entry.getBytes();
     }
 
     /**

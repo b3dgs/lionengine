@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-raster.py, deterministic",
+  "model": "none: drawn by the script, no AI model, no third-party material",
+  "date": "2026-12-08",
+  "comment": "Images of the raster effects example RasterEffectsExample (ADR-0245, ADR-0249), as PNG: a 64 by 16 tileset of four 16 by 16 tiles (sky, rock, grass, sand) in 8 colors, a 16 by 24 hero in 6 colors, a 320 by 16 heads-up display, and two palette images read by RasterPaletteLoader, 8 by 17 for the tiles (their source colors, 12 bands of a sky gradient, 4 bands of water) and 6 by 2 for the hero (his source colors, his colors under water)."
+}
