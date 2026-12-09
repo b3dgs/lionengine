@@ -38,6 +38,7 @@ import com.b3dgs.lionengine.AsyncLoading;
 import com.b3dgs.lionengine.AsyncState;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.EighthTurn;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
@@ -54,8 +55,10 @@ import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.WorkerTask;
 
 /**
- * Runs {@code core} on Android API 26 (ADR-0044): random generator reference outputs (REQ-DET-003), JSON reader,
- * configuration, registry, log, thread confinement (ADR-0055) and asynchronous loading on a real worker thread. Expected values are the ones of the JVM tests of {@code lionengine-core}.
+ * Runs {@code core} on Android API 26 (ADR-0044): random generator reference outputs (REQ-DET-003), the sine and the
+ * cosine of an eighth of a turn (ADR-0292), JSON reader, configuration, registry, log, thread confinement (ADR-0055)
+ * and asynchronous loading on a real worker thread. Expected values are the ones of the JVM tests of {@code
+ * lionengine-core}.
  */
 @RunWith(AndroidJUnit4.class)
 public final class CoreTest
@@ -71,6 +74,28 @@ public final class CoreTest
     };
     /** Increment of the SplitMix64 state, the constant of the algorithm (package-private in RandomSource). */
     private static final long GOLDEN_GAMMA = 0x9E37_79B9_7F4A_7C15L;
+    /** Largest angle of an eighth of a turn accepted, in radians (EighthTurnTest). */
+    private static final double EIGHTH_LIMIT = 0x1.921fbffffffffp-1;
+    /** Angles of the reference sines and cosines (EighthTurnTest). */
+    private static final double[] EIGHTH_ANGLES = {
+            1.0e-9, 0.1, 0.25, 0.3, 0.5, 0.75, 0.78125, Math.PI / 4.0, EIGHTH_LIMIT,
+    };
+    /** Bits of the sines of the angles, as the JVM computes them. */
+    private static final long[] EIGHTH_SINES = {
+            0x3E11_2E0B_E826_D695L, 0x3FB9_8EAE_CB8B_CB2CL, 0x3FCF_AAEE_D4F3_1577L, 0x3FD2_E9CD_95BA_BA33L,
+            0x3FDE_AEE8_744B_05F0L, 0x3FE5_CFFC_16BF_8F0DL, 0x3FE6_888A_4E13_4B2FL, 0x3FE6_A09E_667F_3BCCL,
+            0x3FE6_A09E_DFEE_58BAL,
+    };
+    /** Bits of the cosines of the angles, as the JVM computes them. */
+    private static final long[] EIGHTH_COSINES = {
+            0x3FF0_0000_0000_0000L, 0x3FEF_D712_F9A8_17C0L, 0x3FEF_0154_9F7D_EEA1L, 0x3FEE_921D_D42F_09BAL,
+            0x3FEC_1528_065B_7D50L, 0x3FE7_69FE_C655_211FL, 0x3FE6_B898_FA9E_FB5DL, 0x3FE6_A09E_667F_3BCDL,
+            0x3FE6_A09D_ED10_1C54L,
+    };
+    /** Angles of the walk of the checksum, on each side of zero (EighthTurnTest). */
+    private static final int EIGHTH_WALK = 100_000;
+    /** Checksum of the bits of the sines and cosines of the walk, as the JVM computes it (EighthTurnTest). */
+    private static final long EIGHTH_CHECKSUM = 0xA9BD_97AB_8E1F_D1BEL;
 
     /**
      * Creates the test.
@@ -78,6 +103,40 @@ public final class CoreTest
     public CoreTest()
     {
         super();
+    }
+
+    /**
+     * The sine and the cosine of an angle within an eighth of a turn have the bits of the JVM (REQ-DET-003, ADR-0292):
+     * the reference values of the JVM test of {@code lionengine-core} on both sides of zero, and the checksum of the
+     * bits of the sines and cosines of its walk of the whole range; a larger angle is refused. Nothing is compared
+     * with the {@link StrictMath} of the device: the engine does not call it for these values.
+     */
+    @Test
+    public void testEighthTurn()
+    {
+        int different = 0;
+        for (int i = 0; i < EIGHTH_ANGLES.length; i++)
+        {
+            final double angle = EIGHTH_ANGLES[i];
+            different += Double.doubleToRawLongBits(EighthTurn.sin(angle)) == EIGHTH_SINES[i] ? 0 : 1;
+            different += Double.doubleToRawLongBits(EighthTurn.cos(angle)) == EIGHTH_COSINES[i] ? 0 : 1;
+            final long opposite = EIGHTH_SINES[i] ^ Long.MIN_VALUE;
+            different += Double.doubleToRawLongBits(EighthTurn.sin(-angle)) == opposite ? 0 : 1;
+            different += Double.doubleToRawLongBits(EighthTurn.cos(-angle)) == EIGHTH_COSINES[i] ? 0 : 1;
+        }
+        assertEquals(0, different);
+
+        long checksum = 0L;
+        for (int i = -EIGHTH_WALK; i <= EIGHTH_WALK; i++)
+        {
+            final double angle = EIGHTH_LIMIT * i / EIGHTH_WALK;
+            checksum = checksum * 31L + Double.doubleToRawLongBits(EighthTurn.sin(angle));
+            checksum = checksum * 31L + Double.doubleToRawLongBits(EighthTurn.cos(angle));
+        }
+        assertEquals(EIGHTH_CHECKSUM, checksum);
+
+        assertThrows(IllegalArgumentException.class, () -> EighthTurn.sin(1.0));
+        assertThrows(IllegalArgumentException.class, () -> EighthTurn.cos(Double.NaN));
     }
 
     /**

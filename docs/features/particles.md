@@ -44,7 +44,7 @@ The game owns each emitter: it creates it, moves it, updates it in its update st
 
 ## Units and Android/DEX compatibility
 
-Meters, seconds, degrees counter-clockwise, Y up; pixels only in the view transform values. `double` for the state, `float` at the render boundary (ADR-0014). Only arrays, `java.lang.Math` (`sqrt`, `floor`, `round`, `clamp`, `min`, `max`) and `StrictMath` (`sin`, `cos` on `[0, pi / 4]`): nothing new to verify on Android.
+Meters, seconds, degrees counter-clockwise, Y up; pixels only in the view transform values. `double` for the state, `float` at the render boundary (ADR-0014). Only arrays, `java.lang.Math` (`sqrt`, `floor`, `round`, `clamp`, `min`, `max`) and `EighthTurn` of `core` (`sin`, `cos` on `[0, pi / 4]`, the bits of `StrictMath` without its array, [ADR-0292](../decisions/0292-a-sine-and-a-cosine-of-an-eighth-of-a-turn-that-never-allocate.md)): nothing new to verify on Android.
 
 ## Dependencies
 

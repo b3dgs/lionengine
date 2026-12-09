@@ -16,14 +16,16 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.EighthTurn;
+
 /**
  * Sines and cosines of angles in degrees, the same bits on every platform and without allocation (REQ-DET-003,
- * ADR-0211).
+ * ADR-0211, ADR-0292).
  *
  * <p>
- * The angle is reduced to {@code [0, 45]} degrees in its octant, exactly, before {@link StrictMath} computes the sine
- * or the cosine: on that range neither reduces its argument, which would allocate (the same rule as
- * {@link com.b3dgs.lionengine.Easing#SINE_IN_OUT}).
+ * The angle is reduced to {@code [0, 45]} degrees in its octant, exactly, before {@link EighthTurn} computes the sine
+ * or the cosine: the bits of {@link StrictMath} on that range, without its reduction of a larger angle, which may
+ * allocate (the same rule as {@link com.b3dgs.lionengine.Easing#SINE_IN_OUT}).
  * </p>
  */
 final class ParticleAngles
@@ -44,6 +46,7 @@ final class ParticleAngles
      *
      * @param degrees The angle, in degrees, finite.
      * @return The sine.
+     * @throws IllegalArgumentException If the angle is infinite or not a number.
      */
     static double sin(double degrees)
     {
@@ -68,6 +71,7 @@ final class ParticleAngles
      *
      * @param degrees The angle, in degrees, finite.
      * @return The cosine.
+     * @throws IllegalArgumentException If the angle is infinite or not a number.
      */
     static double cos(double degrees)
     {
@@ -84,9 +88,9 @@ final class ParticleAngles
     {
         if (degrees <= EIGHTH)
         {
-            return StrictMath.sin(degrees * RADIANS);
+            return EighthTurn.sin(degrees * RADIANS);
         }
-        return StrictMath.cos((QUARTER - degrees) * RADIANS);
+        return EighthTurn.cos((QUARTER - degrees) * RADIANS);
     }
 
     /**

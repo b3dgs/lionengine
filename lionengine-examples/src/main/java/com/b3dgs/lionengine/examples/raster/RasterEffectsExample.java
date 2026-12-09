@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.raster;
 
+import com.b3dgs.lionengine.EighthTurn;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.LineScroll;
@@ -27,7 +28,7 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Shows three effects the games of the Amiga drew with their Copper, with the same pixels on every renderer: a color
  * gradient by bands of lines, a palette split at a line that moves, and a horizontal shift per line (REQ-RASTER-001 to
- * REQ-RASTER-004, REQ-DOC-001, ADR-0245, ADR-0249).
+ * REQ-RASTER-004, REQ-DOC-001, ADR-0245, ADR-0249, ADR-0292).
  *
  * <p>
  * The scene is a shore of {@value #WIDTH} by {@value #HEIGHT} pixels. A camera travels over a tile map and swings up
@@ -40,8 +41,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * under the water line in the colors of the water, darker with the depth;</li>
  * <li>{@link RasterHero} draws the hero with a palette of his own, split at the water line: his pixels under it take
  * his colors under water, exactly at the line;</li>
- * <li>a {@link LineScroll} run after the layer of the hero shifts the lines under the water line, by one pixel
- * travelling from strip to strip, as the water of those games;</li>
+ * <li>a {@link LineScroll} run after the layer of the hero shifts the lines under the water line as a wave that
+ * travels up to the surface, two lines sharing each shift, as the water of those games;</li>
  * <li>the heads-up display is drawn at a layer above: no raster and no line scroll changes it, though it shares
  * colors with the art.</li>
  * </ul>
@@ -90,12 +91,12 @@ public final class RasterEffectsExample
     /** Steps between two hops of the hero. */
     private static final int HOP_PERIOD = 120;
     /** Largest shift of a line of the water, in pixels. */
-    private static final int RIPPLE = 2;
-    /** Lines of a strip of the water, which share a shift. */
+    private static final double RIPPLE = 2.0;
+    /** Lines of the water that share a shift. */
     private static final int RIPPLE_STRIP = 2;
-    /** Strips after which the shifts of the water repeat. */
-    private static final int RIPPLE_STRIPS = 6;
-    /** Steps of the scene between two moves of the shifts of the water: twenty moves per second. */
+    /** Lines of one wave of the water. */
+    private static final double RIPPLE_LENGTH = 12.0;
+    /** Steps of the scene between two moves of the wave of the water by one line: twenty moves per second. */
     private static final int RIPPLE_STEPS = 3;
     /** Moves of the camera around its rest line, one per step of a swing, computed once. */
     private static final int[] CAMERA_MOVES = swing(CAMERA_PERIOD, CAMERA_SWING);
@@ -140,8 +141,8 @@ public final class RasterEffectsExample
 
     /**
      * Computes the whole numbers of pixels of one swing as a sine, once: a frame then reads a table, computes no
-     * sine and allocates nothing. The sine is taken by {@link StrictMath}, the same on every platform, on an angle of
-     * the first eighth of a turn only: the first quarter of the swing is computed, and the rest is its mirror.
+     * sine. The sine is taken by {@link EighthTurn}, the same on every platform, on an angle of the first eighth of a
+     * turn only: the first quarter of the swing is computed, and the rest is its mirror.
      *
      * @param period The steps of one swing, a multiple of 8.
      * @param amplitude The largest value.
@@ -156,7 +157,7 @@ public final class RasterEffectsExample
         final double turn = 2.0 * Math.PI / period;
         for (int step = 0; step <= quarter; step++)
         {
-            final double sine = step <= eighth ? StrictMath.sin(step * turn) : StrictMath.cos((quarter - step) * turn);
+            final double sine = step <= eighth ? EighthTurn.sin(step * turn) : EighthTurn.cos((quarter - step) * turn);
             final int move = (int) Math.round(amplitude * sine);
             moves[step] = move;
             moves[half - step] = move;
@@ -192,9 +193,10 @@ public final class RasterEffectsExample
         hero.resolve(waterLine);
         hero.render(commands, HERO_X, getHeroFeet());
 
-        // The lines under the surface, shifted by one pixel from strip to strip; run after the layer of the hero.
+        // The lines under the surface, shifted as a wave that travels up; run after the layer of the hero.
+        final int phase = step / RIPPLE_STEPS;
         water.clear();
-        water.steps(waterLine, HEIGHT, RIPPLE_STRIP, RIPPLE_STRIPS, RIPPLE, step / RIPPLE_STEPS);
+        water.wave(waterLine, HEIGHT, RIPPLE, RIPPLE_LENGTH, phase, RIPPLE_STRIP);
         water.render(commands, RasterHero.LAYER);
 
         // Above the stage: neither shifted nor recolored.
