@@ -36,7 +36,7 @@ final class Hud
     /** Height of the band, in pixels. */
     private static final int BAND = 24;
     /** Color of the band. */
-    private static final int BAND_COLOR = 0xFF1E3A14;
+    static final int BAND_COLOR = 0xFF1E3A14;
     /** Opacity of the band. */
     private static final float BAND_ALPHA = 0.55F;
     /** Top of the icons. */

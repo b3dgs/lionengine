@@ -7,7 +7,8 @@ Usage (from the repository root, Python 3 with Pillow, and ffmpeg with libvorbis
 Writes into lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/meadow/: images/*.png,
 sounds/*.wav and sounds/music.ogg. Everything is drawn or synthesized here, without third-party material and without
 AI model, so the assets share the license of the repository. The sheets have cells of 32 by 32 pixels (one meter of
-the game); the fox faces right, the monsters face left. The clouds are a strip that repeats side by side.
+the game); the fox faces right, the monsters face left. The clouds and the plain are drawn in perspective, one
+image row per screen row, and repeat side by side; the palette of the tiles holds their colors band by band.
 
 The sprites and the tiles are drawn part by part and lit from the top left by shading.py of the same folder: each part
 is a small volume that drops a shadow on the parts below it. The 5 by 7 glyphs of the font come from the Neon Rally
@@ -35,6 +36,19 @@ SOUNDS = os.path.join(ROOT, "sounds")
 WIDTH, HEIGHT = 640, 360
 CELL = 32
 RATE = 22050
+
+# The planes in perspective of the background (Backdrop.java): the texels of a row, which repeat side by side, the
+# scale of the far and of the near edge in frame pixels per texel, and the rows of each plane, one per screen row.
+PLANE = 512
+PLANE_FAR, PLANE_NEAR = 0.5, 2.0
+PLAIN_ROWS = 144
+RIVER_ROW = 66
+CLOUD_ROWS = 104
+
+# The bands of the palette of the tiles (Raster.java): the air above the ground, the earth under the grass, the water.
+AIR_BANDS = 18
+EARTH_BANDS = 4
+WATER_BANDS = 6
 
 OUTLINE = (40, 26, 20, 255)
 GRASS = (98, 196, 72, 255)
@@ -255,12 +269,6 @@ def hill(height, waves, base, color, seed):
     return image
 
 
-def clump(canvas, x, y, radius, color, edge, cast=2):
-    """A round mass of leaves on a lit canvas: a ball, then smaller balls on its lit side."""
-    draw = canvas.part(cast=cast)
-    draw.ellipse([x - radius, y - radius, x + radius, y + radius], fill=color, outline=edge)
-
-
 def hills():
     """Rolling green hills with bright crests, bushes that throw their shade, and a nearer, darker row."""
     image = hill(160, [(4, 26, 1.2), (9, 10, 0.2)], 60, (112, 200, 96, 255), 5)
@@ -285,63 +293,135 @@ def hills():
     return image
 
 
-def trees():
-    """The edge of a forest: two rows of round crowns on trunks, each crown a heap of lit leaf masses, over a line of
-    undergrowth; it repeats side by side."""
-    canvas = Lit(WIDTH, 110, DAY, None, wrap=True)
-    rng = random.Random(11)
-    rows = ((44, (48, 132, 72, 255), (70, 60, 52, 255)), (64, (36, 112, 62, 255), (92, 60, 40, 255)))
-    for row, (base, color, bark) in enumerate(rows):
-        for index in range(20):
-            x = index * 32 + row * 16 + rng.randrange(-6, 6)
-            radius = rng.randrange(14, 22)
-            top = base - radius + rng.randrange(-6, 6)
-            lobes = [(rng.randrange(-radius // 2, radius // 2 + 1), rng.randrange(-radius // 2, radius // 3),
-                      rng.randrange(radius // 3, radius // 2 + 2)) for _ in range(4)]
-            for shift in (-WIDTH, 0, WIDTH):
-                cx, cy = x + shift, top + radius
-                if cx + radius + 4 < 0 or cx - radius - 4 >= WIDTH:
-                    continue
-                draw = canvas.part(cast=0, depth=2)
-                draw.rectangle([cx - 2, cy, cx + 2, 110], fill=bark)
-                clump(canvas, cx, cy, radius, color, None, cast=3)
-                for dx, dy, size in lobes:
-                    clump(canvas, cx + dx, cy + dy, size, color, None, cast=1)
-    canvas.grain(12, 0.09, down=1, up=1)
-    draw = canvas.part(cast=0, depth=3)
-    for x in range(-8, WIDTH + 8, 8):
-        lift = int(3 * math.sin(x / 13.0) + 2 * math.sin(x / 5.0))
-        draw.ellipse([x - 7, 80 + lift, x + 7, 96 + lift], fill=(36, 112, 62, 255))
-    draw.rectangle([0, 88, WIDTH, 110], fill=(36, 112, 62, 255))
-    canvas.grain(13, 0.08, down=2, up=1, box=(0, 78, WIDTH, 110))
+def grove():
+    """A line of far trees along the horizon, between the hills and the plain: small round crowns over a hedge, on a
+    strip the width of the frame and 30 pixels high that repeats side by side. No crown crosses the side of the
+    image, and the hedge goes on through it (its waves repeat with the image, and its part is not closed by the
+    sides): a part lit across the side would show an edge there."""
+    height = 30
+    canvas = Lit(WIDTH, height, HAZE, None, wrap=True)
+    rng = random.Random(17)
+    draw = canvas.part(cast=0, depth=2, closed=False)
+    for x in range(-6, WIDTH + 6, 6):
+        lift = int(periodic(x, [(9, 1.5, 0.0), (25, 1.0, 0.0)]))
+        draw.ellipse([x - 6, height - 9 + lift, x + 6, height + 3 + lift], fill=(58, 146, 82, 255))
+    draw.rectangle([0, height - 4, WIDTH, height], fill=(58, 146, 82, 255))
+    for index in range(46):
+        x = index * 14 + rng.randrange(-4, 5)
+        radius = rng.randrange(4, 9)
+        if rng.random() < 0.25 or x - radius < 2 or x + radius > WIDTH - 3:
+            continue
+        middle = height - 6 - radius + rng.randrange(-1, 3)
+        color = (66, 156, 88, 255) if index % 3 else (52, 134, 78, 255)
+        draw = canvas.part(cast=1)
+        draw.ellipse([x - radius, middle - radius, x + radius, middle + radius], fill=color)
+    canvas.grain(18, 0.08, down=1, up=1)
     return canvas.image()
+
+
+def plane_scale(row, rows):
+    """The horizontal scale of a row of a plane in perspective, as Backdrop sets it (PerspectiveLayer): frame pixels
+    per texel, from PLANE_FAR at the far edge, the first row, to PLANE_NEAR at the near edge."""
+    return PLANE_FAR + (PLANE_NEAR - PLANE_FAR) * (row + 0.5) / rows
+
+
+def plain():
+    """The plain behind the level, drawn in perspective for a PerspectiveLayer: one image row per screen row, the
+    first one the far edge; it repeats side by side. A meadow mown in squares, paler in the haze far away, strewn
+    with flowers, then a sandy bank and a river down to the near edge, deeper blue the nearer, with the glints of
+    its ripples. The squares are of equal depth, the depth of a row being the inverse of its scale. A flower, its
+    stem and the grass between two flowers are at least as wide as the texels a far row skips, so that none is lost
+    between two positions of the scroll: checked here once the plain is drawn."""
+    rng = random.Random(21)
+    image = Image.new("RGBA", (PLANE, PLAIN_ROWS))
+    pixels = image.load()
+    far, near = (176, 222, 150, 255), (104, 196, 84, 255)
+    shallow, deep = (120, 196, 236, 255), (44, 120, 204, 255)
+    for row in range(PLAIN_ROWS):
+        if row < RIVER_ROW:
+            t = row / (RIVER_ROW - 1)
+            base = blend(far, near, min(5, int(t * 6)) / 5.0)
+            square = int(1.0 / plane_scale(row, PLAIN_ROWS) / 0.11)
+            contrast = 0.07 * min(1.0, 0.35 + t)
+        else:
+            t = (row - RIVER_ROW) / (PLAIN_ROWS - RIVER_ROW - 1)
+            base = blend(shallow, deep, min(4, int(t * 5)) / 4.0)
+        for x in range(PLANE):
+            if row < RIVER_ROW:
+                gain = 1.0 + contrast if (x // 32 + square) % 2 else 1.0 - contrast
+                pixels[x, row] = tuple(min(255, int(value * gain)) for value in base[:3]) + (255,)
+            else:
+                pixels[x, row] = base
+    bank = ((226, 208, 150, 255), (236, 220, 166, 255), (206, 184, 128, 255), (70, 150, 200, 255))
+    for index, color in enumerate(bank):
+        for x in range(PLANE):
+            pixels[x, RIVER_ROW - 3 + index] = color
+    petals = ((255, 244, 150, 255), (255, 250, 250, 255), (244, 96, 96, 255), (255, 244, 150, 255))
+    taken = set()
+    for _ in range(320):
+        row = rng.randrange(6, RIVER_ROW - 5)
+        width = max(1, math.ceil(1.6 / plane_scale(row, PLAIN_ROWS)))
+        x = rng.randrange(PLANE)
+        petal = rng.choice(petals)
+        around = {((x + dx) % PLANE, row + dy) for dx in range(-width, 2 * width) for dy in (-1, 0, 1, 2)}
+        if around & taken:
+            continue
+        for dx in range(width):
+            taken.add(((x + dx) % PLANE, row))
+            taken.add(((x + dx) % PLANE, row + 1))
+            pixels[(x + dx) % PLANE, row] = petal
+            pixels[(x + dx) % PLANE, row + 1] = (72, 150, 70, 255)
+    for row in range(RIVER_ROW - 3):
+        # Every run of flower or stem, and of grass between two of them, around the row: none narrower than the
+        # texels a pixel of the row skips. The walk starts where a run starts, so that none is cut by the side.
+        least = math.ceil(1.0 / plane_scale(row, PLAIN_ROWS))
+        marks = [(x, row) in taken for x in range(PLANE)]
+        starts = [x for x in range(PLANE) if marks[x] != marks[x - 1]]
+        for index, start in enumerate(starts):
+            run = (starts[(index + 1) % len(starts)] - start - 1) % PLANE + 1
+            if run < least:
+                raise ValueError("plain: a run of %d texels on row %d, narrower than the %d a pixel skips"
+                                 % (run, row, least))
+    for _ in range(190):
+        row = rng.randrange(RIVER_ROW + 2, PLAIN_ROWS)
+        length = rng.randrange(6, 22)
+        x = rng.randrange(PLANE)
+        glint = (214, 240, 252, 255) if rng.random() < 0.6 else (150, 212, 244, 255)
+        for dx in range(length):
+            pixels[(x + dx) % PLANE, row] = glint
+    return image
 
 
 def clouds():
-    """Puffy clouds, each a heap of round puffs lit from the upper left, white with a soft blue shade under them, on a
-    strip the width of the frame and 140 pixels high that repeats side by side (the game scrolls and drifts it as a
-    parallax layer)."""
-    canvas = Lit(WIDTH, 140, VAPOR, None, wrap=True)
-    shapes = [[(30, 28, 18), (50, 22, 20), (70, 28, 15)],
-              [(24, 30, 14), (44, 24, 18), (62, 20, 16), (78, 30, 12)],
-              [(36, 28, 16), (58, 26, 18)]]
-    places = [(20, 20), (190, 70), (330, 5), (470, 50), (590, 85)]
-    for index, (left, top) in enumerate(places):
-        puffs = shapes[index % len(shapes)]
-        for shift in (0, -WIDTH):
-            ox, oy = left + shift, top
-            draw = canvas.part(cast=0, depth=3, shift=-1)
-            for x, y, r in puffs:
-                draw.ellipse([ox + x - r, oy + y - r + 3, ox + x + r, oy + y + r + 3], fill=(232, 240, 252, 255))
-            for x, y, r in sorted(puffs, key=lambda puff: -puff[1]):
-                draw = canvas.part(cast=0, soft=True)
-                draw.ellipse([ox + x - r, oy + y - r, ox + x + r, oy + y + r - 2], fill=WHITE)
-            for x, y, r in puffs:
-                draw = canvas.part(cast=0, soft=True)
-                small = r * 2 // 3
-                draw.ellipse([ox + x - small - 3, oy + y - small - 2, ox + x + small - 5, oy + y + small - 6],
-                             fill=WHITE)
-    return canvas.image()
+    """The clouds, drawn in perspective for a PerspectiveLayer used as a ceiling: the first row of the image is the far
+    edge, shown lowest in the sky, the last row the near edge at the top of the frame; they repeat side by side. Each
+    cloud is a heap of puffs, as wide in texels wherever it is and the flatter the farther. They are drawn as the
+    frame shows them, the near edge at the top, so that they are lit from the upper left and shaded underneath as
+    everything else, then turned upside down for the layer. No cloud crosses the side of the image: a part lit
+    across it would show its edge there."""
+    canvas = Lit(PLANE, CLOUD_ROWS, VAPOR, None)
+    rng = random.Random(8)
+    shapes = [[(0, 0, 13), (15, -4, 16), (31, 1, 12), (44, 3, 9)],
+              [(0, 2, 10), (13, -3, 14), (29, -5, 15), (45, 0, 12), (58, 3, 8)],
+              [(0, 1, 12), (17, -3, 15), (33, 2, 11)]]
+    places = []
+    for index in range(13):
+        row = 10 + int((index * 37 % 13) / 13.0 * (CLOUD_ROWS - 30))
+        left = 20 + (index * 149 + rng.randrange(40)) % (PLANE - 110)
+        places.append((CLOUD_ROWS - 1 - row, left, shapes[index % len(shapes)]))
+    for top, left, puffs in sorted(places, reverse=True):
+        flat = (plane_scale(CLOUD_ROWS - 1 - top, CLOUD_ROWS) / PLANE_NEAR) ** 0.8
+        draw = canvas.part(cast=0, depth=3, shift=-1)
+        for x, y, r in puffs:
+            ry = max(2, int(r * flat))
+            draw.ellipse([left + x - r, top + int(y * flat) - ry + 2, left + x + r, top + int(y * flat) + ry + 2],
+                         fill=(232, 240, 252, 255))
+        for x, y, r in sorted(puffs, key=lambda puff: -puff[1]):
+            ry = max(2, int(r * flat))
+            draw = canvas.part(cast=0, soft=True)
+            draw.ellipse([left + x - r, top + int(y * flat) - ry, left + x + r, top + int(y * flat) + ry - 1],
+                         fill=WHITE)
+    return canvas.image().transpose(Image.FLIP_TOP_BOTTOM)
 
 
 def earth(tile, dirt, left=0, top=0):
@@ -698,6 +778,52 @@ def tiles():
     paste(image, 27, ground_tile(False, False, False), 8)
     paste(image, 28, foot_tile(0.0, 1.0), 8)
     paste(image, 29, foot_tile(0.0, 0.5), 8)
+    return image
+
+
+def sunlit(color, band):
+    """A color of the tiles in the light of the sun, for a band of lines above the ground: the higher, the more
+    golden (more red, less blue), without washing the color out."""
+    weight = (AIR_BANDS - band) / AIR_BANDS
+    red, green, blue = color[:3]
+    return (min(255, int(round(red * (1.0 + 0.14 * weight)))), min(255, int(round(green * (1.0 + 0.07 * weight)))),
+            int(round(blue * (1.0 - 0.22 * weight))), 255)
+
+
+def buried(color, band):
+    """A color of the tiles in the earth, for a band of lines under the grass: the deeper, the darker and bluer."""
+    fall = 0.30 * (band + 1)
+    return tuple(int(round(value * factor ** fall)) for value, factor in zip(color[:3], (0.80, 0.74, 0.92))) + (255,)
+
+
+def sunk(color, band):
+    """A color of the tiles under water, for a band of lines under its surface: as seen through the water, which
+    takes more of its red than of its green, then veiled by the blue of the water, the whole darker with
+    the depth. A dark color so turns blue and a pale one stays pale: the grain of the art is kept."""
+    dark = 1.0 - 0.035 * band
+    red, green, blue = color[0] * 0.62, color[1] * 0.80, color[2] * 0.92
+    return tuple(int(round((value + (water - value) * 0.22) * dark))
+                 for value, water in zip((red, green, blue), (40, 112, 196))) + (255,)
+
+
+def tiles_palette(tileset):
+    """The palette image of the tileset (RasterPaletteLoader): its first row holds every color of the tiles, in the
+    order of their first pixel, and each next row the colors that replace them on a band of lines: the bands of the
+    air from the highest, then the bands of the earth from the grass down, then the bands of the water from its
+    surface down (see Raster.java)."""
+    colors = []
+    pixels = tileset.load()
+    for y in range(tileset.height):
+        for x in range(tileset.width):
+            if pixels[x, y][3] == 255 and pixels[x, y] not in colors:
+                colors.append(pixels[x, y])
+    rows = [colors]
+    for count, shift in ((AIR_BANDS, sunlit), (EARTH_BANDS, buried), (WATER_BANDS, sunk)):
+        rows += [[shift(color, band) for color in colors] for band in range(count)]
+    image = Image.new("RGBA", (len(colors), len(rows)))
+    for y, row in enumerate(rows):
+        for x, color in enumerate(row):
+            image.putpixel((x, y), color)
     return image
 
 
@@ -1185,9 +1311,12 @@ def main():
     sky().convert("RGB").save(os.path.join(IMAGES, "sky.png"))
     mountains().save(os.path.join(IMAGES, "mountains.png"))
     hills().save(os.path.join(IMAGES, "hills.png"))
-    trees().save(os.path.join(IMAGES, "trees.png"))
+    grove().save(os.path.join(IMAGES, "grove.png"))
     clouds().save(os.path.join(IMAGES, "clouds.png"))
-    tiles().save(os.path.join(IMAGES, "tiles.png"))
+    plain().convert("RGB").save(os.path.join(IMAGES, "plain.png"))
+    tileset = tiles()
+    tileset.save(os.path.join(IMAGES, "tiles.png"))
+    tiles_palette(tileset).convert("RGB").save(os.path.join(IMAGES, "tiles-palette.png"))
     foxes().save(os.path.join(IMAGES, "fox.png"))
     monsters().save(os.path.join(IMAGES, "monsters.png"))
     items().save(os.path.join(IMAGES, "items.png"))

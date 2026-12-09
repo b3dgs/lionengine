@@ -136,6 +136,8 @@ public final class Game extends ShowcaseGame
     private final GameSounds sounds;
     /** Background. */
     private final Backdrop backdrop;
+    /** Colors of the tiles line by line, and the water. */
+    private final Raster raster;
 
     /**
      * Creates the game and loads the level and the images.
@@ -153,6 +155,7 @@ public final class Game extends ShowcaseGame
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         setFont(assets.getFont());
         backdrop = new Backdrop(assets, getCommands());
+        raster = Raster.create(resources, assets, renderer.getTextureStore());
     }
 
     @Override
@@ -220,6 +223,7 @@ public final class Game extends ShowcaseGame
             probe.close();
         }
         sounds.release();
+        raster.close();
         assets.release();
     }
 
@@ -335,5 +339,15 @@ public final class Game extends ShowcaseGame
     Backdrop getBackdrop()
     {
         return backdrop;
+    }
+
+    /**
+     * Returns the raster effects.
+     *
+     * @return The colors of the tiles line by line, and the water.
+     */
+    Raster getRaster()
+    {
+        return raster;
     }
 }

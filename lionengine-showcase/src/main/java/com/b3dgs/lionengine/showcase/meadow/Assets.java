@@ -37,8 +37,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The sheets have cells of 32 by
  * 32 pixels, one meter: the tiles (the tileset of the Tiled level, loaded with it), the fox, the monsters and the
  * items; the den is one cell of 64 by 96 pixels per look, the display icons 16 by 16, and the font is the proportional
- * file {@code fonts/proportional.fnt} (ADR-0195). The sky, the mountains, the clouds, the hills and the trees are the
- * layers of the background.
+ * file {@code fonts/proportional.fnt} (ADR-0195). The sky, the mountains, the hills, a line of far trees, the clouds
+ * and the plain are the images of the background, the last two drawn in perspective (ADR-0301).
  * </p>
  *
  * <p>
@@ -55,8 +55,10 @@ final class Assets
     static final ResourceKey MOUNTAINS = new ResourceKey("images/mountains.png");
     /** Green hills. */
     static final ResourceKey HILLS = new ResourceKey("images/hills.png");
-    /** Edge of the forest. */
-    static final ResourceKey TREES = new ResourceKey("images/trees.png");
+    /** Line of far trees along the horizon. */
+    static final ResourceKey GROVE = new ResourceKey("images/grove.png");
+    /** Plain under the horizon, drawn in perspective: a meadow, then a river. */
+    static final ResourceKey PLAIN = new ResourceKey("images/plain.png");
     /** White, tinted for the flash and the band of the display. */
     static final ResourceKey WHITE = new ResourceKey("images/white.png");
     /** Tiles image, the image of the tileset of the level. */
@@ -77,7 +79,7 @@ final class Assets
     static final ResourceKey DEN_IMAGE = new ResourceKey("images/den.png");
     /** Den sheet. */
     static final ResourceKey DEN = new ResourceKey("sheets/den");
-    /** Clouds, a strip the width of the frame. */
+    /** Clouds, drawn in perspective: the far ones on the first rows. */
     static final ResourceKey CLOUDS = new ResourceKey("images/clouds.png");
     /** Display icons image. */
     static final ResourceKey ICONS_IMAGE = new ResourceKey("images/icons.png");
@@ -135,7 +137,7 @@ final class Assets
     private final Level level;
     /** Sheets of the game. */
     private final SheetGroup sheets;
-    /** Background layers, from the farthest: sky, mountains, clouds, hills, trees. */
+    /** Background images: sky, mountains, hills, far trees, clouds, plain. */
     private final Image[] layers;
     /** Flash of the screen. */
     private final ScreenFlash flash;
@@ -180,7 +182,12 @@ final class Assets
         bitmapFont.setLayer(TEXT_LAYER);
         layers = new Image[]
         {
-            cache.load(SKY), cache.load(MOUNTAINS), cache.load(CLOUDS), cache.load(HILLS), cache.load(TREES)
+            cache.load(SKY),
+            cache.load(MOUNTAINS),
+            cache.load(HILLS),
+            cache.load(GROVE),
+            cache.load(CLOUDS),
+            cache.load(PLAIN)
         };
         whiteImage = cache.load(WHITE);
         flash = new ScreenFlash(textures);
@@ -284,10 +291,10 @@ final class Assets
     }
 
     /**
-     * Returns a layer of the background.
+     * Returns an image of the background.
      *
-     * @param index {@code 0} the sky, {@code 1} the mountains, {@code 2} the clouds, {@code 3} the hills, {@code 4} the
-     *            trees.
+     * @param index {@code 0} the sky, {@code 1} the mountains, {@code 2} the hills, {@code 3} the far trees,
+     *            {@code 4} the clouds, {@code 5} the plain.
      * @return The image.
      */
     Image getLayer(int index)

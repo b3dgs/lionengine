@@ -19,11 +19,13 @@
  * jumping over pits, stomping hedgehogs, beetles, bees and bats, taking coins and hitting bonus blocks. The fox and the
  * monsters are objects of an ECS world with the standard jump, gravity, movement and collision against the solid tiles,
  * the one-way planks and the slopes of a tile map, a hill of slope tiles rising before the first pit, its descent the
- * tiles of its rise placed mirrored (ADR-0268); the camera follows the fox over a parallax background and shakes on a
- * hit, and a moving plank over a pit, a lift and a crate use the platform, solid and pushable collision roles of the
- * engine (ADR-0210). In an optional stretch the fox meets rigid bodies of the dynamics module, read from definition
- * files the level places: a column of light crates it knocks over into a pit, and a tall post that topples across the
- * next pit, a bridge to cross on (REQ-DYN-005, ADR-0266). The menu, the display and the sounds share the helpers of the
- * showcase (ADR-0132, ADR-0133).
+ * tiles of its rise placed mirrored (ADR-0268); the camera follows the fox and shakes on a hit, and a moving plank over
+ * a pit, a lift and a crate use the platform, solid and pushable collision roles of the engine (ADR-0210). The
+ * background goes away in perspective, a plain that ends in a river and a ceiling of clouds scrolling with the view;
+ * the colors of the tiles change line by line, and a water tints and waves the bottom of the level (ADR-0301). In an
+ * optional stretch the fox meets rigid bodies of the dynamics module, read from definition files the level places: a
+ * column of light crates it knocks over into a pit, and a tall post that topples across the next pit, a bridge to
+ * cross on (REQ-DYN-005, ADR-0266). The menu, the display and the sounds share the helpers of the showcase (ADR-0132,
+ * ADR-0133).
  */
 package com.b3dgs.lionengine.showcase.meadow;
