@@ -52,11 +52,17 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The surface of the water is a world line near the bottom of the level, {@value #WATER_LINE} at rest, that a slow
  * tide moves by {@value #TIDE} lines up and down. Under it the tiles take the colors of the water exactly at the line,
- * a translucent blue covers everything drawn so far (the plain, the tiles and the actors), a pale line marks the
+ * a light translucent blue covers everything drawn so far (the plain, the tiles and the actors), a pale line marks the
  * surface, and a {@link LineScroll} run after the layer of the effects shifts the lines as a wave that travels up, two
  * lines sharing each shift. The display, drawn at the layers above, is neither tinted nor shifted. The cells of the
  * tileset the view draws by itself (a bumping block, the planks, the lifts, the crates and the beams) take the same
  * colors ({@link #color(CommandBuffer)}).
+ * </p>
+ *
+ * <p>
+ * The fox and the monsters have a palette of their own each ({@link SheetRaster}, ADR-0302): their colors under
+ * the water are those of the tiles, exactly at the line, and the blue over them is lighter for it
+ * ({@value #TINT_ALPHA}). A splash is drawn where one of them enters the water.
  * </p>
  *
  * <p>
@@ -103,8 +109,12 @@ final class Raster
     static final int LAYER = View.EFFECT_LAYER;
     /** Color of the water over what it covers. */
     static final int TINT = 0xFF3896E6;
-    /** Opacity of the water over what it covers. */
-    static final float TINT_ALPHA = 0.25F;
+    /** Opacity of the water over what it covers: light, the actors and the tiles having their own colors. */
+    static final float TINT_ALPHA = 0.15F;
+    /** Palette image of the fox: its colors, then one row per band of the water. */
+    static final ResourceKey FOX_PALETTE_IMAGE = new ResourceKey("images/fox-palette.png");
+    /** Palette image of the monsters: their colors, then one row per band of the water. */
+    static final ResourceKey MONSTERS_PALETTE_IMAGE = new ResourceKey("images/monsters-palette.png");
     /** Color of the line of the surface. */
     static final int SURFACE = 0xFFECFAFF;
     /** Opacity of the line of the surface. */
@@ -133,6 +143,10 @@ final class Raster
     private final IndexMap indexMap;
     /** The colors of the tiles on each line of the frame. */
     private final LinePalette palette;
+    /** The colors of the fox under the water. */
+    private final SheetRaster fox;
+    /** The colors of the monsters under the water. */
+    private final SheetRaster monsters;
     /** The row of the palette each line of the frame takes. */
     private final LineProgram program = new LineProgram(Game.HEIGHT);
     /** The shift of each line of the frame. */
@@ -156,6 +170,12 @@ final class Raster
         indexMap = assets.getCache().bakeIndexMap(assets.getTiles().getImage(), colors);
         palette = new LinePalette(textures, colors, Game.HEIGHT);
         map.setRaster(indexMap, palette);
+        fox = new SheetRaster(resources, assets, assets.getFox().getImage(), FOX_PALETTE_IMAGE, textures);
+        monsters = new SheetRaster(resources,
+                                   assets,
+                                   assets.getMonsters().getImage(),
+                                   MONSTERS_PALETTE_IMAGE,
+                                   textures);
     }
 
     /**
@@ -181,6 +201,8 @@ final class Raster
         program.split(surface, WATER_ROW + WATER_BANDS - 1);
         program.bands(surface, WATER_BAND, WATER_ROW, WATER_BANDS);
         palette.resolve(program);
+        fox.resolve(cameraLine, surface);
+        monsters.resolve(cameraLine, surface);
     }
 
     /**
@@ -191,6 +213,26 @@ final class Raster
     void color(CommandBuffer commands)
     {
         commands.raster(indexMap.getHandle(), palette.getHandle());
+    }
+
+    /**
+     * Gives the last command added the colors of the fox: a cell of its sheet.
+     *
+     * @param commands The render commands of the frame, after the command was added.
+     */
+    void colorFox(CommandBuffer commands)
+    {
+        fox.color(commands);
+    }
+
+    /**
+     * Gives the last command added the colors of the monsters: a cell of their sheet.
+     *
+     * @param commands The render commands of the frame, after the command was added.
+     */
+    void colorMonster(CommandBuffer commands)
+    {
+        monsters.color(commands);
     }
 
     /**
@@ -268,6 +310,26 @@ final class Raster
     }
 
     /**
+     * Returns the colors of the fox under the water.
+     *
+     * @return The colors of the fox sheet.
+     */
+    SheetRaster getFox()
+    {
+        return fox;
+    }
+
+    /**
+     * Returns the colors of the monsters under the water.
+     *
+     * @return The colors of the monsters sheet.
+     */
+    SheetRaster getMonsters()
+    {
+        return monsters;
+    }
+
+    /**
      * Returns the index map of the tileset image.
      *
      * @return The index map.
@@ -284,6 +346,8 @@ final class Raster
     void close()
     {
         map.setRaster(null, null);
+        monsters.close();
+        fox.close();
         palette.close();
         indexMap.release();
     }

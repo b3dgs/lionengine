@@ -45,6 +45,7 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordedStage;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -227,25 +228,50 @@ final class RasterTest
     }
 
     /**
-     * Checks that the entries of a frame drawn from the tileset image carry the raster of the map, and no other entry
-     * any raster.
+     * Checks that the entries of a frame drawn from the tileset image carry the raster of the map, those drawn from
+     * the sheet of the fox the palette of the fox, those drawn from the sheet of the monsters the palette of the
+     * monsters, and no other entry any raster.
      *
      * @param frame The commands of the frame.
      * @return The number of entries drawn from the tileset image.
      */
     private int checkRaster(List<RecordedCommand> frame)
     {
-        final int tileset = game.getAssets().getTiles().getImage().getTexture();
-        final int palette = game.getRaster().getPalette().getHandle();
-        final int map = game.getRaster().getIndexMap().getHandle();
+        final Assets assets = game.getAssets();
+        final Raster raster = game.getRaster();
+        final int tileset = assets.getTiles().getImage().getTexture();
+        final int fox = assets.getFox().getImage().getTexture();
+        final int monsters = assets.getMonsters().getImage().getTexture();
         int tiles = 0;
         for (int i = 0; i < frame.size(); i++)
         {
             final RecordedCommand command = frame.get(i);
-            final boolean tile = command.getTexture() == tileset;
-            assertEquals(tile ? palette : CommandBuffer.NO_RASTER, command.getLinePalette(), "Entry " + i);
-            assertEquals(tile ? map : CommandBuffer.NO_RASTER, command.getIndexMap(), "Entry " + i);
-            tiles += tile ? 1 : 0;
+            final int texture = command.getTexture();
+            final int palette;
+            final int map;
+            if (texture == tileset)
+            {
+                palette = raster.getPalette().getHandle();
+                map = raster.getIndexMap().getHandle();
+                tiles++;
+            }
+            else if (texture == fox)
+            {
+                palette = raster.getFox().getPalette().getHandle();
+                map = raster.getFox().getIndexMap().getHandle();
+            }
+            else if (texture == monsters)
+            {
+                palette = raster.getMonsters().getPalette().getHandle();
+                map = raster.getMonsters().getIndexMap().getHandle();
+            }
+            else
+            {
+                palette = CommandBuffer.NO_RASTER;
+                map = CommandBuffer.NO_RASTER;
+            }
+            assertEquals(palette, command.getLinePalette(), "Entry " + i);
+            assertEquals(map, command.getIndexMap(), "Entry " + i);
         }
         return tiles;
     }
@@ -428,7 +454,8 @@ final class RasterTest
     }
 
     /**
-     * The frame of a game: the tiles carry the raster of the map and no entry drawn from another image does; the blue
+     * The frame of a game: the tiles carry the raster of the map, the fox and the monsters that of their sheet, no
+     * other entry any; the light blue
      * of the water and the line of its surface are the last two entries of the layer of the effects, from the surface
      * down and across the frame; one line scroll runs after that layer and shifts the lines under the surface only,
      * as a wave of two lines per shift that travels twenty lines per second; the display, at the layers above, has no
@@ -467,7 +494,7 @@ final class RasterTest
         assertEquals((float) Game.WIDTH, tint.getScaleX() * tint.getSourceWidth());
         assertEquals((float) (Game.HEIGHT - line), tint.getScaleY() * tint.getSourceHeight());
         assertEquals(TINT, tint.getTint());
-        assertEquals(0.25F, tint.getAlpha());
+        assertEquals(0.15F, tint.getAlpha());
         assertEquals(white, top.getTexture());
         assertEquals(0.0F, top.getX());
         assertEquals((float) line, top.getY());
@@ -503,6 +530,190 @@ final class RasterTest
             shifted += expected == 0 ? 0 : 1;
         }
         assertTrue(shifted > 20, "Lines shifted: " + shifted);
+    }
+
+    /**
+     * Every entry drawn from the sheet of the fox carries the palette and the index map of the fox and no other, and
+     * every entry drawn from the sheet of the monsters those of the monsters, the items and the den none: with the
+     * camera on a monster, the frame holds the fox, a monster and the tiles, each with its own palette; the three
+     * palettes and the three index maps are different.
+     */
+    @Test
+    void testSheets()
+    {
+        final PlayScene scene = play();
+        final Actors actors = scene.getStage().getActors();
+        final Raster raster = game.getRaster();
+        final Transformable monster = actors.getTransformables().get(actors.getMonsterQuery().getId(0));
+        final Transformable fox = actors.getTransformables().get(actors.getHero());
+        final int foxTexture = game.getAssets().getFox().getImage().getTexture();
+        final int monsterTexture = game.getAssets().getMonsters().getImage().getTexture();
+        fox.setPosition(monster.getX(), monster.getY());
+        fox.setPreviousPosition(monster.getX(), monster.getY());
+
+        final List<RecordedCommand> frame = frame(scene, monster.getX(), monster.getY());
+
+        assertTrue(checkRaster(frame) > 40);
+        assertEquals(1L, frame.stream().filter(command -> command.getTexture() == foxTexture).count());
+        assertTrue(frame.stream().anyMatch(command -> command.getTexture() == monsterTexture));
+        assertNotEquals(raster.getFox().getPalette().getHandle(), raster.getMonsters().getPalette().getHandle());
+        assertNotEquals(raster.getFox().getPalette().getHandle(), raster.getPalette().getHandle());
+        assertNotEquals(raster.getFox().getIndexMap().getHandle(), raster.getMonsters().getIndexMap().getHandle());
+        assertNotEquals(raster.getFox().getIndexMap().getHandle(), raster.getIndexMap().getHandle());
+    }
+
+    /**
+     * The palette of each sheet of actors, whatever the tide: the lines above the surface keep the colors of the art,
+     * the line of the surface takes the first row of the water, then one row per band of seven lines, the sixth kept
+     * down to the bottom of the frame; the camera moving does not move the surface of the world. The rows of the
+     * water are those the tiles take for the same color: the actor and the tiles beside it change together, and the
+     * rows are darker band after band.
+     */
+    @Test
+    void testSheetRows()
+    {
+        final Raster raster = game.getRaster();
+        for (final SheetRaster sheet : new SheetRaster[]
+        {
+            raster.getFox(), raster.getMonsters()
+        })
+        {
+            for (int i = 0; i <= 12; i++)
+            {
+                final double time = i * TIDE_SECONDS / 12.0;
+                for (final int camera : new int[]
+                {
+                    0, 100, BOTTOM
+                })
+                {
+                    raster.resolve(camera, time);
+                    final int line = surface(time) - camera;
+                    for (int y = 0; y < Game.HEIGHT; y++)
+                    {
+                        final int expected = y < line ? LineProgram.NO_ROW : Math.min(1 + (y - line) / 7, 6);
+                        assertEquals(expected, sheet.getRow(y), "Line " + y + " at " + camera + " tide " + i);
+                    }
+                }
+            }
+            final RasterPalette colors = sheet.getPalette().getPalette();
+            final RasterPalette tiles = raster.getPalette().getPalette();
+            assertTrue(colors.getColorCount() <= 255);
+            int shared = 0;
+            for (int color = 0; color < colors.getColorCount(); color++)
+            {
+                for (int tile = 0; tile < tiles.getColorCount(); tile++)
+                {
+                    if (colors.getSource(color) == tiles.getSource(tile))
+                    {
+                        shared++;
+                        for (int band = 0; band < 6; band++)
+                        {
+                            assertEquals(tiles.getColor(WATER_ROW + band, tile), colors.getColor(1 + band, color));
+                        }
+                    }
+                }
+                for (int row = 1; row <= 6; row++)
+                {
+                    final int above = row == 1 ? colors.getSource(color) : colors.getColor(row - 1, color);
+                    assertTrue(red(colors.getColor(row, color)) <= red(above), "Row " + row);
+                }
+            }
+            assertTrue(shared > 0, "Colors shared with the tiles: " + shared);
+        }
+    }
+
+    /**
+     * The fox crossing the surface of the water downward starts one splash and one event, where it crossed: none
+     * while it stays above or under, none going up; a monster doing the same starts its own. The splash is drawn from
+     * the fourth row of the items, its base on the surface of the frame, tide included, in the layer of the effects
+     * and before the blue, so that the water covers it; it ends after 0.4 second.
+     */
+    @Test
+    void testSplash()
+    {
+        final PlayScene scene = play();
+        final Stage stage = scene.getStage();
+        final Actors actors = stage.getActors();
+        final Transformable fox = actors.getTransformables().get(actors.getHero());
+        final Effects effects = stage.getEffects();
+        final double feet = Tuning.HERO_HEIGHT / 2.0;
+        final long before = count(effects);
+        final Level level = stage.getLevel();
+        double pit = -1.0;
+        for (int x = 1; x < level.getWidth() && pit < 0.0; x++)
+        {
+            pit = !level.isSolid(x, 0) && !level.isSolid(x, 1) ? x + 0.5 : pit;
+        }
+        assertTrue(pit > 0.0, "A pit in the level");
+        final Movable movable = actors.getMovables().get(actors.getHero());
+
+        // Above the water and staying above, then under it and going up: no splash.
+        place(fox, movable, pit, Tuning.WATER_HEIGHT + feet + 2.0, 0.0);
+        stage.update(0, false, STEP);
+        place(fox, movable, pit, Tuning.WATER_HEIGHT + feet - 0.5, 10.0);
+        stage.update(0, false, STEP);
+        assertEquals(before, count(effects));
+        assertEquals(0, stage.getEvents() & Stage.EVENT_SPLASH);
+
+        // The feet cross the surface downward during the step: one splash and one event.
+        place(fox, movable, pit, Tuning.WATER_HEIGHT + feet + 0.05, -10.0);
+        stage.update(0, false, STEP);
+        assertNotEquals(0, stage.getEvents() & Stage.EVENT_SPLASH);
+        assertEquals(before + 1L, count(effects));
+        assertTrue(fox.getY() - feet < Tuning.WATER_HEIGHT);
+        stage.update(0, false, STEP);
+        assertEquals(0, stage.getEvents() & Stage.EVENT_SPLASH);
+        assertEquals(before + 1L, count(effects));
+
+        final List<RecordedCommand> frame = frame(scene, pit, 5.625);
+        final int items = game.getAssets().getItems().getImage().getTexture();
+        final List<RecordedCommand> drawn = frame.stream()
+                                                 .filter(command -> command.getTexture() == items
+                                                                    && command.getSourceY() == 3 * Assets.CELL)
+                                                 .toList();
+        assertEquals(1, drawn.size());
+        assertEquals(Raster.LAYER, drawn.get(0).getLayer());
+        assertEquals((float) (game.getRaster().getWaterLine() - Assets.CELL), drawn.get(0).getY());
+        assertTrue(frame.indexOf(drawn.get(0)) < frame.size() - 2);
+        assertEquals(CommandBuffer.NO_RASTER, drawn.get(0).getLinePalette());
+
+        for (int i = 0; i < 25; i++)
+        {
+            stage.update(0, false, STEP);
+        }
+        assertEquals(before, count(effects));
+    }
+
+    /**
+     * Puts the fox somewhere with a vertical velocity, at rest horizontally.
+     *
+     * @param fox The position of the fox.
+     * @param movable The movement of the fox.
+     * @param x The horizontal center, in meters.
+     * @param y The vertical center, in meters.
+     * @param velocity The vertical velocity, in meters per second.
+     */
+    private static void place(Transformable fox, Movable movable, double x, double y, double velocity)
+    {
+        fox.setPosition(x, y);
+        fox.setPreviousPosition(x, y);
+        movable.setVelocity(0.0, velocity);
+    }
+
+    /**
+     * Counts the splashes playing.
+     *
+     * @param effects The effects.
+     * @return The splashes.
+     */
+    private static long count(Effects effects)
+    {
+        long count = 0L;
+        for (int i = 0; i < Effects.COUNT; i++)
+        {
+            count += effects.isActive(i) && effects.getType(i) == Effects.SPLASH ? 1L : 0L;
+        }
+        return count;
     }
 
     /**
@@ -934,6 +1145,10 @@ final class RasterTest
         assertNull(assets.getMap().getIndexMap());
         assertNull(backend.getLinePalette(palette));
         assertTrue(raster.getIndexMap().isReleased());
+        assertTrue(raster.getFox().getPalette().isClosed());
+        assertTrue(raster.getFox().getIndexMap().isReleased());
+        assertTrue(raster.getMonsters().getPalette().isClosed());
+        assertTrue(raster.getMonsters().getIndexMap().isReleased());
         assets.release();
     }
 
@@ -955,5 +1170,9 @@ final class RasterTest
         assertTrue(raster.getIndexMap().isReleased());
         assertNull(renderer.getLinePalette(palette));
         assertNull(renderer.getIndexMap(map));
+        assertTrue(raster.getFox().getPalette().isClosed());
+        assertTrue(raster.getFox().getIndexMap().isReleased());
+        assertTrue(raster.getMonsters().getPalette().isClosed());
+        assertTrue(raster.getMonsters().getIndexMap().isReleased());
     }
 }

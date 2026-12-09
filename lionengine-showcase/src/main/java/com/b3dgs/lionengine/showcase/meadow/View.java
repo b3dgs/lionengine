@@ -79,6 +79,8 @@ final class View
     private static final int HEART_ROW = 1;
     /** Row of the hit marks. */
     private static final int MARK_ROW = 2;
+    /** Row of the splashes. */
+    private static final int SPLASH_ROW = 3;
     /** Speed under which the fox stands, in meters per second. */
     private static final double STILL = 0.5;
     /** Blinks per second of the fox while safe. */
@@ -418,6 +420,7 @@ final class View
                      interpolate(position.getPreviousY(), position.getY(), alpha) - position.getHeight() / 2.0);
             final boolean right = monster.getDirection() > 0 && monster.getKind() != Kind.BAT;
             commands.scale(right ? -1.0F : 1.0F, 1.0F).layer(MONSTER_LAYER);
+            raster.colorMonster(commands);
         }
     }
 
@@ -450,6 +453,7 @@ final class View
             commands.rotation((float) ((Tuning.DEATH_TIME - stage.getClock()) * SPIN));
         }
         commands.scale((float) hero.getFacing(), 1.0F).layer(HERO_LAYER);
+        raster.colorFox(commands);
     }
 
     /**
@@ -506,7 +510,11 @@ final class View
                 final double x = effects.getX(i);
                 final double y = effects.getY(i);
                 final int type = effects.getType(i);
-                if (type == Effects.POINTS)
+                if (type == Effects.SPLASH)
+                {
+                    drawSplash(x, progress, view);
+                }
+                else if (type == Effects.POINTS)
                 {
                     text.drawNumber(effects.getValue(i),
                                     view.toScreenX(x),
@@ -523,6 +531,32 @@ final class View
                     commands.layer(EFFECT_LAYER);
                 }
             }
+        }
+    }
+
+    /**
+     * Draws a splash with its base on the surface of the water as the frame shows it, tide included. Nothing when the
+     * surface is under the frame.
+     *
+     * @param x The horizontal center, in meters.
+     * @param progress The progress of the splash, from {@code 0} to {@code 1}.
+     * @param view The view of the frame.
+     */
+    private void drawSplash(double x, double progress, ViewTransform view)
+    {
+        final int line = raster.getWaterLine();
+        if (line < Game.HEIGHT)
+        {
+            final SpriteSheet sheet = assets.getItems();
+            final int cell = SPLASH_ROW * FRAMES + Math.min(FRAMES - 1, (int) (progress * FRAMES));
+            commands.add(sheet.getImage().getTexture(),
+                         sheet.getCellX(cell),
+                         sheet.getCellY(cell),
+                         sheet.getCellWidth(),
+                         sheet.getCellHeight())
+                    .position((float) (view.toScreenX(x) - sheet.getCellWidth() / 2.0),
+                              (float) (line - sheet.getCellHeight()))
+                    .layer(EFFECT_LAYER);
         }
     }
 

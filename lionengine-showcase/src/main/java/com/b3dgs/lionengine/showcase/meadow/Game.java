@@ -70,7 +70,8 @@ public final class Game extends ShowcaseGame
         Stage.EVENT_STOMP,
         Stage.EVENT_COIN,
         Stage.EVENT_BUMP,
-        Stage.EVENT_JUMP
+        Stage.EVENT_JUMP,
+        Stage.EVENT_SPLASH
     };
     /** Sounds of the events, in the same order. */
     private static final ResourceKey[] EFFECTS =
@@ -84,7 +85,8 @@ public final class Game extends ShowcaseGame
         Assets.STOMP,
         Assets.COIN,
         Assets.BUMP,
-        Assets.JUMP
+        Assets.JUMP,
+        Assets.SPLASH
     };
 
     /**
