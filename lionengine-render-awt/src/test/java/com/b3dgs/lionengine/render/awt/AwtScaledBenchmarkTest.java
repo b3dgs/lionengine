@@ -111,7 +111,7 @@ final class AwtScaledBenchmarkTest
      *
      * @return {@code true} if it is.
      */
-    private static boolean isInstrumented()
+    static boolean isInstrumented()
     {
         boolean instrumented = false;
         for (final Method method : AwtScaled.class.getDeclaredMethods())
@@ -184,7 +184,7 @@ final class AwtScaledBenchmarkTest
      * @param durations The durations of the frames of a round, written here.
      * @return The median time of a frame in nanoseconds.
      */
-    private static double round(AwtFrame frame, CommandBuffer commands, AwtTextures textures, long[] durations)
+    static double round(AwtFrame frame, CommandBuffer commands, AwtTextures textures, long[] durations)
     {
         for (int i = 0; i < durations.length; i++)
         {
@@ -202,7 +202,7 @@ final class AwtScaledBenchmarkTest
      * @param values The values, sorted here.
      * @return The lowest value.
      */
-    private static double lowest(double[] values)
+    static double lowest(double[] values)
     {
         Arrays.sort(values);
         return values[0];
@@ -220,7 +220,7 @@ final class AwtScaledBenchmarkTest
         final AwtTextures textures = new AwtTextures();
         final AwtFrame looped = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT));
         final AwtFrame java2d = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT));
-        java2d.setScaledLoop(false);
+        java2d.setUprightLoop(false);
         final int texture = sprite(textures);
         final CommandBuffer plain = new CommandBuffer(WIDTH, HEIGHT, SPRITES);
         final CommandBuffer cued = new CommandBuffer(WIDTH, HEIGHT, SPRITES);

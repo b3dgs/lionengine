@@ -33,7 +33,8 @@ import com.b3dgs.lionengine.render.Viewport;
 /**
  * Tests of {@link AwtRaster} beyond the raster contract: the rounding of its fast path, the same pixels from its fast
  * and general paths, the order with the entries Java2D draws, the normal map of an entry with a raster, and no
- * allocation in steady state (ADR-0245, REQ-RASTER-001, REQ-RASTER-005, REQ-PERF-001).
+ * allocation in steady state (ADR-0245, REQ-RASTER-001, REQ-RASTER-005, REQ-PERF-001). The tests against Java2D leave
+ * the upright entries without raster to it ({@link AwtFrame#setUprightLoop(boolean)}, ADR-0300).
  */
 final class AwtRasterTest
 {
@@ -141,7 +142,7 @@ final class AwtRasterTest
     }
 
     /**
-     * Adds a background of four colors stretched over the frame, drawn by Java2D.
+     * Adds a background of four colors stretched over the frame, a scaled entry without raster.
      */
     private void background()
     {
@@ -246,6 +247,7 @@ final class AwtRasterTest
     @Test
     void testOrderWithJava2d()
     {
+        frame.setUprightLoop(false);
         final int[] red = new int[SIZE * SIZE];
         Arrays.fill(red, 0xFFFF0000);
         final byte[] slots = new byte[SIZE * SIZE];
@@ -321,7 +323,7 @@ final class AwtRasterTest
     /**
      * Frames of entries with a raster allocate nothing in steady state, while their palette is rewritten and updated:
      * the fast path, and the general path with a tint, an opacity, each blend mode, a scale and a rotation. No entry
-     * is drawn by Java2D here: its own allocations are measured by {@code AwtFrameAllocationTest}.
+     * is drawn without raster here: their allocations are measured by {@code AwtFrameAllocationTest}.
      */
     @Test
     void testAllocatesNothing()
@@ -363,8 +365,8 @@ final class AwtRasterTest
     }
 
     /**
-     * A frame that mixes entries drawn by Java2D, entries drawn by their raster and entries whose raster does not
-     * apply allocates nothing in steady state either: the raster leaves the Java2D drawing of the other entries as it
+     * A frame that mixes entries without raster, entries drawn by their raster and entries whose raster does not
+     * apply allocates nothing in steady state either: the raster leaves the drawing of the other entries as it
      * was.
      */
     @Test
@@ -475,6 +477,7 @@ final class AwtRasterTest
     @Test
     void testPlacementMatchesJava2d()
     {
+        frame.setUprightLoop(false);
         final int[] pixels = new int[PLACED * PLACED];
         for (int i = 0; i < pixels.length; i++)
         {

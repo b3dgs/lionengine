@@ -36,7 +36,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 /**
  * Tests of {@link AwtFrame}: entries alternating between tints, opacities and blend modes allocate nothing in steady
  * state, scaled entries neither, and a tint multiplies each channel as the former {@code RescaleOp} did
- * (REQ-PERF-001, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016, REQ-DEPTH-005).
+ * (REQ-PERF-001, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016, REQ-DEPTH-005). The test JVM of the module runs
+ * without escape analysis: the entries measured here are drawn by the loops of {@link AwtEntryLoops}, which allocate
+ * nothing whatever the compiler does (ADR-0300).
  */
 final class AwtFrameAllocationTest
 {
@@ -50,7 +52,7 @@ final class AwtFrameAllocationTest
     private static final int ENTRIES = 40;
     /** Frames per measured round. */
     private static final int FRAMES = 20;
-    /** Frames drawn before the measure, so that the JIT has compiled the drawing: until then Java2D allocates about 96 bytes per entry. */
+    /** Frames drawn before the measure, so that the JIT has compiled the drawing and its arrays are grown. */
     private static final int WARM_UP = 3000;
     /** Bytes tolerated: the clip set once per frame, far below one allocation per entry (800 entries a round). */
     private static final long ALLOCATION_TOLERANCE = 4096L;
@@ -172,8 +174,9 @@ final class AwtFrameAllocationTest
     }
 
     /**
-     * Entries alternating between four tints and three opacities allocate nothing once the composites, the scratch and
-     * the drawing code of Java2D exist, measured in steady state by {@link AllocationMeasure}.
+     * Entries alternating between four tints and three opacities allocate nothing, measured in steady state by
+     * {@link AllocationMeasure}: the loop of {@link AwtScaled} draws them, where Java2D created three rectangles per
+     * entry that only the escape analysis of the compiler removed (ADR-0300; this test runs without it).
      */
     @Test
     void testAlternatingAllocatesNothing()
@@ -185,7 +188,8 @@ final class AwtFrameAllocationTest
 
     /**
      * Entries alternating between the three blend modes, besides the tints and opacities, allocate nothing once the
-     * image and the arrays of the blending exist (ADR-0196).
+     * image and the arrays of the blending exist (ADR-0196): those of the other modes are copied into its image by
+     * {@link AwtScaled} (ADR-0300).
      */
     @Test
     void testBlendedAllocatesNothing()

@@ -40,9 +40,11 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * drawn over the frame with the source-over composite of its opacity; the composites of the last
  * {@value #MAX_COMPOSITES} distinct opacities are kept, so entries alternating between a few opacities reuse them. An
  * entry of another blend mode is combined with the frame on the CPU by {@link AwtBlend}. An entry with a raster that
- * applies is drawn by {@link AwtRaster} instead, by a loop over the pixels of the frame (ADR-0245), and so is a
- * {@link BlendMode#NORMAL} entry that is scaled, mirrored or flipped and not rotated, by {@link AwtScaled}, with the
- * pixels and the colors of Java2D (ADR-0253, REQ-DEPTH-005); {@link AwtEntryLoops} chooses. The stages of the buffer
+ * applies is drawn by {@link AwtRaster} instead, by a loop over the pixels of the frame (ADR-0245), and so is an
+ * entry that is not rotated, by {@link AwtScaled}, with the pixels and the colors of Java2D: in the
+ * {@link BlendMode#NORMAL} mode at its own size or scaled, mirrored or flipped (ADR-0253, REQ-DEPTH-005), and in
+ * another blend mode at its own size, copied into the image of {@link AwtBlend} (ADR-0300);
+ * {@link AwtEntryLoops} chooses. The stages of the buffer
  * run between the entries of two layers through {@link AwtEffects} (ADR-0209), which draws the normals of each entry
  * after it with the same transform, in a frame with normal maps and a lighting (REQ-SPRITE-017).
  * </p>
@@ -52,12 +54,10 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * {@link AlphaComposite}), or when a tinted entry needs a larger scratch than any before (an image and an array, grown
  * to the largest rectangle seen), or when a blended entry has larger bounds than any before (two arrays, grown, and the
  * image of {@link AwtBlend} at the first one), and once per frame for the clip; the command buffer never allocates.
- * Java2D itself allocates 96 bytes per drawn entry, three rectangles of its image copy, until the JIT compiler has
- * compiled its drawing code and removed them: then nothing measurable on OpenJDK 25 for an unrotated, unscaled entry
- * of any blend mode ({@code AwtFrameAllocationTest}; a JVM where the compiler keeps them is possible, ADR-0253 decision
- * 12);
- * a rotated entry, and a scaled one of another blend mode than {@link BlendMode#NORMAL}, allocate more inside Java2D,
- * about 350 bytes each. The scaled entries drawn by {@link AwtScaled} allocate nothing. Runtime thread only.
+ * The entries drawn by the loops allocate nothing, whatever the just-in-time compiler does
+ * ({@code AwtFrameAllocationTest}, run without escape analysis, ADR-0300). Java2D allocates for the others, a rotated
+ * entry and a scaled one of another blend mode than {@link BlendMode#NORMAL}: about 350 bytes each. Runtime thread
+ * only.
  * </p>
  */
 final class AwtFrame
@@ -138,7 +138,7 @@ final class AwtFrame
         this.height = height;
         blend = new AwtBlend(width, height);
         effects = new AwtEffects(filters, width, height);
-        loops = new AwtEntryLoops(width, height);
+        loops = new AwtEntryLoops(width, height, blend);
         image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
@@ -200,18 +200,18 @@ final class AwtFrame
     }
 
     /**
-     * Leaves the scaled entries to Java2D, which drew them before {@link AwtScaled}, or gives them back to the loop:
-     * for the tests and the benchmark that compare the two drawings.
+     * Leaves the upright entries to Java2D, which drew them before {@link AwtScaled}, or gives them back to the loop:
+     * for the tests and the benchmarks that compare the two drawings.
      *
      * @param loop {@code true} to draw them by the loop, the default; {@code false} by Java2D.
      */
-    void setScaledLoop(boolean loop)
+    void setUprightLoop(boolean loop)
     {
-        loops.setScaledLoop(loop);
+        loops.setUprightLoop(loop);
     }
 
     /**
-     * Draws the entry read, which a loop may draw: by its raster when it applies or by the loop of the scaled
+     * Draws the entry read, which a loop may draw: by its raster when it applies or by the loop of the upright
      * entries, otherwise by Java2D as any other entry.
      *
      * @param texture The image of its texture.
@@ -243,9 +243,9 @@ final class AwtFrame
      * nodes for it. With a call per blend case here and a call per tint case in {@code drawSource}, a compiled
      * version of this method held the calls of Java2D four times and passed that limit, so that a copy kept its
      * rectangles and its entries allocated at each frame (ADR-0253 decision 12). With one call it holds them twice,
-     * once for each of the two pipes of Java2D. A change here keeps that one call, and is checked with the
-     * compilation log of the JVM ({@code -XX:+LogCompilation}): no call refused with {@code NodeCountInliningCutoff}
-     * under this method.
+     * once for each of the two pipes of Java2D. Since ADR-0300 the entries a game draws here are rotated, or scaled
+     * in another blend mode, which allocate inside Java2D whatever the compiler does; the one call is kept for the
+     * Java2D drawing of the comparison tests and benchmarks ({@link #setUprightLoop(boolean)}).
      * </p>
      *
      * @param texture The image of its texture.
