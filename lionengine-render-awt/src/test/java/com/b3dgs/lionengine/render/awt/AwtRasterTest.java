@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.render.Viewport;
  * Tests of {@link AwtRaster} beyond the raster contract: the rounding of its fast path, the same pixels from its fast
  * and general paths, the order with the entries Java2D draws, the normal map of an entry with a raster, and no
  * allocation in steady state (ADR-0245, REQ-RASTER-001, REQ-RASTER-005, REQ-PERF-001). The tests against Java2D leave
- * the upright entries without raster to it ({@link AwtFrame#setUprightLoop(boolean)}, ADR-0300).
+ * the entries without raster to it ({@link AwtFrame#setEntryLoop(boolean)}, ADR-0300, ADR-0301).
  */
 final class AwtRasterTest
 {
@@ -247,7 +247,7 @@ final class AwtRasterTest
     @Test
     void testOrderWithJava2d()
     {
-        frame.setUprightLoop(false);
+        frame.setEntryLoop(false);
         final int[] red = new int[SIZE * SIZE];
         Arrays.fill(red, 0xFFFF0000);
         final byte[] slots = new byte[SIZE * SIZE];
@@ -477,7 +477,7 @@ final class AwtRasterTest
     @Test
     void testPlacementMatchesJava2d()
     {
-        frame.setUprightLoop(false);
+        frame.setEntryLoop(false);
         final int[] pixels = new int[PLACED * PLACED];
         for (int i = 0; i < pixels.length; i++)
         {

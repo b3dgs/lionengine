@@ -71,16 +71,18 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   2026-12-02).
 - An AWT allocation test (`AwtFrame`) measures entries drawn by the pixel loops, and the test JVM of `render-awt` runs
   without escape analysis (`-XX:-DoEscapeAnalysis`, the property `awt.escapeAnalysis` of its POM, ADR-0300, 2026-12-09):
-  every upright entry, at its own size or scaled, of any blend mode at its own size, is drawn by `AwtScaled` and
-  allocates nothing whatever the compiler does. Java2D creates three `java.awt.Rectangle` per image copy
-  (`DrawImage.blitSurfaceData`, 96 bytes), which only the escape analysis of C2 removes, and that only where it
-  inlines the copy (ADR-0253 decision 12): a test of an entry Java2D still draws (a rotated entry, a scaled one in a
-  blend mode other than `NORMAL`, about 350 bytes each) fails without escape analysis, so such an entry stays out of the
-  allocation tests, and a comparison test or a benchmark reaches the Java2D drawing with
-  `AwtFrame.setUprightLoop(false)`. Keep the 3,000 warm-up frames before `AllocationMeasure.steadyState`, compare with an
-  absolute bound and check that the test fails on the former code. A new loop is held to Java2D by a test over random
-  entries that compares every pixel (`AwtUnscaledTest`, `AwtScaledTest`): the blend formulas of Java2D differ between
-  a copy at its own size and a scaled image, so each path finds its own by comparing every alpha, opacity and tint. An
+  every entry of a texture with a finite scale and rotation, of any blend mode, upright or rotated (ADR-0301,
+  2026-12-09), is drawn by `AwtScaled` and allocates nothing whatever the compiler does. Java2D creates three
+  `java.awt.Rectangle` per image copy (`DrawImage.blitSurfaceData`, 96 bytes), which only the escape analysis of C2
+  removes, and that only where it inlines the copy (ADR-0253 decision 12), and about 350 bytes per scaled or rotated
+  entry whatever the compiler does: an entry Java2D still draws (a scale or a rotation that is not finite) stays out of
+  the allocation tests, and a comparison test or a benchmark reaches the Java2D drawing with
+  `AwtFrame.setEntryLoop(false)`. Keep the 3,000 warm-up frames before `AllocationMeasure.steadyState`, compare with an
+  absolute bound and check that the test fails with the entries left to Java2D. A new loop is held to Java2D by a test
+  over random entries that compares every pixel but the ties (`AwtUnscaledTest`, `AwtScaledTest`, `AwtRotatedTest`; a
+  tie is a center within 10^-6 pixel of a texel boundary or an edge, measured across the line, where the fixed-point
+  steps of Java2D go either way): the blend formulas of Java2D differ between a copy at its own size and a scaled or
+  rotated image, so each path finds its own by comparing every alpha, opacity and tint. An
   allocation failure seen on the macOS runner only is reproduced on Linux with the test classes in the order of the job
   log in one JVM (a `main` that executes each class in turn with the `Launcher` of JUnit), the coverage agent,
   `-XX:ActiveProcessorCount=2` (one C2 thread, as on a 3-processor runner) and a second test JVM beside it, over a few

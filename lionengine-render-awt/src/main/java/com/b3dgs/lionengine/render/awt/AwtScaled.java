@@ -24,54 +24,55 @@ import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.RenderCommand;
 
 /**
- * Drawing of the upright entries of the AWT renderer, scaled or not, by a loop over the pixels of the frame (ADR-0253,
- * ADR-0300, REQ-DEPTH-005, REQ-PERF-001, REQ-RT-006).
+ * Drawing of the entries of the AWT renderer that name a texture, by a loop over the pixels of the frame (ADR-0253,
+ * ADR-0300, ADR-0301, REQ-DEPTH-005, REQ-PERF-001, REQ-RT-006).
  *
  * <p>
- * It draws the entries that are not rotated, in the {@link BlendMode#NORMAL} mode, with a finite scale: at their own
- * size, scaled up or down, mirrored or flipped, with or without a tint and an opacity
- * ({@link #draw(RenderCommand, AffineTransform, AwtTextures, BufferedImage)}). It also copies the entries that are not
- * rotated nor scaled in another blend mode into the image of {@link AwtBlend}, as Java2D copied them there
+ * It draws the entries with a finite scale and a finite rotation in the {@link BlendMode#NORMAL} mode: at their own
+ * size, scaled up or down, mirrored or flipped, rotated, with or without a tint and an opacity
+ * ({@link #draw(RenderCommand, AffineTransform, AwtTextures, BufferedImage)}). It also copies the same entries of
+ * another blend mode into the image of {@link AwtBlend}, as Java2D copied them there
  * ({@link #copy(RenderCommand, AffineTransform, AwtTextures, int[])}). Java2D allocated for each such entry at each
- * frame: about 350 bytes for a scaled one, and three rectangles of 96 bytes in all for one at its own size, which only
- * the escape analysis of the just-in-time compiler removes; this loop allocates nothing. The other entries stay with
- * Java2D: the rotated ones and the scaled ones of another blend mode.
+ * frame: about 350 bytes for a scaled or rotated one, and three rectangles of 96 bytes in all for one at its own size,
+ * which only the escape analysis of the just-in-time compiler removes; this loop allocates nothing. Only an entry whose
+ * scale or rotation is not finite stays with Java2D.
  * </p>
  *
  * <p>
  * Pixels: the ones the entry covers inside its viewport, those whose center maps into its source rectangle inside its
- * texture, each showing the texel that holds the inverse image of its center, as {@link AwtSampler} maps them. A
- * center exactly on the boundary of two texels shows the one that starts there in the source rectangle, and a center
- * exactly on an edge of the entry is covered on the edges where its source rectangle starts. These are the pixels
- * Java2D draws, except those centers exactly on a boundary, which the fixed-point steps of Java2D give to either
- * side, and except an entry whose scaled size is within 0.0001 pixel of its source size, which Java2D draws unscaled
- * on the whole pixel nearest to its position. An entry at its own size, a scale of exactly {@code 1} on both axes, is
- * placed as Java2D copies it: its translation on the frame rounded to the nearest whole pixel, a half rounded up
- * ({@code floor(t + 0.5)}), so that no pixel center is on a boundary and its pixels are those of Java2D.
+ * texture, each showing the texel that holds the inverse image of its center, as {@link AwtSampler} maps them. A center
+ * exactly on the boundary of two texels shows the one that starts there in the source rectangle, and a center exactly
+ * on an edge of the entry is covered on the edges where its source rectangle starts. These are the pixels Java2D draws,
+ * except those centers exactly on a boundary, which the fixed-point steps of Java2D give to either side, and except an
+ * entry whose scaled size is within 0.0001 pixel of its source size, which Java2D draws unscaled on the whole pixel
+ * nearest to its position. A row of a rotated entry covers the pixels from the first to the last whose center maps
+ * inside, as {@link AwtSampler#span(int)} finds them. An entry at its own size, a scale of exactly {@code 1} on both
+ * axes, is placed as Java2D copies it: its translation on the frame rounded to the nearest whole pixel, a half rounded
+ * up ({@code floor(t + 0.5)}), so that no pixel center is on a boundary and its pixels are those of Java2D.
  * </p>
  *
  * <p>
  * Colors: those of Java2D, by its integer formulas. The opacity of the entry, its alpha times the alpha of its tint
- * rounded to single precision, becomes {@code e = (int) (opacity * 255 + 0.5)}. A texel of alpha {@code a} and of
- * color channel {@code c}, first multiplied by the tint channel over 255 (the scale rounded to single precision) and
+ * rounded to single precision, becomes {@code e = (int) (opacity * 255 + 0.5)}. A texel of alpha {@code a} and of color
+ * channel {@code c}, first multiplied by the tint channel over 255 (the scale rounded to single precision) and
  * truncated, is laid over the frame channel {@code d} as {@code m(e, p) + m(255 - m(e, a), d)}, with
  * {@code p = m(a, c)} ({@code c} for an opaque texel) and {@code m(x, y)} the product {@code x * y / 255} rounded to
- * the nearest whole number; nothing is drawn where {@code m(e, a)} is {@code 0}. An entry at its own size, which
- * Java2D copies by another loop, is laid as {@code m(r, c) + m(255 - r, d)} with {@code r = m(e, a)}, and {@code c}
- * where {@code r} is 255. The highest byte of a pixel written is not defined, as for every pixel of the frame, whose
- * image has no alpha. A copy for {@link AwtBlend} writes each
- * covered pixel as Java2D writes it with the source composite on a premultiplied image: the alpha {@code a} and the
- * channels {@code m(a, c)} of the tinted texel, {@code 0} for a transparent one; the opacity is applied by
- * {@link AwtBlend}.
+ * the nearest whole number; nothing is drawn where {@code m(e, a)} is {@code 0}. An entry at its own size, which Java2D
+ * copies by another loop, is laid as {@code m(r, c) + m(255 - r, d)} with {@code r = m(e, a)}, and {@code c} where
+ * {@code r} is 255. The highest byte of a pixel written is not defined, as for every pixel of the frame, whose image
+ * has no alpha. A copy for {@link AwtBlend} writes each covered pixel as Java2D writes it with the source composite on
+ * a premultiplied image: the alpha {@code a} and the channels {@code m(a, c)} of the tinted texel, {@code 0} for a
+ * transparent one; the opacity is applied by {@link AwtBlend}.
  * </p>
  *
  * <p>
  * The pixels of the frame are those of its image, read and written directly: the array is taken from the image at the
- * first entry drawn, after which Java2D no longer accelerates that image as a source. The texel column of each
- * pixel column of an entry is computed once, into an array of the frame width created with the frame; an entry at its
- * own size reads the texels of a row one after the other and copies each run of opaque texels at once. The products
- * of the tints are kept in a table of 64 KiB created at the first tinted or faded entry, each of its rows filled at
- * the first use of its tint channel. A frame allocates nothing. Runtime thread only.
+ * first entry drawn, after which Java2D no longer accelerates that image as a source. The texel column of each pixel
+ * column of an upright entry is computed once, into an array of the frame width created with the frame; an entry at its
+ * own size reads the texels of a row one after the other and copies each run of opaque texels at once; a rotated entry
+ * computes the texel of each pixel of a row into the same array, then lays the row as a scaled one. The products of the
+ * tints are kept in a table of 64 KiB created at the first tinted or faded entry, each of its rows filled at the first
+ * use of its tint channel. A frame allocates nothing. Runtime thread only.
  * </p>
  */
 final class AwtScaled
@@ -102,28 +103,39 @@ final class AwtScaled
     private static final int RGB = 0xFFFFFF;
 
     /**
-     * Tells whether an entry is drawn here: not rotated, in the {@link BlendMode#NORMAL} mode, with a finite scale on
-     * each axis, {@code 1} included.
+     * Tells whether an entry is drawn here: in the {@link BlendMode#NORMAL} mode, with a finite scale on each axis,
+     * {@code 1} included, and a finite rotation, {@code 0} included.
      *
      * @param command The entry.
      * @return {@code true} if it is, {@code false} if it is left to Java2D.
      */
     static boolean applies(RenderCommand command)
     {
-        final boolean finite = Float.isFinite(command.getScaleX()) && Float.isFinite(command.getScaleY());
-        return finite && isUpright(command) && command.getBlend() == BlendMode.NORMAL;
+        return isFinite(command) && command.getBlend() == BlendMode.NORMAL;
     }
 
     /**
-     * Tells whether an entry is copied here into the image of {@link AwtBlend}: not rotated, at its own size (a scale
-     * of exactly {@code 1} on both axes), in another blend mode than {@link BlendMode#NORMAL}.
+     * Tells whether an entry is copied here into the image of {@link AwtBlend}: in another blend mode than
+     * {@link BlendMode#NORMAL}, with a finite scale on each axis and a finite rotation.
      *
      * @param command The entry.
      * @return {@code true} if it is, {@code false} if it is left to Java2D.
      */
     static boolean copies(RenderCommand command)
     {
-        return isUnit(command) && isUpright(command) && command.getBlend() != BlendMode.NORMAL;
+        return isFinite(command) && command.getBlend() != BlendMode.NORMAL;
+    }
+
+    /**
+     * Tells whether the scale and the rotation of an entry are finite.
+     *
+     * @param command The entry.
+     * @return {@code true} if they are.
+     */
+    private static boolean isFinite(RenderCommand command)
+    {
+        final boolean scaled = Float.isFinite(command.getScaleX()) && Float.isFinite(command.getScaleY());
+        return scaled && Float.isFinite(command.getRotation());
     }
 
     /**
@@ -138,14 +150,16 @@ final class AwtScaled
     }
 
     /**
-     * Tells whether an entry is at its own size: a scale of exactly {@code 1} on both axes.
+     * Tells whether an entry is upright at its own size: not rotated, with a scale of exactly {@code 1} on both axes.
      *
      * @param command The entry.
      * @return {@code true} if it is.
      */
     private static boolean isUnit(RenderCommand command)
     {
-        return Float.compare(command.getScaleX(), 1.0F) == 0 && Float.compare(command.getScaleY(), 1.0F) == 0;
+        final boolean unit = Float.compare(command.getScaleX(), 1.0F) == 0
+                             && Float.compare(command.getScaleY(), 1.0F) == 0;
+        return unit && isUpright(command);
     }
 
     /**
@@ -246,7 +260,10 @@ final class AwtScaled
     private final AwtSampler sampler = new AwtSampler();
     /** Transform of an entry at its own size, its translation rounded to whole pixels as Java2D copies it. */
     private final AffineTransform placed = new AffineTransform();
-    /** Texel column of each pixel column of the entry drawn, from its first one. */
+    /**
+     * Texel column of each pixel column of the upright entry drawn, from its first one; for a rotated entry, the
+     * index in its texture of the texel of each pixel of the row drawn, from its first one.
+     */
     private final int[] columns;
     /** Tint channels whose row of {@link #products} is filled. */
     private final boolean[] filled = new boolean[CHANNEL_VALUES];
@@ -287,7 +304,7 @@ final class AwtScaled
     }
 
     /**
-     * Draws an upright entry in the normal blend mode, scaled or not.
+     * Draws an entry in the normal blend mode, scaled or not, rotated or not.
      *
      * @param command The entry, its texture alive, one that {@link #applies(RenderCommand)}.
      * @param transform The transform of its colors, from its source rectangle to the frame.
@@ -309,7 +326,8 @@ final class AwtScaled
         {
             texels = textures.getPixels(texture);
             final boolean tinted = (argb & RGB) != RGB;
-            if (tinted || extra < CHANNEL)
+            final boolean changed = tinted || extra < CHANNEL;
+            if (changed)
             {
                 selectTint(argb);
             }
@@ -317,17 +335,22 @@ final class AwtScaled
             {
                 copyRows(textureWidth, tinted);
             }
+            else if (isUpright(command))
+            {
+                drawRows(textureWidth, changed);
+            }
             else
             {
-                drawRows(textureWidth, tinted || extra < CHANNEL);
+                drawRotated(textureWidth, changed);
             }
             texels = null;
         }
     }
 
     /**
-     * Copies an entry at its own size into the image of {@link AwtBlend}, as Java2D copies it there with the source
-     * composite: each pixel it covers inside its viewport becomes its tinted texel, premultiplied by its alpha.
+     * Copies an entry, scaled or not, rotated or not, into the image of {@link AwtBlend}, as Java2D copies it there
+     * with the source composite: each pixel it covers inside its viewport becomes its tinted texel, premultiplied by
+     * its alpha.
      *
      * @param command The entry, its texture alive, one that {@link #copies(RenderCommand)}.
      * @param transform The transform of its colors, from its source rectangle to the frame.
@@ -347,27 +370,27 @@ final class AwtScaled
                 selectTint(argb);
             }
             texels = textures.getPixels(texture);
-            final int end = sampler.getEndY();
-            for (int line = sampler.getStartY(); line < end; line++)
+            if (isUpright(command))
             {
-                final int row = sampler.row(line);
-                if (row >= 0)
-                {
-                    copyRow(row * textureWidth, line * width + first, target, tinted);
-                }
+                copyUpright(textureWidth, target, tinted);
+            }
+            else
+            {
+                copyRotated(textureWidth, target, tinted);
             }
             texels = null;
         }
     }
 
     /**
-     * Maps the entry to the frame and computes the texel column of each pixel column it covers: an entry at its own
-     * size placed on the whole pixel nearest to its translation, as Java2D copies it.
+     * Maps the entry to the frame and, when it is not rotated, computes the texel column of each pixel column it
+     * covers: an entry at its own size placed on the whole pixel nearest to its translation, as Java2D copies it.
      *
      * @param command The entry.
      * @param transform The transform of its colors, from its source rectangle to the frame.
      * @param textures The textures.
-     * @return {@code true} if it may cover a pixel, its columns from {@link #first} in {@link #columns}.
+     * @return {@code true} if it may cover a pixel, the columns of an upright one from {@link #first} in
+     *         {@link #columns}.
      */
     private boolean prepare(RenderCommand command, AffineTransform transform, AwtTextures textures)
     {
@@ -383,14 +406,15 @@ final class AwtScaled
             mapped = transform;
         }
         final int texture = command.getTexture();
-        if (!sampler.prepare(command,
-                             mapped,
-                             textures.getWidth(texture),
-                             textures.getHeight(texture),
-                             width,
-                             height))
+        final boolean prepared = sampler.prepare(command,
+                                                 mapped,
+                                                 textures.getWidth(texture),
+                                                 textures.getHeight(texture),
+                                                 width,
+                                                 height);
+        if (!prepared || !isUpright(command))
         {
-            return false;
+            return prepared;
         }
         int start = sampler.getStartX();
         int end = sampler.getEndX();
@@ -425,11 +449,82 @@ final class AwtScaled
             final int row = sampler.row(line);
             if (row >= 0 && changed)
             {
-                drawChanged(row * textureWidth, line * width + first);
+                drawChanged(row * textureWidth, line * width + first, count);
             }
             else if (row >= 0)
             {
-                drawPlain(row * textureWidth, line * width + first);
+                drawPlain(row * textureWidth, line * width + first, count);
+            }
+        }
+    }
+
+    /**
+     * Draws the rows of the rotated entry prepared, its tint selected: the texels of the pixels each row covers are
+     * computed into {@link #columns}, then laid as those of a scaled entry.
+     *
+     * @param textureWidth The width of its texture.
+     * @param changed {@code true} if the entry has a tint or is not at full opacity.
+     */
+    private void drawRotated(int textureWidth, boolean changed)
+    {
+        final int end = sampler.getEndY();
+        for (int line = sampler.getStartY(); line < end; line++)
+        {
+            if (sampler.span(line))
+            {
+                sampler.texels(line, columns, textureWidth);
+                final int start = sampler.getSpanStart();
+                final int length = sampler.getSpanEnd() - start;
+                if (changed)
+                {
+                    drawChanged(0, line * width + start, length);
+                }
+                else
+                {
+                    drawPlain(0, line * width + start, length);
+                }
+            }
+        }
+    }
+
+    /**
+     * Copies the rows of the upright entry prepared into a premultiplied image, its tint selected.
+     *
+     * @param textureWidth The width of its texture.
+     * @param target The pixels of the image.
+     * @param tinted {@code true} if the entry has a tint.
+     */
+    private void copyUpright(int textureWidth, int[] target, boolean tinted)
+    {
+        final int end = sampler.getEndY();
+        for (int line = sampler.getStartY(); line < end; line++)
+        {
+            final int row = sampler.row(line);
+            if (row >= 0)
+            {
+                copyRow(row * textureWidth, line * width + first, count, target, tinted);
+            }
+        }
+    }
+
+    /**
+     * Copies the rows of the rotated entry prepared into a premultiplied image, its tint selected: the texels of the
+     * pixels each row covers are computed into {@link #columns} first.
+     *
+     * @param textureWidth The width of its texture.
+     * @param target The pixels of the image.
+     * @param tinted {@code true} if the entry has a tint.
+     */
+    private void copyRotated(int textureWidth, int[] target, boolean tinted)
+    {
+        final int end = sampler.getEndY();
+        for (int line = sampler.getStartY(); line < end; line++)
+        {
+            if (sampler.span(line))
+            {
+                sampler.texels(line, columns, textureWidth);
+                final int start = sampler.getSpanStart();
+                copyRow(0, line * width + start, sampler.getSpanEnd() - start, target, tinted);
             }
         }
     }
@@ -561,16 +656,18 @@ final class AwtScaled
      * Copies a row of an entry into a premultiplied image: each texel tinted when the entry is, premultiplied by its
      * alpha, a transparent one as {@code 0}.
      *
-     * @param base The index of the first texel of the texel row in the texture.
+     * @param base The index of the first texel of the texel row in the texture, added to each index of
+     *            {@link #columns}.
      * @param target The index of the first pixel in the image.
+     * @param length The number of pixels of the row.
      * @param pixels The pixels of the image.
      * @param tinted {@code true} if the entry has a tint.
      */
-    private void copyRow(int base, int target, int[] pixels, boolean tinted)
+    private void copyRow(int base, int target, int length, int[] pixels, boolean tinted)
     {
         final int[] source = texels;
         final int[] map = columns;
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < length; i++)
         {
             final int color = source[base + map[i]];
             final int alpha = color >>> ALPHA_SHIFT;
@@ -615,15 +712,17 @@ final class AwtScaled
      * Draws a row of an entry without tint, at full opacity: an opaque texel is written, a transparent one skipped
      * and a translucent one laid over the frame.
      *
-     * @param base The index of the first texel of the texel row in the texture.
+     * @param base The index of the first texel of the texel row in the texture, added to each index of
+     *            {@link #columns}.
      * @param target The index of the first pixel in the frame.
+     * @param length The number of pixels of the row.
      */
-    private void drawPlain(int base, int target)
+    private void drawPlain(int base, int target, int length)
     {
         final int[] source = texels;
         final int[] map = columns;
         final int[] pixels = frame;
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < length; i++)
         {
             final int color = source[base + map[i]];
             final int alpha = color >>> ALPHA_SHIFT;
@@ -642,16 +741,18 @@ final class AwtScaled
      * Draws a row of an entry with a tint or an opacity: each texel that is not transparent is tinted, then laid over
      * the frame with the opacity of the entry.
      *
-     * @param base The index of the first texel of the texel row in the texture.
+     * @param base The index of the first texel of the texel row in the texture, added to each index of
+     *            {@link #columns}.
      * @param target The index of the first pixel in the frame.
+     * @param length The number of pixels of the row.
      */
-    private void drawChanged(int base, int target)
+    private void drawChanged(int base, int target, int length)
     {
         final int[] source = texels;
         final int[] map = columns;
         final int[] pixels = frame;
         final boolean opaque = extra == CHANNEL;
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < length; i++)
         {
             final int color = source[base + map[i]];
             final int alpha = color >>> ALPHA_SHIFT;

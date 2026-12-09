@@ -28,7 +28,10 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * {@link #prepare(RenderCommand, AffineTransform, int, int, int, int)} reads the entry and gives the bounds of the
  * pixels it may cover: the bounding box of its source rectangle inside its texture, transformed, clipped to its
  * viewport and to the frame; {@link #locate(int, int)} then maps the center of a pixel and gives its texel when it
- * falls inside that rectangle. A frame allocates nothing. Runtime thread only.
+ * falls inside that rectangle. For an entry that is rotated, {@link #span(int)} gives the pixels a row covers, from
+ * the first to the last whose center {@link #locate(int, int)} maps inside, and
+ * {@link #texels(int, int[], int)} their texels, computed as {@link #locate(int, int)} computes them (ADR-0301). A
+ * frame allocates nothing. Runtime thread only.
  * </p>
  */
 final class AwtSampler
@@ -82,6 +85,14 @@ final class AwtSampler
     private int texelX;
     /** Row of the texel of the last pixel located. */
     private int texelY;
+    /** Lowest offset from the matrix translation of a pixel center inside the row spanned, while it is spanned. */
+    private double low;
+    /** Highest offset from the matrix translation of a pixel center inside the row spanned, while it is spanned. */
+    private double high;
+    /** First column of the pixels covered on the row spanned. */
+    private int spanStart;
+    /** Column after the last of the pixels covered on the row spanned. */
+    private int spanEnd;
 
     /**
      * Creates the mapping.
@@ -210,6 +221,126 @@ final class AwtSampler
     {
         final double v = inverseYY * (j + HALF - matrix[M12]);
         return v >= top && v < bottom ? Math.min(sourceY + (int) Math.floor(v), sourceY + (int) bottom - 1) : -1;
+    }
+
+    /**
+     * Finds the pixels of a row covered by the entry prepared: from the first to the last whose center
+     * {@link #locate(int, int)} maps inside its source rectangle inside its texture. The row is solved for the
+     * columns whose center maps inside, then each end is moved to the first and the last pixel located inside; the
+     * pixels between them are covered, the source rectangle being convex.
+     *
+     * @param j The row of the pixels, in {@code [getStartY(), getEndY())}.
+     * @return {@code true} if the row covers a pixel, its columns then in {@code [getSpanStart(), getSpanEnd())}.
+     */
+    boolean span(int j)
+    {
+        final double y = j + HALF - matrix[M12];
+        low = Double.NEGATIVE_INFINITY;
+        high = Double.POSITIVE_INFINITY;
+        limit(inverseXX, inverseXY * y, left, right);
+        limit(inverseYX, inverseYY * y, top, bottom);
+        final double offset = matrix[M02] - HALF;
+        int start = (int) Math.max(startX, Math.min(endX, Math.ceil(low + offset)));
+        int end = (int) Math.max(start, Math.min(endX, Math.floor(high + offset) + 1.0));
+        while (start < end && !locate(start, j))
+        {
+            start++;
+        }
+        while (start > startX && locate(start - 1, j))
+        {
+            start--;
+        }
+        while (end > start && !locate(end - 1, j))
+        {
+            end--;
+        }
+        while (end < endX && locate(end, j))
+        {
+            end++;
+        }
+        spanStart = start;
+        spanEnd = end;
+        return start < end;
+    }
+
+    /**
+     * Narrows the offsets of the pixel centers of the row spanned to those whose source coordinate on one axis falls
+     * between two edges.
+     *
+     * @param factor The inverse coefficient from the frame {@code x} to the source coordinate.
+     * @param base The part of the source coordinate given by the row.
+     * @param min The edge where the source rectangle starts, included.
+     * @param max The edge where the source rectangle ends, excluded.
+     */
+    private void limit(double factor, double base, double min, double max)
+    {
+        if (Double.compare(factor, 0.0) == 0)
+        {
+            if (base < min || base >= max)
+            {
+                low = Double.POSITIVE_INFINITY;
+                high = Double.NEGATIVE_INFINITY;
+            }
+        }
+        else
+        {
+            final double first = (min - base) / factor;
+            final double second = (max - base) / factor;
+            low = Math.max(low, Math.min(first, second));
+            high = Math.min(high, Math.max(first, second));
+        }
+    }
+
+    /**
+     * Computes the texels of the pixels of the row spanned last, as {@link #locate(int, int)} computes them, each
+     * kept inside the source rectangle inside its texture: a center that the rounding of a coordinate puts just
+     * outside an edge between the two ends of the row takes the texel of that edge.
+     *
+     * @param j The row spanned last by {@link #span(int)}.
+     * @param target The index of each texel in the texture, from the first pixel of the span.
+     * @param textureWidth The width of the texture in pixels.
+     */
+    void texels(int j, int[] target, int textureWidth)
+    {
+        final double y = j + HALF - matrix[M12];
+        final double baseU = inverseXY * y;
+        final double baseV = inverseYY * y;
+        final double translation = matrix[M02];
+        final double xx = inverseXX;
+        final double yx = inverseYX;
+        final int firstX = sourceX + (int) left;
+        final int lastX = sourceX + (int) right - 1;
+        final int firstY = sourceY + (int) top;
+        final int lastY = sourceY + (int) bottom - 1;
+        final int start = spanStart;
+        final int end = spanEnd;
+        for (int i = start; i < end; i++)
+        {
+            final double x = i + HALF - translation;
+            final int column = Math.max(firstX, Math.min(lastX, sourceX + (int) Math.floor(xx * x + baseU)));
+            final int line = Math.max(firstY, Math.min(lastY, sourceY + (int) Math.floor(yx * x + baseV)));
+            target[i - start] = line * textureWidth + column;
+        }
+    }
+
+    /**
+     * Returns the first column of the pixels covered on the row spanned last.
+     *
+     * @return The column.
+     */
+    int getSpanStart()
+    {
+        return spanStart;
+    }
+
+    /**
+     * Returns the column after the last of the pixels covered on the row spanned last.
+     *
+     * @return The column.
+     */
+    int getSpanEnd()
+    {
+        return spanEnd;
     }
 
     /**

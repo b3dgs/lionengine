@@ -38,7 +38,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * state, scaled entries neither, and a tint multiplies each channel as the former {@code RescaleOp} did
  * (REQ-PERF-001, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016, REQ-DEPTH-005). The test JVM of the module runs
  * without escape analysis: the entries measured here are drawn by the loops of {@link AwtEntryLoops}, which allocate
- * nothing whatever the compiler does (ADR-0300).
+ * nothing whatever the compiler does (ADR-0300), rotated entries and scaled entries of every blend mode included
+ * (ADR-0301).
  */
 final class AwtFrameAllocationTest
 {
@@ -221,6 +222,49 @@ final class AwtFrameAllocationTest
                     .scale(SCALES[i % SCALES.length][0], SCALES[i % SCALES.length][1])
                     .tint(TINTS[i % TINTS.length])
                     .alpha(OPACITIES[i % OPACITIES.length]);
+        }
+        for (int i = 0; i < WARM_UP; i++)
+        {
+            frame.draw(commands, textures);
+        }
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int i = 0; i < FRAMES; i++)
+            {
+                frame.draw(commands, textures);
+            }
+        }, ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
+     * Rotated entries, at their own size and scaled, mirrored, at fractional positions, half of them in a viewport,
+     * alternating between the tints, the opacities and the three blend modes, and scaled entries of the additive and
+     * multiplied modes, allocate nothing: the loop of {@link AwtScaled} draws or copies them, where Java2D allocated
+     * about 350 bytes for each one at each frame (ADR-0301, REQ-RT-006).
+     */
+    @Test
+    void testRotatedAllocatesNothing()
+    {
+        final int texture = texture();
+        commands.clear();
+        for (int i = 0; i < ENTRIES; i++)
+        {
+            if (i == ENTRIES / 2)
+            {
+                commands.setViewport(new Viewport(6, 5, 40, 30));
+            }
+            final float[] scale = i % 2 == 0 ? SCALES[i / 2 % SCALES.length] : SCALES[2];
+            commands.add(texture, 0, 0, SIZE, SIZE)
+                    .position(i % 5 * 11.5F, i % 3 * 9.25F)
+                    .pivot(i % 2 * SIZE / 2.0F, i % 4 * SIZE / 4.0F)
+                    .scale(scale[0], i % 2 == 0 ? scale[1] : 1.0F)
+                    .rotation(i % 7 == 0 ? 0.0F : i * 23.5F)
+                    .tint(TINTS[i % TINTS.length])
+                    .alpha(OPACITIES[i % OPACITIES.length])
+                    .blend(MODES[i % MODES.length]);
         }
         for (int i = 0; i < WARM_UP; i++)
         {

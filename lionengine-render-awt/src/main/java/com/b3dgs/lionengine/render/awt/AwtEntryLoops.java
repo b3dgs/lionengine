@@ -25,9 +25,10 @@ import com.b3dgs.lionengine.render.RenderCommand;
 
 /**
  * Entries of the AWT renderer drawn by a loop over the pixels of the frame instead of Java2D (ADR-0245, ADR-0253,
- * ADR-0300, REQ-RASTER-001, REQ-DEPTH-005, REQ-PERF-001): an entry with a raster that applies, by {@link AwtRaster};
- * otherwise an upright entry in the normal blend mode, scaled or not, by {@link AwtScaled}, or an upright entry at its
- * own size in another blend mode, copied by {@link AwtScaled} into the image of {@link AwtBlend}, which blends it.
+ * ADR-0300, ADR-0301, REQ-RASTER-001, REQ-DEPTH-005, REQ-PERF-001): an entry with a raster that applies, by
+ * {@link AwtRaster}; otherwise an entry with a finite scale and rotation, scaled or not, rotated or not, by
+ * {@link AwtScaled}: drawn on the frame in the normal blend mode, copied in another one into the image of
+ * {@link AwtBlend}, which blends it.
  *
  * <p>
  * The frame asks {@link #takes(RenderCommand)} for each entry, so that the others go to Java2D by the same calls as
@@ -38,12 +39,12 @@ final class AwtEntryLoops
 {
     /** Drawing of the entries with a raster. */
     private final AwtRaster raster;
-    /** Drawing of the upright entries. */
+    /** Drawing of the entries of a finite scale and rotation. */
     private final AwtScaled scaled;
     /** Blending of the entries of another blend mode than the normal one. */
     private final AwtBlend blend;
-    /** {@code true} to draw the upright entries by {@link AwtScaled}, {@code false} to leave them to Java2D. */
-    private boolean upright = true;
+    /** {@code true} to draw the entries by {@link AwtScaled}, {@code false} to leave them to Java2D. */
+    private boolean looped = true;
 
     /**
      * Creates the loops of a logical frame.
@@ -60,18 +61,18 @@ final class AwtEntryLoops
     }
 
     /**
-     * Leaves the upright entries to Java2D, which drew them before {@link AwtScaled}, or gives them back to the loop:
+     * Leaves the entries of {@link AwtScaled} to Java2D, which drew them before it, or gives them back to the loop:
      * for the tests and the benchmarks that compare the two drawings.
      *
      * @param loop {@code true} to draw them by the loop, the default; {@code false} by Java2D.
      */
-    void setUprightLoop(boolean loop)
+    void setEntryLoop(boolean loop)
     {
-        upright = loop;
+        looped = loop;
     }
 
     /**
-     * Tells whether an entry may be drawn by a loop: it names a raster, or it is an upright entry of
+     * Tells whether an entry may be drawn by a loop: it names a raster, or it is an entry of
      * {@link AwtScaled#applies(RenderCommand)} or {@link AwtScaled#copies(RenderCommand)}.
      *
      * @param command The entry.
@@ -80,7 +81,7 @@ final class AwtEntryLoops
      */
     boolean takes(RenderCommand command)
     {
-        return command.getIndexMap() != CommandBuffer.NO_RASTER || upright && isUpright(command);
+        return command.getIndexMap() != CommandBuffer.NO_RASTER || looped && isLooped(command);
     }
 
     /**
@@ -89,36 +90,36 @@ final class AwtEntryLoops
      * @param command The entry.
      * @return {@code true} if it is.
      */
-    private static boolean isUpright(RenderCommand command)
+    private static boolean isLooped(RenderCommand command)
     {
         return AwtScaled.applies(command) || AwtScaled.copies(command);
     }
 
     /**
-     * Draws an entry by its raster when it has one that applies, otherwise by the loop of the upright entries when it
-     * is one: on the frame in the normal blend mode, through {@link AwtBlend} in another one.
+     * Draws an entry by its raster when it has one that applies, otherwise by the loop of {@link AwtScaled} when it
+     * takes it: on the frame in the normal blend mode, through {@link AwtBlend} in another one.
      *
      * @param command The entry, its texture alive.
      * @param transform The transform of its colors, from its source rectangle to the frame.
      * @param textures The textures.
      * @param image The image of the logical frame, {@link BufferedImage#TYPE_INT_RGB}.
      * @return {@code true} if the entry was drawn here, {@code false} if it is left to Java2D: an entry naming a
-     *         raster that does not apply, and that is not upright.
+     *         raster that does not apply, and whose scale or rotation is not finite.
      */
     boolean draw(RenderCommand command, AffineTransform transform, AwtTextures textures, BufferedImage image)
     {
         final boolean rastered = command.getIndexMap() != CommandBuffer.NO_RASTER
                                  && raster.draw(command, transform, textures, image);
-        final boolean looped = !rastered && upright && isUpright(command);
-        if (looped && command.getBlend() == BlendMode.NORMAL)
+        final boolean loop = !rastered && looped && isLooped(command);
+        if (loop && command.getBlend() == BlendMode.NORMAL)
         {
             scaled.draw(command, transform, textures, image);
         }
-        else if (looped && blend.begin(transform, command.getSourceWidth(), command.getSourceHeight()) != null)
+        else if (loop && blend.begin(transform, command.getSourceWidth(), command.getSourceHeight()) != null)
         {
             scaled.copy(command, transform, textures, blend.getPixels());
             blend.end(image, command);
         }
-        return rastered || looped;
+        return rastered || loop;
     }
 }
