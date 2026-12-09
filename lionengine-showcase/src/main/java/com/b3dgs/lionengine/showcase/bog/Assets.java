@@ -106,6 +106,14 @@ final class Assets
     private final Maps maps;
     /** The particles of the world. */
     private final Effects effects;
+    /** The resources, for the cache of the panel. */
+    private final Resources resources;
+    /** The texture store of the renderer, for the cache of the panel. */
+    private final TextureStore textures;
+    /** The cache of the images of the panel, from its first opening. */
+    private ImageCache panelCache;
+    /** The images of the panel packed, from its first opening. */
+    private ImageAtlas panelAtlas;
 
     /**
      * Packs the images of the game, then loads everything: the loads share the packed images.
@@ -115,6 +123,8 @@ final class Assets
      */
     Assets(Resources resources, TextureStore textures)
     {
+        this.resources = resources;
+        this.textures = textures;
         cache = new ImageCache(resources, textures);
         atlas = cache.pack(listPacked());
         sheets = new SheetGroup(cache);
@@ -134,6 +144,11 @@ final class Assets
      */
     void release()
     {
+        if (panelAtlas != null)
+        {
+            panelAtlas.release();
+            panelAtlas = null;
+        }
         effects.release();
         maps.close();
         sprites.release();
@@ -203,6 +218,28 @@ final class Assets
     ImageCache getCache()
     {
         return cache;
+    }
+
+    /**
+     * Returns the cache of the images of the panel (ADR-0285): the frame, the looks of the buttons and the icons,
+     * packed into pages of their own at the first call. The screens of the panel load their images when a match
+     * opens and draw their icons in the frames, on the runtime thread, while the cache of the game belongs to the
+     * thread that created the game, alive during the loop of a desktop platform (ADR-0018): this cache belongs to the
+     * thread of its first call, and passes to the thread that releases the game once the loop has ended (ADR-0119).
+     *
+     * @return The cache.
+     */
+    ImageCache getPanelCache()
+    {
+        if (panelCache == null)
+        {
+            panelCache = new ImageCache(resources, textures);
+            final List<ResourceKey> keys = new ArrayList<>(List.of(Looks.FRAME, Looks.COMMANDS, Looks.BADGES));
+            keys.add(Looks.RESOURCES);
+            keys.addAll(List.of(Looks.BUTTONS));
+            panelAtlas = panelCache.pack(keys);
+        }
+        return panelCache;
     }
 
     /**

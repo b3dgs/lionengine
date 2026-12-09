@@ -19,22 +19,21 @@ package com.b3dgs.lionengine.showcase.bog;
 import java.util.Arrays;
 
 /**
- * The orders of the player (ADR-0272, "Orders by the player", "Panel"; ADR-0283 decision 13, ADR-0284), given through
- * the fixed command keys of the panel before it has buttons (batch 3), and the right button.
+ * The orders of the player (ADR-0272, "Orders by the player", "Panel"; ADR-0283 decision 13, ADR-0284, ADR-0285):
+ * the right button, the targetings and the commands of the buttons of the panel ({@link Panel}), whose keys are their
+ * shortcut codes.
  *
  * <p>
  * <b>Right button</b>, with own units selected, over the world: another side's unit or building, or the ground, a
  * move to its point; a tree with wood or a mine, the workers sent to it (the others move); an own town hall, the
  * workers carrying sent home (the others move); an own site, the workers sent to help it (the others move). With an
- * own building that trains selected, the right button sets its rally point. <b>Keys</b> with own units selected:
- * {@code M} enters the targeting of a move, {@code S} stops them; with workers among them, {@code G} enters the
- * targeting of a gather (a tree or a mine), {@code R} sends the workers carrying home, {@code B} opens the build page,
- * where {@code H}, {@code F} and {@code K} place a town hall, a farm or the barracks ({@code ESC} closes it). With an
- * own town hall selected {@code W} trains a worker; with own barracks, {@code F} a close combat soldier and {@code R}
- * a distant one; with an own site, {@code ESC} cancels it. A targeting takes the next left click in the world: a move
- * to its point, a gather of the tree or mine under it, a building placed with its footprint under the pointer (the
- * footprint of a building of {@code n} cells centered on the pointer); a right click or {@code ESC} leaves it. The
- * orders go to the match, applied at its next step, and are checked there.
+ * own building that trains selected, the right button sets its rally point. <b>Commands</b> of the panel: the
+ * targeting of a move or of a gather ({@link #target(int)}), a building placed ({@link #place(Kind)}), the stop
+ * ({@link #stop(Match, Selection)}), the workers carrying sent home ({@link #carry(Match, Selection)}), a unit trained,
+ * a site cancelled, a unit of a queue cancelled, a move to a cell of the minimap. A targeting takes the next left
+ * click in the world: a move to its point, a gather of the tree or mine under it, a building placed with its footprint
+ * under the pointer (the footprint of a building of {@code n} cells centered on the pointer); a right click or
+ * {@code ESC} leaves it. The orders go to the match, applied at its next step, and are checked there.
  * </p>
  */
 final class Commands
@@ -47,8 +46,6 @@ final class Commands
     static final int GATHER = 2;
     /** Mode: a building placed by the next left click. */
     static final int PLACE = 3;
-    /** Mode: the build page of the workers, not a targeting. */
-    static final int PAGE = 4;
     /** The middle of a cell. */
     private static final double HALF = 0.5;
 
@@ -60,6 +57,8 @@ final class Commands
     private int mode;
     /** The building placed in the mode {@link #PLACE}. */
     private Kind placing;
+    /** {@code true} once an order of units was given, until taken. */
+    private boolean given;
 
     /**
      * Creates the commands of a player.
@@ -96,34 +95,37 @@ final class Commands
     }
 
     /**
-     * Reads the commands of a step and gives their orders.
+     * Reads the pointer of a step and gives its orders: the click of a targeting, the right button.
      *
      * @param match The match.
      * @param selection The selection.
      * @param controls The input.
      * @param lens The world as the frame shows it.
-     * @return {@code true} if an order of units was given.
+     * @param free {@code false} while the pointer is over the panel or the top bar, or in a gesture of the panel: it
+     *            never reaches the world then.
      */
-    boolean update(Match match, Selection selection, Controls controls, Lens lens)
+    void update(Match match, Selection selection, Controls controls, Lens lens, boolean free)
     {
         final double x = controls.getPointerX();
         final double y = controls.getPointerY();
-        point.set(lens.toWorldX(x), lens.toWorldY(y), controls.isPointerInside() && Lens.isInside(x, y));
-        boolean given = false;
+        point.set(lens.toWorldX(x), lens.toWorldY(y), free && controls.isPointerInside() && Lens.isInside(x, y));
         if (isTargeting())
         {
-            given = target(match, selection, controls, point);
+            target(match, selection, controls, point);
         }
         else if (selection.isCommanding())
         {
-            given = command(match, selection, controls, point);
+            if (point.world() && controls.wasPressed(Controls.COMMAND))
+            {
+                right(match, selection.getOwnUnits(), point);
+                given = true;
+            }
         }
         else
         {
             mode = NONE;
-            building(match, selection, controls, point);
+            rally(match, selection, controls, point);
         }
-        return given;
     }
 
     /**
@@ -133,11 +135,9 @@ final class Commands
      * @param selection The selection.
      * @param controls The input.
      * @param point The point under the pointer.
-     * @return {@code true} if an order was given.
      */
-    private boolean target(Match match, Selection selection, Controls controls, Point point)
+    private void target(Match match, Selection selection, Controls controls, Point point)
     {
-        boolean given = false;
         if (controls.wasPressed(Controls.COMMAND) || !selection.isCommanding())
         {
             mode = NONE;
@@ -158,117 +158,103 @@ final class Commands
             mode = NONE;
             given = true;
         }
-        return given;
     }
 
     /**
-     * Reads the commands of a step with own units selected: the right button and the keys.
+     * Enters a targeting: the next left click in the world gives its order.
+     *
+     * @param targeting {@link #MOVE} or {@link #GATHER}.
+     */
+    void target(int targeting)
+    {
+        mode = targeting;
+    }
+
+    /**
+     * Enters the placing of a building: the next left click in the world gives its construction.
+     *
+     * @param kind The building.
+     */
+    void startPlacing(Kind kind)
+    {
+        placing = kind;
+        mode = PLACE;
+    }
+
+    /**
+     * Stops the own units selected.
      *
      * @param match The match.
      * @param selection The selection.
-     * @param controls The input.
-     * @param point The point under the pointer.
-     * @return {@code true} if an order was given.
      */
-    private boolean command(Match match, Selection selection, Controls controls, Point point)
+    void stop(Match match, Selection selection)
     {
-        final Faction faction = getWorkers(match, selection);
-        boolean given = false;
-        if (point.world() && controls.wasPressed(Controls.COMMAND))
-        {
-            right(match, selection.getOwnUnits(), point);
-            given = true;
-        }
-        else if (controls.wasPressed(Controls.STOP))
-        {
-            match.give(new Order(OrderType.STOP, side, selection.getOwnUnits(), 0.0, 0.0));
-            given = true;
-        }
-        else if (mode == PAGE && faction != null)
-        {
-            page(controls, faction);
-        }
-        else if (faction != null && controls.wasPressed(Controls.RETURN))
-        {
-            match.give(new Order(OrderType.RETURN, side, workers(match, selection.getOwnUnits(), true), 0.0, 0.0));
-            given = true;
-        }
-        else
-        {
-            mode = keys(controls, faction != null);
-        }
-        return given;
+        match.give(new Order(OrderType.STOP, side, selection.getOwnUnits(), 0.0, 0.0));
+        given = true;
     }
 
     /**
-     * Returns the mode the keys of own units enter: the targeting of a move, of a gather, or the build page.
-     *
-     * @param controls The input.
-     * @param working {@code true} if workers are selected.
-     * @return The mode.
-     */
-    private static int keys(Controls controls, boolean working)
-    {
-        final int next;
-        if (controls.wasPressed(Controls.MOVE))
-        {
-            next = MOVE;
-        }
-        else if (working && controls.wasPressed(Controls.GATHER))
-        {
-            next = GATHER;
-        }
-        else
-        {
-            next = working && controls.wasPressed(Controls.BUILD) ? PAGE : NONE;
-        }
-        return next;
-    }
-
-    /**
-     * Reads a step of the build page: a building key enters its placing.
-     *
-     * @param controls The input.
-     * @param faction The faction of the workers.
-     */
-    private void page(Controls controls, Faction faction)
-    {
-        Kind kind = null;
-        if (controls.wasPressed(Controls.HALL))
-        {
-            kind = faction.getHall();
-        }
-        else if (controls.wasPressed(Controls.FARM))
-        {
-            kind = faction.getFarm();
-        }
-        else if (controls.wasPressed(Controls.BARRACKS))
-        {
-            kind = faction.getBarracks();
-        }
-        if (kind != null)
-        {
-            placing = kind;
-            mode = PLACE;
-        }
-    }
-
-    /**
-     * Returns the faction of the workers selected.
+     * Sends the workers selected home with what they carry.
      *
      * @param match The match.
-     * @param selection The selection, of own units.
-     * @return The faction of its first worker, {@code null} if it holds none.
+     * @param selection The selection.
      */
-    private static Faction getWorkers(Match match, Selection selection)
+    void carry(Match match, Selection selection)
     {
-        Faction faction = null;
-        for (int i = 0; i < selection.size() && faction == null; i++)
+        match.give(new Order(OrderType.RETURN, side, workers(match, selection.getOwnUnits(), true), 0.0, 0.0));
+        given = true;
+    }
+
+    /**
+     * Gives the own units selected a move to a point: a right click on the minimap.
+     *
+     * @param match The match.
+     * @param selection The selection.
+     * @param x The horizontal coordinate of the point, in meters.
+     * @param y The vertical coordinate of the point, in meters.
+     */
+    void moveTo(Match match, Selection selection, double x, double y)
+    {
+        if (selection.isCommanding())
         {
-            final Kind kind = match.getBoard().getUnit(selection.get(i)).getKind();
-            faction = kind.isWorker() ? kind.getFaction() : null;
+            match.give(new Order(OrderType.MOVE, side, selection.getOwnUnits(), x, y));
+            given = true;
         }
-        return faction;
+    }
+
+    /**
+     * Gives the order to train a unit at a building.
+     *
+     * @param match The match.
+     * @param building The building.
+     * @param kind The unit.
+     */
+    void train(Match match, long building, Kind kind)
+    {
+        match.give(Order.of(OrderType.TRAIN, side, building, kind, 0.0, 0.0));
+    }
+
+    /**
+     * Cancels a unit of the queue of a building, its whole cost given back.
+     *
+     * @param match The match.
+     * @param building The building.
+     * @param slot The slot of the queue, {@code 0} for its head.
+     */
+    void cancelTrain(Match match, long building, int slot)
+    {
+        match.give(Order.of(OrderType.CANCEL_TRAIN, side, building, null, slot, 0.0));
+    }
+
+    /**
+     * Cancels an own site, 75 % of its cost given back.
+     *
+     * @param match The match.
+     * @param site The site.
+     */
+    void cancelSite(Match match, long site)
+    {
+        match.give(Order.of(OrderType.CANCEL_BUILD, side, site, null, 0.0, 0.0));
     }
 
     /**
@@ -307,82 +293,23 @@ final class Commands
     }
 
     /**
-     * Reads the commands of an own building selected alone: the training keys, the rally point, the cancel of a site.
+     * Sets the rally point of an own building that trains selected alone, by the right button over the world.
      *
      * @param match The match.
      * @param selection The selection.
      * @param controls The input.
      * @param point The point under the pointer.
      */
-    private void building(Match match, Selection selection, Controls controls, Point point)
+    private void rally(Match match, Selection selection, Controls controls, Point point)
     {
         final long id = selection.size() == 1 ? selection.get(0) : Selection.NONE;
         final Board board = match.getBoard();
-        if (id != Selection.NONE && board.isBuilding(id) && board.getBuilding(id).getSide() == side)
+        final boolean own = id != Selection.NONE && board.isBuilding(id) && board.getBuilding(id).getSide() == side;
+        if (own && board.getBuilding(id).getKind().isTraining() && point.world()
+            && controls.wasPressed(Controls.COMMAND))
         {
-            final Building building = board.getBuilding(id);
-            trains(match, id, building.getKind(), controls);
-            if (building.getKind().isTraining() && point.world() && controls.wasPressed(Controls.COMMAND))
-            {
-                match.give(Order.of(OrderType.RALLY, side, id, null, point.x(), point.y()));
-            }
+            match.give(Order.of(OrderType.RALLY, side, id, null, point.x(), point.y()));
         }
-    }
-
-    /**
-     * Gives the orders to train of the keys of a building: a worker at a town hall, the soldiers at the barracks.
-     *
-     * @param match The match.
-     * @param id The building.
-     * @param kind Its kind.
-     * @param controls The input.
-     */
-    private void trains(Match match, long id, Kind kind, Controls controls)
-    {
-        final Faction faction = kind.getFaction();
-        if (kind.isHall())
-        {
-            train(match, id, controls.wasPressed(Controls.WORKER) ? faction.getWorker() : null);
-        }
-        else if (kind == faction.getBarracks())
-        {
-            train(match, id, controls.wasPressed(Controls.FARM) ? faction.getMelee() : null);
-            train(match, id, controls.wasPressed(Controls.RETURN) ? faction.getDistant() : null);
-        }
-    }
-
-    /**
-     * Gives the order to train a unit, when one was asked.
-     *
-     * @param match The match.
-     * @param building The building.
-     * @param kind The unit, {@code null} if none was asked.
-     */
-    private void train(Match match, long building, Kind kind)
-    {
-        if (kind != null)
-        {
-            match.give(Order.of(OrderType.TRAIN, side, building, kind, 0.0, 0.0));
-        }
-    }
-
-    /**
-     * Leaves a targeting or the build page, or cancels an own site selected alone.
-     *
-     * @param match The match.
-     * @param selection The selection.
-     * @return {@code true} if the key was used.
-     */
-    boolean back(Match match, Selection selection)
-    {
-        boolean used = cancel();
-        final long id = selection.size() == 1 ? selection.get(0) : Selection.NONE;
-        if (!used && id != Selection.NONE && isOwnSite(match.getBoard(), id))
-        {
-            match.give(Order.of(OrderType.CANCEL_BUILD, side, id, null, 0.0, 0.0));
-            used = true;
-        }
-        return used;
     }
 
     /**
@@ -481,7 +408,7 @@ final class Commands
     }
 
     /**
-     * Leaves the targeting and the build page.
+     * Leaves the targeting.
      *
      * @return {@code true} if one was left.
      */
@@ -493,19 +420,31 @@ final class Commands
     }
 
     /**
+     * Takes the news of an order of units given since the last call, which the voice of the units answers.
+     *
+     * @return {@code true} once after such an order.
+     */
+    boolean takeGiven()
+    {
+        final boolean taken = given;
+        given = false;
+        return taken;
+    }
+
+    /**
      * Tells whether a targeting takes the next left click.
      *
      * @return {@code true} in a targeting.
      */
     boolean isTargeting()
     {
-        return mode == MOVE || mode == GATHER || mode == PLACE;
+        return mode != NONE;
     }
 
     /**
      * Returns the mode.
      *
-     * @return {@link #NONE}, {@link #MOVE}, {@link #GATHER}, {@link #PLACE} or {@link #PAGE}.
+     * @return {@link #NONE}, {@link #MOVE}, {@link #GATHER} or {@link #PLACE}.
      */
     int getMode()
     {

@@ -19,20 +19,22 @@ package com.b3dgs.lionengine.showcase.bog;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * A match against the computer (ADR-0272): the player plays side 1 with the faction of its settings, the computer side
  * 2 with the other faction, standing idle with its town hall and its workers until batch 5; a match has no end until
- * batch 4. The scene turns the keys and the pointer into the selection and the orders of the player, scrolls the view,
- * runs the rules, plays the sounds of what happens and draws the match, the cursor over it.
+ * batch 4. The scene turns the keys and the pointer into the selection and the orders of the player through the
+ * panel, the minimap and the world, scrolls the view, runs the rules, plays the sounds of what happens and draws the
+ * match, the minimap and the panel, the cursor over them; the pointer over the panel or the top bar never reaches the
+ * world (ADR-0285).
  *
  * <p>
  * Each match takes place on the map of the {@link Settings}: Mire Crossing, Twin Barrows, or a random map made from
  * the seed of the game and the count of matches played, Mire Crossing when no random map passed its checks (the log
- * says so). {@code ESC} leaves a targeting, else empties the selection, else opens the pause page; the key of the pause
- * opens it too (ADR-0283). The chunks of the layers, the shapes and the pause page create and release their textures
+ * says so). {@code ESC} leaves a targeting, else acts on the command of the panel bound to it, else empties the
+ * selection, else opens the pause page; the key of the pause opens it too (ADR-0283). The chunks of the layers, the
+ * overview of the minimap, the screens of the panel, the shapes and the pause page create and release their textures
  * here, on the runtime thread (ADR-0018).
  * </p>
  */
@@ -55,14 +57,14 @@ final class PlayScene implements Scene
     private final Commands commands = new Commands(PLAYER);
     /** The pause page. */
     private final Pause pause;
+    /** The panel. */
+    private final Panel panel;
     /** The seed of the game. */
     private final long seed;
     /** The camera. */
     private final Camera camera;
     /** The match, once entered. */
     private Match match;
-    /** The shapes, while the match is shown. */
-    private Shapes shapes;
     /** Matches entered: each one has its own random map. */
     private int matches;
     /** {@code true} while paused. */
@@ -82,6 +84,7 @@ final class PlayScene implements Scene
         camera = scroll.getCamera();
         view = new View(game.getCommands(), game.getAssets().getSprites(), game.getAssets().getEffects());
         pause = new Pause(game);
+        panel = new Panel(game);
     }
 
     /**
@@ -135,7 +138,8 @@ final class PlayScene implements Scene
         view.getHud().clear();
         view.getEffects().clear();
         view.open(level, game.getTextures());
-        shapes = new Shapes(game.getTextures());
+        panel.open(faction);
+        panel.show(match, selection);
         final double middle = Kind.GREAT_HUT.getSize() / 2.0;
         scroll.center(level.getStartX(PLAYER) + middle, level.getStartY(PLAYER) + middle);
         camera.snap();
@@ -195,12 +199,14 @@ final class PlayScene implements Scene
             final Lens lens = view.getLens();
             lens.aim(camera, 1.0);
             final boolean targeted = commands.isTargeting();
-            final Faction faction = game.getSettings().getFaction();
-            if (commands.update(match, selection, controls, lens))
+            final boolean over = panel.update(match, selection, commands, controls, stepSeconds);
+            view.getMinimap().control(controls, scroll, commands, match, selection);
+            commands.update(match, selection, controls, lens, !over);
+            if (commands.takeGiven())
             {
-                game.getSounds().playVoice(faction, true);
+                game.getSounds().playVoice(game.getSettings().getFaction(), true);
             }
-            selection.update(match, controls, lens, stepSeconds, !targeted);
+            selection.update(match, controls, lens, stepSeconds, !targeted && !over);
             final Kind voice = selection.takeVoice();
             if (voice != null)
             {
@@ -215,6 +221,9 @@ final class PlayScene implements Scene
             hear();
             view.getEffects().update(stepSeconds);
             view.getHud().update(stepSeconds);
+            view.getMinimap().step(stepSeconds);
+            selection.prune(match);
+            panel.show(match, selection);
             final Kind placing = commands.getPlacing();
             if (placing != null)
             {
@@ -230,11 +239,12 @@ final class PlayScene implements Scene
     }
 
     /**
-     * Leaves a targeting, else empties the selection, else opens the pause page.
+     * Leaves a targeting, else acts on the command of the panel bound to {@code ESC} (the back of the build page, the
+     * cancel of a site), else empties the selection, else opens the pause page.
      */
     private void back()
     {
-        if (!commands.back(match, selection))
+        if (!commands.cancel() && !panel.escape())
         {
             if (selection.size() > 0)
             {
@@ -381,13 +391,13 @@ final class PlayScene implements Scene
     {
         final double factor = paused ? 1.0 : alpha;
         view.getLens().aim(camera, factor);
-        view.render(match, selection, shapes, factor);
+        view.render(match, selection, factor);
         final CommandBuffer buffer = game.getCommands();
-        view.getHud().render(buffer, game.getText(), game.getAssets().getSprites().getIcons(), match.getSide(PLAYER),
-                   match.getTime());
+        view.getHud().render(game.getText());
+        panel.render(buffer);
         if (paused)
         {
-            pause.render(buffer, shapes);
+            pause.render(buffer, view.getShapes());
         }
         final Controls controls = game.getControls();
         game.getPointer()
@@ -412,13 +422,9 @@ final class PlayScene implements Scene
         {
             match.close();
         }
-        view.close();
+        view.dispose();
+        panel.close();
         pause.close();
-        if (shapes != null)
-        {
-            shapes.close();
-            shapes = null;
-        }
     }
 
     /**
@@ -479,6 +485,16 @@ final class PlayScene implements Scene
     Pause getPause()
     {
         return pause;
+    }
+
+    /**
+     * Returns the panel.
+     *
+     * @return The panel.
+     */
+    Panel getPanel()
+    {
+        return panel;
     }
 
     /**

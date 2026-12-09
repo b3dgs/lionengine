@@ -103,7 +103,7 @@ final class Pointer
         {
             shape = SCROLL + scroll;
         }
-        else if (mode == Commands.NONE || mode == Commands.PAGE)
+        else if (mode == Commands.NONE)
         {
             shape = world ? hovering(hover, command) : ARROW;
         }

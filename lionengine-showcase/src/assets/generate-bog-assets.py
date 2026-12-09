@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates the assets of the Bog and Bone showcase game (the tiles, the two maps, the unit and building sheets with
-their team-color templates, the cursor, the selection marks, the title, the menu picture, the font, the sounds and the
-music), deterministically.
+their team-color templates, the cursor, the selection marks, the panel and its icons, the title, the menu picture, the
+font, the sounds and the music), deterministically.
 
 Usage (from the repository root, Python 3 with Pillow, and ffmpeg with libvorbis for the music):
     python3 -I lionengine-showcase/src/assets/generate-bog-assets.py
@@ -1551,6 +1551,167 @@ def icons_image():
     return image
 
 
+# --- The panel (batch 3) ----------------------------------------------------------------------------------------------
+
+SLICE = 24
+SLICE_BORDER = 3
+BUTTON = 32
+COMMAND = 28
+COMMAND_COLUMNS = 8
+BADGE = 16
+COMMANDS = ("move", "stop", "attack", "attack_move", "gather", "return", "build", "back", "cancel")
+BUILDING_ICONS = ("great_hut", "crypt", "mushroom_farm", "graveyard", "war_camp", "bone_keep")
+ICON_UNITS = ("goblin_digger", "goblin_raider", "goblin_slinger", "bone_thrall", "skeleton_guard", "skeleton_archer")
+NEUTRAL = (150, 146, 140, 255)
+STONE_DEEP = (34, 31, 38, 255)
+STONE_MID = (48, 44, 52, 255)
+BUTTON_STATES = {"normal": (STONE_MID, BONE_DARK), "focused": ((62, 58, 66, 255), BONE),
+                 "pressed": (STONE_DEEP, BONE), "disabled": ((40, 38, 42, 255), (92, 88, 80, 255))}
+
+
+def slab(width, height, face, rim, seed, sunk=False, grain=True):
+    """A slab of dark stone of a size: an outline, a rim of bone (lit at the top left, darker at the bottom right, or
+    the reverse when sunk), its face speckled unless it is stretched (a grain stretched shows as blotches)."""
+    image = canvas(width, height, OUTLINE)
+    draw = ImageDraw.Draw(image)
+    light, shadow = (rim, BONE_DARK if rim != BONE_DARK else STONE_DARK)
+    if sunk:
+        light, shadow = shadow, light
+    draw.rectangle([1, 1, width - 2, height - 2], fill=shadow)
+    draw.line([(1, 1), (width - 2, 1)], fill=light)
+    draw.line([(1, 1), (1, height - 2)], fill=light)
+    draw.rectangle([2, 2, width - 3, height - 3], fill=face)
+    noise = random.Random(seed)
+    pixels = image.load()
+    for y in range(3, height - 3 if grain else 3):
+        for x in range(3, width - 3):
+            roll = noise.random()
+            if roll < 0.08:
+                pixels[x, y] = tuple(max(0, channel - 8) for channel in face[:3]) + (255,)
+            elif roll < 0.14:
+                pixels[x, y] = tuple(min(255, channel + 8) for channel in face[:3]) + (255,)
+    return image
+
+
+def frame_image():
+    """The nine-slice frame of the panel, of the top bar and of the tooltips, 24 by 24 pixels, borders of 3: dark
+    stone edged with bone, its face plain since the frame is stretched."""
+    return slab(SLICE, SLICE, STONE_DEEP, BONE_DARK, 301, grain=False)
+
+
+def button_image(state):
+    """A look of the command buttons, 32 by 32 pixels, borders of 4 in the nine-slice: normal, focused (a brighter
+    rim), pressed (sunk) and disabled (dim)."""
+    face, rim = BUTTON_STATES[state]
+    return slab(BUTTON, BUTTON, face, rim, 302, sunk=state == "pressed")
+
+
+def neutral(picture):
+    """Turns the team parts of a picture (every light level of the key color) into the same levels of a neutral
+    grey: an icon stands for a unit of either side."""
+    entries = SHADING.template(DUSK, {TEAM[:3]: NEUTRAL[:3]})
+    pixels = picture.load()
+    for y in range(picture.height):
+        for x in range(picture.width):
+            color = pixels[x, y]
+            if color[3] and color[:3] in entries:
+                pixels[x, y] = entries[color[:3]] + (color[3],)
+    return picture
+
+
+def fitted(picture, size):
+    """A picture cropped to what it draws and fitted into a square of a size, kept whole when it is small enough,
+    reduced by a box filter else, centered, its bottom on the bottom of the square."""
+    picture = picture.crop(picture.getbbox())
+    if picture.width > size or picture.height > size:
+        ratio = min(size / picture.width, size / picture.height)
+        picture = picture.resize((max(1, round(picture.width * ratio)), max(1, round(picture.height * ratio))),
+                                 Image.BOX)
+    image = canvas(size)
+    image.alpha_composite(picture, ((size - picture.width) // 2, size - picture.height))
+    return image
+
+
+def command_glyph(name):
+    """The drawing of a command, 28 by 28 pixels, outlined: a boot (move), a raised hand (stop), a sword (attack),
+    a sword and an arrow (attack-move), an axe and a pick (gather), a sack and a roof (return), a hammer (build), a
+    curved arrow (back) and a red cross (cancel)."""
+    image = canvas(COMMAND)
+    draw = ImageDraw.Draw(image)
+    if name == "move":
+        draw.polygon([(9, 5), (15, 5), (15, 17), (22, 19), (22, 23), (7, 23), (7, 17)], fill=LEATHER)
+        draw.line([(9, 5), (15, 5)], fill=THATCH)
+        draw.line([(7, 22), (22, 22)], fill=BARK)
+    elif name == "stop":
+        draw.rounded_rectangle([8, 13, 20, 24], radius=3, fill=BONE)
+        for left in (8, 11, 14, 17):
+            draw.rectangle([left, 4 + abs(left - 13) // 2, left + 1, 14], fill=BONE)
+            draw.line([(left + 2, 6), (left + 2, 13)], fill=BONE_DARK)
+        draw.polygon([(5, 14), (8, 16), (8, 20), (5, 17)], fill=BONE)
+        draw.line([(9, 20), (19, 20)], fill=BONE_DARK)
+    elif name in ("attack", "attack_move"):
+        draw.line([(6, 22), (20, 6)], fill=IRON_LIGHT, width=3)
+        draw.line([(7, 22), (21, 7)], fill=IRON)
+        draw.line([(5, 15), (12, 22)], fill=GOLD, width=2)
+        draw.line([(3, 25), (7, 21)], fill=LEATHER, width=2)
+        if name == "attack_move":
+            draw.polygon([(16, 18), (26, 18), (26, 15), (27, 15), (27, 26), (26, 26), (26, 23), (16, 23)], fill=GOLD)
+            draw.polygon([(22, 13), (27, 20), (22, 28)], fill=GOLD)
+    elif name == "gather":
+        draw.line([(5, 23), (16, 7)], fill=WOOD, width=2)
+        draw.polygon([(13, 4), (20, 4), (19, 11), (14, 9)], fill=IRON_LIGHT)
+        draw.line([(23, 23), (12, 7)], fill=WOOD, width=2)
+        draw.line([(7, 9), (12, 6), (17, 7)], fill=IRON, width=2)
+    elif name == "return":
+        draw.polygon([(14, 3), (25, 12), (3, 12)], fill=THATCH)
+        draw.line([(3, 12), (14, 3), (25, 12)], fill=THATCH_DARK)
+        draw.ellipse([8, 13, 20, 25], fill=LEATHER)
+        draw.rectangle([12, 11, 16, 14], fill=LEATHER)
+        draw.point((14, 19), fill=GOLD)
+        draw.point((12, 21), fill=GOLD)
+    elif name == "build":
+        draw.line([(8, 24), (18, 10)], fill=WOOD, width=3)
+        draw.polygon([(11, 6), (20, 3), (24, 10), (15, 13)], fill=IRON)
+        draw.line([(11, 6), (20, 3)], fill=IRON_LIGHT)
+    elif name == "back":
+        draw.arc([6, 6, 24, 22], 270, 90 + 360, fill=BONE, width=3)
+        draw.polygon([(4, 6), (13, 1), (13, 11)], fill=BONE)
+    else:
+        draw.line([(6, 6), (21, 21)], fill=TARGET_RED, width=4)
+        draw.line([(21, 6), (6, 21)], fill=TARGET_RED, width=4)
+    return outlined(image)
+
+
+def commands_image():
+    """The icons of the panel, 28 by 28 pixels, 8 a row: the 9 commands, the 6 units (their idle figure facing down,
+    their team parts grey), the 6 buildings and the gold mine (their complete look, reduced)."""
+    pictures = [command_glyph(name) for name in COMMANDS]
+    pictures += [fitted(neutral(figure(kind, 0, "idle", 0)), COMMAND) for kind in ICON_UNITS]
+    makers = {"great_hut": great_hut, "crypt": crypt, "mushroom_farm": mushroom_farm, "graveyard": graveyard,
+              "war_camp": war_camp, "bone_keep": bone_keep}
+    pictures += [fitted(neutral(makers[name]()), COMMAND - 2) for name in BUILDING_ICONS]
+    pictures.append(fitted(mine("still"), COMMAND - 2))
+    image = canvas(COMMAND_COLUMNS * COMMAND, -(-len(pictures) // COMMAND_COLUMNS) * COMMAND)
+    for index, picture in enumerate(pictures):
+        left = (index % COMMAND_COLUMNS) * COMMAND + (COMMAND - picture.width) // 2
+        top = (index // COMMAND_COLUMNS) * COMMAND + (COMMAND - picture.height) // 2
+        image.alpha_composite(picture, (left, top))
+    return image
+
+
+def badges_image():
+    """The small icons of the units, 16 by 16 pixels, for the grid of a selection of several units and the training
+    queue: the head and shoulders of their idle figure facing down, their team parts grey."""
+    image = canvas(len(ICON_UNITS) * BADGE, BADGE)
+    for index, kind in enumerate(ICON_UNITS):
+        picture = neutral(figure(kind, 0, "idle", 0))
+        box = picture.getbbox()
+        middle = (box[0] + box[2]) // 2
+        image.alpha_composite(picture.crop((middle - BADGE // 2, box[1], middle + BADGE // 2, box[1] + BADGE)),
+                              (index * BADGE, 0))
+    return image
+
+
 # --- Particles --------------------------------------------------------------------------------------------------------
 
 PARTICLES_DIR = os.path.join(ROOT, "particles")
@@ -1975,6 +2136,11 @@ def main():
                                                  "10 pixels each.", "image": "images/icons.png", "cellWidth": ICON,
                                       "cellHeight": ICON})
     canvas(1, 1, WHITE).save(os.path.join(IMAGES, "speck.png"))
+    frame_image().save(os.path.join(IMAGES, "frame.png"))
+    for state in BUTTON_STATES:
+        button_image(state).save(os.path.join(IMAGES, "button_" + state + ".png"))
+    commands_image().save(os.path.join(IMAGES, "commands.png"))
+    badges_image().save(os.path.join(IMAGES, "badges.png"))
     cursor_image().save(os.path.join(IMAGES, "cursor.png"))
     write_json(SHEETS, "cursor.json", {"format": "lionengine.sheet", "version": 1,
                                        "comment": "The cursor: arrow, select, target, forbidden, the scroll arrows "
@@ -1993,7 +2159,10 @@ def main():
                        "of both factions with the stages of their sites, the gold mine still, lit and caved, drawn "
                        "part by part and lit from the top left, their team parts in one key color; the cursor, the "
                        "selection marks, the resource icons, the white pixel of the particles, the title in the "
-                       "glyphs of the Neon Rally script and the menu picture.", lit_art=True)
+                       "glyphs of the Neon Rally script and the menu picture; the panel (ADR-0285): the nine-slice "
+                       "frame of dark stone and bone, the four looks of the command buttons, the icons of the "
+                       "commands, the units, the buildings and the mine (28 by 28) and the small icons of the units "
+                       "(16 by 16).", lit_art=True)
     provenance(SHEETS, "Sheet definitions of the Bog and Bone showcase game (ADR-0272, ADR-0283); the templates "
                        "side1 and side2 list every light level of the key color they map to crimson and azure.",
                lit_art=True)

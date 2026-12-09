@@ -558,6 +558,21 @@ final class Selection
     }
 
     /**
+     * Selects an own unit alone: a click on its icon in the panel (ADR-0285). Its voice answers.
+     *
+     * @param match The match.
+     * @param id The unit, kept only if it is an own unit of the match.
+     */
+    void only(Match match, long id)
+    {
+        if (isOwnUnit(match, id))
+        {
+            choose(id, true);
+            voice = match.getBoard().getUnit(id).getKind();
+        }
+    }
+
+    /**
      * Adds an own unit to the selection, or removes it when it is in it already.
      *
      * @param id The unit.
@@ -614,11 +629,12 @@ final class Selection
     }
 
     /**
-     * Drops the objects that left the match.
+     * Drops the objects that left the match: at each update, and after the step of the match, before the panel and the
+     * frame read the selection.
      *
      * @param match The match.
      */
-    private void prune(Match match)
+    void prune(Match match)
     {
         int kept = 0;
         for (int i = 0; i < count; i++)
