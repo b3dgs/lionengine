@@ -20,7 +20,8 @@ package com.b3dgs.lionengine.showcase.bog;
  * The rules of a match, created for each match (ADR-0272, "World, steps and orders"): the world of its objects, the
  * passability of its map, its two sides and the systems of a step, in the order of their slots: the orders received
  * (500), the minds of the units (1100), their paths within the budget of the step (1200), their steering (1500), the
- * movement (3000), their collision with the blocked cells (4000) and the economy (4600).
+ * movement (3000), their collision with the blocked cells (4000), the combat (4500), the economy (4600), the sight of
+ * the sides (4700) and the end of the match (4800, ADR-0286).
  *
  * <p>
  * Each side starts with its town hall complete at its start and {@value #WORKERS} workers on the free cells below it;
@@ -52,11 +53,9 @@ final class Match
     private final Moves moves;
     /** The economy. */
     private final Economy economy;
-    /** Time of the match, in seconds. */
-    private double time;
 
     /**
-     * Creates a match on a map: the town halls, the workers and the mines placed.
+     * Creates a match on a map without fog: the town halls, the workers and the mines placed.
      *
      * @param level The map, its layers auto-tiled.
      * @param first The faction of side 1.
@@ -65,18 +64,36 @@ final class Match
      */
     Match(Level level, Faction first, Faction second, long seed)
     {
+        this(level, first, second, seed, Fog.OFF);
+    }
+
+    /**
+     * Creates a match on a map with a fog: the town halls, the workers and the mines placed, what each side sees from
+     * them computed.
+     *
+     * @param level The map, its layers auto-tiled.
+     * @param first The faction of side 1.
+     * @param second The faction of side 2.
+     * @param seed The seed of the match.
+     * @param fog The option of the fog.
+     */
+    Match(Level level, Faction first, Faction second, long seed, Fog fog)
+    {
         this.level = level;
-        realm = new Realm(level, first, second, seed);
+        realm = new Realm(level, first, second, seed, fog);
         ground = realm.getGround();
         board = realm.getBoard();
         moves = new Moves(board, ground);
         final Labor labor = new Labor(realm, moves.getPaths());
-        minds = new Minds(board, ground, moves.getPaths(), labor);
+        minds = new Minds(board, ground, moves.getPaths(), labor, Fights.create(realm, moves.getPaths()));
         orders = new Orders(realm, moves, minds, new Works(realm, minds, labor));
         economy = new Economy(realm, minds, labor, moves.getPaths());
         board.addSystem(orders, Orders.SLOT);
         board.addSystem(minds, Minds.SLOT);
+        board.addSystem(Combat.create(realm, minds), Combat.SLOT);
         board.addSystem(economy, Economy.SLOT);
+        board.addSystem(realm.getSight(), Sight.SLOT);
+        board.addSystem(Ending.create(realm), Ending.SLOT);
         for (final Spot mine : level.getMines())
         {
             board.addMine(mine);
@@ -97,6 +114,7 @@ final class Match
         }
         board.flush();
         economy.countFood();
+        realm.getSight().look();
     }
 
     /**
@@ -156,7 +174,7 @@ final class Match
     {
         realm.getEvents().clear();
         board.update(stepSeconds);
-        time += stepSeconds;
+        realm.tick(stepSeconds);
     }
 
     /**
@@ -245,13 +263,14 @@ final class Match
      * Tells whether a building can be built on a footprint (the view shows it under the pointer).
      *
      * @param kind The building.
+     * @param side The side that would build it.
      * @param x The column of the bottom-left cell of the footprint.
      * @param y The row of the bottom-left cell of the footprint.
      * @return {@code true} if it can be built there.
      */
-    boolean canBuild(Kind kind, int x, int y)
+    boolean canBuild(Kind kind, int side, int x, int y)
     {
-        return realm.getSites().canBuild(kind, x, y);
+        return realm.getSites().canBuild(kind, side, x, y);
     }
 
     /**
@@ -269,6 +288,26 @@ final class Match
      */
     double getTime()
     {
-        return time;
+        return realm.getTime();
+    }
+
+    /**
+     * Returns the result of the match.
+     *
+     * @return {@link Realm#PLAYING}, the side that won, or {@link Realm#DRAW}.
+     */
+    int getResult()
+    {
+        return realm.getResult();
+    }
+
+    /**
+     * Returns the sight of the sides.
+     *
+     * @return The sight.
+     */
+    Sight getSight()
+    {
+        return realm.getSight();
     }
 }

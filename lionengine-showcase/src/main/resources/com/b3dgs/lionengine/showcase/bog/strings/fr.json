@@ -85,6 +85,24 @@
     "hud.building": "CONSTRUCTION {0} %",
     "hud.training": "FORMATION {0} %",
     "hud.more": "+{0}",
-    "menu.capture": "APPUYEZ SUR LA NOUVELLE TOUCHE  -  ÉCHAP : ANNULER"
+    "menu.capture": "APPUYEZ SUR LA NOUVELLE TOUCHE  -  ÉCHAP : ANNULER",
+    "option.fog": "BROUILLARD",
+    "fog.off": "SANS",
+    "fog.explored": "EXPLORÉ",
+    "fog.full": "COMPLET",
+    "option.surrender": "ABANDONNER",
+    "message.attacked": "VOTRE BASE EST ATTAQUÉE",
+    "end.victory": "VICTOIRE",
+    "end.defeat": "DÉFAITE",
+    "end.draw": "ÉGALITÉ",
+    "end.time": "DURÉE DE LA PARTIE : {0}",
+    "end.trained": "UNITÉS FORMÉES",
+    "end.lost": "UNITÉS PERDUES",
+    "end.slain": "ENNEMIS TUÉS",
+    "end.built": "BÂTIMENTS CONSTRUITS",
+    "end.razed": "BÂTIMENTS PERDUS",
+    "end.gold": "OR RÉCOLTÉ",
+    "end.wood": "BOIS RÉCOLTÉ",
+    "end.continue": "APPUYEZ SUR UNE TOUCHE OU CLIQUEZ"
   }
 }

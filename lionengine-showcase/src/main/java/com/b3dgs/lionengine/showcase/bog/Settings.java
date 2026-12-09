@@ -24,9 +24,9 @@ import com.b3dgs.lionengine.showcase.SettingsReader;
 
 /**
  * Game options chosen in the menu (ADR-0272, "Menus, options and settings"): the faction of the player, the map, the
- * volumes and the keys of a match. The display options belong to {@link com.b3dgs.lionengine.showcase.DisplayOptions}.
- * Kept in the settings file of the game, folder {@code bog}, between two runs (REQ-SAVE-006, ADR-0193): the options by
- * their name, then the keys.
+ * fog (ADR-0286), the volumes and the keys of a match. The display options belong to
+ * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in the settings file of the game, folder {@code bog},
+ * between two runs (REQ-SAVE-006, ADR-0193): the options by their name, then the keys.
  */
 final class Settings implements SettingsContent
 {
@@ -48,6 +48,8 @@ final class Settings implements SettingsContent
     private static final String MEMBER_FACTION = "faction";
     /** Member of the settings file: the map. */
     private static final String MEMBER_MAP = "map";
+    /** Member of the settings file: the fog. */
+    private static final String MEMBER_FOG = "fog";
     /** Member of the settings file: the music volume. */
     private static final String MEMBER_MUSIC = "music";
     /** Member of the settings file: the effects volume. */
@@ -86,6 +88,8 @@ final class Settings implements SettingsContent
     private Faction faction = Faction.GOBLINS;
     /** The map. */
     private MapChoice map = MapChoice.CROSSING;
+    /** The fog of a match. */
+    private Fog fog = Fog.FULL;
     /** Music volume. */
     private int music = DEFAULT_MUSIC;
     /** Effects volume. */
@@ -106,6 +110,8 @@ final class Settings implements SettingsContent
               .value(faction.name())
               .name(MEMBER_MAP)
               .value(map.name())
+              .name(MEMBER_FOG)
+              .value(fog.name())
               .name(MEMBER_MUSIC)
               .value(music)
               .name(MEMBER_EFFECTS)
@@ -118,6 +124,7 @@ final class Settings implements SettingsContent
     {
         faction = reader.getEnum(MEMBER_FACTION, Faction.class, faction);
         map = reader.getEnum(MEMBER_MAP, MapChoice.class, map);
+        fog = reader.getEnum(MEMBER_FOG, Fog.class, fog);
         music = reader.getInt(MEMBER_MUSIC, music, 0, MAX_VOLUME);
         effects = reader.getInt(MEMBER_EFFECTS, effects, 0, MAX_VOLUME);
         keys.read(reader, MEMBER_KEYS);
@@ -139,6 +146,16 @@ final class Settings implements SettingsContent
     void changeMap(int step)
     {
         map = map.next(step);
+    }
+
+    /**
+     * Changes the fog, cyclically.
+     *
+     * @param step The direction, {@code -1} or {@code 1}.
+     */
+    void changeFog(int step)
+    {
+        fog = fog.next(step);
     }
 
     /**
@@ -189,6 +206,16 @@ final class Settings implements SettingsContent
     MapChoice getMap()
     {
         return map;
+    }
+
+    /**
+     * Returns the fog of a match.
+     *
+     * @return The fog, {@link Fog#FULL} by default.
+     */
+    Fog getFog()
+    {
+        return fog;
     }
 
     /**

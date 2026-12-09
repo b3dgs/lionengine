@@ -70,6 +70,7 @@ final class PanelTest
     void start()
     {
         harness = new Harness(false);
+        harness.getGame().getSettings().changeFog(1);
         scene = harness.startMatch();
         match = scene.getMatch();
     }
@@ -197,7 +198,7 @@ final class PanelTest
         {
             for (int x = hall.getCellX(); x < hall.getCellX() + 8 && id == Selection.NONE; x++)
             {
-                if (match.canBuild(Kind.WAR_CAMP, x, y))
+                if (match.canBuild(Kind.WAR_CAMP, 1, x, y))
                 {
                     id = match.getBoard().addBuilding(Kind.WAR_CAMP, PlayScene.PLAYER, x, y);
                     match.getGround().occupy(x, y, Kind.WAR_CAMP.getSize(), true);
@@ -309,7 +310,7 @@ final class PanelTest
             final int x = cell % Level.SIZE;
             final int y = cell / Level.SIZE;
             final boolean near = Math.abs(x - hall.getCellX()) < 6 && y > hall.getCellY() + 3;
-            if (near && y < hall.getCellY() + 8 && match.canBuild(Kind.MUSHROOM_FARM, x, y))
+            if (near && y < hall.getCellY() + 8 && match.canBuild(Kind.MUSHROOM_FARM, 1, x, y))
             {
                 site = cell;
             }
@@ -351,7 +352,7 @@ final class PanelTest
     }
 
     /**
-     * The disabled looks: the attacks until batch 4, the return while no worker carries, a building or a unit the
+     * The disabled looks: the return while no worker carries (its key doing nothing), a building or a unit the
      * side cannot pay, a full queue; a disabled command draws the disabled look and tints its icon, and its key does
      * nothing.
      */
@@ -373,7 +374,7 @@ final class PanelTest
 
         scene.getSelection().clear();
         click(place(units()[0]));
-        assertFalse(command(Deck.ATTACK).isEnabled());
+        assertTrue(command(Deck.ATTACK).isEnabled());
         assertFalse(command(Deck.RETURN).isEnabled());
         assertTrue(command(Deck.GATHER).isEnabled());
         harness.frames(1);
@@ -381,8 +382,12 @@ final class PanelTest
         assertTrue(frame.stream()
                         .anyMatch(entry -> entry.getLayer() == Panel.DECK_LAYER
                                            && entry.getTint() == UiTheme.DEFAULT_DISABLED_ICON_TINT));
-        harness.tap(Key.A);
+        harness.tap(Key.R);
         harness.frames(1);
+        assertEquals(Mind.IDLE, match.getMind(units()[0]));
+        harness.tap(Key.A);
+        assertEquals(Commands.ATTACK, scene.getCommands().getMode());
+        harness.tap(Key.ESCAPE);
         assertFalse(scene.getCommands().isTargeting());
         harness.tap(Key.B);
         assertTrue(command(Deck.FARM).isEnabled());

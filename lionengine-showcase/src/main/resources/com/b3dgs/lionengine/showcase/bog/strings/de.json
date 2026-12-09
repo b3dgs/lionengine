@@ -85,6 +85,24 @@
     "hud.building": "BAU {0} %",
     "hud.training": "AUSBILDUNG {0} %",
     "hud.more": "+{0}",
-    "menu.capture": "NEUE TASTE DRÜCKEN  -  ESC: ABBRECHEN"
+    "menu.capture": "NEUE TASTE DRÜCKEN  -  ESC: ABBRECHEN",
+    "option.fog": "NEBEL",
+    "fog.off": "AUS",
+    "fog.explored": "ERKUNDET",
+    "fog.full": "VOLL",
+    "option.surrender": "AUFGEBEN",
+    "message.attacked": "EURE BASIS WIRD ANGEGRIFFEN",
+    "end.victory": "SIEG",
+    "end.defeat": "NIEDERLAGE",
+    "end.draw": "UNENTSCHIEDEN",
+    "end.time": "DAUER DER PARTIE: {0}",
+    "end.trained": "AUSGEBILDETE EINHEITEN",
+    "end.lost": "VERLORENE EINHEITEN",
+    "end.slain": "BESIEGTE FEINDE",
+    "end.built": "ERRICHTETE GEBÄUDE",
+    "end.razed": "VERLORENE GEBÄUDE",
+    "end.gold": "GESAMMELTES GOLD",
+    "end.wood": "GESAMMELTES HOLZ",
+    "end.continue": "TASTE DRÜCKEN ODER KLICKEN"
   }
 }

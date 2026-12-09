@@ -24,16 +24,17 @@ import java.util.Arrays;
  * shortcut codes.
  *
  * <p>
- * <b>Right button</b>, with own units selected, over the world: another side's unit or building, or the ground, a
- * move to its point; a tree with wood or a mine, the workers sent to it (the others move); an own town hall, the
- * workers carrying sent home (the others move); an own site, the workers sent to help it (the others move). With an
- * own building that trains selected, the right button sets its rally point. <b>Commands</b> of the panel: the
- * targeting of a move or of a gather ({@link #target(int)}), a building placed ({@link #place(Kind)}), the stop
- * ({@link #stop(Match, Selection)}), the workers carrying sent home ({@link #carry(Match, Selection)}), a unit trained,
- * a site cancelled, a unit of a queue cancelled, a move to a cell of the minimap. A targeting takes the next left
- * click in the world: a move to its point, a gather of the tree or mine under it, a building placed with its footprint
- * under the pointer (the footprint of a building of {@code n} cells centered on the pointer); a right click or
- * {@code ESC} leaves it. The orders go to the match, applied at its next step, and are checked there.
+ * <b>Right button</b>, with own units selected, over the world: another side's unit or building it sees, an attack of
+ * it by every unit selected, workers too (ADR-0286); the ground, a move to its point; a tree with wood or a mine, the
+ * workers sent to it (the others move); an own town hall, the workers carrying sent home (the others move); an own
+ * site, the workers sent to help it (the others move). With an own building that trains selected, the right button sets
+ * its rally point. <b>Commands</b> of the panel: the targeting of a move, a gather, an attack or an attack-move ({@link
+ * #target(int)}), a building placed ({@link #place(Kind)}), the stop ({@link #stop(Match, Selection)}), the workers
+ * carrying sent home ({@link #carry(Match, Selection)}), a unit trained, a site cancelled, a unit of a queue cancelled,
+ * a move to a cell of the minimap. A targeting takes the next left click in the world: a move to its point, a gather of
+ * the tree or mine under it, an attack of the unit or building under it, an attack-move to its point, a building placed
+ * with its footprint under the pointer (the footprint of a building of {@code n} cells centered on the pointer); a
+ * right click or {@code ESC} leaves it. The orders go to the match, applied at its next step, and are checked there.
  * </p>
  */
 final class Commands
@@ -46,6 +47,10 @@ final class Commands
     static final int GATHER = 2;
     /** Mode: a building placed by the next left click. */
     static final int PLACE = 3;
+    /** Targeting of an attack: the next left click names the target (ADR-0286). */
+    static final int ATTACK = 4;
+    /** Targeting of an attack-move: the next left click gives the point. */
+    static final int ADVANCE = 5;
     /** The middle of a cell. */
     private static final double HALF = 0.5;
 
@@ -149,6 +154,11 @@ final class Commands
             {
                 case MOVE -> match.give(new Order(OrderType.MOVE, side, units, point.x(), point.y()));
                 case GATHER -> gather(match, workers(match, units, true), point);
+                case ATTACK -> match.give(Order.toward(OrderType.ATTACK,
+                                                       side,
+                                                       units,
+                                                       Selection.pick(match, side, point.x(), point.y())));
+                case ADVANCE -> match.give(new Order(OrderType.ATTACK_MOVE, side, units, point.x(), point.y()));
                 default -> match.give(Order.build(side,
                                                   workers(match, units, true),
                                                   placing,
@@ -267,11 +277,15 @@ final class Commands
     private void right(Match match, long[] units, Point point)
     {
         final Board board = match.getBoard();
-        final long id = Selection.pick(match, point.x(), point.y());
+        final long id = Selection.pick(match, side, point.x(), point.y());
         final long[] workers = workers(match, units, true);
         final long[] others = workers(match, units, false);
         final boolean tree = id == Selection.NONE && isTree(match, point);
-        if (workers.length > 0 && (tree || board.isMine(id)))
+        if (isEnemy(board, id))
+        {
+            match.give(Order.toward(OrderType.ATTACK, side, units, id));
+        }
+        else if (workers.length > 0 && (tree || board.isMine(id)))
         {
             gather(match, workers, point);
             move(match, others, point);
@@ -321,7 +335,7 @@ final class Commands
      */
     private void gather(Match match, long[] workers, Point point)
     {
-        final long id = Selection.pick(match, point.x(), point.y());
+        final long id = Selection.pick(match, side, point.x(), point.y());
         if (match.getBoard().isMine(id))
         {
             match.give(Order.toward(OrderType.GATHER, side, workers, id));
@@ -383,10 +397,24 @@ final class Commands
     }
 
     /**
-     * Tells whether an object is a site of the player.
+     * Tells whether an object is a unit or a building of another side.
      *
      * @param board The objects.
-     * @param id The object.
+     * @param id The object, {@link Selection#NONE} for none.
+     * @return {@code true} if an enemy.
+     */
+    boolean isEnemy(Board board, long id)
+    {
+        final boolean unit = id != Selection.NONE && board.isUnit(id);
+        final boolean building = id != Selection.NONE && board.isBuilding(id);
+        return unit && board.getUnit(id).getSide() != side || building && board.getBuilding(id).getSide() != side;
+    }
+
+    /**
+     * Tells whether an object is a site of the side.
+     *
+     * @param board The objects.
+     * @param id The object, {@link Selection#NONE} for none.
      * @return {@code true} if an own site.
      */
     boolean isOwnSite(Board board, long id)

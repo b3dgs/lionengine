@@ -96,6 +96,8 @@ final class Building
     private double rallyX;
     /** The vertical coordinate of the rally point, in meters. */
     private double rallyY;
+    /** The sides that have seen it, a bit per side. */
+    private int seen;
 
     /**
      * Creates a building trait in its reset state.
@@ -129,6 +131,7 @@ final class Building
         started = false;
         told = false;
         rallied = false;
+        seen = 0;
     }
 
     /**
@@ -295,7 +298,50 @@ final class Building
     }
 
     /**
-     * Returns the health.
+     * Takes health away.
+     *
+     * @param amount The health taken, positive.
+     * @return The health left, {@code 0} or less when it falls.
+     */
+    int hurt(int amount)
+    {
+        health -= amount;
+        return health;
+    }
+
+    /**
+     * Tells that a side saw it (ADR-0272, "Fog"): it stays drawn for that side under the veil.
+     *
+     * @param side The side, {@code 1} or {@code 2}.
+     */
+    void see(int side)
+    {
+        seen |= 1 << side - 1;
+    }
+
+    /**
+     * Tells whether a side has seen it.
+     *
+     * @param side The side, {@code 1} or {@code 2}.
+     * @return {@code true} if seen once.
+     */
+    boolean isSeenBy(int side)
+    {
+        return (seen & 1 << side - 1) != 0;
+    }
+
+    /**
+     * Tells whether it stands: a site or a building complete, which can be attacked and seen.
+     *
+     * @return {@code true} if standing.
+     */
+    boolean isStanding()
+    {
+        return stage == SITE || stage == COMPLETE;
+    }
+
+    /**
+     * Returns its health.
      *
      * @return The health.
      */

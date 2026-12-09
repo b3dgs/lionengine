@@ -85,6 +85,24 @@
     "hud.building": "BUILDING {0}%",
     "hud.training": "TRAINING {0}%",
     "hud.more": "+{0}",
-    "menu.capture": "PRESS THE NEW KEY  -  ESC: CANCEL"
+    "menu.capture": "PRESS THE NEW KEY  -  ESC: CANCEL",
+    "option.fog": "FOG",
+    "fog.off": "OFF",
+    "fog.explored": "EXPLORED",
+    "fog.full": "FULL",
+    "option.surrender": "SURRENDER",
+    "message.attacked": "YOUR BASE IS UNDER ATTACK",
+    "end.victory": "VICTORY",
+    "end.defeat": "DEFEAT",
+    "end.draw": "DRAW",
+    "end.time": "TIME OF THE MATCH: {0}",
+    "end.trained": "UNITS TRAINED",
+    "end.lost": "UNITS LOST",
+    "end.slain": "ENEMIES SLAIN",
+    "end.built": "BUILDINGS BUILT",
+    "end.razed": "BUILDINGS LOST",
+    "end.gold": "GOLD GATHERED",
+    "end.wood": "WOOD GATHERED",
+    "end.continue": "PRESS A KEY OR CLICK"
   }
 }

@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.showcase.KeySlots;
@@ -89,9 +90,9 @@ final class Controls
     static final Action BARRACKS = new Action(FARM.id() + 1, "barracks", ActionKind.DIGITAL);
     /** Command key {@code W}: a worker trained. */
     static final Action WORKER = new Action(BARRACKS.id() + 1, "worker", ActionKind.DIGITAL);
-    /** Command key {@code A}: the attack (its button disabled until batch 4). */
+    /** Command key {@code A}: the attack. */
     static final Action ATTACK = new Action(WORKER.id() + 1, "attack", ActionKind.DIGITAL);
-    /** Command key {@code D}: the attack-move (its button disabled until batch 4). */
+    /** Command key {@code D}: the attack-move. */
     static final Action ATTACK_MOVE = new Action(ATTACK.id() + 1, "attackMove", ActionKind.DIGITAL);
     /** The first of the nine digits of the groups. */
     static final int FIRST_DIGIT = ATTACK_MOVE.id() + 1;
@@ -313,6 +314,17 @@ final class Controls
     boolean isPointerInside()
     {
         return input.getState().isPointerInside(POINTER);
+    }
+
+    /**
+     * Tells whether any key, pointer button or gamepad button was pressed at this step: the end of a match goes back
+     * to the menu (ADR-0272, "End of a match").
+     *
+     * @return {@code true} if one was pressed.
+     */
+    boolean wasAnyPressed()
+    {
+        return input.getState().getPressedCode() != InputState.NO_CODE;
     }
 
     /**

@@ -18,11 +18,17 @@ package com.b3dgs.lionengine.showcase.bog;
 
 /**
  * The state of the rules of a match that its systems share (ADR-0272, "World, steps and orders"): the map, its
- * passability, the objects, the two sides, the events of the step, the wood of the trees, the fields of the workers and
- * the sites. Made once with the match; the systems read and change it at the steps, and the view reads it.
+ * passability, the objects, the two sides, the events of the step, the wood of the trees, the fields of the workers,
+ * the sites, the sight of the sides, the deaths and the falls, the result and the time of the match (ADR-0286). Made
+ * once with the match; the systems read and change it at the steps, and the view reads it.
  */
 final class Realm
 {
+    /** Result of a match still played. */
+    static final int PLAYING = 0;
+    /** Result of a match whose two sides were defeated in the same step. */
+    static final int DRAW = -1;
+
     /** The map. */
     private final Level level;
     /** The passability. */
@@ -39,6 +45,14 @@ final class Realm
     private final Homes homes;
     /** The sites. */
     private final Sites sites;
+    /** The sight of the sides. */
+    private final Sight sight;
+    /** The deaths and the falls. */
+    private final Graves graves;
+    /** The result: {@link #PLAYING}, the side that won, or {@link #DRAW}. */
+    private int result;
+    /** Time of the match, in seconds. */
+    private double time;
 
     /**
      * Creates the state of a match on a map: its passability read, no object yet.
@@ -47,8 +61,9 @@ final class Realm
      * @param first The faction of side 1.
      * @param second The faction of side 2.
      * @param seed The seed of the match.
+     * @param fog The option of the fog.
      */
-    Realm(Level level, Faction first, Faction second, long seed)
+    Realm(Level level, Faction first, Faction second, long seed, Fog fog)
     {
         this.level = level;
         ground = new Ground(Level.SIZE, Level.SIZE);
@@ -59,8 +74,10 @@ final class Realm
             new Side(1, first), new Side(2, second)
         };
         woods = Woods.create(level, ground);
-        homes = new Homes(board, ground, woods);
-        sites = new Sites(board, ground, sides, events, homes);
+        sight = Sight.create(board, fog);
+        homes = new Homes(board, ground, woods, sight);
+        sites = new Sites(board, ground, sides, events, homes, sight);
+        graves = Graves.create(board, sides, events, sites, level.getMap(Level.GROUND_LAYER));
     }
 
     /**
@@ -142,5 +159,65 @@ final class Realm
     Sites getSites()
     {
         return sites;
+    }
+
+    /**
+     * Returns the sight of the sides.
+     *
+     * @return The sight.
+     */
+    Sight getSight()
+    {
+        return sight;
+    }
+
+    /**
+     * Returns the deaths and the falls.
+     *
+     * @return The graves.
+     */
+    Graves getGraves()
+    {
+        return graves;
+    }
+
+    /**
+     * Ends the match.
+     *
+     * @param winner The side that won, or {@link #DRAW}.
+     */
+    void end(int winner)
+    {
+        result = winner;
+    }
+
+    /**
+     * Returns the result of the match.
+     *
+     * @return {@link #PLAYING}, the side that won, or {@link #DRAW}.
+     */
+    int getResult()
+    {
+        return result;
+    }
+
+    /**
+     * Counts the time of the match.
+     *
+     * @param seconds The time passed, in seconds.
+     */
+    void tick(double seconds)
+    {
+        time += seconds;
+    }
+
+    /**
+     * Returns the time of the match.
+     *
+     * @return The time, in seconds.
+     */
+    double getTime()
+    {
+        return time;
     }
 }

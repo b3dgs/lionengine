@@ -25,8 +25,10 @@ import com.b3dgs.lionengine.ecs.GameSystem;
  * Applies the orders received, first in each step (slot {@value #SLOT}), in the order they were received (ADR-0272,
  * "World, steps and orders"): an order names its side and is checked when applied: its units alive, of the side and
  * not inside a mine, workers for the orders of the economy, its point inside the map; the orders of the economy are
- * checked further and applied by {@link Works}. A refused order changes nothing and adds a refusal event for its side,
- * with the message that tells why when there is one.
+ * checked further and applied by {@link Works}. An attack names a unit of another side the side sees, or a building
+ * of another side it knows (ADR-0286); a surrender defeats the side at the end of the step. An order applied to units
+ * ends their fight first. A refused order changes nothing and adds a refusal event for its side, with the message that
+ * tells why when there is one.
  */
 final class Orders implements GameSystem
 {
@@ -49,6 +51,8 @@ final class Orders implements GameSystem
     private final Works works;
     /** The sites. */
     private final Sites sites;
+    /** The state of the match. */
+    private final Realm realm;
 
     /**
      * Creates the system.
@@ -60,6 +64,7 @@ final class Orders implements GameSystem
      */
     Orders(Realm realm, Moves moves, Minds minds, Works works)
     {
+        this.realm = realm;
         board = realm.getBoard();
         ground = realm.getGround();
         events = realm.getEvents();
@@ -90,7 +95,7 @@ final class Orders implements GameSystem
         final boolean units;
         switch (type)
         {
-            case MOVE, STOP, GATHER, RETURN, BUILD -> units = true;
+            case MOVE, STOP, GATHER, RETURN, BUILD, ATTACK, ATTACK_MOVE -> units = true;
             default -> units = false;
         }
         return units;
@@ -113,15 +118,47 @@ final class Orders implements GameSystem
                     && board.getUnit(id).getSide() == order.getSide()
                     && !board.getUnit(id).getChore().isHidden();
         }
-        if (valid && order.getType() == OrderType.MOVE)
+        return valid && isValidFor(order);
+    }
+
+    /**
+     * Tells whether the units of an order, alive and of its side, can take it by its type: the point of a move inside
+     * the map, the target of an attack an enemy the side may attack, workers for the orders of the economy.
+     *
+     * @param order The order of units.
+     * @return {@code true} if valid.
+     */
+    private boolean isValidFor(Order order)
+    {
+        return switch (order.getType())
         {
-            valid = ground.isInside(order.getCellX(), order.getCellY());
-        }
-        else if (valid && order.getType() != OrderType.STOP)
+            case MOVE, ATTACK_MOVE -> ground.isInside(order.getCellX(), order.getCellY());
+            case ATTACK -> isEnemy(order.getSide(), order.getTarget());
+            case STOP -> true;
+            default -> works.areWorkers(order);
+        };
+    }
+
+    /**
+     * Tells whether a side may attack an object: a unit of another side alive, outside a mine, that the side sees, or
+     * a building of another side standing that the side knows.
+     *
+     * @param side The side.
+     * @param id The object.
+     * @return {@code true} if it may attack it.
+     */
+    private boolean isEnemy(int side, long id)
+    {
+        boolean enemy = id != Order.NONE && Combat.isTarget(board, id) && Combat.getSide(board, id) != side;
+        if (enemy && board.isUnit(id))
         {
-            valid = works.areWorkers(order);
+            enemy = realm.getSight().sees(side, board.getPosition(id).getX(), board.getPosition(id).getY());
         }
-        return valid;
+        else if (enemy)
+        {
+            enemy = realm.getSight().knows(side, board.getBuilding(id));
+        }
+        return enemy;
     }
 
     @Override
@@ -137,19 +174,9 @@ final class Orders implements GameSystem
             {
                 applied = false;
             }
-            else if (order.getType() == OrderType.MOVE)
-            {
-                move(order);
-                applied = true;
-            }
-            else if (order.getType() == OrderType.STOP)
-            {
-                stop(order);
-                applied = true;
-            }
             else
             {
-                applied = works.apply(order);
+                applied = apply(order);
             }
             if (!applied)
             {
@@ -160,27 +187,124 @@ final class Orders implements GameSystem
     }
 
     /**
+     * Applies an order, valid for its units.
+     *
+     * @param order The order.
+     * @return {@code true} if applied.
+     */
+    private boolean apply(Order order)
+    {
+        final boolean applied;
+        switch (order.getType())
+        {
+            case MOVE -> applied = move(order);
+            case STOP -> applied = stop(order);
+            case ATTACK -> applied = attack(order);
+            case ATTACK_MOVE -> applied = advance(order);
+            case SURRENDER -> applied = surrender(order);
+            default -> applied = works.apply(order) && end(order);
+        }
+        return applied;
+    }
+
+    /**
+     * Ends the fight of the units of an order.
+     *
+     * @param order The order, applied.
+     * @return {@code true}.
+     */
+    private boolean end(Order order)
+    {
+        for (int unit = 0; unit < order.getCount(); unit++)
+        {
+            board.getUnit(order.getUnit(unit)).getFight().reset();
+        }
+        return true;
+    }
+
+    /**
+     * Applies an attack: each unit takes the target, chased without limit.
+     *
+     * @param order The order, valid.
+     * @return {@code true}.
+     */
+    private boolean attack(Order order)
+    {
+        end(order);
+        for (int unit = 0; unit < order.getCount(); unit++)
+        {
+            final Unit trait = board.getUnit(order.getUnit(unit));
+            trait.getFight().order(order.getTarget());
+            trait.getChore().stand();
+            minds.request(order.getUnit(unit), Mind.ATTACK);
+        }
+        return true;
+    }
+
+    /**
+     * Applies an attack-move: each unit takes its destination around the point, as a move, and fights on the way.
+     *
+     * @param order The order, valid.
+     * @return {@code true}.
+     */
+    private boolean advance(Order order)
+    {
+        end(order);
+        moves.move(order);
+        for (int unit = 0; unit < order.getCount(); unit++)
+        {
+            final Unit trait = board.getUnit(order.getUnit(unit));
+            trait.getFight().advance(trait.getDestinationX(), trait.getDestinationY());
+            trait.getFight().march();
+            trait.getChore().stand();
+            minds.request(order.getUnit(unit), Mind.ATTACK);
+        }
+        return true;
+    }
+
+    /**
+     * Applies a surrender: the side is defeated at the end of the step.
+     *
+     * @param order The order.
+     * @return {@code true} unless the match is over.
+     */
+    private boolean surrender(Order order)
+    {
+        final boolean playing = realm.getResult() == Realm.PLAYING;
+        if (playing)
+        {
+            realm.getSide(order.getSide()).surrender();
+        }
+        return playing;
+    }
+
+    /**
      * Applies a move.
      *
      * @param order The order, valid.
+     * @return {@code true}.
      */
-    private void move(Order order)
+    private boolean move(Order order)
     {
+        end(order);
         moves.move(order);
         for (int unit = 0; unit < order.getCount(); unit++)
         {
             board.getUnit(order.getUnit(unit)).getChore().stand();
             minds.request(order.getUnit(unit), Mind.MOVE);
         }
+        return true;
     }
 
     /**
      * Applies a stop.
      *
      * @param order The order, valid.
+     * @return {@code true}.
      */
-    private void stop(Order order)
+    private boolean stop(Order order)
     {
+        end(order);
         for (int unit = 0; unit < order.getCount(); unit++)
         {
             final Unit trait = board.getUnit(order.getUnit(unit));
@@ -188,5 +312,6 @@ final class Orders implements GameSystem
             trait.getChore().stand();
             minds.request(order.getUnit(unit), Mind.IDLE);
         }
+        return true;
     }
 }

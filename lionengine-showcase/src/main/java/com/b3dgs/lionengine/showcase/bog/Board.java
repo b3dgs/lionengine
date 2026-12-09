@@ -39,7 +39,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * A unit has a {@link Transformable} at its feet, a {@link Movable} limited to the speed of its kind, a circle of
  * {@value #RADIUS} m that the collision pushes out of the blocked cells and never against another unit (it reports no
  * pair), a {@link Steerer} and its {@link Unit}. A building and a mine have a {@link Transformable} at the middle of
- * their footprint and their trait. The world draws its random numbers from the seed of the match.
+ * their footprint and their trait. A shot and a body have a {@link Transformable} and their trait (ADR-0286). The
+ * world draws its random numbers from the seed of the match.
  * </p>
  */
 final class Board
@@ -69,12 +70,20 @@ final class Board
     private final TraitStorage<Building> buildings;
     /** The mines. */
     private final TraitStorage<Mine> mines;
+    /** The shots. */
+    private final TraitStorage<Shot> shots;
+    /** The bodies. */
+    private final TraitStorage<Body> bodies;
     /** The units, with their positions. */
     private final Query unitQuery;
     /** The buildings, with their positions. */
     private final Query buildingQuery;
     /** The mines, with their positions. */
     private final Query mineQuery;
+    /** The shots, with their positions. */
+    private final Query shotQuery;
+    /** The bodies, with their positions. */
+    private final Query bodyQuery;
 
     /**
      * Creates the world of a match and its standard systems.
@@ -92,10 +101,14 @@ final class Board
         units = world.register(Unit.TYPE);
         buildings = world.register(Building.TYPE);
         mines = world.register(Mine.TYPE);
+        shots = world.register(Shot.TYPE);
+        bodies = world.register(Body.TYPE);
         final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
         unitQuery = world.createQuery(transformables, movables, units);
         buildingQuery = world.createQuery(transformables, buildings);
         mineQuery = world.createQuery(transformables, mines);
+        shotQuery = world.createQuery(transformables, shots);
+        bodyQuery = world.createQuery(transformables, bodies);
         world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
         world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
         world.addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables, ground),
@@ -231,6 +244,38 @@ final class Board
     }
 
     /**
+     * Adds a shot as it leaves; it joins the queries at the next flush.
+     *
+     * @param x The horizontal coordinate it leaves from, in meters.
+     * @param y The vertical coordinate it leaves from, in meters.
+     * @return Its trait, set up before the flush.
+     */
+    Shot addShot(double x, double y)
+    {
+        final long id = world.create();
+        final Transformable transformable = transformables.add(id);
+        transformable.setPosition(x, y);
+        transformable.setPreviousPosition(x, y);
+        return shots.add(id);
+    }
+
+    /**
+     * Adds the body of a unit that died; it joins the queries at the next flush.
+     *
+     * @param unit The unit, alive until the flush.
+     * @param x The horizontal coordinate of its feet, in meters.
+     * @param y The vertical coordinate of its feet, in meters.
+     */
+    void addBody(Unit unit, double x, double y)
+    {
+        final long id = world.create();
+        final Transformable transformable = transformables.add(id);
+        transformable.setPosition(x, y);
+        transformable.setPreviousPosition(x, y);
+        bodies.add(id).lay(unit.getKind(), unit.getSide(), unit.getFacing());
+    }
+
+    /**
      * Runs the systems of a step.
      *
      * @param stepSeconds The step, in seconds.
@@ -282,6 +327,17 @@ final class Board
     }
 
     /**
+     * Tells whether an object is a body of the match.
+     *
+     * @param id The object.
+     * @return {@code true} if it lives and is a body.
+     */
+    boolean isBody(long id)
+    {
+        return world.isAlive(id) && bodies.has(id);
+    }
+
+    /**
      * Returns the world.
      *
      * @return The world.
@@ -319,6 +375,48 @@ final class Board
     Query getMines()
     {
         return mineQuery;
+    }
+
+    /**
+     * Returns the shots, with their positions.
+     *
+     * @return The query.
+     */
+    Query getShots()
+    {
+        return shotQuery;
+    }
+
+    /**
+     * Returns the bodies, with their positions.
+     *
+     * @return The query.
+     */
+    Query getBodies()
+    {
+        return bodyQuery;
+    }
+
+    /**
+     * Returns the trait of a shot.
+     *
+     * @param id The shot.
+     * @return Its trait.
+     */
+    Shot getShot(long id)
+    {
+        return shots.get(id);
+    }
+
+    /**
+     * Returns the trait of a body.
+     *
+     * @param id The body.
+     * @return Its trait.
+     */
+    Body getBody(long id)
+    {
+        return bodies.get(id);
     }
 
     /**

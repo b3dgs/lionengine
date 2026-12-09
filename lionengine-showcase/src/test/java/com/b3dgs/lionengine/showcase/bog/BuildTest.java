@@ -79,12 +79,12 @@ final class BuildTest
         final int free = rules.free(farm, FROM, FROM);
         final int x = free % Level.SIZE;
         final int y = free / Level.SIZE;
-        assertTrue(match.canBuild(farm, x, y));
-        assertFalse(match.canBuild(farm, level.getStartX(1), level.getStartY(1)));
-        assertFalse(match.canBuild(farm, -1, y));
-        assertFalse(match.canBuild(farm, Level.SIZE - 1, y));
+        assertTrue(match.canBuild(farm, 1, x, y));
+        assertFalse(match.canBuild(farm, 1, level.getStartX(1), level.getStartY(1)));
+        assertFalse(match.canBuild(farm, 1, -1, y));
+        assertFalse(match.canBuild(farm, 1, Level.SIZE - 1, y));
         final int tree = rules.tree(x, y);
-        assertFalse(match.canBuild(farm, tree % Level.SIZE, tree / Level.SIZE));
+        assertFalse(match.canBuild(farm, 1, tree % Level.SIZE, tree / Level.SIZE));
         int water = -1;
         for (int cell = 0; cell < Level.SIZE * Level.SIZE && water < 0; cell++)
         {
@@ -93,7 +93,7 @@ final class BuildTest
                 water = cell;
             }
         }
-        assertFalse(match.canBuild(farm, water % Level.SIZE, water / Level.SIZE));
+        assertFalse(match.canBuild(farm, 1, water % Level.SIZE, water / Level.SIZE));
 
         int near = 0;
         for (final Spot mine : level.getMines())
@@ -105,7 +105,7 @@ final class BuildTest
                                  && match.getGround().isPassable(left + 1, mine.y() + 1);
             if (open)
             {
-                assertFalse(match.canBuild(farm, left, mine.y()));
+                assertFalse(match.canBuild(farm, 1, left, mine.y()));
                 near++;
             }
         }
@@ -116,8 +116,8 @@ final class BuildTest
             rules.workers(1)[0]
         }, farm, x, y));
         rules.step();
-        assertFalse(match.canBuild(farm, x, y));
-        assertFalse(match.canBuild(farm, x + 1, y + 1));
+        assertFalse(match.canBuild(farm, 1, x, y));
+        assertFalse(match.canBuild(farm, 1, x + 1, y + 1));
         match.give(Order.build(1, new long[]
         {
             rules.workers(1)[1]

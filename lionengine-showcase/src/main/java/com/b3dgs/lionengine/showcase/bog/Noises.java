@@ -27,7 +27,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 /**
  * * The sounds of the world (ADR-0272, "Sounds"; ADR-0213, ADR-0284), batch 2: a stroke on a tree, a tree
  * felled, gold and wood dropped at the hall, a worker into the mine, a hammer stroke, a construction complete, a
- * training complete, a mine caved in, a building placed.
+ * training complete, a mine caved in, a building placed; batch 4 (ADR-0286): the cleaver and the sword of a blow, the
+ * whirl of a sling, the bow of an arrow, hits on flesh, on bone and on a building, a goblin's death, a skeleton falling
+ * apart, a building falling.
  *
  * <p>
  * Each is positional: an emitter of its own placed where its event happened, the listener at the middle of the view,
@@ -59,6 +61,26 @@ final class Noises
     static final int CAVED = 8;
     /** Sound of a building placed. */
     static final int PLACED = 9;
+    /** The cleaver of a goblin's blow (batch 4). */
+    static final int CLEAVER = 10;
+    /** The sword of a skeleton's blow. */
+    static final int SWORD = 11;
+    /** The whirl of a sling. */
+    static final int SLING = 12;
+    /** The bow of an arrow. */
+    static final int BOW = 13;
+    /** A hit on flesh. */
+    static final int HIT_FLESH = 14;
+    /** A hit on bone. */
+    static final int HIT_BONE = 15;
+    /** A hit on a building. */
+    static final int HIT_BUILDING = 16;
+    /** A goblin's death. */
+    static final int GOBLIN_DEATH = 17;
+    /** A skeleton falling apart. */
+    static final int SKELETON_DEATH = 18;
+    /** A building falling. */
+    static final int FALLEN = 19;
     /** Most sounds of the world started a step. */
     static final int PER_STEP = 4;
     /** Distance within which a sound is full, in meters: half the width of the view. */
@@ -68,17 +90,21 @@ final class Noises
     /** The files, by sound. */
     private static final String[] NAMES =
     {
-        "stroke", "felled", "gold_drop", "wood_drop", "mine_in", "hammer", "built", "trained", "caved", "placed"
+        "stroke", "felled", "gold_drop", "wood_drop", "mine_in", "hammer", "built", "trained", "caved", "placed",
+        "cleaver", "sword", "sling", "bow", "hit_flesh", "hit_bone", "hit_building", "goblin_death",
+        "skeleton_collapse", "building_fall"
     };
     /** The sounds from the most important. */
     private static final int[] PRIORITY =
     {
-        BUILT, TRAINED, CAVED, FELLED, PLACED, GOLD, WOOD, MINE, HAMMER, STROKE
+        FALLEN, BUILT, TRAINED, CAVED, GOBLIN_DEATH, SKELETON_DEATH, FELLED, PLACED, HIT_BUILDING, HIT_FLESH, HIT_BONE,
+        CLEAVER, SWORD, BOW, SLING, GOLD, WOOD, MINE, HAMMER, STROKE
     };
     /** The sound of each event kind, {@code -1} for none. */
     private static final int[] OF_EVENT =
     {
-        -1, STROKE, FELLED, GOLD, WOOD, MINE, -1, HAMMER, -1, BUILT, TRAINED, CAVED, PLACED
+        -1, STROKE, FELLED, GOLD, WOOD, MINE, -1, HAMMER, -1, BUILT, TRAINED, CAVED, PLACED, CLEAVER, SWORD, SLING, BOW,
+        HIT_FLESH, HIT_BONE, HIT_BUILDING, -1, GOBLIN_DEATH, SKELETON_DEATH, FALLEN
     };
 
     /**

@@ -59,6 +59,7 @@ final class MinimapTest
     void start()
     {
         harness = new Harness(false);
+        harness.getGame().getSettings().changeFog(1);
         scene = harness.startMatch();
         match = scene.getMatch();
         minimap = scene.getView().getMinimap();

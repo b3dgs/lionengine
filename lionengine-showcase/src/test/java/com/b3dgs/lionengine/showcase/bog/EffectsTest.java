@@ -67,6 +67,45 @@ final class EffectsTest
     }
 
     /**
+     * The particles of a fight (ADR-0286): ichor and bone shards at a blow and at a death, debris when a building
+     * falls, a puff where a sling stone lands; flames over a building under half of its health that the side knows,
+     * with smoke under a quarter, none over a building whole.
+     */
+    @Test
+    void testBattleParticles()
+    {
+        try (Arena arena = new Arena(Fog.OFF))
+        {
+            final Fixtures fixtures = arena.getFixtures();
+            final SpriteSheet speck = fixtures.getGroup()
+                                              .add(new ResourceKey("images/speck"),
+                                                   new ResourceKey("images/speck.png"),
+                                                   new SheetGrid(1, 1, 1, 1, 0, 0));
+            final Effects effects = Effects.create(fixtures.getResources(), speck);
+            final Events events = new Events();
+            events.add(Events.HIT_FLESH, 1, 10.0, 10.0);
+            events.add(Events.HIT_BONE, 2, 10.0, 10.0);
+            events.add(Events.GOBLIN_DEATH, 1, 10.0, 10.0);
+            events.add(Events.SKELETON_DEATH, 2, 10.0, 10.0);
+            events.add(Events.FALLEN, 2, 10.0, 10.0);
+            events.add(Events.PEBBLE, 1, 10.0, 10.0);
+            events.add(Events.CLEAVER, 1, 10.0, 10.0);
+            effects.hear(events);
+            assertEquals(Effects.DROPS + Effects.SHARDS + Effects.REMAINS * 2 + Effects.RUBBLE + Effects.PUFF_STONE,
+                         effects.getCount());
+            effects.clear();
+            final Match match = arena.getMatch();
+            final Building hall = match.getBoard().getBuilding(match.getBoard().getBuildings().getId(0));
+            effects.burn(match, 1, Effects.BURN_PERIOD);
+            assertEquals(0, effects.getCount());
+            hall.hurt((int) (hall.getKind().getHealth() * (1.0 - Effects.SMOKING)) + 1);
+            effects.burn(match, 1, Effects.BURN_PERIOD);
+            assertEquals(Effects.FLAMES + 1, effects.getCount());
+            effects.release();
+        }
+    }
+
+    /**
      * At most four sounds of the world start a step, each at most once, not again within 0.1 s; an event without a
      * sound is left.
      */

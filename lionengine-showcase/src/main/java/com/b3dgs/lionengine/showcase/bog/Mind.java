@@ -18,7 +18,8 @@ package com.b3dgs.lionengine.showcase.bog;
 
 /**
  * What a unit is doing, the states of the machine of the minds ({@link Minds}): batch 1 has the rest and the move,
- * batch 2 the work of the workers ({@link Labor}); attack and dead join with batch 4.
+ * batch 2 the work of the workers ({@link Labor}), batch 4 the fight ({@link Fights}); a unit that dies leaves the
+ * world at once, a body taking its place, so it has no state of its own (ADR-0286).
  */
 enum Mind
 {
@@ -31,5 +32,7 @@ enum Mind
     /** Carrying: a worker on its way home with its load. */
     CARRY,
     /** Building: a worker on its way to a site or working at it. */
-    BUILD
+    BUILD,
+    /** Fighting: a unit attacking its target, walking to it, or fighting its way to a point. */
+    ATTACK
 }

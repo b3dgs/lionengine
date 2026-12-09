@@ -92,7 +92,8 @@ final class Economy implements GameSystem
         final Query units = board.getUnits();
         for (int i = 0; i < units.getCount(); i++)
         {
-            used[board.getUnit(units.getId(i)).getSide() - 1]++;
+            final Unit unit = board.getUnit(units.getId(i));
+            used[unit.getSide() - 1] += unit.isDead() ? 0 : 1;
         }
         final Query buildings = board.getBuildings();
         for (int i = 0; i < buildings.getCount(); i++)
@@ -345,6 +346,7 @@ final class Economy implements GameSystem
                 unit.rally(rallyX, rallyY);
             }
             building.dequeue(0);
+            realm.getSide(side).tally(Side.TRAINED);
             realm.getEvents().add(Events.TRAINED, side, x, y);
             realm.getEvents().add(Events.TRAINING_COMPLETE, side, middleX, middleY);
         }

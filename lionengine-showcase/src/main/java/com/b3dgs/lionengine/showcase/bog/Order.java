@@ -117,6 +117,17 @@ final class Order
     }
 
     /**
+     * Creates the surrender of a side (ADR-0286): it is defeated at the end of the step.
+     *
+     * @param side The side that gives up.
+     * @return The order.
+     */
+    static Order surrender(int side)
+    {
+        return new Order(OrderType.SURRENDER, side, NO_UNITS, 0.0, 0.0, NONE, null);
+    }
+
+    /**
      * Creates an order of a building: {@code CANCEL_BUILD}, {@code TRAIN} (with its kind), {@code CANCEL_TRAIN} (with
      * its slot as the horizontal coordinate) or {@code RALLY} (with its point).
      *

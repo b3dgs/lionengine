@@ -281,7 +281,7 @@ final class EconomyTest
         {
             final int x = cell % Level.SIZE;
             final int y = cell / Level.SIZE;
-            if (match.canBuild(Kind.GREAT_HUT, x, y) && match.getGround().isPassable(x + size + 1, y + 1))
+            if (match.canBuild(Kind.GREAT_HUT, 1, x, y) && match.getGround().isPassable(x + size + 1, y + 1))
             {
                 found = cell;
             }

@@ -18,8 +18,8 @@ package com.b3dgs.lionengine.showcase.bog;
 
 /**
  * A side of a match (ADR-0272, "Sides", "Economy"): its number by slot, {@code 1} (crimson) or {@code 2} (azure), its
- * faction, its gold and wood, and its food used and provided, game state that later batches extend (statistics,
- * defeat).
+ * faction, its gold and wood, its food used and provided, the statistics of the match and whether it surrendered or
+ * is defeated (ADR-0272, "End of a match"; ADR-0286).
  *
  * <p>
  * Food is provided by the complete town halls ({@code 5} each) and farms ({@code 4} each), at most
@@ -37,6 +37,22 @@ final class Side
     static final int COUNT = 2;
     /** The most food a side is provided. */
     static final int FOOD_CAP = 80;
+    /** Statistic: the units trained. */
+    static final int TRAINED = 0;
+    /** Statistic: the units lost. */
+    static final int LOST = 1;
+    /** Statistic: the units of another side slain. */
+    static final int SLAIN = 2;
+    /** Statistic: the buildings built. */
+    static final int BUILT = 3;
+    /** Statistic: the buildings lost. */
+    static final int RAZED = 4;
+    /** Statistic: the gold gathered. */
+    static final int GOLD_GATHERED = 5;
+    /** Statistic: the wood gathered. */
+    static final int WOOD_GATHERED = 6;
+    /** Number of statistics. */
+    static final int STATISTICS = 7;
 
     /** The number of the side, {@code 1} or {@code 2}. */
     private final int number;
@@ -50,6 +66,12 @@ final class Side
     private int foodUsed;
     /** The food provided. */
     private int foodProvided;
+    /** The statistics of the match: units trained, lost, enemies slain, buildings built and lost, gold, wood. */
+    private final int[] counts = new int[STATISTICS];
+    /** Whether the side surrendered. */
+    private boolean surrendered;
+    /** Whether the side is defeated. */
+    private boolean defeated;
 
     /**
      * Creates a side with the resources of a start.
@@ -96,6 +118,7 @@ final class Side
     void addGold(int amount)
     {
         gold += amount;
+        counts[GOLD_GATHERED] += amount;
     }
 
     /**
@@ -106,6 +129,7 @@ final class Side
     void addWood(int amount)
     {
         wood += amount;
+        counts[WOOD_GATHERED] += amount;
     }
 
     /**
@@ -118,6 +142,63 @@ final class Side
     {
         foodUsed = used;
         foodProvided = Math.min(FOOD_CAP, provided);
+    }
+
+    /**
+     * Counts one more of a statistic of the match.
+     *
+     * @param statistic The statistic, {@link #TRAINED} to {@link #RAZED}.
+     */
+    void tally(int statistic)
+    {
+        counts[statistic]++;
+    }
+
+    /**
+     * Returns a statistic of the match.
+     *
+     * @param statistic The statistic, {@link #TRAINED} to {@link #WOOD_GATHERED}.
+     * @return Its value.
+     */
+    int getCount(int statistic)
+    {
+        return counts[statistic];
+    }
+
+    /**
+     * Surrenders: the side is defeated at the end of the step (ADR-0272, "End of a match").
+     */
+    void surrender()
+    {
+        surrendered = true;
+    }
+
+    /**
+     * Tells whether the side surrendered.
+     *
+     * @return {@code true} if surrendered.
+     */
+    boolean hasSurrendered()
+    {
+        return surrendered;
+    }
+
+    /**
+     * Defeats the side.
+     */
+    void defeat()
+    {
+        defeated = true;
+    }
+
+    /**
+     * Tells whether the side is defeated.
+     *
+     * @return {@code true} if defeated.
+     */
+    boolean isDefeated()
+    {
+        return defeated;
     }
 
     /**

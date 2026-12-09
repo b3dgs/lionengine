@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The shots: an arrow pointing right, turned by the game, a sling stone and their shadow, 8 by 8 pixels each, centered.",
+  "image": "images/shots.png",
+  "cellWidth": 8,
+  "cellHeight": 8,
+  "pivotX": 4,
+  "pivotY": 4
+}

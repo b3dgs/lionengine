@@ -30,10 +30,11 @@ import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 import com.b3dgs.lionengine.tilemap.Tileset;
 
 /**
- * The maps of the game, loaded once with the assets (ADR-0272, "Map and layers", "Threads and resources"): the two
- * maps drawn by the asset script, Mire Crossing and Twin Barrows, and the set of layers the random maps are written
- * in, created empty. Each layer that is auto-tiled reads the rules of its file ({@code levels/<layer>.autotile}) and is
- * auto-tiled at load, which changes nothing on a drawn map (REQ-MAP-016, ADR-0275, ADR-0283).
+ * The maps of the game, loaded once with the assets (ADR-0272, "Map and layers", "Threads and resources"): the two maps
+ * drawn by the asset script, Mire Crossing and Twin Barrows, and the set of layers the random maps are written in,
+ * created empty, and the two layers of the fog ({@link Veil}). Each layer that is auto-tiled reads the rules of its
+ * file ({@code levels/<layer>.autotile}) and is auto-tiled at load, which changes nothing on a drawn map (REQ-MAP-016,
+ * ADR-0275, ADR-0283).
  *
  * <p>
  * The tile maps ask their sheet group, which serves only the thread that loaded it (ADR-0018, ADR-0055): they are
@@ -62,6 +63,8 @@ final class Maps
     private final Level barrows;
     /** The layers the random maps are written in. */
     private final List<TileMap> marsh;
+    /** The two layers of the fog. */
+    private final Veil veil;
 
     /**
      * Loads the maps.
@@ -102,6 +105,17 @@ final class Maps
         }
         crossing.autoTile();
         barrows.autoTile();
+        veil = Veil.create(resources, group);
+    }
+
+    /**
+     * Returns the two layers of the fog, reused by every match.
+     *
+     * @return The fog.
+     */
+    Veil getVeil()
+    {
+        return veil;
     }
 
     /**
@@ -157,5 +171,6 @@ final class Maps
         {
             map.close();
         }
+        veil.close();
     }
 }

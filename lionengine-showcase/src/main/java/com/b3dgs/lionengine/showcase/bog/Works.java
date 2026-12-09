@@ -110,14 +110,15 @@ final class Works
         final long mine = order.getTarget();
         final int x = order.getCellX();
         final int y = order.getCellY();
+        final Sight sight = realm.getSight();
         final boolean valid;
         if (mine == Order.NONE)
         {
-            valid = realm.getWoods().isTree(x, y);
+            valid = realm.getWoods().isTree(x, y) && sight.isExplored(order.getSide(), x, y);
         }
         else
         {
-            valid = board.isMine(mine) && !board.getMine(mine).isCaved();
+            valid = board.isMine(mine) && !board.getMine(mine).isCaved() && isExplored(order.getSide(), mine);
         }
         for (int i = 0; i < order.getCount() && valid; i++)
         {
@@ -134,6 +135,19 @@ final class Works
             minds.request(id, mind);
         }
         return valid;
+    }
+
+    /**
+     * Tells whether a side has explored the middle of a mine.
+     *
+     * @param side The side.
+     * @param mine The mine.
+     * @return {@code true} if explored.
+     */
+    private boolean isExplored(int side, long mine)
+    {
+        final Mine trait = realm.getBoard().getMine(mine);
+        return realm.getSight().isExplored(side, trait.getCellX() + 1, trait.getCellY() + 1);
     }
 
     /**
@@ -189,7 +203,7 @@ final class Works
         final Kind kind = order.getKind();
         final Side side = realm.getSide(order.getSide());
         boolean valid = kind != null && !kind.isUnit() && kind.getFaction() == side.getFaction();
-        if (valid && !realm.getSites().canBuild(kind, order.getCellX(), order.getCellY()))
+        if (valid && !realm.getSites().canBuild(kind, order.getSide(), order.getCellX(), order.getCellY()))
         {
             message(order, Events.CANNOT_BUILD);
             valid = false;

@@ -1,0 +1,37 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Debris and dust of a building that falls: thrown all around, falling, fading.",
+  "direction": {
+    "angle": 90,
+    "spread": 360
+  },
+  "speed": [
+    1.0,
+    3.5
+  ],
+  "life": [
+    0.5,
+    1.2
+  ],
+  "gravity": [
+    0,
+    -6
+  ],
+  "drag": 1.5,
+  "size": {
+    "start": [
+      0.12,
+      0.3
+    ],
+    "end": 0.2
+  },
+  "color": {
+    "start": "#6E5A40",
+    "end": "#4A4038"
+  },
+  "opacity": {
+    "start": 1,
+    "end": 0
+  }
+}

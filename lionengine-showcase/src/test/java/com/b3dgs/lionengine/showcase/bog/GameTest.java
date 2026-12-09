@@ -122,6 +122,7 @@ final class GameTest
         }
         assertEquals(List.of("FACTION",
                              "MAP",
+                             "FOG",
                              "DISPLAY",
                              "RESOLUTION",
                              "MUSIC",
@@ -133,6 +134,7 @@ final class GameTest
                      labels);
         assertEquals("GOBLINS", menu.getValue(0));
         assertEquals("MIRE CROSSING", menu.getValue(1));
+        assertEquals("FULL", menu.getValue(2));
         harness.tap(Key.RIGHT);
         assertEquals("SKELETONS", menu.getValue(0));
         assertEquals(Faction.SKELETONS, harness.getGame().getSettings().getFaction());
@@ -143,7 +145,7 @@ final class GameTest
         assertEquals("RANDOM", menu.getValue(1));
         harness.tap(Key.LEFT, 2);
         assertEquals("MIRE CROSSING", menu.getValue(1));
-        harness.tap(Key.DOWN, 2 + 2 + 2 + 1);
+        harness.tap(Key.DOWN, 2 + 2 + 2 + 2);
         assertEquals("KEYS", menu.getChosen());
         harness.tap(Key.ENTER);
         assertEquals(MenuScene.KEYS, menu.getPage());
@@ -230,12 +232,14 @@ final class GameTest
     /**
      * The commands of the economy by their keys: the axe over a tree with a worker selected and the right click
      * sending it there, the build page and the hammer, a footprint refused with its message, the pick of a gather over
-     * a mine, the worker trained by {@code W} at the town hall, the resources bar on the top bar.
+     * a mine, the worker trained by {@code W} at the town hall, the resources bar on the top bar; without the fog, so
+     * that the mine is known.
      */
     @Test
     void testEconomy()
     {
         harness = new Harness(true);
+        harness.getGame().getSettings().changeFog(1);
         final PlayScene scene = harness.startMatch();
         final Match match = scene.getMatch();
         final long worker = worker(match);
@@ -347,12 +351,98 @@ final class GameTest
         harness.tap(Key.ENTER);
         assertFalse(scene.isPaused());
         harness.tap(Key.ESCAPE);
-        harness.tap(Key.DOWN);
+        harness.tap(Key.DOWN, 2);
         assertEquals("QUIT", scene.getPause().getChosen());
         harness.tap(Key.ENTER);
         harness.frames(1);
         assertEquals(MenuScene.MAIN, harness.menu().getPage());
         assertEquals(1, harness.getGame().getSounds().getMusic());
+    }
+
+    /**
+     * The attacks of the player: the target cursor over an enemy seen with units selected, the right click giving an
+     * attack, the key {@code A} entering the targeting of an attack (the forbidden sign over the ground), the key
+     * {@code D} the targeting of an attack-move whose click sends the units fighting their way.
+     */
+    @Test
+    void testAttack()
+    {
+        harness = new Harness(true);
+        final PlayScene scene = harness.startMatch();
+        final Match match = scene.getMatch();
+        final long worker = worker(match);
+        final Transformable position = match.getBoard().getPosition(worker);
+        final long enemy = match.addUnit(Kind.BONE_THRALL, PlayScene.COMPUTER, position.getX() + 2.0, position.getY());
+        harness.frames(Sight.PERIOD + 1);
+        final double[] at = place(scene, worker);
+        harness.click(PointerButton.LEFT, at[0], at[1]);
+        final double[] foe = place(scene, enemy);
+        harness.point(foe[0], foe[1]);
+        assertEquals(Pointer.TARGET, scene.getCursor());
+        harness.click(PointerButton.RIGHT, foe[0], foe[1]);
+        harness.frames(2);
+        assertEquals(Mind.ATTACK, match.getMind(worker));
+        assertEquals(enemy, match.getBoard().getUnit(worker).getFight().getTarget());
+
+        harness.tap(Key.A);
+        assertEquals(Commands.ATTACK, scene.getCommands().getMode());
+        harness.point(at[0], at[1] + Lens.SCALE * 3.0);
+        assertEquals(Pointer.FORBIDDEN, scene.getCursor());
+        harness.tap(Key.ESCAPE);
+        harness.tap(Key.ESCAPE);
+        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, PlayScene.PLAYER, position.getX(), position.getY() + 3.0);
+        harness.frames(1);
+        final double[] soldier = place(scene, raider);
+        harness.click(PointerButton.LEFT, soldier[0], soldier[1]);
+        assertEquals(1, scene.getSelection().size());
+        harness.tap(Key.D);
+        assertEquals(Commands.ADVANCE, scene.getCommands().getMode());
+        harness.point(soldier[0] + Lens.SCALE * 4.0, soldier[1] + Lens.SCALE * 2.0);
+        assertEquals(Pointer.TARGET, scene.getCursor());
+        harness.tap(PointerButton.LEFT);
+        harness.frames(2);
+        assertEquals(Mind.ATTACK, match.getMind(raider));
+        assertTrue(match.getBoard().getUnit(raider).getFight().isAdvancing());
+    }
+
+    /**
+     * What a fight leaves in the view: an arrow drawn above its shadow while it flies, the body of a unit that died
+     * among the actors.
+     */
+    @Test
+    void testShotsAndBodies()
+    {
+        harness = new Harness(false);
+        final PlayScene scene = harness.startMatch();
+        final Match match = scene.getMatch();
+        final Building hall = match.getBoard().getBuilding(match.getBoard().getBuildings().getId(0));
+        final double x = hall.getCellX() + 6.5;
+        final double y = hall.getCellY() + 1.5;
+        final long archer = match.addUnit(Kind.SKELETON_ARCHER, PlayScene.COMPUTER, x + 4.0, y);
+        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, PlayScene.PLAYER, x, y);
+        harness.frames(1);
+        match.give(Order.toward(OrderType.ATTACK, PlayScene.COMPUTER, new long[]
+        {
+            archer
+        }, raider));
+        int frames = 0;
+        while (match.getBoard().getShots().getCount() == 0 && frames < Harness.SECOND * 2)
+        {
+            harness.frames(1);
+            frames++;
+        }
+        harness.frames(1);
+        final int shots = harness.getGame().getAssets().getSprites().getShots().getImage().getTexture();
+        assertEquals(2L,
+                     harness.getRenderer()
+                            .getLastFrame()
+                            .stream()
+                            .filter(entry -> entry.getTexture() == shots && entry.getLayer() == View.ACTOR_LAYER)
+                            .count());
+        match.getRealm().getGraves().kill(raider, PlayScene.COMPUTER);
+        harness.frames(Harness.SECOND);
+        assertEquals(1, match.getBoard().getBodies().getCount());
+        assertFalse(match.getBoard().isUnit(raider));
     }
 
     /**
@@ -392,7 +482,7 @@ final class GameTest
         PlayScene scene = harness.startMatch();
         assertSameMap(harness.getGame().getAssets().getMaps().getBarrows(), scene.getMatch().getLevel());
         harness.tap(Key.P);
-        harness.tap(Key.DOWN);
+        harness.tap(Key.DOWN, 2);
         harness.tap(Key.ENTER);
         harness.frames(1);
         settings.changeMap(1);

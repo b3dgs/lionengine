@@ -1,0 +1,155 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.bog;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.audio.FakeAudioBackend;
+
+/**
+ * Tests of the music of a match (ADR-0272, "Music"; ADR-0286): the march and its battle layer started in the same
+ * step, the layer silent; faded to {@code 1} in {@value Drums#FADE_IN} s while a fight is seen, and to {@code 0} in
+ * {@value Drums#FADE_OUT} s after {@value Drums#CALM} s of calm; at the end, both faded out and the theme of the
+ * result played once.
+ */
+final class MusicTest
+{
+    /** Steps of the calm before the battle layer fades out. */
+    private static final int CALM = (int) (Drums.CALM * Harness.SECOND);
+
+    /** The game. */
+    private Harness harness;
+    /** The scene of the match. */
+    private PlayScene scene;
+
+    /**
+     * Starts a match.
+     */
+    @BeforeEach
+    void start()
+    {
+        harness = new Harness(false);
+        scene = harness.startMatch();
+    }
+
+    /**
+     * Closes the game.
+     */
+    @AfterEach
+    void close()
+    {
+        harness.close();
+    }
+
+    /**
+     * The battle layer by itself: it rises at the first fight, stays while fights go on, falls after the calm, and
+     * rises again at the next fight.
+     */
+    @Test
+    void testDrums()
+    {
+        final Drums drums = Drums.create();
+        final double step = 1.0 / Harness.SECOND;
+        assertEquals(Drums.NONE, drums.update(step, false));
+        assertEquals(Drums.RISE, drums.update(step, true));
+        assertEquals(Drums.NONE, drums.update(step, true));
+        for (int i = 0; i < CALM - 1; i++)
+        {
+            assertEquals(Drums.NONE, drums.update(step, false), Integer.toString(i));
+        }
+        assertEquals(Drums.FALL, drums.update(step, false));
+        assertEquals(Drums.NONE, drums.update(step, false));
+        assertEquals(Drums.RISE, drums.update(step, true));
+    }
+
+    /**
+     * The march and the battle layer start in the same step: both voices have played as many frames, the layer at
+     * gain {@code 0}.
+     */
+    @Test
+    void testStartTogether()
+    {
+        final Soundboard sounds = harness.getGame().getSounds();
+        final FakeAudioBackend audio = harness.getAudio();
+        final int march = sounds.getMarchVoice();
+        final int battle = sounds.getBattleVoice();
+        assertNotEquals(AudioBackend.NO_VOICE, march);
+        assertNotEquals(AudioBackend.NO_VOICE, battle);
+        harness.frames(Harness.SECOND);
+        assertTrue(audio.getPlayedFrames(march) > 0);
+        assertEquals(audio.getPlayedFrames(march), audio.getPlayedFrames(battle));
+        assertEquals(0.0, audio.getGain(battle));
+        assertEquals(0.0, sounds.getBattleGain());
+    }
+
+    /**
+     * A fight in the view fades the battle layer in; after the calm it fades out.
+     */
+    @Test
+    void testFadeInAndOut()
+    {
+        final Soundboard sounds = harness.getGame().getSounds();
+        final Match match = scene.getMatch();
+        final double x = match.getLevel().getStartX(PlayScene.PLAYER) + 6.5;
+        final double y = match.getLevel().getStartY(PlayScene.PLAYER) + 1.5;
+        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, PlayScene.PLAYER, x, y);
+        final long thrall = match.addUnit(Kind.BONE_THRALL, PlayScene.COMPUTER, x + 0.7, y);
+        harness.frames(1);
+        assertTrue(scene.getView().getLens().isInView(x, y));
+        match.give(Order.toward(OrderType.ATTACK, PlayScene.PLAYER, new long[]
+        {
+            raider
+        }, thrall));
+        int frames = 0;
+        while (sounds.getBattleGain() < 1.0 && frames < Harness.SECOND * 2)
+        {
+            harness.frames(1);
+            frames++;
+        }
+        assertEquals(1.0, sounds.getBattleGain());
+        assertTrue(harness.getAudio().isFading(sounds.getBattleVoice()));
+        match.getRealm().getGraves().kill(thrall, PlayScene.PLAYER);
+        match.getBoard().getUnit(raider).getFight().reset();
+        harness.frames(CALM + Harness.SECOND);
+        assertEquals(0.0, sounds.getBattleGain());
+    }
+
+    /**
+     * At the end of a match the march and its layer fade out in {@value Soundboard#END_FADE} s, then the theme of
+     * the result plays.
+     */
+    @Test
+    void testEnd()
+    {
+        final Soundboard sounds = harness.getGame().getSounds();
+        final int march = sounds.getMarchVoice();
+        scene.surrender();
+        harness.frames(2);
+        assertTrue(harness.getAudio().isFading(march));
+        assertEquals(2, sounds.getMusic());
+        harness.frames(Harness.SECOND + 2);
+        assertEquals(Soundboard.THEME, sounds.getMusic());
+        assertEquals(AudioBackend.NO_VOICE, sounds.getBattleVoice());
+    }
+}

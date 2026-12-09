@@ -23,12 +23,13 @@ import com.b3dgs.lionengine.pathfinding.GridMoves;
 /**
  * The fields of the workers (ADR-0272, "Economy"; REQ-PATH-004, ADR-0278): for each side, the cost to the nearest of
  * its complete town halls from every cell, the cells beside each town hall its sources; and the cost to the nearest
- * tree with wood, the cells beside each tree its sources, the same for both sides while no side sees less than the
- * other (ADR-0284).
+ * tree with wood the side has explored, the cells beside each such tree its sources (ADR-0284 decision 7, ADR-0286:
+ * a field of the trees per side once the fog splits what the sides know).
  *
  * <p>
  * A field is computed again only when a worker needs it and its sources or the passability changed since its last
- * computation: a town hall completed or removed ({@link #invalidate(int)}), a tree felled, a footprint taken or freed.
+ * computation: a town hall completed or removed ({@link #invalidate(int)}), a tree felled, a footprint taken or freed,
+ * new cells explored by the side.
  * A worker follows a field from its cell, each cell to its next one, to a goal cell: its path without a search
  * ({@link #route(CostField, double, double, double[])}).
  * </p>
@@ -46,16 +47,20 @@ final class Homes
     private final boolean[] stale = new boolean[Side.COUNT];
     /** The revision of the passability of each field. */
     private final int[] revisions = new int[Side.COUNT];
-    /** The field of the trees. */
-    private final CostField trees;
+    /** The field of the trees of each side. */
+    private final CostField[] trees = new CostField[Side.COUNT];
     /** The objects. */
     private final Board board;
     /** The passability. */
     private final Ground ground;
     /** The trees. */
     private final Woods woods;
-    /** The revision of the passability of the field of the trees, one behind it at first. */
-    private int treeRevision;
+    /** The revision of the passability of the field of the trees of each side, one behind it at first. */
+    private final int[] treeRevisions = new int[Side.COUNT];
+    /** The discoveries of each side at the last computation of its field of the trees. */
+    private final int[] treeDiscoveries = new int[Side.COUNT];
+    /** The sight of the sides. */
+    private final Sight sight;
 
     /**
      * Creates the fields, all to compute.
@@ -63,19 +68,22 @@ final class Homes
      * @param board The objects.
      * @param ground The passability.
      * @param woods The trees.
+     * @param sight The sight of the sides: the trees a side has explored.
      */
-    Homes(Board board, Ground ground, Woods woods)
+    Homes(Board board, Ground ground, Woods woods, Sight sight)
     {
         this.board = board;
         this.ground = ground;
         this.woods = woods;
+        this.sight = sight;
+        final int most = Math.max(1, woods.getCount());
         for (int side = 0; side < Side.COUNT; side++)
         {
             fields[side] = new CostField(ground.getWidth(), ground.getHeight(), GridMoves.EIGHT, HALLS);
             stale[side] = true;
+            trees[side] = new CostField(ground.getWidth(), ground.getHeight(), GridMoves.EIGHT, most);
+            treeRevisions[side] = ground.getRevision() - 1;
         }
-        trees = new CostField(ground.getWidth(), ground.getHeight(), GridMoves.EIGHT, Math.max(1, woods.getCount()));
-        treeRevision = ground.getRevision() - 1;
     }
 
     /**
@@ -130,37 +138,44 @@ final class Homes
     }
 
     /**
-     * Returns the field of the trees with wood, computed again if needed.
+     * Returns the field of the trees with wood a side has explored, computed again if needed.
      *
+     * @param side The side, {@code 1} or {@code 2}.
      * @return The field.
      */
-    CostField getTrees()
+    CostField getTrees(int side)
     {
-        if (treeRevision != ground.getRevision())
+        final int index = side - 1;
+        final boolean moved = treeRevisions[index] != ground.getRevision();
+        if (moved || treeDiscoveries[index] != sight.getDiscoveries(side))
         {
-            trees.clearSources();
+            final CostField field = trees[index];
+            field.clearSources();
             for (int y = 0; y < ground.getHeight(); y++)
             {
-                addTrees(y);
+                addTrees(field, side, y);
             }
-            trees.compute(ground);
-            treeRevision = ground.getRevision();
+            field.compute(ground);
+            treeRevisions[index] = ground.getRevision();
+            treeDiscoveries[index] = sight.getDiscoveries(side);
         }
-        return trees;
+        return trees[index];
     }
 
     /**
-     * Adds the trees with wood of a row as sources of the field of the trees.
+     * Adds the trees with wood of a row that a side has explored as sources of its field of the trees.
      *
+     * @param field The field of the trees of the side.
+     * @param side The side.
      * @param y The row.
      */
-    private void addTrees(int y)
+    private void addTrees(CostField field, int side, int y)
     {
         for (int x = 0; x < ground.getWidth(); x++)
         {
-            if (woods.isTree(x, y))
+            if (woods.isTree(x, y) && sight.isExplored(side, x, y))
             {
-                trees.addSource(ground.getBeside(x, y));
+                field.addSource(ground.getBeside(x, y));
             }
         }
     }

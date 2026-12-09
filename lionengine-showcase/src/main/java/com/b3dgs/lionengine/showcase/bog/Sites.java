@@ -62,6 +62,8 @@ final class Sites
     private final Events events;
     /** The fields of the workers. */
     private final Homes homes;
+    /** The sight of the sides. */
+    private final Sight sight;
     /** The buildings planned at this step, not yet in the world: the id, the column, the row and the size. */
     private long[] fresh = new long[FRESH_CAPACITY * STRIDE];
     /** The number of buildings planned at this step. */
@@ -75,9 +77,11 @@ final class Sites
      * @param sides The sides, side 1 first.
      * @param events The events of the step.
      * @param homes The fields of the workers.
+     * @param sight The sight of the sides: a side builds only on cells it has explored.
      */
-    Sites(Board board, Ground ground, Side[] sides, Events events, Homes homes)
+    Sites(Board board, Ground ground, Side[] sides, Events events, Homes homes, Sight sight)
     {
+        this.sight = sight;
         this.board = board;
         this.ground = ground;
         this.sides = sides;
@@ -86,14 +90,28 @@ final class Sites
     }
 
     /**
-     * Tells whether a building can be built on a footprint.
+     * Tells whether a side can build a building on a footprint: every cell explored by the side (ADR-0272, "Fog").
+     *
+     * @param kind The building.
+     * @param side The side.
+     * @param x The column of the bottom-left cell of the footprint.
+     * @param y The row of the bottom-left cell of the footprint.
+     * @return {@code true} if every cell is explored, free and away from the mines.
+     */
+    boolean canBuild(Kind kind, int side, int x, int y)
+    {
+        return sight.isExplored(side, x, y, kind.getSize()) && canBuild(kind, x, y);
+    }
+
+    /**
+     * Tells whether a building can be built on a footprint, whatever the fog.
      *
      * @param kind The building.
      * @param x The column of the bottom-left cell of the footprint.
      * @param y The row of the bottom-left cell of the footprint.
      * @return {@code true} if every cell is free and away from the mines.
      */
-    boolean canBuild(Kind kind, int x, int y)
+    private boolean canBuild(Kind kind, int x, int y)
     {
         final int size = kind.getSize();
         boolean free = true;
@@ -263,6 +281,7 @@ final class Sites
         add(Events.HAMMER, id);
         if (building.build(seconds))
         {
+            sides[building.getSide() - 1].tally(Side.BUILT);
             add(Events.BUILT, id);
             add(Events.CONSTRUCTION_COMPLETE, id);
             if (building.getKind().isHall())
@@ -286,7 +305,7 @@ final class Sites
     }
 
     /**
-     * Destroys a building or a site: nothing given back (the rules of combat, batch 4, and the tests).
+     * Destroys a building or a site: nothing given back (a building that falls, {@link Graves#fall(long)}).
      *
      * @param id The building.
      */

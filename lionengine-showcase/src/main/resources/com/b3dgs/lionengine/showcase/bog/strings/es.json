@@ -85,6 +85,24 @@
     "hud.building": "CONSTRUCCIÓN {0}%",
     "hud.training": "ENTRENAMIENTO {0}%",
     "hud.more": "+{0}",
-    "menu.capture": "PULSA LA NUEVA TECLA  -  ESC: CANCELAR"
+    "menu.capture": "PULSA LA NUEVA TECLA  -  ESC: CANCELAR",
+    "option.fog": "NIEBLA",
+    "fog.off": "SIN",
+    "fog.explored": "EXPLORADA",
+    "fog.full": "COMPLETA",
+    "option.surrender": "RENDIRSE",
+    "message.attacked": "TU BASE ESTÁ SIENDO ATACADA",
+    "end.victory": "VICTORIA",
+    "end.defeat": "DERROTA",
+    "end.draw": "EMPATE",
+    "end.time": "TIEMPO DE LA PARTIDA: {0}",
+    "end.trained": "UNIDADES ENTRENADAS",
+    "end.lost": "UNIDADES PERDIDAS",
+    "end.slain": "ENEMIGOS ABATIDOS",
+    "end.built": "EDIFICIOS CONSTRUIDOS",
+    "end.razed": "EDIFICIOS PERDIDOS",
+    "end.gold": "ORO RECOGIDO",
+    "end.wood": "MADERA RECOGIDA",
+    "end.continue": "PULSA UNA TECLA O HAZ CLIC"
   }
 }

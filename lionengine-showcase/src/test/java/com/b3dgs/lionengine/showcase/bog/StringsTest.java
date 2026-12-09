@@ -36,12 +36,14 @@ import com.b3dgs.lionengine.showcase.Language;
 final class StringsTest
 {
     /** Row of the language in the options. */
-    private static final int LANGUAGE_ROW = 6;
+    private static final int LANGUAGE_ROW = 7;
     /** Keys of the names the game shows. */
     private static final String[] NAMES =
     {
         "faction.goblins", "faction.skeletons", "map.crossing", "map.barrows", "map.random", "page.pause",
-        "option.resume"
+        "option.resume", "option.surrender", "option.fog", "fog.off", "fog.explored", "fog.full", "message.attacked",
+        "end.victory", "end.defeat", "end.draw", "end.time", "end.trained", "end.lost", "end.slain", "end.built",
+        "end.razed", "end.gold", "end.wood", "end.continue"
     };
 
     /** The game. */
@@ -132,6 +134,21 @@ final class StringsTest
             assertTrue(harness.getGame().getText().width(line, 1) <= Game.WIDTH, line::toString);
             assertTrue(line.indexOf(keys[Settings.PAUSE]) >= 0, line::toString);
             assertTrue(harness.getGame().getText().width(strings.get("page.pause"), 2) <= Lens.WIDTH);
+            for (final String end : new String[]
+            {
+                "end.victory", "end.defeat", "end.draw"
+            })
+            {
+                assertTrue(harness.getGame().getText().width(strings.get(end), 3) <= Lens.WIDTH, end);
+            }
+            for (final String row : new String[]
+            {
+                "end.trained", "end.lost", "end.slain", "end.built", "end.razed", "end.gold", "end.wood"
+            })
+            {
+                assertTrue(harness.getGame().getText().width(strings.get(row), 1) <= Banner.LABEL_WIDTH, row);
+            }
+            assertTrue(harness.getGame().getText().width(strings.get("message.attacked"), 1) <= Lens.WIDTH);
         }
     }
 
