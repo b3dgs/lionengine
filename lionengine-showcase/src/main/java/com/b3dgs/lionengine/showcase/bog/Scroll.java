@@ -21,7 +21,8 @@ import com.b3dgs.lionengine.camera.Camera;
 /**
  * The scroll of the view (ADR-0272, "Presentation and camera"): the camera moves at {@value #SPEED} m/s by the keys of
  * the scroll and while the pointer is inside the frame within {@value #EDGE} pixels of one of its edges, bounded by the
- * map; a point may also center it. The direction of an edge scroll gives the scroll arrow of the cursor.
+ * map; a point may also center it. The direction of an edge scroll gives the scroll arrow of the cursor. Played by
+ * touch, the edges do not scroll and a finger drags the view instead ({@link #drag(double, double)}, ADR-0290).
  */
 final class Scroll
 {
@@ -108,6 +109,18 @@ final class Scroll
         {
             camera.translate(x * SPEED * stepSeconds, y * SPEED * stepSeconds);
         }
+    }
+
+    /**
+     * Moves the view with a finger dragged over the world, so that the point of the world under the finger stays under
+     * it; the camera keeps the view inside the map at its update.
+     *
+     * @param dx The horizontal move of the finger, in pixels of the frame.
+     * @param dy The vertical move of the finger, in pixels of the frame, Y down.
+     */
+    void drag(double dx, double dy)
+    {
+        camera.translate(-dx / Lens.SCALE, dy / Lens.SCALE);
     }
 
     /**

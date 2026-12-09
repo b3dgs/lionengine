@@ -33,7 +33,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * selected alone and shown, never commanded. {@code CTRL} and a digit keep the selection as a group, the digit selects
  * it again, and twice within {@value #GROUP_TIME} s centers the view on it. Only what the side sees can be picked
  * ({@link #isSeen(Match, int, long)}, ADR-0286). A unit that dies or goes into a mine, a building removed, and what the
- * side no longer sees leave the selection.
+ * side no longer sees leave the selection. Played by touch, the taps and the boxes of a finger select instead of the
+ * left button ({@link Gesture}, ADR-0290).
  * </p>
  */
 final class Selection
@@ -73,6 +74,8 @@ final class Selection
     private boolean pressed;
     /** {@code true} once the press moved enough to be a box. */
     private boolean dragging;
+    /** {@code true} while the box is a finger's ({@link Gesture}), which the left button does not follow. */
+    private boolean finger;
     /** Horizontal coordinate of the press, in pixels of the frame. */
     private double pressX;
     /** Vertical coordinate of the press, in pixels of the frame. */
@@ -149,7 +152,7 @@ final class Selection
             pressX = x;
             pressY = y;
         }
-        if (pressed)
+        if (pressed && !finger)
         {
             follow(match, controls, lens, x, y);
         }
@@ -202,7 +205,7 @@ final class Selection
         }
         else
         {
-            click(match, lens, pick(match, side, lens.toWorldX(pressX), lens.toWorldY(pressY)), add);
+            click(match, lens, pick(match, side, lens.toWorldX(pressX), lens.toWorldY(pressY)), add, DRAG);
         }
     }
 
@@ -213,10 +216,11 @@ final class Selection
      * @param lens The world as the frame shows it.
      * @param id The object picked, {@link #NONE} for the ground.
      * @param add {@code true} while {@code SHIFT} is held.
+     * @param reach The distance of the second click of a double click to the first one, in pixels.
      */
-    private void click(Match match, Lens lens, long id, boolean add)
+    private void click(Match match, Lens lens, long id, boolean add, double reach)
     {
-        final boolean twice = isDoubleClick(id);
+        final boolean twice = isDoubleClick(id, reach);
         clickTime = time;
         clickX = pressX;
         clickY = pressY;
@@ -245,11 +249,12 @@ final class Selection
      * Tells whether a click picks the same object as the last one, soon enough and near enough.
      *
      * @param id The object the click picked.
+     * @param reach The distance of the second click to the first one, in pixels.
      * @return {@code true} for the second click of a double click.
      */
-    private boolean isDoubleClick(long id)
+    private boolean isDoubleClick(long id, double reach)
     {
-        final boolean near = Math.hypot(pressX - clickX, pressY - clickY) <= DRAG;
+        final boolean near = Math.hypot(pressX - clickX, pressY - clickY) <= reach;
         return id != NONE && id == clickId && time - clickTime <= DOUBLE_TIME && near;
     }
 
@@ -624,6 +629,121 @@ final class Selection
             choose(id, true);
             voice = match.getBoard().getUnit(id).getKind();
         }
+    }
+
+    /**
+     * Selects by the tap of a finger on an own unit (ADR-0290): the nearest own unit shown within {@value Gesture#TAP}
+     * pixels of the finger, from the middle of its body; a second tap on the same unit within {@value #DOUBLE_TIME} s
+     * and {@value Gesture#TAP} pixels of the first selects every own unit of its kind in view, as a double click.
+     *
+     * @param match The match.
+     * @param lens The world as the frame shows it.
+     * @param x The horizontal coordinate of the finger, in pixels of the frame.
+     * @param y The vertical coordinate of the finger, in pixels of the frame, Y down.
+     * @return {@code true} if an own unit was tapped, {@code false} if none is near the finger (nothing changes then).
+     */
+    boolean tapOwn(Match match, Lens lens, double x, double y)
+    {
+        final long id = pickOwn(match.getBoard(), lens.toWorldX(x), lens.toWorldY(y), Gesture.TAP / Lens.SCALE);
+        if (id != NONE)
+        {
+            pressX = x;
+            pressY = y;
+            click(match, lens, id, false, Gesture.TAP);
+        }
+        return id != NONE;
+    }
+
+    /**
+     * Selects by the tap of a finger on what is not an own unit, without own units selected (ADR-0290): what a click
+     * there selects, the selection emptied on the ground.
+     *
+     * @param match The match.
+     * @param lens The world as the frame shows it.
+     * @param x The horizontal coordinate of the finger, in pixels of the frame.
+     * @param y The vertical coordinate of the finger, in pixels of the frame, Y down.
+     */
+    void tap(Match match, Lens lens, double x, double y)
+    {
+        pressX = x;
+        pressY = y;
+        click(match, lens, pick(match, side, lens.toWorldX(x), lens.toWorldY(y)), false, Gesture.TAP);
+    }
+
+    /**
+     * Draws the box of a finger (ADR-0290), kept inside the world.
+     *
+     * @param fromX The horizontal coordinate where the finger touched down, in pixels of the frame.
+     * @param fromY The vertical coordinate where the finger touched down, in pixels of the frame, Y down.
+     * @param toX The horizontal coordinate of the finger, in pixels of the frame.
+     * @param toY The vertical coordinate of the finger, in pixels of the frame, Y down.
+     */
+    void stretch(double fromX, double fromY, double toX, double toY)
+    {
+        pressed = true;
+        finger = true;
+        dragging = true;
+        pressX = fromX;
+        pressY = fromY;
+        dragX = Math.clamp(toX, Lens.X, Lens.X + Lens.WIDTH - 1.0);
+        dragY = Math.clamp(toY, Lens.Y, Lens.Y + Lens.HEIGHT - 1.0);
+    }
+
+    /**
+     * Selects the box of a finger lifted: the own units in it, or the first own building in it when none.
+     *
+     * @param match The match.
+     * @param lens The world as the frame shows it.
+     */
+    void drop(Match match, Lens lens)
+    {
+        if (pressed && finger)
+        {
+            pressed = false;
+            finger = false;
+            release(match, lens, false);
+        }
+    }
+
+    /**
+     * Forgets the box of a finger without selecting it.
+     */
+    void unpress()
+    {
+        if (finger)
+        {
+            pressed = false;
+            finger = false;
+            dragging = false;
+        }
+    }
+
+    /**
+     * Returns the nearest own unit shown within a distance of a point, from the middle of its body.
+     *
+     * @param board The objects.
+     * @param x The horizontal coordinate, in meters.
+     * @param y The vertical coordinate, in meters.
+     * @param radius The distance, in meters.
+     * @return The unit, {@link #NONE} if none.
+     */
+    private long pickOwn(Board board, double x, double y, double radius)
+    {
+        final Query units = board.getUnits();
+        long found = NONE;
+        double nearest = radius;
+        for (int i = 0; i < units.getCount(); i++)
+        {
+            final long id = units.getId(i);
+            final Transformable position = board.getPosition(id);
+            final double distance = Math.hypot(x - position.getX(), y - position.getY() - BODY);
+            if (distance <= nearest && board.getUnit(id).getSide() == side && isShown(board, id))
+            {
+                found = id;
+                nearest = distance;
+            }
+        }
+        return found;
     }
 
     /**

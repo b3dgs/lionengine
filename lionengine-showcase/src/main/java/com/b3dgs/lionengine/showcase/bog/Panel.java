@@ -200,15 +200,18 @@ final class Panel implements UiListener
 
     /**
      * Fills the input of the screens: the pointer, its primary button, and the shortcut codes of the command keys
-     * pressed, {@code ESC} first when asked, at most {@value UiInput#MAX_SHORTCUTS}.
+     * pressed, {@code ESC} first when asked, at most {@value UiInput#MAX_SHORTCUTS}. A finger lifted is flagged outside
+     * the frame at the step of its release, so the pointer of that step is inside, where the finger left it, so that a
+     * tap activates the widget under it (ADR-0290), as {@code MenuUi} does for the menus.
      *
      * @param controls The input of the game.
      */
     private void fill(Controls controls)
     {
+        final boolean lifted = controls.wasReleased(Controls.CLICK);
         input.setPointer(controls.getPointerX(),
                          controls.getPointerY(),
-                         controls.isPointerInside(),
+                         controls.isPointerInside() || lifted,
                          !controls.isTouch());
         input.setPrimary(controls.wasPressed(Controls.CLICK),
                          controls.isDown(Controls.CLICK),

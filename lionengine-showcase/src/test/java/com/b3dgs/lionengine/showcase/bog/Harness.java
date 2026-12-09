@@ -69,6 +69,17 @@ final class Harness implements AutoCloseable
      */
     Harness(boolean systemCursor)
     {
+        this(systemCursor, false);
+    }
+
+    /**
+     * Creates and starts the game, the menu shown, the CRT offered, played by touch as on Android if asked.
+     *
+     * @param systemCursor {@code true} to offer the system cursor capability.
+     * @param touch {@code true} to play by touch ({@link Game#enableTouch()}).
+     */
+    Harness(boolean systemCursor, boolean touch)
+    {
         platform = new HeadlessPlatform(Game.WIDTH,
                                         Game.HEIGHT,
                                         DisplayOptions.initialRequest(Game.WIDTH, Game.HEIGHT),
@@ -82,6 +93,10 @@ final class Harness implements AutoCloseable
         }
         game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
         game.enableCrt();
+        if (touch)
+        {
+            game.enableTouch();
+        }
         audio = new FakeAudioBackend(game.getInbox());
         game.attach(audio);
         game.start();

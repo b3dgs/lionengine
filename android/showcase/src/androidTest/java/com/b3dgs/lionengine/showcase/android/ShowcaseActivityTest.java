@@ -39,6 +39,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.FrameTimes;
 import com.b3dgs.lionengine.showcase.Showcase;
@@ -46,8 +47,8 @@ import com.b3dgs.lionengine.showcase.ShowcaseGame;
 
 /**
  * Device tests of the showcase games on Android (ADR-0145): each activity starts its game on the GL thread, shows its
- * menu, plays its game scene and finishes, releasing the game; and, on the reference device only, the frame-time and
- * allocation measurement of REQ-PERF-002 during a game (ADR-0117).
+ * menu, plays its game scene and finishes, releasing the game, Bog and Bone by taps too (ADR-0290); and, on the
+ * reference device only, the frame-time and allocation measurement of REQ-PERF-002 during a game (ADR-0117).
  *
  * <p>
  * The test thread reaches the game through events posted to the inbox of its loop, delivered on the GL thread: it
@@ -72,6 +73,14 @@ public final class ShowcaseActivityTest
     private static final String TAG = "lionengine";
     /** Frames run in the menu and in the game scene of the smoke test. */
     private static final int SMOKE_FRAMES = 30;
+    /** The option {@code PLAY} of Bog and Bone, in pixels of its logical frame. */
+    private static final double BOG_PLAY_X = 200.0;
+    /** The option {@code PLAY} of Bog and Bone, in pixels of its logical frame. */
+    private static final double BOG_PLAY_Y = 111.5;
+    /** The middle of the world of Bog and Bone, in pixels of its logical frame. */
+    private static final double BOG_WORLD_X = 384.0;
+    /** The middle of the world of Bog and Bone, in pixels of its logical frame. */
+    private static final double BOG_WORLD_Y = 186.0;
     /** Frames of the game scene before the measurement. */
     private static final int WARMUP = 600;
     /** Duration of the measurement, in milliseconds: about 1,800 frames at 60 frames per second. */
@@ -255,6 +264,75 @@ public final class ShowcaseActivityTest
     }
 
     /**
+     * Bog and Bone starts, plays a match against the computer and finishes (ADR-0290).
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    public void testBogAndBone() throws InterruptedException
+    {
+        smoke(BogAndBoneAndroid.class);
+    }
+
+    /**
+     * Bog and Bone played by taps (ADR-0290): a tap on {@code PLAY} starts a match against the computer, a tap and a
+     * held finger on the world play on, and the game goes back to its menu and finishes. The finger is set in the input
+     * state of the game on the GL thread, in pixels of the logical frame, as the touch adapter of the platform sets it.
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    public void testBogAndBoneByTaps() throws InterruptedException
+    {
+        try (ActivityScenario<BogAndBoneAndroid> scenario = ActivityScenario.launch(BogAndBoneAndroid.class))
+        {
+            final ShowcaseGame game = game(scenario);
+            waitFrames(game, SMOKE_FRAMES);
+            final Scene menu = active(game);
+            assertNotNull(menu);
+
+            touch(game, BOG_PLAY_X, BOG_PLAY_Y, SMOKE_FRAMES / 10);
+            waitFrames(game, SMOKE_FRAMES);
+            final Scene match = active(game);
+            assertNotNull(match);
+            assertNotSame(menu, match);
+
+            touch(game, BOG_WORLD_X, BOG_WORLD_Y, 2);
+            touch(game, BOG_WORLD_X, BOG_WORLD_Y, SMOKE_FRAMES);
+            assertEquals(match, active(game));
+
+            onRuntime(game, game::showMenu);
+            waitFrames(game, 2);
+            assertEquals(menu, active(game));
+        }
+    }
+
+    /**
+     * Touches the frame with the first finger, holds it, then lifts it.
+     *
+     * @param game The game.
+     * @param x The horizontal position, in pixels of the logical frame.
+     * @param y The vertical position, in pixels of the logical frame.
+     * @param held The frames the finger is held.
+     * @throws InterruptedException If interrupted.
+     */
+    private static void touch(Showcase game, double x, double y, int held) throws InterruptedException
+    {
+        onRuntime(game, () ->
+        {
+            game.getInput().setPointer(0, x, y, true);
+            game.getInput().press(PointerButton.LEFT);
+        });
+        waitFrames(game, held);
+        onRuntime(game, () ->
+        {
+            game.getInput().setPointer(0, x, y, false);
+            game.getInput().release(PointerButton.LEFT);
+        });
+        waitFrames(game, 2);
+    }
+
+    /**
      * Measures the frames of each game during its game scene, on the reference device (REQ-PERF-002, ADR-0117).
      *
      * @throws InterruptedException If interrupted.
@@ -280,6 +358,7 @@ public final class ShowcaseActivityTest
         worst = Math.max(worst, measure(FoxHopAndroid.class, "Fox Hop", report));
         worst = Math.max(worst, measure(StarMothAndroid.class, "Star Moth", report));
         worst = Math.max(worst, measure(GrimHollowAndroid.class, "Grim Hollow", report));
+        worst = Math.max(worst, measure(BogAndBoneAndroid.class, "Bog and Bone", report));
         Log.i(TAG, report.toString());
         assertTrue(report.toString(), worst <= BUDGET);
     }

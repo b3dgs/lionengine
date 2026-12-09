@@ -7,6 +7,10 @@
     <!-- Fox Hop and Star Moth vibrate the phone and the gamepads on a hit (ADR-0202); the engine asks nothing itself. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Bog and Bone plays over the local network (ADR-0288, ADR-0290): its UDP sockets need the network; the multicast
+         lock of a host comes with platform-android. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:label="LionEngine showcase"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
@@ -65,6 +69,18 @@
             android:name=".GrimHollowAndroid"
             android:icon="@mipmap/showcase_hollow"
             android:label="Grim Hollow"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".BogAndBoneAndroid"
+            android:icon="@mipmap/showcase_bog"
+            android:label="Bog and Bone"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:exported="true">
             <intent-filter>

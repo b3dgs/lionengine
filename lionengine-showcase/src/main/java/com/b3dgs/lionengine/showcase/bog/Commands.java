@@ -35,6 +35,8 @@ import java.util.Arrays;
  * the tree or mine under it, an attack of the unit or building under it, an attack-move to its point, a building placed
  * with its footprint under the pointer (the footprint of a building of {@code n} cells centered on the pointer); a
  * right click or {@code ESC} leaves it. The orders go to the match, applied at its next step, and are checked there.
+ * Played by touch, a tap of a finger on the world gives the order of a targeting, else of the right button
+ * ({@link #tap(Match, Selection, double, double)}, ADR-0290); no rally point is set by touch.
  * </p>
  */
 final class Commands
@@ -159,23 +161,62 @@ final class Commands
         }
         else if (point.world() && controls.wasPressed(Controls.CLICK))
         {
-            final long[] units = selection.getOwnUnits();
-            switch (mode)
-            {
-                case MOVE -> match.give(new Order(OrderType.MOVE, side, units, point.x(), point.y()));
-                case GATHER -> gather(match, workers(match, units, true), point);
-                case ATTACK -> match.give(Order.toward(OrderType.ATTACK,
-                                                       side,
-                                                       units,
-                                                       Selection.pick(match, side, point.x(), point.y())));
-                case ADVANCE -> match.give(new Order(OrderType.ATTACK_MOVE, side, units, point.x(), point.y()));
-                default -> match.give(Order.build(side,
-                                                  workers(match, units, true),
-                                                  placing,
-                                                  footprintX(placing, point.x()),
-                                                  footprintY(placing, point.y())));
-            }
+            aim(match, selection, point);
+        }
+    }
+
+    /**
+     * Gives the order of a targeting at a point of the world, and leaves the targeting.
+     *
+     * @param match The match.
+     * @param selection The selection, with own units.
+     * @param point The point.
+     */
+    private void aim(Match match, Selection selection, Point point)
+    {
+        final long[] units = selection.getOwnUnits();
+        switch (mode)
+        {
+            case MOVE -> match.give(new Order(OrderType.MOVE, side, units, point.x(), point.y()));
+            case GATHER -> gather(match, workers(match, units, true), point);
+            case ATTACK -> match.give(Order.toward(OrderType.ATTACK,
+                                                   side,
+                                                   units,
+                                                   Selection.pick(match, side, point.x(), point.y())));
+            case ADVANCE -> match.give(new Order(OrderType.ATTACK_MOVE, side, units, point.x(), point.y()));
+            default -> match.give(Order.build(side,
+                                              workers(match, units, true),
+                                              placing,
+                                              footprintX(placing, point.x()),
+                                              footprintY(placing, point.y())));
+        }
+        mode = NONE;
+        given = true;
+    }
+
+    /**
+     * Gives the order of the tap of a finger on the world, played by touch (ADR-0290): in a targeting, the order of the
+     * targeting there; else, with own units selected, the order of the right button there.
+     *
+     * @param match The match.
+     * @param selection The selection.
+     * @param x The horizontal coordinate of the tap, in meters.
+     * @param y The vertical coordinate of the tap, in meters.
+     */
+    void tap(Match match, Selection selection, double x, double y)
+    {
+        point.set(x, y, true);
+        if (!selection.isCommanding())
+        {
             mode = NONE;
+        }
+        else if (isTargeting())
+        {
+            aim(match, selection, point);
+        }
+        else
+        {
+            right(match, selection.getOwnUnits(), point);
             given = true;
         }
     }

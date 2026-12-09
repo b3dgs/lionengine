@@ -44,7 +44,9 @@ import com.b3dgs.lionengine.showcase.ShowcaseGame;
  * cursor and draws its own. The maps are Mire Crossing, Twin Barrows, or a random marsh made from a seed (ADR-0283).
  * Workers gather gold and wood and build, buildings train, soldiers fight under a fog of war until a side wins
  * (ADR-0284 to ADR-0286); the computer plays the other side at three levels, and the menu shows a demo of two
- * computers (ADR-0287); network play and touch play join with the next batches.
+ * computers (ADR-0287); two players play over the local network or by address (ADR-0288); on Android, the game is
+ * played by touch: taps select and order, a held finger draws a box, a moved one drags the view, and the panel shows
+ * its tooltips to a held press (ADR-0290).
  * </p>
  *
  * <p>
