@@ -52,6 +52,12 @@ final class PlayScene implements Scene
     static final int PLAYER = 1;
     /** The side of the computer. */
     static final int COMPUTER = 2;
+    /** The line of the banner when the opponent left. */
+    private static final String LEFT = "message.left";
+    /** The left of the lines of the chat, in pixels. */
+    private static final int CHAT_X = Lens.X + 4;
+    /** The top of the last line of the chat, in pixels. */
+    private static final int CHAT_Y = Lens.Y + Lens.HEIGHT - 14;
 
     /** The game. */
     private final Game game;
@@ -77,6 +83,8 @@ final class PlayScene implements Scene
     private final Camera camera;
     /** The match, once entered. */
     private Match match;
+    /** {@code true} in network play: the view of a client world, the session stepped (ADR-0288). */
+    private boolean networked;
     /** Matches entered: each one has its own random map. */
     private int matches;
     /** Time since the end of the match, in seconds. */
@@ -148,18 +156,46 @@ final class PlayScene implements Scene
         return marsh == null ? maps.play(maps.getCrossing()) : marsh;
     }
 
+    /**
+     * Opens the match of the scene: the view of the client world of the session in network play, otherwise a local
+     * match against the computer or a demo.
+     *
+     * @return The match.
+     */
+    private Match openMatch()
+    {
+        networked = game.getSession() != null && game.getSession().getMatch() != null;
+        final Match opened;
+        if (networked)
+        {
+            demo.setOn(false);
+            opened = game.getSession().getMatch();
+        }
+        else
+        {
+            final boolean shown = demo.isOn();
+            final Level level = chooseLevel(shown ? demo.draw(seed + matches) : game.getSettings().getMap());
+            final Faction first = shown ? demo.getFirst() : game.getSettings().getFaction();
+            opened = demo.open(level, first, seed + matches, game.getSettings());
+        }
+        return opened;
+    }
+
     @Override
     public void enter()
     {
         matches++;
-        if (match != null)
+        if (match != null && !networked)
         {
             match.close();
         }
+        match = openMatch();
         final boolean shown = demo.isOn();
-        final Level level = chooseLevel(shown ? demo.draw(seed + matches) : game.getSettings().getMap());
-        final Faction faction = shown ? demo.getFirst() : game.getSettings().getFaction();
-        match = demo.open(level, faction, seed + matches, game.getSettings());
+        final Level level = match.getLevel();
+        final int player = match.getPlayer();
+        final Faction faction = match.getSide(player).getFaction();
+        selection.setSide(player);
+        commands.setSide(player);
         ended = 0.0;
         selection.clear();
         commands.cancel();
@@ -172,7 +208,7 @@ final class PlayScene implements Scene
         panel.setDemo(shown);
         panel.show(match, selection);
         final double middle = Kind.GREAT_HUT.getSize() / 2.0;
-        scroll.center(level.getStartX(PLAYER) + middle, level.getStartY(PLAYER) + middle);
+        scroll.center(level.getStartX(player) + middle, level.getStartY(player) + middle);
         Demo.prepare(camera);
         camera.snap();
         camera.capture();
@@ -186,14 +222,7 @@ final class PlayScene implements Scene
         camera.capture();
         if (paused)
         {
-            if (controls.wasPressed(Controls.PAUSE))
-            {
-                resume();
-            }
-            else
-            {
-                pause.update(stepSeconds);
-            }
+            pause(controls, stepSeconds);
         }
         else if (banner.isShown())
         {
@@ -208,8 +237,34 @@ final class PlayScene implements Scene
             pause.close();
             play(controls, stepSeconds);
         }
+        if (networked && game.getSession() != null)
+        {
+            game.getSession().hear(game.getSounds());
+        }
         camera.update(stepSeconds);
         game.getSounds().update(stepSeconds);
+    }
+
+    /**
+     * Runs a step of the pause page: {@code P} resumes; in network play the match goes on behind it.
+     *
+     * @param controls The input.
+     * @param stepSeconds The step, in seconds.
+     */
+    private void pause(Controls controls, double stepSeconds)
+    {
+        if (!networked && controls.wasPressed(Controls.PAUSE))
+        {
+            resume();
+        }
+        else
+        {
+            pause.update(stepSeconds);
+        }
+        if (networked)
+        {
+            run(controls, stepSeconds);
+        }
     }
 
     /**
@@ -220,60 +275,99 @@ final class PlayScene implements Scene
      */
     private void play(Controls controls, double stepSeconds)
     {
-        if (controls.wasPressed(Controls.BACK))
+        final boolean typing = networked && type(controls);
+        if (!typing && controls.wasPressed(Controls.BACK))
         {
             back();
         }
-        else if (controls.wasPressed(Controls.PAUSE))
+        else if (!typing && !networked && controls.wasPressed(Controls.PAUSE))
         {
             open();
         }
         if (!paused)
         {
-            scroll.update(controls.getScrollX(),
-                          controls.getScrollY(),
-                          controls.getPointerX(),
-                          controls.getPointerY(),
-                          controls.isPointerInside(),
-                          stepSeconds);
+            if (!typing)
+            {
+                command(controls, stepSeconds);
+            }
+            run(controls, stepSeconds);
+        }
+    }
+
+    /**
+     * Types the line of the chat in network play (ADR-0288).
+     *
+     * @param controls The input.
+     * @return {@code true} while the line is open, and at the step it closes.
+     */
+    private boolean type(Controls controls)
+    {
+        return game.getSession().getChat().type(controls, game.getSession()::say);
+    }
+
+    /**
+     * Reads the input of a step: the scroll, the panel, the minimap, the commands and the selection give the orders.
+     *
+     * @param controls The input.
+     * @param stepSeconds The step, in seconds.
+     */
+    private void command(Controls controls, double stepSeconds)
+    {
+        scroll.update(controls.getScrollX(),
+                      controls.getScrollY(),
+                      controls.getPointerX(),
+                      controls.getPointerY(),
+                      controls.isPointerInside(),
+                      stepSeconds);
+        final Lens lens = view.getLens();
+        lens.aim(camera, 1.0);
+        final boolean targeted = commands.isTargeting();
+        final boolean over = panel.update(match, selection, commands, controls, stepSeconds);
+        view.getMinimap().control(controls, scroll, commands, match, selection);
+        commands.update(match, selection, controls, lens, !over);
+        if (commands.takeGiven())
+        {
+            game.getSounds().playVoice(match.getSide(match.getPlayer()).getFaction(), true);
+        }
+        selection.update(match, controls, lens, stepSeconds, !targeted && !over);
+        final Kind voice = selection.takeVoice();
+        if (voice != null)
+        {
+            game.getSounds().playVoice(voice.getFaction(), false);
+        }
+        if (selection.takeCenter())
+        {
+            scroll.center(selection.getCenterX(), selection.getCenterY());
+        }
+    }
+
+    /**
+     * Runs a step of the match and what shows it, then the end: the selection pruned, the panel shown, the building
+     * placed under the pointer.
+     *
+     * @param controls The input.
+     * @param stepSeconds The step, in seconds.
+     */
+    private void run(Controls controls, double stepSeconds)
+    {
+        step(stepSeconds);
+        selection.prune(match);
+        panel.show(match, selection);
+        final Kind placing = commands.getPlacing();
+        if (placing != null)
+        {
             final Lens lens = view.getLens();
-            lens.aim(camera, 1.0);
-            final boolean targeted = commands.isTargeting();
-            final boolean over = panel.update(match, selection, commands, controls, stepSeconds);
-            view.getMinimap().control(controls, scroll, commands, match, selection);
-            commands.update(match, selection, controls, lens, !over);
-            if (commands.takeGiven())
-            {
-                game.getSounds().playVoice(game.getSettings().getFaction(), true);
-            }
-            selection.update(match, controls, lens, stepSeconds, !targeted && !over);
-            final Kind voice = selection.takeVoice();
-            if (voice != null)
-            {
-                game.getSounds().playVoice(voice.getFaction(), false);
-            }
-            if (selection.takeCenter())
-            {
-                scroll.center(selection.getCenterX(), selection.getCenterY());
-            }
-            step(stepSeconds);
-            selection.prune(match);
-            panel.show(match, selection);
-            final Kind placing = commands.getPlacing();
-            if (placing != null)
-            {
-                final double worldX = lens.toWorldX(controls.getPointerX());
-                final double worldY = lens.toWorldY(controls.getPointerY());
-                view.setPlacing(placing, Commands.footprintX(placing, worldX), Commands.footprintY(placing, worldY));
-            }
-            else
-            {
-                view.setPlacing(null, 0, 0);
-            }
-            if (match.getResult() != Realm.PLAYING)
-            {
-                end();
-            }
+            final double worldX = lens.toWorldX(controls.getPointerX());
+            final double worldY = lens.toWorldY(controls.getPointerY());
+            view.setPlacing(placing, Commands.footprintX(placing, worldX), Commands.footprintY(placing, worldY));
+        }
+        else
+        {
+            view.setPlacing(null, 0, 0);
+        }
+        if (match.getResult() != Realm.PLAYING)
+        {
+            end();
         }
     }
 
@@ -285,7 +379,14 @@ final class PlayScene implements Scene
      */
     private void step(double stepSeconds)
     {
-        match.update(stepSeconds);
+        if (networked)
+        {
+            game.getSession().update(stepSeconds);
+        }
+        else
+        {
+            match.update(stepSeconds);
+        }
         if (demo.isOn())
         {
             demo.follow(match, camera, stepSeconds);
@@ -293,7 +394,7 @@ final class PlayScene implements Scene
         match.getLevel().update(stepSeconds);
         view.getVeil().update(match);
         hear(stepSeconds);
-        view.getEffects().burn(match, PLAYER, stepSeconds);
+        view.getEffects().burn(match, match.getPlayer(), stepSeconds);
         view.getEffects().update(stepSeconds);
         view.getHud().update(stepSeconds);
         view.getMinimap().step(stepSeconds);
@@ -306,9 +407,16 @@ final class PlayScene implements Scene
     {
         commands.cancel();
         view.setPlacing(null, 0, 0);
-        banner.show(match, PLAYER, game.getStrings(), demo.isOn());
+        final int player = match.getPlayer();
+        banner.show(match, player, game.getStrings(), demo.isOn());
+        if (networked && game.getSession().hasOpponentLeft())
+        {
+            banner.setNote(game.getStrings().get(LEFT));
+        }
+        paused = false;
+        pause.close();
         final int result = match.getResult();
-        game.getSounds().end(demo.isOn() ? result != Realm.DRAW : result == PLAYER);
+        game.getSounds().end(demo.isOn() ? result != Realm.DRAW : result == player);
     }
 
     /**
@@ -396,7 +504,7 @@ final class PlayScene implements Scene
         for (int i = 0; i < events.getCount(); i++)
         {
             final int kind = events.getKind(i);
-            final boolean own = events.getSide(i) == PLAYER && !demo.isOn();
+            final boolean own = events.getSide(i) == match.getPlayer() && !demo.isOn();
             if (kind == Events.REFUSED && own)
             {
                 sounds.play(Soundboard.REFUSED);
@@ -412,7 +520,7 @@ final class PlayScene implements Scene
         sounds.hearFight(stepSeconds, fight);
         sounds.playWorld();
         view.getEffects().hear(events);
-        view.getHud().hear(events, demo.isOn() ? 0 : PLAYER, game.getStrings());
+        view.getHud().hear(events, demo.isOn() ? 0 : match.getPlayer(), game.getStrings());
     }
 
     /**
@@ -433,7 +541,7 @@ final class PlayScene implements Scene
     {
         paused = true;
         commands.cancel();
-        pause.show();
+        pause.show(networked);
     }
 
     /**
@@ -449,8 +557,35 @@ final class PlayScene implements Scene
      */
     void surrender()
     {
-        match.give(Order.surrender(PLAYER));
+        match.give(Order.surrender(match.getPlayer()));
         resume();
+    }
+
+    /**
+     * Leaves a network match: the session closed, back to the menu; the opponent wins (ADR-0288).
+     */
+    void leave()
+    {
+        game.showMenu();
+    }
+
+    /**
+     * Starts a network match, its session started: the view of the player over its client world (ADR-0288).
+     */
+    void startNetwork()
+    {
+        demo.setOn(false);
+        game.showMatch();
+    }
+
+    /**
+     * Tells whether the match is a network match.
+     *
+     * @return {@code true} in network play.
+     */
+    boolean isNetworked()
+    {
+        return networked;
     }
 
     /**
@@ -473,11 +608,11 @@ final class PlayScene implements Scene
         }
         else if (board.isUnit(id))
         {
-            hover = board.getUnit(id).getSide() == PLAYER ? Pointer.HOVER_OWN : Pointer.HOVER_OTHER;
+            hover = board.getUnit(id).getSide() == match.getPlayer() ? Pointer.HOVER_OWN : Pointer.HOVER_OTHER;
         }
         else if (board.isBuilding(id))
         {
-            hover = board.getBuilding(id).getSide() == PLAYER ? Pointer.HOVER_OWN : Pointer.HOVER_OTHER;
+            hover = board.getBuilding(id).getSide() == match.getPlayer() ? Pointer.HOVER_OWN : Pointer.HOVER_OTHER;
         }
         else
         {
@@ -547,6 +682,10 @@ final class PlayScene implements Scene
         view.render(match, selection, factor);
         final CommandBuffer buffer = game.getCommands();
         view.getHud().render(game.getText());
+        if (networked && game.getSession() != null)
+        {
+            game.getSession().getChat().render(game.getText(), game.getStrings(), CHAT_X, CHAT_Y);
+        }
         banner.render(buffer, view.getShapes(), game.getText());
         panel.render(buffer);
         if (paused)
@@ -567,6 +706,10 @@ final class PlayScene implements Scene
     public void exit()
     {
         commands.cancel();
+        if (networked)
+        {
+            game.closeSession();
+        }
     }
 
     @Override

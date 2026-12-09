@@ -179,6 +179,51 @@ final class Building
     }
 
     /**
+     * Takes the identity of a building of the server, on the client world of a player (ADR-0288): its kind, side and
+     * footprint, the cells beside it made again only when they change.
+     *
+     * @param building The kind.
+     * @param number The side.
+     * @param x The column of the bottom-left cell of the footprint.
+     * @param y The row of the bottom-left cell of the footprint.
+     */
+    void mirror(Kind building, int number, int x, int y)
+    {
+        if (area == null || kind != building || cellX != x || cellY != y)
+        {
+            final int edge = building.getSize();
+            area = new GoalArea(Math.max(0, x), Math.max(0, y), edge, edge, GoalReach.BESIDE);
+        }
+        kind = building;
+        side = number;
+        cellX = x;
+        cellY = y;
+    }
+
+    /**
+     * Takes the state of a building of the server, on the client world of a player (ADR-0288), its queue emptied.
+     *
+     * @param points The health.
+     * @param shownStage The stage.
+     * @param done The work done on its construction, in seconds.
+     * @param trained The time of the training of the head, in seconds.
+     * @param training {@code true} once the training of the head started.
+     */
+    void mirror(int points, int shownStage, double done, double trained, boolean training)
+    {
+        health = points;
+        stage = shownStage;
+        work = done;
+        this.training = trained;
+        started = training;
+        while (size > 0)
+        {
+            size--;
+            trainees[size] = null;
+        }
+    }
+
+    /**
      * Marks the building removed: cancelled or destroyed, gone at the next flush.
      */
     void remove()
@@ -398,6 +443,26 @@ final class Building
     double getProgress()
     {
         return work / kind.getTime();
+    }
+
+    /**
+     * Returns the work done on the construction.
+     *
+     * @return The time worked, in seconds.
+     */
+    double getWork()
+    {
+        return work;
+    }
+
+    /**
+     * Returns the time of the training of the head.
+     *
+     * @return The time trained, in seconds.
+     */
+    double getTraining()
+    {
+        return training;
     }
 
     /**

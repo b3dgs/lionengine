@@ -47,6 +47,8 @@ final class Banner
     private static final int TITLE_SCALE = 3;
     /** Top of the time, in pixels of the frame. */
     private static final int TIME_Y = 100;
+    /** Vertical position of the line under the title, in pixels. */
+    private static final int NOTE_Y = 82;
     /** Top of the heads of the columns, in pixels of the frame. */
     private static final int HEAD_Y = 130;
     /** Space between two rows, in pixels. */
@@ -80,6 +82,8 @@ final class Banner
     private String time = "";
     /** The line that tells how to go on. */
     private String next = "";
+    /** The line under the title, empty for none. */
+    private String note = "";
     /** Seconds since the end. */
     private double shown;
     /** Whether a match ended. */
@@ -161,6 +165,7 @@ final class Banner
      */
     void hide()
     {
+        note = "";
         ended = false;
         shown = 0.0;
     }
@@ -193,6 +198,26 @@ final class Banner
     boolean isReady()
     {
         return ended && shown >= WAIT;
+    }
+
+    /**
+     * Sets the line shown under the title: {@code YOUR OPPONENT LEFT} in network play (ADR-0288).
+     *
+     * @param line The line, empty for none.
+     */
+    void setNote(String line)
+    {
+        note = line;
+    }
+
+    /**
+     * Returns the line under the title.
+     *
+     * @return The line, empty for none.
+     */
+    String getNote()
+    {
+        return note;
     }
 
     /**
@@ -232,6 +257,7 @@ final class Banner
             shapes.fillRectangle(commands, Lens.X, Lens.Y, Lens.WIDTH, Lens.HEIGHT);
             final double middle = Lens.X + Lens.WIDTH / 2.0;
             text.drawCentered(title, middle, TITLE_Y, TITLE_SCALE, MenuScene.EMBER);
+            text.drawCentered(note, middle, NOTE_Y, 1, MenuScene.BONE);
             text.drawCentered(time, middle, TIME_Y, 1, MenuScene.BONE);
             text.drawRight(heads[0], FIRST_X, HEAD_Y, 1, colors[0]);
             text.drawRight(heads[1], SECOND_X, HEAD_Y, 1, colors[1]);

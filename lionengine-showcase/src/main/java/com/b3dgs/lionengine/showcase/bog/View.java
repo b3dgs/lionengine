@@ -277,12 +277,12 @@ final class View
             chunks[layer] = TileMapChunks.create(level.getMap(layer), textures, CHUNK, MAX_CHUNKS);
         }
         veil = fog;
-        veil.open(match, PlayScene.PLAYER);
+        veil.open(match, match.getPlayer());
         veil.getVeil().setLayer(ACTOR_LAYER);
         veil.getShroud().setLayer(ACTOR_LAYER);
         fogChunks[0] = TileMapChunks.create(veil.getVeil(), textures, CHUNK, MAX_CHUNKS);
         fogChunks[1] = TileMapChunks.create(veil.getShroud(), textures, CHUNK, MAX_CHUNKS);
-        minimap.open(level, veil, textures);
+        minimap.open(level, veil, textures, match.getPlayer());
         if (shapes == null)
         {
             shapes = new Shapes(textures);
@@ -369,7 +369,7 @@ final class View
         {
             renderActor(match, actors[i], alpha);
         }
-        battlefield.renderShots(match, PlayScene.PLAYER, lens, alpha);
+        battlefield.renderShots(match, match.getPlayer(), lens, alpha);
         effects.render(commands, lens, alpha);
         renderFog(x, y);
         renderPlacing(match, shapes);
@@ -408,7 +408,7 @@ final class View
         final Query buildings = board.getBuildings();
         for (int i = 0; i < buildings.getCount(); i++)
         {
-            if (Selection.isSeen(match, PlayScene.PLAYER, buildings.getId(i)))
+            if (Selection.isSeen(match, match.getPlayer(), buildings.getId(i)))
             {
                 insert(buildings.getId(i), board.getBuilding(buildings.getId(i)).getCellY());
             }
@@ -416,7 +416,7 @@ final class View
         final Query mines = board.getMines();
         for (int i = 0; i < mines.getCount(); i++)
         {
-            if (Selection.isSeen(match, PlayScene.PLAYER, mines.getId(i)))
+            if (Selection.isSeen(match, match.getPlayer(), mines.getId(i)))
             {
                 insert(mines.getId(i), board.getMine(mines.getId(i)).getCellY());
             }
@@ -425,7 +425,7 @@ final class View
         for (int i = 0; i < units.getCount(); i++)
         {
             final Transformable position = board.getPosition(units.getId(i));
-            if (Selection.isSeen(match, PlayScene.PLAYER, units.getId(i)))
+            if (Selection.isSeen(match, match.getPlayer(), units.getId(i)))
             {
                 insert(units.getId(i), interpolate(position.getPreviousY(), position.getY(), alpha));
             }
@@ -433,7 +433,7 @@ final class View
         final Query bodies = board.getBodies();
         for (int i = 0; i < bodies.getCount(); i++)
         {
-            if (Selection.isSeen(match, PlayScene.PLAYER, bodies.getId(i)))
+            if (Selection.isSeen(match, match.getPlayer(), bodies.getId(i)))
             {
                 insert(bodies.getId(i), board.getPosition(bodies.getId(i)).getY());
             }
@@ -501,7 +501,7 @@ final class View
     private static boolean isBare(Match match, Selection selection, long id)
     {
         final boolean marked = selection.contains(id) || selection.getHovered() == id;
-        return !marked && Selection.isSeen(match, PlayScene.PLAYER, id);
+        return !marked && Selection.isSeen(match, match.getPlayer(), id);
     }
 
     /**
@@ -663,7 +663,7 @@ final class View
         final Board board = match.getBoard();
         final Transformable position = board.getPosition(id);
         final boolean unit = board.isUnit(id);
-        final int cell = getMarkRow(board, id) * COLUMNS + getMarkColumn(board, id);
+        final int cell = getMarkRow(board, id) * COLUMNS + getMarkColumn(board, id, match.getPlayer());
         final double x = unit ? interpolate(position.getPreviousX(), position.getX(), alpha) : position.getX();
         final double y = unit ? interpolate(position.getPreviousY(), position.getY(), alpha) : position.getY() - HALF;
         final SpriteSheet marks = sprites.getMarks();
@@ -684,9 +684,10 @@ final class View
      *
      * @param board The objects.
      * @param id The unit, the building or the mine.
+     * @param player The side of the player.
      * @return {@link #OWN} for the player's own, {@link #OTHER} for another side's, {@link #MINE} for a mine.
      */
-    private static int getMarkColumn(Board board, long id)
+    private static int getMarkColumn(Board board, long id, int player)
     {
         final int side;
         if (board.isUnit(id))
@@ -704,7 +705,7 @@ final class View
         }
         else
         {
-            column = side == PlayScene.PLAYER ? OWN : OTHER;
+            column = side == player ? OWN : OTHER;
         }
         return column;
     }
@@ -845,7 +846,7 @@ final class View
         if (placing != null)
         {
             final int size = placing.getSize();
-            final boolean free = match.canBuild(placing, PlayScene.PLAYER, placeX, placeY);
+            final boolean free = match.canBuild(placing, match.getPlayer(), placeX, placeY);
             shapes.color(free ? PLACE_OK : PLACE_NO).layer(BAR_LAYER);
             final int left = lens.toViewX(placeX);
             final int edge = placeY + size;

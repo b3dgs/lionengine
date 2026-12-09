@@ -24,7 +24,8 @@ import java.util.function.Predicate;
 import com.b3dgs.lionengine.showcase.MenuRow;
 
 /**
- * An option of the menu: a label, and either a value with its change, an action, or a key to choose.
+ * An option of the menu: a label, and either a value with its change, an action, a key to choose, or a text shown
+ * beside an action (ADR-0288).
  *
  * @param label The key of the text of the label shown.
  * @param slot The key slot of the settings the option binds, negative if it binds none.
@@ -45,6 +46,8 @@ record Option(String label,
 {
     /** No key slot. */
     private static final int NO_SLOT = -1;
+    /** The slot of an option that shows a text beside its label, as a key shows its name. */
+    private static final int TEXT_SLOT = -2;
 
     /**
      * Creates an option that shows a value and changes it.
@@ -69,6 +72,20 @@ record Option(String label,
     static Option action(String label, Consumer<Game> action)
     {
         return new Option(label, NO_SLOT, null, null, action, game -> true, game -> true);
+    }
+
+    /**
+     * Creates an option that shows a text beside its label and acts when activated: a line typed, a game found
+     * (ADR-0288).
+     *
+     * @param label The key of the text of the label shown.
+     * @param value The text shown beside the label.
+     * @param action The action.
+     * @return The option.
+     */
+    static Option text(String label, Function<Game, String> value, Consumer<Game> action)
+    {
+        return new Option(label, TEXT_SLOT, value, null, action, game -> true, game -> true);
     }
 
     /**
@@ -136,7 +153,7 @@ record Option(String label,
     @Override
     public String getValue(Game game)
     {
-        return isKey() ? game.getSettings().getKeys().getLabel(slot) : value.apply(game);
+        return value == null ? game.getSettings().getKeys().getLabel(slot) : value.apply(game);
     }
 
     @Override

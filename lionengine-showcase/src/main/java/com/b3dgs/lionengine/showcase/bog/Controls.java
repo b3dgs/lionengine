@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.input.TypedText;
 import com.b3dgs.lionengine.showcase.KeySlots;
 import com.b3dgs.lionengine.showcase.MenuInput;
 
@@ -98,6 +99,8 @@ final class Controls
     static final int FIRST_DIGIT = ATTACK_MOVE.id() + 1;
     /** Number of groups. */
     static final int GROUPS = 9;
+    /** Erase the last character of a line typed (ADR-0288). */
+    static final Action ERASE = new Action(FIRST_DIGIT + GROUPS, "erase", ActionKind.DIGITAL);
 
     /** The pointer: the mouse. */
     private static final int POINTER = 0;
@@ -156,7 +159,8 @@ final class Controls
                .bind(BARRACKS, Key.K)
                .bind(WORKER, Key.W)
                .bind(ATTACK, Key.A)
-               .bind(ATTACK_MOVE, Key.D);
+               .bind(ATTACK_MOVE, Key.D)
+               .bind(ERASE, Key.BACKSPACE);
         for (int digit = 0; digit < GROUPS; digit++)
         {
             builder.bind(DIGITS[digit], Key.DIGIT_1 + digit);
@@ -284,6 +288,16 @@ final class Controls
             }
         }
         return digit;
+    }
+
+    /**
+     * Returns the characters typed at the step (ADR-0205, ADR-0288).
+     *
+     * @return The typed text of the input.
+     */
+    TypedText getTyped()
+    {
+        return input.getState().getTypedText();
     }
 
     /**

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
+import com.b3dgs.lionengine.ecs.TraitType;
+
 /**
  * A side of a match (ADR-0272, "Sides", "Economy"): its number by slot, {@code 1} (crimson) or {@code 2} (azure), its
  * faction, its gold and wood, its food used and provided, the statistics of the match and whether it surrendered or
@@ -26,9 +28,31 @@ package com.b3dgs.lionengine.showcase.bog;
  * {@value #FOOD_CAP}; it is used by the units alive and by the unit at the head of each training queue once its
  * training has started. The economy counts both at each step ({@link Economy}).
  * </p>
+ *
+ * <p>
+ * In network play each side is also a replicated object of its own, {@code bog:side} ({@link #TYPE}): the server
+ * copies the sides of its match into them at each step with the time of the match ({@link #copy(Side, double)}), and
+ * the view of each player copies them back into the sides of its client match (ADR-0288).
+ * </p>
  */
 final class Side
 {
+    /** The trait type of a replicated side. */
+    static final TraitType<Side> TYPE = new TraitType<>()
+    {
+        @Override
+        public Side create()
+        {
+            return new Side(0, Faction.GOBLINS);
+        }
+
+        @Override
+        public void reset(Side trait)
+        {
+            trait.clear();
+        }
+    };
+
     /** Gold of a side at the start. */
     static final int START_GOLD = 500;
     /** Wood of a side at the start. */
@@ -55,9 +79,9 @@ final class Side
     static final int STATISTICS = 7;
 
     /** The number of the side, {@code 1} or {@code 2}. */
-    private final int number;
+    private int number;
     /** The faction. */
-    private final Faction faction;
+    private Faction faction;
     /** The gold. */
     private int gold;
     /** The wood. */
@@ -72,6 +96,8 @@ final class Side
     private boolean surrendered;
     /** Whether the side is defeated. */
     private boolean defeated;
+    /** The time of the match it was copied at, in network play, in seconds. */
+    private double time;
 
     /**
      * Creates a side with the resources of a start.
@@ -85,6 +111,98 @@ final class Side
         this.faction = faction;
         gold = START_GOLD;
         wood = START_WOOD;
+    }
+
+    /**
+     * Makes the side as created, of no number: the reset state of a replicated side.
+     */
+    private void clear()
+    {
+        number = 0;
+        faction = Faction.GOBLINS;
+        mirror(START_GOLD, START_WOOD, 0, 0);
+        for (int statistic = 0; statistic < STATISTICS; statistic++)
+        {
+            counts[statistic] = 0;
+        }
+        mirror(false, false, 0.0);
+    }
+
+    /**
+     * Copies another side: its number, faction, resources, food, statistics and end (ADR-0288).
+     *
+     * @param other The side copied.
+     * @param seconds The time of the match, in seconds.
+     */
+    void copy(Side other, double seconds)
+    {
+        seat(other.number, other.faction);
+        mirror(other.gold, other.wood, other.foodUsed, other.foodProvided);
+        System.arraycopy(other.counts, 0, counts, 0, STATISTICS);
+        mirror(other.surrendered, other.defeated, seconds);
+    }
+
+    /**
+     * Takes the number and the faction of a replicated side.
+     *
+     * @param side The number.
+     * @param kind The faction.
+     */
+    void seat(int side, Faction kind)
+    {
+        number = side;
+        faction = kind;
+    }
+
+    /**
+     * Takes the resources and the food of a replicated side.
+     *
+     * @param ownGold The gold.
+     * @param ownWood The wood.
+     * @param used The food used.
+     * @param provided The food provided.
+     */
+    void mirror(int ownGold, int ownWood, int used, int provided)
+    {
+        gold = ownGold;
+        wood = ownWood;
+        foodUsed = used;
+        foodProvided = provided;
+    }
+
+    /**
+     * Takes the end of a replicated side and the time of the match.
+     *
+     * @param surrender {@code true} if it surrendered.
+     * @param defeat {@code true} if it is defeated.
+     * @param seconds The time of the match, in seconds.
+     */
+    void mirror(boolean surrender, boolean defeat, double seconds)
+    {
+        surrendered = surrender;
+        defeated = defeat;
+        time = seconds;
+    }
+
+    /**
+     * Takes a statistic of a replicated side.
+     *
+     * @param statistic The statistic, {@link #TRAINED} to {@link #WOOD_GATHERED}.
+     * @param value Its value.
+     */
+    void setCount(int statistic, int value)
+    {
+        counts[statistic] = value;
+    }
+
+    /**
+     * Returns the time of the match this side was copied at, in network play.
+     *
+     * @return The time, in seconds.
+     */
+    double getTime()
+    {
+        return time;
     }
 
     /**

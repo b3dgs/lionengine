@@ -67,6 +67,18 @@ final class Fight
     }
 
     /**
+     * Takes what the view reads of the fight of a unit of the server, on the client world of a player (ADR-0288).
+     *
+     * @param strike {@code true} while it strikes.
+     * @param elapsed The time of its attack, in seconds.
+     */
+    void mirror(boolean strike, double elapsed)
+    {
+        striking = strike;
+        time = elapsed;
+    }
+
+    /**
      * Forgets everything: no target, no attack, no attacker.
      */
     void reset()

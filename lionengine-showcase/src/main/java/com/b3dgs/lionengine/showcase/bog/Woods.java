@@ -186,6 +186,12 @@ final class Woods implements TileChangedListener
     {
         if (newTile == TileMap.EMPTY)
         {
+            final int cell = ty * Level.SIZE + tx;
+            if (amounts[cell] > 0)
+            {
+                amounts[cell] = 0;
+                standing--;
+            }
             ground.fill(tx, ty, false);
         }
     }

@@ -55,20 +55,33 @@ final class Realm
     private double time;
 
     /**
-     * Creates the state of a match on a map: its passability read, no object yet.
+     * Returns the passability of a map, without footprint.
+     *
+     * @param level The map.
+     * @return Its passability.
+     */
+    static Ground read(Level level)
+    {
+        final Ground ground = new Ground(Level.SIZE, Level.SIZE);
+        ground.read(level);
+        return ground;
+    }
+
+    /**
+     * Creates the state of a match on a map: no object yet.
      *
      * @param level The map, its layers auto-tiled.
      * @param first The faction of side 1.
      * @param second The faction of side 2.
-     * @param seed The seed of the match.
      * @param fog The option of the fog.
+     * @param ground The passability of the map ({@link #read(Level)}).
+     * @param board The objects of the match, none yet.
      */
-    Realm(Level level, Faction first, Faction second, long seed, Fog fog)
+    Realm(Level level, Faction first, Faction second, Fog fog, Ground ground, Board board)
     {
         this.level = level;
-        ground = new Ground(Level.SIZE, Level.SIZE);
-        ground.read(level);
-        board = new Board(ground, seed);
+        this.ground = ground;
+        this.board = board;
         sides = new Side[]
         {
             new Side(1, first), new Side(2, second)
@@ -179,6 +192,16 @@ final class Realm
     Graves getGraves()
     {
         return graves;
+    }
+
+    /**
+     * Sets the time of the match, in the view of a player in network play: the time of the server (ADR-0288).
+     *
+     * @param seconds The time, in seconds.
+     */
+    void setTime(double seconds)
+    {
+        time = seconds;
     }
 
     /**

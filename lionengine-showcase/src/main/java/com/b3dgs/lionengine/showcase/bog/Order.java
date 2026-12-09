@@ -180,6 +180,24 @@ final class Order
     }
 
     /**
+     * Creates an order received from a distant player, in network play (ADR-0288): its fields as the wire carried
+     * them, translated to the objects of the server.
+     *
+     * @param type The type.
+     * @param side The side of the player that sent it.
+     * @param units The units it names, owned by the order.
+     * @param x The horizontal coordinate, in meters, or the slot of {@code CANCEL_TRAIN}.
+     * @param y The vertical coordinate, in meters.
+     * @param target The object it acts on, {@link #NONE} for none.
+     * @param kind The kind to build or to train, {@code null} for none.
+     * @return The order.
+     */
+    static Order received(OrderType type, int side, long[] units, double x, double y, long target, Kind kind)
+    {
+        return new Order(type, side, units, x, y, target, kind);
+    }
+
+    /**
      * Returns the type.
      *
      * @return The type.

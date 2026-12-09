@@ -175,6 +175,27 @@ final class Unit
     }
 
     /**
+     * Takes what the view reads of a unit of the server, on the client world of a player (ADR-0288): its kind, side,
+     * health, facing and pose.
+     *
+     * @param unitKind The kind.
+     * @param number The side.
+     * @param points The health.
+     * @param face The facing.
+     * @param walk {@code true} while it walks.
+     * @param pose The time of its pose, in seconds.
+     */
+    void mirror(Kind unitKind, int number, int points, Facing face, boolean walk, double pose)
+    {
+        kind = unitKind;
+        side = number;
+        health = points;
+        facing = face;
+        walking = walk;
+        poseTime = pose;
+    }
+
+    /**
      * Turns the unit toward a side, as it stands.
      *
      * @param face The side it faces.

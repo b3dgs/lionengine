@@ -43,7 +43,11 @@ final class StringsTest
         "faction.goblins", "faction.skeletons", "map.crossing", "map.barrows", "map.random", "page.pause",
         "option.resume", "option.surrender", "option.fog", "fog.off", "fog.explored", "fog.full", "message.attacked",
         "end.victory", "end.defeat", "end.draw", "end.time", "end.trained", "end.lost", "end.slain", "end.built",
-        "end.razed", "end.gold", "end.wood", "end.continue"
+        "end.razed", "end.gold", "end.wood", "end.continue", "option.network", "page.network", "option.host",
+        "option.join", "option.address", "option.name", "page.join", "join.game", "page.lobby", "option.ready",
+        "option.chat", "option.start", "option.leave", "lobby.yes", "lobby.no", "lobby.ready", "lobby.not_ready",
+        "lobby.searching", "lobby.joining", "lobby.port", "lobby.invalid", "lobby.mismatch", "lobby.full",
+        "lobby.refused", "lobby.timeout", "lobby.gone", "lobby.lost", "message.left"
     };
 
     /** The game. */
@@ -93,7 +97,7 @@ final class StringsTest
     void testMenu()
     {
         checkPage();
-        harness.tap(Key.DOWN, 2);
+        harness.tap(Key.DOWN, 3);
         harness.tap(Key.ENTER);
         assertEquals(MenuScene.OPTIONS, harness.menu().getPage());
         checkPage();
@@ -149,7 +153,37 @@ final class StringsTest
                 assertTrue(harness.getGame().getText().width(strings.get(row), 1) <= Banner.LABEL_WIDTH, row);
             }
             assertTrue(harness.getGame().getText().width(strings.get("message.attacked"), 1) <= Lens.WIDTH);
+            assertTrue(harness.getGame().getText().width(strings.get("message.left"), 1) <= Lens.WIDTH);
+            assertTrue(harness.getGame().getText().width(strings.get("lobby.help_typing"), 1) <= Game.WIDTH);
+            line.setLength(0);
+            strings.append(line,
+                           "lobby.player",
+                           "PLAYER 2",
+                           strings.get("faction.skeletons"),
+                           strings.get("lobby.not_ready"));
+            assertTrue(harness.getGame().getText().width(line, 1) <= Game.WIDTH, line::toString);
+            line.setLength(0);
+            strings.append(line, "chat.typed", "W".repeat(Chat.LENGTH));
+            assertTrue(harness.getGame().getText().width(line, 1) <= Lens.WIDTH, line::toString);
         }
+    }
+
+    /**
+     * Every row of the pages of network play has a text in every language: the page {@code NETWORK}, then the lobby
+     * of a host on a loopback network.
+     */
+    @Test
+    void testNetwork()
+    {
+        harness.getGame().setLan(new Loopback(Loopback.LAN, harness.getTime()));
+        harness.tap(Key.DOWN, 2);
+        harness.tap(Key.ENTER);
+        assertEquals(MenuScene.NETWORK, harness.menu().getPage());
+        checkPage();
+        harness.tap(Key.ENTER);
+        assertEquals(MenuScene.ROOM, harness.menu().getPage());
+        harness.frames(2);
+        checkPage();
     }
 
     /**
@@ -159,7 +193,7 @@ final class StringsTest
     void testLanguage()
     {
         assertEquals(Language.ENGLISH, harness.getGame().getStrings().getLanguage());
-        harness.tap(Key.DOWN, 2);
+        harness.tap(Key.DOWN, 3);
         harness.tap(Key.ENTER);
         harness.tap(Key.DOWN, LANGUAGE_ROW);
         assertEquals("LANGUAGE", harness.menu().getChosen());

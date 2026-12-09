@@ -99,6 +99,8 @@ final class Minimap
     private double alertY;
     /** The column of the start of the other side, known from the start. */
     private int otherX;
+    /** The side of the player. */
+    private int player = PlayScene.PLAYER;
     /** The row of the start of the other side. */
     private int otherY;
 
@@ -116,8 +118,9 @@ final class Minimap
      * @param level The map.
      * @param fog The layers of the fog, opened for the match.
      * @param textures The texture store of the renderer.
+     * @param side The side of the player.
      */
-    void open(Level level, Veil fog, TextureStore textures)
+    void open(Level level, Veil fog, TextureStore textures, int side)
     {
         close();
         overview = TileMapOverview.create(textures,
@@ -127,8 +130,9 @@ final class Minimap
                                                   level.getMap(Level.FOREST_LAYER),
                                                   fog.getVeil(),
                                                   fog.getShroud()));
-        otherX = level.getStartX(Side.COUNT + 1 - PlayScene.PLAYER);
-        otherY = level.getStartY(Side.COUNT + 1 - PlayScene.PLAYER);
+        player = side;
+        otherX = level.getStartX(Side.COUNT + 1 - side);
+        otherY = level.getStartY(Side.COUNT + 1 - side);
         steps = 0;
         dragging = false;
         time = 0.0;
@@ -273,7 +277,7 @@ final class Minimap
         for (int i = 0; i < mines.getCount(); i++)
         {
             final Mine mine = board.getMine(mines.getId(i));
-            if (Selection.isSeen(match, PlayScene.PLAYER, mines.getId(i)))
+            if (Selection.isSeen(match, player, mines.getId(i)))
             {
                 shapes.color(mine.isCaved() ? CAVED : GOLD);
                 footprint(commands, shapes, mine.getCellX(), mine.getCellY(), Mine.SIZE);
@@ -284,7 +288,7 @@ final class Minimap
         for (int i = 0; i < buildings.getCount(); i++)
         {
             final long id = buildings.getId(i);
-            if (Selection.isSeen(match, PlayScene.PLAYER, id))
+            if (Selection.isSeen(match, player, id))
             {
                 final Building building = board.getBuilding(id);
                 shapes.color(getColor(building.getSide()));
@@ -295,7 +299,7 @@ final class Minimap
         for (int i = 0; i < units.getCount(); i++)
         {
             final long id = units.getId(i);
-            if (Selection.isSeen(match, PlayScene.PLAYER, id))
+            if (Selection.isSeen(match, player, id))
             {
                 final int left = toFrameX(board.getPosition(id).getX()) - 1;
                 final int top = toFrameY(board.getPosition(id).getY()) - 1;
@@ -320,7 +324,7 @@ final class Minimap
         final int left = X + otherX * SCALE;
         final int top = Y + (Level.SIZE - otherY - size) * SCALE;
         final int side = size * SCALE;
-        shapes.color(getColor(Side.COUNT + 1 - PlayScene.PLAYER));
+        shapes.color(getColor(Side.COUNT + 1 - player));
         shapes.rectangle(commands, (float) left, (float) top, (float) side, (float) side);
     }
 

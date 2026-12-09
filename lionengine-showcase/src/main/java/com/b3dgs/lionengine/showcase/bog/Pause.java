@@ -77,12 +77,15 @@ final class Pause implements UiListener
                                          Controls.CONFIRM,
                                          Controls.BACK,
                                          Controls.CLICK));
+        final Option resume = Option.action("option.resume", g -> g.getPlay().resume());
+        final Option surrender = Option.action("option.surrender", g -> g.getPlay().surrender());
         rows = new Option[][]
         {
             {
-                Option.action("option.resume", g -> g.getPlay().resume()),
-                Option.action("option.surrender", g -> g.getPlay().surrender()),
-                Option.action("option.quit", Game::showMenu)
+                resume, surrender, Option.action("option.quit", Game::showMenu)
+            },
+            {
+                resume, surrender, Option.action("option.leave", g -> g.getPlay().leave())
             }
         };
     }
@@ -91,6 +94,17 @@ final class Pause implements UiListener
      * Shows the page, its first option chosen: creates its screen, on the runtime thread.
      */
     void show()
+    {
+        show(false);
+    }
+
+    /**
+     * Shows the pause page: {@code RESUME}, {@code SURRENDER}, {@code QUIT}; in network play {@code RESUME},
+     * {@code SURRENDER}, {@code LEAVE}, the match going on behind it (ADR-0288).
+     *
+     * @param network {@code true} in network play.
+     */
+    void show(boolean network)
     {
         close();
         screen = new UiScreen(MenuUi.theme(game.getAssets().getFont(),
@@ -103,7 +117,7 @@ final class Pause implements UiListener
         pages = new MenuWidgets<>(game, screen, LAYOUT, LAYOUT.getTop(game.getAssets().getFont()), rows,
                                   option -> false);
         screen.setListener(this);
-        screen.open(pages.get(0));
+        screen.open(pages.get(network ? 1 : 0));
     }
 
     /**

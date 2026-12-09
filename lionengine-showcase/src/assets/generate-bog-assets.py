@@ -2117,6 +2117,14 @@ def economy_sounds():
                                 (0.06, note(660, 0.05, "square", 16.0, 0.15))))
 
 
+def network_sounds():
+    """Effects of batch 6 (ADR-0288): a line of the chat received, a player joined, a player left."""
+    write_wav("chat.wav", mix((0.0, note(hertz(7), 0.05, "sine", 12.0, 0.35)),
+                              (0.06, note(hertz(14), 0.07, "sine", 10.0, 0.3))))
+    write_wav("joined.wav", mix(*melody([(-5, 1), (0, 1), (4, 2)], 0.07, "triangle", 5.0, 0.45)))
+    write_wav("left.wav", mix(*melody([(4, 1), (0, 1), (-5, 2)], 0.08, "triangle", 4.5, 0.4)))
+
+
 # --- Music ------------------------------------------------------------------------------------------------------------
 
 # D minor; a chord is its root in semitones from A4 and whether its third is minor.
@@ -2497,17 +2505,19 @@ def main():
     sounds()
     economy_sounds()
     battle_sounds()
+    network_sounds()
     menu_music()
     march_music()
     battle_music()
     themes()
     provenance(SOUNDS, "Sound effects and music of the Bog and Bone showcase game (ADR-0272, ADR-0283, ADR-0284, "
-                       "ADR-0286): the menu, the voices of the goblins and the skeletons (2 variants each), the "
-                       "refusal, the sounds of the economy (strokes, a tree felled, loads dropped, the mine, the "
+                       "ADR-0286, ADR-0288): the menu, the voices of the goblins and the skeletons (2 variants each), "
+                       "the refusal, the sounds of the economy (strokes, a tree felled, loads dropped, the mine, the "
                        "hammer, a building placed and complete, a unit trained, a mine caved in), the sounds of the "
                        "fight (blows, shots, hits, deaths, a building falling, the alarm, the stingers of a victory "
-                       "and a defeat), the menu theme, the march, its battle layer and the victory and defeat "
-                       "themes. The tone shapes come from the Pearl Puff script.", music=True)
+                       "and a defeat), the sounds of network play (a line of the chat, a player joined, a player "
+                       "left), the menu theme, the march, its battle layer and the victory and defeat themes. The "
+                       "tone shapes come from the Pearl Puff script.", music=True)
     particles()
     battle_particles()
     provenance(PARTICLES_DIR, "Particle definition files of the Bog and Bone showcase game (ADR-0211, ADR-0214, "

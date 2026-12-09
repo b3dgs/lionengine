@@ -108,6 +108,18 @@ final class Ground implements CostGrid, ShapeQuery
     }
 
     /**
+     * Removes every footprint, in the view of a player in network play before it takes the footprints of the
+     * buildings and mines of the server again (ADR-0288).
+     */
+    void clearFootprints()
+    {
+        for (int cell = 0; cell < footprints.length; cell++)
+        {
+            footprints[cell] = 0;
+        }
+    }
+
+    /**
      * Adds or removes a square footprint.
      *
      * @param x The column of its bottom-left cell.

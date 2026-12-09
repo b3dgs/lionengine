@@ -75,6 +75,22 @@ final class Chore
     }
 
     /**
+     * Takes what the view reads of the chore of a unit of the server, on the client world of a player (ADR-0288).
+     *
+     * @param carried What it carries.
+     * @param carriedAmount How much it carries.
+     * @param shownAction The action shown ({@link #NONE}, {@link #STRIKE} or {@link #BUILD}).
+     * @param inside {@code true} while it is inside a mine.
+     */
+    void mirror(Load carried, int carriedAmount, int shownAction, boolean inside)
+    {
+        load = carried;
+        amount = carriedAmount;
+        action = shownAction;
+        hidden = inside;
+    }
+
+    /**
      * Drops everything: nothing carried, no target, the action ended.
      */
     void reset()

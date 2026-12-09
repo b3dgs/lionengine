@@ -34,7 +34,8 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * drawn by the asset script, Mire Crossing and Twin Barrows, and the set of layers the random maps are written in,
  * created empty, and the two layers of the fog ({@link Veil}). Each layer that is auto-tiled reads the rules of its
  * file ({@code levels/<layer>.autotile}) and is auto-tiled at load, which changes nothing on a drawn map (REQ-MAP-016,
- * ADR-0275, ADR-0283).
+ * ADR-0275, ADR-0283). A second set of layers holds the map of the rules of a network match that the host serves
+ * beside the map of its own view (ADR-0288).
  *
  * <p>
  * The tile maps ask their sheet group, which serves only the thread that loaded it (ADR-0018, ADR-0055): they are
@@ -63,6 +64,8 @@ final class Maps
     private final Level barrows;
     /** The layers the random maps are written in. */
     private final List<TileMap> marsh;
+    /** The layers of the map the host of a network match serves. */
+    private final List<TileMap> served;
     /** The two layers of the fog. */
     private final Veil veil;
 
@@ -84,7 +87,31 @@ final class Maps
         {
             rules[layer] = rulesLoader.load(new ResourceKey(RULES[layer]), tileset.getTileCount());
         }
-        marsh = new ArrayList<>();
+        marsh = layers(group, tileset, rules);
+        served = layers(group, tileset, rules);
+        crossing = Level.of(crossingLayers);
+        barrows = Level.of(barrowsLayers);
+        for (int layer = Level.WATER_LAYER; layer <= Level.FOREST_LAYER; layer++)
+        {
+            crossing.getMap(layer).getTileset().setAutoTileRules(rules[layer]);
+            barrows.getMap(layer).getTileset().setAutoTileRules(rules[layer]);
+        }
+        crossing.autoTile();
+        barrows.autoTile();
+        veil = Veil.create(resources, group);
+    }
+
+    /**
+     * Creates a set of empty layers of the tileset of the maps, with the collisions, animations and rules of its tiles.
+     *
+     * @param group The sheet group the tileset joins.
+     * @param tileset The tileset of the maps.
+     * @param rules The auto-tiling rules, by layer.
+     * @return The layers, by layer.
+     */
+    private static List<TileMap> layers(SheetGroup group, Tileset tileset, AutoTileRules[] rules)
+    {
+        final List<TileMap> layers = new ArrayList<>();
         for (int layer = 0; layer < Level.NAMES.size(); layer++)
         {
             final TileMap map = new TileMap(group, tileset.getId(), Level.SIZE, Level.SIZE);
@@ -93,19 +120,13 @@ final class Maps
                 map.getTileset().setCollision(tile, tileset.getCollision(tile));
                 map.getTileset().setAnimation(tile, tileset.getAnimation(tile));
             }
-            marsh.add(map);
+            if (rules[layer] != null)
+            {
+                map.getTileset().setAutoTileRules(rules[layer]);
+            }
+            layers.add(map);
         }
-        crossing = Level.of(crossingLayers);
-        barrows = Level.of(barrowsLayers);
-        for (int layer = Level.WATER_LAYER; layer <= Level.FOREST_LAYER; layer++)
-        {
-            crossing.getMap(layer).getTileset().setAutoTileRules(rules[layer]);
-            barrows.getMap(layer).getTileset().setAutoTileRules(rules[layer]);
-            marsh.get(layer).getTileset().setAutoTileRules(rules[layer]);
-        }
-        crossing.autoTile();
-        barrows.autoTile();
-        veil = Veil.create(resources, group);
+        return layers;
     }
 
     /**
@@ -161,6 +182,61 @@ final class Maps
     }
 
     /**
+     * Opens the map of a network match chosen in the lobby, in the layers of the matches: the view of a player.
+     *
+     * @param map The map chosen.
+     * @param seed The seed of the match, that draws a random map.
+     * @return The level; Mire Crossing when no random map passed its checks.
+     */
+    Level play(MapChoice map, long seed)
+    {
+        return open(marsh, map, seed);
+    }
+
+    /**
+     * Opens the map of a network match chosen in the lobby, in the layers the host serves: the rules.
+     *
+     * @param map The map chosen.
+     * @param seed The seed of the match, that draws a random map.
+     * @return The level; Mire Crossing when no random map passed its checks.
+     */
+    Level serve(MapChoice map, long seed)
+    {
+        return open(served, map, seed);
+    }
+
+    /**
+     * Opens a map in a set of layers.
+     *
+     * @param layers The layers written.
+     * @param map The map chosen.
+     * @param seed The seed of a random map.
+     * @return The level.
+     */
+    private Level open(List<TileMap> layers, MapChoice map, long seed)
+    {
+        return switch (map)
+        {
+            case BARROWS -> barrows.copyTo(layers);
+            case RANDOM -> random(layers, seed);
+            default -> crossing.copyTo(layers);
+        };
+    }
+
+    /**
+     * Opens a random map in a set of layers, Mire Crossing when no map drawn from the seed passed its checks.
+     *
+     * @param layers The layers written.
+     * @param seed The seed of the map.
+     * @return The level.
+     */
+    private Level random(List<TileMap> layers, long seed)
+    {
+        final Level random = Marsh.create(layers, seed);
+        return random == null ? crossing.copyTo(layers) : random;
+    }
+
+    /**
      * Closes the maps.
      */
     void close()
@@ -168,6 +244,10 @@ final class Maps
         crossingLayers.close();
         barrowsLayers.close();
         for (final TileMap map : marsh)
+        {
+            map.close();
+        }
+        for (final TileMap map : served)
         {
             map.close();
         }

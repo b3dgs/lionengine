@@ -23,6 +23,7 @@ import java.util.List;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.FakeSystemCursor;
 import com.b3dgs.lionengine.platform.SystemCursor;
@@ -210,6 +211,30 @@ final class Harness implements AutoCloseable
     Game getGame()
     {
         return game;
+    }
+
+    /**
+     * Returns the clock of the game, as the time of a network.
+     *
+     * @return The time.
+     */
+    NetworkTime getTime()
+    {
+        return () -> now[0];
+    }
+
+    /**
+     * Types a text, one character a frame.
+     *
+     * @param text The text.
+     */
+    void type(String text)
+    {
+        for (int i = 0; i < text.length(); i++)
+        {
+            game.getInput().type(text.charAt(i));
+            frames(1);
+        }
     }
 
     /**

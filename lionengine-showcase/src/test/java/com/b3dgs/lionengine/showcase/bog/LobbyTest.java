@@ -1,0 +1,268 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.bog;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.function.BooleanSupplier;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.network.UdpTransport;
+import com.b3dgs.lionengine.traits.Transformable;
+
+/**
+ * Network play through the menus of two games on a loopback network (ADR-0272, "Network play"; ADR-0288): a host and
+ * a player joined by address, the lobby, the start, a unit moved, the chat, the pause page that does not stop the
+ * match, and a player leaving.
+ */
+final class LobbyTest
+{
+    /** The most frames waited for something. */
+    private static final int MOST = 600;
+
+    /** The game of the host. */
+    private Harness host;
+    /** The game of the player that joins. */
+    private Harness guest;
+
+    /**
+     * Closes the games.
+     */
+    @AfterEach
+    void close()
+    {
+        if (guest != null)
+        {
+            guest.close();
+        }
+        if (host != null)
+        {
+            host.close();
+        }
+    }
+
+    /**
+     * Runs a frame of both games.
+     */
+    private void frame()
+    {
+        host.frames(1);
+        guest.frames(1);
+    }
+
+    /**
+     * Runs frames of both games until a condition holds.
+     *
+     * @param condition The condition.
+     */
+    private void until(BooleanSupplier condition)
+    {
+        int frames = 0;
+        while (!condition.getAsBoolean())
+        {
+            assertTrue(frames < MOST, "Not reached within " + MOST + " frames");
+            frame();
+            frames++;
+        }
+    }
+
+    /**
+     * Returns the place of a unit in the frame of a game.
+     *
+     * @param scene The scene of the match.
+     * @param id The unit.
+     * @return The pointer coordinates over it.
+     */
+    private static double[] place(PlayScene scene, long id)
+    {
+        final Lens lens = scene.getView().getLens();
+        final Transformable position = scene.getMatch().getBoard().getPosition(id);
+        return new double[]
+        {
+            Lens.X + lens.toViewX(position.getX()) + 0.5, Lens.Y + lens.toViewY(position.getY() + Selection.BODY)
+        };
+    }
+
+    /**
+     * Hosts from the menu, joins by address from the other game, makes both ready, starts the match.
+     */
+    private void meet()
+    {
+        host = new Harness(false);
+        guest = new Harness(false);
+        final Loopback lan = new Loopback(Loopback.LAN, host.getTime());
+        host.getGame().setLan(lan);
+        guest.getGame().setLan(lan);
+        host.tap(Key.DOWN, 2);
+        host.tap(Key.ENTER);
+        assertEquals(MenuScene.NETWORK, host.menu().getPage());
+        host.tap(Key.ENTER);
+        assertEquals(MenuScene.ROOM, host.menu().getPage());
+        guest.tap(Key.DOWN, 2);
+        guest.tap(Key.ENTER);
+        guest.tap(Key.DOWN, 2);
+        assertEquals("JOIN BY ADDRESS", guest.menu().getChosen());
+        guest.tap(Key.ENTER);
+        guest.type(lan.getServer().getHost());
+        guest.tap(Key.ENTER);
+        assertEquals(MenuScene.ROOM, guest.menu().getPage());
+        final Session joined = guest.getGame().getSession();
+        until(() -> joined.isConnected() && joined.getPlayer(2) != null && joined.getSetup() != null);
+        assertEquals(UdpTransport.DEFAULT_PORT, joined.getClient().getConfig().getServer().getPort());
+        assertEquals("PLAYER 2", joined.getPlayer(2).getName());
+        assertEquals(2, joined.getSide());
+        guest.tap(Key.DOWN);
+        assertEquals("READY", guest.menu().getChosen());
+        guest.tap(Key.ENTER);
+        host.tap(Key.DOWN);
+        host.tap(Key.ENTER);
+        final Session hosting = host.getGame().getSession();
+        until(hosting::canStart);
+        host.tap(Key.DOWN, 4);
+        assertEquals("START", host.menu().getChosen());
+        host.tap(Key.ENTER);
+        until(() -> host.getGame().getScenes().getActive() instanceof PlayScene
+                    && guest.getGame().getScenes().getActive() instanceof PlayScene
+                    && joined.getMirror().isShown()
+                    && !hosting.getHosting().getReferee().isHeld());
+    }
+
+    /**
+     * A unit of the player that joined, moved by a right click, moves on both views; a line of the chat reaches the
+     * host; the pause page of network play does not stop the match; the player leaves and the host wins.
+     */
+    @Test
+    void testMatch()
+    {
+        meet();
+        final PlayScene hostScene = host.play();
+        final PlayScene guestScene = guest.play();
+        assertTrue(guestScene.isNetworked());
+        assertEquals(2, guestScene.getMatch().getPlayer());
+        final long unit = Duel.units(guestScene.getMatch(), 2)[0];
+        final Mirror hostView = host.getGame().getSession().getMirror();
+        final int networkId = guest.getGame().getSession().getMirror().networkIdOf(unit);
+        final long shown = hostView.getReplica().findObject(networkId);
+        final double startX = hostScene.getMatch().getBoard().getPosition(shown).getX();
+        final double[] at = place(guestScene, unit);
+        guest.click(PointerButton.LEFT, at[0], at[1]);
+        assertEquals(1, guestScene.getSelection().size());
+        guest.click(PointerButton.RIGHT, at[0] - Lens.SCALE * 3.0, at[1]);
+        until(() -> Math.abs(hostScene.getMatch().getBoard().getPosition(shown).getX() - startX) > 1.0
+                    && Math.abs(guestScene.getMatch().getBoard().getPosition(unit).getX() - startX) > 1.0);
+        assertEquals(1, host.getGame().getSession().getHosting().getReferee().getReceived());
+
+        guest.tap(Key.ENTER);
+        guest.type("HELLO");
+        guest.tap(Key.ENTER);
+        final Chat chat = host.getGame().getSession().getChat();
+        until(() -> chat.getCount() > 0);
+        assertEquals("HELLO", chat.getText(0));
+
+        host.tap(Key.P);
+        assertFalse(hostScene.isPaused());
+        host.tap(Key.ESCAPE);
+        assertTrue(hostScene.isPaused());
+        assertEquals("RESUME", hostScene.getPause().getChosen());
+        final double time = hostScene.getMatch().getTime();
+        host.frames(Harness.SECOND);
+        assertTrue(hostScene.getMatch().getTime() > time + 0.5);
+        host.tap(Key.ESCAPE);
+        assertFalse(hostScene.isPaused());
+
+        guest.tap(Key.ESCAPE);
+        guest.tap(Key.ESCAPE);
+        assertTrue(guestScene.isPaused());
+        guest.tap(Key.DOWN, 2);
+        assertEquals("LEAVE", guestScene.getPause().getChosen());
+        guest.tap(Key.ENTER);
+        guest.frames(1);
+        assertEquals(MenuScene.MAIN, guest.menu().getPage());
+        assertNull(guest.getGame().getSession());
+        until(() -> hostScene.getBanner().isShown());
+        assertEquals("VICTORY", hostScene.getBanner().getTitle());
+        assertEquals("YOUR OPPONENT LEFT", hostScene.getBanner().getNote());
+        assertNotNull(host.getGame().getSession());
+    }
+
+    /**
+     * The page {@code NETWORK}: the name typed and kept in the settings, an address that is no IP literal refused
+     * with its message; the page {@code JOIN} lists the game of a host of the local network and joins it.
+     */
+    @Test
+    void testPages()
+    {
+        host = new Harness(false);
+        guest = new Harness(false);
+        final Loopback lan = new Loopback(Loopback.LAN, host.getTime());
+        host.getGame().setLan(lan);
+        guest.getGame().setLan(lan);
+        guest.tap(Key.DOWN, 2);
+        guest.tap(Key.ENTER);
+        guest.tap(Key.DOWN, 3);
+        assertEquals("NAME", guest.menu().getChosen());
+        guest.tap(Key.ENTER);
+        assertTrue(guest.getGame().getMenu().getLobby().isTyping());
+        guest.tap(Key.BACKSPACE, Settings.DEFAULT_NAME.length());
+        guest.type("bog bone!");
+        assertEquals("BOG BONE!_", guest.menu().getValue(3));
+        guest.tap(Key.ENTER);
+        assertFalse(guest.getGame().getMenu().getLobby().isTyping());
+        assertEquals("BOG BONE!", guest.getGame().getSettings().getName());
+        assertEquals("BOG BONE!", guest.menu().getValue(3));
+        guest.tap(Key.UP);
+        guest.tap(Key.ENTER);
+        guest.type("1.2.3");
+        guest.tap(Key.ENTER);
+        assertEquals(MenuScene.NETWORK, guest.menu().getPage());
+        assertEquals("lobby.invalid", guest.getGame().getMenu().getLobby().getMessage());
+        assertEquals("1.2.3", guest.menu().getValue(2));
+
+        host.tap(Key.DOWN, 2);
+        host.tap(Key.ENTER);
+        host.tap(Key.ENTER);
+        assertEquals(MenuScene.ROOM, host.menu().getPage());
+        guest.tap(Key.UP);
+        assertEquals("JOIN", guest.menu().getChosen());
+        guest.tap(Key.ENTER);
+        assertEquals(MenuScene.JOIN, guest.menu().getPage());
+        until(() -> guest.getGame().getMenu().getLobby().countFound() == 1);
+        frame();
+        assertEquals("GAME", guest.menu().getLabel(0));
+        assertEquals(Settings.DEFAULT_NAME, guest.menu().getValue(0));
+        guest.tap(Key.UP);
+        assertEquals("GAME", guest.menu().getChosen());
+        guest.tap(Key.ENTER);
+        assertEquals(MenuScene.ROOM, guest.menu().getPage());
+        final Session joined = guest.getGame().getSession();
+        until(() -> joined.isConnected() && joined.getPlayer(2) != null);
+        assertEquals("BOG BONE!", joined.getPlayer(2).getName());
+        guest.tap(Key.ESCAPE);
+        assertEquals(MenuScene.NETWORK, guest.menu().getPage());
+        assertNull(guest.getGame().getSession());
+        until(() -> host.getGame().getSession().getPlayer(2) == null);
+        assertEquals(1, host.getGame().getSession().getDeparted());
+    }
+}

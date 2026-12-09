@@ -113,9 +113,9 @@ final class GameTest
         harness = new Harness(false);
         final MenuScene menu = harness.menu();
         assertEquals(MenuScene.MAIN, menu.getPage());
-        assertEquals(List.of(PLAY, "DEMO", OPTIONS, "QUIT"),
-                     List.of(menu.getLabel(0), menu.getLabel(1), menu.getLabel(2), menu.getLabel(3)));
-        harness.tap(Key.DOWN, 2);
+        assertEquals(List.of(PLAY, "DEMO", "NETWORK", OPTIONS, "QUIT"),
+                     List.of(menu.getLabel(0), menu.getLabel(1), menu.getLabel(2), menu.getLabel(3), menu.getLabel(4)));
+        harness.tap(Key.DOWN, 3);
         harness.tap(Key.ENTER);
         assertEquals(MenuScene.OPTIONS, menu.getPage());
         final List<String> labels = new ArrayList<>();

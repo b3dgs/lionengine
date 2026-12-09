@@ -22,6 +22,8 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.network.NetAddress;
+import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
@@ -118,6 +120,7 @@ public final class Game extends ShowcaseGame
                               long seed)
     {
         final Game game = new Game(platform, renderer, resources, clock, log);
+        game.seed = seed;
         game.menu = new MenuScene(game);
         game.play = new PlayScene(game, seed);
         final Runnable input = game.controls::advance;
@@ -137,6 +140,16 @@ public final class Game extends ShowcaseGame
     private final Pointer pointer;
     /** The log. */
     private final Log log;
+    /** The platform, whose multicast lock a host holds. */
+    private final Platform platform;
+    /** The time of the sessions: the clock of the loop. */
+    private final NetworkTime time;
+    /** The transports of network play. */
+    private Lan lan;
+    /** The network session, {@code null} out of network play. */
+    private Session session;
+    /** The seed of the game. */
+    private long seed;
     /** The menu. */
     private MenuScene menu;
     /** The match. */
@@ -155,6 +168,9 @@ public final class Game extends ShowcaseGame
     {
         super(platform, renderer, resources, COMMANDS, clock, log);
         this.log = log;
+        this.platform = platform;
+        lan = Lan.udp(log);
+        time = clock::nanoTime;
         assets = new Assets(resources, renderer.getTextureStore());
         sounds = new Soundboard(resources);
         pointer = new Pointer(platform);
@@ -206,6 +222,7 @@ public final class Game extends ShowcaseGame
     @Override
     protected void release()
     {
+        closeSession();
         sounds.release();
         assets.release();
     }
@@ -276,6 +293,85 @@ public final class Game extends ShowcaseGame
     Log getLog()
     {
         return log;
+    }
+
+    /**
+     * Hosts a network match on the default port (ADR-0288): the session of the lobby, its setup from the settings.
+     *
+     * @return The session.
+     * @throws com.b3dgs.lionengine.network.NetworkException If the port cannot be opened.
+     */
+    Session host()
+    {
+        closeSession();
+        session = Session.host(lan, time, platform, assets.getMaps(), settings, seed);
+        return session;
+    }
+
+    /**
+     * Joins a network match (ADR-0288).
+     *
+     * @param address The address of the host.
+     * @return The session, connecting.
+     * @throws com.b3dgs.lionengine.network.NetworkException If no transport can be opened.
+     */
+    Session join(NetAddress address)
+    {
+        closeSession();
+        session = Session.join(lan, time, assets.getMaps(), settings, address);
+        return session;
+    }
+
+    /**
+     * Closes the network session, if any.
+     */
+    void closeSession()
+    {
+        if (session != null)
+        {
+            session.close();
+            session = null;
+        }
+    }
+
+    /**
+     * Returns the network session.
+     *
+     * @return The session, {@code null} out of network play.
+     */
+    Session getSession()
+    {
+        return session;
+    }
+
+    /**
+     * Sets the transports of network play: the UDP sockets of the machine by default, a loopback network in the tests.
+     *
+     * @param transports The transports.
+     */
+    void setLan(Lan transports)
+    {
+        lan = transports;
+    }
+
+    /**
+     * Returns the transports of network play.
+     *
+     * @return The transports.
+     */
+    Lan getLan()
+    {
+        return lan;
+    }
+
+    /**
+     * Returns the time of the sessions.
+     *
+     * @return The clock of the loop.
+     */
+    NetworkTime getTime()
+    {
+        return time;
     }
 
     /**

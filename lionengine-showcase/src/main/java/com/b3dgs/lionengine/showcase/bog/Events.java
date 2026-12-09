@@ -18,14 +18,32 @@ package com.b3dgs.lionengine.showcase.bog;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.network.Delivery;
+import com.b3dgs.lionengine.network.MessageCodec;
+import com.b3dgs.lionengine.network.MessageType;
+import com.b3dgs.lionengine.network.NetReader;
+import com.b3dgs.lionengine.network.NetWriter;
+
 /**
  * The events of a step that the view hears and shows (ADR-0272, "World, steps and orders"): each a kind, the side it
  * concerns and a place, in arrays reused at every step, so that nothing is allocated. Batch 1 has the order refused;
  * batch 2 the events of the economy and the messages of a side (from {@value #FIRST_MESSAGE}); batch 4 the blows, the
  * shots, the hits, the deaths and the falls (ADR-0286).
+ *
+ * <p>
+ * In network play the events of each step of the server go to every player as {@code bog:events} ({@link #TYPE}),
+ * unreliably: a lost one is not heard (ADR-0288). Encoding: the count (a varint, at most {@value #MAX_SENT}, the
+ * first ones of the step), then each event as its kind and side (a byte each) and its place as two {@code float}
+ * values, enough for a sound or a particle.
+ * </p>
  */
 final class Events
 {
+    /** The message type, registered after the replication of the schema on both sides. */
+    static final MessageType<Events> TYPE = new MessageType<>("bog:events", Delivery.UNRELIABLE, new Codec());
+    /** The most events of a step sent, within one datagram. */
+    static final int MAX_SENT = 64;
+
     /** An order refused: nothing changed (a sound and, with a message event, a text for its side). */
     static final int REFUSED = 0;
     /** A stroke on a tree: one wood taken. */
@@ -243,5 +261,82 @@ final class Events
     static int getMessageCount()
     {
         return MESSAGES.length;
+    }
+
+    /**
+     * Adds the events of another list after these.
+     *
+     * @param other The events added.
+     */
+    void addAll(Events other)
+    {
+        for (int i = 0; i < other.count; i++)
+        {
+            add(other.kinds[i], other.sides[i], other.xs[i], other.ys[i]);
+        }
+    }
+
+    /**
+     * Reads an event; fails the reader on a kind or a side out of range and a place not finite.
+     *
+     * @param reader The reader.
+     * @param events The events read into.
+     */
+    static void readEvent(NetReader reader, Events events)
+    {
+        final int kind = Codecs.readSmall(reader, UNDER_ATTACK);
+        final int side = Codecs.readSmall(reader, Side.COUNT);
+        final float x = reader.readFloat();
+        final float y = reader.readFloat();
+        if (!Float.isFinite(x) || !Float.isFinite(y))
+        {
+            reader.fail();
+        }
+        events.add(kind, side, x, y);
+    }
+
+    /**
+     * The codec of the events of a step; refuses a count above {@value #MAX_SENT}, a side out of range and a place
+     * not finite.
+     */
+    private static final class Codec implements MessageCodec<Events>
+    {
+        /**
+         * Creates the codec.
+         */
+        Codec()
+        {
+            super();
+        }
+
+        @Override
+        public void write(NetWriter writer, Events message)
+        {
+            final int sent = Math.min(MAX_SENT, message.count);
+            writer.writeVarInt(sent);
+            for (int i = 0; i < sent; i++)
+            {
+                Codecs.writeSmall(writer, message.kinds[i]);
+                Codecs.writeSmall(writer, message.sides[i]);
+                writer.writeFloat((float) message.xs[i]);
+                writer.writeFloat((float) message.ys[i]);
+            }
+        }
+
+        @Override
+        public Events read(NetReader reader)
+        {
+            final int count = reader.readVarInt();
+            if (count < 0 || count > MAX_SENT)
+            {
+                reader.fail();
+            }
+            final Events events = new Events();
+            for (int i = 0; i < count && !reader.hasFailed(); i++)
+            {
+                readEvent(reader, events);
+            }
+            return events;
+        }
     }
 }

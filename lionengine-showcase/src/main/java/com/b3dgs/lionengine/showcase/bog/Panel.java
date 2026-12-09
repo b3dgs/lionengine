@@ -192,9 +192,10 @@ final class Panel implements UiListener
      */
     void show(Match shown, Selection chosen)
     {
-        tally.show(shown.getSide(PlayScene.PLAYER), demo ? shown.getSide(PlayScene.COMPUTER) : null, shown.getTime());
-        card.show(shown, chosen, PlayScene.PLAYER);
-        deck.show(shown, chosen, PlayScene.PLAYER);
+        final int player = shown.getPlayer();
+        tally.show(shown.getSide(player), demo ? shown.getSide(Side.COUNT + 1 - player) : null, shown.getTime());
+        card.show(shown, chosen, player);
+        deck.show(shown, chosen, player);
     }
 
     /**

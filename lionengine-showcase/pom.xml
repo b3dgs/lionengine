@@ -126,6 +126,17 @@
             <artifactId>lionengine-composition</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0272, ADR-0288: the network play of Bog and Bone. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-network</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-multiplayer</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-platform-awt</artifactId>
@@ -216,6 +227,14 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-resources</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- ADR-0130, ADR-0288: the contract suite of the trait codecs, for the codecs of Bog and Bone. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-multiplayer</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
             <scope>test</scope>

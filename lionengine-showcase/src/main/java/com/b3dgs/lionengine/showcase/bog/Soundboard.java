@@ -63,6 +63,12 @@ final class Soundboard
     static final int STINGER_VICTORY = 5;
     /** The stinger of a defeat. */
     static final int STINGER_DEFEAT = 6;
+    /** A line of the chat received (ADR-0288). */
+    static final int CHAT = 7;
+    /** A player joined the lobby (ADR-0288). */
+    static final int JOINED = 8;
+    /** A player left the lobby or the match (ADR-0288). */
+    static final int LEFT = 9;
     /** The music index of the victory or the defeat theme. */
     static final int THEME = 3;
     /** Time the march and its battle layer fade out at the end of a match, in seconds. */
@@ -80,7 +86,8 @@ final class Soundboard
     /** The effects, in the order of their constants. */
     private static final String[] EFFECT_NAMES =
     {
-        "menu_move", "menu_choice", "menu_back", "refused", "alarm", "stinger_victory", "stinger_defeat"
+        "menu_move", "menu_choice", "menu_back", "refused", "alarm", "stinger_victory", "stinger_defeat", "chat",
+        "joined", "left"
     };
     /** The voices: the selection, then the order, of each faction in its order; each in two variants. */
     private static final String[] VOICE_NAMES =
