@@ -517,7 +517,7 @@ final class GameTest
     }
 
     /**
-     * While the button of the pointer is held, the moth follows the moves of the pointer and fires.
+     * The moth follows the moves of the pointer at all times, without a button held, and fires only on the button.
      */
     @Test
     void testDrag()
@@ -527,29 +527,20 @@ final class GameTest
         final double x = moth(stage).getX();
         final double y = moth(stage).getY();
         input.setPointer(0, 300.0, 200.0, true);
-        frames(1);
-        input.setPointer(0, 364.0, 200.0, true);
         frames(2);
-        assertEquals(x, moth(stage).getX(), 1.0e-9);
-
-        input.press(PointerButton.LEFT);
-        frames(1);
-        input.setPointer(0, 396.0, 168.0, true);
+        input.setPointer(0, 332.0, 168.0, true);
         frames(2);
-        input.setPointer(0, 428.0, 136.0, true);
-        frames(2);
-        assertTrue(moth(stage).getX() < x + 2.0);
-        frames(4);
+        input.setPointer(0, 364.0, 136.0, true);
+        frames(8);
 
         assertEquals(x + 2.0, moth(stage).getX(), 1.0e-9);
         assertEquals(y + 2.0, moth(stage).getY(), 1.0e-9);
-        assertTrue(stage.getSky().getShotQuery().getCount() > 0);
+        assertEquals(0, stage.getSky().getShotQuery().getCount());
 
-        input.setPointer(0, 524.0, 136.0, true);
-        frames(1);
-        input.release(PointerButton.LEFT);
+        input.press(PointerButton.LEFT);
         frames(4);
-        assertTrue(moth(stage).getX() < x + 3.0);
+        assertTrue(stage.getSky().getShotQuery().getCount() > 0);
+        input.release(PointerButton.LEFT);
     }
 
     /**
@@ -561,7 +552,6 @@ final class GameTest
         final Stage stage = play();
         final InputState input = game.getInput();
         input.setPointer(0, 300.0, 200.0, true);
-        input.press(PointerButton.LEFT);
         frames(2);
         tap(Key.P);
         assertTrue(scene().isPaused());

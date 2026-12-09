@@ -1755,6 +1755,34 @@ def frame_image():
     return slab(SLICE, SLICE, STONE_DEEP, BONE_DARK, 301, grain=False)
 
 
+def hud_image():
+    """The texture of the HUD, the size of the frame: dark masonry in rows of blocks with staggered joints, mottled,
+    shaded toward the bottom, with a rivet at the end of every row, laid inside the border of the top bar and of the
+    side panel; transparent elsewhere, so that it is drawn over the frame and leaves the world visible."""
+    image = canvas(WIDTH, HEIGHT)
+    pixels = image.load()
+    noise = random.Random(303)
+    regions = ((SLICE_BORDER, SLICE_BORDER, WIDTH - SLICE_BORDER, 12 - SLICE_BORDER),
+               (SLICE_BORDER, 12 + SLICE_BORDER, 128 - SLICE_BORDER, HEIGHT - SLICE_BORDER))
+    for left, top, right, bottom in regions:
+        row_height = 6 if bottom - top < 16 else 14
+        for y in range(top, bottom):
+            row = (y - top) // row_height
+            shade = 1.0 - 0.25 * (y - top) / max(1, bottom - top)
+            for x in range(left, right):
+                block = (x - left + (row % 2) * 20) // 40
+                tone = 1.0 + ((block * 7 + row * 13) % 5 - 2) * 0.05
+                level = STONE_MID if (y - top) % row_height else STONE_DARK
+                joint = (y - top) % row_height == 0 or (x - left + (row % 2) * 20) % 40 == 0
+                factor = (0.8 if joint else tone) * shade * (1.0 + (noise.random() - 0.5) * 0.14)
+                color = tuple(max(0, min(255, int(channel * factor))) for channel in (STONE_DARK if joint else level)[:3])
+                pixels[x, y] = color + (255,)
+        for y in range(top + row_height // 2, bottom, row_height):
+            for x in (left + 2, right - 3):
+                pixels[x, y] = BONE_DARK
+    return image
+
+
 def button_image(state):
     """A look of the command buttons, 32 by 32 pixels, borders of 4 in the nine-slice: normal, focused (a brighter
     rim), pressed (sunk) and disabled (dim)."""
@@ -2482,6 +2510,7 @@ def main():
                                       "image": "images/shots.png", "cellWidth": SHOT, "cellHeight": SHOT,
                                       "pivotX": SHOT // 2, "pivotY": SHOT // 2})
     frame_image().save(os.path.join(IMAGES, "frame.png"))
+    hud_image().save(os.path.join(IMAGES, "hud.png"))
     for state in BUTTON_STATES:
         button_image(state).save(os.path.join(IMAGES, "button_" + state + ".png"))
     commands_image().save(os.path.join(IMAGES, "commands.png"))
@@ -2504,7 +2533,7 @@ def main():
                        "of both factions with the stages of their sites, the gold mine still, lit and caved, drawn "
                        "part by part and lit from the top left, their team parts in one key color; the cursor, the "
                        "selection marks, the resource icons, the white pixel of the particles, the title in the "
-                       "glyphs of the Neon Rally script and the menu picture; the panel (ADR-0285): the nine-slice "
+                       "glyphs of the Neon Rally script and the menu picture; the panel (ADR-0285): the texture of the HUD behind its bars, the nine-slice "
                        "frame of dark stone and bone, the four looks of the command buttons, the icons of the "
                        "commands, the units, the buildings and the mine (28 by 28) and the small icons of the units "
                        "(16 by 16); the fight (ADR-0286): the attacks, deaths and bodies of the units, the damaged "

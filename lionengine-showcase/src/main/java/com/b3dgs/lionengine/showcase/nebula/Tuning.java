@@ -117,7 +117,7 @@ final class Tuning
     /** Life of a spark. */
     static final double SPARK_LIFE = 9.0;
     /** Foes destroyed for a spark. */
-    static final int SPARK_EVERY = 7;
+    static final int SPARK_EVERY = 8;
     /** Points of a spark taken at full power. */
     static final int SPARK_POINTS = 200;
     /** Points of each shield left when the nebula is crossed. */

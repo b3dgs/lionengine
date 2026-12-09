@@ -34,8 +34,9 @@ import com.b3dgs.lionengine.showcase.Rumbles;
  * <p>
  * The moth reads two analog actions, from {@code -1} to {@code 1}: the arrows or {@code W A S D} give a full move, the
  * left stick of a gamepad a move as far as it is pushed, and the largest one wins; the space bar or the button
- * {@code A} fires while held. The pointer plays too, mouse or finger (ADR-0145): while its button is held, the moth
- * follows its moves, as far, catching up at its fastest, and fires. The menu keys are fixed: arrows or the pad,
+ * {@code A} fires while held. The pointer plays too, mouse or finger (ADR-0145): the moth always
+ * follows its moves while it is over the frame, as far, catching up at its fastest, without a button held; only the
+ * button fires. The menu keys are fixed: arrows or the pad,
  * {@code ENTER} or {@code A}, {@code ESCAPE}, {@code B} or the back key of Android; {@code P} or {@code START} pauses
  * a flight; the pointer chooses and clicks in the menu, and leaves the end of a flight.
  * </p>
@@ -62,7 +63,7 @@ final class Controls
     static final Action BACK = new Action(CONFIRM.id() + 1, "back", ActionKind.DIGITAL);
     /** Pause or resume a flight. */
     static final Action PAUSE = new Action(BACK.id() + 1, "pause", ActionKind.DIGITAL);
-    /** Button of the pointer: choice in the menu, drag and fire in a flight. */
+    /** Button of the pointer: choice in the menu, fire in a flight. */
     static final Action CLICK = new Action(PAUSE.id() + 1, "click", ActionKind.DIGITAL);
 
     /** The pointer: the mouse or the first finger. */
@@ -121,6 +122,8 @@ final class Controls
     private double lastX;
     /** Position of the pointer at the previous step, in logical-frame pixels. */
     private double lastY;
+    /** {@code true} if the pointer was inside the frame at the previous step. */
+    private boolean wasInside;
     /** Horizontal move of the pointer the moth has still to follow, in meters. */
     private double dragX;
     /** Vertical move of the pointer the moth has still to follow, in meters, positive up. */
@@ -136,7 +139,7 @@ final class Controls
 
     /**
      * Advances the input state and adds the move of the pointer to the drag the moth follows, once per update step;
-     * a button released forgets the drag.
+     * a pointer outside the frame, or just come back in, adds nothing.
      */
     void advance()
     {
@@ -144,7 +147,9 @@ final class Controls
         final InputState state = input.getState();
         final double x = state.getPointerX(POINTER);
         final double y = state.getPointerY(POINTER);
-        final boolean dragging = state.isDown(CLICK) && !state.wasPressed(CLICK);
+        final boolean inside = state.isPointerInside(POINTER);
+        final boolean dragging = inside && wasInside && !state.wasPressed(CLICK);
+        wasInside = inside;
         dragX = dragging ? dragX + (x - lastX) / PIXELS_PER_METER : 0.0;
         dragY = dragging ? dragY + (lastY - y) / PIXELS_PER_METER : 0.0;
         lastX = x;
