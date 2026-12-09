@@ -113,6 +113,8 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/nebula/StarMoth.java",
             "com/b3dgs/lionengine/showcase/hollow/GrimHollow.java",
             "com/b3dgs/lionengine/showcase/bog/BogAndBone.java",
+            // ADR-0304: the depth demo has no activity; its shared sources are compiled with the others.
+            "com/b3dgs/lionengine/showcase/colonnade/MoonlitColonnade.java",
         ),
     )
     forbidden.set(

@@ -70,6 +70,12 @@ mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengin
 
 The other games are `com.b3dgs.lionengine.showcase.rally.NeonRally`, `com.b3dgs.lionengine.showcase.reef.PearlPuff`, `com.b3dgs.lionengine.showcase.nebula.StarMoth`, `com.b3dgs.lionengine.showcase.hollow.GrimHollow` (keyboard and mouse; virtual buttons and taps on Android) and `com.b3dgs.lionengine.showcase.bog.BogAndBone` (mouse and keyboard; workers, buildings, soldiers and a fog of war, a computer player at three levels, a demo, network play over the local network or by address; taps on Android, `BogAndBoneAndroid` in `android/showcase`). Each one opens in an AWT window; add `--debug` to the arguments for the development build of Fox Hop, whose `F3` key shows the debug overlay (frame times, draw calls, memory, collision boxes, log console) over the play scene (the other games ignore it; desktop only); add `-Dexec.args=--lwjgl` for the OpenGL window of the LWJGL platform, with gamepads (set `MAVEN_OPTS="--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"` to silence the JDK warnings of the native libraries; on macOS that platform needs `-XstartOnFirstThread`, so launch it from an IDE; it is unverified on macOS, as are physical gamepads there). Both platforms offer a CRT setting in the menus. On Android, the application `android/showcase` runs the six games from the same code, played by touch or with gamepads ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build).
 
+Watch the depth demo, Moonlit Colonnade: an endless walk between two rows of columns at night, ordinary sprites placed in a world with a depth and drawn by one perspective (the arrows steer and change the speed, the escape key ends it):
+
+```bash
+mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengine.showcase.colonnade.MoonlitColonnade
+```
+
 A game in a desktop window is a platform, a renderer, scenes and a loop (from the compiled example [`MovingRectangleDesktop`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/render/MovingRectangleDesktop.java)):
 
 ```java

@@ -155,6 +155,8 @@ In the package `depth` of `lionengine-examples`, each with its headless test, an
 
 The launchers share their wiring per platform (`DepthDesktop`, `DepthLwjgl`) and their keys (`DepthKeys`: the arrows or `A`, `D`, `W`, `S`, and page-up and page-down or `E` and `Q`); the scenes are the same objects on both renderers (`DepthPlay`). The art is drawn by `lionengine-examples/src/assets/generate-depth.py`. Frames of the AWT launchers, read through the frame capture and enlarged twice: [the scene](../images/example-depth-scene-desktop.png) after two seconds forward; the corridor [at its entrance](../images/example-depth-corridor-entrance-desktop.png) (1.5 s), [halfway](../images/example-depth-corridor-desktop.png) (6 s) and [at the door](../images/example-depth-corridor-door-desktop.png) (11.5 s); [the flight](../images/example-depth-flight-desktop.png) after ten seconds.
 
+A larger scene built the same way is in the showcase: Moonlit Colonnade (`lionengine-showcase`, package `colonnade`, launcher `MoonlitColonnade`, [ADR-0304](../decisions/0304-moonlit-colonnade-a-depth-demo-in-the-showcase.md)), a visual demo and not a game: an endless walk between two rows of columns, 122 objects of a world drawn by one depth layer through `DepthObjects`, two lines of mountains as parallax layers at their distance, and a depth cue beyond which the objects come back ahead of the walker unseen ([a frame](../images/showcase-moonlit-colonnade.png)).
+
 ## Envisaged APIs / contracts
 
 The Java signatures are fixed by each batch in its decision record and reviewed in its pull request.
