@@ -36,8 +36,8 @@ import com.b3dgs.lionengine.render.Viewport;
  * REQ-PERF-001, REQ-RT-006).
  *
  * <p>
- * Each comparison draws the same commands on two frames, one of them with the upright entries left to Java2D
- * ({@link AwtFrame#setUprightLoop(boolean)}), and compares every pixel: an entry at its own size has no pixel center
+ * Each comparison draws the same commands on two frames, one of them with the entries left to Java2D
+ * ({@link AwtFrame#setEntryLoop(boolean)}), and compares every pixel: an entry at its own size has no pixel center
  * on a texel boundary, so there is no tie to leave out.
  * </p>
  */
@@ -110,9 +110,9 @@ final class AwtUnscaledTest
 
     /** Textures. */
     private final AwtTextures textures = new AwtTextures();
-    /** Frame drawing the upright entries by the loop. */
+    /** Frame drawing the entries by the loop. */
     private final AwtFrame looped = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT));
-    /** Frame drawing the upright entries by Java2D. */
+    /** Frame drawing the entries by Java2D. */
     private final AwtFrame java2d = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT));
     /** Commands. */
     private final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 16);
@@ -120,11 +120,11 @@ final class AwtUnscaledTest
     private final RenderCommand command = new RenderCommand();
 
     /**
-     * Creates the test with its second frame leaving the upright entries to Java2D.
+     * Creates the test with its second frame leaving the entries to Java2D.
      */
     AwtUnscaledTest()
     {
-        java2d.setUprightLoop(false);
+        java2d.setEntryLoop(false);
     }
 
     /**
@@ -392,9 +392,8 @@ final class AwtUnscaledTest
     }
 
     /**
-     * The loop takes the entries that are not rotated, at their own size, in every blend mode: drawn on the frame in
-     * the normal mode, copied for the blending in the others; a rotated entry, and a scaled one of another blend mode,
-     * are left to Java2D.
+     * The loop takes the entries at their own size, rotated or not, in every blend mode, and the scaled ones: drawn on
+     * the frame in the normal mode, copied for the blending in the others (ADR-0302).
      */
     @Test
     void testEntriesTaken()
@@ -410,11 +409,11 @@ final class AwtUnscaledTest
         commands.add(1, 0, 0, 1, 1).scale(1.0F, -1.0F).blend(BlendMode.MULTIPLY);
         final boolean[] applies =
         {
-            true, false, false, false, false, false, false, false
+            true, false, false, false, true, false, false, false
         };
         final boolean[] copies =
         {
-            false, true, true, true, false, false, false, false
+            false, true, true, true, false, true, true, true
         };
 
         for (int rank = 0; rank < applies.length; rank++)

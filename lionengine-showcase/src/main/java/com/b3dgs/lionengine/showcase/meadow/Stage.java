@@ -203,7 +203,7 @@ final class Stage
 
     /**
      * Starts the splash of the fox and of each monster whose feet crossed the surface of the water downward during the
-     * step. Drawn and heard only: no rule reads the water (ADR-0302), which is the line at rest, whatever the tide.
+     * step. Drawn and heard only: no rule reads the water (ADR-0303), which is the line at rest, whatever the tide.
      */
     private void splash()
     {

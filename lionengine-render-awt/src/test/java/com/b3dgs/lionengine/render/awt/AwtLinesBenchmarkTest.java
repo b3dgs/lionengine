@@ -389,6 +389,9 @@ final class AwtLinesBenchmarkTest
     {
         final AwtTextures textures = new AwtTextures();
         final AwtFrame frame = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT));
+        final AwtFrame java2d = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT));
+        // The reference of the budget is the image drawn by Java2D (ADR-0256), not by the loop of AwtScaled (ADR-0300).
+        java2d.setEntryLoop(false);
         final LineTable table = new LineTable(ROWS);
         final CommandBuffer empty = new CommandBuffer(WIDTH, HEIGHT, 4);
         final int[] texture = new int[IMAGES.length];
@@ -423,7 +426,7 @@ final class AwtLinesBenchmarkTest
                 final IntConsumer scrollUnscaled = f -> unscaled(unscaled[image], texture[image], f * SCROLL_STEP);
                 rounds[i][0][rank] = round(frame, empty, textures, durations, nothing);
                 rounds[i][1][rank] = round(frame, plane[i], textures, durations, scroll);
-                rounds[i][2][rank] = round(frame, unscaled[i], textures, durations, scrollUnscaled);
+                rounds[i][2][rank] = round(java2d, unscaled[i], textures, durations, scrollUnscaled);
                 rounds[i][3][rank] = round(frame, tinted[i], textures, durations, scroll);
             }
         }

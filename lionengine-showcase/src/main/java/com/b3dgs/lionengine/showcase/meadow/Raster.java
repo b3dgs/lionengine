@@ -60,7 +60,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * </p>
  *
  * <p>
- * The fox and the monsters have a palette of their own each ({@link SheetRaster}, ADR-0302): their colors under
+ * The fox and the monsters have a palette of their own each ({@link SheetRaster}, ADR-0303): their colors under
  * the water are those of the tiles, exactly at the line, and the blue over them is lighter for it
  * ({@value #TINT_ALPHA}). A splash is drawn where one of them enters the water.
  * </p>

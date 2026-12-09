@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.render.Viewport;
  *
  * <p>
  * Each comparison draws the same commands on two frames, one of them with the scaled entries left to Java2D
- * ({@link AwtFrame#setUprightLoop(boolean)}). A pixel is left out of a comparison when its center is on a texel
+ * ({@link AwtFrame#setEntryLoop(boolean)}). A pixel is left out of a comparison when its center is on a texel
  * boundary or an edge of an entry within {@value #TIE} pixel: Java2D steps through the texels in fixed point and
  * gives such a center to either side.
  * </p>
@@ -116,7 +116,7 @@ final class AwtScaledTest
      */
     AwtScaledTest()
     {
-        java2d.setUprightLoop(false);
+        java2d.setEntryLoop(false);
     }
 
     /**
@@ -443,8 +443,8 @@ final class AwtScaledTest
     }
 
     /**
-     * The loop takes the entries that are not rotated, in the normal blend mode, with a finite scale on each axis, a
-     * scale of {@code 1} included (ADR-0300); the others are left to Java2D.
+     * The loop takes the entries in the normal blend mode with a finite scale on each axis, a scale of {@code 1}
+     * included (ADR-0300), rotated or not (ADR-0302); the others are not drawn on the frame by it.
      */
     @Test
     void testApplies()
@@ -464,7 +464,7 @@ final class AwtScaledTest
         commands.add(1, 0, 0, 1, 1).scale(0.0F, 0.0F).tint(0x80102030).alpha(0.5F);
         final boolean[] expected =
         {
-            true, true, true, true, true, false, true, false, false, false, false, true
+            true, true, true, true, true, true, true, false, false, false, false, true
         };
 
         for (int rank = 0; rank < expected.length; rank++)

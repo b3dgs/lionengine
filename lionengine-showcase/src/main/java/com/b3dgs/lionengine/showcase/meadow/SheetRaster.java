@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The colors of a sheet of actors under the water, line by line (REQ-RASTER-004, ADR-0302): the fox or the monsters.
+ * The colors of a sheet of actors under the water, line by line (REQ-RASTER-004, ADR-0303): the fox or the monsters.
  *
  * <p>
  * The palette image of a sheet, written with it by the script of the assets, holds the colors of the sheet in its

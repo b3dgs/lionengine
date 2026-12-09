@@ -28,7 +28,10 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * {@link #prepare(RenderCommand, AffineTransform, int, int, int, int)} reads the entry and gives the bounds of the
  * pixels it may cover: the bounding box of its source rectangle inside its texture, transformed, clipped to its
  * viewport and to the frame; {@link #locate(int, int)} then maps the center of a pixel and gives its texel when it
- * falls inside that rectangle. A frame allocates nothing. Runtime thread only.
+ * falls inside that rectangle. For an entry that is rotated, {@link #span(int)} gives the pixels a row covers, from
+ * the first to the last whose center {@link #locate(int, int)} maps inside, and
+ * {@link #texels(int, int[], int)} their texels, stepped in fixed point from the first one (ADR-0302). A frame
+ * allocates nothing. Runtime thread only.
  * </p>
  */
 final class AwtSampler
@@ -47,6 +50,16 @@ final class AwtSampler
     private static final int CORNERS = 4;
     /** Half a pixel: the center of a pixel. */
     private static final double HALF = 0.5;
+    /** Bits of fraction of the fixed-point source coordinates of a row. */
+    private static final int FRACTION_BITS = 32;
+    /** One texel in fixed point. */
+    private static final double ONE = 0x1p32;
+    /** Bits of the largest step of a row computed without clamping. */
+    private static final int MAX_STEP_BITS = 40;
+    /** Largest step of a row computed without clamping, so that the coordinates of its last pixel cannot overflow. */
+    private static final long MAX_STEP = 1L << MAX_STEP_BITS;
+    /** Largest source coordinate converted to fixed point, far beyond any texture, so that it cannot overflow. */
+    private static final double LIMIT = 0x1p28;
 
     /** Matrix of the transform: {@code m00, m10, m01, m11, m02, m12}. */
     private final double[] matrix = new double[MATRIX_VALUES];
@@ -58,6 +71,10 @@ final class AwtSampler
     private double inverseYX;
     /** Inverse coefficient from the frame {@code y} to the source {@code y}. */
     private double inverseYY;
+    /** Reciprocal of {@link #inverseXX}, infinite when it is zero: the frame {@code x} per source {@code x}. */
+    private double reciprocalX;
+    /** Reciprocal of {@link #inverseYX}, infinite when it is zero: the frame {@code x} per source {@code y}. */
+    private double reciprocalY;
     /** Left edge of the source rectangle inside its texture, in its own coordinates. */
     private double left;
     /** Top edge of the source rectangle inside its texture, in its own coordinates. */
@@ -82,6 +99,14 @@ final class AwtSampler
     private int texelX;
     /** Row of the texel of the last pixel located. */
     private int texelY;
+    /** Lowest offset from the matrix translation of a pixel center inside the row spanned, while it is spanned. */
+    private double low;
+    /** Highest offset from the matrix translation of a pixel center inside the row spanned, while it is spanned. */
+    private double high;
+    /** First column of the pixels covered on the row spanned. */
+    private int spanStart;
+    /** Column after the last of the pixels covered on the row spanned. */
+    private int spanEnd;
 
     /**
      * Creates the mapping.
@@ -127,6 +152,8 @@ final class AwtSampler
         inverseXY = -matrix[M01] / determinant;
         inverseYX = -matrix[1] / determinant;
         inverseYY = matrix[0] / determinant;
+        reciprocalX = 1.0 / inverseXX;
+        reciprocalY = 1.0 / inverseYX;
         bounds();
         startX = Math.max(startX, Math.max(command.getViewportX(), 0));
         startY = Math.max(startY, Math.max(command.getViewportY(), 0));
@@ -175,13 +202,41 @@ final class AwtSampler
         final double y = j + HALF - matrix[M12];
         final double u = inverseXX * x + inverseXY * y;
         final double v = inverseYX * x + inverseYY * y;
-        final boolean inside = u >= left && u < right && v >= top && v < bottom;
+        final boolean inside = isInside(u, v);
         if (inside)
         {
             texelX = Math.min(sourceX + (int) Math.floor(u), sourceX + (int) right - 1);
             texelY = Math.min(sourceY + (int) Math.floor(v), sourceY + (int) bottom - 1);
         }
         return inside;
+    }
+
+    /**
+     * Tells whether the center of a pixel maps inside the source rectangle inside its texture, as
+     * {@link #locate(int, int)} does, without computing its texel.
+     *
+     * @param i The column of the pixel.
+     * @param j The row of the pixel.
+     * @return {@code true} if it does.
+     */
+    private boolean contains(int i, int j)
+    {
+        final double x = i + HALF - matrix[M02];
+        final double y = j + HALF - matrix[M12];
+        return isInside(inverseXX * x + inverseXY * y, inverseYX * x + inverseYY * y);
+    }
+
+    /**
+     * Tells whether source coordinates fall inside the source rectangle inside its texture.
+     *
+     * @param u The source {@code x}.
+     * @param v The source {@code y}.
+     * @return {@code true} if they do.
+     */
+    private boolean isInside(double u, double v)
+    {
+        final boolean column = u >= left && u < right;
+        return column && v >= top && v < bottom;
     }
 
     /**
@@ -210,6 +265,241 @@ final class AwtSampler
     {
         final double v = inverseYY * (j + HALF - matrix[M12]);
         return v >= top && v < bottom ? Math.min(sourceY + (int) Math.floor(v), sourceY + (int) bottom - 1) : -1;
+    }
+
+    /**
+     * Finds the pixels of a row covered by the entry prepared: from the first to the last whose center
+     * {@link #locate(int, int)} maps inside its source rectangle inside its texture. The row is solved for the
+     * columns whose center maps inside, then each end is moved to the first and the last pixel located inside; the
+     * pixels between them are covered, the source rectangle being convex.
+     *
+     * @param j The row of the pixels, in {@code [getStartY(), getEndY())}.
+     * @return {@code true} if the row covers a pixel, its columns then in {@code [getSpanStart(), getSpanEnd())}.
+     */
+    boolean span(int j)
+    {
+        final double y = j + HALF - matrix[M12];
+        low = Double.NEGATIVE_INFINITY;
+        high = Double.POSITIVE_INFINITY;
+        limit(reciprocalX, inverseXY * y, left, right);
+        limit(reciprocalY, inverseYY * y, top, bottom);
+        final double offset = matrix[M02] - HALF;
+        int start = (int) Math.clamp(Math.ceil(low + offset), startX, endX);
+        int end = (int) Math.clamp(Math.floor(high + offset) + 1.0, start, endX);
+        while (start < end && !contains(start, j))
+        {
+            start++;
+        }
+        while (start > startX && contains(start - 1, j))
+        {
+            start--;
+        }
+        while (end > start && !contains(end - 1, j))
+        {
+            end--;
+        }
+        while (end < endX && contains(end, j))
+        {
+            end++;
+        }
+        spanStart = start;
+        spanEnd = end;
+        return start < end;
+    }
+
+    /**
+     * Narrows the offsets of the pixel centers of the row spanned to those whose source coordinate on one axis falls
+     * between two edges.
+     *
+     * @param reciprocal The reciprocal of the inverse coefficient from the frame {@code x} to the source coordinate,
+     *            infinite when it is zero.
+     * @param base The part of the source coordinate given by the row.
+     * @param min The edge where the source rectangle starts, included.
+     * @param max The edge where the source rectangle ends, excluded.
+     */
+    private void limit(double reciprocal, double base, double min, double max)
+    {
+        if (Double.isInfinite(reciprocal))
+        {
+            if (base < min || base >= max)
+            {
+                low = Double.POSITIVE_INFINITY;
+                high = Double.NEGATIVE_INFINITY;
+            }
+        }
+        else
+        {
+            final double first = (min - base) * reciprocal;
+            final double second = (max - base) * reciprocal;
+            final double near = Math.min(first, second);
+            final double far = Math.max(first, second);
+            low = Math.max(low, near);
+            high = Math.min(high, far);
+        }
+    }
+
+    /**
+     * Computes the texels of the pixels of the row spanned last, each kept inside the source rectangle inside its
+     * texture. The source coordinates of the first pixel are those {@link #locate(int, int)} computes, in
+     * {@code double}; they then advance from a pixel to the next by the inverse coefficients in fixed point, with
+     * {@value #FRACTION_BITS} bits of fraction, as Java2D steps through a transformed image: a texel differs from the
+     * one {@link #locate(int, int)} gives only where its center is within {@code 2^-32} texel per pixel of the row of a
+     * texel boundary, a tie. A center that rounding puts just outside an edge between the two ends of the row takes
+     * the texel of that edge.
+     *
+     * @param j The row spanned last by {@link #span(int)}.
+     * @param target The index of each texel in the texture, from the first pixel of the span.
+     * @param textureWidth The width of the texture in pixels.
+     */
+    void texels(int j, int[] target, int textureWidth)
+    {
+        final double y = j + HALF - matrix[M12];
+        final double x = spanStart + HALF - matrix[M02];
+        final long u = fixed(inverseXX * x + inverseXY * y);
+        final long v = fixed(inverseYX * x + inverseYY * y);
+        final long stepU = Math.round(inverseXX * ONE);
+        final long stepV = Math.round(inverseYX * ONE);
+        final int count = spanEnd - spanStart;
+        final int origin = sourceY * textureWidth + sourceX;
+        if (isLinear(stepU, stepV) && isWithin(u, stepU, count, left, right) && isWithin(v, stepV, count, top, bottom))
+        {
+            stepLinear(target, textureWidth, origin, u, v, stepU, stepV, count);
+        }
+        else
+        {
+            stepClamped(target, textureWidth, origin, u, v, stepU, stepV, count);
+        }
+    }
+
+    /**
+     * Tells whether the steps of a row are small enough to compute the coordinates of its last pixel without
+     * overflow: below {@value #MAX_STEP_BITS} bits, a scale above {@code 1 / 256}.
+     *
+     * @param stepU The step of the source {@code x}, in fixed point.
+     * @param stepV The step of the source {@code y}, in fixed point.
+     * @return {@code true} if they are.
+     */
+    private static boolean isLinear(long stepU, long stepV)
+    {
+        return Math.abs(stepU) < MAX_STEP && Math.abs(stepV) < MAX_STEP;
+    }
+
+    /**
+     * Tells whether the first and the last texel coordinate of a row fall between two edges: the coordinates of the
+     * row being linear, every one between them then does.
+     *
+     * @param first The coordinate of the first pixel, in fixed point.
+     * @param step The step from a pixel to the next, in fixed point.
+     * @param count The number of pixels of the row.
+     * @param min The edge where the source rectangle starts, included.
+     * @param max The edge where the source rectangle ends, excluded.
+     * @return {@code true} if they do.
+     */
+    private static boolean isWithin(long first, long step, int count, double min, double max)
+    {
+        final long last = first + step * (count - 1);
+        final long low = (long) min << FRACTION_BITS;
+        final long high = (long) max << FRACTION_BITS;
+        return Math.min(first, last) >= low && Math.max(first, last) < high;
+    }
+
+    /**
+     * Computes the texel indices of a row whose coordinates all fall inside the source rectangle.
+     *
+     * @param target The index of each texel in the texture.
+     * @param textureWidth The width of the texture in pixels.
+     * @param origin The index of the first texel of the source rectangle in the texture.
+     * @param u The source {@code x} of the first pixel, in fixed point.
+     * @param v The source {@code y} of the first pixel, in fixed point.
+     * @param stepU The step of the source {@code x}, in fixed point.
+     * @param stepV The step of the source {@code y}, in fixed point.
+     * @param count The number of pixels of the row.
+     */
+    private static void stepLinear(int[] target,
+                                   int textureWidth,
+                                   int origin,
+                                   long u,
+                                   long v,
+                                   long stepU,
+                                   long stepV,
+                                   int count)
+    {
+        long column = u;
+        long line = v;
+        for (int i = 0; i < count; i++)
+        {
+            target[i] = origin + (int) (line >> FRACTION_BITS) * textureWidth + (int) (column >> FRACTION_BITS);
+            column += stepU;
+            line += stepV;
+        }
+    }
+
+    /**
+     * Computes the texel indices of a row, each coordinate kept inside the source rectangle.
+     *
+     * @param target The index of each texel in the texture.
+     * @param textureWidth The width of the texture in pixels.
+     * @param origin The index of the first texel of the source rectangle in the texture.
+     * @param u The source {@code x} of the first pixel, in fixed point.
+     * @param v The source {@code y} of the first pixel, in fixed point.
+     * @param stepU The step of the source {@code x}, in fixed point.
+     * @param stepV The step of the source {@code y}, in fixed point.
+     * @param count The number of pixels of the row.
+     */
+    private void stepClamped(int[] target,
+                             int textureWidth,
+                             int origin,
+                             long u,
+                             long v,
+                             long stepU,
+                             long stepV,
+                             int count)
+    {
+        final int firstX = (int) left;
+        final int lastX = (int) right - 1;
+        final int firstY = (int) top;
+        final int lastY = (int) bottom - 1;
+        long column = u;
+        long line = v;
+        for (int i = 0; i < count; i++)
+        {
+            final int texelColumn = Math.clamp(column >> FRACTION_BITS, firstX, lastX);
+            final int texelLine = Math.clamp(line >> FRACTION_BITS, firstY, lastY);
+            target[i] = origin + texelLine * textureWidth + texelColumn;
+            column += stepU;
+            line += stepV;
+        }
+    }
+
+    /**
+     * Converts a source coordinate to fixed point, rounded down, kept within the range of the texture coordinates.
+     *
+     * @param value The source coordinate, relative to the source rectangle.
+     * @return The coordinate with {@value #FRACTION_BITS} bits of fraction.
+     */
+    private static long fixed(double value)
+    {
+        return (long) Math.floor(Math.clamp(value, -LIMIT, LIMIT) * ONE);
+    }
+
+    /**
+     * Returns the first column of the pixels covered on the row spanned last.
+     *
+     * @return The column.
+     */
+    int getSpanStart()
+    {
+        return spanStart;
+    }
+
+    /**
+     * Returns the column after the last of the pixels covered on the row spanned last.
+     *
+     * @return The column.
+     */
+    int getSpanEnd()
+    {
+        return spanEnd;
     }
 
     /**

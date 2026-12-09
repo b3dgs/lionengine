@@ -1,4 +1,4 @@
-# ADR-0302 — Fox Hop: the fox and the monsters take their own colors under the water, and a splash where they enter it
+# ADR-0303 — Fox Hop: the fox and the monsters take their own colors under the water, and a splash where they enter it
 
 - Status: ACCEPTED
 - Date: 2026-12-09
