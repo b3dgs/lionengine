@@ -37,9 +37,9 @@ final class Walk
     /** Farthest the keys move the walker from the axis of the walk, in meters. */
     static final double MAX_STEER = 2.0;
     /** Reach of the sway on each side, in meters. */
-    static final double SWAY = 0.6;
+    static final double SWAY = 0.48;
     /** Reach of the bob above and below the height of the eyes, in meters. */
-    static final double BOB = 0.05;
+    static final double BOB = 0.04;
 
     /** Change of the speed while a key is held, in meters per second squared. */
     private static final double ACCELERATION = 6.0;

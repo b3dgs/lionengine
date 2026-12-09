@@ -45,7 +45,7 @@ final class Tuning
     /** Horizontal position of the moth at the start. */
     static final double START_X = 3.0;
     /** Time between two shots while the fire is held. */
-    static final double RELOAD = 0.17;
+    static final double RELOAD = 0.2;
     /** Speed of a bolt. */
     static final double BOLT_SPEED = 24.0;
     /** Width of the box of a bolt. */

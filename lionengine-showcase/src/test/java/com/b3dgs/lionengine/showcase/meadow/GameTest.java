@@ -208,6 +208,22 @@ final class GameTest
     }
 
     /**
+     * The up arrow jumps as well as the jump key: held on the ground, it lifts the fox.
+     */
+    @Test
+    void testPlayUpArrowJumps()
+    {
+        final Stage stage = play();
+        final Actors actors = stage.getActors();
+        final long hero = actors.getHero();
+
+        game.getInput().press(Key.UP);
+        frames(5);
+
+        assertTrue(actors.getMovables().get(hero).getVelocityY() > 0.0);
+    }
+
+    /**
      * Running into the first hedgehog hurts the fox: the camera shakes and the screen flashes.
      */
     @Test
