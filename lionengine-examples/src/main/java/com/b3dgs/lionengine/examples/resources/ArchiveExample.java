@@ -72,11 +72,13 @@ public final class ArchiveExample
      */
     public static Result run(File archive, File mods)
     {
+        // #region archive-providers
         try (ArchiveProvider data = new ArchiveProvider(archive, ROOT))
         {
             final Resources resources = new Resources(new FileProvider(mods), data);
             return new Result(readText(resources, GREETING), readText(resources, CREDITS));
         }
+        // #endregion archive-providers
     }
 
     /**

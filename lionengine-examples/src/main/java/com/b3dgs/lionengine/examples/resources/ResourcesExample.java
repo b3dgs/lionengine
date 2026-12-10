@@ -73,8 +73,10 @@ public final class ResourcesExample
      */
     public static Result run(File dataDirectory, Log log)
     {
+        // #region resource-providers
         final MemoryProvider memory = new MemoryProvider();
         final Resources resources = new Resources(memory, new FileProvider(dataDirectory));
+        // #endregion resource-providers
 
         final String fromFile = readText(resources, GREETING);
         writeText(resources, GREETING, OVERRIDE);
@@ -104,6 +106,7 @@ public final class ResourcesExample
     }
     // #endregion resource-read
 
+    // #region resource-write
     /**
      * Writes a resource as UTF-8 text to the first writable provider and closes its stream.
      *
@@ -123,6 +126,7 @@ public final class ResourcesExample
             throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, exception);
         }
     }
+    // #endregion resource-write
 
     /**
      * Reads a resource expected to fail, and logs the error.

@@ -58,6 +58,7 @@ public final class LongSoundExample
         throw new UnsupportedOperationException();
     }
 
+    // #region long-sound-theme
     /**
      * Prepares the menu theme, streamed, and plays it at once.
      *
@@ -72,7 +73,9 @@ public final class LongSoundExample
         final int voice = audio.play(theme);
         return new Menu(theme, voice);
     }
+    // #endregion long-sound-theme
 
+    // #region long-sound-playlist
     /**
      * Plays the two level tracks as a playlist that stops after the last one; a failing track is reported to a list,
      * then skipped.
@@ -94,6 +97,7 @@ public final class LongSoundExample
         levels.play();
         return levels;
     }
+    // #endregion long-sound-playlist
 
     /**
      * Stops the music and releases every long sound, as a scene does on exit.

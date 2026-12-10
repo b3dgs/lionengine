@@ -9,6 +9,7 @@ Each page of this chapter shows one everyday operation with a short piece of cod
 
 - load resources and share them;
 - show and move sprites;
+- animate them;
 - play sounds and music;
 - draw a tile map and scroll it;
 - detect collisions;

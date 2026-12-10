@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestFactory;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.examples.graphics.AnimatedSpriteExample;
 import com.b3dgs.lionengine.examples.graphics.SpriteExample;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngDecoder;
@@ -102,6 +103,35 @@ final class WebsiteScreenshots
         "....kkk..kkk....",
         "................"
     };
+    /** The legs of the four frames of the walk, one block of rows per frame, drawn over the legs of {@link #HERO}. */
+    private static final String[][] WALK_LEGS = {
+        {
+            "....kbbbbbbk....",
+            "....kbbkkbbk....",
+            "....kbbkkbbk....",
+            "....kkk..kkk...."
+        },
+        {
+            "....kbbbbbbk....",
+            "....kbbkkbbk....",
+            "...kbbk..kbbk...",
+            "...kkk....kkk..."
+        },
+        {
+            "....kbbbbbbk....",
+            "....kbbkkbbk....",
+            "....kbbkkbbk....",
+            "....kkk..kkk...."
+        },
+        {
+            "....kbbkkbbk....",
+            "...kbbk..kbbk...",
+            "..kbbk....kbbk..",
+            "..kkk......kkk.."
+        }
+    };
+    /** First row of the legs in {@link #HERO}. */
+    private static final int LEGS_ROW = 11;
     /** The sign, one character per pixel, from top to bottom: a board with three lines of text. */
     private static final String[] SIGN = {
         "kkkkkkkkkkkkkkkk",
@@ -136,7 +166,12 @@ final class WebsiteScreenshots
                                                              SpriteExample.WIDTH,
                                                              SpriteExample.HEIGHT,
                                                              SPRITE_FRAMES,
-                                                             WebsiteScreenshots::sprite));
+                                                             WebsiteScreenshots::sprite),
+                                                       new Shot("animation",
+                                                                AnimatedSpriteExample.WIDTH,
+                                                                AnimatedSpriteExample.HEIGHT,
+                                                                1,
+                                                                WebsiteScreenshots::animation));
 
     /**
      * Runs {@link SpriteExample} on a hero sheet and a sign drawn here: the example data holds no image of its own.
@@ -162,6 +197,29 @@ final class WebsiteScreenshots
         write(memory, SpriteExample.SIGN_IMAGE, sign);
 
         SpriteExample.run(new Resources(memory), backend, new Log(), frames);
+    }
+
+    /**
+     * Runs {@link AnimatedSpriteExample} on a hero sheet drawn here, each frame of the walk with its own legs. The
+     * example runs its own simulated second: the number of frames of the shot is not used.
+     *
+     * @param backend The renderer.
+     * @param frames The number of frames, not used.
+     * @throws IOException If an image cannot be written in memory.
+     */
+    private static void animation(RenderBackend backend, int frames) throws IOException
+    {
+        final MemoryProvider memory = new MemoryProvider();
+        final PixelBuffer sheet = new PixelBuffer(HERO_SHEET_WIDTH, HERO_CELL);
+        for (int frame = 0; frame < WALK_LEGS.length; frame++)
+        {
+            final int left = frame * HERO_CELL;
+            draw(sheet, HERO, left, 0);
+            draw(sheet, WALK_LEGS[frame], left, LEGS_ROW);
+        }
+        write(memory, AnimatedSpriteExample.HERO, sheet);
+
+        AnimatedSpriteExample.run(new Resources(memory), backend, new Log());
     }
 
     /**

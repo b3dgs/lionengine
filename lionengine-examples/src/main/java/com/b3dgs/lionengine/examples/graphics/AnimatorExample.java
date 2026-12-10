@@ -49,6 +49,7 @@ public final class AnimatorExample
     {
         0, 1, 2, 3
     }, 0.1, AnimationLoop.LOOP);
+    // #region animator-attack
     /** The attack: a short wind-up, a long strike, played once. */
     public static final Animation ATTACK = new Animation(new int[]
     {
@@ -57,6 +58,7 @@ public final class AnimatorExample
     {
         0.05, 0.15
     }, AnimationLoop.ONCE);
+    // #endregion animator-attack
 
     /** Steps of the walk before the pause. */
     private static final int WALK_STEPS = 5;

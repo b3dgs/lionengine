@@ -1,7 +1,7 @@
 ---
 title: Les bases
 description: Les opérations courantes d'un jeu, un petit exemple à la fois.
-source: e89e7feb4755
+source: f35ca08f2e04
 ---
 
 # ![](/icons/basics.svg) Les bases
@@ -10,6 +10,7 @@ Chaque page de ce chapitre montre une opération courante avec un court morceau 
 
 - charger des ressources et les partager ;
 - afficher et déplacer des sprites ;
+- les animer ;
 - jouer des sons et de la musique ;
 - dessiner une carte de tuiles et la faire défiler ;
 - détecter des collisions ;
