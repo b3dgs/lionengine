@@ -109,6 +109,7 @@ Never claim a test was run if it was not. Report each command run and its result
 | Regenerate the generated regions of the shared documents from their sources (ADR-0218; `check-docs.py` fails while one is stale) | `python3 -I scripts/generate-docs.py` |
 | Merge `rewrite/v11` into a branch that is behind or conflicts, regenerate, re-run the structural checks (exit code 2: a real conflict) | `python3 -I scripts/update-branch.py` |
 | Check the declared files and reserved IDs of batches before running them in parallel; check a branch against its prompt before the push | `python3 -I scripts/dispatch-check.py <prompt files>`, `python3 -I scripts/dispatch-check.py --changed <prompt file>` |
+| Look at a showcase game after a visual change: run it on a virtual display, play keys, save screenshots, then read the images (needs `xvfb-run`, `xdotool`, ImageMagick; a check, not a test, [`docs/testing.md`](docs/testing.md), "Looking at a game") | `scripts/screenshot-game.sh <game> <out.png> [key:Return wait:4 down:Right ...]` |
 | Sonar check before the first push of a pull request (needs a token, [`docs/implementation-guide.md`](docs/implementation-guide.md) section 5) | `python3 -I scripts/check-sonar.py` |
 | Android/DEX verification (ADR-0044, ADR-0114, Android SDK needed) | `mvn -B install`, then the Gradle tasks, the API index check `--android` and the emulator run of [`docs/android-compatibility.md`](docs/android-compatibility.md), "Android verification job", line "Commands": the one place that lists them |
 

@@ -86,6 +86,10 @@ Framework: JUnit 6 (Jupiter), the latest stable release, 6.1.3, pinned in the ag
 - Benchmarks use the project's own harness (warm-up, median over many steps); CI asserts allocation and linear scaling only; wall-clock results go to a non-blocking trend job on the standard Linux runner (ADR-0030, ADR-0034). The harness is `StepHarness` in the `ecs` test sources: the median, 90th and 99th percentiles, maximum and mean of the measured steps, on the benchmark scene `BenchmarkWorld` (ADR-0079).
 - Determinism tests run the same scenario twice and compare states and iteration orders.
 
+## Looking at a game
+
+A visual change to a showcase game (a sprite, a tile, a particle effect, a draw order, a menu, a heads-up display) is looked at before it is reported done, in addition to its tests: `scripts/screenshot-game.sh` starts a game on a virtual display of 1280 by 800 pixels (`xvfb-run`), focuses its window and clicks its bottom-right pixel (no window manager runs there, and without the click the keys do not reach the window), plays a list of steps (`wait:`, `key:`, `down:`, `up:`, `click:X,Y`, `shot:FILE.png`) sent with `xdotool`, and saves screenshots taken with ImageMagick (`import`). The agent then reads the images and states in its report what they show; the images are not committed and nothing is compared, so it is a check, not a test. The game runs from the `target/classes` folders of the modules, never from the engine JARs of `~/.m2`, which may be older: build the modules first. The display is drawn by the software pipeline of Java2D, with no sound, and a still image does not show a motion: `ffmpeg -f x11grab` records one when needed. The cloud environment installs `xdotool` in its setup script; `xvfb-run`, ImageMagick and `ffmpeg` come with the image. Android is not covered: the device tests and a phone are.
+
 ## Measured budgets
 
 Filled by the benchmark batches (REQ-PERF-001); a value appears here only once measured. Each run of the trend job reports its values in its job summary and its artifact `benchmark-reports` (ADR-0079); this table keeps the run a batch measured.
