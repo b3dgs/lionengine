@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -30,8 +31,9 @@ import org.opentest4j.AssertionFailedError;
  * Binds the {@link SchemaContract} to a registry whose factories declare a parameter of each type, maps and
  * alternatives included, and shows that it fails on a factory that reads an undeclared value (in a map entry and in
  * an alternative too), declares a parameter it does not read, ignores its alternatives, or declares a default its range
- * refuses; the constraints of ADR-0339 are written valid by the suite and their defaults checked (REQ-EDIT-002,
- * ADR-0331, ADR-0338, ADR-0339, ADR-0045).
+ * refuses; the constraints of ADR-0339 are written valid by the suite and their defaults checked; the unions and text
+ * lengths of ADR-0340 are written in each form and at their minimum length, and their defaults checked
+ * (REQ-EDIT-002, ADR-0331, ADR-0338, ADR-0339, ADR-0340, ADR-0045).
  */
 final class SchemaContractTest extends SchemaContract
 {
@@ -43,12 +45,18 @@ final class SchemaContractTest extends SchemaContract
     private static final String SHAPE_ID = "test:shape";
     /** Registry id of the factory of the constraints of ADR-0339. */
     private static final String CONSTRAINTS_ID = "test:constraints";
+    /** Registry id of the factory of the unions and lengths of ADR-0340. */
+    private static final String UNIONS_ID = "test:unions";
     /** Registry id of a faulty factory. */
     private static final String FAULTY = "test:faulty";
     /** Description of the test parameters. */
     private static final String DESCRIPTION = "A test parameter.";
     /** Name of an undeclared value. */
     private static final String EXTRA = "extra";
+    /** Name of the value unions. */
+    private static final String VALUE = "value";
+    /** Name of the icon unions. */
+    private static final String ICON = "icon";
 
     /** Schema of a point. */
     private static final Schema POINT = new Schema();
@@ -242,6 +250,53 @@ final class SchemaContractTest extends SchemaContract
                                                                     .description(DESCRIPTION)
                                                                     .optional();
 
+    /** Schema of the unions and lengths of ADR-0340. */
+    private static final Schema UNIONS = new Schema();
+    /** The number form of a value. */
+    private static final Parameter<Double> VALUE_NUMBER = UNIONS.real(VALUE).min(0.5).form();
+    /** The text form of a value. */
+    private static final Parameter<String> VALUE_TEXT = UNIONS.text(VALUE).minLength(2).form();
+    /** A number or a text, required. */
+    private static final Parameter<Object> UNION_VALUE = UNIONS.union(VALUE, VALUE_NUMBER, VALUE_TEXT)
+                                                               .description(DESCRIPTION)
+                                                               .required();
+    /** The key form of an icon. */
+    private static final Parameter<String> ICON_KEY = UNIONS.resourceKey(ICON).minLength(1).form();
+    /** The object form of an icon. */
+    private static final Parameter<Configuration> ICON_AREA = UNIONS.object(ICON, POINT).form();
+    /** A resource key or a point, optional. */
+    private static final Parameter<Object> UNION_ICON = UNIONS.union(ICON, ICON_KEY, ICON_AREA)
+                                                              .description(DESCRIPTION)
+                                                              .optional();
+    /** A map of numbers or texts, skipping its comment. */
+    private static final Parameter<Map<String, Object>> VALUES = UNIONS.union("values",
+                                                                              UNIONS.real("values").form(),
+                                                                              UNIONS.text("values").form())
+                                                                       .map(Parameter.Type.TEXT)
+                                                                       .skipComment()
+                                                                       .description(DESCRIPTION)
+                                                                       .optional();
+    /** A boolean or an integer, with a default. */
+    private static final Parameter<Object> TOGGLE = UNIONS.union("toggle",
+                                                                 UNIONS.bool("toggle").form(),
+                                                                 UNIONS.integer("toggle").min(1).form())
+                                                          .description(DESCRIPTION)
+                                                          .defaultValue(Integer.valueOf(2));
+    /** A text of three to five characters. */
+    private static final Parameter<String> CODE = UNIONS.text("code")
+                                                        .minLength(3)
+                                                        .maxLength(5)
+                                                        .description(DESCRIPTION)
+                                                        .required();
+    /** A list of texts not empty. */
+    private static final Parameter<List<String>> TAGS = UNIONS.text("tags")
+                                                              .minLength(1)
+                                                              .list()
+                                                              .description(DESCRIPTION)
+                                                              .required();
+    /** A text of at most two characters. */
+    private static final Parameter<String> MARK = UNIONS.text("mark").maxLength(2).description(DESCRIPTION).required();
+
     /**
      * Reads a point.
      *
@@ -368,6 +423,30 @@ final class SchemaContractTest extends SchemaContract
         {
             readPoint(area);
         }
+        return parameters;
+    }
+
+    /**
+     * Reads the unions and the lengths of ADR-0340, recording the forms read and the texts.
+     *
+     * @param parameters The parameters.
+     * @param read The forms of the value and the icon read, and the texts read.
+     * @return The parameters.
+     */
+    private static Object readUnions(Configuration parameters, List<Object> read)
+    {
+        read.add(Integer.valueOf(UNION_VALUE.formOf(UNION_VALUE.read(parameters))));
+        final Object icon = UNION_ICON.read(parameters);
+        read.add(Integer.valueOf(UNION_ICON.formOf(icon)));
+        if (icon instanceof final Configuration point)
+        {
+            readPoint(point);
+        }
+        VALUES.read(parameters);
+        TOGGLE.read(parameters);
+        read.add(CODE.read(parameters));
+        read.addAll(TAGS.read(parameters));
+        read.add(MARK.read(parameters));
         return parameters;
     }
 
@@ -703,6 +782,74 @@ final class SchemaContractTest extends SchemaContract
         binding.testReadsDeclared();
         binding.testRangesHoldDefaults();
         assertEquals(List.of(CONSTRAINTS_ID), constraints.getIds());
+    }
+
+    /**
+     * The suite writes each form of a union in its own variant, a text at its minimum length and within its maximum,
+     * and a comment in a map of unions that skips it; a factory reading through its parameters then accepts each
+     * variant, and the defaults of the unions hold.
+     */
+    @Test
+    void testUnionsWritten()
+    {
+        final List<Object> read = new ArrayList<>();
+        final Registry<Object> unions = new Registry<>();
+        unions.register(UNIONS_ID, UNIONS, parameters -> readUnions(parameters, read));
+        final Binding binding = new Binding(unions, Map.of());
+
+        binding.testParametersRead();
+        binding.testRangesHoldDefaults();
+        assertEquals(List.of(Integer.valueOf(0), Integer.valueOf(0), "tex", "t", "te",
+                             Integer.valueOf(1), Integer.valueOf(1), "tex", "t", "te"),
+                     read);
+        read.clear();
+        binding.testReadsDeclared();
+        assertEquals(10, read.size());
+    }
+
+    /**
+     * The suite fails on a factory that reads an undeclared value in the object form of a union.
+     */
+    @Test
+    void testUndeclaredUnionReadFails()
+    {
+        final Binding binding = new Binding(faulty(UNIONS, parameters ->
+        {
+            readUnions(parameters, new ArrayList<>());
+            if (UNION_ICON.read(parameters) instanceof final Configuration point)
+            {
+                point.getInt(EXTRA, 0);
+            }
+            return parameters;
+        }), Map.of());
+
+        assertThrows(AssertionFailedError.class, binding::testReadsDeclared);
+    }
+
+    /**
+     * The suite fails on a default the constraints of ADR-0340 refuse: a text shorter than its minimum length or longer
+     * than its maximum, a union default that its form refuses.
+     */
+    @Test
+    void testUnionDefaultsOutsideFails()
+    {
+        final Schema shorter = new Schema();
+        shorter.text("name").minLength(2).description(DESCRIPTION).defaultValue("a");
+        final Schema longer = new Schema();
+        longer.resourceKey("image").maxLength(2).description(DESCRIPTION).defaultValue("abc");
+        final Schema form = new Schema();
+        form.union(VALUE, form.real(VALUE).min(1.0).form(), form.text(VALUE).form())
+            .description(DESCRIPTION)
+            .defaultValue(Double.valueOf(0.0));
+        final Schema element = new Schema();
+        element.text("tags").minLength(1).list().description(DESCRIPTION).defaultValue(List.of(""));
+
+        for (final Schema schema : List.of(shorter, longer, form, element))
+        {
+            final Binding binding = new Binding(faulty(schema, parameters -> parameters), Map.of());
+
+            assertThrows(AssertionFailedError.class, binding::testRangesHoldDefaults);
+        }
     }
 
     /**

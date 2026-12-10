@@ -49,14 +49,17 @@ import org.junit.jupiter.api.Test;
  * configuration and its nested objects, so a value read by name outside the schema fails (a creation that fails fails
  * this check too);</li>
  * <li>every range holds its default, and the values of a choice hold its default; and, for the constraints of ADR-0339,
- * the count of a list, the order of a range, the alpha of an opaque color and a number not below another hold it.</li>
+ * the count of a list, the order of a range, the alpha of an opaque color and a number not below another hold it; and,
+ * for those of ADR-0340, the length of a text, and the form of a union, whose constraints hold it.</li>
  * </ol>
  *
  * <p>
  * <b>Values written.</b> An optional parameter is written with its default; one without default ({@code null}), or a
  * real number whose default is not finite, is written with a value made from its type, as a required one: a number
  * takes its minimum, else its maximum, else {@code 0}, and no less than the number it may not be below (ADR-0339); a
- * boolean {@code false}; a text {@value #TEXT}; a choice its first value; a resource key {@value #RESOURCE_KEY}; a
+ * boolean {@code false}; a text {@value #TEXT}, or a text at its minimum length when it declares one, made of the
+ * characters of {@value #TEXT} repeated, and cut to its maximum length (ADR-0340); a choice its first value; a resource
+ * key {@value #RESOURCE_KEY}; a
  * registry id {@value #REGISTRY_ID}; a color {@value #COLOR}, an opaque one {@value #OPAQUE_COLOR}; a nested object is
  * built from its schema by the same rules; a list holds one element made by the same rules, or its minimum count, or
  * the count of the list it has as many elements as (none when the element is an object of a schema being built, which
@@ -64,14 +67,15 @@ import org.junit.jupiter.api.Test;
  * the first accepted key or {@value #COLOR}) and its value by the same rules (none when the value is a registered
  * object, whose schema only its registry knows, or an object of a schema being built), after a {@code comment} member
  * when the map skips it; a number or a range is written as an array of two numbers in the even variants and as a number
- * in the odd ones, a default too.
+ * in the odd ones, a default too; a union is written in variant {@code n} with a value made from its form {@code n}
+ * (its last one for a union of fewer forms), its default being checked by check 3 only (ADR-0340).
  * A factory that checks more than its schema says, such as a resource that must exist, gets its values from
  * {@link #getValues(String)}.
  * </p>
  *
  * <p>
  * <b>Alternatives</b> (ADR-0338). Checks 1 and 2 run once per variant, at least twice when a schema has a number or a
- * range: variant {@code n} writes, in each group of
+ * range, and at least as many times as the forms of its unions (ADR-0340): variant {@code n} writes, in each group of
  * {@link Alternatives}, the members of its alternative {@code n} (its last one for a group with fewer alternatives)
  * and leaves out those of the others, so the first variant writes the first alternative of each group and every
  * alternative is written once at least. A value given by the binding is written in every variant. The members read in
@@ -195,16 +199,38 @@ public abstract class SchemaContract
             }
             for (int i = 0; i < schema.getCount(); i++)
             {
-                if (hasRange(schema.get(i)))
-                {
-                    variants = Math.max(variants, 2);
-                }
-                final Schema nested = innermost(schema.get(i)).getSchema();
-                if (nested != null)
-                {
-                    variants = Math.max(variants, countVariants(nested, visited));
-                }
+                variants = Math.max(variants, countVariants(schema.get(i), visited));
             }
+        }
+        return variants;
+    }
+
+    /**
+     * Returns the number of variants of a parameter: two for a number or a range, the number of forms of a union, and
+     * the variants of its nested schema and of its forms, at least one.
+     *
+     * @param parameter The parameter.
+     * @param visited The schemas counted, each once.
+     * @return The number of variants.
+     */
+    private static int countVariants(Parameter<?> parameter, Map<Schema, Schema> visited)
+    {
+        int variants = 1;
+        if (hasRange(parameter))
+        {
+            variants = 2;
+        }
+        final Parameter<?> item = innermost(parameter);
+        final List<Parameter<?>> forms = item.getForms();
+        variants = Math.max(variants, forms.size());
+        for (final Parameter<?> form : forms)
+        {
+            variants = Math.max(variants, countVariants(form, visited));
+        }
+        final Schema nested = item.getSchema();
+        if (nested != null)
+        {
+            variants = Math.max(variants, countVariants(nested, visited));
         }
         return variants;
     }
@@ -253,7 +279,7 @@ public abstract class SchemaContract
     private static void writeMember(JsonWriter writer, Parameter<?> parameter, List<Schema> path, int choice)
     {
         final Object value = parameter.getDefault();
-        if (!parameter.isRequired() && isWritable(value))
+        if (!parameter.isRequired() && isWritable(value) && parameter.getType() != Parameter.Type.UNION)
         {
             writer.name(parameter.getName());
             writeValue(writer, parameter, value, choice);
@@ -328,8 +354,44 @@ public abstract class SchemaContract
                                      made(parameter.getElement()),
                                      made(parameter.getElement()),
                                      choice);
-            default -> writer.value(TEXT);
+            case UNION -> writeMade(writer, form(parameter, choice), path, choice);
+            default -> writer.value(makeText(parameter));
         }
+    }
+
+    /**
+     * Returns the form of a union written in a variant.
+     *
+     * @param union The union.
+     * @param choice The variant.
+     * @return Its form {@code choice}, its last one if it has fewer.
+     */
+    private static Parameter<?> form(Parameter<?> union, int choice)
+    {
+        final List<Parameter<?>> forms = union.getForms();
+        return forms.get(Math.min(choice, forms.size() - 1));
+    }
+
+    /**
+     * Returns the text made for a text: {@value #TEXT}, or a text at its minimum length when it declares one, cut to
+     * its maximum length.
+     *
+     * @param text The text parameter.
+     * @return The text.
+     */
+    private static String makeText(Parameter<?> text)
+    {
+        String made = TEXT;
+        final int min = text.getMinLength();
+        if (min > 0)
+        {
+            made = TEXT.repeat(min).substring(0, min);
+        }
+        if (made.length() > text.getMaxLength())
+        {
+            made = made.substring(0, text.getMaxLength());
+        }
+        return made;
     }
 
     /**
@@ -536,6 +598,7 @@ public abstract class SchemaContract
                                      (Number) ((List<?>) value).get(0),
                                      (Number) ((List<?>) value).get(1),
                                      choice);
+            case UNION -> writeValue(writer, parameter.getForms().get(parameter.formOf(value)), value, choice);
             default -> writer.value((String) value);
         }
     }
@@ -706,6 +769,26 @@ public abstract class SchemaContract
                 mapValue(entries.getValue(i), parameter.getElement(), schemas);
             }
         }
+        else if (parameter.getType() == Parameter.Type.UNION)
+        {
+            mapUnion(value, parameter, schemas);
+        }
+    }
+
+    /**
+     * Maps the objects of a value of a union to their schemas, through the form of its JSON kind.
+     *
+     * @param value The value.
+     * @param union The union.
+     * @param schemas The map receiving the objects.
+     */
+    private static void mapUnion(JsonValue value, Parameter<?> union, Map<JsonObject, Schema> schemas)
+    {
+        final int form = UnionForms.find(union.getForms(), value);
+        if (form >= 0)
+        {
+            mapValue(value, union.getForms().get(form), schemas);
+        }
     }
 
     /**
@@ -758,6 +841,9 @@ public abstract class SchemaContract
                                      <= ((Number) ((List<?>) value).get(1)).doubleValue();
             case MAP -> holds = holdsAll(parameter.getElement(), ((Map<?, ?>) value).values())
                                 && holdsKeys(parameter.getKey(), ((Map<?, ?>) value).keySet());
+            case TEXT, RESOURCE_KEY, REGISTRY_ID -> holds = holdsLength(parameter, (String) value);
+            case UNION -> holds = parameter.formOf(value) >= 0
+                                  && holds(parameter.getForms().get(parameter.formOf(value)), value);
             default -> holds = true;
         }
         return holds;
@@ -781,6 +867,19 @@ public abstract class SchemaContract
         return !(min != null && number < min.doubleValue())
                && !(max != null && number > max.doubleValue())
                && !(lowest != null && number < lowest.doubleValue());
+    }
+
+    /**
+     * Tells whether the length bounds of a text hold a value.
+     *
+     * @param parameter The text.
+     * @param value The value.
+     * @return {@code true} if its length, in characters, is within the bounds.
+     */
+    private static boolean holdsLength(Parameter<?> parameter, String value)
+    {
+        final int length = value.codePointCount(0, value.length());
+        return length >= parameter.getMinLength() && length <= parameter.getMaxLength();
     }
 
     /**
@@ -864,6 +963,10 @@ public abstract class SchemaContract
         if (parameter.getElement() != null)
         {
             checkDefault(id, parameter.getElement(), visited);
+        }
+        for (final Parameter<?> form : parameter.getForms())
+        {
+            checkDefault(id, form, visited);
         }
     }
 

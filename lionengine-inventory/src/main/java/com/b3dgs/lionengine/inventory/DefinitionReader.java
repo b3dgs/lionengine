@@ -17,17 +17,16 @@
 package com.b3dgs.lionengine.inventory;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonObject;
-import com.b3dgs.lionengine.JsonValue;
 
 /**
  * Reading of one item of a catalog definition file into an {@link ItemDefinition}, its quality and attributes checked
  * against the declarations of the catalog, every mistake located (REQ-INV-001, REQ-DEF-002, REQ-EDIT-002, ADR-0170
- * decisions 2 and 3, ADR-0174, ADR-0331). Each value is read through its parameter of {@link CatalogSchema}.
+ * decisions 2 and 3, ADR-0174, ADR-0331, ADR-0340). Each value is read through its parameter of {@link CatalogSchema}.
  */
 final class DefinitionReader
 {
@@ -35,8 +34,6 @@ final class DefinitionReader
     static final String ERROR_QUALITY = "Quality not declared by the catalog: ";
     /** Error start: an undeclared attribute. */
     static final String ERROR_ATTRIBUTE = "Attribute not declared by the catalog: ";
-    /** Error start: an attribute value of another kind. */
-    static final String ERROR_VALUE = "Attribute value must be a number or a text: ";
     /** Error: a stackable container. */
     static final String ERROR_STACKABLE = "A container cannot be stackable";
     /** Error start: a container of too many cells. */
@@ -87,25 +84,23 @@ final class DefinitionReader
      * Reads the required icon: a key, or an object with the key and the source rectangle.
      *
      * @param item The configuration of the item.
-     * @param object The object of the item, for the kind of the icon.
      * @param builder The builder receiving the icon.
      * @throws DefinitionException If the icon is missing or not valid.
      */
-    private static void readIcon(Configuration item, JsonObject object, ItemDefinitionBuilder builder)
+    private static void readIcon(Configuration item, ItemDefinitionBuilder builder)
     {
-        final JsonValue value = object.get(CatalogSchema.ICON.getName());
-        if (value != null && value.getKind() == JsonValue.Kind.OBJECT)
+        final Object icon = CatalogSchema.ICON.read(item);
+        if (icon instanceof final Configuration area)
         {
-            final Configuration icon = item.getObject(CatalogSchema.ICON.getName());
-            builder.icon(CatalogReader.readText(icon, CatalogSchema.ICON_IMAGE),
-                         CatalogSchema.ICON_X.readInt(icon),
-                         CatalogSchema.ICON_Y.readInt(icon),
-                         CatalogSchema.ICON_WIDTH.readInt(icon),
-                         CatalogSchema.ICON_HEIGHT.readInt(icon));
+            builder.icon(CatalogSchema.ICON_IMAGE.read(area),
+                         CatalogSchema.ICON_X.readInt(area),
+                         CatalogSchema.ICON_Y.readInt(area),
+                         CatalogSchema.ICON_WIDTH.readInt(area),
+                         CatalogSchema.ICON_HEIGHT.readInt(area));
         }
         else
         {
-            builder.icon(CatalogReader.readText(item, CatalogSchema.ICON));
+            builder.icon((String) icon);
         }
     }
 
@@ -140,57 +135,31 @@ final class DefinitionReader
             }
             else
             {
-                builder.container(columns, rows, checkAccepts(container, accepts));
+                builder.container(columns, rows, accepts);
             }
         }
-    }
-
-    /**
-     * Checks the categories a container accepts.
-     *
-     * @param container The configuration of the container.
-     * @param accepts The categories, read as texts.
-     * @return The categories.
-     * @throws DefinitionException If a category is empty, located at its element.
-     */
-    private static List<String> checkAccepts(Configuration container, List<String> accepts)
-    {
-        final int count = accepts.size();
-        for (int i = 0; i < count; i++)
-        {
-            if (accepts.get(i).isEmpty())
-            {
-                final String name = CatalogSchema.ACCEPTS.getName();
-                throw new DefinitionException(CatalogReader.ERROR_EMPTY + name,
-                                              container.getArray(name).get(i),
-                                              null,
-                                              name);
-            }
-        }
-        return accepts;
     }
 
     /**
      * Reads one item, then checks that it has no other member.
      *
      * @param item The configuration of the item, its id read.
-     * @param object The object of the item.
      * @return The definition.
      * @throws DefinitionException If the item is not valid.
      */
-    ItemDefinition read(Configuration item, JsonObject object)
+    ItemDefinition read(Configuration item)
     {
         final ItemDefinitionBuilder builder = new ItemDefinitionBuilder(CatalogSchema.ITEM_ID.read(item));
-        builder.name(CatalogReader.readText(item, CatalogSchema.ITEM_NAME))
-               .category(CatalogReader.readText(item, CatalogSchema.CATEGORY))
+        builder.name(CatalogSchema.ITEM_NAME.read(item))
+               .category(CatalogSchema.CATEGORY.read(item))
                .quality(readQuality(item))
                .size(CatalogSchema.WIDTH.readInt(item), CatalogSchema.HEIGHT.readInt(item));
         final int maxStack = CatalogSchema.MAX_STACK.readInt(item);
         builder.maxStack(maxStack);
         readContainer(item, builder, maxStack > 1);
-        readAttributes(item, object, builder);
+        readAttributes(item, builder);
         readDescription(item, builder);
-        readIcon(item, object, builder);
+        readIcon(item, builder);
         item.checkAllRead();
         return builder.build();
     }
@@ -204,7 +173,7 @@ final class DefinitionReader
      */
     private String readQuality(Configuration item)
     {
-        final String quality = CatalogReader.readText(item, CatalogSchema.QUALITY_REF);
+        final String quality = CatalogSchema.QUALITY_REF.read(item);
         if (!qualities.contains(quality))
         {
             throw item.createError(CatalogSchema.QUALITY_REF.getName(), ERROR_QUALITY + quality);
@@ -216,49 +185,32 @@ final class DefinitionReader
      * Reads the optional attribute values, each of an attribute the catalog declares.
      *
      * @param item The configuration of the item.
-     * @param object The object of the item, for the names and kinds of the values.
      * @param builder The builder receiving the values.
      * @throws DefinitionException If the member is not an object, an attribute is not declared, or a value is neither
      *             a number nor a text.
      */
-    private void readAttributes(Configuration item, JsonObject object, ItemDefinitionBuilder builder)
+    private void readAttributes(Configuration item, ItemDefinitionBuilder builder)
     {
-        final Configuration values = CatalogSchema.ITEM_ATTRIBUTES.read(item);
+        final Map<String, Object> values = CatalogSchema.ITEM_ATTRIBUTES.read(item);
         if (values != null)
         {
-            final JsonObject names = object.get(CatalogSchema.ITEM_ATTRIBUTES.getName()).asObject();
-            final int count = names.size();
-            for (int i = 0; i < count; i++)
+            final Configuration entries = item.getObject(CatalogSchema.ITEM_ATTRIBUTES.getName());
+            for (final Map.Entry<String, Object> entry : values.entrySet())
             {
-                final String name = names.getKey(i);
-                if (!Configuration.COMMENT.equals(name))
+                final String name = entry.getKey();
+                if (!attributes.contains(name))
                 {
-                    readAttribute(values, name, names.getValue(i), builder);
+                    throw entries.createError(name, ERROR_ATTRIBUTE + name);
+                }
+                if (entry.getValue() instanceof final String text)
+                {
+                    builder.attribute(name, text);
+                }
+                else
+                {
+                    builder.attribute(name, ((Double) entry.getValue()).doubleValue());
                 }
             }
-        }
-    }
-
-    /**
-     * Reads one attribute value.
-     *
-     * @param values The configuration of the attribute values.
-     * @param name The attribute id.
-     * @param value The value.
-     * @param builder The builder receiving the value.
-     * @throws DefinitionException If the attribute is not declared, or the value is neither a number nor a text.
-     */
-    private void readAttribute(Configuration values, String name, JsonValue value, ItemDefinitionBuilder builder)
-    {
-        if (!attributes.contains(name))
-        {
-            throw values.createError(name, ERROR_ATTRIBUTE + name);
-        }
-        switch (value.getKind())
-        {
-            case STRING -> builder.attribute(name, values.getString(name));
-            case LONG, DOUBLE -> builder.attribute(name, values.getDouble(name));
-            default -> throw values.createError(name, ERROR_VALUE + name);
         }
     }
 }

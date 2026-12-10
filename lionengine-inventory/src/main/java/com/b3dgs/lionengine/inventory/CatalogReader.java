@@ -23,21 +23,17 @@ import java.util.Set;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonArray;
-import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 
 /**
  * Reading of an item catalog definition file into an {@link ItemCatalog}: the header, the qualities, the attribute
  * declarations, the description color and the items, every mistake located (REQ-INV-001, REQ-DEF-001, REQ-DEF-002,
- * REQ-EDIT-002, ADR-0170 decision 3, ADR-0174, ADR-0331). Each value is read through its parameter of
+ * REQ-EDIT-002, ADR-0170 decision 3, ADR-0174, ADR-0331, ADR-0340). Each value is read through its parameter of
  * {@link CatalogSchema}; what stays in code is listed there.
  */
 final class CatalogReader
 {
-    /** Error start: a text is empty. */
-    static final String ERROR_EMPTY = "Empty text: ";
     /** Error middle: an id given twice. */
     static final String ERROR_DUPLICATE = " id given twice: ";
 
@@ -87,31 +83,13 @@ final class CatalogReader
     }
 
     /**
-     * Reads a required text that is not empty.
-     *
-     * @param configuration The configuration of the object.
-     * @param parameter The parameter of the text.
-     * @return The text, not empty.
-     * @throws DefinitionException If the member is missing, not a string or empty.
-     */
-    static String readText(Configuration configuration, Parameter<String> parameter)
-    {
-        final String text = parameter.read(configuration);
-        if (text.isEmpty())
-        {
-            throw configuration.createError(parameter.getName(), ERROR_EMPTY + parameter.getName());
-        }
-        return text;
-    }
-
-    /**
      * Reads the objects of an array member, each with an id not given before.
      *
      * @param entries The configurations of the objects, as read by their list parameter.
      * @param id The parameter of the id.
      * @param kind The kind of the objects, for the messages.
      * @param ids The ids read, receiving those of the array.
-     * @throws DefinitionException If an id is empty or given twice.
+     * @throws DefinitionException If an id is missing, empty or given twice.
      */
     private static void readIds(List<Configuration> entries, Parameter<String> id, String kind, Set<String> ids)
     {
@@ -119,7 +97,7 @@ final class CatalogReader
         for (int i = 0; i < count; i++)
         {
             final Configuration entry = entries.get(i);
-            final String value = readText(entry, id);
+            final String value = id.read(entry);
             if (!ids.add(value))
             {
                 throw entry.createError(id.getName(), kind + ERROR_DUPLICATE + value);
@@ -145,7 +123,7 @@ final class CatalogReader
         {
             final Configuration entry = entries.get(i);
             qualities.add(new ItemQuality(CatalogSchema.QUALITY_ID.read(entry),
-                                          readText(entry, CatalogSchema.QUALITY_NAME),
+                                          CatalogSchema.QUALITY_NAME.read(entry),
                                           CatalogSchema.QUALITY_COLOR.readInt(entry)));
         }
         return qualities;
@@ -169,7 +147,7 @@ final class CatalogReader
         {
             final Configuration entry = entries.get(i);
             attributes.add(new ItemAttribute(CatalogSchema.ATTRIBUTE_ID.read(entry),
-                                             readText(entry, CatalogSchema.ATTRIBUTE_LABEL),
+                                             CatalogSchema.ATTRIBUTE_LABEL.read(entry),
                                              CatalogSchema.ATTRIBUTE_COLOR.readInt(entry)));
         }
         return attributes;
@@ -188,14 +166,12 @@ final class CatalogReader
     {
         final List<Configuration> entries = CatalogSchema.ITEMS.read(file);
         readIds(entries, CatalogSchema.ITEM_ID, ITEM, new HashSet<>());
-        final JsonArray array = file.getArray(CatalogSchema.ITEMS.getName());
         final int count = entries.size();
         final List<ItemDefinition> definitions = new ArrayList<>(count);
         final DefinitionReader reader = new DefinitionReader(qualities, attributes);
         for (int i = 0; i < count; i++)
         {
-            final JsonObject object = array.get(i).asObject();
-            definitions.add(reader.read(entries.get(i), object));
+            definitions.add(reader.read(entries.get(i)));
         }
         return definitions;
     }

@@ -344,6 +344,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0337`](0337-agent-surface-of-the-editor.md) — Command line (`validate`, `schema`, `import`, `apply`, `render`) and Model Context Protocol server of the editor for agents; playtest bots left to a later ADR (ACCEPTED, 2026-12-10).
 - [`ADR-0338`](0338-map-parameters-and-alternatives-in-schemas.md) — Map parameters (keys of text, registry id or one of a list, one value type, registered objects keyed by registry id) and either/or groups of alternatives in parameter schemas, read and checked with the errors of `REQ-DEF-002`; amends ADR-0331 decision 2 (ACCEPTED, 2026-12-10).
 - [`ADR-0339`](0339-schema-constraints-counts-ranges-colors-and-cross-member-checks.md) — Schema constraints: minimum, maximum and "as many as another" list counts, a number or a `[min, max]` range, maps that skip `comment` and maps keyed by colors, opaque colors, a number not below another of the same object, optional members without default with a presence test, dotted names of a group in errors; the parameter named when two alternatives are present; supersedes in part ADR-0338 decision 2 and amends ADR-0331 decision 2 (ACCEPTED, 2026-12-10).
+- [`ADR-0340`](0340-union-parameters-and-text-lengths-in-schemas.md) — Union parameters (a value of one of several forms told apart by the JSON kind of the value, such as a number or a text, or a resource key or an object of a schema, read by its form) and a minimum and maximum length of a text, a resource key or a registry id, in parameter schemas; amends ADR-0331 decision 2 (ACCEPTED, 2026-12-10).
 
 <!-- generated:end accepted-decisions -->
 
@@ -473,6 +474,7 @@ Every ADR keeps `Status: ACCEPTED` and its text unchanged as history, so the sta
 | [`ADR-0338`](0338-map-parameters-and-alternatives-in-schemas.md) | [`ADR-0331`](0331-parameter-schemas-of-definition-factories.md) decision 2 | amended: the types a parameter declares gain the map, and a schema gains groups of alternatives |
 | [`ADR-0339`](0339-schema-constraints-counts-ranges-colors-and-cross-member-checks.md) | [`ADR-0338`](0338-map-parameters-and-alternatives-in-schemas.md) decision 2 (in part) | "Refusals": two alternatives present name the first member found of the second alternative, not the group |
 | [`ADR-0339`](0339-schema-constraints-counts-ranges-colors-and-cross-member-checks.md) | [`ADR-0331`](0331-parameter-schemas-of-definition-factories.md) decision 2 | amended: list counts, number or range values, maps skipping `comment` or keyed by colors, opaque colors, not below another number, optional members without default |
+| [`ADR-0340`](0340-union-parameters-and-text-lengths-in-schemas.md) | [`ADR-0331`](0331-parameter-schemas-of-definition-factories.md) decision 2 | amended: the types a parameter declares gain the union, and a text, a resource key or a registry id a minimum and a maximum length |
 
 <!-- generated:end supersession-map -->
 

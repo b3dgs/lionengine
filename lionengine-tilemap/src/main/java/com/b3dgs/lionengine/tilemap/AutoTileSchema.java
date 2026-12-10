@@ -90,6 +90,7 @@ final class AutoTileSchema
     static final Schema TERRAIN_SCHEMA = new Schema();
     /** The name of a terrain. */
     static final Parameter<String> NAME = TERRAIN_SCHEMA.text("name")
+                                                        .minLength(1)
                                                         .description("Name of the terrain, not empty and unique.")
                                                         .required();
     /** The ranges of tiles of a terrain. */

@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.inventory;
 
 import java.util.List;
+import java.util.Map;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Parameter;
@@ -26,15 +27,14 @@ import com.b3dgs.lionengine.Unit;
 /**
  * The parameters of an item catalog definition file, declared once: names, types, ranges, units and requirements,
  * read by {@link CatalogReader} and {@link DefinitionReader} (REQ-INV-001, REQ-DEF-002, REQ-EDIT-002, ADR-0170,
- * ADR-0174, ADR-0331, ADR-0339).
+ * ADR-0174, ADR-0331, ADR-0339, ADR-0340).
  *
  * <p>
- * What stays in code, because no parameter states it: an id empty or given twice, a text that is empty, a quality or
- * an attribute the catalog does not declare, a container of more than {@link Inventory#MAX_CELLS} cells or that is
- * stackable (checks across members or against the content of the file), the attribute values of an item (a map keyed
- * by the attribute ids the catalog declares, each value a number or a text, a union no parameter type states: the
- * member is declared as an object with no parameter and read by the reader), and the icon of an item, a key or an
- * object ({@link #ICON_AREA}), a union too: the member is declared with its most common form, the key.
+ * The ids, names, labels, categories and image keys are texts of one character at least; the attribute values of an
+ * item are a map whose values are a number or a text (a union), and its icon a key or an object ({@link #ICON_AREA}),
+ * a union too. What stays in code, because no parameter states it: an id given twice, a quality or an attribute the
+ * catalog does not declare, and a container of more than {@link Inventory#MAX_CELLS} cells or that is stackable (checks
+ * across members or against the content of the file).
  * </p>
  *
  * @since 11.0.0
@@ -51,6 +51,8 @@ final class CatalogSchema
     private static final String CELLS = " cells.";
     /** Name of the color of a quality or an attribute. */
     private static final String COLOR_NAME = "color";
+    /** Name of the icon of an item. */
+    private static final String ICON_NAME = "icon";
     /** Description of an id. */
     private static final String ID_DESCRIPTION = "Identifier, not empty and unique among its kind.";
     /** Description of a color. */
@@ -63,9 +65,13 @@ final class CatalogSchema
     /** The parameters of a quality. */
     static final Schema QUALITY = new Schema();
     /** The id of a quality. */
-    static final Parameter<String> QUALITY_ID = QUALITY.text(ID_NAME).description(ID_DESCRIPTION).required();
+    static final Parameter<String> QUALITY_ID = QUALITY.text(ID_NAME)
+                                                       .minLength(1)
+                                                       .description(ID_DESCRIPTION)
+                                                       .required();
     /** The name of a quality. */
     static final Parameter<String> QUALITY_NAME = QUALITY.text(NAME_NAME)
+                                                         .minLength(1)
                                                          .description("Display name of the quality, not empty.")
                                                          .required();
     /** The color of a quality. */
@@ -77,9 +83,13 @@ final class CatalogSchema
     /** The parameters of an attribute declaration. */
     static final Schema ATTRIBUTE = new Schema();
     /** The id of an attribute. */
-    static final Parameter<String> ATTRIBUTE_ID = ATTRIBUTE.text(ID_NAME).description(ID_DESCRIPTION).required();
+    static final Parameter<String> ATTRIBUTE_ID = ATTRIBUTE.text(ID_NAME)
+                                                           .minLength(1)
+                                                           .description(ID_DESCRIPTION)
+                                                           .required();
     /** The label of an attribute. */
     static final Parameter<String> ATTRIBUTE_LABEL = ATTRIBUTE.text("label")
+                                                              .minLength(1)
                                                               .description("Display label of the attribute, not"
                                                                            + " empty.")
                                                               .required();
@@ -93,6 +103,7 @@ final class CatalogSchema
     static final Schema ICON_AREA = new Schema();
     /** The image of an icon area. */
     static final Parameter<String> ICON_IMAGE = ICON_AREA.resourceKey("image")
+                                                         .minLength(1)
                                                          .description("Key of the image holding the icon, not empty.")
                                                          .required();
     /** The left of an icon area. */
@@ -136,28 +147,29 @@ final class CatalogSchema
                                                     .required();
     /** The categories a container accepts. */
     static final Parameter<List<String>> ACCEPTS = CONTAINER.text("accepts")
+                                                            .minLength(1)
                                                             .list()
                                                             .description("Categories the container accepts, each not"
                                                                          + " empty; every category when absent.")
                                                             .optional();
 
-    /** The attribute values of an item, no declared member: the attribute ids are data. */
-    static final Schema ATTRIBUTE_VALUES = new Schema();
-
     /** The parameters of an item. */
     static final Schema ITEM = new Schema();
     /** The id of an item. */
-    static final Parameter<String> ITEM_ID = ITEM.text(ID_NAME).description(ID_DESCRIPTION).required();
+    static final Parameter<String> ITEM_ID = ITEM.text(ID_NAME).minLength(1).description(ID_DESCRIPTION).required();
     /** The name of an item. */
     static final Parameter<String> ITEM_NAME = ITEM.text(NAME_NAME)
+                                                   .minLength(1)
                                                    .description("Display name of the item, not empty.")
                                                    .required();
     /** The category of an item. */
     static final Parameter<String> CATEGORY = ITEM.text("category")
+                                                  .minLength(1)
                                                   .description("Category of the item, not empty.")
                                                   .required();
     /** The quality of an item. */
     static final Parameter<String> QUALITY_REF = ITEM.text("quality")
+                                                     .minLength(1)
                                                      .description("Id of a quality the catalog declares.")
                                                      .required();
     /** The width of an item. */
@@ -181,21 +193,34 @@ final class CatalogSchema
                                                                .description("Grid the item holds, when it is a"
                                                                             + " container; not stackable.")
                                                                .optional();
+    /** The number form of an attribute value. */
+    static final Parameter<Double> ATTRIBUTE_NUMBER = ITEM.real(ATTRIBUTES_NAME).form();
+    /** The text form of an attribute value. */
+    static final Parameter<String> ATTRIBUTE_TEXT = ITEM.text(ATTRIBUTES_NAME).form();
     /** The attribute values of an item. */
-    static final Parameter<Configuration> ITEM_ATTRIBUTES = ITEM.object(ATTRIBUTES_NAME, ATTRIBUTE_VALUES)
-                                                                .description("Values by attribute id the catalog"
-                                                                             + " declares, each a number or a text.")
-                                                                .optional();
+    static final Parameter<Map<String, Object>> ITEM_ATTRIBUTES = ITEM.union(ATTRIBUTES_NAME,
+                                                                             ATTRIBUTE_NUMBER,
+                                                                             ATTRIBUTE_TEXT)
+                                                                      .map(Parameter.Type.TEXT)
+                                                                      .skipComment()
+                                                                      .description("Values by attribute id the"
+                                                                                   + " catalog declares, each a"
+                                                                                   + " number or a text.")
+                                                                      .optional();
     /** The description lines of an item. */
     static final Parameter<List<String>> DESCRIPTION = ITEM.text("description")
                                                            .list()
                                                            .description("Description lines of the item.")
                                                            .optional();
+    /** The key form of the icon of an item. */
+    static final Parameter<String> ICON_KEY = ITEM.resourceKey(ICON_NAME).minLength(1).form();
+    /** The object form of the icon of an item: an image and a source rectangle. */
+    static final Parameter<Configuration> ICON_OBJECT = ITEM.object(ICON_NAME, ICON_AREA).form();
     /** The icon of an item. */
-    static final Parameter<String> ICON = ITEM.resourceKey("icon")
-                                              .description("Key of the icon image, not empty; written as an object"
-                                                           + " with an image and a source rectangle to take a part of"
-                                                           + " an image.")
+    static final Parameter<Object> ICON = ITEM.union(ICON_NAME, ICON_KEY, ICON_OBJECT)
+                                              .description("Key of the icon image, not empty; or an object with an"
+                                                           + " image and a source rectangle to take a part of an"
+                                                           + " image.")
                                               .required();
 
     /** The members of the file. */

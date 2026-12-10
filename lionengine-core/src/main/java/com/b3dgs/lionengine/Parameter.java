@@ -72,6 +72,13 @@ import java.util.Map;
  * </p>
  *
  * <p>
+ * Types and constraints of ADR-0340: a union ({@link Type#UNION}) is a value of one of its forms
+ * ({@link #getForms()}), told apart by the JSON kind of the value, its form told by {@link #formOf(Object)}; a text, a
+ * resource key or a registry id may declare a minimum and a maximum length ({@link #getMinLength()},
+ * {@link #getMaxLength()}), in characters.
+ * </p>
+ *
+ * <p>
  * Immutable: built at startup, never per frame; any thread may read it and read through it, each configuration on the
  * thread that reads the definition. It keeps no reference to the configurations it reads.
  * </p>
@@ -113,11 +120,13 @@ public final class Parameter<T>
     static final String ERROR_RANGE_ORDER = "Minimum above the maximum: ";
     /** Error start: a primitive read of a missing member without default. */
     static final String ERROR_NO_DEFAULT = "Missing member without default, test its presence first: ";
+    /** Error start: a text shorter than its minimum length. */
+    static final String ERROR_MIN_LENGTH = "Shorter than the minimum length ";
+    /** Error start: a text longer than its maximum length. */
+    static final String ERROR_MAX_LENGTH = "Longer than the maximum length ";
 
     /** Error of a {@code null} configuration. */
     private static final String ERROR_CONFIGURATION = "Configuration must not be null";
-    /** Separator between a bound and the value in an error. */
-    private static final String FOUND = ": ";
     /** Middle of the error of a choice. */
     private static final String EXPECTED = ", expected one of ";
     /** End of the error of a key that is not a registry id. */
@@ -126,7 +135,7 @@ public final class Parameter<T>
     private static final String EXPECTED_COLOR = ", expected a color #RRGGBB or #AARRGGBB";
     /** End of the error of a range that is an array of another size. */
     private static final String ELEMENTS = " elements";
-    /** Separator of the values of a choice in an error. */
+    /** Separator of the values of a choice and of a range in an error. */
     private static final String VALUES_SEPARATOR = ", ";
 
     /**
@@ -194,6 +203,12 @@ public final class Parameter<T>
     private final boolean commentSkipped;
     /** Whether the members of a nested object are named with their path in the errors. */
     private final boolean dotted;
+    /** The minimum length of a text, in characters. */
+    private final int minLength;
+    /** The maximum length of a text, in characters, {@link Integer#MAX_VALUE} if none. */
+    private final int maxLength;
+    /** The forms of a union, empty for another type. */
+    private final List<Parameter<?>> forms;
 
     /**
      * Creates a parameter from its declaration.
@@ -234,6 +249,9 @@ public final class Parameter<T>
         opaque = builder.opaque;
         commentSkipped = builder.commentSkipped;
         dotted = builder.dotted;
+        minLength = builder.minLength;
+        maxLength = builder.maxLength;
+        forms = builder.forms;
     }
 
     /**
@@ -280,15 +298,15 @@ public final class Parameter<T>
         else if (type == Type.COLOR)
         {
             result = ColorText.toColor(configuration, value, name);
-            checkOpaque(configuration, value, name);
+            ValueChecks.checkOpaque(this, configuration, value, name);
         }
         else
         {
             result = configuration.toInt(value, name);
-            checkRange(configuration, value, result, name);
+            ValueChecks.checkRange(this, configuration, value, result, name);
             if (notBelow != null)
             {
-                checkNotBelow(configuration, value, Integer.valueOf(result));
+                ValueChecks.checkNotBelow(this, configuration, value, Integer.valueOf(result));
             }
         }
         return result;
@@ -316,10 +334,10 @@ public final class Parameter<T>
         else
         {
             result = configuration.toLong(value, name);
-            checkRange(configuration, value, result, name);
+            ValueChecks.checkRange(this, configuration, value, result, name);
             if (notBelow != null)
             {
-                checkNotBelow(configuration, value, Long.valueOf(result));
+                ValueChecks.checkNotBelow(this, configuration, value, Long.valueOf(result));
             }
         }
         return result;
@@ -347,10 +365,10 @@ public final class Parameter<T>
         else
         {
             result = configuration.toDouble(value, name);
-            checkRange(configuration, value, result, name);
+            ValueChecks.checkRange(this, configuration, value, result, name);
             if (notBelow != null)
             {
-                checkNotBelow(configuration, value, Double.valueOf(result));
+                ValueChecks.checkNotBelow(this, configuration, value, Double.valueOf(result));
             }
         }
         return result;
@@ -609,6 +627,61 @@ public final class Parameter<T>
     }
 
     /**
+     * Returns the minimum length of a text, a resource key or a registry id, in characters (Unicode code points)
+     * (ADR-0340).
+     *
+     * @return The minimum length, {@code 0} if none or for another type.
+     */
+    public int getMinLength()
+    {
+        return minLength;
+    }
+
+    /**
+     * Returns the maximum length of a text, a resource key or a registry id, in characters (Unicode code points)
+     * (ADR-0340).
+     *
+     * @return The maximum length, {@link Integer#MAX_VALUE} if none or for another type.
+     */
+    public int getMaxLength()
+    {
+        return maxLength;
+    }
+
+    /**
+     * Returns the forms of a union (ADR-0340): each a parameter of the name of the union, of its own type and
+     * constraints, whose JSON kind (a number, a string, a boolean, an object, an array) no other form has.
+     *
+     * <p>
+     * The forms have their own value types: the wildcard is the declared type of each, whose description needs no type
+     * argument.
+     * </p>
+     *
+     * @return The forms, in declaration order, unmodifiable; empty for another type.
+     */
+    @SuppressWarnings("java:S1452")
+    public List<Parameter<?>> getForms()
+    {
+        return forms;
+    }
+
+    /**
+     * Tells the form of a value read through this union (ADR-0340): the forms of a union are of distinct JSON kinds and
+     * read as distinct Java types ({@link Integer} for an integer or a color, {@link Long}, {@link Double},
+     * {@link Boolean}, {@link String} for the texts, {@link Configuration} for an object, {@link List} for a list or a
+     * range, {@link Map} for a map), so the value tells it.
+     *
+     * @param value The value read through this parameter, or a value of a map or a list of this union; may be
+     *            {@code null}.
+     * @return The index of its form in {@link #getForms()}, {@code -1} for {@code null}, a value of no form, or a
+     *         parameter that is not a union.
+     */
+    public int formOf(Object value)
+    {
+        return UnionForms.formOf(forms, value);
+    }
+
+    /**
      * Returns the description.
      *
      * @return The short English description, empty for the element of a list.
@@ -662,31 +735,35 @@ public final class Parameter<T>
         final T result = reader.read(configuration, value, member);
         if (type == Type.REAL)
         {
-            checkRange(configuration, value, ((Number) result).doubleValue(), member);
+            ValueChecks.checkRange(this, configuration, value, ((Number) result).doubleValue(), member);
         }
         else if (type.isNumber())
         {
-            checkRange(configuration, value, ((Number) result).longValue(), member);
+            ValueChecks.checkRange(this, configuration, value, ((Number) result).longValue(), member);
         }
         else if (type == Type.CHOICE)
         {
-            checkChoice(configuration, value, (String) result, member);
+            ValueChecks.checkChoice(this, configuration, value, (String) result, member);
         }
         else if (type == Type.COLOR)
         {
-            checkOpaque(configuration, value, member);
+            ValueChecks.checkOpaque(this, configuration, value, member);
         }
         else if (type == Type.LIST)
         {
-            checkCount(configuration, value, ((List<?>) result).size(), member);
+            ValueChecks.checkCount(this, configuration, value, ((List<?>) result).size(), member);
         }
         else if (dotted)
         {
             ((Configuration) result).prefixMembers(configuration, member);
         }
+        else if (result instanceof final String text)
+        {
+            ValueChecks.checkLength(this, configuration, value, text, member);
+        }
         if (notBelow != null)
         {
-            checkNotBelow(configuration, value, (Number) result);
+            ValueChecks.checkNotBelow(this, configuration, value, (Number) result);
         }
         return result;
     }
@@ -811,6 +888,11 @@ public final class Parameter<T>
         {
             element.close();
         }
+        final int count = forms.size();
+        for (int i = 0; i < count; i++)
+        {
+            forms.get(i).close();
+        }
     }
 
     /**
@@ -914,162 +996,6 @@ public final class Parameter<T>
     }
 
     /**
-     * Checks that a color is opaque, if declared so, once checked as a color.
-     *
-     * @param configuration The configuration, for the error.
-     * @param value The value, a color.
-     * @param member The name the error gives.
-     * @throws DefinitionException If the color is declared opaque and written with alpha.
-     */
-    private void checkOpaque(Configuration configuration, JsonValue value, String member)
-    {
-        if (opaque && !ColorText.isOpaque(value.asString()))
-        {
-            throw configuration.createError(value, member, ERROR_OPAQUE + value.asString());
-        }
-    }
-
-    /**
-     * Checks the count of a list: its minimum, its maximum, and the count of its other list if both are present.
-     *
-     * @param configuration The configuration of the object holding the list, for the other list and the error.
-     * @param value The list value, for the error.
-     * @param count The count of the list.
-     * @param member The name the error gives.
-     * @throws DefinitionException If the count is outside its bounds, or not the one of the other list.
-     */
-    private void checkCount(Configuration configuration, JsonValue value, int count, String member)
-    {
-        if (count < minCount)
-        {
-            throw configuration.createError(value, member, ERROR_MIN_COUNT + minCount + FOUND + count);
-        }
-        if (count > maxCount)
-        {
-            throw configuration.createError(value, member, ERROR_MAX_COUNT + maxCount + FOUND + count);
-        }
-        if (sameCount != null)
-        {
-            final JsonValue other = configuration.getJson().get(sameCount.getName());
-            if (other != null && other.getKind() == JsonValue.Kind.ARRAY && other.asArray().size() != count)
-            {
-                throw configuration.createError(value,
-                                                member,
-                                                ERROR_SAME_COUNT + sameCount.getName() + ' ' + other.asArray().size()
-                                                                + FOUND + count);
-            }
-        }
-    }
-
-    /**
-     * Checks that a number is no less than its other number member, declared: the value of the other when written as a
-     * number of its type, its default when absent; nothing is checked when the other is written otherwise, its own
-     * read refusing it, or absent without default.
-     *
-     * @param configuration The configuration of the object holding both members.
-     * @param value The value, for the error.
-     * @param number The number.
-     * @throws DefinitionException If the number is below the other.
-     */
-    private void checkNotBelow(Configuration configuration, JsonValue value, Number number)
-    {
-        final JsonValue other = configuration.getJson().get(notBelow.getName());
-        Number lowest = (Number) notBelow.getDefault();
-        if (other != null)
-        {
-            lowest = toNumber(other);
-        }
-        if (lowest != null && ParameterBuilder.compare(type, number, lowest) < 0)
-        {
-            throw configuration.createError(value,
-                                            name,
-                                            ERROR_NOT_BELOW + notBelow.getName() + ' ' + lowest + FOUND + number);
-        }
-    }
-
-    /**
-     * Returns the number of a value of the type of this parameter, without error.
-     *
-     * @param value The value.
-     * @return The number, {@code null} if the value is not a number of the type.
-     */
-    private Number toNumber(JsonValue value)
-    {
-        Number number = null;
-        if (value.getKind() == JsonValue.Kind.LONG)
-        {
-            number = Long.valueOf(value.asLong());
-        }
-        else if (value.getKind() == JsonValue.Kind.DOUBLE && type == Type.REAL)
-        {
-            number = Double.valueOf(value.asDouble());
-        }
-        return number;
-    }
-
-    /**
-     * Checks the range of an integer.
-     *
-     * @param configuration The configuration, for the error.
-     * @param value The value, for the error.
-     * @param number The integer.
-     * @param member The name the error gives.
-     * @throws DefinitionException If the integer is outside the range.
-     */
-    private void checkRange(Configuration configuration, JsonValue value, long number, String member)
-    {
-        if (min != null && number < min.longValue())
-        {
-            throw configuration.createError(value, member, ERROR_MIN + min + FOUND + number);
-        }
-        if (max != null && number > max.longValue())
-        {
-            throw configuration.createError(value, member, ERROR_MAX + max + FOUND + number);
-        }
-    }
-
-    /**
-     * Checks the range of a real number. The comparisons are those of {@code <} and {@code >}: {@code -0.0} is not
-     * below {@code 0.0}.
-     *
-     * @param configuration The configuration, for the error.
-     * @param value The value, for the error.
-     * @param number The real number.
-     * @param member The name the error gives.
-     * @throws DefinitionException If the number is outside the range.
-     */
-    private void checkRange(Configuration configuration, JsonValue value, double number, String member)
-    {
-        if (min != null && number < min.doubleValue())
-        {
-            throw configuration.createError(value, member, ERROR_MIN + min + FOUND + number);
-        }
-        if (max != null && number > max.doubleValue())
-        {
-            throw configuration.createError(value, member, ERROR_MAX + max + FOUND + number);
-        }
-    }
-
-    /**
-     * Checks that a text is one of the values of the choice.
-     *
-     * @param configuration The configuration, for the error.
-     * @param value The value, for the error.
-     * @param text The text.
-     * @param member The name the error gives.
-     * @throws DefinitionException If the text is not one of the values.
-     */
-    private void checkChoice(Configuration configuration, JsonValue value, String text, String member)
-    {
-        if (!choices.contains(text))
-        {
-            throw configuration.createError(value,
-                                            member,
-                                            ERROR_CHOICE + text + EXPECTED + String.join(VALUES_SEPARATOR, choices));
-        }
-    }
-
-    /**
      * Type of a parameter: what its JSON value is and what {@link Parameter#read(Configuration)} gives.
      *
      * @since 11.0.0
@@ -1111,7 +1037,13 @@ public final class Parameter<T>
          * {@link List} of the minimum and the maximum, a number giving it twice; the unit, range and step of its
          * {@link Parameter#getElement()} apply to both (ADR-0339).
          */
-        RANGE(false, true);
+        RANGE(false, true),
+        /**
+         * A JSON value of one of the forms of the parameter ({@link Parameter#getForms()}), each a parameter of another
+         * type told apart by the JSON kind of the value, read by its form; {@link Parameter#formOf(Object)} tells the
+         * form of a value read (ADR-0340).
+         */
+        UNION(false, true);
 
         /** Whether the type is a number with a unit, a range and a step. */
         private final boolean number;

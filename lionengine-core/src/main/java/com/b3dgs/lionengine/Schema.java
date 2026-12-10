@@ -53,7 +53,9 @@ import java.util.List;
  * <p>
  * Members that exclude each other are grouped in {@link Alternatives}, of which an object has one
  * ({@link #alternatives(String)}); an object whose keys are data is a map ({@link ParameterBuilder#map(Parameter.Type,
- * String...)}), whose values may be registered objects ({@link #registeredObject(String)}) (ADR-0338).
+ * String...)}), whose values may be registered objects ({@link #registeredObject(String)}) (ADR-0338). A member of
+ * one of several forms told apart by the JSON kind of its value, such as a number or a text, is a union
+ * ({@link #union(String, Parameter...)}, ADR-0340).
  * </p>
  *
  * <p>
@@ -241,6 +243,39 @@ public final class Schema
     public ParameterBuilder<Configuration> registeredObject(String name)
     {
         return new ParameterBuilder<>(this, name, Parameter.Type.OBJECT, Configuration::nested);
+    }
+
+    /**
+     * Starts the declaration of a union (ADR-0340): a member whose value is of one of several forms, told apart by the
+     * JSON kind of the value (a number, a string, a boolean, an object, an array), such as a number or a text, or a
+     * resource key or an object of a schema. Each form is declared with the builder of its type, with this name, and
+     * ended by {@link ParameterBuilder#form()}. The value read is the value of the form present, as its form reads it;
+     * {@link Parameter#formOf(Object)} tells which form it is. A value of no declared form is refused at the value,
+     * naming the parameter and the JSON kinds of the forms. Like any declaration, a union may become a list or the
+     * value of a map ({@link ParameterBuilder#map(Parameter.Type, String...)}).
+     *
+     * <pre>
+     * static final Parameter&lt;Double&gt; NUMBER = SCHEMA.real("value").form();
+     * static final Parameter&lt;String&gt; TEXT = SCHEMA.text("value").form();
+     * static final Parameter&lt;Object&gt; VALUE = SCHEMA.union("value", NUMBER, TEXT).description("...").required();
+     * </pre>
+     *
+     * @param name The member name, unique in this schema (never {@code null} or empty).
+     * @param forms The forms, two at least, each of the same name, ended by {@link ParameterBuilder#form()}, of
+     *            distinct JSON kinds and value types (a color and an integer, both read as an {@link Integer}, exclude
+     *            each other); none a union or a registered object.
+     * @return The builder of the union.
+     * @throws IllegalArgumentException If the name is {@code null} or empty, there are fewer than two forms, a form is
+     *             {@code null}, of another name, a member of this schema, a union or a registered object, or two forms
+     *             are of the same JSON kind or value type.
+     */
+    public ParameterBuilder<Object> union(String name, Parameter<?>... forms)
+    {
+        final ParameterBuilder<Object> builder = new ParameterBuilder<>(this, name, Parameter.Type.UNION, null);
+        final List<Parameter<?>> checked = UnionForms.check(this, name, forms);
+        builder.forms = checked;
+        builder.reader = (configuration, value, member) -> UnionForms.read(checked, configuration, value, member);
+        return builder;
     }
 
     /**

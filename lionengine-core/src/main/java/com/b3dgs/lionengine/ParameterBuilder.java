@@ -42,6 +42,12 @@ import java.util.Map;
  * </p>
  *
  * <p>
+ * Constraints of ADR-0340: the length of a text, a resource key or a registry id ({@link #minLength(int)},
+ * {@link #maxLength(int)}); {@link #form()} ends the declaration of a form of a union, given to
+ * {@link Schema#union(String, Parameter...)}.
+ * </p>
+ *
+ * <p>
  * Only the declarations the documents state are checked here: the arguments and a range whose bounds are crossed. That
  * a range holds the default is checked by the completeness suite of the {@code core} test JAR (ADR-0331 decision 6).
  * Used at startup, on one thread.
@@ -50,7 +56,7 @@ import java.util.Map;
  * @param <T> The value type: {@link Integer} for {@link Parameter.Type#INTEGER} and {@link Parameter.Type#COLOR},
  *            {@link Long}, {@link Double}, {@link Boolean}, {@link String} for the texts, {@link Configuration} for a
  *            nested object, a {@link List} of the element type for a list, a {@link Map} of {@link String} keys to
- *            the value type for a map.
+ *            the value type for a map, {@link Object} for a union (the value type of its form).
  * @since 11.0.0
  */
 public final class ParameterBuilder<T>
@@ -75,6 +81,8 @@ public final class ParameterBuilder<T>
     static final String ERROR_COUNT = "Invalid count of ";
     /** Error start: an invalid other member of a constraint. */
     static final String ERROR_OTHER = "Invalid other member of ";
+    /** Error start: an invalid length of a text. */
+    static final String ERROR_LENGTH = "Invalid length of ";
     /** Error start: a constraint between two members kept by an element of a list, a range or a map. */
     static final String ERROR_MEMBER_ONLY = "A constraint between members is for a member, not an element: ";
 
@@ -185,6 +193,12 @@ public final class ParameterBuilder<T>
     boolean commentSkipped;
     /** Whether the members of a nested object are named with their path in the errors. */
     boolean dotted;
+    /** The minimum length of a text. */
+    int minLength;
+    /** The maximum length of a text. */
+    int maxLength = Integer.MAX_VALUE;
+    /** The forms of a union, empty for another type. */
+    List<Parameter<?>> forms = List.of();
     /** The schema receiving the parameter. */
     private final Schema schema;
     /** Whether the declaration ended. */
@@ -445,6 +459,48 @@ public final class ParameterBuilder<T>
     }
 
     /**
+     * Gives the minimum length of a text, a resource key or a registry id, in characters (Unicode code points)
+     * (ADR-0340): a shorter value is refused when read, located at the value; {@code 1} refuses an empty text. Given
+     * before {@link #list()} or {@link #map(Parameter.Type, String...)}, it applies to each element or entry value.
+     *
+     * @param length The minimum length, zero or positive, not above the maximum length.
+     * @return This builder.
+     * @throws IllegalArgumentException If the length is negative or above the maximum length.
+     * @throws IllegalStateException If the declaration ended, or this is not a text, a resource key or a registry id.
+     */
+    public ParameterBuilder<T> minLength(int length)
+    {
+        checkText();
+        if (length < 0 || length > maxLength)
+        {
+            throw new IllegalArgumentException(ERROR_LENGTH + name + SEPARATOR + length);
+        }
+        minLength = length;
+        return this;
+    }
+
+    /**
+     * Gives the maximum length of a text, a resource key or a registry id, in characters (Unicode code points)
+     * (ADR-0340): a longer value is refused when read, located at the value. Given before {@link #list()} or
+     * {@link #map(Parameter.Type, String...)}, it applies to each element or entry value.
+     *
+     * @param length The maximum length, positive, not below the minimum length.
+     * @return This builder.
+     * @throws IllegalArgumentException If the length is not positive or below the minimum length.
+     * @throws IllegalStateException If the declaration ended, or this is not a text, a resource key or a registry id.
+     */
+    public ParameterBuilder<T> maxLength(int length)
+    {
+        checkText();
+        if (length < 1 || length < minLength)
+        {
+            throw new IllegalArgumentException(ERROR_LENGTH + name + SEPARATOR + length);
+        }
+        maxLength = length;
+        return this;
+    }
+
+    /**
      * Declares a color opaque only (ADR-0339): {@code #RRGGBB}, read {@code 0xFFRRGGBB}; a {@code #AARRGGBB} is
      * refused when read.
      *
@@ -570,11 +626,32 @@ public final class ParameterBuilder<T>
     }
 
     /**
+     * Ends the declaration of a form of a union (ADR-0340): a parameter of the name of the union, not added to its
+     * schema, given to {@link Schema#union(String, Parameter...)}. Its type, unit, range, step, length, values, count
+     * and schema are those of the form; the union has the description and the flags. Reading the member through the
+     * form reads it as that form only.
+     *
+     * @return The form.
+     * @throws IllegalStateException If the declaration ended, this is a registered object, or it declares a constraint
+     *             between members ({@link #sameCount(Parameter)}, {@link #notBelow(Parameter)}).
+     */
+    public Parameter<T> form()
+    {
+        checkOpen();
+        if (isRegistered())
+        {
+            throw new IllegalStateException(ERROR_REGISTERED + name);
+        }
+        return end();
+    }
+
+    /**
      * Ends the declaration of an optional parameter: a missing member gives the default.
      *
      * <p>
      * A number, a boolean and a color have a default; a text, a choice, a resource key, a registry id, a list and a
-     * map may have none ({@code null}): a missing member then gives {@code null}. A nested object has none. A list or
+     * map may have none ({@code null}): a missing member then gives {@code null}. A nested object has none. A union may
+     * have none, or a value of one of its forms other than an object (ADR-0340). A list or
      * map default is kept as given: give an immutable one, such as {@code List.of()} or {@code Map.of()}; the default
      * of a list or a map of objects is empty or {@code null}.
      * </p>
@@ -664,6 +741,10 @@ public final class ParameterBuilder<T>
         else if (type == Parameter.Type.OBJECT)
         {
             valid = false;
+        }
+        else if (type == Parameter.Type.UNION)
+        {
+            valid = UnionForms.formOf(forms, value) >= 0 && !(value instanceof Configuration);
         }
         else if (value instanceof final List<?> list && type == Parameter.Type.RANGE)
         {
@@ -879,6 +960,20 @@ public final class ParameterBuilder<T>
         if (!type.isNumber())
         {
             throw new IllegalStateException(ERROR_NOT_NUMBER + type + SEPARATOR + name);
+        }
+    }
+
+    /**
+     * Checks that the declaration is open and of a type of text: a text, a resource key or a registry id.
+     *
+     * @throws IllegalStateException If the declaration ended, or the type is another one.
+     */
+    private void checkText()
+    {
+        checkOpen();
+        if (type != Parameter.Type.TEXT && type != Parameter.Type.RESOURCE_KEY && type != Parameter.Type.REGISTRY_ID)
+        {
+            throw new IllegalStateException(ERROR_TYPE + type + SEPARATOR + name);
         }
     }
 

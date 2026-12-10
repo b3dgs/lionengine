@@ -25,12 +25,12 @@ import com.b3dgs.lionengine.Unit;
 
 /**
  * The parameters of a panel layout definition file, declared once: names, types, ranges and units (pixels), read by
- * {@link PanelReader} (REQ-INV-011, REQ-DEF-002, REQ-EDIT-002, ADR-0171, ADR-0177, ADR-0331, ADR-0339).
+ * {@link PanelReader} (REQ-INV-011, REQ-DEF-002, REQ-EDIT-002, ADR-0171, ADR-0177, ADR-0331, ADR-0339, ADR-0340).
  *
  * <p>
- * What stays in code, because no parameter states it: an id or a background that is empty (a text parameter has no
- * minimum length), an id given twice among the areas of every kind, and an area outside the panel (checks across
- * members: the bounds are the size of the panel, a value of the same file).
+ * The ids and the image keys are texts of one character at least. What stays in code, because no parameter states it:
+ * an id given twice among the areas of every kind, and an area outside the panel (checks across members: the bounds
+ * are the size of the panel, a value of the same file).
  * </p>
  *
  * @since 11.0.0
@@ -53,7 +53,10 @@ final class PanelSchema
     /** The parameters of a grid area. */
     static final Schema GRID = new Schema();
     /** The id of a grid area. */
-    static final Parameter<String> GRID_ID = GRID.text(PanelReader.ID).description(ID_DESCRIPTION).required();
+    static final Parameter<String> GRID_ID = GRID.text(PanelReader.ID)
+                                                 .minLength(1)
+                                                 .description(ID_DESCRIPTION)
+                                                 .required();
     /** The left edge of a grid area. */
     static final Parameter<Integer> GRID_X = GRID.integer(PanelReader.X)
                                                  .description(X_DESCRIPTION)
@@ -78,6 +81,7 @@ final class PanelSchema
                                                       .required();
     /** The image of a cell of a grid area. */
     static final Parameter<String> CELL = GRID.resourceKey(PanelReader.CELL)
+                                              .minLength(1)
                                               .description("Key of the image drawn in each cell, not empty; none"
                                                            + WHEN_ABSENT)
                                               .optional();
@@ -85,7 +89,10 @@ final class PanelSchema
     /** The parameters of a slot area or of a button area. */
     static final Schema AREA = new Schema();
     /** The id of an area. */
-    static final Parameter<String> AREA_ID = AREA.text(PanelReader.ID).description(ID_DESCRIPTION).required();
+    static final Parameter<String> AREA_ID = AREA.text(PanelReader.ID)
+                                                 .minLength(1)
+                                                 .description(ID_DESCRIPTION)
+                                                 .required();
     /** The left edge of an area. */
     static final Parameter<Integer> AREA_X = AREA.integer(PanelReader.X)
                                                  .description(X_DESCRIPTION)
@@ -135,6 +142,7 @@ final class PanelSchema
                                                    .required();
     /** The background image of the panel. */
     static final Parameter<String> BACKGROUND = SCHEMA.resourceKey(PanelReader.BACKGROUND)
+                                                      .minLength(1)
                                                       .description("Key of the background image, not empty; none"
                                                                    + WHEN_ABSENT)
                                                       .optional();

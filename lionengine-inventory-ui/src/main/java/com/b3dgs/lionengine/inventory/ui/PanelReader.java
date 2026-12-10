@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.Parameter;
 
 /**
  * Reading of a panel layout definition file into a {@link PanelLayout}: the header, the size, the background and the
- * areas, every mistake located (REQ-INV-011, REQ-DEF-001, REQ-DEF-002, ADR-0171 decision 3, ADR-0177).
+ * areas, every mistake located (REQ-INV-011, REQ-DEF-001, REQ-DEF-002, ADR-0171 decision 3, ADR-0177, ADR-0340).
  */
 final class PanelReader
 {
@@ -56,9 +56,6 @@ final class PanelReader
     static final String CELL_HEIGHT = "cellHeight";
     /** Member of the image of a cell. */
     static final String CELL = "cell";
-
-    /** Error start: an empty text. */
-    static final String ERROR_EMPTY = "Empty text: ";
 
     /**
      * Reads a panel layout definition file.
@@ -90,49 +87,13 @@ final class PanelReader
         PanelSchema.FILE_VERSION.readInt(file);
         final int width = PanelSchema.WIDTH.readInt(file);
         final int height = PanelSchema.HEIGHT.readInt(file);
-        final String background = readOptionalText(file, PanelSchema.BACKGROUND);
+        final String background = PanelSchema.BACKGROUND.read(file);
         final PanelReader reader = new PanelReader(width, height);
         final List<GridArea> grids = reader.readGrids(file);
         final List<PanelArea> slots = reader.readAreas(PanelSchema.SLOTS.read(file));
         final List<PanelArea> buttons = reader.readAreas(PanelSchema.BUTTONS.read(file));
         file.checkAllRead();
         return new PanelLayout(width, height, background, grids, slots, buttons);
-    }
-
-    /**
-     * Reads a required text that is not empty.
-     *
-     * @param configuration The configuration of the object.
-     * @param parameter The parameter of the text.
-     * @return The text, not empty.
-     * @throws DefinitionException If the member is missing, not a string or empty.
-     */
-    private static String readText(Configuration configuration, Parameter<String> parameter)
-    {
-        final String text = parameter.read(configuration);
-        if (text.isEmpty())
-        {
-            throw configuration.createError(parameter.getName(), ERROR_EMPTY + parameter.getName());
-        }
-        return text;
-    }
-
-    /**
-     * Reads an optional text that is not empty.
-     *
-     * @param configuration The configuration of the object.
-     * @param parameter The parameter of the text.
-     * @return The text, not empty, {@code null} if the member is missing.
-     * @throws DefinitionException If the member is not a string or is empty.
-     */
-    private static String readOptionalText(Configuration configuration, Parameter<String> parameter)
-    {
-        final String text = parameter.read(configuration);
-        if (text != null && text.isEmpty())
-        {
-            throw configuration.createError(parameter.getName(), ERROR_EMPTY + parameter.getName());
-        }
-        return text;
     }
 
     /** The width of the panel, in pixels. */
@@ -176,7 +137,7 @@ final class PanelReader
                 final int y = PanelSchema.GRID_Y.readInt(entry);
                 final int cellWidth = PanelSchema.CELL_WIDTH.readInt(entry);
                 final int cellHeight = PanelSchema.CELL_HEIGHT.readInt(entry);
-                final String cell = readOptionalText(entry, PanelSchema.CELL);
+                final String cell = PanelSchema.CELL.read(entry);
                 checkInside(entry, id, x, y, cellWidth, cellHeight);
                 entry.checkAllRead();
                 grids.add(new GridArea(id, x, y, cellWidth, cellHeight, cell));
@@ -222,7 +183,7 @@ final class PanelReader
      */
     private String readId(Configuration entry, Parameter<String> parameter)
     {
-        final String id = readText(entry, parameter);
+        final String id = parameter.read(entry);
         if (!ids.add(id))
         {
             throw entry.createError(parameter.getName(), PanelLayout.ERROR_DUPLICATE + id);

@@ -25,11 +25,11 @@ import com.b3dgs.lionengine.SchemaContract;
 /**
  * Binds the {@link SchemaContract} to the item catalog format: a format read by a loader is not a registry, so the
  * binding names the file ({@code catalog}) and creates it as the loader does (REQ-EDIT-002, REQ-INV-001, ADR-0331,
- * ADR-0339).
+ * ADR-0339, ADR-0340).
  *
  * <p>
- * The suite writes the quality and the item with the text {@code text}, so the file declares a quality of that id for
- * the item to name.
+ * The suite writes the quality of an item at its minimum length, {@code t}, and the attribute values of an item with
+ * the key {@code text}, in each form of their union, so the file declares a quality and an attribute of these ids.
  * </p>
  */
 final class CatalogSchemaContractTest extends SchemaContract
@@ -52,7 +52,8 @@ final class CatalogSchemaContractTest extends SchemaContract
     @Override
     protected String getValues(String id)
     {
-        return "{\"qualities\": [{\"id\": \"text\", \"name\": \"text\", \"color\": \"#FFFFFF\"}]}";
+        return "{\"qualities\": [{\"id\": \"t\", \"name\": \"t\", \"color\": \"#FFFFFF\"}], "
+               + "\"attributes\": [{\"id\": \"text\", \"label\": \"t\", \"color\": \"#FFFFFF\"}]}";
     }
 
     @Override

@@ -183,9 +183,9 @@ final class AutoTileRulesLoaderTerrainTest
     @CsvSource(delimiter = '|', value =
     {
         "{\"tiles\": [{\"first\": 0}]}|Missing",
-        "{\"name\": \"\", \"tiles\": [{\"first\": 0}]}|Terrain name empty or given twice: ",
+        "{\"name\": \"\", \"tiles\": [{\"first\": 0}]}|Shorter than the minimum length 1: 0",
         "{\"name\": \"a\", \"tiles\": [{\"first\": 0}]}, {\"name\": \"a\", \"tiles\": [{\"first\": 1}]}"
-        + "|Terrain name empty or given twice: a",
+        + "|Terrain name given twice: a",
         "{\"name\": \"a\"}|Missing",
         "{\"name\": \"a\", \"tiles\": {}}|Expected",
         "{\"name\": \"a\", \"tiles\": [{\"last\": 1}]}|Missing",
@@ -220,6 +220,18 @@ final class AutoTileRulesLoaderTerrainTest
         }
 
         assertLocated(HEADER + terrains + "], \"rules\": []}", "More elements than 32: 33", "$.terrains", "terrains");
+    }
+
+    /**
+     * An empty terrain name is refused by the minimum length of its parameter, at the name (ADR-0340).
+     */
+    @Test
+    void testEmptyTerrainName()
+    {
+        assertLocated(HEADER + "\"terrains\": [{\"name\": \"\", \"tiles\": [{\"first\": 0}]}], \"rules\": []}",
+                      "Shorter than the minimum length 1: 0",
+                      "$.terrains[0].name",
+                      "name");
     }
 
     /**

@@ -220,10 +220,9 @@ public final class AutoTileRulesLoader
             {
                 final Configuration terrain = terrains.get(i);
                 final String name = AutoTileSchema.NAME.read(terrain);
-                if (name.isEmpty() || names.contains(name))
+                if (names.contains(name))
                 {
-                    throw terrain.createError(AutoTileSchema.NAME.getName(),
-                                              "Terrain name empty or given twice: " + name);
+                    throw terrain.createError(AutoTileSchema.NAME.getName(), "Terrain name given twice: " + name);
                 }
                 names.add(name);
                 readRanges(terrain, builder, i, tileCount);
