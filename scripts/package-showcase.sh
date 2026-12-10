@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packages one showcase game for the desktop of the machine that runs it (ADR-0306): a folder that plays the game
+# Packages one showcase game for the desktop of the machine that runs it (ADR-0310): a folder that plays the game
 # without an installed Java and without an IDE. The workflow showcase-desktop.yml runs it on Linux, Windows (Git Bash)
 # and macOS runners; it also runs on a developer machine with JDK 25 and Maven 3.9.
 #

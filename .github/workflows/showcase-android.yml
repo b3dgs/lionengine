@@ -1,4 +1,4 @@
-# Android package of one showcase game (ADR-0306): started by hand only (Actions, showcase-android, Run workflow), it
+# Android package of one showcase game (ADR-0310): started by hand only (Actions, showcase-android, Run workflow), it
 # installs the engine modules in the local Maven repository, as the android job of build.yml does, and builds the debug
 # APK of android/showcase with the Gradle property showcase.game: an application of that game alone, with its own
 # application id, so that several games can be installed side by side. The choice "all" builds the application of the

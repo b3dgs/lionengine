@@ -1,4 +1,4 @@
-# Desktop packages of one showcase game (ADR-0306): started by hand only (Actions, showcase-desktop, Run workflow), it
+# Desktop packages of one showcase game (ADR-0310): started by hand only (Actions, showcase-desktop, Run workflow), it
 # runs scripts/package-showcase.sh on a runner of each chosen system and uploads an application image that plays the
 # game without an installed Java and without an IDE: a runtime linked by jlink with the JDK modules the game uses
 # (JDK 25, ADR-0042), the JARs of the game with the LWJGL natives of that system only, and two native launchers, the

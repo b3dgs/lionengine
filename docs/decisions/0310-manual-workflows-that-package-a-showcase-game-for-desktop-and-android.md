@@ -1,4 +1,4 @@
-# ADR-0306 — Manual workflows that package a showcase game for the desktop and for Android
+# ADR-0310 — Manual workflows that package a showcase game for the desktop and for Android
 
 - Status: ACCEPTED
 - Date: 2026-12-10
