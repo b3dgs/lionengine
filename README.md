@@ -76,6 +76,8 @@ Watch the depth demo, Moonlit Colonnade: an endless walk between two rows of col
 mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengine.showcase.colonnade.MoonlitColonnade
 ```
 
+Play a showcase game without Java or an IDE ([ADR-0310](docs/decisions/0310-manual-workflows-that-package-a-showcase-game-for-desktop-and-android.md)): in the Actions tab, run the workflow `showcase-desktop` (a game and a system: Linux, Windows or macOS) or `showcase-android` (a game, or all six), then download the artifact of the run. The desktop package holds its own minimal Java runtime and two launchers, `<Name>` (AWT) and `<Name>-OpenGL` (LWJGL); the Android package is a debug APK of that game alone. The packages are not signed: on macOS open the application with a right click the first time, and on Android allow the installation of unknown applications. `scripts/package-showcase.sh <game>` builds the same desktop package on your machine (JDK 25 and Maven 3.9).
+
 A game in a desktop window is a platform, a renderer, scenes and a loop (from the compiled example [`MovingRectangleDesktop`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/render/MovingRectangleDesktop.java)):
 
 ```java

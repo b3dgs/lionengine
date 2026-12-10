@@ -9,12 +9,37 @@
  * one asset folder per game. The application depends on the engine modules installed in the local Maven repository by
  * `mvn -B install`, like a game. Its lint runs with NewApi as an error, through
  * :api-lint:lintDebug; the CI builds its debug APK and runs its device tests on the API 26 emulator.
+ *
+ * ADR-0310: the Gradle property `showcase.game` (rally, reef, meadow, nebula, hollow or bog) builds an application of
+ * one game instead, for the manual workflow showcase-android.yml: its own application id (the suffix of the game) and
+ * label, the launcher activity of that game only (the others are disabled in the manifest) and the asset folders of
+ * that game and of the common files only. Without the property the application holds the six games, as above.
  */
 plugins {
     alias(libs.plugins.android.application)
 }
 
 val engineVersion = gradle.extra["lionengine.version"] as String
+
+/** A game of the application: its launcher label, the same as its activity in the manifest. */
+data class ShowcaseGame(val label: String)
+
+/** The games of the application by their asset folder, the value of the property `showcase.game` (ADR-0310). */
+val showcaseGames = linkedMapOf(
+    "rally" to ShowcaseGame("Neon Rally"),
+    "reef" to ShowcaseGame("Pearl Puff"),
+    "meadow" to ShowcaseGame("Fox Hop"),
+    "nebula" to ShowcaseGame("Star Moth"),
+    "hollow" to ShowcaseGame("Grim Hollow"),
+    "bog" to ShowcaseGame("Bog and Bone"),
+)
+
+/** The game of a one-game application, `null` for the application of the six games. */
+val singleGame = (findProperty("showcase.game") as String?)?.trim()?.takeIf { it.isNotEmpty() }?.also {
+    if (it !in showcaseGames) {
+        throw GradleException("Unknown showcase.game '$it', expected one of ${showcaseGames.keys}")
+    }
+}
 val repositoryRoot = gradle.extra["lionengine.repositoryRoot"] as File
 
 /**
@@ -138,12 +163,12 @@ val showcaseAssets = tasks.register<ShowcaseAssets>("showcaseAssets") {
     sourceRoot.set(repositoryRoot.resolve("lionengine-showcase/src/main/resources"))
     // The folders of ShowcaseActivity.RALLY, REEF, MEADOW, NEBULA, HOLLOW and COMMON and of BogAndBoneAndroid.BOG, with
     // their provenance entries.
-    folders.put("rally", "com/b3dgs/lionengine/showcase/rally")
-    folders.put("reef", "com/b3dgs/lionengine/showcase/reef")
-    folders.put("meadow", "com/b3dgs/lionengine/showcase/meadow")
-    folders.put("nebula", "com/b3dgs/lionengine/showcase/nebula")
-    folders.put("hollow", "com/b3dgs/lionengine/showcase/hollow")
-    folders.put("bog", "com/b3dgs/lionengine/showcase/bog")
+    // ADR-0310: a one-game application keeps the folder of its game and the common folder only.
+    for (game in showcaseGames.keys) {
+        if (singleGame == null || singleGame == game) {
+            folders.put(game, "com/b3dgs/lionengine/showcase/$game")
+        }
+    }
     folders.put("common", "com/b3dgs/lionengine/showcase/common")
     output.set(layout.buildDirectory.dir("generated/showcaseAssets"))
 }
@@ -159,6 +184,14 @@ android {
         versionCode = 1
         versionName = engineVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // ADR-0310: the label of the application and the activities it enables, all six without showcase.game.
+        manifestPlaceholders["showcaseLabel"] = singleGame?.let { showcaseGames.getValue(it).label } ?: "LionEngine showcase"
+        for (game in showcaseGames.keys) {
+            manifestPlaceholders["${game}Enabled"] = (singleGame == null || singleGame == game).toString()
+        }
+        if (singleGame != null) {
+            applicationIdSuffix = ".$singleGame"
+        }
     }
 
     compileOptions {
