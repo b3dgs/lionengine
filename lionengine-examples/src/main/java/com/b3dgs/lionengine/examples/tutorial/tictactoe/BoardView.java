@@ -59,6 +59,7 @@ public final class BoardView
     public static final ResourceKey PIECES_IMAGE = new ResourceKey("pieces.png");
     /** Key of the font, cells of {@link #GLYPH_WIDTH} by {@link #GLYPH_HEIGHT} pixels, one per character. */
     public static final ResourceKey FONT_IMAGE = new ResourceKey("font.png");
+    // #region view-layout
     /** Side of a cell, in pixels. */
     public static final int CELL = 28;
     /** Width of a grid line between two cells, in pixels. */
@@ -71,6 +72,7 @@ public final class BoardView
     public static final int BOARD_LEFT = (WIDTH - BOARD_SIZE) / 2;
     /** Top edge of the board, in pixels. */
     public static final int BOARD_TOP = 15;
+    // #endregion view-layout
     /** Cell of the pieces image showing the mark {@link Mark#X}. */
     public static final int FRAME_X = 0;
     /** Cell of the pieces image showing the mark {@link Mark#O}. */

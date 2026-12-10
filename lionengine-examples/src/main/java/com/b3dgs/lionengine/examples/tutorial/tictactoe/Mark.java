@@ -28,6 +28,7 @@ package com.b3dgs.lionengine.examples.tutorial.tictactoe;
  */
 public enum Mark
 {
+    // #region mark
     /** No mark: a free cell, or no winner. */
     NONE,
     /** The mark of the first player, who opens each round. */
@@ -49,4 +50,5 @@ public enum Mark
             default -> NONE;
         };
     }
+    // #endregion mark
 }
