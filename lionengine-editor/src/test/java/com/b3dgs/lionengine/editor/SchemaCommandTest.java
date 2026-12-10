@@ -35,13 +35,18 @@ import com.b3dgs.lionengine.Schema;
 
 /**
  * Tests of the command {@code schema} over fake standard output and error: a JSON Schema per trait id of the engine,
- * one per format that publishes its schema, the files named on the standard output, a folder that cannot be written
+ * one per engine format that publishes its schema (the object format with the trait ids in its definitions), the files named on the standard output, a folder that cannot be written
  * (REQ-EDIT-010, ADR-0331 decision 5, editor-command-line.md).
  */
 final class SchemaCommandTest
 {
     /** The schema command. */
     private static final String SCHEMA = "schema";
+    /** Engine formats that publish their schema, in registration order (the strings files have none). */
+    private static final String[] FORMATS =
+    {
+        "lionengine.object", "lionengine.particles", "lionengine.items", "lionengine.panel"
+    };
     /** Trait ids of the engine, as file names. */
     private static final String[] TRAITS =
     {
@@ -63,7 +68,7 @@ final class SchemaCommandTest
     }
 
     /**
-     * Test the schemas of the engine: one per trait id, none for the formats that publish none, each file named.
+     * Test the schemas of the engine: one per format that publishes its schema then one per trait id, each file named.
      *
      * @param folder The output folder.
      * @throws IOException If a file cannot be read.
@@ -76,6 +81,10 @@ final class SchemaCommandTest
         final Launch launch = Launch.engine(SCHEMA, output.getPath());
 
         final StringBuilder expected = new StringBuilder();
+        for (final String format : FORMATS)
+        {
+            expected.append(new File(output, format + SchemaCommand.SUFFIX).getPath()).append('\n');
+        }
         for (final String trait : TRAITS)
         {
             expected.append(new File(new File(output, SchemaCommand.TRAITS), trait + SchemaCommand.SUFFIX).getPath())
@@ -89,7 +98,53 @@ final class SchemaCommandTest
         assertTrue(movable.get("properties").asObject().has("velocityX"));
         final JsonObject body = read(new File(new File(output, SchemaCommand.TRAITS), TRAITS[9] + ".schema.json"));
         assertEquals("shape", body.get("allOf").asArray().get(0).asObject().get("title").asString());
-        assertFalse(new File(output, "lionengine.object.schema.json").exists());
+        assertFalse(new File(output, "lionengine.strings.schema.json").exists());
+    }
+
+    /**
+     * Test the engine formats: one file each at the root of the folder, titled by the format, its {@code format} member
+     * restricted to the format.
+     *
+     * @param folder The output folder.
+     * @throws IOException If a file cannot be read.
+     */
+    @Test
+    void testEngineFormats(@TempDir Path folder) throws IOException
+    {
+        Launch.engine(SCHEMA, folder.toString());
+
+        for (final String format : FORMATS)
+        {
+            final JsonObject document = read(new File(folder.toFile(), format + SchemaCommand.SUFFIX));
+            assertEquals(format, document.get("title").asString());
+            final JsonObject kind = document.get("properties").asObject().get("format").asObject();
+            assertEquals(format, kind.get("enum").asArray().get(0).asString());
+        }
+    }
+
+    /**
+     * Test the object format: its {@code traits} map holds one reference per trait id of the registry, to the schema
+     * of the id in the definitions of the root.
+     *
+     * @param folder The output folder.
+     * @throws IOException If a file cannot be read.
+     */
+    @Test
+    void testObjectDefinitions(@TempDir Path folder) throws IOException
+    {
+        Launch.engine(SCHEMA, folder.toString());
+
+        final JsonObject document = read(new File(folder.toFile(), "lionengine.object" + SchemaCommand.SUFFIX));
+        final JsonObject traits = document.get("properties").asObject().get("traits").asObject();
+        final JsonObject references = traits.get("properties").asObject();
+        final JsonObject definitions = document.get("$defs").asObject();
+        for (final String trait : TRAITS)
+        {
+            final String id = trait.replaceFirst("\\.", ":");
+            assertEquals("#/$defs/" + id, references.get(id).asObject().get("$ref").asString());
+            assertTrue(definitions.has(id), id);
+        }
+        assertTrue(definitions.get("lionengine:movable").asObject().get("properties").asObject().has("velocityX"));
     }
 
     /**

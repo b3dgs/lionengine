@@ -128,7 +128,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 6 | [`real-time-strategy.md`](real-time-strategy.md) | 8 | 1 (2026-12-08, ADR-0283), 2 (2026-12-09, ADR-0284), 3 (2026-12-09, ADR-0285), 4 (2026-12-09, ADR-0286), 5 (2026-12-09, ADR-0287), 6 (2026-12-09, ADR-0288), 7 (2026-12-09, ADR-0290), 8 (2026-12-09, ADR-0296) | none |
 | E0–E7 | [`editor.md`](editor.md) | phases E0 to E7 (one feature page each) | E0 (2026-12-10, ADR-0330 to ADR-0337 accepted) | E1 to E7 (E1 (end) started: [`editor-command-line.md`](editor-command-line.md) batch 1 done, ADR-0341); next: [`editor-command-line.md`](editor-command-line.md) batch 2 |
 | E1 | [`parameter-schemas.md`](parameter-schemas.md) | 9 | 1 (2026-12-10, ADR-0331); maps and alternatives added before batch 2 (2026-12-10, ADR-0338); 2 (2026-12-10, ADR-0331, ADR-0338); 3 (2026-12-10, ADR-0331, ADR-0338); schema constraints (2026-12-10, ADR-0339); 5 (2026-12-10, ADR-0331, nothing to migrate); 4 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 6 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 7 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); unions and text lengths (2026-12-10, ADR-0340); 8 (2026-12-10, ADR-0331, ADR-0338, ADR-0340); 9 (2026-12-10, ADR-0331, ADR-0338, ADR-0339) | none; next: none (the migration is complete; a game factory may register without a schema, owner decision of 2026-12-10) |
-| E1 | [`editor-command-line.md`](editor-command-line.md) | 4 | 1 (2026-12-10, ADR-0341) | 2 to 4; next: batch 2 (the engine formats publish their schema) |
+| E1 | [`editor-command-line.md`](editor-command-line.md) | 4 | 1 (2026-12-10, ADR-0341), 2 (2026-12-10, ADR-0341) | 3 to 4; next: batch 3 (the game registries and the showcase) |
 
 <!-- generated:end batch-status -->
 

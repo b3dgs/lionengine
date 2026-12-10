@@ -24,7 +24,7 @@ An editor of the data the engine reads, built on the public contracts of the eng
 
 ## Phases and their feature pages
 
-Each phase can be used on its own ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 10). Only the page of phase E1 exists; each later page is written, from [`../templates/FEATURE-TEMPLATE.md`](../templates/FEATURE-TEMPLATE.md), before its phase starts, and its batches then start from it.
+Each phase can be used on its own ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 10). Only the pages of phase E1 exist ([`parameter-schemas.md`](parameter-schemas.md) and [`editor-command-line.md`](editor-command-line.md)); each later page is written, from [`../templates/FEATURE-TEMPLATE.md`](../templates/FEATURE-TEMPLATE.md), before its phase starts, and its batches then start from it.
 
 | Phase | Content | Feature page | Modules | Requirements | Open questions |
 |---|---|---|---|---|---|
@@ -92,7 +92,7 @@ The game state stays owned by the runtime thread: an operation from the in-game 
 
 Phase E0 done on 2026-12-10: ADR-0330 to ADR-0337 accepted by the owner, the area "Editor" of [`../engine-features.md`](../engine-features.md), `REQ-EDIT-001` to `REQ-EDIT-012` and their traceability, the planned modules, `OQ-270` to `OQ-274`, the runtime row of [`../dependencies.md`](../dependencies.md), the phases of [`../roadmap.md`](../roadmap.md), the "Editor impact" line of the feature template, and [`parameter-schemas.md`](parameter-schemas.md). Phase E1 done on 2026-12-10: the batches 1 to 9 of [`parameter-schemas.md`](parameter-schemas.md).
 
-Phase E1 (end) started on 2026-12-10: batch 1 of [`editor-command-line.md`](editor-command-line.md) declares the module `editor`, its registry filled by extensions and the commands `schema` and `validate` over the engine formats ([ADR-0341](../decisions/0341-command-line-of-the-editor-schema-export-and-validate.md), PROPOSED); `validate` checks every data file of `examples` in a test. Next: batch 2 of that page, the engine formats publish their schemas.
+Phase E1 (end) started on 2026-12-10: batch 1 of [`editor-command-line.md`](editor-command-line.md) declares the module `editor`, its registry filled by extensions and the commands `schema` and `validate` over the engine formats ([ADR-0341](../decisions/0341-command-line-of-the-editor-schema-export-and-validate.md), PROPOSED); `validate` checks every data file of `examples` in a test. Batch 2 of that page done on 2026-12-10: the engine format readers publish their schema (`getSchema()`), so that `schema` writes one JSON Schema per engine format. Next: batch 3 of that page, the game registries and the showcase.
 
 ## Acceptance criteria
 

@@ -30,7 +30,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
+import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.inventory.ItemCatalog;
+import com.b3dgs.lionengine.inventory.ui.PanelLayout;
 
 /**
  * Tests of the editor registry: the formats, their readers and schemas, the names refused, and the extension of the
@@ -122,7 +126,11 @@ final class EditorRegistryTest
                              "lionengine.panel",
                              "lionengine.strings"),
                      registry.getFormats());
-        assertNull(registry.getSchema(ObjectDefinition.FORMAT));
+        assertSame(ObjectDefinition.getSchema(), registry.getSchema(ObjectDefinition.FORMAT));
+        assertSame(ParticleLoader.getSchema(), registry.getSchema(ParticleLoader.FORMAT));
+        assertSame(ItemCatalog.getSchema(), registry.getSchema(ItemCatalog.FORMAT));
+        assertSame(PanelLayout.getSchema(), registry.getSchema(PanelLayout.FORMAT));
+        assertNull(registry.getSchema(StringTable.FORMAT));
         assertEquals(registry.getTraits().getIds().size(), registry.getWorld().getTraitTypeCount());
     }
 }

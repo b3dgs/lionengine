@@ -22,6 +22,7 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Schema;
 
 /**
  * The item definitions of a game with the qualities and the attribute declarations they name, and the color of the
@@ -114,6 +115,22 @@ public final class ItemCatalog
     private static final String ITEM = "Item ";
     /** End of the message of an item naming what the catalog does not declare. */
     private static final String UNDECLARED = " not declared by the catalog";
+
+    /**
+     * Returns the schema of the root of an item catalog definition file, the one its reader reads through.
+     *
+     * <p>
+     * The schema is shared with the reader: no parameter may be declared on it. Used by tools that describe the format
+     * (the editor), never by the game.
+     * </p>
+     *
+     * @return The schema, the same instance at every call.
+     * @since 11.0.0
+     */
+    public static Schema getSchema()
+    {
+        return CatalogSchema.SCHEMA;
+    }
 
     /**
      * Reads a catalog definition file.

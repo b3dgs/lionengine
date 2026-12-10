@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Schema;
 
 /**
  * Binding table: the input codes bound to each action (REQ-IN-001, REQ-IN-004, ADR-0035, ADR-0096, ADR-0098).
@@ -104,6 +105,23 @@ public final class Bindings
 
     /** No action. */
     private static final int[] NONE = new int[0];
+
+    /**
+     * Returns the schema of the root of a bindings definition file, the one its reader reads through.
+     *
+     * <p>
+     * The schema is shared with the reader: no parameter may be declared on it. Used by tools that describe the format
+     * (the editor), never by the game. The actions of the file are those the game declares, which the schema cannot
+     * state.
+     * </p>
+     *
+     * @return The schema, the same instance at every call.
+     * @since 11.0.0
+     */
+    public static Schema getSchema()
+    {
+        return BindingsSchema.SCHEMA;
+    }
 
     /**
      * Reads a bindings definition file.

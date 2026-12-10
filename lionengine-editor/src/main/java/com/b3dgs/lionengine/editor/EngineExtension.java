@@ -52,10 +52,12 @@ import com.b3dgs.lionengine.traits.Transformable;
  * </ul>
  *
  * <p>
- * The engine formats do not publish the schema of their root yet: they are registered without schema, so the
- * {@code schema} command writes the JSON Schemas of the trait factories only (editor-command-line.md, batch 2). The
+ * Each of these formats but the strings files is registered with the schema its reader publishes
+ * ({@code getSchema()}), so the {@code schema} command writes one JSON Schema per format and one per trait factory that
+ * declares a schema (editor-command-line.md, batch 2). The strings files have no schema (their keys are data). The
  * formats whose reader needs what the game gives (the sprite sheets their image, the bindings the actions of the game,
- * the auto-tiling rules the tile count of their tileset) come with the game registries of a later batch.
+ * the auto-tiling rules the tile count of their tileset) come, with their schema, with the game registries of a later
+ * batch.
  * </p>
  *
  * @since 11.0.0
@@ -86,10 +88,14 @@ public final class EngineExtension implements EditorExtension
         traits.register("lionengine:track-rider", world.register(TrackRider.TYPE), TrackRider.FACTORY);
         traits.register("lionengine:rigid-body", world.register(RigidBody.TYPE), RigidBody.FACTORY);
 
-        registry.addFormat(ObjectDefinition.FORMAT, file -> ObjectDefinition.read(file.root(), traits));
-        registry.addFormat(ParticleLoader.FORMAT, file -> ParticleLoader.load(file.resources(), file.key()));
-        registry.addFormat(ItemCatalog.FORMAT, file -> ItemCatalog.read(file.root()));
-        registry.addFormat(PanelLayout.FORMAT, file -> PanelLayout.read(file.root()));
+        registry.addFormat(ObjectDefinition.FORMAT,
+                           ObjectDefinition.getSchema(),
+                           file -> ObjectDefinition.read(file.root(), traits));
+        registry.addFormat(ParticleLoader.FORMAT,
+                           ParticleLoader.getSchema(),
+                           file -> ParticleLoader.load(file.resources(), file.key()));
+        registry.addFormat(ItemCatalog.FORMAT, ItemCatalog.getSchema(), file -> ItemCatalog.read(file.root()));
+        registry.addFormat(PanelLayout.FORMAT, PanelLayout.getSchema(), file -> PanelLayout.read(file.root()));
         registry.addFormat(StringTable.FORMAT, file -> StringTable.read(file.root()));
     }
 }

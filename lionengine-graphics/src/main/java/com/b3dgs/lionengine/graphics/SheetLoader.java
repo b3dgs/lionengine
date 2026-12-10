@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.graphics;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -72,6 +73,23 @@ public final class SheetLoader
     public static final String FORMAT = "lionengine.sheet";
     /** Newest version of the format this loader reads. */
     public static final int VERSION = 1;
+
+    /**
+     * Returns the schema of the root of a sprite sheet definition file, the one its reader reads through.
+     *
+     * <p>
+     * The schema is shared with the reader: no parameter may be declared on it. Used by tools that describe the format
+     * (the editor), never by the game. The frame indices and the grid are also checked against the image, which the
+     * schema cannot state.
+     * </p>
+     *
+     * @return The schema, the same instance at every call.
+     * @since 11.0.0
+     */
+    public static Schema getSchema()
+    {
+        return SheetDefinition.SCHEMA;
+    }
 
     /** The resources of the definitions. */
     private final Resources resources;
