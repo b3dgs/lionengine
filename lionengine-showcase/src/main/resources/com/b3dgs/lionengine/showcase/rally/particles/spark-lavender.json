@@ -1,0 +1,14 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Sparks of a ball contact, in pixels of the frame: a small additive burst in every direction, lavender like a wall.",
+  "direction": {"angle": 0, "spread": 360},
+  "speed": [40, 130],
+  "life": [0.2, 0.45],
+  "drag": 3,
+  "size": {"start": [2, 3], "end": 1},
+  "color": {"start": "#C8BEFF", "end": "#504090"},
+  "opacity": {"start": 0.9, "end": 0},
+  "easing": "QUAD_OUT",
+  "blend": "ADDITIVE"
+}

@@ -44,8 +44,10 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * <p>
  * Auto-tiling: the tileset holds the {@link AutoTileRules} that {@link TileMap#destroy(int, int)} applies to the
- * neighbors of a destroyed cell, {@link AutoTileRules#NONE} by default (no neighbor changes). The Tiled loader sets
- * the rules named by the tileset property {@code autotile}; a map built in code receives them with
+ * neighbors of a destroyed cell, and {@link TileMap#autoTile()}, {@link TileMap#autoTile(int, int, int, int)} and
+ * {@link TileMap#place(int, int, int)} to the cells they visit, {@link AutoTileRules#NONE} by default (no cell
+ * changes); the rules may shape the cells by terrain (REQ-MAP-018, ADR-0318). The Tiled loader sets the rules named by
+ * the tileset property {@code autotile}; a map built in code receives them with
  * {@link #setAutoTileRules(AutoTileRules)} (ADR-0032).
  * </p>
  *
@@ -193,9 +195,9 @@ public final class Tileset
      * {@link TileMap#destroy(int, int)} uses them.
      *
      * @param rules The rules (never {@code null}; {@link AutoTileRules#NONE} for none), each tile below
-     *            {@link #getTileCount()}.
-     * @throws IllegalArgumentException If {@code rules} is {@code null} or gives a tile outside the tileset; nothing is
-     *             changed.
+     *            {@link #getTileCount()}: the tiles of the rules, of the terrains and of the variants.
+     * @throws IllegalArgumentException If {@code rules} is {@code null} or names a tile outside the tileset; nothing
+     *             is changed.
      * @throws IllegalStateException If the map is closed.
      */
     public void setAutoTileRules(AutoTileRules rules)

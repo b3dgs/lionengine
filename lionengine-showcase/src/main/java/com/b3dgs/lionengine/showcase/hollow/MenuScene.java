@@ -469,6 +469,7 @@ final class MenuScene implements Scene, UiListener
         }
         final String help = page == MAIN ? HELP_MAIN : HELP;
         text.drawCentered(strings.get(capturing ? CAPTURE : help), center, HELP_Y, 1, capturing ? EMBER : ASH);
+        game.renderCursor(Cursor.ARROW);
     }
 
     @Override

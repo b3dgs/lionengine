@@ -182,7 +182,7 @@ final class TileMapAutoTileTest
      * @param expected The layer after.
      * @return The notifications.
      */
-    private static String changes(int[][] layer, int[][] expected)
+    static String changes(int[][] layer, int[][] expected)
     {
         final StringBuilder changes = new StringBuilder();
         for (int ty = 0; ty < layer.length; ty++)
@@ -327,7 +327,7 @@ final class TileMapAutoTileTest
      * @param width The width of the map.
      * @return The sorted notifications.
      */
-    private static String sorted(String notifications, int width)
+    static String sorted(String notifications, int width)
     {
         if (notifications.isEmpty())
         {

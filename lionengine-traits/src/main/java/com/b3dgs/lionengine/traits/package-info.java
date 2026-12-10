@@ -52,18 +52,23 @@
  * {@link com.b3dgs.lionengine.traits.Movable};</li>
  * <li>{@link com.b3dgs.lionengine.traits.Depth} (depth, previous depth, anchor of the picture) and
  * {@link com.b3dgs.lionengine.traits.DepthCaptureSystem}, which captures the previous depth at the start of the step,
- * for a world drawn in depth (REQ-DEPTH-004, ADR-0250): nothing of the engine moves the depth, a game does.</li>
+ * for a world drawn in depth (REQ-DEPTH-004, ADR-0250): nothing of the engine moves the depth, a game does;</li>
+ * <li>{@link com.b3dgs.lionengine.traits.TrackRider} (gravity along the track, grip speed, track ridden, distance,
+ * speed) and {@link com.b3dgs.lionengine.traits.TrackSystem} (slot 3100), which catches the riders on the
+ * {@link com.b3dgs.lionengine.physics.Track} paths added to it, moves them along with the angle of the ground, loops,
+ * walls and ceilings included, and lets them go at the ends or when too slow under a ceiling (REQ-STD-022,
+ * ADR-0312).</li>
  * </ul>
  *
  * <p>
  * Pipeline: each {@code World.update(stepSeconds)} runs the systems by slot, with the constant step in seconds, then
- * flushes: the capture first, {@code Jump} (1000), {@code Gravity} (2000), {@code Movement} (3000), {@code Collision}
- * (4000) and {@code Lifetime} (5000); game systems take the slots between them (ADR-0034: input and intent below
- * 1000, decisions that set velocities between 1000 and 2000, reactions to collisions between 4000 and 5000, late
- * bookkeeping after 5000). The structural changes recorded during the step (a removal on expiry, an object created
- * by a reaction) are applied by the flush that ends it. The systems depend on no rendering, input, platform or
- * frontend type; no trait depends on a system, and the only dependency between traits, {@code Collidable} on
- * {@code Transformable}, forms no cycle (REQ-STD-008, ADR-0085).
+ * flushes: the capture first, {@code Jump} (1000), {@code Gravity} (2000), {@code Movement} (3000), {@code Track}
+ * (3100) when used, {@code Collision} (4000) and {@code Lifetime} (5000); game systems take the slots between them
+ * (ADR-0034: input and intent below 1000, decisions that set velocities between 1000 and 2000, reactions to
+ * collisions between 4000 and 5000, late bookkeeping after 5000). The structural changes recorded during the step
+ * (a removal on expiry, an object created by a reaction) are applied by the flush that ends it. The systems depend on
+ * no rendering, input, platform or frontend type; no trait depends on a system, and the only dependency between
+ * traits, {@code Collidable} on {@code Transformable}, forms no cycle (REQ-STD-008, ADR-0085).
  * </p>
  *
  * <p>

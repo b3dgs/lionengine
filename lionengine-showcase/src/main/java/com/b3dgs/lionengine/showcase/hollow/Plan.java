@@ -104,10 +104,35 @@ final class Plan
     {
         TREE, DEAD_TREE, Tiles.ROCK, Tiles.STONES, Tiles.BUSH
     };
-    /** Choices of a grass tile: the plain one most often. */
-    private static final int[] GRASSES =
+    /** Choices of a grass tile: the plain ones most often, then each one with a detail once (ADR-0313). */
+    private static final int[] GRASSES = mix(new int[]
     {
-        0, 0, 0, 0, 1, 1, 2, 2, 3
+        0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3
+    }, Tiles.GRASS_DETAILS, Tiles.GRASS_DETAIL_COUNT, 1);
+    /** Choices of a grass tile of the bleak lands: the dry ones as often as the plain ones. */
+    private static final int[] BLEAK_GRASSES = mix(new int[]
+    {
+        0, 0, 0, 0, 1, 1, 2, 3
+    }, Tiles.BLEAK_GRASSES, Tiles.VARIANT_COUNT, 2);
+    /** Choices of an inner dirt tile: the plain one as often as the variants together. */
+    private static final int[] DIRTS = mix(new int[]
+    {
+        Tiles.DIRT, Tiles.DIRT, Tiles.DIRT, Tiles.DIRT
+    }, Tiles.DIRT_VARIANTS, Tiles.VARIANT_COUNT, 1);
+    /** Choices of an inner ash tile. */
+    private static final int[] ASHES = mix(new int[]
+    {
+        Tiles.ASH, Tiles.ASH, Tiles.ASH, Tiles.ASH
+    }, Tiles.ASH_VARIANTS, Tiles.VARIANT_COUNT, 1);
+    /** Choices of a paving tile. */
+    private static final int[] COBBLES = mix(new int[]
+    {
+        Tiles.COBBLE, Tiles.COBBLE
+    }, Tiles.COBBLE_VARIANTS, Tiles.COBBLE_VARIANT_COUNT, 1);
+    /** Choices of a floor tile. */
+    private static final int[] FLOORS =
+    {
+        Tiles.PLANKS, Tiles.PLANKS, Tiles.PLANKS_VARIANT
     };
     /** Horizontal move to each neighbor: north, east, south, west, the order of the bits of a joined tile. */
     private static final int[] SIDE_X =
@@ -166,10 +191,33 @@ final class Plan
     private final boolean[] reached;
     /** The start, the monsters and the lairs. */
     private final List<TiledObject> objects = new ArrayList<>();
+    /** The noise that spreads the forests, once scattered; {@code null} before. */
+    private double[] forests;
+    /** The noise that spreads the bleak lands, once scattered; {@code null} before. */
+    private double[] bleaks;
     /** Column of the start. */
     private int startX;
     /** Row of the start. */
     private int startY;
+
+    /**
+     * Builds a table of choices: plain tiles, then a run of variants.
+     *
+     * @param plain The plain tiles, each as many times as it is to be drawn.
+     * @param first The first variant.
+     * @param count The count of variants.
+     * @param times How many times each variant is in the table.
+     * @return The table.
+     */
+    private static int[] mix(int[] plain, int first, int count, int times)
+    {
+        final int[] choices = Arrays.copyOf(plain, plain.length + count * times);
+        for (int i = 0; i < count * times; i++)
+        {
+            choices[plain.length + i] = first + i % count;
+        }
+        return choices;
+    }
 
     /**
      * Creates an empty plan: grass everywhere.
@@ -463,8 +511,8 @@ final class Plan
      */
     void scatter()
     {
-        final double[] forests = noise();
-        final double[] bleaks = noise();
+        forests = noise();
+        bleaks = noise();
         for (int y = height - RIDGE - 1; y >= RIDGE; y--)
         {
             for (int x = RIDGE; x < width - RIDGE; x++)
@@ -784,26 +832,52 @@ final class Plan
         final boolean edge = x == 0 || x == width - 1 || y == 0 || y == height - 1;
         return switch (kind)
         {
-            case GRASS -> Tiles.GRASS + GRASSES[random.nextInt(GRASSES.length)];
-            case PLANKS -> Tiles.PLANKS;
-            case COBBLE -> Tiles.COBBLE;
-            case DIRT -> joined(Tiles.DIRT, Tiles.DIRT_CORNERS, x, y, edge);
-            default -> joined(Tiles.ASH, Tiles.ASH_CORNERS, x, y, edge);
+            case GRASS -> pick(isBleak(x, y) ? BLEAK_GRASSES : GRASSES);
+            case PLANKS -> pick(FLOORS);
+            case COBBLE -> pick(COBBLES);
+            case DIRT -> joined(Tiles.DIRT, Tiles.DIRT_CORNERS, DIRTS, x, y, edge);
+            default -> joined(Tiles.ASH, Tiles.ASH_CORNERS, ASHES, x, y, edge);
         };
     }
 
     /**
+     * Draws a tile from a table of choices.
+     *
+     * @param choices The choices, each as many times as it is to be drawn.
+     * @return The tile.
+     */
+    private int pick(int[] choices)
+    {
+        return choices[random.nextInt(choices.length)];
+    }
+
+    /**
+     * Tells whether a cell lies in the bleak lands, where the grass is dry in patches: out of the forests, where the
+     * noise of the bleak lands is high, as the scattering spreads them.
+     *
+     * @param x The column.
+     * @param y The row.
+     * @return {@code true} in the bleak lands; {@code false} everywhere before the scattering.
+     */
+    private boolean isBleak(int x, int y)
+    {
+        return bleaks != null && value(forests, x, y) <= FOREST && value(bleaks, x, y) > BLEAK;
+    }
+
+    /**
      * Returns the tile of a ground joined to the grass: by the sides where the grass lies, or, with none, by the
-     * first corner where the grass lies on the diagonal only.
+     * first corner where the grass lies on the diagonal only; an inner tile, with no grass around it, is drawn among
+     * the variants of the ground (ADR-0313).
      *
      * @param sides The first tile of the ground joined by its sides.
      * @param corners The first tile of the ground that rounds a corner.
+     * @param inner The choices of an inner tile.
      * @param x The column.
      * @param y The row.
      * @param edge {@code true} if the cell is on the edge of the plan, which joins nothing.
      * @return The tile.
      */
-    private int joined(int sides, int corners, int x, int y, boolean edge)
+    private int joined(int sides, int corners, int[] inner, int x, int y, boolean edge)
     {
         int tile = sides;
         if (!edge)
@@ -818,7 +892,7 @@ final class Plan
                 }
             }
         }
-        return tile;
+        return tile == sides ? pick(inner) : tile;
     }
 
     /**

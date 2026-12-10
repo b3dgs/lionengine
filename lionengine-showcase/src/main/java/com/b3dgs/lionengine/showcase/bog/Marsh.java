@@ -548,8 +548,9 @@ final class Marsh
     }
 
     /**
-     * Returns the ground of a cell: mud beside the water, moss beside the trees, grass elsewhere, each in its
-     * variants drawn at random.
+     * Returns the ground of a cell: mud under the water and beside it, moss beside the trees, grass elsewhere, each in
+     * its variants drawn at random. A cell of water draws as if it were not, so that the other cells of a seed keep
+     * their ground; the mud under it makes the dirt around it count it, the water lying over dirt (ADR-0318).
      *
      * @param x The column.
      * @param y The row.
@@ -571,7 +572,7 @@ final class Marsh
         {
             tile = Level.GRASS + variant + random.nextInt(2) * 2;
         }
-        return tile;
+        return cells[y * SIZE + x] == WATER ? Level.MUD + variant : tile;
     }
 
     /**

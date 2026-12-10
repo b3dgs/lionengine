@@ -304,6 +304,38 @@ final class GameTest
     }
 
     /**
+     * The running fox kicks up dust at its feet, drawn under it; the pause stops the dust as it is, which the step
+     * clears again once resumed (ADR-0311).
+     */
+    @Test
+    void testDustPaused()
+    {
+        play();
+        final Dust dust = game.getParticles().getDust();
+        game.getInput().press(Key.RIGHT);
+        frames(SECOND / 2);
+        final int puffs = dust.getRunCount();
+        assertTrue(puffs > 0);
+        final int monsters = game.getAssets().getMonsters().getImage().getTexture();
+        final long drawn = renderer.getLastFrame()
+                                   .stream()
+                                   .filter(command -> command.getLayer() == View.MONSTER_LAYER
+                                                      && command.getTexture() != monsters)
+                                   .count();
+        assertEquals(puffs + dust.getLandingCount(), drawn);
+
+        tap(Key.P);
+        final int paused = dust.getRunCount();
+        frames(SECOND);
+        assertEquals(paused, dust.getRunCount());
+
+        game.getInput().release(Key.RIGHT);
+        tap(Key.P);
+        frames(SECOND);
+        assertEquals(0, dust.getRunCount());
+    }
+
+    /**
      * The options change the lives, the health and the music volume; the keys page binds a new jump key, used in a
      * game.
      */

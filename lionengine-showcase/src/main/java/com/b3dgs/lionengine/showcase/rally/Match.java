@@ -67,6 +67,14 @@ final class Match
 
     /** The ball. */
     private final Ball ball = new Ball();
+    /** Position along the court of the last paddle return, on the face of the paddle. */
+    private double hitX;
+    /** Position across the court of the last paddle return. */
+    private double hitY;
+    /** Position along the court of the last wall bounce, on the wall. */
+    private double wallX;
+    /** Position across the court of the last wall bounce, on the wall. */
+    private double wallY;
     /** Paddle of player 1. */
     private final Paddle firstPaddle = new Paddle(Tuning.PADDLE_INSET, 1);
     /** Paddle of player 2. */
@@ -227,6 +235,8 @@ final class Match
         if (ball.move(seconds))
         {
             events |= EVENT_WALL;
+            wallX = ball.getX();
+            wallY = ball.getY() < Tuning.WIDTH / 2.0 ? 0.0 : Tuning.WIDTH;
         }
         if (ball.getVelocityX() < 0.0)
         {
@@ -238,6 +248,8 @@ final class Match
             {
                 ball.reflect(WALL);
                 events |= EVENT_WALL;
+                wallX = WALL + Tuning.BALL_RADIUS;
+                wallY = ball.getY();
             }
         }
         else
@@ -271,6 +283,8 @@ final class Match
             final double offset = paddle.getOffset(ball.getY(ratio));
             if (Math.abs(offset) <= 1.0)
             {
+                hitX = paddle.getFace();
+                hitY = ball.getY(ratio);
                 ball.setX(contact);
                 ball.bounce(direction, offset, Tuning.MAX_SPEED * factor);
                 events |= EVENT_HIT;
@@ -352,6 +366,46 @@ final class Match
     Paddle getPaddle(int player)
     {
         return player == FIRST ? firstPaddle : secondPaddle;
+    }
+
+    /**
+     * Returns the position along the court of the last paddle return, valid when {@link #EVENT_HIT} is set.
+     *
+     * @return The position on the face of the paddle.
+     */
+    double getHitX()
+    {
+        return hitX;
+    }
+
+    /**
+     * Returns the position across the court of the last paddle return, valid when {@link #EVENT_HIT} is set.
+     *
+     * @return The position where the ball met the paddle.
+     */
+    double getHitY()
+    {
+        return hitY;
+    }
+
+    /**
+     * Returns the position along the court of the last wall bounce, valid when {@link #EVENT_WALL} is set.
+     *
+     * @return The position on the wall.
+     */
+    double getWallX()
+    {
+        return wallX;
+    }
+
+    /**
+     * Returns the position across the court of the last wall bounce, valid when {@link #EVENT_WALL} is set.
+     *
+     * @return The position on the wall.
+     */
+    double getWallY()
+    {
+        return wallY;
     }
 
     /**

@@ -144,7 +144,7 @@ final class AutoTileRulesLoaderTest
     @CsvSource(delimiter = '|', value =
     {
         "\"format\": \"lionengine.sheet\", \"version\": 1|Unknown format lionengine.sheet",
-        "\"format\": \"lionengine.autotile\", \"version\": 2|Unsupported version 2",
+        "\"format\": \"lionengine.autotile\", \"version\": 3|Unsupported version 3",
         "\"format\": \"lionengine.autotile\", \"version\": 0|Unsupported version 0",
         "\"version\": 1|Missing",
         "\"format\": \"lionengine.autotile\"|Missing"

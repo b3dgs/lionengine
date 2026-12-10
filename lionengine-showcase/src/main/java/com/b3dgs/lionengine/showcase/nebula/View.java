@@ -29,8 +29,8 @@ import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Draws a flight through the camera: the sparks, the orbs and the bolts, the foes, the moth, the explosions and the
- * additive sparks of the hits, at the positions interpolated between the last two steps.
+ * Draws a flight through the camera: the sparks, the weapon pickups, the orbs and the bullets, the foes, the moth, the
+ * explosions and the additive sparks of the hits, at the positions interpolated between the last two steps.
  *
  * <p>
  * The animations are the named ones of the sheet definitions, each advanced by an {@link Animator} with the update
@@ -59,8 +59,6 @@ final class View
     private static final int ROCK_CELL = 0;
     /** Cell of the pebble. */
     private static final int PEBBLE_CELL = 1;
-    /** Cell of the bolt. */
-    private static final int BOLT_CELL = 12;
     /** Lean of the moth, in degrees per meter per second of climb. */
     private static final double LEAN = 1.6;
     /** Blinks per second of the moth while safe. */
@@ -193,7 +191,8 @@ final class View
     }
 
     /**
-     * Draws the sparks, the orbs and the bolts, told apart by their collision layer.
+     * Draws the sparks, the pickups, the orbs and the bullets, told apart by their collision layer; a bullet shows the
+     * cell of its weapon and a pickup the icon of its weapon.
      *
      * @param sky The objects.
      * @param alpha The interpolation between the last two steps.
@@ -207,16 +206,17 @@ final class View
             final long id = query.getId(i);
             final int layer = sky.getLayer(id);
             final Movable motion = sky.getMotion(id);
-            final int cell;
+            final int cell = switch (layer)
+            {
+                case Sky.BOLT_LAYER -> sky.getWeapon(id).getBulletCell();
+                case Sky.PICKUP_LAYER -> sky.getWeapon(id).getIconCell();
+                case Sky.ORB_LAYER -> pulse.getFrame();
+                default -> twinkle.getFrame();
+            };
             double angle = 0.0;
             if (layer == Sky.BOLT_LAYER)
             {
-                cell = BOLT_CELL;
                 angle = Math.atan2(motion.getVelocityY(), motion.getVelocityX()) * DEGREES;
-            }
-            else
-            {
-                cell = layer == Sky.ORB_LAYER ? pulse.getFrame() : twinkle.getFrame();
             }
             draw(sheet, sheet.getImage(), cell, sky.getPosition(id), alpha).rotation((float) angle)
                                                                          .scale(scale, scale)

@@ -32,18 +32,18 @@ import com.b3dgs.lionengine.traits.TransformCaptureSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The world of one flight and its objects: the moth, its bolts, the foes, their orbs and the sparks are objects of an
- * ECS {@link World}, made of the standard traits ({@link Transformable}, {@link Movable}, {@link Collidable},
- * {@link Lifetime}) and of the game trait {@link Foe}.
+ * The world of one flight and its objects: the moth, its bolts, the foes, their orbs, the sparks and the weapon pickups
+ * are objects of an ECS {@link World}, made of the standard traits ({@link Transformable}, {@link Movable},
+ * {@link Collidable}, {@link Lifetime}) and of the game traits {@link Foe} and {@link Shot}.
  *
  * <p>
  * The standard systems run in their slots (ADR-0034): capture, movement (3000), collision (4000), which only finds the
- * boxes that overlap, and lifetime (5000), which removes the bolts, the orbs and the sparks once their time is over;
- * the stage adds its game systems between them. Each object is in one collision layer and meets the layers of its
- * mask: the moth meets the foes, the orbs and the sparks, a bolt meets the foes. A bolt is swept (ADR-0210): it
- * meets a foe it crosses between two steps, whatever the length of the step. The random generator of the world,
- * seeded at its creation, draws the waves, so a flight is the same for the same seed on every platform. Created
- * again for each flight.
+ * boxes that overlap, and lifetime (5000), which removes the bolts, the orbs, the sparks and the pickups once their
+ * time is over; the stage adds its game systems between them. Each object is in one collision layer and meets the
+ * layers of its mask: the moth meets the foes, the orbs, the sparks and the pickups, a bolt meets the foes. A bolt is
+ * swept (ADR-0210): it meets a foe it crosses between two steps, whatever the length of the step. The random
+ * generator of the world, seeded at its creation, draws the waves, so a flight is the same for the same seed on every
+ * platform. Created again for each flight.
  * </p>
  */
 final class Sky
@@ -58,6 +58,8 @@ final class Sky
     static final int ORB_LAYER = 1 << 3;
     /** Collision layer of the sparks. */
     static final int SPARK_LAYER = 1 << 4;
+    /** Collision layer of the weapon pickups. */
+    static final int PICKUP_LAYER = 1 << 5;
 
     /** The world. */
     private final World world;
@@ -67,13 +69,15 @@ final class Sky
     private final TraitStorage<Movable> movables;
     /** Contact boxes. */
     private final TraitStorage<Collidable> collidables;
-    /** Lifetimes of the bolts, the orbs and the sparks. */
+    /** Lifetimes of the bolts, the orbs, the sparks and the pickups. */
     private final TraitStorage<Lifetime> lifetimes;
     /** The foes. */
     private final TraitStorage<Foe> foes;
+    /** The weapons of the bullets and of the pickups. */
+    private final TraitStorage<Shot> shots;
     /** The foes, in their creation order. */
     private final Query foeQuery;
-    /** The bolts, the orbs and the sparks: the objects with a lifetime. */
+    /** The bolts, the orbs, the sparks and the pickups: the objects with a lifetime. */
     private final Query shotQuery;
     /** The collision, for its pairs. */
     private final CollisionSystem collision;
@@ -95,6 +99,7 @@ final class Sky
         collidables = world.register(Collidable.TYPE);
         lifetimes = world.register(Lifetime.TYPE);
         foes = world.register(Foe.TYPE);
+        shots = world.register(Shot.TYPE);
         foeQuery = world.createQuery(transformables, foes);
         shotQuery = world.createQuery(transformables, lifetimes);
         world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
@@ -104,7 +109,11 @@ final class Sky
         world.addSystem(new LifetimeSystem(world, lifetimes), LifetimeSystem.SLOT);
         moth = place(Tuning.START_X, Tuning.HEIGHT / 2.0, Tuning.MOTH_WIDTH, Tuning.MOTH_HEIGHT);
         movables.add(moth);
-        box(moth, Tuning.MOTH_WIDTH, Tuning.MOTH_HEIGHT, MOTH_LAYER, FOE_LAYER | ORB_LAYER | SPARK_LAYER);
+        box(moth,
+            Tuning.MOTH_WIDTH,
+            Tuning.MOTH_HEIGHT,
+            MOTH_LAYER,
+            FOE_LAYER | ORB_LAYER | SPARK_LAYER | PICKUP_LAYER);
         world.flush();
     }
 
@@ -140,18 +149,21 @@ final class Sky
     }
 
     /**
-     * Creates a bolt of the moth, at the next flush: a swept box, which meets the foes it crosses within a step.
+     * Creates a bullet of the moth, at the next flush: a swept box, which meets the foes it crosses within a step.
      *
      * @param x The horizontal center, in meters.
      * @param y The vertical center, in meters.
+     * @param weapon The weapon it comes from, which gives its size, its life and its damage.
+     * @param velocityX The horizontal velocity, in meters per second.
      * @param velocityY The vertical velocity, in meters per second.
      */
-    void addBolt(double x, double y, double velocityY)
+    void addBolt(double x, double y, Weapon weapon, double velocityX, double velocityY)
     {
-        final long id = place(x, y, Tuning.BOLT_WIDTH, Tuning.BOLT_HEIGHT);
-        movables.add(id).setVelocity(Tuning.BOLT_SPEED, velocityY);
-        box(id, Tuning.BOLT_WIDTH, Tuning.BOLT_HEIGHT, BOLT_LAYER, FOE_LAYER).setSwept(true);
-        lifetimes.add(id).setDuration(Tuning.BOLT_LIFE);
+        final long id = place(x, y, weapon.getWidth(), Tuning.BOLT_HEIGHT);
+        movables.add(id).setVelocity(velocityX, velocityY);
+        box(id, weapon.getWidth(), Tuning.BOLT_HEIGHT, BOLT_LAYER, FOE_LAYER).setSwept(true);
+        lifetimes.add(id).setDuration(weapon.getLife());
+        shots.add(id).setWeapon(weapon);
     }
 
     /**
@@ -182,6 +194,22 @@ final class Sky
         movables.add(id).setVelocity(-Tuning.SPARK_SPEED, 0.0);
         box(id, Tuning.SPARK_SIZE, Tuning.SPARK_SIZE, SPARK_LAYER, MOTH_LAYER);
         lifetimes.add(id).setDuration(Tuning.SPARK_LIFE);
+    }
+
+    /**
+     * Creates the pickup of a weapon, at the next flush: it drifts to the left and the moth takes it by touching it.
+     *
+     * @param x The horizontal center, in meters.
+     * @param y The vertical center, in meters.
+     * @param weapon The weapon it hands over.
+     */
+    void addPickup(double x, double y, Weapon weapon)
+    {
+        final long id = place(x, y, Tuning.PICKUP_SIZE, Tuning.PICKUP_SIZE);
+        movables.add(id).setVelocity(-Tuning.PICKUP_SPEED, 0.0);
+        box(id, Tuning.PICKUP_SIZE, Tuning.PICKUP_SIZE, PICKUP_LAYER, MOTH_LAYER);
+        lifetimes.add(id).setDuration(Tuning.PICKUP_LIFE);
+        shots.add(id).setWeapon(weapon);
     }
 
     /**
@@ -309,6 +337,17 @@ final class Sky
     }
 
     /**
+     * Returns the weapon of a bullet or of a pickup.
+     *
+     * @param id The object, a bullet of the moth or a pickup.
+     * @return Its weapon.
+     */
+    Weapon getWeapon(long id)
+    {
+        return shots.get(id).getWeapon();
+    }
+
+    /**
      * Returns the collision system, for the pairs of the step.
      *
      * @return The system.
@@ -329,7 +368,7 @@ final class Sky
     }
 
     /**
-     * Returns the query of the bolts, the orbs and the sparks.
+     * Returns the query of the bolts, the orbs, the sparks and the pickups.
      *
      * @return The query.
      */

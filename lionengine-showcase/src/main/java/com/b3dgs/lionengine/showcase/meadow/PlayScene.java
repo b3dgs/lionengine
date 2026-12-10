@@ -113,6 +113,7 @@ final class PlayScene implements Scene
         paused = false;
         game.getControls().translate(game.getStrings());
         game.getAssets().getFlash().clear();
+        game.getParticles().reset();
         follow();
     }
 
@@ -150,6 +151,7 @@ final class PlayScene implements Scene
         {
             final Controls controls = game.getControls();
             stage.update(controls.getMove(), controls.isJump(), stepSeconds);
+            game.getParticles().update(stage, stepSeconds);
             react(stepSeconds);
         }
         camera.update(stepSeconds);

@@ -1,0 +1,15 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Sparkles of a coin taken: golden stars thrown all around the coin, twinkling out in four frames within half a second.",
+  "area": {"shape": "RECTANGLE", "width": 0.5, "height": 0.5},
+  "direction": {"angle": 90, "spread": 360},
+  "speed": [1.2, 2.6],
+  "life": [0.3, 0.45],
+  "gravity": [0, -3],
+  "drag": 3,
+  "size": {"start": 0.25, "end": 0.25},
+  "color": {"start": "#FFFFFF", "end": "#FFE070"},
+  "opacity": {"start": 1, "end": 0.5},
+  "frames": {"first": 0, "last": 3, "choice": "LIFE"}
+}

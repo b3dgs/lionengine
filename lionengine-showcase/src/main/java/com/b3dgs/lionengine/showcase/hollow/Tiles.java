@@ -85,6 +85,34 @@ final class Tiles
      * four frames of 0.3 s, its first frame itself, the others in the last six rows of the tileset (ADR-0268).
      */
     static final int WATER = 72;
+    /**
+     * First of the grass tiles with a detail (tall tufts, pebbles, flowers, fallen leaves, moss, clover, mushrooms, a
+     * twig), mixed with the plain grass so that a large lawn does not look tiled (ADR-0313).
+     */
+    static final int GRASS_DETAILS = 144;
+    /** Count of grass tiles with a detail. */
+    static final int GRASS_DETAIL_COUNT = 8;
+    /** First of the grass tiles of the bleak lands, dry in patches (ADR-0313). */
+    static final int BLEAK_GRASSES = 152;
+    /** First of the inner dirt tiles mixed with the plain one (ADR-0313). */
+    static final int DIRT_VARIANTS = 156;
+    /** First of the inner ash tiles mixed with the plain one (ADR-0313). */
+    static final int ASH_VARIANTS = 160;
+    /** Count of variants of the bleak grass, of the dirt and of the ash. */
+    static final int VARIANT_COUNT = 4;
+    /** First of the worn pavings mixed with the old paving (ADR-0313). */
+    static final int COBBLE_VARIANTS = 164;
+    /** Count of worn pavings. */
+    static final int COBBLE_VARIANT_COUNT = 2;
+    /** A board floor without its broken board, mixed with the plain one (ADR-0313). */
+    static final int PLANKS_VARIANT = 166;
+    /**
+     * First of the upright parts of the low props, the tile without the shadow it drops on the ground: a rock, small
+     * stones, a bush, a stump, a grave, a cross, then old bones ({@link #getUpright(int)}, ADR-0313).
+     */
+    static final int UPRIGHT = 168;
+    /** Place of the old bones among the upright parts. */
+    private static final int UPRIGHT_BONES = 6;
     /** Width of the base of the tile rock, in meters. */
     private static final double ROCK_WIDTH = 0.8;
     /** Height of the base of the tile rock, in meters. */
@@ -165,6 +193,25 @@ final class Tiles
             case STUMP -> STUMP_HEIGHT;
             case GRAVE, CROSS -> GRAVE_HEIGHT;
             default -> 1.0;
+        };
+    }
+
+    /**
+     * Returns the upright part of a low prop of the layer of what stands on the ground: the same pixels as its tile,
+     * without the shadow it drops on the ground. The view draws it again among the walkers, sorted by the base of the
+     * prop, so that a walker behind the prop has its feet hidden by it (ADR-0313).
+     *
+     * @param tile The tile.
+     * @return The tile of its upright part, for a rock, small stones, a bush, a stump, a grave, a cross and old bones;
+     *         a negative value for any other tile, which keeps under the walkers.
+     */
+    static int getUpright(int tile)
+    {
+        return switch (tile)
+        {
+            case ROCK, STONES, BUSH, STUMP, GRAVE, CROSS -> UPRIGHT + tile - ROCK;
+            case BONES -> UPRIGHT + UPRIGHT_BONES;
+            default -> -1;
         };
     }
 

@@ -46,7 +46,8 @@ import com.b3dgs.lionengine.showcase.Showcase;
  *
  * <p>
  * Each game has its activity, a subclass naming its asset folder, its logical frame and its creation. In
- * {@code onCreate}: the platform in a full window ({@link DisplayOptions#initialRequest(ScreenMode, int, int)}), its
+ * {@code onCreate}: the platform in a full window, the frame filling the screen at the largest scale that keeps its
+ * aspect in either orientation ({@link DisplayOptions#initialRequest(ScreenMode, int, int)}, ADR-0317), its
  * OpenGL ES renderer, which the game attaches to the platform, the game over an {@link AssetProvider} rooted at the
  * folder of the game, whose files the task {@code showcaseAssets} copied from the desktop resources, an
  * {@link AndroidInput} attached to the input state of the game with its first two gamepad slots as the gamepads of the

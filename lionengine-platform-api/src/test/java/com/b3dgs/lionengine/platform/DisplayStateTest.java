@@ -537,6 +537,83 @@ final class DisplayStateTest
     }
 
     /**
+     * Resolves a full-window request of a 640 by 360 frame for a surface, as a platform does at each resize.
+     *
+     * @param state The state.
+     * @param request The request.
+     * @param width The surface width.
+     * @param height The surface height.
+     * @return The geometry resolved for the surface.
+     */
+    private static PresentationGeometry resize(DisplayState state, DisplayRequest request, int width, int height)
+    {
+        state.setSurface(width, height);
+        state.resolve(request, null, "");
+        return state.getGeometry();
+    }
+
+    /**
+     * Regression (owner report of 2026-12-10, the frame drawn at its own size on a phone, ADR-0317): a full-window
+     * {@code FIT} request made while the surface is still empty, as on Android before the GL surface exists, is scaled
+     * to fill each surface the platform reports afterwards, keeping the aspect and centering the remainder: the
+     * landscape phone, the same phone held upright, back to landscape, and half of a split screen; the touches map back
+     * with the same scale and offset.
+     */
+    @Test
+    void testFullWindowFillsEachSurface()
+    {
+        final DisplayState state = new DisplayState(640, 360);
+        final DisplayRequest request = new DisplayRequest(ScreenMode.FULL_WINDOW,
+                                                          null,
+                                                          new WindowSize(1280, 720),
+                                                          ScalingPolicy.FIT,
+                                                          List.of());
+
+        assertEquals(new PresentationGeometry(0, 0, 0, 0, 1.0, 1.0), resize(state, request, 0, 0));
+        assertFalse(state.getResult().degraded(), state.getResult().reason());
+
+        final PresentationGeometry landscape = resize(state, request, 2400, 1080);
+        assertEquals(new PresentationGeometry(240, 0, 1920, 1080, 3.0, 3.0), landscape);
+        assertEquals(0.0, landscape.toLogicalX(240.0));
+        assertEquals(320.0, landscape.toLogicalX(1200.0));
+        assertEquals(180.0, landscape.toLogicalY(540.0));
+        assertFalse(landscape.contains(239.0, 540.0));
+
+        final PresentationGeometry upright = resize(state, request, 1080, 2400);
+        assertEquals(new PresentationGeometry(0, 896, 1080, 608, 1.6875, 1.6875), upright);
+        assertEquals(320.0, upright.toLogicalX(540.0));
+        assertEquals(0.0, upright.toLogicalY(896.0));
+
+        assertEquals(landscape, resize(state, request, 2400, 1080));
+        assertEquals(new PresentationGeometry(0, 202, 1200, 675, 1.875, 1.875), resize(state, request, 1200, 1080));
+        assertFalse(state.getResult().degraded(), state.getResult().reason());
+        assertEquals(ScalingPolicy.FIT, state.getResult().effective().scalingPolicy());
+    }
+
+    /**
+     * The cause of the owner report of 2026-12-10 (ADR-0317): {@code INTEGER} takes the largest whole factor, so a 640
+     * by 360 frame stays at its own size on a phone held upright (1080 pixels wide, less than twice the frame) and on
+     * half of a split screen, while it fills a landscape phone; the contract of ADR-0006 is kept, the frame being no
+     * larger than the surface.
+     */
+    @Test
+    void testIntegerKeepsTheFrameSizeBelowTwice()
+    {
+        final DisplayState state = new DisplayState(640, 360);
+        final DisplayRequest request = new DisplayRequest(ScreenMode.FULL_WINDOW,
+                                                          null,
+                                                          null,
+                                                          ScalingPolicy.INTEGER,
+                                                          List.of());
+
+        assertEquals(new PresentationGeometry(240, 0, 1920, 1080, 3.0, 3.0), resize(state, request, 2400, 1080));
+        assertEquals(new PresentationGeometry(220, 1020, 640, 360, 1.0, 1.0), resize(state, request, 1080, 2400));
+        assertEquals(new PresentationGeometry(280, 360, 640, 360, 1.0, 1.0), resize(state, request, 1200, 1080));
+        assertFalse(state.getResult().degraded(), state.getResult().reason());
+        assertEquals(ScalingPolicy.INTEGER, state.getResult().effective().scalingPolicy());
+    }
+
+    /**
      * A window size must be positive.
      */
     @Test

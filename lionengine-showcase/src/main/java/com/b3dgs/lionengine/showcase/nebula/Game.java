@@ -70,6 +70,7 @@ public final class Game extends ShowcaseGame
         Stage.EVENT_HURT,
         Stage.EVENT_START,
         Stage.EVENT_SPARK,
+        Stage.EVENT_PICKUP,
         Stage.EVENT_BURST,
         Stage.EVENT_HIT,
         Stage.EVENT_SHOT
@@ -81,6 +82,7 @@ public final class Game extends ShowcaseGame
         Assets.CROSSED,
         Assets.HURT,
         Assets.START,
+        Assets.SPARK,
         Assets.SPARK,
         Assets.BURST,
         Assets.HIT,

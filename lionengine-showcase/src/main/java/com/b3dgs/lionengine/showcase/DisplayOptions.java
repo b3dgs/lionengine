@@ -41,8 +41,11 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
  * <p>
  * The choices come from the platform: the screen modes it supports, the window sizes that are whole multiples of the
  * logical frame and fit the largest display mode, and the sizes of its display modes, largest first. The frame is
- * scaled by whole factors ({@link ScalingPolicy#INTEGER}) to keep the pixels sharp. A change is requested at once; the
- * platform applies it at the next frame boundary, and reduces or replaces what it cannot apply. The CRT is offered by
+ * scaled with the policy of the request the platform was created with, kept by every later request: on the desktop by
+ * whole factors ({@link ScalingPolicy#INTEGER}) to keep the pixels sharp, on a phone or a tablet at the largest scale
+ * that keeps its aspect ({@link ScalingPolicy#FIT}), so that it fills the screen in either orientation (ADR-0317). A
+ * change is requested at once; the platform applies it at the next frame boundary, and reduces or replaces what it
+ * cannot apply. The CRT is offered by
  * {@link #enableCrt(RenderBackend)} (on the GPU with LWJGL, on the CPU with AWT), off at first and at the engine's
  * default look; switching it on adds {@link OutputFilter#CRT} to the display request, and a parameter goes to the
  * renderer at once. The choices are kept in the settings file of a game as the object {@code display}
@@ -90,7 +93,8 @@ public final class DisplayOptions implements SettingsContent
     private static final int MAX_SIZE = 65_536;
 
     /**
-     * Returns the display request of the first start: a window twice the logical frame.
+     * Returns the display request of the first start on the desktop: a window twice the logical frame, scaled by whole
+     * factors ({@link ScalingPolicy#INTEGER}).
      *
      * @param width The logical frame width, in pixels.
      * @param height The logical frame height, in pixels.
@@ -98,12 +102,19 @@ public final class DisplayOptions implements SettingsContent
      */
     public static DisplayRequest initialRequest(int width, int height)
     {
-        return initialRequest(ScreenMode.WINDOWED, width, height);
+        return new DisplayRequest(ScreenMode.WINDOWED,
+                                  null,
+                                  window(width, height),
+                                  ScalingPolicy.INTEGER,
+                                  Collections.emptyList());
     }
 
     /**
-     * Returns the display request of the first start in a screen mode, the window twice the logical frame: on Android
-     * a full window, the system bars hidden (ADR-0145).
+     * Returns the display request of the first start on a device whose screen the game fills, such as a phone or a
+     * tablet: on Android a full window, the system bars hidden (ADR-0145), the window size twice the logical frame for
+     * a later return to a window. The frame is scaled at the largest scale that keeps its aspect
+     * ({@link ScalingPolicy#FIT}, ADR-0317): a whole factor would leave it at its own size on a screen less than twice
+     * its size on one side, such as a phone held upright or a half of a split screen.
      *
      * @param screen The screen mode of the first start.
      * @param width The logical frame width, in pixels.
@@ -112,27 +123,19 @@ public final class DisplayOptions implements SettingsContent
      */
     public static DisplayRequest initialRequest(ScreenMode screen, int width, int height)
     {
-        return request(screen,
-                       null,
-                       new WindowSize(width * DEFAULT_SCALE, height * DEFAULT_SCALE),
-                       Collections.emptyList());
+        return new DisplayRequest(screen, null, window(width, height), ScalingPolicy.FIT, Collections.emptyList());
     }
 
     /**
-     * Creates a request scaled by whole factors.
+     * Returns the window size of the first start.
      *
-     * @param screen The screen mode.
-     * @param mode The display mode, {@code null} to keep the current one.
-     * @param window The window size.
-     * @param filters The output filters, in order.
-     * @return The request.
+     * @param width The logical frame width, in pixels.
+     * @param height The logical frame height, in pixels.
+     * @return The window twice the logical frame.
      */
-    private static DisplayRequest request(ScreenMode screen,
-                                          DisplayMode mode,
-                                          WindowSize window,
-                                          List<OutputFilter> filters)
+    private static WindowSize window(int width, int height)
     {
-        return new DisplayRequest(screen, mode, window, ScalingPolicy.INTEGER, filters);
+        return new WindowSize(width * DEFAULT_SCALE, height * DEFAULT_SCALE);
     }
 
     /**
@@ -171,6 +174,8 @@ public final class DisplayOptions implements SettingsContent
     private int window;
     /** Index of the display mode. */
     private int mode;
+    /** The scaling policy of the request the platform was created with, kept by every request. */
+    private final ScalingPolicy scaling;
     /** The CRT choices, kept from the start so that a settings file can set them before the CRT is offered. */
     private final CrtOptions crt = new CrtOptions();
     /** Whether the CRT is offered, after {@link #enableCrt(RenderBackend)}. */
@@ -178,7 +183,7 @@ public final class DisplayOptions implements SettingsContent
 
     /**
      * Lists the choices of a platform; the current choice is the initial request: its screen mode, the first one
-     * supported if it is not, and a window twice the logical frame.
+     * supported if it is not, and a window twice the logical frame; its scaling policy is kept by every request.
      *
      * @param platform The platform.
      * @param width The logical frame width, in pixels.
@@ -205,7 +210,9 @@ public final class DisplayOptions implements SettingsContent
             windowLabels.add(label(width * scale, height * scale));
         }
         window = Math.min(DEFAULT_SCALE, windows.size()) - 1;
-        screen = Math.max(0, screens.indexOf(platform.getEffectiveResult().requested().screenMode()));
+        final DisplayRequest requested = platform.getEffectiveResult().requested();
+        screen = Math.max(0, screens.indexOf(requested.screenMode()));
+        scaling = requested.scalingPolicy();
     }
 
     /**
@@ -278,7 +285,7 @@ public final class DisplayOptions implements SettingsContent
         final ScreenMode current = screens.get(screen);
         final DisplayMode displayMode = current == ScreenMode.FULL_SCREEN ? modes.get(mode) : null;
         final List<OutputFilter> filters = isCrtOn() ? List.of(OutputFilter.CRT) : List.of();
-        platform.apply(request(current, displayMode, windows.get(window), filters));
+        platform.apply(new DisplayRequest(current, displayMode, windows.get(window), scaling, filters));
     }
 
     /**

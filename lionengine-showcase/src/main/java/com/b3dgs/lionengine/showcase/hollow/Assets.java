@@ -136,6 +136,8 @@ final class Assets
     private static final ResourceKey LOOT = new ResourceKey("sheets/loot.json");
     /** Sheet of the icons of the display. */
     private static final ResourceKey ICONS = new ResourceKey("sheets/icons.json");
+    /** Sheet of the cursor. */
+    private static final ResourceKey CURSOR = new ResourceKey("sheets/cursor.json");
     /** Font file, a proportional BMFont (ADR-0195). */
     private static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
     /** Title image. */
@@ -156,7 +158,8 @@ final class Assets
     {
         "images/soldier.png", "images/skeleton.png", "images/goblin.png", "images/troll.png", "images/trees.png",
         "images/props.png", "images/fire.png", "images/shadows.png", "images/effects.png",
-        "images/loot.png", "images/icons.png", "images/tiles.png", "fonts/proportional.png",
+        "images/loot.png", "images/icons.png", "images/cursor.png", "images/tiles.png",
+        "fonts/proportional.png",
         "inventory/backpack_panel.png", "inventory/bag_panel.png", "inventory/belt_panel.png", "inventory/cell.png",
         "inventory/arrow.png", "inventory/bolt.png", "inventory/bone.png", "inventory/gold.png",
         "inventory/health_potion.png", "inventory/stamina_draught.png", "inventory/rusty_sword.png",
@@ -249,6 +252,8 @@ final class Assets
     private final SpriteSheet lootSheet;
     /** The icon sheet. */
     private final SpriteSheet iconSheet;
+    /** The cursor sheet. */
+    private final SpriteSheet cursorSheet;
     /** The font. */
     private final BitmapFont bitmapFont;
     /** The level. */
@@ -291,6 +296,7 @@ final class Assets
         effectSheet = loader.load(sheets, EFFECTS);
         lootSheet = loader.load(sheets, LOOT);
         iconSheet = loader.load(sheets, ICONS);
+        cursorSheet = loader.load(sheets, CURSOR);
         variants = new Image[]
         {
             cache.bake(skeletonSheet.getImage(), ColorTransform.NONE.withMapping(skeletonSheet.getTemplate(KNIGHT))),
@@ -506,6 +512,16 @@ final class Assets
     SpriteSheet getIcons()
     {
         return iconSheet;
+    }
+
+    /**
+     * Returns the sheet of the cursor: the arrow, then the sight.
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getCursor()
+    {
+        return cursorSheet;
     }
 
     /**

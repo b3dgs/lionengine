@@ -33,8 +33,8 @@ final class BuildTest
 {
     /** The row and the column the footprints are looked for from. */
     private static final int FROM = 10;
-    /** Steps of the work of one worker on a farm: 20 s. */
-    private static final int FARM_STEPS = 1200;
+    /** Steps of the work of one worker on a farm: 16 s (ADR-0314). */
+    private static final int FARM_STEPS = 960;
     /** Steps between two hammer strokes: 0.8 s. */
     private static final int HAMMER_STEPS = 48;
     /** Steps a building planned waits for its footprint: 10 s. */

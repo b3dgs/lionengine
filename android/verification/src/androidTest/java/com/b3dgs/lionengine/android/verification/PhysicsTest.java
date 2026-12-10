@@ -42,6 +42,7 @@ import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.physics.SlopeQuery;
+import com.b3dgs.lionengine.physics.Track;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionListener;
 import com.b3dgs.lionengine.traits.CollisionSystem;
@@ -66,7 +67,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  * game (the coyote window and the jump buffer, accepted just inside and refused just outside, no double jump) at the
  * same step durations. Expected values are the ones of the JVM tests of {@code lionengine-physics} and
  * {@code lionengine-traits} (BoxTest, BroadPhaseTest, CollidableTest, CollisionSystemTest, CollisionRayCastTest,
- * TileCollisionTest, JumpableTest, JumpSystemTest, SlopeCollisionTest).
+ * TileCollisionTest, JumpableTest, JumpSystemTest, SlopeCollisionTest); the points, angles and first crossings of a
+ * {@code Track} loop, its sine and cosine coming from {@code EighthTurn} and {@code StrictMath.atan2} (REQ-STD-022,
+ * ADR-0312), with values computed on the JVM.
  */
 @RunWith(AndroidJUnit4.class)
 public final class PhysicsTest
@@ -914,5 +917,55 @@ public final class PhysicsTest
         world.update(step);
         assertEquals("No double jump in the air", 1.0, movables.get(id).getVelocityY(), 0.0);
         return jumped;
+    }
+
+    /**
+     * A loop of {@code Track} (radius 1.75, a full turn to the left, then a run-up and a run-out of 3 m): its length,
+     * the point, the angle and the direction at every eighth of the loop, and its first crossings, against the values
+     * computed on the JVM (TrackTest.testLoop, testCrossArc, testCrossFirst; REQ-STD-022, ADR-0312). Tolerance 1e-9,
+     * the JVM test uses 1e-12 on coordinates of the order of 1.
+     */
+    @Test
+    public void testTrackLoop()
+    {
+        final double tolerance = 1e-9;
+        final double[] expectedX =
+        {
+            0.0, 1.237436867076458, 1.75, 1.2374368670764582, 0.0, -1.237436867076458, -1.75, -1.2374368670764582, 0.0
+        };
+        final double[] expectedY =
+        {
+            0.0, 0.5125631329235418, 1.75, 2.987436867076458, 3.5, 2.9874368670764584, 1.75, 0.512563132923542, 0.0
+        };
+        final Track loop = new Track(0.0, 0.0, 0.0).arc(1.75, 360.0);
+        final double length = loop.getLength();
+
+        assertEquals(10.995574287564276, length, tolerance);
+        for (int i = 0; i < expectedX.length; i++)
+        {
+            final double distance = length * i / 8.0;
+            assertEquals(expectedX[i], loop.getX(distance), tolerance);
+            assertEquals(expectedY[i], loop.getY(distance), tolerance);
+            assertEquals(i * 45.0 % 360.0, loop.getAngle(distance), tolerance);
+            assertEquals(Math.cos(Math.toRadians(i * 45.0)), loop.getDirectionX(distance), tolerance);
+            assertEquals(Math.sin(Math.toRadians(i * 45.0)), loop.getDirectionY(distance), tolerance);
+        }
+        assertEquals(0.0, loop.cross(0.0, 3.0, 0.0, -1.0), tolerance);
+        assertEquals(2.748893571891069, loop.cross(0.5, 1.75, 10.0, 1.75), tolerance);
+        assertEquals(5.497787143782138, loop.cross(0.0, 1.75, 0.0, 5.0), tolerance);
+        assertEquals(Track.NO_CROSSING, loop.cross(0.0, 3.0, 0.0, 2.9), 0.0);
+
+        final Track chain = new Track(-3.0, 0.0, 0.0).line(3.0).arc(1.75, 360.0).line(3.0);
+
+        assertEquals(16.995574287564274, chain.getLength(), tolerance);
+        assertEquals(-1.5, chain.getX(1.5), tolerance);
+        assertEquals(1.75, chain.getX(5.7488935718910685), tolerance);
+        assertEquals(1.75, chain.getY(5.7488935718910685), tolerance);
+        assertEquals(3.5, chain.getY(8.497787143782137), tolerance);
+        assertEquals(180.0, chain.getAngle(8.497787143782137), tolerance);
+        assertEquals(3.0, chain.getX(chain.getLength()), tolerance);
+        assertEquals(4.064429763092867, chain.cross(1.0, 1.0, 1.0, -1.0), tolerance);
+        assertEquals(3.0, chain.cross(0.0, 1.0, 0.0, -1.0), tolerance);
+        assertEquals(Track.NO_CROSSING, chain.cross(0.0, 1.0, 0.0, 2.0), 0.0);
     }
 }

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.nebula;
 
+import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.Timer;
 import com.b3dgs.lionengine.traits.CollisionSystem;
 import com.b3dgs.lionengine.traits.Movable;
@@ -28,8 +29,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * Each update step steers the moth, shoots its bolts while the fire is held, sends the waves, runs the world of the
  * {@link Sky} once, then reads the contacts the collision found: a bolt hurts a foe and is spent, a foe that took
  * its last bolt bursts and scores, a rock breaking into two pebbles and every eighth foe leaving a spark; a spark
- * taken raises the power of the moth, from one bolt to two, then three; a foe or an orb touching the moth costs it a
- * shield and a power, and makes it safe for a while. The flight ends when the waves are over and the sky is empty,
+ * taken raises the power of the moth, from one bolt to two, then three. A foe shot down also drops, at random from
+ * the seed, the pickup of a weapon, the spread or the all-round, which the moth takes by touching it: the weapon
+ * lasts until the moth is hurt, the bolts then being back. A foe or an orb touching the moth costs it a shield, a
+ * power and its weapon, and makes it safe for a while. The flight ends when the waves are over and the sky is empty,
  * or when the last shield is lost. The events and the bursts of a step tell the scene what to play and show.
  * </p>
  */
@@ -51,6 +54,8 @@ final class Stage
     static final int EVENT_LOST = 1 << 6;
     /** Event: a flight starts. */
     static final int EVENT_START = 1 << 7;
+    /** Event: a weapon pickup was taken. */
+    static final int EVENT_PICKUP = 1 << 8;
     /** Most bursts told in one step. */
     static final int BURSTS = 16;
 
@@ -62,6 +67,15 @@ final class Stage
     private static final double BREAK_SPEED = 2.6;
     /** Distance of the bolts ahead of the center of the moth, in meters. */
     private static final double MUZZLE = 0.6;
+    /** Percent. */
+    private static final int PERCENT = 100;
+    /** Added to the seed of a flight for the generator of the drops, so that it is not the one of the waves. */
+    private static final long DROP_SALT = 0x5EED_D20BL;
+    /** Weapons a foe drops, in the order of the draw. */
+    private static final Weapon[] FOUND =
+    {
+        Weapon.SPREAD, Weapon.AROUND
+    };
 
     /** Seed of the flights. */
     private final long seed;
@@ -97,6 +111,10 @@ final class Stage
     private int shields;
     /** Power of the moth: the bolts of a shot. */
     private int power;
+    /** Weapon of the moth. */
+    private Weapon weapon = Weapon.BOLT;
+    /** Generator of the drops of the current flight, seeded from the seed of the flight. */
+    private RandomSource drops = new RandomSource(0L);
     /** Time left without damage, in seconds. */
     private final Timer safe = new Timer();
     /** Time left before the next shot, in seconds. */
@@ -128,6 +146,7 @@ final class Stage
     void start(int startShields)
     {
         sky = new Sky(seed + flights);
+        drops = new RandomSource(seed + flights + DROP_SALT);
         flights++;
         waves = new Waves(sky);
         sky.addSystem(new FoeSystem(sky), FoeSystem.SLOT);
@@ -136,6 +155,7 @@ final class Stage
         maxShields = startShields;
         shields = startShields;
         power = 1;
+        weapon = Weapon.BOLT;
         safe.stop();
         reload.stop();
         score = 0;
@@ -209,29 +229,62 @@ final class Stage
     }
 
     /**
-     * Shoots the bolts of the power of the moth: one, two side by side, or three spreading.
+     * Shoots the bullets of the weapon of the moth.
      */
     private void shoot()
     {
         final Transformable moth = sky.getPosition(sky.getMoth());
         final double x = moth.getX() + MUZZLE;
         final double y = moth.getY();
-        if (power == 2)
+        if (weapon == Weapon.BOLT)
         {
-            sky.addBolt(x, y + Tuning.BOLT_GAP, 0.0);
-            sky.addBolt(x, y - Tuning.BOLT_GAP, 0.0);
+            shootBolts(x, y);
         }
         else
         {
-            sky.addBolt(x, y, 0.0);
+            for (int i = 0; i < weapon.getCount(); i++)
+            {
+                sky.addBolt(x, y, weapon, weapon.getVelocityX(i), weapon.getVelocityY(i));
+            }
+        }
+        reload.start(weapon.getReload(), false);
+        events |= EVENT_SHOT;
+    }
+
+    /**
+     * Shoots the bolts of the power of the moth: one, two side by side, or three spreading.
+     *
+     * @param x The horizontal place of the bolts, in meters.
+     * @param y The vertical center of the bolts, in meters.
+     */
+    private void shootBolts(double x, double y)
+    {
+        if (power == 2)
+        {
+            bolt(x, y + Tuning.BOLT_GAP, 0.0);
+            bolt(x, y - Tuning.BOLT_GAP, 0.0);
+        }
+        else
+        {
+            bolt(x, y, 0.0);
         }
         if (power == Tuning.MAX_POWER)
         {
-            sky.addBolt(x, y, Tuning.BOLT_SPREAD);
-            sky.addBolt(x, y, -Tuning.BOLT_SPREAD);
+            bolt(x, y, Tuning.BOLT_SPREAD);
+            bolt(x, y, -Tuning.BOLT_SPREAD);
         }
-        reload.start(Tuning.RELOAD, false);
-        events |= EVENT_SHOT;
+    }
+
+    /**
+     * Shoots a bolt.
+     *
+     * @param x The horizontal place, in meters.
+     * @param y The vertical center, in meters.
+     * @param velocityY The vertical velocity, in meters per second.
+     */
+    private void bolt(double x, double y, double velocityY)
+    {
+        sky.addBolt(x, y, Weapon.BOLT, Tuning.BOLT_SPEED, velocityY);
     }
 
     /**
@@ -282,7 +335,12 @@ final class Stage
     private void touch(long other)
     {
         final int layer = sky.getLayer(other);
-        if (layer == Sky.SPARK_LAYER)
+        if (layer == Sky.PICKUP_LAYER)
+        {
+            take(sky.getWeapon(other));
+            sky.remove(other);
+        }
+        else if (layer == Sky.SPARK_LAYER)
         {
             sky.remove(other);
             events |= EVENT_SPARK;
@@ -308,12 +366,32 @@ final class Stage
     }
 
     /**
-     * Takes a shield and a power from the moth; without shield left, the flight is lost.
+     * Takes the weapon of a pickup: the moth shoots it from now on; taking the weapon it holds gives points instead.
+     *
+     * @param taken The weapon of the pickup.
+     */
+    private void take(Weapon taken)
+    {
+        events |= EVENT_PICKUP;
+        if (taken == weapon)
+        {
+            score += Tuning.PICKUP_POINTS;
+        }
+        else
+        {
+            weapon = taken;
+            reload.stop();
+        }
+    }
+
+    /**
+     * Takes a shield, a power and the weapon from the moth; without shield left, the flight is lost.
      */
     private void hurt()
     {
         shields--;
         power = Math.max(1, power - 1);
+        weapon = Weapon.BOLT;
         safe.start(Tuning.SAFE_TIME, false);
         events |= EVENT_HURT;
         if (shields <= 0)
@@ -342,7 +420,7 @@ final class Stage
                 hitCount++;
             }
             sky.remove(bolt);
-            foe.hit();
+            foe.hit(sky.getWeapon(bolt).getDamage());
             events |= EVENT_HIT;
             if (foe.isDestroyed())
             {
@@ -352,7 +430,8 @@ final class Stage
     }
 
     /**
-     * Bursts a foe shot down: it scores, a rock breaks into two pebbles, and every few foes one leaves a spark.
+     * Bursts a foe shot down: it scores, a rock breaks into two pebbles, every few foes one leaves a spark, and one
+     * in a few drops the pickup of a weapon.
      *
      * @param id The foe.
      * @param kind Its kind.
@@ -366,14 +445,34 @@ final class Stage
         sky.remove(id);
         score += kind.getPoints();
         kills++;
-        if (kills % Tuning.SPARK_EVERY == 0)
+        final boolean spark = kills % Tuning.SPARK_EVERY == 0;
+        if (spark)
         {
             sky.addSpark(position.getX(), position.getY());
         }
+        drop(position, spark);
         if (kind == Kind.ROCK)
         {
             sky.addFoe(Kind.PEBBLE, position.getX(), position.getY(), speed, BREAK_SPEED).setSpin(spin);
             sky.addFoe(Kind.PEBBLE, position.getX(), position.getY(), speed, -BREAK_SPEED).setSpin(-spin);
+        }
+    }
+
+    /**
+     * Drops the pickup of a weapon with the chance of the tuning, drawn from the generator of the drops: it is drawn
+     * for every foe shot down, so that the drops depend on the seed and on the number of foes shot down only.
+     *
+     * @param position The place of the foe.
+     * @param spark {@code true} if a spark was dropped at the same place: the pickup then leaves a little above it.
+     */
+    private void drop(Transformable position, boolean spark)
+    {
+        final boolean dropped = drops.nextInt(PERCENT) < Tuning.DROP_CHANCE;
+        final Weapon found = FOUND[drops.nextInt(FOUND.length)];
+        if (dropped)
+        {
+            final double y = spark ? position.getY() + Tuning.PICKUP_SIZE : position.getY();
+            sky.addPickup(position.getX(), Math.clamp(y, Tuning.MARGIN, Tuning.HEIGHT - Tuning.MARGIN), found);
         }
     }
 
@@ -498,6 +597,16 @@ final class Stage
     int getPower()
     {
         return power;
+    }
+
+    /**
+     * Returns the weapon of the moth.
+     *
+     * @return The weapon, the bolts until a pickup is taken or the moth is hurt.
+     */
+    Weapon getWeapon()
+    {
+        return weapon;
     }
 
     /**
