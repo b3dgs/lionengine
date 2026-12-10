@@ -157,7 +157,10 @@ public final class InputTest
         assertEquals(0x0300, GamepadButton.A);
         assertTrue(InputCodes.isCode(Key.ALT_RIGHT));
         assertEquals("KEY_BACK", InputCodes.getName(Key.BACK));
-        assertFalse(InputCodes.isCode(0x0146));
+        assertEquals("KEY_MINUS", InputCodes.getName(Key.MINUS));
+        assertEquals("KEY_NUMPAD_SUBTRACT", InputCodes.getName(Key.NUMPAD_SUBTRACT));
+        assertEquals("POINTER_WHEEL_DOWN", InputCodes.getName(PointerButton.WHEEL_DOWN));
+        assertFalse(InputCodes.isCode(0x014A));
         assertFalse(InputCodes.isName("key_space"));
         assertThrows(IllegalArgumentException.class, () -> InputCodes.getCode("SPACE"));
         assertThrows(IllegalArgumentException.class, () -> InputCodes.getName(0));
