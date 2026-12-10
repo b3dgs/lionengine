@@ -92,7 +92,8 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * TileMapAutoTileTest, TileMapOverviewTest, AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest, TileMapAnimationTest,
  * TileMapAnimationRenderTest, LdtkMapLoaderTest); the terrain auto-tiling of a map of two terrains with a join, in
  * code and from a version 2 rules file, with the tiles of TileMapTerrainTest and AutoTileRulesLoaderTerrainTest
- * computed on the JVM (REQ-MAP-018, ADR-0318). The tileset image comes from a stand-in decoder, so that the test
+ * computed on the JVM (REQ-MAP-018, ADR-0318), and the terrain rules of the edge wang set of a Tiled tileset with the
+ * values of TiledWangSetTest (REQ-MAP-019, ADR-0319). The tileset image comes from a stand-in decoder, so that the test
  * needs no image encoder.
  */
 @RunWith(AndroidJUnit4.class)
@@ -763,7 +764,8 @@ public final class TileMapTest
      * from a text of version 2 of {@code lionengine.autotile}: the whole map, one area (the notifications of its two
      * cells only) and one placement with the neighbors it changes. The expected tiles and notifications were computed
      * on the JVM (TileMapTerrainTest.testSideBySide, testWholeMap, testPlaceOrder; AutoTileRulesLoaderTerrainTest.
-     * testTerrains; REQ-MAP-018, ADR-0318).
+     * testTerrains; REQ-MAP-018, ADR-0318). Then the terrain rules of the edge wang set of a Tiled tileset, read from
+     * a text with the map they shape (TiledWangSetTest.testEdgeSetMap; REQ-MAP-019, ADR-0319).
      *
      * @throws IOException If a resource cannot be written.
      */
@@ -811,6 +813,60 @@ public final class TileMapTest
         assertEquals(AutoTileRules.NO_TERRAIN, read.getTerrain(TILE_COUNT));
         checkTerrainMap(built);
         checkTerrainMap(read);
+        checkWangSet();
+    }
+
+    /**
+     * Loads a Tiled map of 3 by 2 cells whose tileset has an edge wang set of grass (tile 0, its variant 5) and road
+     * (the vertical road 1, its variant 4, the horizontal road 2, the crossing 3), a vertical road over grass, and
+     * auto-tiles it: only its top cell changes, to the vertical road, the variants kept.
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    private static void checkWangSet() throws IOException
+    {
+        final String tiles = "{\"tileid\": 0, \"wangid\": [1, 0, 1, 0, 1, 0, 1, 0]}, "
+                             + "{\"tileid\": 1, \"wangid\": [2, 0, 1, 0, 2, 0, 1, 0]}, "
+                             + "{\"tileid\": 2, \"wangid\": [1, 0, 2, 0, 1, 0, 2, 0]}, "
+                             + "{\"tileid\": 3, \"wangid\": [2, 0, 2, 0, 2, 0, 2, 0]}, "
+                             + "{\"tileid\": 4, \"wangid\": [2, 0, 1, 0, 2, 0, 1, 0]}, "
+                             + "{\"tileid\": 5, \"wangid\": [1, 0, 1, 0, 1, 0, 1, 0]}";
+        final MemoryProvider memory = new MemoryProvider();
+        write(memory,
+              LEVEL,
+              TILED.replace("DATA", "\"data\": [6, 3, 1, 1, 5, 1]")
+                   .replace("\"tilecount\": 6}",
+                            "\"tilecount\": 6, \"wangsets\": [{\"name\": \"roads\", \"type\": \"edge\", "
+                                            + "\"colors\": [{\"name\": \"grass\"}, {\"name\": \"road\"}], "
+                                            + "\"wangtiles\": ["
+                                            + tiles
+                                            + "]}]}"));
+        final SheetGroup group = new SheetGroup(createCache(new Textures(), memory));
+        final TileMap map = new TiledMapLoader(new Resources(memory)).load(group, LEVEL);
+        final AutoTileRules rules = map.getTileset().getAutoTileRules();
+        final StringBuilder log = new StringBuilder();
+        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        {
+            log.append(tx).append(',').append(ty).append(',').append(oldTile).append(',').append(newTile).append(';');
+        });
+
+        assertEquals(4, rules.size());
+        assertEquals(0, rules.match(0, AutoTileRules.ALL));
+        assertEquals(1, rules.match(1, AutoTileRules.NORTH | AutoTileRules.SOUTH));
+        assertEquals(2, rules.match(1, AutoTileRules.EAST | AutoTileRules.WEST));
+        assertEquals(3, rules.match(1, AutoTileRules.ALL));
+        assertEquals(1, rules.getBaseTile(4));
+        assertEquals(0, rules.getBaseTile(5));
+        assertTrue(rules.joins(0, 1));
+        assertFalse(rules.joins(1, 0));
+
+        map.autoTile();
+
+        assertEquals("1,1,2,1;", log.toString());
+        assertEquals(5, map.get(0, 1));
+        assertEquals(4, map.get(1, 0));
+        map.close();
+        group.release();
     }
 
     /**

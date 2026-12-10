@@ -3773,7 +3773,8 @@ PLANKS_CHOICES = (PLANKS, PLANKS, PLANKS_VARIANT)
 
 
 def ground_tile(level, column, row):
-    """The ground tile of a cell: its kind, joined to the grass around it; an inner tile drawn among its variants."""
+    """The ground tile of a cell: its kind, joined to the grass around it, rounding the first corner where the grass lies
+    on a diagonal only (ADR-0305, ADR-0320); an inner tile drawn among its variants otherwise."""
     kind = level.kind[row][column]
     if kind == GRASS_KIND:
         choices = BLEAK_CHOICES if is_bleak(column, row) else GRASSES
@@ -3786,7 +3787,13 @@ def ground_tile(level, column, row):
             if 0 <= c < MAP_WIDTH and 0 <= r < MAP_HEIGHT and level.kind[r][c] == GRASS_KIND:
                 mask |= 1 << bit
         if mask == 0:
-            return level.rng.choice(DIRT_CHOICES if kind == DIRT_KIND else ASH_CHOICES)
+            # The draw is made for every inner cell, so that the cells after it keep their draws.
+            inner = level.rng.choice(DIRT_CHOICES if kind == DIRT_KIND else ASH_CHOICES)
+            for index, (dc, dr) in enumerate(((1, -1), (1, 1), (-1, 1), (-1, -1))):
+                c, r = column + dc, row + dr
+                if 0 <= c < MAP_WIDTH and 0 <= r < MAP_HEIGHT and level.kind[r][c] == GRASS_KIND:
+                    return (DIRT_CORNERS if kind == DIRT_KIND else ASH_CORNERS) + index
+            return inner
         return (DIRT_TILES if kind == DIRT_KIND else ASH_TILES) + mask
     if kind == COBBLE_KIND:
         return level.rng.choice(COBBLE_CHOICES)
@@ -3855,7 +3862,67 @@ def level_tileset():
     return {"type": "tileset", "version": "1.10", "tiledversion": "1.11.0", "name": "hollow",
             "image": "../images/tiles.png", "imagewidth": TILE_COLUMNS * TILE,
             "imageheight": TILE_COUNT // TILE_COLUMNS * TILE, "tilewidth": TILE, "tileheight": TILE,
-            "columns": TILE_COLUMNS, "tilecount": TILE_COUNT, "margin": 0, "spacing": 0, "tiles": solid}
+            "columns": TILE_COLUMNS, "tilecount": TILE_COUNT, "margin": 0, "spacing": 0,
+            "properties": [{"name": "autotile", "type": "file", "value": RULES_FILE}], "tiles": solid}
+
+
+# The rules file the tileset names (its property autotile, ADR-0320), and the bits of the neighbors in its masks:
+# north first, then clockwise (ADR-0089).
+RULES_FILE = "hollow.autotile"
+NORTH, NORTH_EAST, EAST, SOUTH_EAST, SOUTH, SOUTH_WEST, WEST, NORTH_WEST = (1 << bit for bit in range(8))
+# The sides in the order of the bits of a joined tile of the game (north, east, south, west), and the diagonals in
+# the order of the tiles that round a corner.
+SIDES = (NORTH, EAST, SOUTH, WEST)
+DIAGONALS = (NORTH_EAST, SOUTH_EAST, SOUTH_WEST, NORTH_WEST)
+ALL_SIDES = NORTH | EAST | SOUTH | WEST
+
+
+def joined_rules(terrain, first, corners=None):
+    """The rules of a terrain of 16 joined tiles: the tile of the mask of the sides where another terrain lies, then,
+    with no such side, the tile that rounds the first diagonal where another terrain lies (when the terrain has
+    such tiles), then the first tile, the full shape, which a cell of a variant keeps."""
+    entries = []
+    for mask in range(1, 16):
+        neighbors = sum(bit for index, bit in enumerate(SIDES) if not mask & 1 << index)
+        entries.append({"terrain": terrain, "neighbors": neighbors, "care": ALL_SIDES, "tile": first + mask})
+    if corners is not None:
+        joined = ALL_SIDES
+        for index, bit in enumerate(DIAGONALS):
+            entries.append({"terrain": terrain, "neighbors": joined, "care": joined | bit, "tile": corners + index})
+            joined |= bit
+    entries.append({"terrain": terrain, "neighbors": ALL_SIDES, "care": ALL_SIDES, "tile": first})
+    return entries
+
+
+def level_rules():
+    """The auto-tiling rules of the tileset, by terrains (lionengine.autotile version 2, ADR-0318, ADR-0320): the
+    dirt and the ash, each joining the other and the floors, so that only the grass draws their borders, round a
+    corner where the grass lies on a diagonal only (ADR-0305); the floors (planks, furrows, paving) have no rule and
+    keep their tiles; the water joins itself only, a bank drawn on each side where no water lies. The inner variants
+    of the grounds (ADR-0313) are variants of their plain tile."""
+    terrains = [{"name": "dirt", "tiles": [{"first": DIRT_TILES, "last": DIRT_TILES + 15},
+                                           {"first": DIRT_CORNERS, "last": DIRT_CORNERS + 3},
+                                           {"first": DIRT_VARIANTS, "last": DIRT_VARIANTS + 3}],
+                 "joins": ["ash", "floors"]},
+                {"name": "ash", "tiles": [{"first": ASH_TILES, "last": ASH_TILES + 15},
+                                          {"first": ASH_CORNERS, "last": ASH_CORNERS + 3},
+                                          {"first": ASH_VARIANTS, "last": ASH_VARIANTS + 3}],
+                 "joins": ["dirt", "floors"]},
+                {"name": "floors", "tiles": [{"first": PLANKS, "last": COBBLE},
+                                             {"first": COBBLE_VARIANTS, "last": PLANKS_VARIANT}]},
+                {"name": "water", "tiles": [{"first": WATER_TILES, "last": WATER_TILES + 15}]}]
+    variants = [{"tile": PLANKS, "variants": [PLANKS_VARIANT]},
+                {"tile": COBBLE, "variants": [COBBLE_VARIANTS, COBBLE_VARIANTS + 1]},
+                {"tile": DIRT_TILES, "variants": list(range(DIRT_VARIANTS, DIRT_VARIANTS + 4))},
+                {"tile": ASH_TILES, "variants": list(range(ASH_VARIANTS, ASH_VARIANTS + 4))}]
+    rules = (joined_rules("dirt", DIRT_TILES, DIRT_CORNERS) + joined_rules("ash", ASH_TILES, ASH_CORNERS)
+             + joined_rules("water", WATER_TILES))
+    comment = ("The terrains of the Grim Hollow tileset (ADR-0320): the dirt and the ash, joined to each other and to "
+               "the floors, take the tile of the sides where the grass lies, or round the first corner where it lies "
+               "on a diagonal only, their full shape the plain tile, which a cell of an inner variant keeps; the "
+               "floors are never shaped; the water takes a bank on each side where no water lies.")
+    return {"format": "lionengine.autotile", "version": 2, "comment": comment, "terrains": terrains,
+            "variants": variants, "rules": rules}
 
 
 def level_picture(level, tileset):
@@ -4303,13 +4370,16 @@ def main():
     level = build_level()
     write_json(LEVELS, "hollow.tmj", level_map(level))
     write_json(LEVELS, "hollow.tsj", level_tileset())
+    write_json(LEVELS, RULES_FILE, level_rules())
     provenance(LEVELS, "The level of the Grim Hollow showcase game (ADR-0182, ADR-0183, ADR-0188): a hollow of 80 by "
                        "60 tiles ringed by mountains, in three tile layers (ground, things, tops) and one object "
                        "layer (start, monsters, lairs, and the props: trees, barrels and fires), openable in Tiled "
                        "1.10 and later; the water tiles of its tileset are animated and half of the crests of the "
                        "cliffs are placed mirrored by the flip flag of Tiled (ADR-0268); its grounds mix the "
                        "variants of their tiles (ADR-0313); the script checks that every monster and lair can be "
-                       "reached from the start.", date="2026-12-10")
+                       "reached from the start. The tileset names the auto-tiling rules of its terrains, "
+                       "hollow.autotile, which shape the banks of the water and the borders of the dirt and the ash "
+                       "(ADR-0320).", date="2026-12-10")
     if "--picture" in sys.argv:
         level_picture(level, tileset).save(sys.argv[sys.argv.index("--picture") + 1])
 

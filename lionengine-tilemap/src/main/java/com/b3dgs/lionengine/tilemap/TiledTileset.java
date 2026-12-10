@@ -43,8 +43,11 @@ import com.b3dgs.lionengine.resources.Resources;
  * (positive), {@code margin} and {@code spacing} (zero or positive, {@code 0} by default). The grid of the sheet has
  * {@code columns} columns and as many rows as {@code tilecount} needs. The custom property {@code autotile} of the
  * tileset, of type {@code string} or {@code file}, names its auto-tiling rules file, relative to the file of the
- * tileset like the image (ADR-0032, ADR-0089). The optional array {@code tiles} gives per-tile data: each entry an
- * object with its {@code id}, required, below {@code tilecount} and given once, and its custom properties; the
+ * tileset like the image (ADR-0032, ADR-0089). Without it, the first wang set of the array {@code wangsets}, or the
+ * one named by the property {@code autotile.wangset}, gives the terrain rules of the tileset ({@link TiledWangSet},
+ * REQ-MAP-019, ADR-0319); with it, the wang sets are not read and {@code autotile.wangset} is refused. The optional
+ * array {@code tiles} gives per-tile data: each entry an object with its {@code id}, required, below {@code tilecount}
+ * and given once, and its custom properties; the
  * property {@code collision}, of type {@code string} (the default type), is {@code "empty"}, {@code "solid"},
  * {@code "one-way"} or {@code "slope"}, and a tile without it is empty (ADR-0032, ADR-0090, ADR-0132). A slope tile
  * has the properties {@code slope-left} and {@code slope-right}, of type {@code float} or {@code int}, the heights of
@@ -77,7 +80,7 @@ final class TiledTileset
     /** Error message of a negative value. */
     private static final String ERROR_NEGATIVE = "Negative: ";
     /** Field of the custom properties. */
-    private static final String PROPERTIES = "properties";
+    static final String PROPERTIES = "properties";
     /** Field of the name of a property. */
     private static final String PROPERTY_NAME = FIELD_NAME;
     /** Field of the type of a property. */
@@ -137,6 +140,8 @@ final class TiledTileset
     private final int tileCount;
     /** The key of the auto-tiling rules file, {@code null} if none. */
     private final ResourceKey rulesKey;
+    /** The terrain rules of the wang set, {@link AutoTileRules#NONE} with a rules file or without a wang set. */
+    private final AutoTileRules wangRules;
     /** The collision of each tile, indexed by tile. */
     private final TileCollision[] collisions;
     /** The left then the right height of each slope tile, at {@code 2 * tile} and {@code 2 * tile + 1}. */
@@ -171,6 +176,7 @@ final class TiledTileset
                              readNotNegative(configuration, MARGIN),
                              readNotNegative(configuration, SPACING));
         rulesKey = readAutoTile(id, configuration);
+        wangRules = TiledWangSet.read(configuration, rulesKey != null, tileCount);
         collisions = new TileCollision[tileCount];
         slopes = new double[2 * tileCount];
         animations = new Animation[tileCount];
@@ -240,7 +246,7 @@ final class TiledTileset
      * @return The first property of that name, {@code null} if none.
      * @throws DefinitionException If a property is not an object or its name is not a string.
      */
-    private static Configuration findProperty(JsonArray properties, String name)
+    static Configuration findProperty(JsonArray properties, String name)
     {
         if (properties != null)
         {
@@ -258,14 +264,14 @@ final class TiledTileset
     }
 
     /**
-     * Tells whether a custom property has a name.
+     * Tells whether a custom property, or another object of Tiled, has a name.
      *
-     * @param property The property.
+     * @param property The property or object.
      * @param name The name.
      * @return {@code true} if its name is {@code name}.
      * @throws DefinitionException If its name is not a string.
      */
-    private static boolean isNamed(JsonObject property, String name)
+    static boolean isNamed(JsonObject property, String name)
     {
         final JsonValue value = property.get(PROPERTY_NAME);
         return value != null && name.equals(value.asString());
@@ -551,6 +557,17 @@ final class TiledTileset
     ResourceKey getRulesKey()
     {
         return rulesKey;
+    }
+
+    /**
+     * Returns the terrain rules of the wang set of the tileset (ADR-0319).
+     *
+     * @return The rules of the wang set read, {@link AutoTileRules#NONE} if the tileset names a rules file or has no
+     *         wang set.
+     */
+    AutoTileRules getWangRules()
+    {
+        return wangRules;
     }
 
     /**

@@ -12,6 +12,13 @@
   "tilecount": 176,
   "margin": 0,
   "spacing": 0,
+  "properties": [
+    {
+      "name": "autotile",
+      "type": "file",
+      "value": "hollow.autotile"
+    }
+  ],
   "tiles": [
     {
       "id": 40,

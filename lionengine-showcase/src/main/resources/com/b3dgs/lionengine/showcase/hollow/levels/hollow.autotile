@@ -1,0 +1,442 @@
+{
+  "format": "lionengine.autotile",
+  "version": 2,
+  "comment": "The terrains of the Grim Hollow tileset (ADR-0320): the dirt and the ash, joined to each other and to the floors, take the tile of the sides where the grass lies, or round the first corner where it lies on a diagonal only, their full shape the plain tile, which a cell of an inner variant keeps; the floors are never shaped; the water takes a bank on each side where no water lies.",
+  "terrains": [
+    {
+      "name": "dirt",
+      "tiles": [
+        {
+          "first": 8,
+          "last": 23
+        },
+        {
+          "first": 88,
+          "last": 91
+        },
+        {
+          "first": 156,
+          "last": 159
+        }
+      ],
+      "joins": [
+        "ash",
+        "floors"
+      ]
+    },
+    {
+      "name": "ash",
+      "tiles": [
+        {
+          "first": 24,
+          "last": 39
+        },
+        {
+          "first": 92,
+          "last": 95
+        },
+        {
+          "first": 160,
+          "last": 163
+        }
+      ],
+      "joins": [
+        "dirt",
+        "floors"
+      ]
+    },
+    {
+      "name": "floors",
+      "tiles": [
+        {
+          "first": 4,
+          "last": 6
+        },
+        {
+          "first": 164,
+          "last": 166
+        }
+      ]
+    },
+    {
+      "name": "water",
+      "tiles": [
+        {
+          "first": 72,
+          "last": 87
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "tile": 4,
+      "variants": [
+        166
+      ]
+    },
+    {
+      "tile": 6,
+      "variants": [
+        164,
+        165
+      ]
+    },
+    {
+      "tile": 8,
+      "variants": [
+        156,
+        157,
+        158,
+        159
+      ]
+    },
+    {
+      "tile": 24,
+      "variants": [
+        160,
+        161,
+        162,
+        163
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "terrain": "dirt",
+      "neighbors": 84,
+      "care": 85,
+      "tile": 9
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 81,
+      "care": 85,
+      "tile": 10
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 80,
+      "care": 85,
+      "tile": 11
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 69,
+      "care": 85,
+      "tile": 12
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 68,
+      "care": 85,
+      "tile": 13
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 65,
+      "care": 85,
+      "tile": 14
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 64,
+      "care": 85,
+      "tile": 15
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 21,
+      "care": 85,
+      "tile": 16
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 20,
+      "care": 85,
+      "tile": 17
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 17,
+      "care": 85,
+      "tile": 18
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 16,
+      "care": 85,
+      "tile": 19
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 5,
+      "care": 85,
+      "tile": 20
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 4,
+      "care": 85,
+      "tile": 21
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 1,
+      "care": 85,
+      "tile": 22
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 0,
+      "care": 85,
+      "tile": 23
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 85,
+      "care": 87,
+      "tile": 88
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 87,
+      "care": 95,
+      "tile": 89
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 95,
+      "care": 127,
+      "tile": 90
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 127,
+      "care": 255,
+      "tile": 91
+    },
+    {
+      "terrain": "dirt",
+      "neighbors": 85,
+      "care": 85,
+      "tile": 8
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 84,
+      "care": 85,
+      "tile": 25
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 81,
+      "care": 85,
+      "tile": 26
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 80,
+      "care": 85,
+      "tile": 27
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 69,
+      "care": 85,
+      "tile": 28
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 68,
+      "care": 85,
+      "tile": 29
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 65,
+      "care": 85,
+      "tile": 30
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 64,
+      "care": 85,
+      "tile": 31
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 21,
+      "care": 85,
+      "tile": 32
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 20,
+      "care": 85,
+      "tile": 33
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 17,
+      "care": 85,
+      "tile": 34
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 16,
+      "care": 85,
+      "tile": 35
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 5,
+      "care": 85,
+      "tile": 36
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 4,
+      "care": 85,
+      "tile": 37
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 1,
+      "care": 85,
+      "tile": 38
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 0,
+      "care": 85,
+      "tile": 39
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 85,
+      "care": 87,
+      "tile": 92
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 87,
+      "care": 95,
+      "tile": 93
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 95,
+      "care": 127,
+      "tile": 94
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 127,
+      "care": 255,
+      "tile": 95
+    },
+    {
+      "terrain": "ash",
+      "neighbors": 85,
+      "care": 85,
+      "tile": 24
+    },
+    {
+      "terrain": "water",
+      "neighbors": 84,
+      "care": 85,
+      "tile": 73
+    },
+    {
+      "terrain": "water",
+      "neighbors": 81,
+      "care": 85,
+      "tile": 74
+    },
+    {
+      "terrain": "water",
+      "neighbors": 80,
+      "care": 85,
+      "tile": 75
+    },
+    {
+      "terrain": "water",
+      "neighbors": 69,
+      "care": 85,
+      "tile": 76
+    },
+    {
+      "terrain": "water",
+      "neighbors": 68,
+      "care": 85,
+      "tile": 77
+    },
+    {
+      "terrain": "water",
+      "neighbors": 65,
+      "care": 85,
+      "tile": 78
+    },
+    {
+      "terrain": "water",
+      "neighbors": 64,
+      "care": 85,
+      "tile": 79
+    },
+    {
+      "terrain": "water",
+      "neighbors": 21,
+      "care": 85,
+      "tile": 80
+    },
+    {
+      "terrain": "water",
+      "neighbors": 20,
+      "care": 85,
+      "tile": 81
+    },
+    {
+      "terrain": "water",
+      "neighbors": 17,
+      "care": 85,
+      "tile": 82
+    },
+    {
+      "terrain": "water",
+      "neighbors": 16,
+      "care": 85,
+      "tile": 83
+    },
+    {
+      "terrain": "water",
+      "neighbors": 5,
+      "care": 85,
+      "tile": 84
+    },
+    {
+      "terrain": "water",
+      "neighbors": 4,
+      "care": 85,
+      "tile": 85
+    },
+    {
+      "terrain": "water",
+      "neighbors": 1,
+      "care": 85,
+      "tile": 86
+    },
+    {
+      "terrain": "water",
+      "neighbors": 0,
+      "care": 85,
+      "tile": 87
+    },
+    {
+      "terrain": "water",
+      "neighbors": 85,
+      "care": 85,
+      "tile": 72
+    }
+  ]
+}

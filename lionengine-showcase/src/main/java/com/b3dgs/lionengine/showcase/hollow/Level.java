@@ -50,6 +50,12 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * </p>
  *
  * <p>
+ * The tileset names the auto-tiling rules of its terrains ({@code levels/hollow.autotile}, ADR-0320): a level made
+ * by {@link Wilds} is shaped by them, and the drawn level has its ground (with the rounded corners of the dirt and of
+ * the ash, ADR-0305) and the banks of its water shaped by them when it is loaded, which leaves them as drawn.
+ * </p>
+ *
+ * <p>
  * The low props of the layer {@value #THINGS_LAYER} (a rock, small stones, a bush, a stump, a grave, a cross, old
  * bones) are listed apart, from the farthest to the nearest by the middle of their base ({@link #getLows()}): the view
  * draws their upright part among the walkers, so that they sort with them by their feet (ADR-0313).
@@ -84,7 +90,7 @@ final class Level implements PathGrid
     static final String KIND = "kind";
 
     /**
-     * Loads the level.
+     * Loads the level, the layer {@value #THINGS_LAYER} shaped by the auto-tiling rules of its tileset (ADR-0320).
      *
      * @param resources The resources of the game.
      * @param group The sheet group its tileset joins.
@@ -92,7 +98,10 @@ final class Level implements PathGrid
      */
     static Level load(Resources resources, SheetGroup group)
     {
-        return new Level(new TiledMapLoader(resources).loadLayers(group, MAP));
+        final TiledLayers layers = new TiledMapLoader(resources).loadLayers(group, MAP);
+        layers.getMap(GROUND_LAYER).autoTile();
+        layers.getMap(THINGS_LAYER).autoTile();
+        return new Level(layers);
     }
 
     /**

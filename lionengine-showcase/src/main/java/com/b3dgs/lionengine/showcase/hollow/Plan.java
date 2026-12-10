@@ -39,6 +39,12 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * mountains into their tiles and {@link #close(int, int)} walks the plan from the start: a cell no path leads to is
  * filled with a thorn bush, so that nothing of the hunt ever stands out of reach (ADR-0188).
  * </p>
+ *
+ * <p>
+ * The plan writes the plain tile of each ground and of the water; the auto-tiling rules of the tileset then shape the
+ * borders of the dirt and of the ash on the grass and the banks of the water ({@link TileMap#autoTile()}, ADR-0318,
+ * ADR-0320), and the cells left plain draw their variants (ADR-0313).
+ * </p>
  */
 final class Plan
 {
@@ -134,7 +140,7 @@ final class Plan
     {
         Tiles.PLANKS, Tiles.PLANKS, Tiles.PLANKS_VARIANT
     };
-    /** Horizontal move to each neighbor: north, east, south, west, the order of the bits of a joined tile. */
+    /** Horizontal move to each neighbor: north, east, south, west. */
     private static final int[] SIDE_X =
     {
         0, 1, 0, -1
@@ -144,15 +150,10 @@ final class Plan
     {
         1, 0, -1, 0
     };
-    /** Horizontal move to each diagonal neighbor: north-east, south-east, south-west, north-west. */
-    private static final int[] CORNER_X =
+    /** The plain tile of each ground, by kind: the tile the auto-tiling shapes, then the variants are drawn for. */
+    private static final int[] PLAIN =
     {
-        1, 1, -1, -1
-    };
-    /** Vertical move to each diagonal neighbor. */
-    private static final int[] CORNER_Y =
-    {
-        1, -1, -1, 1
+        Tiles.GRASS, Tiles.DIRT, Tiles.ASH, Tiles.PLANKS, Tiles.COBBLE
     };
     /** Draws of a place for a monster before giving up. */
     private static final int TRIES = 60;
@@ -607,8 +608,8 @@ final class Plan
 
     /**
      * Turns the wall cells, the water and the mountains into tiles: a wall shows a face where the ground lies to the
-     * south, a top elsewhere, and an upper edge drawn over what walks behind; the water joins its banks; a mountain
-     * shows a cliff to the south and its peak over the cell behind.
+     * south, a top elsewhere, and an upper edge drawn over what walks behind; the water is plain, its banks shaped with
+     * the level ({@link #toLevel(List)}); a mountain shows a cliff to the south and its peak over the cell behind.
      */
     void raise()
     {
@@ -623,7 +624,7 @@ final class Plan
                 }
                 else if (water[cell])
                 {
-                    things[cell] = Tiles.WATER + mask(x, y, true);
+                    things[cell] = Tiles.WATER;
                     props[cell] = null;
                 }
             }
@@ -666,29 +667,6 @@ final class Plan
         {
             tops[cell + width] = Tiles.PEAK;
         }
-    }
-
-    /**
-     * Computes the bits of a joined tile.
-     *
-     * @param x The column, not on an edge.
-     * @param y The row, not on an edge.
-     * @param banks {@code true} for the banks of the water, {@code false} for the grass around a ground.
-     * @return The bits: north, east, south and west, set where the other kind lies.
-     */
-    private int mask(int x, int y, boolean banks)
-    {
-        int mask = 0;
-        for (int side = 0; side < SIDE_X.length; side++)
-        {
-            final int near = (y + SIDE_Y[side]) * width + x + SIDE_X[side];
-            final boolean other = banks ? !water[near] : kinds[near] == GRASS;
-            if (other)
-            {
-                mask |= 1 << side;
-            }
-        }
-        return mask;
     }
 
     /**
@@ -820,23 +798,43 @@ final class Plan
     }
 
     /**
-     * Returns the ground tile of a cell: its kind, joined to the grass around it.
+     * Draws the variants of the ground cells left plain by the auto-tiling, in the order of the cells: a grass, a
+     * floor or a paving cell always, a dirt or ash cell where the grass lies on no side and no diagonal (ADR-0313).
      *
+     * @param ground The layer of the ground, shaped.
+     */
+    private void vary(TileMap ground)
+    {
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                final int kind = kinds[y * width + x];
+                if (ground.get(x, y) == PLAIN[kind])
+                {
+                    ground.set(x, y, pick(getChoices(kind, x, y)));
+                }
+            }
+        }
+    }
+
+    /**
+     * Returns the choices of a ground tile.
+     *
+     * @param kind The ground.
      * @param x The column.
      * @param y The row.
-     * @return The tile.
+     * @return The choices, each as many times as it is to be drawn.
      */
-    private int ground(int x, int y)
+    private int[] getChoices(int kind, int x, int y)
     {
-        final int kind = kinds[y * width + x];
-        final boolean edge = x == 0 || x == width - 1 || y == 0 || y == height - 1;
         return switch (kind)
         {
-            case GRASS -> pick(isBleak(x, y) ? BLEAK_GRASSES : GRASSES);
-            case PLANKS -> pick(FLOORS);
-            case COBBLE -> pick(COBBLES);
-            case DIRT -> joined(Tiles.DIRT, Tiles.DIRT_CORNERS, DIRTS, x, y, edge);
-            default -> joined(Tiles.ASH, Tiles.ASH_CORNERS, ASHES, x, y, edge);
+            case GRASS -> isBleak(x, y) ? BLEAK_GRASSES : GRASSES;
+            case PLANKS -> FLOORS;
+            case COBBLE -> COBBLES;
+            case DIRT -> DIRTS;
+            default -> ASHES;
         };
     }
 
@@ -865,40 +863,12 @@ final class Plan
     }
 
     /**
-     * Returns the tile of a ground joined to the grass: by the sides where the grass lies, or, with none, by the
-     * first corner where the grass lies on the diagonal only; an inner tile, with no grass around it, is drawn among
-     * the variants of the ground (ADR-0313).
+     * Draws the plan in three layers of its size and builds the level of them, with its objects: the plain tiles
+     * first, then the ground and the things shaped by the auto-tiling rules of their tileset (the borders of the dirt
+     * and of the ash, the banks of the water, ADR-0320), then the variants of the plain ground cells.
      *
-     * @param sides The first tile of the ground joined by its sides.
-     * @param corners The first tile of the ground that rounds a corner.
-     * @param inner The choices of an inner tile.
-     * @param x The column.
-     * @param y The row.
-     * @param edge {@code true} if the cell is on the edge of the plan, which joins nothing.
-     * @return The tile.
-     */
-    private int joined(int sides, int corners, int[] inner, int x, int y, boolean edge)
-    {
-        int tile = sides;
-        if (!edge)
-        {
-            final int mask = mask(x, y, false);
-            tile += mask;
-            for (int corner = 0; mask == 0 && tile == sides && corner < CORNER_X.length; corner++)
-            {
-                if (kinds[(y + CORNER_Y[corner]) * width + x + CORNER_X[corner]] == GRASS)
-                {
-                    tile = corners + corner;
-                }
-            }
-        }
-        return tile == sides ? pick(inner) : tile;
-    }
-
-    /**
-     * Draws the plan in three layers of its size and builds the level of them, with its objects.
-     *
-     * @param maps The layers: the ground, the things and the tops, which are drawn over.
+     * @param maps The layers: the ground, the things and the tops, which are drawn over; their tileset holds the
+     *            auto-tiling rules of the game.
      * @return The level, which stands until the layers are drawn over again.
      */
     Level toLevel(List<TileMap> maps)
@@ -909,7 +879,7 @@ final class Plan
             for (int x = 0; x < width; x++)
             {
                 final int cell = y * width + x;
-                maps.get(0).set(x, y, ground(x, y));
+                maps.get(0).set(x, y, PLAIN[kinds[cell]]);
                 final boolean mirrored = things[cell] == Tiles.CLIFF_TOP && (x + y) % 2 != 0;
                 set(maps.get(1), x, y, things[cell], mirrored ? TileOrientation.FLIP_HORIZONTAL : TileOrientation.NONE);
                 set(maps.get(2), x, y, tops[cell], TileOrientation.NONE);
@@ -919,6 +889,9 @@ final class Plan
                 }
             }
         }
+        maps.get(0).autoTile();
+        maps.get(1).autoTile();
+        vary(maps.get(0));
         return new Level(new TiledLayers(List.of(Level.GROUND_LAYER, Level.THINGS_LAYER, Level.TOPS_LAYER), maps, all));
     }
 
