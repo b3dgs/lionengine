@@ -135,6 +135,32 @@ final class RecordingBackendTest extends RenderBackendContract
     }
 
     /**
+     * An entry and a stage added under a zoomed viewport are recorded with its zoom, those added after the reset with
+     * none (ADR-0351, REQ-SPRITE-018).
+     */
+    @Test
+    void testZoomedViewport()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final Viewport zoomed = new Viewport(0, 0, WIDTH, HEIGHT, 1.5F);
+        commands.setViewport(zoomed);
+        commands.add(1, 0, 0, 8, 8).position(4.0F, 2.0F);
+        commands.lighting(0, 0xFFFFFF);
+        commands.resetViewport();
+        commands.add(2, 0, 0, 8, 8).layer(1);
+
+        backend.present(commands);
+
+        final List<RecordedCommand> frame = backend.getLastFrame();
+        assertEquals(zoomed, frame.get(0).getViewport());
+        assertEquals(1.5F, frame.get(0).getViewport().zoom());
+        assertEquals(new Viewport(0, 0, WIDTH, HEIGHT), frame.get(1).getViewport());
+        assertEquals(Viewport.NO_ZOOM, frame.get(1).getViewport().zoom());
+        assertEquals(zoomed, backend.getStages(0).get(0).viewport());
+    }
+
+    /**
      * Textures keep their pixels and size until released; preparation is recorded.
      */
     @Test

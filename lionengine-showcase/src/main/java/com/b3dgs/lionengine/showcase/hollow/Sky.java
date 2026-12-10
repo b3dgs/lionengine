@@ -27,7 +27,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  *
  * <p>
  * The drops and the leaves of the {@link Weather} live in a square that wraps around: the square is laid over the
- * frame and moved with the camera, so that they seem to fall on the ground the soldier walks on.
+ * frame and moved with the camera, so that they seem to fall on the ground the soldier walks on. The weather is drawn
+ * over the frame at its own size, whatever the zoom of the camera, only its square moving with the ground (ADR-0352).
  * </p>
  */
 final class Sky
@@ -79,8 +80,8 @@ final class Sky
      * Draws the weather.
      *
      * @param weather The weather.
-     * @param pixelX The left edge of the frame, in map pixels.
-     * @param pixelY The bottom edge of the frame, in map pixels, Y up.
+     * @param pixelX The left edge of the frame, in pixels of the frame from the world origin, the zoom included.
+     * @param pixelY The bottom edge of the frame, in pixels of the frame from the world origin, Y up.
      */
     void render(Weather weather, int pixelX, int pixelY)
     {

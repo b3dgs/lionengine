@@ -25,7 +25,8 @@ import com.b3dgs.lionengine.showcase.SettingsReader;
 
 /**
  * Game options chosen in the menu: the monsters to slay, the hollow hunted in, the share of the loot, the weather,
- * the volumes and the keys of the hunt (ADR-0188). The display options belong to
+ * the volumes and the keys of the hunt (ADR-0188), the zoom of the camera included: {@code +} and {@code -} by default,
+ * a key or a notch of the mouse wheel (ADR-0352). The display options belong to
  * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in the settings file of the game between two runs
  * (REQ-SAVE-006, ADR-0193): the options by their name, then the keys.
  */
@@ -45,8 +46,12 @@ final class Settings implements SettingsContent
     static final int SWING = 5;
     /** Key slot of the backpack. */
     static final int BAG = 6;
+    /** Key slot of the zoom in of the camera: a key or a notch of the mouse wheel (ADR-0352). */
+    static final int ZOOM_IN = 7;
+    /** Key slot of the zoom out of the camera: a key or a notch of the mouse wheel (ADR-0352). */
+    static final int ZOOM_OUT = 8;
     /** Number of key slots. */
-    static final int KEY_COUNT = 7;
+    static final int KEY_COUNT = 9;
     /** Largest volume. */
     static final int MAX_VOLUME = 10;
     /** Member of the settings file: the monsters to slay. */
@@ -99,7 +104,15 @@ final class Settings implements SettingsContent
     }
 
     /** Keys of the hunt, by slot. */
-    private final KeySlots keys = new KeySlots(Key.W, Key.S, Key.A, Key.D, Key.SHIFT_LEFT, Key.SPACE, Key.I);
+    private final KeySlots keys = new KeySlots(Key.W,
+                                               Key.S,
+                                               Key.A,
+                                               Key.D,
+                                               Key.SHIFT_LEFT,
+                                               Key.SPACE,
+                                               Key.I,
+                                               Key.EQUALS,
+                                               Key.MINUS);
     /** Monsters to slay. */
     private int foes = Tuning.DEFAULT_FOES;
     /** Share of the loot, in percent. */
