@@ -41,6 +41,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  * The zoom in and the zoom out of the {@link Controls} zoom the camera by steps of {@value Tuning#ZOOM_STEP} from
  * {@value Tuning#ZOOM_MIN} to about 2, only while the hunt runs, not paused, its inventory screen closed; each hunt
  * starts at zoom 1. The world is drawn zoomed, the display and the screens over it at their own size (ADR-0352).
+ * Played by touch, two fingers that touched down off the buttons pinch under the same conditions: the zoom follows
+ * the scale of the pinch at each step, in the same range, pivoting on the center of the view as the steps do
+ * (ADR-0353).
  * </p>
  */
 final class PlayScene implements Scene
@@ -159,6 +162,17 @@ final class PlayScene implements Scene
             react();
         }
         camera.update(stepSeconds);
+        letPinch(controls);
+    }
+
+    /**
+     * Lets two fingers pinch at the next step only while the hunt runs: not paused, not over, the backpack closed.
+     *
+     * @param controls The controls.
+     */
+    private void letPinch(Controls controls)
+    {
+        controls.getTouch().setPinchable(!paused && !stage.isOver() && !screen.isOpen());
     }
 
     /**
@@ -178,6 +192,7 @@ final class PlayScene implements Scene
         else if (!screen.isOpen())
         {
             zoom(controls.getZoom());
+            pinch(controls.getPinchScale());
         }
         final boolean taken = screen.update(controls, worldX, worldY, stepSeconds);
         final Orders orders = stage.getOrders();
@@ -209,6 +224,20 @@ final class PlayScene implements Scene
         else if (direction < 0)
         {
             camera.zoomTo(camera.getZoomTarget() / Tuning.ZOOM_STEP, Tuning.ZOOM_TIME);
+        }
+    }
+
+    /**
+     * Zooms the camera at once by the scale of a pinch, clamped by its zoom range, pivoting on the center of the view
+     * (ADR-0353).
+     *
+     * @param scale The scale of the pinch of the step, {@code 1} for none.
+     */
+    private void pinch(double scale)
+    {
+        if (Double.compare(scale, 1.0) != 0)
+        {
+            camera.setZoom(camera.getZoom() * scale);
         }
     }
 
@@ -310,6 +339,7 @@ final class PlayScene implements Scene
     @Override
     public void exit()
     {
+        game.getControls().getTouch().setPinchable(false);
         hearAmbience(false);
         screen.close();
         screen.takeEvents();

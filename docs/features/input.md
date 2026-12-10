@@ -5,8 +5,8 @@
 - Owner: project owner
 - Roadmap phase: Phase 3 (`input-api`, `input-awt`), Phase 4 (`input-android`, desktop gamepads `input-sdl`)
 - Affected modules: `input-api`, `input-awt`, `input-sdl`, `input-android`, `input-glfw` (the keyboard and mouse of the LWJGL platform, [`platform-lwjgl.md`](platform-lwjgl.md) batch 3), `platform-api` (focus listener, batch 7), `test-support`, `examples`
-- Requirements: `REQ-IN-001` to `REQ-IN-010`, `REQ-MP-001`, `REQ-DET-001`
-- Applicable ADRs: [`ADR-0351`](../decisions/0351-zoomed-world-view-mouse-wheel-and-zoom-keys.md) (batch 11), [`ADR-0202`](../decisions/0202-gamepad-rumble-and-android-vibration.md) (batch 9), [`ADR-0129`](../decisions/0129-glfw-input-adapter-and-lwjgl-input-listener.md) (the GLFW adapter, [`platform-lwjgl.md`](platform-lwjgl.md) batch 3), [`ADR-0121`](../decisions/0121-desktop-gamepads-sdl-adapter-and-platform-focus-listener.md) (batch 7), [`ADR-0122`](../decisions/0122-android-input-keys-touches-gamepads-and-back-key.md) (batch 5), [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (batch 6), [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) (batch 4), [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md) (batch 3), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md)
+- Requirements: `REQ-IN-001` to `REQ-IN-011`, `REQ-MP-001`, `REQ-DET-001`
+- Applicable ADRs: [`ADR-0353`](../decisions/0353-pinch-gesture-and-grim-hollow-pinch-zoom.md) (batch 12), [`ADR-0351`](../decisions/0351-zoomed-world-view-mouse-wheel-and-zoom-keys.md) (batch 11), [`ADR-0202`](../decisions/0202-gamepad-rumble-and-android-vibration.md) (batch 9), [`ADR-0129`](../decisions/0129-glfw-input-adapter-and-lwjgl-input-listener.md) (the GLFW adapter, [`platform-lwjgl.md`](platform-lwjgl.md) batch 3), [`ADR-0121`](../decisions/0121-desktop-gamepads-sdl-adapter-and-platform-focus-listener.md) (batch 7), [`ADR-0122`](../decisions/0122-android-input-keys-touches-gamepads-and-back-key.md) (batch 5), [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (batch 6), [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) (batch 4), [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md) (batch 3), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md)
 - Open questions involved: `OQ-189` (physical gamepads on macOS beside AWT, batch 7), `OQ-190` (the LWJGL platform and `input-glfw` on macOS)
 
 ## Objective
@@ -15,7 +15,7 @@ Let game logic read actions ("jump", "move") instead of devices, with every pres
 
 ## Out of scope
 
-Text entry beyond the character stream of batch 10 (a text field widget, an editing helper, the composition of an input method, the on-screen keyboard of Android); gestures beyond pointer press, move and release (a pinch included: Android reads no wheel, ADR-0351); motion sensors, touchpads and custom mapping strings (ADR-0121); a zoom command of the engine (the zoom commands are the game's, ADR-0351). Rumble and vibration came with batch 9 (ADR-0202).
+Text entry beyond the character stream of batch 10 (a text field widget, an editing helper, the composition of an input method, the on-screen keyboard of Android); gestures beyond pointer press, move and release and the pinch of batch 12 (a swipe, a rotation, a double tap; ADR-0353); motion sensors, touchpads and custom mapping strings (ADR-0121); a zoom command of the engine (the zoom commands are the game's, ADR-0351). Rumble and vibration came with batch 9 (ADR-0202).
 
 ## Expected behavior
 
@@ -136,6 +136,13 @@ Batch 11 (2026-12-10), the mouse wheel and the zoom keys, with the example `Zoom
 - Adapters: `AwtInput` registers a `MouseWheelListener` and posts the precise rotation (a horizontal turn sent as a wheel event counts as vertical); `GlfwInput` posts `-yOffset` from `LwjglInputListener.onScroll` (a default method, fed by `glfwSetScrollCallback` through `Glfw.Receiver.onScroll`; the horizontal offset dropped); `AndroidInput` reads no wheel. Keys: AWT `VK_MINUS`, `VK_EQUALS` and `VK_PLUS` as `EQUAL`, `VK_ADD` and `VK_SUBTRACT` at the keypad (the other keypad keys still dropped); GLFW `GLFW_KEY_MINUS`, `GLFW_KEY_EQUAL`, `GLFW_KEY_KP_ADD`, `GLFW_KEY_KP_SUBTRACT`; Android `KEYCODE_MINUS`, `KEYCODE_EQUALS` and `KEYCODE_PLUS` as `EQUAL`, `KEYCODE_NUMPAD_ADD`, `KEYCODE_NUMPAD_SUBTRACT`.
 - Tests: `WheelDeviceContract` (`input-api` test JAR) bound by `DeviceEventsWheelTest`, `AwtInputWheelTest` and `GlfwInputWheelTest`; `InputCodesTest.testAppendedCodes`, `InputStatePressedCodeTest.testZoomCodes`, `AwtCodesTest`, `GlfwCodesTest`, `AndroidCodesTest` (JVM), `AwtInputTest.testListeners`, `LwjglInputTest.testScroll`, `ZoomedViewExampleTest`; a physical wheel, a touchpad and a physical keypad are not checked by the CI. The key-name table of the showcase and the zoom of Grim Hollow are left to the next batch.
 
+Batch 12 (2026-12-10), the pinch of two fingers, with the example `PinchZoomExample` of `examples/camera` and its API-index row. The details follow [ADR-0353](../decisions/0353-pinch-gesture-and-grim-hollow-pinch-zoom.md) (the owner's request of a pinch zoom on Android):
+
+- `PinchGesture` (`input-api`): `update(state, eligible)` once per step after `advance()`, the filter (`IntPredicate`) asked only when a pinch may start; a pointer takes part while inside the presented frame. A pinch starts when exactly two pointers inside pass the filter (the lower index first), ends at the step one is lifted (`wasEnded()`, none starting in that step), ignores a third finger; `getScale()` is the distance over the distance of the last scale given once the change reaches the dead zone (`DEFAULT_DEAD_ZONE` = 2 pixels), `1` otherwise; a distance under `MIN_DISTANCE` = 1 pixel counts as 1 pixel; `getCenterX()`, `getCenterY()`, `getFirst()`, `getSecond()` (`NONE` = `-1`), `isActive()`, `wasStarted()`, `reset()`. No zoom notion, no input code, no allocation per step.
+- Android: no adapter change, the fingers of a multi-touch event already reach their own pointers; device test `AndroidInputTest.testPinch`.
+- Showcase: Grim Hollow by touch zooms with two fingers off its buttons (ADR-0353 decision 5).
+- Tests: `PinchGestureTest`, `PinchZoomExampleTest`, the `PinchTest` of Grim Hollow; `AndroidInputTest.testPinch` compiled, run by the `android` job.
+
 ## Lifecycle and concurrency
 
 Adapters post from platform threads to the inbox; everything else runs on the runtime thread. On the LWJGL platform the platform thread of `input-glfw` is the loop thread, which polls the window events before each iteration.
@@ -166,6 +173,7 @@ Controllable-clock tests with zero, one and several steps per iteration; a tap w
 - [x] `REQ-IN-007`: gamepad rumble on the desktop and on Android, the phone vibration, `GamepadDesktop` and the showcase games (batch 9); a physical gamepad and a phone are not checked by the CI.
 - [x] `REQ-IN-008`: typed text on AWT, GLFW and the Android hardware keyboard, `NameEntryExample` (batch 10); an input method and the on-screen keyboard are not read.
 - [x] `REQ-IN-009` and `REQ-IN-010`: the mouse wheel on AWT and GLFW, the zoom keys on AWT, GLFW and Android, `ZoomedViewExample` (batch 11); Android reads no wheel.
+- [x] `REQ-IN-011`: the pinch of two fingers, `PinchZoomExample` and the pinch zoom of Grim Hollow (batch 12); the device test runs in the `android` job.
 - [x] Complete Javadoc; headless example (bind keys, read edges and analog values, aim at the pointer, `InputExample`); desktop example (`InputDesktop`, mouse aim); two players, hot-plug, focus loss and replay (`PlayersExample`); API-index entries.
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
@@ -173,7 +181,7 @@ order: 190
 phase: 3–4
 modules: `input-api`, `input-awt`, `input-sdl`, `input-android`; `input-glfw` (batch 11)
 requirements: REQ-IN-*
-batches: 11
-done: 1 (2026-11-30, ADR-0096), 2 (2026-11-30, ADR-0097), 3 (2026-11-30, ADR-0098), 4 (2026-11-30, ADR-0099), 5 (2026-12-01, ADR-0122), 6 (2026-11-30, ADR-0111), 7 (2026-12-01, ADR-0121), 9 (2026-12-06, ADR-0202), 10 (2026-12-06, ADR-0205), 11 (2026-12-10, ADR-0351, the mouse wheel and the zoom keys)
+batches: 12
+done: 1 (2026-11-30, ADR-0096), 2 (2026-11-30, ADR-0097), 3 (2026-11-30, ADR-0098), 4 (2026-11-30, ADR-0099), 5 (2026-12-01, ADR-0122), 6 (2026-11-30, ADR-0111), 7 (2026-12-01, ADR-0121), 9 (2026-12-06, ADR-0202), 10 (2026-12-06, ADR-0205), 11 (2026-12-10, ADR-0351, the mouse wheel and the zoom keys), 12 (2026-12-10, ADR-0353, the pinch gesture)
 remaining: none (batch 8, the shared pointer conversion, dropped by ADR-0159)
 -->

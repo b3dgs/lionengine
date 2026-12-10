@@ -16,8 +16,11 @@
  */
 package com.b3dgs.lionengine.showcase.hollow;
 
+import java.util.function.IntPredicate;
+
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.PinchGesture;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
@@ -35,6 +38,13 @@ import com.b3dgs.lionengine.showcase.TouchButtons;
  * a button stays a finger of the buttons until it is lifted, wherever it slides. The finger that aims is the first
  * other finger on the frame: it swings toward the world and handles the inventory screen ({@link TouchGesture}).
  * Nothing works until {@link #enable()}. Runtime thread only.
+ * </p>
+ *
+ * <p>
+ * While the hunt lets it ({@link #setPinchable(boolean)}), two fingers that did not touch down on a button pinch
+ * ({@link PinchGesture}, ADR-0353): the scale of each step is {@link #getPinchScale()}, and these fingers neither aim
+ * nor swing; when one is lifted, the other is ignored until it is lifted too. A finger on a button and one other
+ * finger do not pinch: the other finger aims as before.
  * </p>
  */
 final class TouchPad
@@ -117,6 +127,16 @@ final class TouchPad
     private final boolean[] inside = new boolean[InputState.POINTERS];
     /** {@code true} for each pointer that touched down on a button. */
     private final boolean[] onButton = new boolean[InputState.POINTERS];
+    /** {@code true} for each pointer that touched down at this step. */
+    private final boolean[] arrived = new boolean[InputState.POINTERS];
+    /** {@code true} for each pointer that took part in a pinch, until it is lifted. */
+    private final boolean[] pinched = new boolean[InputState.POINTERS];
+    /** The fingers that may start a pinch: neither on a button nor left from a pinch. */
+    private final IntPredicate free = pointer -> !onButton[pointer] && !pinched[pointer];
+    /** The pinch of two free fingers. */
+    private final PinchGesture pinch = new PinchGesture();
+    /** {@code true} while the hunt lets the fingers pinch. */
+    private boolean pinchable;
     /** {@code true} while the information button is shown. */
     private boolean infoShown;
     /** The pointer of the finger that aims, {@code -1} for none. */
@@ -193,30 +213,111 @@ final class TouchPad
     {
         buttons.update(state);
         info.update(state);
-        int found = -1;
-        boolean pressed = false;
-        for (int pointer = 0; pointer < InputState.POINTERS; pointer++)
-        {
-            final boolean now = isEnabled() && state.isPointerInside(pointer);
-            final boolean arrived = now && !inside[pointer];
-            if (arrived)
-            {
-                onButton[pointer] = isOnButton(state.getPointerX(pointer), state.getPointerY(pointer));
-            }
-            inside[pointer] = now;
-            if (found < 0 && now && !onButton[pointer])
-            {
-                found = pointer;
-                pressed = arrived;
-            }
-        }
+        readFingers(state);
+        updatePinch(state);
+        final int found = findAim();
         aim = found;
-        aimPressed = pressed;
+        aimPressed = found >= 0 && arrived[found];
         if (found >= 0)
         {
             aimX = state.getPointerX(found);
             aimY = state.getPointerY(found);
         }
+    }
+
+    /**
+     * Reads which fingers are on the frame, which touched down at this step and where, and forgets the pinch of the
+     * fingers lifted.
+     *
+     * @param state The input state of the touches.
+     */
+    private void readFingers(InputState state)
+    {
+        for (int pointer = 0; pointer < InputState.POINTERS; pointer++)
+        {
+            final boolean now = isEnabled() && state.isPointerInside(pointer);
+            arrived[pointer] = now && !inside[pointer];
+            if (arrived[pointer])
+            {
+                onButton[pointer] = isOnButton(state.getPointerX(pointer), state.getPointerY(pointer));
+            }
+            if (!now)
+            {
+                pinched[pointer] = false;
+            }
+            inside[pointer] = now;
+        }
+    }
+
+    /**
+     * Finds the finger that aims: the first one on the frame that neither touched down on a button nor pinched.
+     *
+     * @return The pointer, {@code -1} for none.
+     */
+    private int findAim()
+    {
+        int found = -1;
+        for (int pointer = 0; pointer < InputState.POINTERS && found < 0; pointer++)
+        {
+            if (inside[pointer] && !onButton[pointer] && !pinched[pointer])
+            {
+                found = pointer;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Follows the pinch while the hunt lets it, and marks its fingers; forgets it otherwise.
+     *
+     * @param state The input state of the touches.
+     */
+    private void updatePinch(InputState state)
+    {
+        if (pinchable && isEnabled())
+        {
+            pinch.update(state, free);
+            if (pinch.isActive())
+            {
+                pinched[pinch.getFirst()] = true;
+                pinched[pinch.getSecond()] = true;
+            }
+        }
+        else
+        {
+            pinch.reset();
+        }
+    }
+
+    /**
+     * Lets the fingers pinch or not: only while the hunt runs, not paused, the backpack closed. Read at the next
+     * {@link #update(InputState)}.
+     *
+     * @param allowed {@code true} to let two free fingers pinch.
+     */
+    void setPinchable(boolean allowed)
+    {
+        pinchable = allowed;
+    }
+
+    /**
+     * Returns the scale of the pinch of this step.
+     *
+     * @return The distance between the two fingers over the distance of the last scale, {@code 1} with no pinch.
+     */
+    double getPinchScale()
+    {
+        return pinch.getScale();
+    }
+
+    /**
+     * Tells whether two fingers pinch at this step.
+     *
+     * @return {@code true} while a pinch runs.
+     */
+    boolean isPinching()
+    {
+        return pinch.isActive();
     }
 
     /**

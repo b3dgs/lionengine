@@ -51,6 +51,7 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * Played by touch once {@link #enableTouch()} is called (ADR-0184): the virtual buttons of {@link TouchPad} walk, run,
  * pause and switch the inspect mode of the backpack, and the first finger that touched down elsewhere is the pointer:
  * the hunt swings toward it and the inventory screen reads its taps, long presses and carries ({@link TouchGesture}).
+ * Two fingers that touched down elsewhere pinch to zoom the camera while the hunt runs (ADR-0353).
  * In the menu, a tap chooses and activates an option, as a click.
  * </p>
  */
@@ -366,6 +367,16 @@ final class Controls
             }
         }
         return cell;
+    }
+
+    /**
+     * Returns the zoom factor of the pinch of this step, when played by touch (ADR-0353).
+     *
+     * @return The scale of the pinch, {@code 1} with no pinch.
+     */
+    double getPinchScale()
+    {
+        return touch.getPinchScale();
     }
 
     /**
