@@ -23,6 +23,27 @@ package com.b3dgs.lionengine.traits;
 final class HeapSort
 {
     /**
+     * Sorts the first values of an array in ascending order, in place (insertion sort, the lists being short).
+     *
+     * @param values The values.
+     * @param length The number of values sorted.
+     */
+    static void sort(int[] values, int length)
+    {
+        for (int i = 1; i < length; i++)
+        {
+            final int value = values[i];
+            int j = i - 1;
+            while (j >= 0 && values[j] > value)
+            {
+                values[j + 1] = values[j];
+                j--;
+            }
+            values[j + 1] = value;
+        }
+    }
+
+    /**
      * Sorts the first values of an array in ascending order with their positions, in place, without allocating
      * (heapsort).
      *

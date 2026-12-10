@@ -290,10 +290,10 @@ final class Coupling implements SolidBodies, TraitListener
     @Override
     public int getSolidOutline(int index, double[] previous, double[] current)
     {
-        final int count = corners[index];
-        System.arraycopy(startOutline, index * OUTLINE, previous, 0, count * 2);
-        System.arraycopy(endOutline, index * OUTLINE, current, 0, count * 2);
-        return count;
+        final int cornerCount = corners[index];
+        System.arraycopy(startOutline, index * OUTLINE, previous, 0, cornerCount * 2);
+        System.arraycopy(endOutline, index * OUTLINE, current, 0, cornerCount * 2);
+        return cornerCount;
     }
 
     @Override

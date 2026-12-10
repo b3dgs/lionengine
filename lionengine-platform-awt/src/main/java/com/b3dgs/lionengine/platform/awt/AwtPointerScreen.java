@@ -64,8 +64,9 @@ class AwtPointerScreen
             final PointerInfo info = MouseInfo.getPointerInfo();
             return info == null ? null : info.getLocation();
         }
-        catch (final UnsupportedOperationException exception)
+        catch (UnsupportedOperationException _)
         {
+            // No pointer to read on this platform
             return null;
         }
     }
@@ -114,8 +115,9 @@ class AwtPointerScreen
             {
                 robot = new Robot();
             }
-            catch (final AWTException | SecurityException | UnsupportedOperationException exception)
+            catch (AWTException | SecurityException | UnsupportedOperationException _)
             {
+                // Robot refused: remembered so that it is not created again
                 refused = true;
             }
         }
