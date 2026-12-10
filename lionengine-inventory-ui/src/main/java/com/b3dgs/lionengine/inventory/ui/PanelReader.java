@@ -23,12 +23,12 @@ import java.util.Set;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Parameter;
 
 /**
  * Reading of a panel layout definition file into a {@link PanelLayout}: the header, the size, the background and the
- * areas, every mistake located (REQ-INV-011, REQ-DEF-001, REQ-DEF-002, ADR-0171 decision 3, ADR-0177).
+ * areas, every mistake located (REQ-INV-011, REQ-DEF-001, REQ-DEF-002, ADR-0171 decision 3, ADR-0177, ADR-0340).
  */
 final class PanelReader
 {
@@ -57,11 +57,6 @@ final class PanelReader
     /** Member of the image of a cell. */
     static final String CELL = "cell";
 
-    /** Error start: a size below {@code 1}. */
-    static final String ERROR_BELOW_ONE = "Below 1: ";
-    /** Error start: an empty text. */
-    static final String ERROR_EMPTY = "Empty text: ";
-
     /**
      * Reads a panel layout definition file.
      *
@@ -76,71 +71,29 @@ final class PanelReader
         {
             throw new IllegalArgumentException("Root must not be null");
         }
-        final Configuration file = new Configuration(root.asObject());
-        file.checkFormat(PanelLayout.FORMAT, PanelLayout.VERSION);
-        final int width = readSize(file, WIDTH);
-        final int height = readSize(file, HEIGHT);
-        final String background = readOptionalText(file, BACKGROUND);
+        return read(new Configuration(root.asObject()));
+    }
+
+    /**
+     * Reads a panel layout definition file.
+     *
+     * @param file The configuration of the file.
+     * @return The layout.
+     * @throws DefinitionException If the file is not a valid panel layout.
+     */
+    static PanelLayout read(Configuration file)
+    {
+        PanelSchema.KIND.read(file);
+        PanelSchema.FILE_VERSION.readInt(file);
+        final int width = PanelSchema.WIDTH.readInt(file);
+        final int height = PanelSchema.HEIGHT.readInt(file);
+        final String background = PanelSchema.BACKGROUND.read(file);
         final PanelReader reader = new PanelReader(width, height);
         final List<GridArea> grids = reader.readGrids(file);
-        final List<PanelArea> slots = reader.readAreas(file, SLOTS);
-        final List<PanelArea> buttons = reader.readAreas(file, BUTTONS);
+        final List<PanelArea> slots = reader.readAreas(PanelSchema.SLOTS.read(file));
+        final List<PanelArea> buttons = reader.readAreas(PanelSchema.BUTTONS.read(file));
         file.checkAllRead();
         return new PanelLayout(width, height, background, grids, slots, buttons);
-    }
-
-    /**
-     * Reads a required size, at least {@code 1}.
-     *
-     * @param configuration The configuration of the object.
-     * @param name The member.
-     * @return The size, in pixels.
-     * @throws DefinitionException If the member is missing, not an integer or below {@code 1}.
-     */
-    private static int readSize(Configuration configuration, String name)
-    {
-        final int value = configuration.getInt(name);
-        if (value < 1)
-        {
-            throw configuration.createError(name, ERROR_BELOW_ONE + value);
-        }
-        return value;
-    }
-
-    /**
-     * Reads a required text that is not empty.
-     *
-     * @param configuration The configuration of the object.
-     * @param name The member.
-     * @return The text, not empty.
-     * @throws DefinitionException If the member is missing, not a string or empty.
-     */
-    private static String readText(Configuration configuration, String name)
-    {
-        final String text = configuration.getString(name);
-        if (text.isEmpty())
-        {
-            throw configuration.createError(name, ERROR_EMPTY + name);
-        }
-        return text;
-    }
-
-    /**
-     * Reads an optional text that is not empty.
-     *
-     * @param configuration The configuration of the object.
-     * @param name The member.
-     * @return The text, not empty, {@code null} if the member is missing.
-     * @throws DefinitionException If the member is not a string or is empty.
-     */
-    private static String readOptionalText(Configuration configuration, String name)
-    {
-        final String text = configuration.getString(name, null);
-        if (text != null && text.isEmpty())
-        {
-            throw configuration.createError(name, ERROR_EMPTY + name);
-        }
-        return text;
     }
 
     /** The width of the panel, in pixels. */
@@ -173,20 +126,18 @@ final class PanelReader
      */
     private List<GridArea> readGrids(Configuration file)
     {
-        final JsonArray array = file.getArray(GRIDS, null);
+        final List<Configuration> entries = PanelSchema.GRIDS.read(file);
         final List<GridArea> grids = new ArrayList<>();
-        if (array != null)
+        if (entries != null)
         {
-            final int count = array.size();
-            for (int i = 0; i < count; i++)
+            for (final Configuration entry : entries)
             {
-                final Configuration entry = new Configuration(array.get(i).asObject());
-                final String id = readId(entry);
-                final int x = entry.getInt(X);
-                final int y = entry.getInt(Y);
-                final int cellWidth = readSize(entry, CELL_WIDTH);
-                final int cellHeight = readSize(entry, CELL_HEIGHT);
-                final String cell = readOptionalText(entry, CELL);
+                final String id = readId(entry, PanelSchema.GRID_ID);
+                final int x = PanelSchema.GRID_X.readInt(entry);
+                final int y = PanelSchema.GRID_Y.readInt(entry);
+                final int cellWidth = PanelSchema.CELL_WIDTH.readInt(entry);
+                final int cellHeight = PanelSchema.CELL_HEIGHT.readInt(entry);
+                final String cell = PanelSchema.CELL.read(entry);
                 checkInside(entry, id, x, y, cellWidth, cellHeight);
                 entry.checkAllRead();
                 grids.add(new GridArea(id, x, y, cellWidth, cellHeight, cell));
@@ -198,26 +149,22 @@ final class PanelReader
     /**
      * Reads the slot or the button areas.
      *
-     * @param file The configuration of the file.
-     * @param member The array member.
+     * @param entries The configurations of the areas, {@code null} if the member is missing.
      * @return The areas, in the order of the file, empty if the member is missing.
      * @throws DefinitionException If an area is not valid.
      */
-    private List<PanelArea> readAreas(Configuration file, String member)
+    private List<PanelArea> readAreas(List<Configuration> entries)
     {
-        final JsonArray array = file.getArray(member, null);
         final List<PanelArea> areas = new ArrayList<>();
-        if (array != null)
+        if (entries != null)
         {
-            final int count = array.size();
-            for (int i = 0; i < count; i++)
+            for (final Configuration entry : entries)
             {
-                final Configuration entry = new Configuration(array.get(i).asObject());
-                final String id = readId(entry);
-                final int x = entry.getInt(X);
-                final int y = entry.getInt(Y);
-                final int width = readSize(entry, WIDTH);
-                final int height = readSize(entry, HEIGHT);
+                final String id = readId(entry, PanelSchema.AREA_ID);
+                final int x = PanelSchema.AREA_X.readInt(entry);
+                final int y = PanelSchema.AREA_Y.readInt(entry);
+                final int width = PanelSchema.AREA_WIDTH.readInt(entry);
+                final int height = PanelSchema.AREA_HEIGHT.readInt(entry);
                 checkInside(entry, id, x, y, width, height);
                 entry.checkAllRead();
                 areas.add(new PanelArea(id, x, y, width, height));
@@ -230,15 +177,16 @@ final class PanelReader
      * Reads the id of an area, not given before in the file.
      *
      * @param entry The configuration of the area.
+     * @param parameter The parameter of the id.
      * @return The id, not empty.
      * @throws DefinitionException If the id is missing, not a string, empty or given twice.
      */
-    private String readId(Configuration entry)
+    private String readId(Configuration entry, Parameter<String> parameter)
     {
-        final String id = readText(entry, ID);
+        final String id = parameter.read(entry);
         if (!ids.add(id))
         {
-            throw entry.createError(ID, PanelLayout.ERROR_DUPLICATE + id);
+            throw entry.createError(parameter.getName(), PanelLayout.ERROR_DUPLICATE + id);
         }
         return id;
     }

@@ -183,16 +183,13 @@ final class AutoTileRulesLoaderTerrainTest
     @CsvSource(delimiter = '|', value =
     {
         "{\"tiles\": [{\"first\": 0}]}|Missing",
-        "{\"name\": \"\", \"tiles\": [{\"first\": 0}]}|Terrain name empty or given twice: ",
+        "{\"name\": \"\", \"tiles\": [{\"first\": 0}]}|Shorter than the minimum length 1: 0",
         "{\"name\": \"a\", \"tiles\": [{\"first\": 0}]}, {\"name\": \"a\", \"tiles\": [{\"first\": 1}]}"
-        + "|Terrain name empty or given twice: a",
+        + "|Terrain name given twice: a",
         "{\"name\": \"a\"}|Missing",
-        "{\"name\": \"a\", \"tiles\": []}|Terrain without tiles",
         "{\"name\": \"a\", \"tiles\": {}}|Expected",
         "{\"name\": \"a\", \"tiles\": [{\"last\": 1}]}|Missing",
         "{\"name\": \"a\", \"tiles\": [{\"first\": 12}]}|Tile outside the tileset: 12 (tiles: 12)",
-        "{\"name\": \"a\", \"tiles\": [{\"first\": -1}]}|Tile outside the tileset: -1",
-        "{\"name\": \"a\", \"tiles\": [{\"first\": 3, \"last\": 2}]}|Last tile outside [3, 12): 2",
         "{\"name\": \"a\", \"tiles\": [{\"first\": 3, \"last\": 12}]}|Last tile outside [3, 12): 12",
         "{\"name\": \"a\", \"tiles\": [{\"first\": 0, \"other\": 1}]}|Unknown",
         "{\"name\": \"a\", \"tiles\": [{\"first\": 0, \"last\": 3}]}, {\"name\": \"b\", \"tiles\": [{\"first\": 3}]}"
@@ -222,7 +219,77 @@ final class AutoTileRulesLoaderTerrainTest
                     .append("\", \"tiles\": [{\"first\": 0}]}");
         }
 
-        assertRefused(HEADER + terrains + "], \"rules\": []}", "Too many terrains: 33");
+        assertLocated(HEADER + terrains + "], \"rules\": []}", "More elements than 32: 33", "$.terrains", "terrains");
+    }
+
+    /**
+     * An empty terrain name is refused by the minimum length of its parameter, at the name (ADR-0340).
+     */
+    @Test
+    void testEmptyTerrainName()
+    {
+        assertLocated(HEADER + "\"terrains\": [{\"name\": \"\", \"tiles\": [{\"first\": 0}]}], \"rules\": []}",
+                      "Shorter than the minimum length 1: 0",
+                      "$.terrains[0].name",
+                      "name");
+    }
+
+    /**
+     * A terrain without ranges, a negative tile, a last tile before the first and a mask outside {@code [0, 255]} are
+     * refused by their parameters, located at the member, with its path and parameter.
+     *
+     * @param terrains The terrains, or the rule after {@code RULE}.
+     * @param message The start of the message.
+     * @param path The JSON path of the error.
+     * @param parameter The parameter of the error.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value =
+    {
+        "{\"name\": \"a\", \"tiles\": []}|Fewer elements than 1: 0|$.terrains[0].tiles|tiles",
+        "{\"name\": \"a\", \"tiles\": [{\"first\": -1}]}|Below the minimum 0: -1|$.terrains[0].tiles[0].first|first",
+        "{\"name\": \"a\", \"tiles\": [{\"first\": 3, \"last\": 2}]}|Below the value of first 3: 2"
+        + "|$.terrains[0].tiles[0].last|last"
+    })
+    void testEnforcedByParameters(String terrains, String message, String path, String parameter)
+    {
+        assertLocated(HEADER + "\"terrains\": [" + terrains + "], \"rules\": []}", message, path, parameter);
+    }
+
+    /**
+     * A mask outside {@code [0, 255]} in a rule of a file with terrains is refused by its parameter.
+     */
+    @Test
+    void testMaskOutside()
+    {
+        assertLocated(HEADER + TERRAINS + "\"rules\": [" + MUD_RULE + ", {\"terrain\": \"mud\", \"neighbors\": 256, "
+                      + "\"care\": 0, \"tile\": 0}]}",
+                      "Above the maximum 255: 256",
+                      "$.rules[1].neighbors",
+                      "neighbors");
+    }
+
+    /**
+     * Checks that a rules text is refused with a message starting with a text, located at a path and a parameter.
+     *
+     * @param json The text.
+     * @param message The start of the message.
+     * @param path The JSON path of the error.
+     * @param parameter The parameter of the error.
+     */
+    private void assertLocated(String json, String message, String path, String parameter)
+    {
+        provider.put(KEY, TiledJson.utf8(json));
+
+        final DefinitionException exception = assertThrows(DefinitionException.class,
+                                                           () -> loader.load(KEY, TILE_COUNT));
+
+        assertTrue(exception.getMessage().startsWith(message), exception.getMessage());
+        assertEquals(path, exception.getPath(), exception.getMessage());
+        assertEquals(parameter, exception.getParameter(), exception.getMessage());
+        assertEquals(1, exception.getLine());
+        assertTrue(exception.getColumn() > 1, exception.getMessage());
+        assertEquals(0, provider.getUnclosed());
     }
 
     /**
@@ -239,8 +306,7 @@ final class AutoTileRulesLoaderTerrainTest
         "{\"terrain\": 1, \"neighbors\": 0, \"care\": 0, \"tile\": 0}|Expected",
         "{\"terrain\": \"mud\", \"neighbors\": 0, \"care\": 0, \"tile\": 4}|Tile 4 of the rule not of its terrain 0",
         "{\"terrain\": \"mud\", \"neighbors\": 0, \"care\": 0, \"tile\": 9}|Tile 9 of the rule not of its terrain 0",
-        "{\"terrain\": \"mud\", \"neighbors\": 0, \"care\": 0, \"tile\": 12}|Tile outside the tileset: 12",
-        "{\"terrain\": \"mud\", \"neighbors\": 256, \"care\": 0, \"tile\": 0}|Mask outside [0, 255]: 256"
+        "{\"terrain\": \"mud\", \"neighbors\": 0, \"care\": 0, \"tile\": 12}|Tile outside the tileset: 12"
     })
     void testInvalidRule(String rule, String message)
     {

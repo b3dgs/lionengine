@@ -264,6 +264,19 @@ final class ObjectDefinitionTest
     }
 
     /**
+     * Every member of the traits is a trait: a comment there is refused as an invalid registry id, located at its value
+     * (ADR-0338).
+     */
+    @Test
+    void testCommentTraitRefused()
+    {
+        final DefinitionException error = assertRefused(HEADER + "\"traits\": {\"comment\": {}}}");
+
+        assertEquals("comment", error.getId());
+        assertEquals("$.traits.comment", error.getPath());
+    }
+
+    /**
      * An invalid parameter is refused, naming the id and the parameter.
      */
     @Test

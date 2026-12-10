@@ -1,6 +1,6 @@
 # ADR-0332 — Edit documents, operations and the operation journal
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-10
 - Decision makers: agent, for the design, on the owner's request of 2026-12-08 (desktop editor, in-game editor, agents); reviewed in the pull request and reversible by a superseding ADR
 - Related requirements: `REQ-DEF-001`, `REQ-DEF-002`
@@ -65,4 +65,4 @@ Simple, but nothing to send to a running game or to keep as a player's change, a
 
 ## Validation
 
-Not yet approved.
+Accepted by the owner on 2026-12-10 (answers 2ok 3ok 7ok 8ok 9ok to the packet of PR #1317, after the choices of 2026-12-08 and 2026-12-10).

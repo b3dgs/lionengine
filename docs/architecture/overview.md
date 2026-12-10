@@ -59,6 +59,7 @@ Configures the engine, selects and registers the implementations explicitly (ADR
 - An adapter depends on the core contracts, never the reverse.
 - Business modules do not depend directly on each other without contractual need (`ecs` and `tilemap` meet only through `physics` and the scene, ADR-0021).
 - Optional modules (`composition`, `network`, `multiplayer`, `inventory`, `inventory-ui`, `ui`, `debug`, `dynamics`) are never required to use the foundation.
+- The planned editor modules (`level`, `edit`, `edit-live`, `editor`, `editor-swing`, [ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 7, declared by their first batch) are optional too: the editor is a client of the engine, never a second engine; no engine module depends on `edit-live`, `editor` or `editor-swing`, and the editor modules use only public engine APIs ([`modules.md`](modules.md), "Planned modules of the editor").
 - Transitive dependencies of a frontend never leak into the public APIs of the core.
 - Dependency cycles between modules are forbidden; a package never depends on a descendant package (ADR-0015).
 - These rules are verified automatically by the build (REQ-CORE-005, ADR-0012).

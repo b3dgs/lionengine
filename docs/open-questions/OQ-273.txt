@@ -1,0 +1,1 @@
+open: | `OQ-273` | Session protocol and pairing of the desktop editor attached to a game | Open, answered by the first batch of the attachment | Phase E6 |

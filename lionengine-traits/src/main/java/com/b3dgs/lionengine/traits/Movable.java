@@ -88,17 +88,7 @@ public final class Movable
      * </p>
      *
      */
-    public static final TraitFactory<Movable> FACTORY = parameters ->
-    {
-        final double readVelocityX = Parameters.finite(parameters, "velocityX", 0.0);
-        final double readVelocityY = Parameters.finite(parameters, "velocityY", 0.0);
-        final double readMaxSpeed = Parameters.limit(parameters, "maxSpeed");
-        return trait ->
-        {
-            trait.setVelocity(readVelocityX, readVelocityY);
-            trait.setMaxSpeed(readMaxSpeed);
-        };
-    };
+    public static final TraitFactory<Movable> FACTORY = new MovableFactory();
 
     /** Horizontal velocity, in meters per second. */
     private double velocityX;

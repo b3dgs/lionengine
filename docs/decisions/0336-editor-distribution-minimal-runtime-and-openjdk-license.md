@@ -1,6 +1,6 @@
 # ADR-0336 — Editor distribution with a minimal Java runtime, and the license entry of a bundled runtime
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-10
 - Decision makers: project owner (choice of 2026-12-10: the editor ships with a minimal Java runtime and all its dependencies); agent, for the packaging and the license analysis, reviewed in the pull request and reversible by a superseding ADR
 - Related requirements: `REQ-TECH-001`
@@ -61,4 +61,4 @@ Would add OpenJFX, under the same license and the same entry, plus its natives p
 
 ## Validation
 
-Not yet approved. The license analysis is the agent's reading of the licenses, not legal advice.
+Accepted by the owner on 2026-12-10 (answers 2ok 3ok 7ok 8ok 9ok to the packet of PR #1317, after the choices of 2026-12-08 and 2026-12-10). The license analysis is the agent's reading of the licenses, not legal advice.

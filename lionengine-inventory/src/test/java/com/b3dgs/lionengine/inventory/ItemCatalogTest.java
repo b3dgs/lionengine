@@ -61,7 +61,9 @@ final class ItemCatalogTest
     /** Error start of an unknown member. */
     private static final String UNKNOWN = "Unknown field";
     /** Error start of a value below 1. */
-    private static final String BELOW_ONE = "Below 1: ";
+    private static final String BELOW_ONE = "Below the minimum 1: ";
+    /** Error start of an empty text. */
+    private static final String SHORTER = "Shorter than the minimum length 1: ";
     /** Error start of a malformed color. */
     private static final String COLOR = "Invalid color";
     /** Error start of a duplicate id. */
@@ -115,8 +117,8 @@ final class ItemCatalogTest
      */
     static Stream<Arguments> mistakes()
     {
-        return Stream.of(Arguments.of("\"version\": 1", "\"version\": 2", 3, "version", "Unsupported version 2"),
-                         Arguments.of("\"lionengine.items\"", "\"lionengine.sheet\"", 2, "format", "Unknown format"),
+        return Stream.of(Arguments.of("\"version\": 1", "\"version\": 2", 3, "version", "Above the maximum 1: 2"),
+                         Arguments.of("\"lionengine.items\"", "\"lionengine.sheet\"", 2, "format", "Unknown value lionengine.sheet"),
                          Arguments.of("\"descriptionColor\": \"#A0A0A0\",", "", 1, "descriptionColor", "Missing"),
                          Arguments.of("\"descriptionColor\"", "\"weight\": 3, \"descriptionColor\"", 15, "weight",
                                       UNKNOWN),
@@ -143,7 +145,7 @@ final class ItemCatalogTest
                          Arguments.of("\"damage\": 7}", "\"speed\": 7}", 24, "speed",
                                       "Attribute not declared by the catalog: speed"),
                          Arguments.of("{\"armor\": 5}", "{\"armor\": true}", 35, "armor",
-                                      "Attribute value must be a number or a text: armor"),
+                                      "Expected a number or a string, found a boolean"),
                          Arguments.of("\"width\": 1,", "\"width\": 0,", 21, "width", BELOW_ONE + "0"),
                          Arguments.of("\"height\": 3,\n      \"quality\": \"magic\"",
                                       "\"height\": -1,\n      \"quality\": \"magic\"",
@@ -160,13 +162,21 @@ final class ItemCatalogTest
                          Arguments.of("\"#6969FF\"", "\"#6969F\"", 7, "color", COLOR),
                          Arguments.of("\"#80C0FF\"", "\"#80C0FG\"", 13, "color", COLOR),
                          Arguments.of("\"#A0A0A0\"", "\"A0A0A0\"", 15, "descriptionColor", COLOR),
-                         Arguments.of("\"name\": \"Arrow\"", "\"name\": \"\"", 61, "name", "Empty text: name"),
-                         Arguments.of("\"paper\"]", "\"\"]", 85, "accepts", "Empty text: accepts"),
+                         Arguments.of("\"name\": \"Arrow\"", "\"name\": \"\"", 61, "name", SHORTER + "0"),
+                         Arguments.of("\"paper\"]", "\"\"]", 85, "accepts", SHORTER + "0"),
+                         Arguments.of("\"inventory/arrow.png\"", "3", 66, "icon",
+                                      "Expected a string or an object, found an integer"),
+                         Arguments.of("\"inventory/arrow.png\"", "\"\"", 66, "icon", SHORTER + "0"),
+                         Arguments.of("\"inventory/arrow.png\"",
+                                      "{\"image\": \"\", \"x\": 0, \"y\": 0, \"width\": 8, \"height\": 8}",
+                                      66,
+                                      "image",
+                                      SHORTER + "0"),
                          Arguments.of("\"inventory/arrow.png\"",
                                       "{\"image\": \"a.png\", \"x\": -1, \"y\": 0, \"width\": 8, \"height\": 8}",
                                       66,
                                       "x",
-                                      "Negative: -1"),
+                                      "Below the minimum 0: -1"),
                          Arguments.of("\"inventory/arrow.png\"",
                                       "{\"image\": \"a.png\", \"x\": 0, \"y\": 0, \"width\": 0, \"height\": 8}",
                                       66,

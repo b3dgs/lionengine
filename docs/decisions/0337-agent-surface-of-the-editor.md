@@ -1,6 +1,6 @@
 # ADR-0337 — Command line and agent server of the editor
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-10
 - Decision makers: agent, on the owner's wish of 2026-12-08 to use agents for the editor; reviewed in the pull request and reversible by a superseding ADR
 - Related requirements: `REQ-DOC-001`, `REQ-DEF-002`
@@ -57,4 +57,4 @@ Works today. Rejected as the only way: no checks against schemas before the game
 
 ## Validation
 
-Not yet approved.
+Accepted by the owner on 2026-12-10 (answers 2ok 3ok 7ok 8ok 9ok to the packet of PR #1317, after the choices of 2026-12-08 and 2026-12-10).

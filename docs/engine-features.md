@@ -13,7 +13,7 @@ Complete small games show the areas working together, in `lionengine-showcase`: 
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
-Where the 30 areas stand (the table below): 29 *Available*, 1 *In progress*, 0 *Specified*, 0 *Planned*.
+Where the 31 areas stand (the table below): 29 *Available*, 2 *In progress*, 0 *Specified*, 0 *Planned*.
 
 <!-- generated:end area-summary -->
 
@@ -51,6 +51,7 @@ Where the 30 areas stand (the table below): 29 *Available*, 1 *In progress*, 0 *
 | [Game AI: paths, steering and state machines](#game-ai-paths-steering-and-state-machines) | Available | 5–6 |
 | [Real-time strategy](#real-time-strategy) | Available | 6 |
 | [Debug overlay](#debug-overlay) | Available | 5–6 |
+| [Editor](#editor) | In progress | E1–E7 |
 
 <!-- generated:end area-states -->
 
@@ -497,6 +498,24 @@ Specified on 2026-12-06 from rank 11 of the gap analysis and decided the same da
 - The last lines of the log are shown in a small console, errors and warnings in color (available).
 - The game shows and hides the overlay, for example on a key, in its development builds; the overlay itself allocates nothing per frame. Fox Hop does it: launched with `--debug`, `F3` shows the overlay and the collision boxes over its play scene (available, desktop only).
 
+## Editor
+<!-- area-state: In progress | phase: E1–E7 -->
+
+[`features/editor.md`](features/editor.md) (overview and phases), [`features/parameter-schemas.md`](features/parameter-schemas.md) (phase E1)
+
+Specified on 2026-12-10 (owner request of 2026-12-08, every decision of the decision packet of pull request #1317 accepted by the owner on 2026-12-10, [ADR-0330](decisions/0330-engine-editor-scope-and-organization.md) to [ADR-0337](decisions/0337-agent-surface-of-the-editor.md)): an editor of the data the engine reads, built on the engine, in phases E1 to E7 ([`roadmap.md`](roadmap.md), "Editor phases E0 to E7"); the first part of phase E1 is built (below). Once built:
+
+- A developer edits every definition file of a game in a desktop editor that runs on Windows, macOS and Linux without an installed Java: particles, object definitions, sprite sheets and animations, collision previews, lights and layer effects, interface pages, scene flows, input bindings and strings files, each seen through the engine's own rendering, so what the editor shows is what the game shows (planned, phases E3 and E4).
+- Every value of a definition file has a declared name, type, default, range and unit: the editor builds its fields from them and checks a value before the game loads it, and a text editor or an agent completes and checks the files from their JSON Schemas (planned, phase E1).
+- Levels are drawn in the engine's own level format, with tile layers, typed objects checked against their definitions, shapes and paths for triggers and patrols, and references to particles, lights, backgrounds and music; a level drawn in Tiled or LDtk is imported once, and the Tiled and LDtk loaders stay (planned, phase E5).
+- In a development build, on the desktop or a phone, a developer selects any object of the running game, changes its values, pauses, steps, slows time, places and removes objects and undoes, the changes applied between two steps; by touch, with sliders and steppers sized to the device (planned, phase E2); the desktop editor attaches to the running game, on the same machine or over Wi-Fi or USB, and writes the changes to the project (planned, phase E6).
+- A game may let its players change what it allows, the values it marks and the level changes it declares; their changes are kept in the player's storage, never in the game's files, and survive a game update where they still apply (planned, phase E7).
+- A game adds its own tools to the editor in a launcher of a few lines; its own types appear through their schemas with no editor code (planned, phase E3).
+- An agent, or the CI, checks every data file of a project, exports the schemas, imports a level, applies a change and renders a picture from the command line, and drives the editor through its agent server with the same checks and undo as a person (planned, phases E1, E5 and E7).
+- Every engine change is checked against the editor by the build: the editor files round trip, the schemas match the factories, and an editor view draws the same as the game.
+
+Works now: a factory of a definition file declares each of its parameters once, with its name, type, default or required, range, step, unit, description and flags, and reads its values through that declaration, which gives the default and refuses a missing, mistyped or out-of-range value with its file, line and field; a registry gives the declared parameters of each of its ids, as an editor will list them; a test kit checks that the factories of a registry read every parameter they declare and nothing else (example `SchemaExample`). A trait factory declares its parameters this way and an object definition file reads its header through it; the standard traits and the other formats follow, one module per batch ([`features/parameter-schemas.md`](features/parameter-schemas.md)).
+
 ## Hardening proposed by the review of 2026-12-01
 
 [`features/review-follow-ups.md`](features/review-follow-ups.md)
@@ -505,7 +524,7 @@ No new capability: ten proposed batches that remove per-frame costs inside one m
 
 ## Not provided
 
-A game editor (maps come from Tiled), a scripting language, a full physics engine in the core modules (collision is kinematic, [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md); rigid bodies are the optional module `dynamics`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md); no soft bodies, cloth or fluids), online services (matchmaking, server lists, relays), 3D.
+A scripting language, a full physics engine in the core modules (collision is kinematic, [ADR-0210](decisions/0210-kinematic-collision-circles-rays-swept-and-solid-objects.md); rigid bodies are the optional module `dynamics`, [ADR-0221](decisions/0221-rigid-body-dynamics-module.md); no soft bodies, cloth or fluids), online services (matchmaking, server lists, relays), 3D.
 
 ## Keeping this page current
 

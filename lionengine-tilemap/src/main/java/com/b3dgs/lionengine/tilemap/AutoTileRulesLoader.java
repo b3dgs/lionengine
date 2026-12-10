@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
@@ -70,30 +71,6 @@ public final class AutoTileRulesLoader
 
     /** First version with the terrains and the variants. */
     private static final int VERSION_TERRAINS = 2;
-    /** Field of the rules. */
-    private static final String RULES = "rules";
-    /** Field of the expected neighbors of a rule. */
-    private static final String NEIGHBORS = "neighbors";
-    /** Field of the care mask of a rule. */
-    private static final String CARE = "care";
-    /** Field of the tile of a rule or of a variant. */
-    private static final String TILE = "tile";
-    /** Field of the terrain of a rule. */
-    private static final String TERRAIN = "terrain";
-    /** Field of the terrains. */
-    private static final String TERRAINS = "terrains";
-    /** Field of the name of a terrain. */
-    private static final String NAME = "name";
-    /** Field of the ranges of tiles of a terrain. */
-    private static final String TILES = "tiles";
-    /** Field of the first tile of a range. */
-    private static final String FIRST = "first";
-    /** Field of the last tile of a range. */
-    private static final String LAST = "last";
-    /** Field of the terrains a terrain joins. */
-    private static final String JOINS = "joins";
-    /** Field of the variants, at the root and in a variant. */
-    private static final String VARIANTS = "variants";
     /** Start of the message of a tile outside the tileset. */
     private static final String ERROR_TILE = "Tile outside the tileset: ";
     /** Start of the count of tiles of a message. */
@@ -153,8 +130,21 @@ public final class AutoTileRulesLoader
             throw new IllegalArgumentException("Tile count not positive: " + tileCount);
         }
         final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        final Configuration root = new Configuration(reader.read(bytes, key.path()).asObject());
-        final int version = root.checkFormat(FORMAT, VERSION);
+        return read(new Configuration(reader.read(bytes, key.path()).asObject()), tileCount);
+    }
+
+    /**
+     * Reads the rules of a file already parsed, through the parameters of {@link AutoTileSchema}.
+     *
+     * @param root The root of the file.
+     * @param tileCount The number of tiles of the tileset the rules are for (positive).
+     * @return The rules, in the order of the file.
+     * @throws DefinitionException If the file is not a valid rules file of version 1 or 2 for the tileset.
+     */
+    static AutoTileRules read(Configuration root, int tileCount)
+    {
+        AutoTileSchema.KIND.read(root);
+        final int version = AutoTileSchema.FILE_VERSION.readInt(root);
         final AutoTileRules.Builder builder = new AutoTileRules.Builder();
         final List<String> names = new ArrayList<>();
         if (version >= VERSION_TERRAINS)
@@ -162,11 +152,8 @@ public final class AutoTileRulesLoader
             readTerrains(root, builder, names, tileCount);
             readVariants(root, builder, tileCount);
         }
-        final JsonArray rules = root.getArray(RULES);
-        final int count = rules.size();
-        for (int i = 0; i < count; i++)
+        for (final Configuration rule : AutoTileSchema.RULES.read(root))
         {
-            final Configuration rule = new Configuration(rules.get(i).asObject());
             readRule(rule, builder, names, tileCount);
             rule.checkAllRead();
         }
@@ -185,19 +172,20 @@ public final class AutoTileRulesLoader
      */
     private static void readRule(Configuration rule, AutoTileRules.Builder builder, List<String> names, int tileCount)
     {
-        final int neighbors = readMask(rule, NEIGHBORS);
-        final int care = readMask(rule, CARE);
-        final int tile = readTile(rule, TILE, tileCount);
+        final int neighbors = AutoTileSchema.NEIGHBORS.readInt(rule);
+        final int care = AutoTileSchema.CARE.readInt(rule);
+        final int tile = readTile(rule, AutoTileSchema.TILE, tileCount);
         if (names.isEmpty())
         {
             builder.add(neighbors, care, tile);
         }
         else
         {
-            final int terrain = names.indexOf(rule.getString(TERRAIN));
+            final String name = rule.getString(AutoTileSchema.TERRAIN.getName());
+            final int terrain = names.indexOf(name);
             if (terrain < 0)
             {
-                throw rule.createError(TERRAIN, ERROR_TERRAIN + rule.getString(TERRAIN));
+                throw rule.createError(AutoTileSchema.TERRAIN.getName(), ERROR_TERRAIN + name);
             }
             try
             {
@@ -205,7 +193,7 @@ public final class AutoTileRulesLoader
             }
             catch (final IllegalArgumentException exception)
             {
-                throw located(rule, TILE, exception);
+                throw located(rule, AutoTileSchema.TILE.getName(), exception);
             }
         }
     }
@@ -224,21 +212,17 @@ public final class AutoTileRulesLoader
                                      List<String> names,
                                      int tileCount)
     {
-        final JsonArray terrains = root.getArray(TERRAINS, null);
+        final List<Configuration> terrains = AutoTileSchema.TERRAINS.read(root);
         if (terrains != null)
         {
-            if (terrains.size() > AutoTileRules.MAX_TERRAINS)
-            {
-                throw root.createError(TERRAINS, "Too many terrains: " + terrains.size());
-            }
             final List<Configuration> objects = new ArrayList<>();
             for (int i = 0; i < terrains.size(); i++)
             {
-                final Configuration terrain = new Configuration(terrains.get(i).asObject());
-                final String name = terrain.getString(NAME);
-                if (name.isEmpty() || names.contains(name))
+                final Configuration terrain = terrains.get(i);
+                final String name = AutoTileSchema.NAME.read(terrain);
+                if (names.contains(name))
                 {
-                    throw terrain.createError(NAME, "Terrain name empty or given twice: " + name);
+                    throw terrain.createError(AutoTileSchema.NAME.getName(), "Terrain name given twice: " + name);
                 }
                 names.add(name);
                 readRanges(terrain, builder, i, tileCount);
@@ -262,19 +246,19 @@ public final class AutoTileRulesLoader
      */
     private static void readRanges(Configuration terrain, AutoTileRules.Builder builder, int index, int tileCount)
     {
-        final JsonArray ranges = terrain.getArray(TILES);
-        if (ranges.size() == 0)
+        final List<Configuration> ranges = AutoTileSchema.TILES.read(terrain);
+        for (final Configuration range : ranges)
         {
-            throw terrain.createError(TILES, "Terrain without tiles");
-        }
-        for (int i = 0; i < ranges.size(); i++)
-        {
-            final Configuration range = new Configuration(ranges.get(i).asObject());
-            final int first = readTile(range, FIRST, tileCount);
-            final int last = range.getInt(LAST, first);
-            if (last < first || last >= tileCount)
+            final int first = readTile(range, AutoTileSchema.FIRST, tileCount);
+            int last = first;
+            if (AutoTileSchema.LAST.isPresent(range))
             {
-                throw range.createError(LAST, "Last tile outside [" + first + ", " + tileCount + "): " + last);
+                last = AutoTileSchema.LAST.readInt(range);
+            }
+            if (last >= tileCount)
+            {
+                throw range.createError(AutoTileSchema.LAST.getName(),
+                                        "Last tile outside [" + first + ", " + tileCount + "): " + last);
             }
             try
             {
@@ -282,7 +266,7 @@ public final class AutoTileRulesLoader
             }
             catch (final IllegalArgumentException exception)
             {
-                throw located(range, FIRST, exception);
+                throw located(range, AutoTileSchema.FIRST.getName(), exception);
             }
             range.checkAllRead();
         }
@@ -299,7 +283,7 @@ public final class AutoTileRulesLoader
      */
     private static void readJoins(Configuration terrain, AutoTileRules.Builder builder, List<String> names, int index)
     {
-        final JsonArray joins = terrain.getArray(JOINS, null);
+        final JsonArray joins = terrain.getArray(AutoTileSchema.JOINS.getName(), null);
         if (joins != null)
         {
             for (int i = 0; i < joins.size(); i++)
@@ -308,7 +292,10 @@ public final class AutoTileRulesLoader
                 final int other = names.indexOf(value.asString());
                 if (other < 0)
                 {
-                    throw new DefinitionException(ERROR_TERRAIN + value.asString(), value, null, JOINS);
+                    throw new DefinitionException(ERROR_TERRAIN + value.asString(),
+                                                  value,
+                                                  null,
+                                                  AutoTileSchema.JOINS.getName());
                 }
                 builder.join(index, other);
             }
@@ -326,14 +313,13 @@ public final class AutoTileRulesLoader
      */
     private static void readVariants(Configuration root, AutoTileRules.Builder builder, int tileCount)
     {
-        final JsonArray variants = root.getArray(VARIANTS, null);
+        final List<Configuration> variants = AutoTileSchema.VARIANT_LIST.read(root);
         if (variants != null)
         {
-            for (int i = 0; i < variants.size(); i++)
+            for (final Configuration entry : variants)
             {
-                final Configuration entry = new Configuration(variants.get(i).asObject());
-                final int tile = readTile(entry, TILE, tileCount);
-                final JsonArray list = entry.getArray(VARIANTS);
+                final int tile = readTile(entry, AutoTileSchema.VARIANT_TILE, tileCount);
+                final JsonArray list = entry.getArray(AutoTileSchema.VARIANTS.getName());
                 for (int j = 0; j < list.size(); j++)
                 {
                     readVariant(list.get(j), builder, tile, tileCount);
@@ -357,7 +343,10 @@ public final class AutoTileRulesLoader
         final int variant = value.asInt();
         if (variant < 0 || variant >= tileCount)
         {
-            throw new DefinitionException(ERROR_TILE + variant + TILES_COUNT + tileCount + ')', value, null, VARIANTS);
+            throw new DefinitionException(ERROR_TILE + variant + TILES_COUNT + tileCount + ')',
+                                          value,
+                                          null,
+                                          AutoTileSchema.VARIANTS.getName());
         }
         try
         {
@@ -365,7 +354,10 @@ public final class AutoTileRulesLoader
         }
         catch (final IllegalArgumentException exception)
         {
-            final DefinitionException error = new DefinitionException(exception.getMessage(), value, null, VARIANTS);
+            final DefinitionException error = new DefinitionException(exception.getMessage(),
+                                                                      value,
+                                                                      null,
+                                                                      AutoTileSchema.VARIANTS.getName());
             error.initCause(exception);
             throw error;
         }
@@ -387,38 +379,21 @@ public final class AutoTileRulesLoader
     }
 
     /**
-     * Reads a required mask of a rule.
-     *
-     * @param rule The rule.
-     * @param name The field.
-     * @return The mask, in {@code [0, 255]}.
-     * @throws DefinitionException If the field is missing, not an {@code int}, or outside {@code [0, 255]}.
-     */
-    private static int readMask(Configuration rule, String name)
-    {
-        final int value = rule.getInt(name);
-        if (value < 0 || value > AutoTileRules.ALL)
-        {
-            throw rule.createError(name, "Mask outside [0, 255]: " + value);
-        }
-        return value;
-    }
-
-    /**
      * Reads a required tile of an object.
      *
      * @param object The object.
-     * @param name The field.
+     * @param tile The parameter of the tile, its minimum {@code 0} enforced by it.
      * @param tileCount The number of tiles of the tileset.
      * @return The tile, from {@code 0} to {@code tileCount - 1}.
-     * @throws DefinitionException If the field is missing, not an {@code int}, or outside the tileset.
+     * @throws DefinitionException If the field is missing, not an {@code int}, below {@code 0}, or outside the
+     *             tileset.
      */
-    private static int readTile(Configuration object, String name, int tileCount)
+    private static int readTile(Configuration object, Parameter<Integer> tile, int tileCount)
     {
-        final int value = object.getInt(name);
-        if (value < 0 || value >= tileCount)
+        final int value = tile.readInt(object);
+        if (value >= tileCount)
         {
-            throw object.createError(name, ERROR_TILE + value + TILES_COUNT + tileCount + ')');
+            throw object.createError(tile.getName(), ERROR_TILE + value + TILES_COUNT + tileCount + ')');
         }
         return value;
     }

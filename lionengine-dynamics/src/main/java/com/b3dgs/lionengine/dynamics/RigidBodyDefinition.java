@@ -16,40 +16,32 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import java.util.List;
 import java.util.Locale;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.ecs.TraitInitializer;
 import com.b3dgs.lionengine.physics.Circle;
 import com.b3dgs.lionengine.physics.ConvexPolygon;
 import com.b3dgs.lionengine.physics.ConvexShape;
 import com.b3dgs.lionengine.physics.OrientedBox;
-import com.b3dgs.lionengine.traits.Collidable;
 
 /**
  * The values of the parameter object of {@code lionengine:rigid-body} in an object definition file, read once by
  * {@link RigidBody#FACTORY}, and the initializer of the bodies of the objects created from it (REQ-RT-007,
- * REQ-DEF-002, REQ-DYN-005, ADR-0137, ADR-0257). Every check reports its error with
+ * REQ-DEF-002, REQ-EDIT-002, REQ-DYN-005, ADR-0137, ADR-0257, ADR-0331). Every value is read through its
+ * parameter in {@link RigidBodyFactory}; the checks that cross values stay here, reported with
  * {@link Configuration#createError(String, String)}; the shape is copied by each body it initializes.
  */
 final class RigidBodyDefinition implements TraitInitializer<RigidBody>
 {
-    /** The types, by ordinal. */
-    private static final BodyType[] TYPES = BodyType.values();
-    /** The type parameter. */
-    private static final String TYPE_KEY = "type";
-    /** The radius parameter. */
-    private static final String RADIUS_KEY = "radius";
-    /** The half width parameter. */
-    private static final String HALF_WIDTH_KEY = "halfWidth";
-    /** The half height parameter. */
-    private static final String HALF_HEIGHT_KEY = "halfHeight";
-    /** The vertices parameter. */
-    private static final String VERTICES_KEY = "vertices";
-    /** The density parameter. */
-    private static final String DENSITY_KEY = "density";
+    /** The index of the circle alternative of the shape. */
+    private static final int SHAPE_CIRCLE = 0;
+    /** The index of the box alternative of the shape. */
+    private static final int SHAPE_BOX = 1;
+    /** The index of the polygon alternative of the shape. */
+    private static final int SHAPE_POLYGON = 2;
 
     /** The type. */
     private final BodyType type;
@@ -99,28 +91,30 @@ final class RigidBodyDefinition implements TraitInitializer<RigidBody>
     RigidBodyDefinition(Configuration parameters)
     {
         type = readType(parameters);
-        circle = readCircle(parameters);
-        convex = readConvex(parameters, circle != null);
-        density = positive(parameters, DENSITY_KEY, RigidBody.DEFAULT_DENSITY);
+        density = RigidBodyFactory.DENSITY.readDouble(parameters);
         if (type == BodyType.DYNAMIC && Double.compare(density, 0.0) == 0)
         {
-            throw parameters.createError(DENSITY_KEY, "A dynamic body of zero density");
+            throw parameters.createError(RigidBodyFactory.DENSITY.getName(), "A dynamic body of zero density");
         }
-        friction = positive(parameters, "friction", RigidBody.DEFAULT_FRICTION);
-        restitution = positive(parameters, "restitution", RigidBody.DEFAULT_RESTITUTION);
-        linearDamping = positive(parameters, "linearDamping", 0.0);
-        angularDamping = positive(parameters, "angularDamping", 0.0);
-        gravityScale = parameters.getDouble("gravityScale", RigidBody.DEFAULT_GRAVITY_SCALE);
-        fixedRotation = parameters.getBoolean("fixedRotation", false);
-        sensor = parameters.getBoolean("sensor", false);
-        bullet = parameters.getBoolean("bullet", false);
-        sleeping = parameters.getBoolean("sleeping", false);
-        layer = parameters.getInt("layer", Collidable.DEFAULT_LAYER);
-        mask = parameters.getInt("mask", Collidable.ALL_LAYERS);
-        angle = parameters.getDouble("angle", 0.0);
-        velocityX = parameters.getDouble("velocityX", 0.0);
-        velocityY = parameters.getDouble("velocityY", 0.0);
-        angularVelocity = parameters.getDouble("angularVelocity", 0.0);
+        friction = RigidBodyFactory.FRICTION.readDouble(parameters);
+        restitution = RigidBodyFactory.RESTITUTION.readDouble(parameters);
+        linearDamping = RigidBodyFactory.LINEAR_DAMPING.readDouble(parameters);
+        angularDamping = RigidBodyFactory.ANGULAR_DAMPING.readDouble(parameters);
+        gravityScale = RigidBodyFactory.GRAVITY_SCALE.readDouble(parameters);
+        fixedRotation = RigidBodyFactory.FIXED_ROTATION.readBoolean(parameters);
+        sensor = RigidBodyFactory.SENSOR.readBoolean(parameters);
+        bullet = RigidBodyFactory.BULLET.readBoolean(parameters);
+        sleeping = RigidBodyFactory.SLEEPING.readBoolean(parameters);
+        layer = RigidBodyFactory.LAYER.readInt(parameters);
+        mask = RigidBodyFactory.MASK.readInt(parameters);
+        angle = RigidBodyFactory.ANGLE.readDouble(parameters);
+        velocityX = RigidBodyFactory.VELOCITY_X.readDouble(parameters);
+        velocityY = RigidBodyFactory.VELOCITY_Y.readDouble(parameters);
+        angularVelocity = RigidBodyFactory.ANGULAR_VELOCITY.readDouble(parameters);
+        // The shape is read last: its polygon is the one check that crosses the elements of a list
+        final int shape = RigidBodyFactory.SHAPE.read(parameters);
+        circle = readCircle(parameters, shape);
+        convex = readConvex(parameters, shape);
     }
 
     @Override
@@ -167,105 +161,60 @@ final class RigidBodyDefinition implements TraitInitializer<RigidBody>
      */
     private static BodyType readType(Configuration parameters)
     {
-        final String name = parameters.getString(TYPE_KEY, "dynamic");
-        for (final BodyType value : TYPES)
-        {
-            if (value.name().toLowerCase(Locale.ROOT).equals(name))
-            {
-                return value;
-            }
-        }
-        throw parameters.createError(TYPE_KEY, "Unknown body type: " + name);
+        return BodyType.valueOf(RigidBodyFactory.TYPE.read(parameters).toUpperCase(Locale.ROOT));
     }
 
     /**
      * Reads a circle.
      *
      * @param parameters The parameter object.
+     * @param shape The index of the shape alternative present, {@code -1} for none.
      * @return The circle of the radius, {@code null} without a radius.
      */
-    private static Circle readCircle(Configuration parameters)
+    private static Circle readCircle(Configuration parameters, int shape)
     {
-        final double radius = parameters.getDouble(RADIUS_KEY, Double.NaN);
-        if (Double.isNaN(radius))
+        if (shape != SHAPE_CIRCLE)
         {
             return null;
         }
-        if (radius <= 0.0)
-        {
-            throw parameters.createError(RADIUS_KEY, "Radius not positive: " + radius);
-        }
-        return new Circle(0.0, 0.0, radius);
+        return new Circle(0.0, 0.0, RigidBodyFactory.RADIUS.readDouble(parameters));
     }
 
     /**
-     * Reads a box or a polygon, refused with a circle or with each other.
+     * Reads a box or a polygon.
      *
      * @param parameters The parameter object.
-     * @param round {@code true} if a radius was read.
+     * @param shape The index of the shape alternative present, {@code -1} for none.
      * @return The box or the polygon, {@code null} for none.
      */
-    private static ConvexShape readConvex(Configuration parameters, boolean round)
+    private static ConvexShape readConvex(Configuration parameters, int shape)
     {
-        final double halfWidth = parameters.getDouble(HALF_WIDTH_KEY, Double.NaN);
-        final double halfHeight = parameters.getDouble(HALF_HEIGHT_KEY, Double.NaN);
-        final JsonArray vertices = parameters.getArray(VERTICES_KEY, null);
-        final boolean box = !Double.isNaN(halfWidth) || !Double.isNaN(halfHeight);
-        final int shapes = (round ? 1 : 0) + (box ? 1 : 0) + (vertices != null ? 1 : 0);
-        if (shapes > 1)
+        return switch (shape)
         {
-            throw parameters.createError(RADIUS_KEY, "More than one shape: radius, half extents and vertices");
-        }
-        final ConvexShape shape;
-        if (box)
-        {
-            shape = readBox(parameters, halfWidth, halfHeight);
-        }
-        else if (vertices != null)
-        {
-            shape = readPolygon(parameters, vertices);
-        }
-        else
-        {
-            shape = null;
-        }
-        return shape;
+            case SHAPE_BOX -> new OrientedBox(0.0,
+                                              0.0,
+                                              RigidBodyFactory.HALF_WIDTH.readDouble(parameters),
+                                              RigidBodyFactory.HALF_HEIGHT.readDouble(parameters),
+                                              0.0);
+            case SHAPE_POLYGON -> readPolygon(parameters, RigidBodyFactory.VERTICES.read(parameters));
+            default -> null;
+        };
     }
 
     /**
-     * Reads a box.
-     *
-     * @param parameters The parameter object.
-     * @param halfWidth The half width read, {@link Double#NaN} if missing.
-     * @param halfHeight The half height read, {@link Double#NaN} if missing.
-     * @return The box.
-     */
-    private static OrientedBox readBox(Configuration parameters, double halfWidth, double halfHeight)
-    {
-        if (Double.isNaN(halfWidth) || halfWidth <= 0.0)
-        {
-            throw parameters.createError(HALF_WIDTH_KEY, "Half width missing or not positive: " + halfWidth);
-        }
-        if (Double.isNaN(halfHeight) || halfHeight <= 0.0)
-        {
-            throw parameters.createError(HALF_HEIGHT_KEY, "Half height missing or not positive: " + halfHeight);
-        }
-        return new OrientedBox(0.0, 0.0, halfWidth, halfHeight, 0.0);
-    }
-
-    /**
-     * Reads a polygon.
+     * Reads a polygon: the count of coordinates is within the declared bounds, the pairs, the convexity and the order
+     * are checked by the polygon.
      *
      * @param parameters The parameter object.
      * @param vertices The coordinates, {@code x} then {@code y} of each vertex.
      * @return The polygon.
      */
-    private static ConvexPolygon readPolygon(Configuration parameters, JsonArray vertices)
+    private static ConvexPolygon readPolygon(Configuration parameters, List<Double> vertices)
     {
         final double[] coordinates = new double[vertices.size()];
         for (int i = 0; i < coordinates.length; i++)
         {
-            coordinates[i] = vertices.get(i).asDouble();
+            coordinates[i] = vertices.get(i).doubleValue();
         }
         try
         {
@@ -273,27 +222,10 @@ final class RigidBodyDefinition implements TraitInitializer<RigidBody>
         }
         catch (final IllegalArgumentException exception)
         {
-            final DefinitionException error = parameters.createError(VERTICES_KEY, exception.getMessage());
+            final DefinitionException error = parameters.createError(RigidBodyFactory.VERTICES.getName(),
+                                                                     exception.getMessage());
             error.initCause(exception);
             throw error;
         }
-    }
-
-    /**
-     * Reads an optional number, positive or zero.
-     *
-     * @param parameters The parameter object.
-     * @param name The parameter name.
-     * @param defaultValue The value when missing.
-     * @return The value.
-     */
-    private static double positive(Configuration parameters, String name, double defaultValue)
-    {
-        final double value = parameters.getDouble(name, defaultValue);
-        if (value < 0.0)
-        {
-            throw parameters.createError(name, "Negative value: " + value);
-        }
-        return value;
     }
 }

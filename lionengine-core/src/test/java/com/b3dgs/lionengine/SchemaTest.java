@@ -1,0 +1,275 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Arrays;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+/**
+ * Tests of {@link Schema} and {@link ParameterBuilder}: the declaration order, the declaration rules and the closing
+ * of a registered schema (REQ-EDIT-002, ADR-0331).
+ */
+final class SchemaTest
+{
+    /** Description of the test parameters. */
+    private static final String DESCRIPTION = "A test parameter.";
+
+    /**
+     * The parameters are listed in declaration order.
+     */
+    @Test
+    void testOrder()
+    {
+        final Schema schema = new Schema();
+        final Parameter<Integer> first = schema.integer("first").description(DESCRIPTION).required();
+        final Parameter<String> second = schema.text("second").description(DESCRIPTION).defaultValue("");
+
+        assertEquals(2, schema.getCount());
+        assertSame(first, schema.get(0));
+        assertSame(second, schema.get(1));
+        assertEquals("first", first.getName());
+        assertThrows(IndexOutOfBoundsException.class, () -> schema.get(2));
+        assertEquals(0, new Schema().getCount());
+    }
+
+    /**
+     * A name is declared once in a schema; another schema may use it.
+     */
+    @Test
+    void testDuplicateName()
+    {
+        final Schema schema = new Schema();
+        schema.integer("count").description(DESCRIPTION).required();
+        final ParameterBuilder<Double> builder = schema.real("count").description(DESCRIPTION);
+
+        assertThrows(IllegalArgumentException.class, builder::required);
+        assertEquals(1, schema.getCount());
+        assertEquals("count", new Schema().real("count").description(DESCRIPTION).required().getName());
+    }
+
+    /**
+     * Registering a schema closes it with the schemas of its nested objects and lists: a later declaration fails.
+     */
+    @Test
+    void testClosedByRegistration()
+    {
+        final Schema point = new Schema();
+        final Schema part = new Schema();
+        final Schema schema = new Schema();
+        schema.object("point", point).description(DESCRIPTION).required();
+        schema.object("parts", part).list().description(DESCRIPTION).required();
+        final ParameterBuilder<Integer> late = schema.integer("late").description(DESCRIPTION);
+        assertFalse(schema.isClosed());
+
+        new Registry<Object>().register("game:shape", schema, configuration -> configuration);
+
+        assertTrue(schema.isClosed());
+        assertTrue(point.isClosed());
+        assertTrue(part.isClosed());
+        assertThrows(IllegalStateException.class, late::required);
+        final ParameterBuilder<Integer> nested = point.integer("x").description(DESCRIPTION);
+        assertThrows(IllegalStateException.class, nested::required);
+        new Registry<Object>().register("game:other", schema, configuration -> configuration);
+        assertEquals(2, schema.getCount());
+    }
+
+    /**
+     * A schema may hold itself, through a list of its objects.
+     */
+    @Test
+    void testRecursive()
+    {
+        final Schema node = new Schema();
+        node.object("children", node).list().description(DESCRIPTION).defaultValue(List.of());
+
+        new Registry<Object>().register("game:node", node, configuration -> configuration);
+
+        assertTrue(node.isClosed());
+    }
+
+    /**
+     * A name is required.
+     */
+    @Test
+    void testName()
+    {
+        final Schema schema = new Schema();
+
+        assertThrows(IllegalArgumentException.class, () -> schema.integer(null));
+        assertThrows(IllegalArgumentException.class, () -> schema.integer(""));
+    }
+
+    /**
+     * A description is required, never blank.
+     */
+    @Test
+    void testDescription()
+    {
+        final ParameterBuilder<Integer> builder = new Schema().integer("count");
+
+        assertThrows(IllegalStateException.class, builder::required);
+        assertThrows(IllegalArgumentException.class, () -> builder.description(null));
+        assertThrows(IllegalArgumentException.class, () -> builder.description(" "));
+        assertEquals(DESCRIPTION, builder.description(DESCRIPTION).required().getDescription());
+    }
+
+    /**
+     * A unit, a range and a step are for numbers only.
+     */
+    @Test
+    void testNumberOnly()
+    {
+        final ParameterBuilder<String> text = new Schema().text("text");
+        final ParameterBuilder<Boolean> flag = new Schema().bool("flag");
+        final ParameterBuilder<List<Integer>> list = new Schema().integer("list").list();
+
+        assertThrows(IllegalStateException.class, () -> text.unit(Unit.METERS));
+        assertThrows(IllegalStateException.class, () -> text.min("a"));
+        assertThrows(IllegalStateException.class, () -> text.max("b"));
+        assertThrows(IllegalStateException.class, () -> text.step("c"));
+        assertThrows(IllegalStateException.class, () -> flag.min(Boolean.FALSE));
+        assertThrows(IllegalStateException.class, () -> list.unit(Unit.METERS));
+    }
+
+    /**
+     * The arguments of a number are checked: a bound, a step and a unit.
+     */
+    @Test
+    void testNumberArguments()
+    {
+        final ParameterBuilder<Double> real = new Schema().real("real").min(1.0).max(2.0);
+        final ParameterBuilder<Integer> integer = new Schema().integer("integer");
+
+        assertThrows(IllegalArgumentException.class, () -> real.min(2.5));
+        assertThrows(IllegalArgumentException.class, () -> real.max(0.5));
+        assertThrows(IllegalArgumentException.class, () -> real.min(null));
+        assertThrows(IllegalArgumentException.class, () -> real.unit(null));
+        assertThrows(IllegalArgumentException.class, () -> real.step(0.0));
+        assertThrows(IllegalArgumentException.class, () -> integer.step(-1));
+        assertThrows(IllegalArgumentException.class, () -> integer.step(null));
+        assertEquals(Double.valueOf(2.0), real.min(2.0).description(DESCRIPTION).required().getMin());
+    }
+
+    /**
+     * The values of a choice are checked.
+     */
+    @Test
+    void testChoiceArguments()
+    {
+        final Schema schema = new Schema();
+
+        assertThrows(IllegalArgumentException.class, () -> schema.choice("role"));
+        assertThrows(IllegalArgumentException.class, () -> schema.choice("role", (String[]) null));
+        assertThrows(IllegalArgumentException.class, () -> schema.choice("role", "a", null));
+        assertThrows(IllegalArgumentException.class, () -> schema.choice("role", "a", "b", "a"));
+    }
+
+    /**
+     * The values of a choice are copied.
+     */
+    @Test
+    void testChoiceCopied()
+    {
+        final String[] values =
+        {
+            "a", "b"
+        };
+        final Parameter<String> role = new Schema().choice("role", values).description(DESCRIPTION).required();
+        Arrays.fill(values, "c");
+
+        assertEquals(List.of("a", "b"), role.getChoices());
+    }
+
+    /**
+     * A nested object needs its schema.
+     */
+    @Test
+    void testObjectArguments()
+    {
+        final Schema schema = new Schema();
+
+        assertThrows(IllegalArgumentException.class, () -> schema.object("box", null));
+    }
+
+    /**
+     * A default suits its type: a number, a boolean and a color have one, an object none, a list of objects is empty.
+     */
+    @Test
+    void testDefaultArguments()
+    {
+        final Schema schema = new Schema();
+        final Schema point = new Schema();
+        final ParameterBuilder<Integer> integer = schema.integer("integer").description(DESCRIPTION);
+        final ParameterBuilder<Boolean> flag = schema.bool("flag").description(DESCRIPTION);
+        final ParameterBuilder<Integer> color = schema.color("color").description(DESCRIPTION);
+        final ParameterBuilder<Configuration> object = schema.object("object", point).description(DESCRIPTION);
+        final ParameterBuilder<List<Configuration>> objects = schema.object("objects", point).list();
+        final ParameterBuilder<List<String>> texts = schema.text("texts").list().description(DESCRIPTION);
+        final Configuration configuration = new Configuration(new JsonReader().read("{}", "a.json").asObject());
+
+        assertThrows(IllegalArgumentException.class, () -> integer.defaultValue(null));
+        assertThrows(IllegalArgumentException.class, () -> flag.defaultValue(null));
+        assertThrows(IllegalArgumentException.class, () -> color.defaultValue(null));
+        assertThrows(IllegalArgumentException.class, () -> object.defaultValue(configuration));
+        final List<Configuration> configurations = List.of(configuration);
+        assertThrows(IllegalArgumentException.class, () -> objects.defaultValue(configurations));
+        final List<String> withNull = Arrays.asList("a", null);
+        assertThrows(IllegalArgumentException.class, () -> texts.defaultValue(withNull));
+        assertEquals(List.of("a"), texts.defaultValue(List.of("a")).getDefault());
+    }
+
+    /**
+     * A declaration ends once: a call afterwards fails.
+     */
+    @Test
+    void testDeclaredOnce()
+    {
+        final ParameterBuilder<Integer> builder = new Schema().integer("count").description(DESCRIPTION);
+        builder.required();
+
+        assertThrows(IllegalStateException.class, builder::required);
+        assertThrows(IllegalStateException.class, () -> builder.defaultValue(1));
+        assertThrows(IllegalStateException.class, () -> builder.description(DESCRIPTION));
+        assertThrows(IllegalStateException.class, builder::basic);
+        assertThrows(IllegalStateException.class, () -> builder.playerEditable("key"));
+        assertThrows(IllegalStateException.class, builder::list);
+        assertThrows(IllegalStateException.class, () -> builder.min(0));
+        final ParameterBuilder<Integer> element = new Schema().integer("element").description(DESCRIPTION);
+        element.list();
+        assertThrows(IllegalStateException.class, element::required);
+    }
+
+    /**
+     * The label key of a player-editable parameter is required.
+     */
+    @Test
+    void testLabelKey()
+    {
+        final ParameterBuilder<Integer> builder = new Schema().integer("count");
+
+        assertThrows(IllegalArgumentException.class, () -> builder.playerEditable(null));
+        assertThrows(IllegalArgumentException.class, () -> builder.playerEditable(""));
+    }
+}

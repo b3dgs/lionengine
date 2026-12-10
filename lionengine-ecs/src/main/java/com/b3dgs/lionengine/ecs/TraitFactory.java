@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.ecs;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Schema;
 
 /**
  * Factory of a trait type for object definition files: reads the parameter object of its registry id once, when a
@@ -27,10 +29,18 @@ import com.b3dgs.lionengine.DefinitionException;
  * <p>
  * Registered with its id and the {@link TraitStorage} of its type in a {@link TraitFactoryRegistry}. Called by
  * {@link ObjectDefinition#read(com.b3dgs.lionengine.JsonValue, TraitFactoryRegistry)} for each trait of the file that
- * names its id, with the parameter object of that trait. The factory reads every parameter it supports by name and
- * type, with the defaults of its trait, checks their ranges with {@link Configuration#createError(String, String)}, and
- * returns an initializer holding the values read. The registry then fails on any member the factory did not read,
- * except {@link Configuration#COMMENT}: a typo is an error, never ignored.
+ * names its id, with the parameter object of that trait. The factory reads every parameter it supports, with the
+ * defaults of its trait, and returns an initializer holding the values read. The registry then fails on any member the
+ * factory did not read, except {@link Configuration#COMMENT}: a typo is an error, never ignored.
+ * </p>
+ *
+ * <p>
+ * <b>Schema</b> (ADR-0331, REQ-EDIT-002). A factory declares its parameters once in a {@link Schema}, given by
+ * {@link #getSchema()}, and reads each value through its {@link Parameter}, which checks the type, the range and the
+ * values with the errors of {@link Configuration}: the registry gives the schema of each id to an editor, and the
+ * completeness suite of the {@code core} test JAR checks that the factory reads every declared parameter and nothing
+ * else. A factory without schema, such as a lambda, still works: it reads by name and checks its values with
+ * {@link Configuration#createError(String, String)}, until its module is migrated.
  * </p>
  *
  * <p>
@@ -54,4 +64,19 @@ public interface TraitFactory<T>
      * @throws DefinitionException If a parameter is missing, of the wrong type or invalid.
      */
     TraitInitializer<T> read(Configuration parameters);
+
+    /**
+     * Returns the schema of the parameters the factory reads.
+     *
+     * <p>
+     * Called once, when the factory is registered; the {@link TraitFactoryRegistry} closes the schema then. A factory
+     * that declares its parameters overrides it; the default declares none.
+     * </p>
+     *
+     * @return The schema, the same on each call; {@code null} if the factory declares none (not migrated yet).
+     */
+    default Schema getSchema()
+    {
+        return null;
+    }
 }

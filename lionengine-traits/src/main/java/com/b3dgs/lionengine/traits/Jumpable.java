@@ -118,22 +118,7 @@ public final class Jumpable
      * </p>
      *
      */
-    public static final TraitFactory<Jumpable> FACTORY = parameters ->
-    {
-        final double readImpulse = Parameters.positive(parameters, "impulse");
-        final double readCoyoteTime = Parameters.positive(parameters, "coyoteTime", DEFAULT_COYOTE_TIME);
-        final double readJumpBuffer = Parameters.positive(parameters, "jumpBuffer", DEFAULT_JUMP_BUFFER);
-        final double readCutFactor = Parameters.factor(parameters, "cutFactor", DEFAULT_CUT_FACTOR);
-        final boolean readVariableHeight = parameters.getBoolean("variableHeight", false);
-        return trait ->
-        {
-            trait.setImpulse(readImpulse);
-            trait.setCoyoteTime(readCoyoteTime);
-            trait.setJumpBuffer(readJumpBuffer);
-            trait.setCutFactor(readCutFactor);
-            trait.setVariableHeight(readVariableHeight);
-        };
-    };
+    public static final TraitFactory<Jumpable> FACTORY = new JumpableFactory();
 
     /** Upward velocity of a jump, in meters per second. */
     private double impulse;

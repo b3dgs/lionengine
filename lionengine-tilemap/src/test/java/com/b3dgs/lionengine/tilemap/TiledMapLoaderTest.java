@@ -929,7 +929,7 @@ final class TiledMapLoaderTest
     @ParameterizedTest
     @CsvSource(delimiter = '|', value =
     {
-        "RULES|{\"format\": \"lionengine.autotile\", \"version\": 3, \"rules\": []}|Unsupported version 3",
+        "RULES|{\"format\": \"lionengine.autotile\", \"version\": 3, \"rules\": []}|Above the maximum 2: 3",
         "RULES|{\"format\": \"lionengine.autotile\", \"version\": 1, \"rules\": "
         + "[{\"neighbors\": 0, \"care\": 0, \"tile\": 6}]}|Tile outside the tileset: 6",
         "{\"name\": \"autotile\", \"type\": \"int\", \"value\": 3}|{}|Property autotile neither",

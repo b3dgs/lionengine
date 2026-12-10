@@ -17,9 +17,6 @@
 
 package com.b3dgs.lionengine.traits;
 
-import java.util.Locale;
-
-import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
@@ -100,16 +97,6 @@ public final class Collidable
 
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
-    /** Parameter of the radius. */
-    private static final String PARAMETER_RADIUS = "radius";
-    /** Parameter of the width. */
-    private static final String PARAMETER_WIDTH = "width";
-    /** Parameter of the height. */
-    private static final String PARAMETER_HEIGHT = "height";
-    /** Parameter of the role. */
-    private static final String PARAMETER_ROLE = "role";
-    /** The roles. */
-    private static final CollisionRole[] ROLES = CollisionRole.values();
 
     /**
      * The trait type to register in a world: creates instances in the reset state, and resets them to it on removal.
@@ -145,27 +132,7 @@ public final class Collidable
      * </p>
      *
      */
-    public static final TraitFactory<Collidable> FACTORY = parameters ->
-    {
-        final double[] readShape = readShape(parameters);
-        final double readOffsetX = Parameters.finite(parameters, "offsetX", 0.0);
-        final double readOffsetY = Parameters.finite(parameters, "offsetY", 0.0);
-        final int readLayer = parameters.getInt("layer", DEFAULT_LAYER);
-        final int readMask = parameters.getInt("mask", ALL_LAYERS);
-        final boolean readTrigger = parameters.getBoolean("trigger", false);
-        final boolean readSwept = parameters.getBoolean("swept", false);
-        final CollisionRole readRole = readRole(parameters);
-        return trait ->
-        {
-            trait.setShape(readShape);
-            trait.setOffset(readOffsetX, readOffsetY);
-            trait.setLayer(readLayer);
-            trait.setMask(readMask);
-            trait.setTrigger(readTrigger);
-            trait.setSwept(readSwept);
-            trait.setRole(readRole);
-        };
-    };
+    public static final TraitFactory<Collidable> FACTORY = new CollidableFactory();
 
     /** Full box width, in meters, twice the radius for a circle. */
     private double width;
@@ -452,77 +419,6 @@ public final class Collidable
         trigger = false;
         swept = false;
         role = CollisionRole.NONE;
-    }
-
-    /**
-     * Reads the role: the name of a role in lower case.
-     *
-     * @param parameters The parameter object.
-     * @return The role, {@link CollisionRole#NONE} when missing.
-     */
-    private static CollisionRole readRole(Configuration parameters)
-    {
-        final String name = parameters.getString(PARAMETER_ROLE, "none");
-        for (final CollisionRole value : ROLES)
-        {
-            if (value.name().toLowerCase(Locale.ROOT).equals(name))
-            {
-                return value;
-            }
-        }
-        throw parameters.createError(PARAMETER_ROLE, "Unknown collision role: " + name);
-    }
-
-    /**
-     * Reads the shape: the radius of a circle, refused with a width or a height, or the size of a box.
-     *
-     * @param parameters The parameter object.
-     * @return The radius, positive or zero, then {@link Double#NaN} twice for a circle; {@link Double#NaN}, then the
-     *         width and the height for a box.
-     */
-    private static double[] readShape(Configuration parameters)
-    {
-        final double read = Parameters.positive(parameters, PARAMETER_RADIUS, Double.NaN);
-        final double[] shape;
-        if (Double.isNaN(read))
-        {
-            shape = new double[]
-            {
-                Double.NaN,
-                Parameters.positive(parameters, PARAMETER_WIDTH),
-                Parameters.positive(parameters, PARAMETER_HEIGHT)
-            };
-        }
-        else if (Double.isNaN(parameters.getDouble(PARAMETER_WIDTH, Double.NaN))
-                 && Double.isNaN(parameters.getDouble(PARAMETER_HEIGHT, Double.NaN)))
-        {
-            shape = new double[]
-            {
-                read, Double.NaN, Double.NaN
-            };
-        }
-        else
-        {
-            throw parameters.createError(PARAMETER_RADIUS, "A radius with a width or a height");
-        }
-        return shape;
-    }
-
-    /**
-     * Sets the shape read by {@link #readShape(Configuration)}.
-     *
-     * @param shape The radius, the width and the height, the radius {@link Double#NaN} for a box.
-     */
-    private void setShape(double[] shape)
-    {
-        if (Double.isNaN(shape[0]))
-        {
-            setSize(shape[1], shape[2]);
-        }
-        else
-        {
-            setRadius(shape[0]);
-        }
     }
 
     /**
