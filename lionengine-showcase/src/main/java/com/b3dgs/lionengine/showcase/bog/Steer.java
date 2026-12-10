@@ -33,7 +33,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  *
  * <p>
  * The units never block each other: the separation is soft, and only the collision with the blocked cells stops a
- * unit. The side a unit faces and whether it walks follow its velocity, for the view.
+ * unit. A unit at rest steps aside when pushed, but not a close combat unit striking from its post around its target
+ * ({@link Posts}): it would turn round its target and drift into the others. The side a unit faces and whether it
+ * walks follow its velocity, for the view.
  * </p>
  */
 final class Steer implements GameSystem
@@ -104,7 +106,7 @@ final class Steer implements GameSystem
             }
             steering.separate(grid, SEPARATION_RADIUS, SEPARATION);
             steering.apply();
-            if (unit.getCount() == 0)
+            if (unit.getCount() == 0 && !isHolding(unit.getFight()))
             {
                 yieldTo(movable);
             }
@@ -113,6 +115,17 @@ final class Steer implements GameSystem
             final boolean walking = Math.hypot(vx, vy) > WALK;
             unit.show(walking, walking ? Facing.of(vx, vy) : unit.getFacing(), stepSeconds);
         }
+    }
+
+    /**
+     * Tells whether a unit holds its post around its target while it strikes.
+     *
+     * @param fight The fight of the unit.
+     * @return {@code true} if striking with a post.
+     */
+    private static boolean isHolding(Fight fight)
+    {
+        return fight.isStriking() && fight.getPost() != Posts.NONE;
     }
 
     /**
