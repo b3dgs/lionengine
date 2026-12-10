@@ -219,8 +219,8 @@ final class MapTest
             assertEquals(TileCollision.SOLID, mountains.getCollision(shape));
             assertEquals(TileCollision.SOLID, forest.getCollision(shape));
         }
-        assertEquals(Dirt.MUD_EDGE, ground.getAutoTileRules().match(0));
-        assertEquals(Dirt.MUD_EDGE + Dirt.FULL, ground.getAutoTileRules().match(AutoTileRules.ALL));
+        assertEquals(DirtTest.MUD_EDGE, ground.getAutoTileRules().match(DirtTest.MUD_TERRAIN, 0));
+        assertEquals(Level.MUD, ground.getAutoTileRules().match(DirtTest.MUD_TERRAIN, AutoTileRules.ALL));
         assertEquals(Level.SHAPES - 1, water.getAutoTileRules().match(AutoTileRules.ALL));
         assertEquals(0, water.getAutoTileRules().match(0));
         assertEquals(0, mountains.getAutoTileRules().match(0));
@@ -246,8 +246,8 @@ final class MapTest
     }
 
     /**
-     * The maps as written by the asset script already follow the rules: the auto-tiling at load changes no cell, nor
-     * the shapes of the dirt of the ground.
+     * The maps as written by the asset script already follow the rules: the auto-tiling at load changes no cell, the
+     * dirt of the ground shaped by its terrains included (ADR-0318).
      */
     @Test
     void testAutoTileChangesNothing()
@@ -259,7 +259,7 @@ final class MapTest
                                                          loaded == fixtures.getMaps().getCrossing() ? Maps.CROSSING_KEY
                                                                                                     : Maps.BARROWS_KEY);
             final int[] changes = new int[1];
-            for (int layer = Level.WATER_LAYER; layer <= Level.FOREST_LAYER; layer++)
+            for (int layer = Level.GROUND_LAYER; layer <= Level.FOREST_LAYER; layer++)
             {
                 final TileMap map = layers.getMap(Level.NAMES.get(layer));
                 map.getTileset().setAutoTileRules(loaded.getMap(layer).getTileset().getAutoTileRules());
@@ -273,10 +273,6 @@ final class MapTest
                     }
                 }
             }
-            final TileMap ground = layers.getMap(Level.GROUND);
-            ground.getTileset().setAutoTileRules(loaded.getMap(Level.GROUND_LAYER).getTileset().getAutoTileRules());
-            ground.setTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
-            Dirt.shape(ground, layers.getMap(Level.WATER));
             assertEquals(0, changes[0]);
             layers.close();
         }

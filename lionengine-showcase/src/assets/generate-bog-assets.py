@@ -218,6 +218,29 @@ def rules(base, comment):
     return {"format": "lionengine.autotile", "version": 1, "comment": comment, "rules": entries}
 
 
+def ground_rules(comment):
+    """The auto-tiling rules of the ground, by terrains (lionengine.autotile version 2, ADR-0318): the mud (its plain
+    tiles, its puddles and its 47 shapes) and the peat (its plain tiles and its 47 shapes), each counting the other as
+    its own; the plain tiles and the puddles are variants of the first plain tile, which the full shape gives; each
+    terrain takes the 47 rules of the shapes, its own tiles."""
+    terrains = [{"name": "mud", "tiles": [{"first": MUD_TILES[0], "last": MUD_TILES[-1]},
+                                          {"first": PUDDLE_TILES[0], "last": PUDDLE_TILES[-1]},
+                                          {"first": MUD_EDGE, "last": MUD_EDGE + SHAPE_COUNT - 1}], "joins": ["peat"]},
+                {"name": "peat", "tiles": [{"first": PEAT_TILES[0], "last": PEAT_TILES[-1]},
+                                           {"first": PEAT_EDGE, "last": PEAT_EDGE + SHAPE_COUNT - 1}],
+                 "joins": ["mud"]}]
+    variants = [{"tile": MUD_TILES[0], "variants": list(MUD_TILES[1:] + PUDDLE_TILES)},
+                {"tile": PEAT_TILES[0], "variants": list(PEAT_TILES[1:])}]
+    entries = []
+    for name, edge, plain in (("mud", MUD_EDGE, MUD_TILES[0]), ("peat", PEAT_EDGE, PEAT_TILES[0])):
+        for entry in rules(edge, comment)["rules"]:
+            full = entry["tile"] == edge + SHAPE_COUNT - 1
+            entries.append({"terrain": name, "neighbors": entry["neighbors"], "care": entry["care"],
+                            "tile": plain if full else entry["tile"]})
+    return {"format": "lionengine.autotile", "version": 2, "comment": comment, "terrains": terrains,
+            "variants": variants, "rules": entries}
+
+
 def depth(mask, x, y, margin, radius):
     """How deep a pixel lies inside the filled part of a cell of a shape, in pixels, negative outside. The part
     leaves a margin on each open side, its outer corners rounded, and a quarter disc of the margin open at each corner
@@ -263,8 +286,9 @@ STUMPS = 2
 SMALL_RUBBLE = STUMP_BASE + STUMPS
 LARGE_RUBBLE = SMALL_RUBBLE + 4
 # Then, from the fifth row, the 47 shapes of the mud with the grass at its open sides, and from the eleventh row the 47
-# shapes of the peat (ADR-0314): a cell of dirt (mud, a puddle or peat) takes the shape of its neighbours of dirt or
-# under the water, the grass of its other neighbours growing over its edge; the full shape keeps its own tile.
+# shapes of the peat (ADR-0314): a cell of dirt (mud, a puddle or peat) takes the shape of its neighbours of dirt, the
+# water lying over mud, the grass of its other neighbours growing over its edge; the full shape keeps its own tile, by
+# the terrains of the rules of the ground (ADR-0318).
 MUD_EDGE = 32
 PEAT_EDGE = 80
 GROUND_COUNT = PEAT_EDGE + 47
@@ -842,13 +866,14 @@ class Board:
                    for dx, dy in ((0, 0), (0, 1), (1, 0), (0, -1), (-1, 0)))
 
     def dirt_like(self, x, y):
-        """Tells whether a neighbour counts as dirt for the shape of a cell of dirt: dirt, under the water or outside
-        the map."""
-        return not self.inside(x, y) or self.cells[y][x] == WATER_LAYER or is_dirt(self.ground[y][x])
+        """Tells whether a neighbour counts as dirt for the shape of a cell of dirt: dirt or outside the map, as the
+        terrains of the rules of the ground count it; the water lies over mud (ADR-0318)."""
+        return not self.inside(x, y) or is_dirt(self.ground[y][x])
 
     def shaped(self, x, y):
         """The ground tile of a cell as written in the map: a cell of dirt takes its shape from its neighbours (the
-        full shape keeping its tile), the same rule the game applies to the random map (ADR-0314)."""
+        full shape keeping its tile), the same rule the engine applies by the terrains of the rules (ADR-0314,
+        ADR-0318)."""
         tile = self.ground[y][x]
         if not is_dirt(tile):
             return tile
@@ -2606,10 +2631,10 @@ def main():
                             "the layer, its mask, the sides and the corners that matter (ADR-0272, ADR-0283, "
                             "ADR-0296)."))
     write_json(LEVELS, "ground.autotile",
-               rules(MUD_EDGE, "The rules of the dirt of the ground: the tile of each of the 47 shapes of the mud in "
-                               "the tileset of the ground, a neighbour counted when it is dirt or under the water; the "
-                               "game takes the same shape of the peat 48 tiles further, and keeps the tile of a cell of "
-                               "the full shape; the ground is not auto-tiled by the engine (ADR-0314)."))
+               ground_rules("The rules of the dirt of the ground, by terrains: the mud and the peat, each counting "
+                            "the other as its own, a neighbour of another ground not counted; the tile of each of the "
+                            "47 shapes of each terrain, the full shape its first plain tile, which a cell of a plain "
+                            "tile or a puddle keeps (ADR-0314, ADR-0318)."))
     fog_image(255).save(os.path.join(LEVELS, "shroud.png"))
     fog_image(VEIL_ALPHA).save(os.path.join(LEVELS, "veil.png"))
     write_json(LEVELS, "fog.autotile",

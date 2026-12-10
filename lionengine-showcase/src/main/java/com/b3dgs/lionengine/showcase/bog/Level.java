@@ -220,17 +220,18 @@ final class Level
     }
 
     /**
-     * Gives each layer that is auto-tiled the shapes of its rules, the tile of each filled cell from its 8 neighbours
-     * (REQ-MAP-016, ADR-0275), and the dirt of the ground its shapes ({@link Dirt}, ADR-0314): a map drawn by the asset
-     * script, from the same rules, does not change.
+     * Gives each layer the shapes of its rules (REQ-MAP-016, REQ-MAP-018, ADR-0275, ADR-0318): the tile of each filled
+     * cell of the water, the mountains and the forest from its 8 neighbours, and of each cell of dirt of the ground
+     * (mud, a puddle or peat, ADR-0314) from its neighbours of dirt, by the terrains of the rules of the ground, the
+     * grass of the others growing over its edge and the other ground left as it is; a map drawn by the asset script,
+     * from the same rules, does not change.
      */
     void autoTile()
     {
-        for (int layer = WATER_LAYER; layer <= FOREST_LAYER; layer++)
+        for (int layer = GROUND_LAYER; layer <= FOREST_LAYER; layer++)
         {
             maps.get(layer).autoTile();
         }
-        Dirt.shape(maps.get(GROUND_LAYER), maps.get(WATER_LAYER));
     }
 
     /**

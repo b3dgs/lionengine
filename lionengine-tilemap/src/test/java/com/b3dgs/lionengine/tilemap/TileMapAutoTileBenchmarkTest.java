@@ -41,15 +41,16 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * The wall-clock benchmark of the auto-tiling of a whole map, {@link TileMap#autoTile()} (REQ-MAP-016, ADR-0079,
- * ADR-0275): the median time over a map of 256 by 256 cells with the 47 shape rules of {@link BlobTiles}, from a
- * seeded random layer (most cells change) and from the same map already auto-tiled (no cell changes), with a listener
- * that counts.
+ * The wall-clock benchmark of the auto-tiling of a whole map, {@link TileMap#autoTile()} (REQ-MAP-016, REQ-MAP-018,
+ * ADR-0079, ADR-0275, ADR-0318): the median time over a map of 256 by 256 cells with the 47 shape rules of
+ * {@link BlobTiles}, then with the two terrains of {@link TerrainTiles}, from a seeded random layer (most cells change)
+ * and from the same map already auto-tiled (no cell changes), with a listener that counts.
  *
  * <p>
  * Tagged {@value TileMapRenderBenchmarkTest#TAG}: the blocking build leaves it out; the {@code benchmark} profile runs
- * it, in the non-blocking trend job of the CI. The results are written to the build output and to {@value #REPORT};
- * no document states a time budget, so nothing is asserted on time (ADR-0275).
+ * it, in the non-blocking trend job of the CI. The results are written to the build output, to {@value #REPORT} and
+ * to {@value #REPORT_TERRAINS}; no document states a time budget, so nothing is asserted on time (ADR-0275,
+ * ADR-0318).
  * </p>
  */
 @Tag(TileMapRenderBenchmarkTest.TAG)
@@ -57,6 +58,8 @@ final class TileMapAutoTileBenchmarkTest
 {
     /** The report file, relative to the module directory. */
     static final String REPORT = "target/benchmark-reports/tilemap-autotile.md";
+    /** The report file of the terrains, relative to the module directory. */
+    static final String REPORT_TERRAINS = "target/benchmark-reports/tilemap-terrains.md";
     /** Key of the tileset image: 8 by 6 pixels, 48 tiles of 1 pixel. */
     private static final ResourceKey IMAGE = new ResourceKey("tiles/blob.png");
     /** Id of the tileset sheet. */
@@ -135,6 +138,69 @@ final class TileMapAutoTileBenchmarkTest
         log.log(LogLevel.INFO, text);
 
         assertEquals(BlobTiles.reference(layer)[SIDE / 2][SIDE / 2], map.get(SIDE / 2, SIDE / 2));
+        map.close();
+        group.release();
+    }
+
+    /**
+     * Measures and reports the time of a whole map of two terrains auto-tiled, the mud joining the water, from a
+     * random layer of empty cells, grass, mud and water and from a tiled map.
+     *
+     * @throws IOException If the report cannot be written.
+     */
+    @Test
+    void testTerrains() throws IOException
+    {
+        final FakeResourceProvider provider = new FakeResourceProvider(false);
+        provider.put(IMAGE, PngWriter.rgba(16, 8, new int[TerrainTiles.TILE_COUNT]).write());
+        final SheetGroup group = new SheetGroup(new ImageCache(new Resources(provider), new RecordingBackend()));
+        group.add(TILES, IMAGE, new SheetGrid(1, 1));
+        final TileMap map = new TileMap(group, TILES, SIDE, SIDE);
+        final int[][] layer = TerrainTiles.randomLayer(new RandomSource(SIDE), SIDE, SIDE);
+        for (int ty = 0; ty < SIDE; ty++)
+        {
+            for (int tx = 0; tx < SIDE; tx++)
+            {
+                map.set(tx, ty, layer[ty][tx]);
+            }
+        }
+        map.getTileset().setAutoTileRules(TerrainTiles.createRules(true, false));
+        final long[] notified = new long[1];
+        map.setTileChangedListener((tx, ty, oldTile, newTile) -> notified[0]++);
+        final int[] random = map.getCells().clone();
+
+        final double fromRandom = median(map, random);
+        final long changes = notified[0] / (WARMUP + RUNS);
+        final double fromTiled = median(map, null);
+
+        final String text = new StringBuilder(512).append("## Tile map terrains (REQ-MAP-018, ADR-0318)\n\n")
+                                                  .append("JVM ")
+                                                  .append(Runtime.version())
+                                                  .append("; ")
+                                                  .append(WARMUP)
+                                                  .append(" warm-up and ")
+                                                  .append(RUNS)
+                                                  .append(" measured runs of autoTile() on a map of 256 × 256 cells")
+                                                  .append(" with two terrains of 47 shape rules each, the mud joining")
+                                                  .append(" the water, and a counting listener; reported, not")
+                                                  .append(" asserted.\n\n")
+                                                  .append("| Map | Changed cells | Median (ms) |\n|---|---|---|\n")
+                                                  .append("| Random layer | ")
+                                                  .append(changes)
+                                                  .append(" | ")
+                                                  .append(format(fromRandom / MILLIS))
+                                                  .append(" |\n| Already auto-tiled | 0 | ")
+                                                  .append(format(fromTiled / MILLIS))
+                                                  .append(" |\n")
+                                                  .toString();
+        final Path path = Path.of(REPORT_TERRAINS);
+        Files.createDirectories(path.getParent());
+        Files.writeString(path, text, StandardCharsets.UTF_8);
+        final Log log = new Log();
+        log.setLevel(LogLevel.INFO);
+        log.log(LogLevel.INFO, text);
+
+        assertEquals(TerrainTiles.reference(layer, true, false)[SIDE / 2][SIDE / 2], map.get(SIDE / 2, SIDE / 2));
         map.close();
         group.release();
     }

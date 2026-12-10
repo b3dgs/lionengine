@@ -36,9 +36,9 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * drawn by the asset script, Mire Crossing and Twin Barrows, each layer over its own tileset (ADR-0296), and the set
  * of layers the random maps are written in, created empty over the same tilesets, and the two layers of the fog
  * ({@link Veil}). Each layer reads the rules of its file ({@code levels/<layer>.autotile}) and is auto-tiled at load,
- * the ground by the shapes of its dirt ({@link Dirt}), which changes nothing on a drawn map (REQ-MAP-016, ADR-0275,
- * ADR-0283, ADR-0314). A second set of layers holds the map of the rules of a network match that the host serves
- * beside the map of its own view (ADR-0288).
+ * the ground by the terrains of its rules, its mud and its peat, which changes nothing on a drawn map (REQ-MAP-016,
+ * REQ-MAP-018, ADR-0275, ADR-0283, ADR-0314, ADR-0318). A second set of layers holds the map of the rules of a
+ * network match that the host serves beside the map of its own view (ADR-0288).
  *
  * <p>
  * The tile maps ask their sheet group, which serves only the thread that loaded it (ADR-0018, ADR-0055): they are
@@ -51,7 +51,7 @@ final class Maps
     static final ResourceKey CROSSING_KEY = new ResourceKey("levels/crossing.tmj");
     /** Twin Barrows. */
     static final ResourceKey BARROWS_KEY = new ResourceKey("levels/barrows.tmj");
-    /** The rules files of the layers, by layer: the shapes of the dirt for the ground ({@link Dirt}). */
+    /** The rules files of the layers, by layer: the terrains of the dirt for the ground (ADR-0318). */
     private static final String[] RULES =
     {
         "levels/ground.autotile", "levels/water.autotile", "levels/mountains.autotile", "levels/forest.autotile"
@@ -113,7 +113,7 @@ final class Maps
      *
      * @param group The sheet group the tilesets joined.
      * @param tilesets The tilesets of the maps, by layer.
-     * @param rules The auto-tiling rules, by layer, the shapes of the dirt for the ground.
+     * @param rules The auto-tiling rules, by layer, the terrains of the dirt for the ground.
      * @return The layers, by layer.
      */
     private static List<TileMap> layers(SheetGroup group, Tileset[] tilesets, AutoTileRules[] rules)
