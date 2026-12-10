@@ -50,6 +50,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 import com.b3dgs.lionengine.tilemap.AutoTileRules;
+import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
 import com.b3dgs.lionengine.tilemap.LdtkEntity;
 import com.b3dgs.lionengine.tilemap.LdtkLevel;
 import com.b3dgs.lionengine.tilemap.LdtkMapLoader;
@@ -89,7 +90,9 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * (ADR-0282). Expected values are the ones of the JVM tests
  * of {@code lionengine-tilemap} (TileMapTest, TileMapRenderTest, TiledMapLoaderTest, TileMapDestroyTest,
  * TileMapAutoTileTest, TileMapOverviewTest, AutoTileRulesLoaderTest, TileMapCollisionTest, TileMapOrientationTest, TileMapAnimationTest,
- * TileMapAnimationRenderTest, LdtkMapLoaderTest). The tileset image comes from a stand-in decoder, so that the test
+ * TileMapAnimationRenderTest, LdtkMapLoaderTest); the terrain auto-tiling of a map of two terrains with a join, in
+ * code and from a version 2 rules file, with the tiles of TileMapTerrainTest and AutoTileRulesLoaderTerrainTest
+ * computed on the JVM (REQ-MAP-018, ADR-0318). The tileset image comes from a stand-in decoder, so that the test
  * needs no image encoder.
  */
 @RunWith(AndroidJUnit4.class)
@@ -750,6 +753,127 @@ public final class TileMapTest
         map.render(commands, 0, 0, 48, 48);
         assertEquals(6, commands.size());
 
+        map.close();
+        group.release();
+    }
+
+    /**
+     * Terrain auto-tiling of a map of 4 by 2 cells, two terrains (mud: tiles 0 to 2, joining the water; water: tiles 3
+     * to 5) with a rule of both neighbors, a rule of the east one and a rule for any cell each, built in code and read
+     * from a text of version 2 of {@code lionengine.autotile}: the whole map, one area (the notifications of its two
+     * cells only) and one placement with the neighbors it changes. The expected tiles and notifications were computed
+     * on the JVM (TileMapTerrainTest.testSideBySide, testWholeMap, testPlaceOrder; AutoTileRulesLoaderTerrainTest.
+     * testTerrains; REQ-MAP-018, ADR-0318).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testTerrainAutoTile() throws IOException
+    {
+        final int both = AutoTileRules.EAST | AutoTileRules.WEST;
+        final AutoTileRules built = new AutoTileRules.Builder().terrain(0, 0, 2)
+                                                               .terrain(1, 3, 5)
+                                                               .join(0, 1)
+                                                               .add(0, both, both, 2)
+                                                               .add(0, AutoTileRules.EAST, AutoTileRules.EAST, 1)
+                                                               .add(0, 0, 0, 0)
+                                                               .add(1, both, both, 5)
+                                                               .add(1, AutoTileRules.EAST, AutoTileRules.EAST, 4)
+                                                               .add(1, 0, 0, 3)
+                                                               .build();
+        final ResourceKey key = new ResourceKey("tiles/terrains.autotile.json");
+        final MemoryProvider memory = new MemoryProvider();
+        write(memory,
+              key,
+              "{\"format\": \"lionengine.autotile\", \"version\": 2, \"terrains\": ["
+                    + "{\"name\": \"mud\", \"tiles\": [{\"first\": 0, \"last\": 2}], \"joins\": [\"water\"]}, "
+                    + "{\"name\": \"water\", \"tiles\": [{\"first\": 3, \"last\": 5}]}], \"rules\": ["
+                    + "{\"terrain\": \"mud\", \"neighbors\": 68, \"care\": 68, \"tile\": 2}, "
+                    + "{\"terrain\": \"mud\", \"neighbors\": 4, \"care\": 4, \"tile\": 1}, "
+                    + "{\"terrain\": \"mud\", \"neighbors\": 0, \"care\": 0, \"tile\": 0}, "
+                    + "{\"terrain\": \"water\", \"neighbors\": 68, \"care\": 68, \"tile\": 5}, "
+                    + "{\"terrain\": \"water\", \"neighbors\": 4, \"care\": 4, \"tile\": 4}, "
+                    + "{\"terrain\": \"water\", \"neighbors\": 0, \"care\": 0, \"tile\": 3}]}");
+        final AutoTileRules read = new AutoTileRulesLoader(new Resources(memory)).load(key, TILE_COUNT);
+
+        assertEquals(built.size(), read.size());
+        assertEquals(68, both);
+        for (int i = 0; i < built.size(); i++)
+        {
+            assertEquals(built.getNeighbors(i), read.getNeighbors(i));
+            assertEquals(built.getCare(i), read.getCare(i));
+            assertEquals(built.getTile(i), read.getTile(i));
+            assertEquals(built.getRuleTerrain(i), read.getRuleTerrain(i));
+        }
+        assertTrue(read.joins(0, 1));
+        assertFalse(read.joins(1, 0));
+        assertEquals(1, read.getTerrain(3));
+        assertEquals(AutoTileRules.NO_TERRAIN, read.getTerrain(TILE_COUNT));
+        checkTerrainMap(built);
+        checkTerrainMap(read);
+    }
+
+    /**
+     * Auto-tiles a map of 4 by 2 cells of mud and water with the rules of the terrain test, whole, by area, then by
+     * placement.
+     *
+     * @param rules The rules.
+     * @throws IOException If the image cannot be written.
+     */
+    private static void checkTerrainMap(AutoTileRules rules) throws IOException
+    {
+        final SheetGroup group = new SheetGroup(createCache(new Textures()));
+        group.add(TILES, IMAGE, new SheetGrid(16, 16));
+        final TileMap map = new TileMap(group, TILES, 4, 2);
+        map.getTileset().setAutoTileRules(rules);
+        final int[] row = {0, 0, 3, 3};
+        final int[] expected = {2, 2, 4, 5};
+        final StringBuilder log = new StringBuilder();
+        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        {
+            log.append(tx).append(',').append(ty).append(',').append(oldTile).append(',').append(newTile).append(';');
+        });
+        for (int ty = 0; ty < 2; ty++)
+        {
+            for (int tx = 0; tx < 4; tx++)
+            {
+                map.set(tx, ty, row[tx]);
+            }
+        }
+        log.setLength(0);
+
+        map.autoTile();
+
+        assertEquals("0,0,0,2;1,0,0,2;2,0,3,4;3,0,3,5;0,1,0,2;1,1,0,2;2,1,3,4;3,1,3,5;", log.toString());
+        for (int tx = 0; tx < 4; tx++)
+        {
+            assertEquals(expected[tx], map.get(tx, 0));
+            assertEquals(expected[tx], map.get(tx, 1));
+        }
+
+        for (int tx = 0; tx < 4; tx++)
+        {
+            map.set(tx, 0, row[tx]);
+        }
+        log.setLength(0);
+        map.autoTile(2, 0, 2, 1);
+
+        assertEquals("2,0,3,4;3,0,3,5;", log.toString());
+        assertEquals(0, map.get(0, 0));
+        assertEquals(0, map.get(1, 0));
+        assertEquals(4, map.get(2, 0));
+        assertEquals(5, map.get(3, 0));
+
+        log.setLength(0);
+        map.place(1, 1, 3);
+
+        assertEquals("1,1,2,4;2,1,4,5;1,0,0,2;0,0,0,2;", log.toString());
+        assertEquals(2, map.get(0, 1));
+        assertEquals(4, map.get(1, 1));
+        assertEquals(5, map.get(2, 1));
+        assertEquals(5, map.get(3, 1));
+        assertEquals(2, map.get(0, 0));
+        assertEquals(2, map.get(1, 0));
         map.close();
         group.release();
     }
