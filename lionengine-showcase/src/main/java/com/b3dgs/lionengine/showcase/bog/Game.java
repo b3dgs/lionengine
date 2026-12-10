@@ -17,9 +17,11 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 import java.util.List;
+import java.util.Map;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.network.NetAddress;
@@ -27,6 +29,8 @@ import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
@@ -68,6 +72,34 @@ public final class Game extends ShowcaseGame
     private static final String NAME = "bog";
     /** Capacity of the command buffer, the busiest frame of the game (ADR-0272, "Presentation and camera"). */
     private static final int COMMANDS = 6144;
+
+    /**
+     * Returns the actions the game declares, those of its default bindings: the editor launcher of the game gives them
+     * to the editor, which checks a bindings file of the game against them (ADR-0342).
+     *
+     * @return The actions.
+     * @since 11.0.0
+     */
+    public static List<Action> getActions()
+    {
+        return Controls.bindings(new Settings()).getActions();
+    }
+
+    /**
+     * Returns the tile count of the tileset of each auto-tiling rules file of the game, as the game reads its rules:
+     * those of a layer for the tileset of that layer in Mire Crossing, those of the fog for the grid of its sheets. The
+     * editor launcher of the game gives them to the editor, which checks the rules files against them (ADR-0342).
+     *
+     * @param resources The resources of the game.
+     * @param textures The texture store that receives the tileset images loaded to count their tiles, released before
+     *            the return.
+     * @return The tile counts, by the key of the rules file.
+     * @since 11.0.0
+     */
+    public static Map<ResourceKey, Integer> getTileCounts(Resources resources, TextureStore textures)
+    {
+        return TileCounts.read(resources, textures);
+    }
 
     /**
      * Creates the game with its packaged resources.

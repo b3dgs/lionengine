@@ -29,12 +29,19 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.ParameterBuilder;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.graphics.SheetLoader;
+import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.input.ActionKind;
+import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ui.PanelLayout;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
 
 /**
  * Tests of the editor registry: the formats, their readers and schemas, the names refused, and the extension of the
@@ -42,6 +49,8 @@ import com.b3dgs.lionengine.inventory.ui.PanelLayout;
  */
 final class EditorRegistryTest
 {
+    /** Name and description of a parameter declared too late. */
+    private static final String LATE = "late";
     /** A reader that accepts every file. */
     private static final FormatReader ACCEPT = file ->
     {
@@ -124,13 +133,96 @@ final class EditorRegistryTest
                              "lionengine.particles",
                              "lionengine.items",
                              "lionengine.panel",
-                             "lionengine.strings"),
+                             "lionengine.strings",
+                             SheetLoader.FORMAT,
+                             Bindings.FORMAT,
+                             AutoTileRulesLoader.FORMAT),
                      registry.getFormats());
         assertSame(ObjectDefinition.getSchema(), registry.getSchema(ObjectDefinition.FORMAT));
         assertSame(ParticleLoader.getSchema(), registry.getSchema(ParticleLoader.FORMAT));
         assertSame(ItemCatalog.getSchema(), registry.getSchema(ItemCatalog.FORMAT));
         assertSame(PanelLayout.getSchema(), registry.getSchema(PanelLayout.FORMAT));
         assertNull(registry.getSchema(StringTable.FORMAT));
+        assertSame(SheetLoader.getSchema(), registry.getSchema(SheetLoader.FORMAT));
+        assertSame(Bindings.getSchema(), registry.getSchema(Bindings.FORMAT));
+        assertSame(AutoTileRulesLoader.getSchema(), registry.getSchema(AutoTileRulesLoader.FORMAT));
         assertEquals(registry.getTraits().getIds().size(), registry.getWorld().getTraitTypeCount());
+    }
+
+    /**
+     * Test that a schema the registry holds is closed: a declaration on the published schema of an engine format
+     * fails, and on a schema registered by a game.
+     */
+    @Test
+    void testSchemasClosed()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        final Schema game = new Schema();
+        final ParameterBuilder<Integer> late = game.integer(LATE).description(LATE);
+        registry.addFormat("game.level", game, ACCEPT);
+        final ParameterBuilder<Integer> catalog = ItemCatalog.getSchema().integer(LATE).description(LATE);
+        final ParameterBuilder<Integer> sheet = SheetLoader.getSchema().integer(LATE).description(LATE);
+
+        assertThrows(IllegalStateException.class, catalog::required);
+        assertThrows(IllegalStateException.class, sheet::required);
+        assertThrows(IllegalStateException.class, late::required);
+    }
+
+    /**
+     * Test the resource roots of a game: kept in order, a path refused when invalid or given twice.
+     */
+    @Test
+    void testRoots()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        registry.addRoot("com/game");
+        registry.addRoot("other");
+
+        assertEquals(List.of("com/game", "other"), registry.getRoots());
+        assertThrows(IllegalArgumentException.class, () -> registry.addRoot("com/game"));
+        assertThrows(IllegalArgumentException.class, () -> registry.addRoot("/com"));
+        assertThrows(IllegalArgumentException.class, () -> registry.addRoot("com/../game"));
+        assertThrows(IllegalArgumentException.class, () -> registry.addRoot(null));
+        assertThrows(UnsupportedOperationException.class, () -> registry.getRoots().clear());
+    }
+
+    /**
+     * Test the actions of a game: kept in order, an action refused when {@code null} or sharing an id or a name.
+     */
+    @Test
+    void testActions()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        final Action jump = new Action(0, "jump", ActionKind.DIGITAL);
+        final Action move = new Action(1, "move", ActionKind.ANALOG);
+        final Action sameId = new Action(0, "fire", ActionKind.DIGITAL);
+        final Action sameName = new Action(2, "jump", ActionKind.DIGITAL);
+        registry.addAction(jump);
+        registry.addAction(move);
+
+        assertEquals(List.of(jump, move), registry.getActions());
+        assertThrows(IllegalArgumentException.class, () -> registry.addAction(sameId));
+        assertThrows(IllegalArgumentException.class, () -> registry.addAction(sameName));
+        assertThrows(IllegalArgumentException.class, () -> registry.addAction(null));
+        assertThrows(UnsupportedOperationException.class, () -> registry.getActions().clear());
+    }
+
+    /**
+     * Test the tile counts of a game: by the key of the rules file, {@code 0} for another file, a count refused when
+     * not positive or given twice.
+     */
+    @Test
+    void testTileCounts()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        final ResourceKey ground = new ResourceKey("levels/ground.autotile");
+        registry.addTileCount(ground, 1);
+
+        assertEquals(1, registry.getTileCount(ground));
+        assertEquals(0, registry.getTileCount(new ResourceKey("levels/water.autotile")));
+        assertThrows(IllegalArgumentException.class, () -> registry.addTileCount(ground, 1));
+        assertThrows(IllegalArgumentException.class, () -> registry.addTileCount(new ResourceKey("a"), 0));
+        assertThrows(IllegalArgumentException.class, () -> registry.addTileCount(null, 1));
     }
 }

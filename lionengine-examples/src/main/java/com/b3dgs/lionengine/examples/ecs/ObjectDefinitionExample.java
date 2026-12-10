@@ -110,9 +110,22 @@ public final class ObjectDefinitionExample
     public static TraitFactoryRegistry createRegistry(World world, TraitStorage<Fuse> fuses, TraitStorage<Spot> spots)
     {
         final TraitFactoryRegistry registry = new TraitFactoryRegistry(world);
+        register(registry, fuses, spots);
+        return registry;
+    }
+
+    /**
+     * Registers the fuse and spot factories, the registration code shared by the game and its editor launcher
+     * ({@link BombEditor}).
+     *
+     * @param registry The trait factory registry.
+     * @param fuses The fuse storage of the world of the registry.
+     * @param spots The spot storage of the world of the registry.
+     */
+    public static void register(TraitFactoryRegistry registry, TraitStorage<Fuse> fuses, TraitStorage<Spot> spots)
+    {
         registry.register(FUSE_ID, fuses, ObjectDefinitionExample::readFuse);
         registry.register(SPOT_ID, spots, ObjectDefinitionExample::readSpot);
-        return registry;
     }
 
     /**

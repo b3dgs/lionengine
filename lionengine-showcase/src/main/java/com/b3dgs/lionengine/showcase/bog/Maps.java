@@ -51,8 +51,11 @@ final class Maps
     static final ResourceKey CROSSING_KEY = new ResourceKey("levels/crossing.tmj");
     /** Twin Barrows. */
     static final ResourceKey BARROWS_KEY = new ResourceKey("levels/barrows.tmj");
-    /** The rules files of the layers, by layer: the terrains of the dirt for the ground (ADR-0318). */
-    private static final String[] RULES =
+    /**
+     * The rules files of the layers, by layer: the terrains of the dirt for the ground (ADR-0318); the editor extension
+     * of the game gives their tile counts (ADR-0342).
+     */
+    static final String[] RULES =
     {
         "levels/ground.autotile", "levels/water.autotile", "levels/mountains.autotile", "levels/forest.autotile"
     };

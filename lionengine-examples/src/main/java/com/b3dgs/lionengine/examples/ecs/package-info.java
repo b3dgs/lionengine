@@ -16,6 +16,7 @@
  */
 /**
  * Examples of the {@code ecs} module: objects created and removed by ID, liveness, game-defined traits, the flush,
- * queries, game-defined systems in slot order, listeners of the flush events and the world's random source.
+ * queries, game-defined systems in slot order, listeners of the flush events and the world's random source; the editor
+ * launcher of a game, which gives the editor its trait factories and actions.
  */
 package com.b3dgs.lionengine.examples.ecs;

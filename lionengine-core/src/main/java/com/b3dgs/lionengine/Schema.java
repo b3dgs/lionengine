@@ -47,7 +47,8 @@ import java.util.List;
  * declaration order. Parameter names are unique in a schema. A schema is registered with its factory
  * ({@link Registry#register(String, Schema, RegistryFactory)}, or the schema a factory interface of another module
  * gives): registering closes it, with the schemas of its nested objects, and a later declaration fails. Declare every
- * parameter before the registration.
+ * parameter before the registration. A schema published without a registry is closed by its holder
+ * ({@link #close()}).
  * </p>
  *
  * <p>
@@ -427,9 +428,19 @@ public final class Schema
     }
 
     /**
-     * Closes the schema and the schemas of its nested objects: no parameter may be declared afterwards.
+     * Closes the schema and the schemas of its nested objects: no parameter and no group of alternatives may be
+     * declared in them afterwards.
+     *
+     * <p>
+     * A registry closes the schema it registers ({@link Registry#register(String, Schema, RegistryFactory)}); the
+     * holder of a schema that it publishes without a registry, such as the schema of the root of a format a reader
+     * reads through, closes it once every parameter is declared, so that no caller can declare one. Closing a closed
+     * schema does nothing. Call it on the thread that declared the schema, before it is shared.
+     * </p>
+     *
+     * @since 11.0.0
      */
-    void close()
+    public void close()
     {
         if (!closed)
         {

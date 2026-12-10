@@ -24,6 +24,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,8 +35,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * Tests of the data file given to a format reader: its resources read the folder of the file, its arguments are
- * checked.
+ * Tests of the data file given to a format reader: its resources read the folder of the file, or its resource root,
+ * its arguments are checked.
  */
 final class DataFileTest
 {
@@ -52,11 +53,40 @@ final class DataFileTest
         Files.writeString(file.toPath(), "{}");
         final JsonValue root = new JsonReader().read("{}", "hero.json");
 
-        final DataFile data = DataFiles.open(file, file.getPath(), root);
+        final DataFile data = DataFiles.open(file, file.getPath(), root, List.of("game"));
 
         assertEquals(new ResourceKey("hero.json"), data.key());
         assertEquals("{}", new String(data.resources().readBytes(data.key(), 2), StandardCharsets.UTF_8));
         assertEquals(file.getPath(), data.source());
+    }
+
+    /**
+     * Test a data file under a resource root: its resources read the nearest folder whose path ends with a root, its key
+     * is its path in it; a folder whose name only ends with the root is not one.
+     *
+     * @param folder The temporary folder.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testOpenUnderRoot(@TempDir Path folder) throws IOException
+    {
+        final Path root = folder.resolve("com/game");
+        final File file = root.resolve("sheets/hero.json").toFile();
+        Files.createDirectories(file.toPath().getParent());
+        Files.writeString(file.toPath(), "{}");
+        final File other = folder.resolve("com/endgame/hero.json").toFile();
+        Files.createDirectories(other.toPath().getParent());
+        Files.writeString(other.toPath(), "{}");
+        final JsonValue json = new JsonReader().read("{}", "hero.json");
+        final List<String> roots = List.of("other", "com/game", "game");
+
+        final DataFile data = DataFiles.open(file, file.getPath(), json, roots);
+        final DataFile outside = DataFiles.open(other, other.getPath(), json, roots);
+
+        assertEquals(new ResourceKey("sheets/hero.json"), data.key());
+        assertEquals("{}", new String(data.resources().readBytes(data.key(), 2), StandardCharsets.UTF_8));
+        assertEquals(new ResourceKey("hero.json"), outside.key());
+        assertEquals("{}", new String(outside.resources().readBytes(outside.key(), 2), StandardCharsets.UTF_8));
     }
 
     /**

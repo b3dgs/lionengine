@@ -165,7 +165,7 @@ final class ValidateCommand
             else
             {
                 validated++;
-                formatReader.read(DataFiles.open(file, source, root));
+                formatReader.read(DataFiles.open(file, source, root, registry.getRoots()));
             }
         }
         catch (final DefinitionException exception)

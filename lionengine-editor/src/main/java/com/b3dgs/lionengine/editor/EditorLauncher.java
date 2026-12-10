@@ -50,7 +50,7 @@ import java.nio.charset.StandardCharsets;
  * <pre>
  * public static void main(String[] args)
  * {
- *     System.exit(EditorLauncher.launch(args, System.out, System.err, new EngineExtension(), new GameExtension()));
+ *     EditorLauncher.run(args, new EngineExtension(), new GameExtension());
  * }
  * </pre>
  *
@@ -66,9 +66,24 @@ public final class EditorLauncher
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
+        run(args, new EngineExtension());
+    }
+
+    /**
+     * Runs a command with extensions on the standard output and error, in UTF-8 whatever the encoding of the platform,
+     * then exits the process with its code: the {@code main} of a game launcher.
+     *
+     * @param args The command, then its arguments (never {@code null}).
+     * @param extensions The extensions, the {@link EngineExtension} first (never {@code null}, no {@code null}
+     *            element).
+     * @throws IllegalArgumentException If an argument or an extension is {@code null}.
+     * @since 11.0.0
+     */
+    public static void run(String[] args, EditorExtension... extensions)
+    {
         final PrintStream out = open(FileDescriptor.out);
         final PrintStream err = open(FileDescriptor.err);
-        final int code = launch(args, out, err, new EngineExtension());
+        final int code = launch(args, out, err, extensions);
         out.flush();
         err.flush();
         System.exit(code);

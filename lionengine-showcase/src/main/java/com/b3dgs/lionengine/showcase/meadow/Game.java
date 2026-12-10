@@ -20,6 +20,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
@@ -88,6 +89,18 @@ public final class Game extends ShowcaseGame
         Assets.JUMP,
         Assets.SPLASH
     };
+
+    /**
+     * Returns the actions the game declares, those of its default bindings: the editor launcher of the game gives them
+     * to the editor, which checks a bindings file of the game against them (ADR-0342).
+     *
+     * @return The actions.
+     * @since 11.0.0
+     */
+    public static List<Action> getActions()
+    {
+        return Controls.bindings(new Settings()).getActions();
+    }
 
     /**
      * Creates the game on a platform, with its menu active once the loop starts.

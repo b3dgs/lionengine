@@ -33,11 +33,19 @@ import com.b3dgs.lionengine.resources.file.FileProvider;
  * files named {@code *.json}, leaving out the folders {@code target} and {@code node_modules} and the hidden folders
  * (a name starting with {@code .}).
  * </p>
+ *
+ * <p>
+ * A file is opened with the resources of its root and its key in them: the nearest folder holding it whose path ends
+ * with a resource root of the registry ({@link EditorRegistry#getRoots()}), its key its path in that folder; under no
+ * root, its own folder and its name.
+ * </p>
  */
 final class DataFiles
 {
     /** Extension of the data files. */
     static final String EXTENSION = ".json";
+    /** Separator of the resource paths. */
+    private static final char SLASH = '/';
 
     /**
      * Adds the data files of a path, in name order.
@@ -63,12 +71,48 @@ final class DataFiles
      * @param file The file.
      * @param source The name of the file in the reports.
      * @param root The root value of the file, read with this source.
-     * @return The data file, with the resources of its folder.
+     * @param roots The resource roots, paths with {@code /} separators.
+     * @return The data file, with the resources of its root.
      */
-    static DataFile open(File file, String source, JsonValue root)
+    static DataFile open(File file, String source, JsonValue root, List<String> roots)
     {
-        final File folder = file.getAbsoluteFile().getParentFile();
-        return new DataFile(source, root, new Resources(new FileProvider(folder)), new ResourceKey(file.getName()));
+        final File absolute = file.getAbsoluteFile();
+        final File parent = absolute.getParentFile();
+        File folder = parent;
+        while (folder != null && !isRoot(folder, roots))
+        {
+            folder = folder.getParentFile();
+        }
+        final String key;
+        if (folder == null)
+        {
+            folder = parent;
+            key = absolute.getName();
+        }
+        else
+        {
+            key = absolute.getPath().substring(folder.getPath().length() + 1).replace(File.separatorChar, SLASH);
+        }
+        return new DataFile(source, root, new Resources(new FileProvider(folder)), new ResourceKey(key));
+    }
+
+    /**
+     * Tells whether a folder is a resource root.
+     *
+     * @param folder The absolute folder.
+     * @param roots The resource roots.
+     * @return {@code true} if its path, with {@code /} separators, ends with a root after a separator.
+     */
+    private static boolean isRoot(File folder, List<String> roots)
+    {
+        final String path = folder.getPath().replace(File.separatorChar, SLASH);
+        boolean found = false;
+        final int count = roots.size();
+        for (int i = 0; !found && i < count; i++)
+        {
+            found = path.endsWith(SLASH + roots.get(i));
+        }
+        return found;
     }
 
     /**

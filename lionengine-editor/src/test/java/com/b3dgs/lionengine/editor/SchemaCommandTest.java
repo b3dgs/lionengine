@@ -45,7 +45,13 @@ final class SchemaCommandTest
     /** Engine formats that publish their schema, in registration order (the strings files have none). */
     private static final String[] FORMATS =
     {
-        "lionengine.object", "lionengine.particles", "lionengine.items", "lionengine.panel"
+        "lionengine.object",
+        "lionengine.particles",
+        "lionengine.items",
+        "lionengine.panel",
+        "lionengine.sheet",
+        "lionengine.bindings",
+        "lionengine.autotile"
     };
     /** Trait ids of the engine, as file names. */
     private static final String[] TRAITS =

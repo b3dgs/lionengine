@@ -22,8 +22,11 @@ import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.graphics.SheetLoader;
+import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ui.PanelLayout;
+import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Depth;
 import com.b3dgs.lionengine.traits.Gravity;
@@ -45,19 +48,23 @@ import com.b3dgs.lionengine.traits.Transformable;
  * {@code lionengine:movable}, {@code lionengine:gravity}, {@code lionengine:jumpable}, {@code lionengine:collidable},
  * {@code lionengine:lifetime}, {@code lionengine:steerer}, {@code lionengine:depth}, {@code lionengine:track-rider}
  * and {@code lionengine:rigid-body};</li>
- * <li>the engine formats whose reader needs nothing but the file, each checked by its engine reader:
- * {@value ObjectDefinition#FORMAT} (over the trait factories of the registry, a game adding its own),
- * {@value ParticleLoader#FORMAT}, {@value ItemCatalog#FORMAT}, {@value PanelLayout#FORMAT} and
- * {@value StringTable#FORMAT}.</li>
+ * <li>the engine formats, each checked by its engine reader: {@value ObjectDefinition#FORMAT} (over the trait
+ * factories of the registry, a game adding its own), {@value ParticleLoader#FORMAT}, {@value ItemCatalog#FORMAT},
+ * {@value PanelLayout#FORMAT}, {@value StringTable#FORMAT}, {@value SheetLoader#FORMAT} (its image loaded from the
+ * resource root of the file, {@link EditorRegistry#addRoot(String)}), {@value Bindings#FORMAT} (for the actions the
+ * game gives, {@link EditorRegistry#addAction(com.b3dgs.lionengine.input.Action)}) and
+ * {@value AutoTileRulesLoader#FORMAT} (for the tile count the game gives,
+ * {@link EditorRegistry#addTileCount(com.b3dgs.lionengine.resources.ResourceKey, int)}).</li>
  * </ul>
  *
  * <p>
  * Each of these formats but the strings files is registered with the schema its reader publishes
  * ({@code getSchema()}), so the {@code schema} command writes one JSON Schema per format and one per trait factory that
- * declares a schema (editor-command-line.md, batch 2). The strings files have no schema (their keys are data). The
- * formats whose reader needs what the game gives (the sprite sheets their image, the bindings the actions of the game,
- * the auto-tiling rules the tile count of their tileset) come, with their schema, with the game registries of a later
- * batch.
+ * declares a schema (editor-command-line.md, batches 2 and 3). The strings files have no schema (their keys are data).
+ * The readers of the sprite sheets, the bindings and the auto-tiling rules read what the game gives when they read a
+ * file, so a game extension given after this one supplies it: without it, a bindings file declares actions the game
+ * does not, an auto-tiling rules file has no tile count and a sprite sheet outside its resource root misses its image,
+ * each an error of the file.
  * </p>
  *
  * @since 11.0.0
@@ -97,5 +104,10 @@ public final class EngineExtension implements EditorExtension
         registry.addFormat(ItemCatalog.FORMAT, ItemCatalog.getSchema(), file -> ItemCatalog.read(file.root()));
         registry.addFormat(PanelLayout.FORMAT, PanelLayout.getSchema(), file -> PanelLayout.read(file.root()));
         registry.addFormat(StringTable.FORMAT, file -> StringTable.read(file.root()));
+        registry.addFormat(SheetLoader.FORMAT, SheetLoader.getSchema(), new SheetReader());
+        registry.addFormat(Bindings.FORMAT,
+                           Bindings.getSchema(),
+                           file -> Bindings.read(file.root(), registry.getActions()));
+        registry.addFormat(AutoTileRulesLoader.FORMAT, AutoTileRulesLoader.getSchema(), new RulesReader(registry));
     }
 }

@@ -26,11 +26,15 @@ import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.ecs.WorldConfig;
+import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * What the editor knows of a project, filled by the {@link EditorExtension}s of its launcher (ADR-0334 decision 5):
  * the formats of the data files, each with the engine's reader that checks a file of it and, when the format publishes
- * it, its {@link Schema}; and the trait factories that the object definition files name.
+ * it, its {@link Schema}; and what the game gives its readers: the trait factories that the object definition files
+ * name, the resource roots of its files, the actions of its bindings files and the tile counts of the tilesets of its
+ * auto-tiling rules files.
  *
  * <p>
  * A format is identified by the {@code format} member of the header of its files
@@ -40,6 +44,16 @@ import com.b3dgs.lionengine.ecs.WorldConfig;
  * {@link #getWorld()}, with the same code as in the game: {@code registry.getTraits().register("game:health",
  * registry.getWorld().register(Health.TYPE), Health.FACTORY)}. Their schemas are exported and the object definition
  * files are read through them.
+ * </p>
+ *
+ * <p>
+ * A resource root ({@link #addRoot(String)}) is the folder that the {@code Resources} of the game read, given by its
+ * path from the root of the class path, such as {@code com/b3dgs/lionengine/showcase/hollow}: a data file under a
+ * folder whose path ends with it is read with the resources of that folder, its key its path in it, as the game loads
+ * it, so that the keys the file names (the image of a sprite sheet) are found. The actions
+ * ({@link #addAction(Action)}) are those the game declares, which its bindings files bind; the tile counts
+ * ({@link #addTileCount(ResourceKey, int)}) are those of the tilesets its auto-tiling rules files are for, by the key
+ * of the rules file. A game launcher is for one game: its extension gives the data of that game.
  * </p>
  *
  * <p>
@@ -114,6 +128,16 @@ public final class EditorRegistry
     private final Map<String, FormatReader> readers = new HashMap<>();
     /** The schema of each format that publishes one. */
     private final Map<String, Schema> schemas = new HashMap<>();
+    /** The resource roots, in registration order. */
+    private final List<String> rootList = new ArrayList<>();
+    /** The view of the resource roots. */
+    private final List<String> roots = Collections.unmodifiableList(rootList);
+    /** The actions of the game, in registration order. */
+    private final List<Action> actionList = new ArrayList<>();
+    /** The view of the actions. */
+    private final List<Action> actions = Collections.unmodifiableList(actionList);
+    /** The tile count of the tileset of each auto-tiling rules file, by the key of the file. */
+    private final Map<ResourceKey, Integer> tileCounts = new HashMap<>();
 
     /**
      * Creates an empty registry, with an empty world and trait factory registry.
@@ -141,6 +165,11 @@ public final class EditorRegistry
      * Registers a format and its schema: its files are checked by its reader, and the {@code schema} command writes
      * the JSON Schema of the schema.
      *
+     * <p>
+     * Registering closes the schema ({@link Schema#close()}), as a registry does: no parameter may be declared in it
+     * afterwards.
+     * </p>
+     *
      * @param format The format name, the {@code format} member of its files (see the class comment).
      * @param schema The schema of the root of its files (never {@code null}).
      * @param reader The reader that checks a file of the format (never {@code null}).
@@ -154,7 +183,107 @@ public final class EditorRegistry
             throw new IllegalArgumentException("Schema must not be null: " + format);
         }
         add(format, reader);
+        schema.close();
         schemas.put(format, schema);
+    }
+
+    /**
+     * Registers a resource root of the game (see the class comment).
+     *
+     * @param folder The path of the folder from the root of the class path, a valid resource key path such as
+     *            {@code com/b3dgs/lionengine/showcase/hollow} (never {@code null}).
+     * @throws IllegalArgumentException If the path is not a valid resource key path or is already registered.
+     */
+    public void addRoot(String folder)
+    {
+        final String path = new ResourceKey(folder).path();
+        if (rootList.contains(path))
+        {
+            throw new IllegalArgumentException("Root already registered: " + path);
+        }
+        rootList.add(path);
+    }
+
+    /**
+     * Returns the resource roots of the game.
+     *
+     * @return The paths of the folders, in registration order; an unmodifiable view that follows the registrations.
+     */
+    public List<String> getRoots()
+    {
+        return roots;
+    }
+
+    /**
+     * Registers an action the game declares, which its bindings files bind.
+     *
+     * @param action The action (never {@code null}).
+     * @throws IllegalArgumentException If the action is {@code null}, or an action with the same id or name is already
+     *             registered.
+     */
+    public void addAction(Action action)
+    {
+        if (action == null)
+        {
+            throw new IllegalArgumentException("Action must not be null");
+        }
+        final int count = actionList.size();
+        for (int i = 0; i < count; i++)
+        {
+            final Action other = actionList.get(i);
+            if (other.id() == action.id() || other.name().equals(action.name()))
+            {
+                throw new IllegalArgumentException("Action already registered: " + action);
+            }
+        }
+        actionList.add(action);
+    }
+
+    /**
+     * Returns the actions the game declares.
+     *
+     * @return The actions, in registration order; an unmodifiable view that follows the registrations.
+     */
+    public List<Action> getActions()
+    {
+        return actions;
+    }
+
+    /**
+     * Registers the tile count of the tileset an auto-tiling rules file is for.
+     *
+     * @param rules The key of the rules file, its path in its resource root (or its name, outside any root), such as
+     *            {@code levels/ground.autotile} (never {@code null}).
+     * @param tileCount The number of tiles of the tileset (positive).
+     * @throws IllegalArgumentException If the key is {@code null} or already registered, or the count is not positive.
+     */
+    public void addTileCount(ResourceKey rules, int tileCount)
+    {
+        if (rules == null)
+        {
+            throw new IllegalArgumentException("Rules key must not be null");
+        }
+        if (tileCount < 1)
+        {
+            throw new IllegalArgumentException("Tile count not positive: " + tileCount);
+        }
+        if (tileCounts.containsKey(rules))
+        {
+            throw new IllegalArgumentException("Tile count already registered: " + rules);
+        }
+        tileCounts.put(rules, Integer.valueOf(tileCount));
+    }
+
+    /**
+     * Returns the tile count of the tileset an auto-tiling rules file is for.
+     *
+     * @param rules The key of the rules file.
+     * @return The tile count, {@code 0} if the game gives none for this file.
+     */
+    public int getTileCount(ResourceKey rules)
+    {
+        final Integer count = tileCounts.get(rules);
+        return count == null ? 0 : count.intValue();
     }
 
     /**
