@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android showcase (ADR-0145): one activity per game, each a full-window game surface with its own launcher entry and
      its own launcher icon (ADR-0187, drawn by lionengine-showcase/src/assets/generate-icons.py); the application keeps
-     the engine icon of platform-android. -->
+     the engine icon of platform-android. ADR-0306: the build property showcase.game makes an application of one game,
+     its label in showcaseLabel and only its activity enabled (the placeholders of build.gradle.kts). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Fox Hop and Star Moth vibrate the phone and the gamepads on a hit (ADR-0202); the engine asks nothing itself. -->
@@ -12,13 +13,14 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
-        android:label="LionEngine showcase"
+        android:label="${showcaseLabel}"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
 
         <!-- The platform handles rotation and resizing itself: the activity is not recreated (AndroidPlatform); a frame
              wider than the screen is scaled into it. -->
         <activity
             android:name=".NeonRallyAndroid"
+            android:enabled="${rallyEnabled}"
             android:icon="@mipmap/showcase_rally"
             android:label="Neon Rally"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
@@ -31,6 +33,7 @@
 
         <activity
             android:name=".PearlPuffAndroid"
+            android:enabled="${reefEnabled}"
             android:icon="@mipmap/showcase_reef"
             android:label="Pearl Puff"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
@@ -43,6 +46,7 @@
 
         <activity
             android:name=".FoxHopAndroid"
+            android:enabled="${meadowEnabled}"
             android:icon="@mipmap/showcase_meadow"
             android:label="Fox Hop"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
@@ -55,6 +59,7 @@
 
         <activity
             android:name=".StarMothAndroid"
+            android:enabled="${nebulaEnabled}"
             android:icon="@mipmap/showcase_nebula"
             android:label="Star Moth"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
@@ -67,6 +72,7 @@
 
         <activity
             android:name=".GrimHollowAndroid"
+            android:enabled="${hollowEnabled}"
             android:icon="@mipmap/showcase_hollow"
             android:label="Grim Hollow"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
@@ -79,6 +85,7 @@
 
         <activity
             android:name=".BogAndBoneAndroid"
+            android:enabled="${bogEnabled}"
             android:icon="@mipmap/showcase_bog"
             android:label="Bog and Bone"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"

@@ -1,0 +1,90 @@
+# Android package of one showcase game (ADR-0306): started by hand only (Actions, showcase-android, Run workflow), it
+# installs the engine modules in the local Maven repository, as the android job of build.yml does, and builds the debug
+# APK of android/showcase with the Gradle property showcase.game: an application of that game alone, with its own
+# application id, so that several games can be installed side by side. The choice "all" builds the application of the
+# six games of the CI. Moonlit Colonnade has no Android activity (ADR-0304). The APK is signed with the debug key of the
+# runner: it installs on a device that allows applications from unknown sources (adb install or the file itself), and
+# a later build signed with another debug key replaces it only after the earlier one is uninstalled.
+name: showcase-android
+
+on:
+  workflow_dispatch:
+    inputs:
+      game:
+        description: Showcase game
+        required: true
+        type: choice
+        options:
+          - fox-hop
+          - neon-rally
+          - pearl-puff
+          - star-moth
+          - grim-hollow
+          - bog-and-bone
+          - all
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+
+      - name: Cache
+        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: android-${{ hashFiles('**/pom.xml', 'android/**/*.kts', 'android/gradle/**') }}
+          restore-keys: android-
+
+      - name: Java and Maven
+        uses: ./.github/actions/setup-build
+
+      # The game names of the workflow to the asset folders, the values of showcase.game (android/showcase).
+      - name: Game of the application
+        id: game
+        env:
+          GAME: ${{ inputs.game }}
+        run: |
+          case "$GAME" in
+            neon-rally) folder=rally; name=NeonRally ;;
+            pearl-puff) folder=reef; name=PearlPuff ;;
+            fox-hop) folder=meadow; name=FoxHop ;;
+            star-moth) folder=nebula; name=StarMoth ;;
+            grim-hollow) folder=hollow; name=GrimHollow ;;
+            bog-and-bone) folder=bog; name=BogAndBone ;;
+            all) folder=""; name=LionEngineShowcase ;;
+            *) echo "Unknown game $GAME" >&2; exit 2 ;;
+          esac
+          echo "folder=$folder" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Install the engine modules in the local Maven repository
+        run: mvn -B -ntp -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true
+
+      - name: Build the debug APK
+        working-directory: android
+        env:
+          FOLDER: ${{ steps.game.outputs.folder }}
+          NAME: ${{ steps.game.outputs.name }}
+        run: |
+          ./gradlew --no-daemon :showcase:assembleDebug ${FOLDER:+-Pshowcase.game=$FOLDER}
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp showcase/build/outputs/apk/debug/showcase-debug.apk "$RUNNER_TEMP/apk/$NAME-android-debug.apk"
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: ${{ steps.game.outputs.name }}-android
+          path: ${{ runner.temp }}/apk/*.apk
+          if-no-files-found: error
+          retention-days: 30

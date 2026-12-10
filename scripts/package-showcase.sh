@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# Packages one showcase game for the desktop of the machine that runs it (ADR-0306): a folder that plays the game
+# without an installed Java and without an IDE. The workflow showcase-desktop.yml runs it on Linux, Windows (Git Bash)
+# and macOS runners; it also runs on a developer machine with JDK 25 and Maven 3.9.
+#
+#   scripts/package-showcase.sh GAME [--output DIR] [--skip-build]
+#
+#   GAME          neon-rally, pearl-puff, fox-hop, star-moth, grim-hollow, bog-and-bone or moonlit-colonnade
+#   --output DIR  where the application image and its archive are written (default target/showcase-package)
+#   --skip-build  reuse the JARs of an earlier run (the folder target/showcase-package/lib)
+#
+# Steps: Maven builds lionengine-showcase and the modules it needs (no tests: build.yml runs them) and copies its
+# runtime dependencies; the LWJGL natives of other systems and architectures are removed; jdeps lists the JDK modules
+# the JARs use; jpackage links a runtime of those modules only (jlink) and writes an application image with two
+# launchers: the game on the AWT platform, and "<Name>-OpenGL" on the LWJGL platform (argument --lwjgl, ADR-0138).
+# The archive is a .zip on Windows and a .tar.gz elsewhere, which keeps the executable bits and the links of macOS.
+# Written for bash 3.2 too (macOS): an empty array is expanded with ${A[@]+"${A[@]}"} under set -u.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+GAME=""
+OUT=""
+BUILD=1
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --output) shift; OUT="$1" ;;
+        --skip-build) BUILD=0 ;;
+        -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
+        -*) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
+        *) GAME="$1" ;;
+    esac
+    shift
+done
+
+case "$GAME" in
+    neon-rally) NAME="NeonRally"; MAIN="rally.NeonRally" ;;
+    pearl-puff) NAME="PearlPuff"; MAIN="reef.PearlPuff" ;;
+    fox-hop) NAME="FoxHop"; MAIN="meadow.FoxHop" ;;
+    star-moth) NAME="StarMoth"; MAIN="nebula.StarMoth" ;;
+    grim-hollow) NAME="GrimHollow"; MAIN="hollow.GrimHollow" ;;
+    bog-and-bone) NAME="BogAndBone"; MAIN="bog.BogAndBone" ;;
+    moonlit-colonnade) NAME="MoonlitColonnade"; MAIN="colonnade.MoonlitColonnade" ;;
+    *) echo "Unknown game '$GAME' (see --help)" >&2; exit 2 ;;
+esac
+MAIN="com.b3dgs.lionengine.showcase.$MAIN"
+FOLDER="${MAIN%.*}"
+FOLDER="${FOLDER//.//}"
+
+# The system and architecture of this machine, as the classifiers of the LWJGL natives name them.
+case "$(uname -s)" in
+    Linux*) SYSTEM="linux" ;;
+    Darwin*) SYSTEM="macos" ;;
+    MINGW*|MSYS*|CYGWIN*) SYSTEM="windows" ;;
+    *) echo "Unsupported system $(uname -s)" >&2; exit 2 ;;
+esac
+case "$(uname -m)" in
+    arm64|aarch64) NATIVES="natives-$SYSTEM-arm64" ;;
+    *) NATIVES="natives-$SYSTEM" ;;
+esac
+ARCH="$(uname -m)"
+
+[ -n "$OUT" ] || OUT="$ROOT/target/showcase-package"
+mkdir -p "$OUT"
+OUT="$(cd "$OUT" && pwd)"
+if [ "$SYSTEM" = "windows" ]; then
+    # Paths the Windows tools (jdeps, jpackage) read as they are, also inside an argument such as NAME=PATH.
+    OUT="$(cygpath -m "$OUT")"
+fi
+LIB="$OUT/lib"
+cd "$ROOT"
+
+VERSION="$(sed -n 's:.*<version>\([0-9][0-9.]*\)\(-SNAPSHOT\)\{0,1\}</version>.*:\1:p' lionengine-showcase/pom.xml | head -1)"
+JAR="lionengine-showcase-$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' lionengine-showcase/pom.xml | head -1).jar"
+
+if [ "$BUILD" -eq 1 ]; then
+    rm -rf "$LIB"
+    # The engine modules are installed in the local Maven repository, so that the copy of the runtime dependencies of
+    # lionengine-showcase alone finds their JARs (and leaves out the test JARs of the other modules of the reactor).
+    mvn -B -ntp -pl lionengine-showcase -am install \
+        -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true
+    mvn -B -ntp -pl lionengine-showcase dependency:copy-dependencies \
+        -DincludeScope=runtime -DoutputDirectory="$LIB"
+    cp "lionengine-showcase/target/$JAR" "$LIB/"
+fi
+[ -f "$LIB/$JAR" ] || { echo "No $LIB/$JAR: run without --skip-build" >&2; exit 2; }
+
+# Only the natives of this system and architecture.
+for natives in "$LIB"/*-natives-*.jar; do
+    [ -e "$natives" ] || continue
+    case "$natives" in
+        *"-$NATIVES.jar") ;;
+        *) rm -f "$natives" ;;
+    esac
+done
+
+# The JDK modules the JARs use, plus the locale data of the six languages of the games (ADR-0204).
+# jdeps prints its warnings (split packages of the LWJGL JARs) before the list, on the same output: keep the last line.
+MODULES="$(jdeps --multi-release 25 --ignore-missing-deps --print-module-deps --class-path "$LIB/*" "$LIB"/*.jar \
+    | tail -n 1 | tr -d '\r')"
+MODULES="$MODULES,jdk.localedata"
+echo "JDK modules: $MODULES"
+
+ICON=()
+if [ "$SYSTEM" = "linux" ]; then
+    ICON=(--icon "lionengine-showcase/src/main/resources/$FOLDER/images/icon.png")
+fi
+JAVA_OPTIONS=(--java-options "--enable-native-access=ALL-UNNAMED" --java-options "--sun-misc-unsafe-memory-access=allow")
+
+# The second launcher: the same game on the LWJGL platform, which needs the first thread on macOS (ADR-0164).
+PROPERTIES="$OUT/opengl.properties"
+{
+    echo "arguments=--lwjgl"
+    if [ "$SYSTEM" = "macos" ]; then
+        echo "java-options=--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -XstartOnFirstThread"
+    fi
+} > "$PROPERTIES"
+
+IMAGE="$OUT/image"
+rm -rf "$IMAGE"
+mkdir -p "$IMAGE"
+jpackage --type app-image \
+    --name "$NAME" \
+    --app-version "$VERSION" \
+    --vendor "Byron 3D Games Studio" \
+    --input "$LIB" \
+    --main-jar "$JAR" \
+    --main-class "$MAIN" \
+    --add-modules "$MODULES" \
+    --jlink-options "--strip-debug --no-man-pages --no-header-files --include-locales=en,fr,es,de,pt,it" \
+    --add-launcher "$NAME-OpenGL=$PROPERTIES" \
+    "${JAVA_OPTIONS[@]}" \
+    ${ICON[@]+"${ICON[@]}"} \
+    --dest "$IMAGE"
+
+ARCHIVE="$NAME-$SYSTEM-$ARCH"
+cd "$IMAGE"
+if [ "$SYSTEM" = "windows" ]; then
+    rm -f "$OUT/$ARCHIVE.zip"
+    powershell -NoProfile -Command "Compress-Archive -Path '*' -DestinationPath '$(cygpath -w "$OUT/$ARCHIVE.zip")'"
+    echo "Archive: $OUT/$ARCHIVE.zip"
+else
+    tar -czf "$OUT/$ARCHIVE.tar.gz" ./*
+    echo "Archive: $OUT/$ARCHIVE.tar.gz"
+fi
+echo "archive-name=$ARCHIVE" >> "${GITHUB_OUTPUT:-/dev/null}"

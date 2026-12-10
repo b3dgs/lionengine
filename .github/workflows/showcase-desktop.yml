@@ -1,0 +1,98 @@
+# Desktop packages of one showcase game (ADR-0306): started by hand only (Actions, showcase-desktop, Run workflow), it
+# runs scripts/package-showcase.sh on a runner of each chosen system and uploads an application image that plays the
+# game without an installed Java and without an IDE: a runtime linked by jlink with the JDK modules the game uses
+# (JDK 25, ADR-0042), the JARs of the game with the LWJGL natives of that system only, and two native launchers, the
+# game on the AWT platform and "<Name>-OpenGL" on the LWJGL platform (ADR-0138). The archive is a .tar.gz on Linux and
+# macOS (it keeps the executable bits) and a .zip on Windows, inside the artifact zip of GitHub.
+# The images are not signed: macOS asks to open the application with a right click the first time, Windows SmartScreen
+# may ask to confirm. The macOS runner is Apple silicon (arm64); the Linux and Windows runners are x64.
+name: showcase-desktop
+
+on:
+  workflow_dispatch:
+    inputs:
+      game:
+        description: Showcase game
+        required: true
+        type: choice
+        options:
+          - fox-hop
+          - neon-rally
+          - pearl-puff
+          - star-moth
+          - grim-hollow
+          - bog-and-bone
+          - moonlit-colonnade
+      system:
+        description: Desktop system of the package
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - linux
+          - windows
+          - macos
+
+permissions:
+  contents: read
+
+jobs:
+  systems:
+    runs-on: ubuntu-latest
+    outputs:
+      runners: ${{ steps.runners.outputs.runners }}
+    steps:
+      - name: Runners of the chosen systems
+        id: runners
+        env:
+          SYSTEM: ${{ inputs.system }}
+        run: |
+          case "$SYSTEM" in
+            linux) runners='["ubuntu-latest"]' ;;
+            windows) runners='["windows-latest"]' ;;
+            macos) runners='["macos-latest"]' ;;
+            *) runners='["ubuntu-latest","windows-latest","macos-latest"]' ;;
+          esac
+          echo "runners=$runners" >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: systems
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(needs.systems.outputs.runners) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+
+      - name: Cache
+        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
+        with:
+          path: ~/.m2/repository
+          key: maven-showcase-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-showcase-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Java and Maven
+        uses: ./.github/actions/setup-build
+
+      - name: Package the game
+        id: package
+        shell: bash
+        env:
+          GAME: ${{ inputs.game }}
+        run: scripts/package-showcase.sh "$GAME" --output "$RUNNER_TEMP/showcase"
+
+      - name: Upload the package
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: ${{ steps.package.outputs.archive-name }}
+          path: |
+            ${{ runner.temp }}/showcase/*.tar.gz
+            ${{ runner.temp }}/showcase/*.zip
+          if-no-files-found: error
+          retention-days: 30
