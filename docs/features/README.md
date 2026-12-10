@@ -43,13 +43,13 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 5–6 | [`frame-capture.md`](frame-capture.md) | `render-api`, `render-awt`, `render-opengl`, `platform-lwjgl`, `platform-android`, `test-support`, `graphics`, `examples` | REQ-FE-004 |
 | 5–6 | [`localization.md`](localization.md) | `core`, `resources`, `examples` | REQ-L10N-001 to REQ-L10N-003 |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | `render-api`, `render-awt`, `render-opengl`, `test-support`, `graphics`, `tilemap`, `examples` | REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017 |
-| 5–6 | [`collision.md`](collision.md) | `physics`, `traits`, `multiplayer`, `examples`; optional: `showcase` | REQ-PHYS-002, REQ-STD-014 to REQ-STD-017 |
+| 5–6 | [`collision.md`](collision.md) | `physics`, `traits`, `multiplayer`, `examples`; optional: `showcase` | REQ-PHYS-002, REQ-STD-014 to REQ-STD-017, REQ-STD-022 |
 | after 5 | [`rigid-bodies.md`](rigid-bodies.md) | `physics`, `dynamics` (new, optional), `traits`, `multiplayer`, `examples`; optional: `showcase` | REQ-PHYS-003, REQ-DYN-* |
 | 5–6 | [`particles.md`](particles.md) | `graphics`, `examples`, `showcase` | REQ-PART-001 to REQ-PART-004 |
 | 5–6 | [`texture-atlas.md`](texture-atlas.md) | `graphics`, `tilemap`, `ui`, `inventory-ui`, `examples`; optional: `showcase` | REQ-ATLAS-001 to REQ-ATLAS-004 |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `examples` | REQ-AUDIO-014 to REQ-AUDIO-016 |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples` | REQ-DEBUG-001 to REQ-DEBUG-004 |
-| 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | `tilemap`, `physics`, `traits`, `examples`; optional: `showcase` | REQ-MAP-012 to REQ-MAP-017, REQ-STD-018; REQ-MAP-004 and REQ-MAP-011 (batch 10) |
+| 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | `tilemap`, `physics`, `traits`, `examples`; optional: `showcase` | REQ-MAP-012 to REQ-MAP-018, REQ-STD-018; REQ-MAP-004 and REQ-MAP-011 (batch 10) |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/`, `docs/`, the tests of the decoders | REQ-PERF-001, REQ-PERF-002, REQ-CORE-005, REQ-TECH-006 (no new requirement) |
 | 5–6 | [`game-ai.md`](game-ai.md) | `pathfinding`, `core`, `graphics`, `traits` | REQ-PATH-002, REQ-FSM-001, REQ-ANIM-004, REQ-STD-019, REQ-STD-020, REQ-PATH-003, REQ-PATH-004, REQ-PATH-005, REQ-STD-021 |
 | 5–6 | [`raster-effects.md`](raster-effects.md) | `graphics`, `render-api`, `render-awt`, `render-opengl`, `test-support`, `tilemap`, `examples` | REQ-RASTER-001 to REQ-RASTER-005 |
@@ -98,7 +98,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 3–4 | [`input.md`](input.md) | 10 | 1 (2026-11-30, ADR-0096), 2 (2026-11-30, ADR-0097), 3 (2026-11-30, ADR-0098), 4 (2026-11-30, ADR-0099), 5 (2026-12-01, ADR-0122), 6 (2026-11-30, ADR-0111), 7 (2026-12-01, ADR-0121), 9 (2026-12-06, ADR-0202), 10 (2026-12-06, ADR-0205) | none (batch 8, the shared pointer conversion, dropped by ADR-0159) |
 | 4 | [`platform-lwjgl.md`](platform-lwjgl.md) | 3 | 1 (2026-12-01, ADR-0124), 2 (2026-12-01, ADR-0127), 3 (2026-12-01, ADR-0129); the showcase on it (2026-12-01, ADR-0138, ADR-0143) | none; macOS unverified (`OQ-190`, postponed by the owner on 2026-12-03) |
 | 4 | [`pathfinding.md`](pathfinding.md) | 1 | 1 (2026-12-01, ADR-0141) | none; multi-source and conditional searches stay in the game |
-| 4 | [`android-frontend.md`](android-frontend.md) | 6 | 1 (2026-12-01, ADR-0114), 2 (2026-12-01, ADR-0116), 3 (2026-12-01, ADR-0122), 4 (2026-12-01, ADR-0126), 5 (2026-12-01, ADR-0144), 6 (2026-12-01, ADR-0145); Grim Hollow added to `android/showcase` (2026-12-05, ADR-0184) | none |
+| 4 | [`android-frontend.md`](android-frontend.md) | 6 | 1 (2026-12-01, ADR-0114), 2 (2026-12-01, ADR-0116), 3 (2026-12-01, ADR-0122), 4 (2026-12-01, ADR-0126), 5 (2026-12-01, ADR-0144), 6 (2026-12-01, ADR-0145); Grim Hollow added to `android/showcase` (2026-12-05, ADR-0184); the showcase frame scaled with `FIT` on Android (2026-12-10, ADR-0317) | none |
 | 5 | [`network.md`](network.md) | 7 | 1 (2026-11-30, ADR-0100), 2 (2026-11-30, ADR-0101), 3 (2026-11-30, ADR-0103), 4 (2026-11-30, ADR-0106), 5 (2026-11-30, ADR-0108), 6 (2026-11-30, ADR-0109), 7 (2026-12-01, ADR-0110) | none |
 | 5 | [`multiplayer.md`](multiplayer.md) | 7 | 1 (2026-12-01, ADR-0113), 2 (2026-12-01, ADR-0115), 3 (2026-12-01, ADR-0118), 4 (2026-12-01, ADR-0123), 5 (2026-12-01, ADR-0125), 6 (2026-12-01, ADR-0128), 7 (2026-12-01, ADR-0130) | none |
 | 5 | [`inventory.md`](inventory.md) | 4 | all: 1 (2026-12-04, ADR-0172), 2 (2026-12-04, ADR-0174), 3 (2026-12-04, ADR-0175), 4 (2026-12-04, ADR-0176) | none |
@@ -110,13 +110,13 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`frame-capture.md`](frame-capture.md) | 4 | 1, 2, 3, 4 (2026-12-06, ADR-0199) | none; the showcase key (`F12`) stays optional |
 | 5–6 | [`localization.md`](localization.md) | 1 | 1 (2026-12-06, ADR-0200) | none |
 | 5–6 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | 4 | 1, 2 (2026-12-06, ADR-0209), 3 (2026-12-07, ADR-0223), 4 (2026-12-07, ADR-0226) | none |
-| 5–6 | [`collision.md`](collision.md) | 6 | 1 to 5 (2026-12-06, ADR-0210), 6 (2026-12-07, ADR-0210) | none |
+| 5–6 | [`collision.md`](collision.md) | 7 | 1 to 5 (2026-12-06, ADR-0210), 6 (2026-12-07, ADR-0210), 7 (2026-12-10, ADR-0312) | none |
 | after 5 | [`rigid-bodies.md`](rigid-bodies.md) | 6 | 1 (2026-12-07, ADR-0224), 2 (2026-12-07, ADR-0227), 3 (2026-12-07, ADR-0233), 4 (2026-12-07, ADR-0239), 5 (2026-12-07, ADR-0257), 6 (2026-12-08, ADR-0266) | none |
 | 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214), 3 (2026-12-07, Star Moth and Grim Hollow) | none |
 | 5–6 | [`texture-atlas.md`](texture-atlas.md) | 4 | 1 (2026-12-07, ADR-0228), 2 (2026-12-07, ADR-0237), 3 (2026-12-07, ADR-0241), 4 (2026-12-07, Grim Hollow) | none |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 1 (2026-12-06, ADR-0215), 2 (2026-12-07, ADR-0215) | none |
-| 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 10 | 1 (2026-12-07, ADR-0231), 2 (2026-12-07, ADR-0236), 3 (2026-12-07, ADR-0240), 4 (2026-12-07, ADR-0263), 5 (2026-12-08, ADR-0264), 6 (2026-12-08, ADR-0267), 7 (2026-12-08, ADR-0268), 8 (2026-12-08, ADR-0275), 9 (2026-12-08, ADR-0282), 10 (2026-12-09, ADR-0295) | none |
+| 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 11 | 1 (2026-12-07, ADR-0231), 2 (2026-12-07, ADR-0236), 3 (2026-12-07, ADR-0240), 4 (2026-12-07, ADR-0263), 5 (2026-12-08, ADR-0264), 6 (2026-12-08, ADR-0267), 7 (2026-12-08, ADR-0268), 8 (2026-12-08, ADR-0275), 9 (2026-12-08, ADR-0282), 10 (2026-12-09, ADR-0295), 11 (2026-12-10, ADR-0318) | none |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 12 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped), 11 (2026-12-08), 12 (2026-12-08); 9 dropped (already covered) | none (the device measure of batch 2 is the owner's) |
 | 5–6 | [`game-ai.md`](game-ai.md) | 9 | 1 (2026-12-07, ADR-0232), 2 (2026-12-07, ADR-0235), 3 (2026-12-07, ADR-0238), 4 (2026-12-07, ADR-0255), 5 (2026-12-07, ADR-0262), 6 (2026-12-08, ADR-0265), 7 (2026-12-08, ADR-0274), 8 (2026-12-08, ADR-0278), 9 (2026-12-08, ADR-0279) | none |
 | 5–6 | [`raster-effects.md`](raster-effects.md) | 4 | 1 (2026-12-07, ADR-0246), 2 (2026-12-07, ADR-0247), 3 (2026-12-07, ADR-0248), 4 (2026-12-08, ADR-0249) | none |

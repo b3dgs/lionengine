@@ -43,6 +43,7 @@ final class Hero
             trait.knock.stop();
             trait.safe.stop();
             trait.chain = 0;
+            trait.looping = false;
         }
     };
 
@@ -58,6 +59,8 @@ final class Hero
     private final Timer safe = new Timer();
     /** Monsters stomped since the fox last stood on the ground. */
     private int chain;
+    /** {@code true} if the fox rode a loop when the step started. */
+    private boolean looping;
 
     /**
      * Creates the trait.
@@ -180,5 +183,26 @@ final class Hero
     void setChain(int chain)
     {
         this.chain = chain;
+    }
+
+    /**
+     * Tells whether the fox rode a loop when the step started, so that the step it leaves the loop is still one of the
+     * loop.
+     *
+     * @return {@code true} if it rode a loop.
+     */
+    boolean isLooping()
+    {
+        return looping;
+    }
+
+    /**
+     * Sets whether the fox rode a loop when the step started.
+     *
+     * @param looping {@code true} if it rode a loop.
+     */
+    void setLooping(boolean looping)
+    {
+        this.looping = looping;
     }
 }

@@ -21,17 +21,17 @@ import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraFollow;
 
 /**
- * The demo of the menu (ADR-0272, "Demo", ADR-0287 decisions 10 and 11): two computer players of the level of the
- * option {@code COMPUTER}, the side of each faction and the map drawn at random from the seed of the match, the fog
- * {@code OFF}, the camera led by a {@link Director}; any key, click or touch goes back to the menu, and a match over
- * starts the next after {@value #NEXT} s.
+ * The demo of the menu (ADR-0272, "Demo", ADR-0287 decisions 10 and 11, ADR-0314): a random battle, two computer
+ * players of the level of the option {@code COMPUTER}, the side of each faction drawn and a random map made from the
+ * seed of the match, the fog {@code OFF}, two large armies facing each other in the middle of the map sent against
+ * each other at once ({@link Battle}), the camera led by a {@link Director}; any key, click or touch goes back to the
+ * menu. The next battle starts when one is over (a side lost its army, or the battle lasted its longest), or
+ * {@value #NEXT} s after the end of a match.
  */
 final class Demo
 {
     /** Time from the end of a match to the next, in seconds. */
     static final double NEXT = 10.0;
-    /** The maps a demo draws from. */
-    private static final MapChoice[] MAPS = MapChoice.values();
 
     /**
      * Creates the demo, off.
@@ -47,6 +47,8 @@ final class Demo
     private final RandomSource random = new RandomSource(0L);
     /** The camera. */
     private final Director director = new Director();
+    /** The battle. */
+    private final Battle battle = new Battle();
     /** {@code true} while the scene of a match shows a demo. */
     private boolean on;
     /** The faction of side 1 drawn. */
@@ -81,22 +83,23 @@ final class Demo
     }
 
     /**
-     * Draws a match: the faction of side 1 (the other faction plays side 2) and the map among the three.
+     * Draws a match: the faction of side 1 (the other faction plays side 2) and its map, a random map made from the
+     * seed of the match.
      *
      * @param seed The seed of the match.
-     * @return The map drawn.
+     * @return The map: {@link MapChoice#RANDOM}.
      */
     MapChoice draw(long seed)
     {
         random.reseed(seed);
         first = random.nextBoolean() ? Faction.GOBLINS : Faction.SKELETONS;
         director.reset();
-        return MAPS[random.nextInt(MAPS.length)];
+        return MapChoice.RANDOM;
     }
 
     /**
      * Creates a match: the computer player of the level of the settings on side 2, and on side 1 in a demo; the fog of
-     * the settings, off in a demo.
+     * the settings, off in a demo; the battle set up in a demo.
      *
      * @param level The map.
      * @param first The faction of side 1.
@@ -111,8 +114,31 @@ final class Demo
         if (on)
         {
             match.getRivals().add(PlayScene.PLAYER, settings.getComputer());
+            battle.setup(match, seed);
         }
         return match;
+    }
+
+    /**
+     * Runs a step of the battle of a demo: tells whether the next battle starts.
+     *
+     * @param match The match.
+     * @param stepSeconds The step, in seconds.
+     * @return {@code true} once the battle is over.
+     */
+    boolean isOver(Match match, double stepSeconds)
+    {
+        return on && battle.update(match, stepSeconds);
+    }
+
+    /**
+     * Returns the battle.
+     *
+     * @return The battle of the demo shown.
+     */
+    Battle getBattle()
+    {
+        return battle;
     }
 
     /**

@@ -120,23 +120,25 @@ The English names; each batch writes them in the six strings files with their tr
 
 Values proposed under the owner's delegation, recorded in ADR-0272; the raider's health (90) and the slinger's range (4.5) tuned by the balance test of batch 4 ([ADR-0286](../decisions/0286-bog-and-bone-batch-4-combat-fog-and-the-end-of-a-match.md) decision 1). Speeds in m/s (cells a second), times in seconds, ranges in meters between centers (to the nearest point of a footprint for a building). Each unit costs one food. Batch 4 checks the balance (below) and may tune the values within 15 % with that test; any other change is a new decision.
 
+Tuned by ADR-0314 (2026-12-10): the walk 1.5 times faster, the gathering 1.25 times faster, the training and the building 0.8 times their time; the values below are those of ADR-0314.
+
 | Unit | Gold | Wood | Train (s) | Health | Armor | Damage | Attack time (s) | Range (m) | Speed (m/s) | Sight (cells) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Goblin digger | 40 | 0 | 8 | 30 | 0 | 3 | 1.0 | 0.9 | 1.85 | 4 |
-| Bone thrall | 50 | 0 | 10 | 40 | 0 | 3 | 1.0 | 0.9 | 1.6 | 4 |
-| Goblin raider | 65 | 15 | 13 | 85 | 1 | 9 | 1.0 | 0.9 | 1.6 | 5 |
-| Skeleton guard | 80 | 20 | 16 | 120 | 2 | 10 | 1.2 | 0.9 | 1.3 | 5 |
-| Goblin slinger | 55 | 30 | 15 | 50 | 0 | 7 | 1.3 | 4.85 | 1.6 | 6 |
-| Skeleton archer | 70 | 40 | 18 | 70 | 1 | 8 | 1.5 | 5.0 | 1.3 | 6 |
+| Goblin digger | 40 | 0 | 6.4 | 30 | 0 | 3 | 1.0 | 0.9 | 2.775 | 4 |
+| Bone thrall | 50 | 0 | 8 | 40 | 0 | 3 | 1.0 | 0.9 | 2.4 | 4 |
+| Goblin raider | 65 | 15 | 10.4 | 85 | 1 | 9 | 1.0 | 0.9 | 2.4 | 5 |
+| Skeleton guard | 80 | 20 | 12.8 | 120 | 2 | 10 | 1.2 | 0.9 | 1.95 | 5 |
+| Goblin slinger | 55 | 30 | 12 | 50 | 0 | 7 | 1.3 | 4.85 | 2.4 | 6 |
+| Skeleton archer | 70 | 40 | 14.4 | 70 | 1 | 8 | 1.5 | 5.0 | 1.95 | 6 |
 
 | Building | Footprint (cells) | Gold | Wood | Build (s) | Health | Armor | Food | Sight (cells) | Trains |
 |---|---|---|---|---|---|---|---|---|---|
-| Great hut (goblin town hall) | 3 by 3 | 340 | 170 | 50 | 1,000 | 2 | +5 | 6 | digger |
-| Crypt (skeleton town hall) | 3 by 3 | 400 | 200 | 60 | 1,200 | 3 | +5 | 6 | thrall |
-| Mushroom farm | 2 by 2 | 85 | 35 | 20 | 320 | 1 | +4 | 3 | |
-| Graveyard | 2 by 2 | 100 | 40 | 25 | 400 | 2 | +4 | 3 | |
-| War camp (goblin barracks) | 3 by 3 | 170 | 125 | 38 | 720 | 2 | | 4 | raider, slinger |
-| Bone keep (skeleton barracks) | 3 by 3 | 200 | 150 | 45 | 900 | 3 | | 4 | guard, archer |
+| Great hut (goblin town hall) | 3 by 3 | 340 | 170 | 40 | 1,000 | 2 | +5 | 6 | digger |
+| Crypt (skeleton town hall) | 3 by 3 | 400 | 200 | 48 | 1,200 | 3 | +5 | 6 | thrall |
+| Mushroom farm | 2 by 2 | 85 | 35 | 16 | 320 | 1 | +4 | 3 | |
+| Graveyard | 2 by 2 | 100 | 40 | 20 | 400 | 2 | +4 | 3 | |
+| War camp (goblin barracks) | 3 by 3 | 170 | 125 | 30.4 | 720 | 2 | | 4 | raider, slinger |
+| Bone keep (skeleton barracks) | 3 by 3 | 200 | 150 | 36 | 900 | 3 | | 4 | guard, archer |
 | Gold mine (neutral) | 3 by 3 | | | | | | | | |
 
 - **Bodies.** A unit is a circle of radius 0.3 m for the collision with the blocked cells, selected by a click within 0.45 m of its center (10 pixels on a finger, batch 7), and drawn from a 24 by 24 pixel frame whose feet are at its position.
@@ -148,8 +150,8 @@ Values proposed under the owner's delegation, recorded in ADR-0272; the raider's
 
 ### Economy (batch 2)
 
-- **Wood.** A worker ordered to a tree walks to a free cell beside it (a goal area of one cell reached from beside, game-ai batch 7), faces it and strikes once every 0.6 s, each stroke moving one wood from the tree to the worker; with 10 wood it carries them home. A felled tree (wood `0`) is destroyed in the `forest` layer (`TileMap.destroy`: its 8 neighbours take their new shapes), leaves a stump in the `ground` layer and opens its cell; a worker still striking it carries what it has, or looks for another tree. The wood of each tree is kept by the game, an array of the cells (`Woods`).
-- **Gold.** A worker ordered to a mine walks to a free cell beside its footprint, goes in (hidden, out of the selection, no limit on the workers inside), comes out 2.0 s later with 10 gold (what is left when less), on the free cell of the ring of the mine nearest to its way home, and carries them home. A mine with no gold left caves in: drawn caved, the workers inside come out with nothing, the side's message `THE MINE IS EXHAUSTED` when it had workers there; the caved mine keeps its footprint.
+- **Wood.** A worker ordered to a tree walks to a free cell beside it (a goal area of one cell reached from beside, game-ai batch 7), faces it and strikes once every 0.48 s, each stroke moving one wood from the tree to the worker; with 10 wood it carries them home. A felled tree (wood `0`) is destroyed in the `forest` layer (`TileMap.destroy`: its 8 neighbours take their new shapes), leaves a stump in the `ground` layer and opens its cell; a worker still striking it carries what it has, or looks for another tree. The wood of each tree is kept by the game, an array of the cells (`Woods`).
+- **Gold.** A worker ordered to a mine walks to a free cell beside its footprint, goes in (hidden, out of the selection, no limit on the workers inside), comes out 1.6 s later with 10 gold (what is left when less), on the free cell of the ring of the mine nearest to its way home, and carries them home. A mine with no gold left caves in: drawn caved, the workers inside come out with nothing, the side's message `THE MINE IS EXHAUSTED` when it had workers there; the caved mine keeps its footprint.
 - **Home.** A carrying worker goes home along the field of its side (game-ai batch 8): the cost to the nearest complete town hall of the side from every cell, its sources the town halls reached from beside, computed again when a town hall is completed or destroyed or when the passability changed (at most once a step, when a worker needs it). Beside a town hall it drops its load at once (the side gains it, a sound at the hall) and goes back: to the same tree while it has wood, else to the nearest tree with wood (a second field per side, its sources the trees with wood reached from beside, computed again when a tree is felled), or to the same mine while it has gold. A worker given `RETURN` goes home with what it carries, then waits.
 - **Construction.** The order `BUILD` is accepted when the side can pay and the footprint is buildable: every cell inside the map, free ground (no water, mountains or tree), no building, site or mine footprint, no cell within 1 cell of a mine footprint, every cell explored by the side when the fog is on. The cost is taken at the order. The worker walks to a free cell beside the footprint; there, the side's own units standing on it are sent out to the nearest free cells around it, and the site starts as soon as no unit stands on it (an enemy unit there makes it wait; after 10 s of waiting the order is cancelled, the cost given back, the message `SOMETHING IS IN THE WAY`). A site blocks its footprint, has 10 % of the building's health at its start and gains health with its progress; every worker ordered to it adds its work (two workers build twice as fast), standing beside it and striking every 0.8 s. A complete building provides its food and sight; the workers wait beside it. `CANCEL_BUILD` removes a site and gives back 75 % of its cost; a site destroyed gives nothing back.
 - **Training.** `TRAIN` puts a unit at the end of the queue of a complete building of the side that trains it (at most 5), the cost taken at the order (`NOT ENOUGH GOLD`, `NOT ENOUGH WOOD` otherwise). The head of the queue progresses while the food allows it (`NOT ENOUGH FOOD` told once when it waits); the unit comes out on the free cell beside the footprint nearest to the rally point (the cell below the building's middle by default) and walks to the rally point when one is set. `CANCEL_TRAIN` removes a unit of the queue and gives its whole cost back.
@@ -212,7 +214,7 @@ The selection is the view's: it changes nothing in the world and gives no order 
 
 ### Demo (batch 5)
 
-- `DEMO` in the menu: both sides computer players of the level of the option `COMPUTER`, each faction drawn at random, the map drawn at random among the three, the fog `OFF`. The top bar shows the resources of both sides; there is no panel command.
+- `DEMO` in the menu: a battle (ADR-0314) of two computer players of the level of the option `COMPUTER`: each faction drawn at random, a random map made from the seed of the match, each side with its town hall, 4 workers, a barracks and 2 farms complete and an army of the same value, 30 to 40 units a side; the fog `OFF`. The top bar shows the resources of both sides; there is no panel command.
 - **Camera.** Once a second the camera chooses its point: the mean position of the blows and shots of the last 2 s, if any; else the middle of the larger army. It moves there (`CameraFollow` on that point, time constant 0.5 s), changing its point only when the new one is more than 8 m away and 6 s have passed since its last change.
 - Any key, click or touch goes back to the menu; a match over starts the next after 10 s.
 
@@ -332,8 +334,8 @@ Frames of a unit sheet: 24 by 24 pixels, five sides drawn (down, down-side, side
 | `levels/forest.png`, `forest.tsj`, `forest.autotile` | the 47 shapes of a forest, one tree a cell | 47 tiles (256 by 48) | 1 |
 | `levels/shroud.png`, `veil.png`, `shroud.tsj`, `veil.tsj`, `fog.autotile` | the 47 shapes of the black shroud (opaque, soft edges) and of the veil (half opacity) | 47 tiles each (256 by 48 each) | 4 |
 | `levels/crossing.tmj`, `levels/barrows.tmj` | the two maps, 4 tile layers and the `objects` layer | 64 by 64 cells | 1 |
-| `sheets/goblin_digger.*`, `sheets/bone_thrall.*` | idle (2 frames of 0.5 s), walk (4 of 0.12 s) | 5 sides | 1 |
-| | carry wood, carry gold (4 each), strike (3 over 0.6 s), build (3 over 0.8 s) | 5 sides | 2 |
+| `sheets/goblin_digger.*`, `sheets/bone_thrall.*` | idle (2 frames of 0.5 s), walk (4 of 0.08 s) | 5 sides | 1 |
+| | carry wood, carry gold (4 each of 0.08 s), strike (3 of 0.16 s, 0.48 s), build (3 over 0.8 s) | 5 sides | 2 |
 | | attack (3 over the attack time), die (4 of 0.12 s), body (1) | 5 sides; die and body one side | 4 |
 | `sheets/goblin_raider.*`, `goblin_slinger.*`, `skeleton_guard.*`, `skeleton_archer.*` | idle (2), walk (4) | 5 sides | 1 |
 | | attack (4 over the attack time), die (4), body (1) | 5 sides; die and body one side | 4 |

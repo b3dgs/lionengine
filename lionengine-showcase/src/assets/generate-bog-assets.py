@@ -218,6 +218,29 @@ def rules(base, comment):
     return {"format": "lionengine.autotile", "version": 1, "comment": comment, "rules": entries}
 
 
+def ground_rules(comment):
+    """The auto-tiling rules of the ground, by terrains (lionengine.autotile version 2, ADR-0318): the mud (its plain
+    tiles, its puddles and its 47 shapes) and the peat (its plain tiles and its 47 shapes), each counting the other as
+    its own; the plain tiles and the puddles are variants of the first plain tile, which the full shape gives; each
+    terrain takes the 47 rules of the shapes, its own tiles."""
+    terrains = [{"name": "mud", "tiles": [{"first": MUD_TILES[0], "last": MUD_TILES[-1]},
+                                          {"first": PUDDLE_TILES[0], "last": PUDDLE_TILES[-1]},
+                                          {"first": MUD_EDGE, "last": MUD_EDGE + SHAPE_COUNT - 1}], "joins": ["peat"]},
+                {"name": "peat", "tiles": [{"first": PEAT_TILES[0], "last": PEAT_TILES[-1]},
+                                           {"first": PEAT_EDGE, "last": PEAT_EDGE + SHAPE_COUNT - 1}],
+                 "joins": ["mud"]}]
+    variants = [{"tile": MUD_TILES[0], "variants": list(MUD_TILES[1:] + PUDDLE_TILES)},
+                {"tile": PEAT_TILES[0], "variants": list(PEAT_TILES[1:])}]
+    entries = []
+    for name, edge, plain in (("mud", MUD_EDGE, MUD_TILES[0]), ("peat", PEAT_EDGE, PEAT_TILES[0])):
+        for entry in rules(edge, comment)["rules"]:
+            full = entry["tile"] == edge + SHAPE_COUNT - 1
+            entries.append({"terrain": name, "neighbors": entry["neighbors"], "care": entry["care"],
+                            "tile": plain if full else entry["tile"]})
+    return {"format": "lionengine.autotile", "version": 2, "comment": comment, "terrains": terrains,
+            "variants": variants, "rules": entries}
+
+
 def depth(mask, x, y, margin, radius):
     """How deep a pixel lies inside the filled part of a cell of a shape, in pixels, negative outside. The part
     leaves a margin on each open side, its outer corners rounded, and a quarter disc of the margin open at each corner
@@ -262,7 +285,13 @@ STUMP_BASE = 16
 STUMPS = 2
 SMALL_RUBBLE = STUMP_BASE + STUMPS
 LARGE_RUBBLE = SMALL_RUBBLE + 4
-GROUND_COUNT = LARGE_RUBBLE + 9
+# Then, from the fifth row, the 47 shapes of the mud with the grass at its open sides, and from the eleventh row the 47
+# shapes of the peat (ADR-0314): a cell of dirt (mud, a puddle or peat) takes the shape of its neighbours of dirt, the
+# water lying over mud, the grass of its other neighbours growing over its edge; the full shape keeps its own tile, by
+# the terrains of the rules of the ground (ADR-0318).
+MUD_EDGE = 32
+PEAT_EDGE = 80
+GROUND_COUNT = PEAT_EDGE + 47
 # The water: the 47 shapes of each of its 4 frames, one frame after the other.
 WATER_FRAMES = 4
 FRAME_SLOTS = 47
@@ -339,6 +368,42 @@ def ground_tile(index):
         draw.line([(left + 3, 7), (left + 6, 7)], fill=WATER_LIGHT)
         draw.line([(left + 1, 10), (left + 6, 11)], fill=BANK)
     return image
+
+
+def fringe(x, y):
+    """How far the edge of the grass over the dirt waves at a pixel, in pixels: periodic over a tile, so that the edges
+    of two neighbours meet."""
+    return 0.8 * math.sin(math.tau * x / 8.0 + 0.7) + 0.6 * math.sin(math.tau * y / 8.0 + 1.9)
+
+
+def edge_tile(base, mask):
+    """A cell of dirt (the ground tile base, mud or peat) of a shape: the grass of the open sides grows over its edge,
+    wavy, a dark lip where the dirt starts and a few blades of grass leaning into it."""
+    image = ground_tile(base).copy()
+    grass = ground_tile(GRASS_TILES[0])
+    dark = MUD_DARK if base in MUD_TILES else PEAT_DARK
+    pixels = image.load()
+    lawn = grass.load()
+    rng = random.Random(9000 + base * 64 + SHAPE_INDEX[mask])
+    for y in range(TILE):
+        for x in range(TILE):
+            inside = depth(mask, x, y, 4, 4) - fringe(x, y)
+            if inside <= 0.0:
+                pixels[x, y] = lawn[x, y]
+            elif inside < 1.0:
+                pixels[x, y] = dark
+    draw = ImageDraw.Draw(image)
+    for _ in range(10):
+        x, y = rng.randrange(0, TILE), rng.randrange(1, TILE)
+        inside = depth(mask, x, y, 4, 4) - fringe(x, y)
+        if 0.5 < inside < 2.5:
+            draw.line([(x, y), (x, y - 1)], fill=GRASS_LIGHT)
+    return image
+
+
+def is_dirt(tile):
+    """Tells whether a ground tile is dirt: mud, a puddle or peat, plain or of a shape."""
+    return tile in MUD_TILES or tile in PUDDLE_TILES or tile in PEAT_TILES or MUD_EDGE <= tile < GROUND_COUNT
 
 
 def stump_tile(index):
@@ -459,44 +524,115 @@ def crag_tile(mask, seed):
     return image
 
 
-def forest_tile(mask, seed):
-    """A forest cell: one tree whose round crown rises from a canopy that joins the trees around it; its trunk shows
-    under the crown where the forest ends to the south."""
-    rng = random.Random(seed)
-    cell = lit(TILE)
-    open_south = not mask & SOUTH
-    if open_south:
-        draw = cell.part(cast=0)
-        draw.rectangle([7, 10, 8, 14], fill=BARK)
-    cell.part(depth=3, cast=1, closed=False)
-    pixels = cell.layer().load()
+# The forest is drawn from 9 pieces (ADR-0314): the inside of a forest and its 8 borders, north, north-east, east,
+# south-east, south, south-west, west and north-west. A piece is a cell of canopy whose open sides (no tree beyond them)
+# end it: rounded crowns lit at the north and the west, shaded at the east, the trunks and their shadow under the crowns
+# at the south. Each quarter of a cell of a shape is the same quarter of the piece of its two sides, so the 47 shapes of
+# the auto-tiling are made of the 9 pieces, and a lone tree is the four corners.
+LEAF_GLOW = (94, 128, 70, 255)
+# The crowns of a cell, (x, y, radius) in pixels, the northern first, the southern drawn over them: one in the middle
+# of the cell and one at each corner, shared with the cells around (the canopy repeats every 16 pixels).
+CROWNS = ((0.0, 0.0, 5.6), (16.0, 0.0, 5.6), (8.0, 7.5, 7.4), (0.0, 16.0, 5.6), (16.0, 16.0, 5.6))
+# The margin of the canopy from each open side, in pixels: north, east, south (the trunks show), west.
+CANOPY_MARGINS = (1.0, 1.0, 5.0, 1.0)
+CANOPY_RADIUS = 5.5
+LEAF_BANDS = (LEAF_DARK, LEAF, LEAF_LIGHT, LEAF_GLOW)
+
+
+def canopy_inset(opened, x, y):
+    """How deep a pixel lies inside the canopy of a piece, in pixels, negative outside; opened is the tuple of the open
+    sides (north, east, south, west). The edge bulges with the crowns and dips between two trees; a corner whose two
+    sides are open is rounded."""
+    px, py = x + 0.5, y + 0.5
+    north, east, south, west = opened
+    top, right, bottom, left = CANOPY_MARGINS
+    dip_x = 1.0 * (1.0 - math.cos(math.tau * (px - 8.0) / TILE))
+    dip_y = 1.0 * (1.0 - math.cos(math.tau * (py - 7.5) / TILE))
+    near = []
+    if north:
+        near.append(py - top - dip_x)
+    if south:
+        near.append(TILE - bottom - py - dip_x * 0.6)
+    if west:
+        near.append(px - left - dip_y)
+    if east:
+        near.append(TILE - right - px - dip_y)
+    value = min(near) if near else float(TILE)
+    for vertical, horizontal, oy, ox in ((north, west, top, left), (north, east, top, TILE - right),
+                                         (south, east, TILE - bottom, TILE - right), (south, west, TILE - bottom, left)):
+        if vertical and horizontal:
+            cx = ox + CANOPY_RADIUS if ox < TILE / 2 else ox - CANOPY_RADIUS
+            cy = oy + CANOPY_RADIUS if oy < TILE / 2 else oy - CANOPY_RADIUS
+            beyond_x = px < cx if ox < TILE / 2 else px > cx
+            beyond_y = py < cy if oy < TILE / 2 else py > cy
+            if beyond_x and beyond_y:
+                value = min(value, CANOPY_RADIUS - math.hypot(px - cx, py - cy))
+    return value
+
+
+def leaf_band(x, y):
+    """The band of light of a pixel of the canopy, 0 (dark) to 3 (glow), and whether it lies on the shaded rim of its
+    crown: the southern crown under the pixel, lit from the top left."""
+    px, py = x + 0.5, y + 0.5
+    found = None
+    for cx, cy, radius in CROWNS:
+        distance = math.hypot(px - cx, py - cy)
+        if distance < radius:
+            found = (cx, cy, radius, distance)
+    if found is None:
+        return 1, False
+    cx, cy, radius, distance = found
+    light = (-(px - cx) - (py - cy)) / (radius * math.sqrt(2.0))
+    value = 0.6 * light + 0.45 * (1.0 - distance / radius) - 0.1
+    band = 3 if value > 0.5 else 2 if value > 0.22 else 1 if value > -0.12 else 0
+    rim = distance / radius > 0.84 and light < 0.1
+    return band, rim
+
+
+def forest_piece(opened):
+    """A piece of the forest of its open sides (north, east, south, west): the canopy, its rim and outline at the open
+    sides, the trunks and their shadow under an open south."""
+    image = canvas(TILE)
+    pixels = image.load()
+    grain = random.Random(4000)
+    noise = [[grain.random() for _ in range(TILE)] for _ in range(TILE)]
+    north, east, south, west = opened
+    if south:
+        draw = ImageDraw.Draw(image)
+        draw.ellipse([2, 12, 13, 16], fill=(12, 16, 14, 90))
+        draw.rectangle([7, 9, 8, 14], fill=BARK)
+        draw.line([(8, 9), (8, 14)], fill=(48, 36, 28, 255))
+        draw.point((6, 14), fill=BARK)
+        draw.point((9, 14), fill=(48, 36, 28, 255))
     for y in range(TILE):
         for x in range(TILE):
-            if depth(mask, x, y, 2, 5) > 0.0 and not (open_south and y >= TILE - 5):
-                pixels[x, y] = LEAF
-    cell.part(depth=3, cast=1)
-    crown = cell.layer().load()
-    cx, cy = 8.0 + rng.uniform(-0.8, 0.8), 6.5 + rng.uniform(-0.8, 0.8)
-    for y in range(TILE):
-        for x in range(TILE):
-            inside = depth(mask, x, y, 2, 5) > 1.0 and not (open_south and y >= TILE - 6)
-            if inside and math.hypot(x + 0.5 - cx, y + 0.5 - cy) < 5.6:
-                crown[x, y] = LEAF
-    draw = cell.paint()
-    for _ in range(6):
-        x, y = rng.randrange(1, TILE - 2), rng.randrange(1, TILE - 3)
-        if depth(mask, x, y, 2, 5) > 1.5:
-            draw.point((x, y), fill=LEAF_LIGHT)
-            draw.point((x + 1, y + 1), fill=LEAF_DARK)
-    cell.grain(seed + 7, 0.25, down=2, up=1)
-    image = cell.image()
-    out = image.load()
-    for y in range(TILE):
-        for x in range(TILE):
-            inside = depth(mask, x, y, 2, 5)
-            bottom = open_south and y >= TILE - 5
-            if 0.0 < inside < 1.0 and not bottom and out[x, y][3]:
-                out[x, y] = OUTLINE
+            inside = canopy_inset(opened, x, y)
+            if inside <= 0.0:
+                continue
+            band, rim = leaf_band(x, y)
+            if rim:
+                band = 0
+            elif noise[y][x] < 0.1:
+                band = min(3, band + 1)
+            elif noise[y][x] > 0.92:
+                band = max(0, band - 1)
+            if inside < 2.0:
+                lit_side = (north and y < TILE // 2) or (west and x < TILE // 2)
+                band = min(3, band + 1) if lit_side else max(0, band - 1)
+            pixels[x, y] = OUTLINE if inside < 1.0 else LEAF_BANDS[band]
+    return image
+
+
+def forest_tile(mask):
+    """A forest cell of a shape: each quarter the same quarter of the piece of the two sides of that quarter, open
+    where the neighbour on that side holds no tree."""
+    opened = (not mask & NORTH, not mask & EAST, not mask & SOUTH, not mask & WEST)
+    half = TILE // 2
+    image = canvas(TILE)
+    for qx, qy, sides in ((0, 0, (True, False, False, True)), (half, 0, (True, True, False, False)),
+                          (half, half, (False, True, True, False)), (0, half, (False, False, True, True))):
+        piece = forest_piece(tuple(open_side and kept for open_side, kept in zip(opened, sides)))
+        image.alpha_composite(piece.crop((qx, qy, qx + half, qy + half)), (qx, qy))
     return image
 
 
@@ -509,12 +645,14 @@ def sheet(columns, count, tiles):
 
 
 def ground_image():
-    """The tileset of the ground: 8 columns by 4 rows, the ground, the stumps and the rubble of a 2 by 2 and a 3 by 3
-    footprint."""
+    """The tileset of the ground: 8 columns by 16 rows, the ground, the stumps and the rubble of a 2 by 2 and a 3 by 3
+    footprint, then the 47 shapes of the mud and of the peat with the grass at their open sides."""
     tiles = [(GROUND + index, ground_tile(index)) for index in range(GROUND_TILES)]
     tiles += [(STUMP_BASE + index, stump_tile(index)) for index in range(STUMPS)]
     for base, size in ((SMALL_RUBBLE, 2), (LARGE_RUBBLE, 3)):
         tiles += [(base + index, tile) for index, tile in enumerate(rubble(size))]
+    for edge, base in ((MUD_EDGE, MUD_TILES[0]), (PEAT_EDGE, PEAT_TILES[0])):
+        tiles += [(edge + rank, edge_tile(base, mask)) for rank, mask in enumerate(SHAPES)]
     return sheet(GROUND_COLUMNS, GROUND_COUNT, tiles)
 
 
@@ -530,8 +668,8 @@ def mountains_image():
 
 
 def forest_image():
-    """The tileset of the forest: the 47 shapes, 16 columns."""
-    return sheet(COLUMNS, SHAPE_COUNT, [(rank, forest_tile(mask, 4000 + rank)) for rank, mask in enumerate(SHAPES)])
+    """The tileset of the forest: the 47 shapes made of the 9 pieces, 16 columns."""
+    return sheet(COLUMNS, SHAPE_COUNT, [(rank, forest_tile(mask)) for rank, mask in enumerate(SHAPES)])
 
 
 SOLID = [{"name": "collision", "type": "string", "value": "solid"}]
@@ -714,6 +852,39 @@ class Board:
                 mx, my = mirror(x, y)
                 self.ground[y][x] = tile
                 self.ground[my][mx] = tile
+        for y in range(HALF):
+            for x in range(SIZE):
+                if self.shore(x, y) and self.ground[y][x] not in MUD_TILES + PUDDLE_TILES + PEAT_TILES:
+                    tile = MUD_TILES[rng.randrange(len(MUD_TILES))]
+                    mx, my = mirror(x, y)
+                    self.ground[y][x] = tile
+                    self.ground[my][mx] = tile
+
+    def shore(self, x, y):
+        """Tells whether a cell is water or beside it, by a side: its ground is mud (ADR-0314)."""
+        return any(self.inside(x + dx, y + dy) and self.cells[y + dy][x + dx] == WATER_LAYER
+                   for dx, dy in ((0, 0), (0, 1), (1, 0), (0, -1), (-1, 0)))
+
+    def dirt_like(self, x, y):
+        """Tells whether a neighbour counts as dirt for the shape of a cell of dirt: dirt or outside the map, as the
+        terrains of the rules of the ground count it; the water lies over mud (ADR-0318)."""
+        return not self.inside(x, y) or is_dirt(self.ground[y][x])
+
+    def shaped(self, x, y):
+        """The ground tile of a cell as written in the map: a cell of dirt takes its shape from its neighbours (the
+        full shape keeping its tile), the same rule the engine applies by the terrains of the rules (ADR-0314,
+        ADR-0318)."""
+        tile = self.ground[y][x]
+        if not is_dirt(tile):
+            return tile
+        mask = 0
+        for bit, (dx, dy) in enumerate(NEIGHBOURS):
+            if self.dirt_like(x + dx, y + dy):
+                mask |= 1 << bit
+        rank = SHAPE_INDEX[shape(mask)]
+        if rank == SHAPE_COUNT - 1:
+            return tile
+        return (PEAT_EDGE if tile in PEAT_TILES else MUD_EDGE) + rank
 
     def ford(self, cx, cy, width, length):
         """Opens a ford across the river at a point of its line (x + y = 64): the cells within half a width along the
@@ -890,7 +1061,7 @@ def level_map(board):
         first += sets[name]["tilecount"]
     layers = [{"id": 1, "name": LAYERS[0], "type": "tilelayer", "x": 0, "y": 0, "width": SIZE, "height": SIZE,
                "opacity": 1, "visible": True,
-               "data": [board.ground[y][x] + firsts[0] for y in reversed(range(SIZE)) for x in range(SIZE)]}]
+               "data": [board.shaped(x, y) + firsts[0] for y in reversed(range(SIZE)) for x in range(SIZE)]}]
     for layer in (WATER_LAYER, MOUNTAINS_LAYER, FOREST_LAYER):
         data = [board.tile(layer, x, y, 0) + firsts[layer] if board.cells[y][x] == layer else 0
                 for y in reversed(range(SIZE)) for x in range(SIZE)]
@@ -922,10 +1093,11 @@ def point(identifier, kind, column, row, name, value):
 
 UNITS = ("goblin_digger", "goblin_raider", "goblin_slinger", "bone_thrall", "skeleton_guard", "skeleton_archer")
 FACINGS = ("down", "downside", "side", "upside", "up")
-POSES = (("idle", 2, 0.5), ("walk", 4, 0.12))
-# The poses of the workers (batch 2): walking with wood or gold, a stroke on a tree (3 frames over 0.6 s) and a hammer
-# stroke on a site (3 frames over 0.8 s).
-WORKER_POSES = POSES + (("carrywood", 4, 0.12), ("carrygold", 4, 0.12), ("strike", 3, 0.2), ("build", 3, 0.2667))
+# The walk is 1.5 times faster than the first values of the page (ADR-0314): its frames last 0.08 s instead of 0.12 s.
+POSES = (("idle", 2, 0.5), ("walk", 4, 0.08))
+# The poses of the workers (batch 2): walking with wood or gold, a stroke on a tree (3 frames over 0.48 s, ADR-0314)
+# and a hammer stroke on a site (3 frames over 0.8 s).
+WORKER_POSES = POSES + (("carrywood", 4, 0.08), ("carrygold", 4, 0.08), ("strike", 3, 0.16), ("build", 3, 0.2667))
 WORKERS = ("goblin_digger", "bone_thrall")
 # The time of an attack of each unit, in seconds (ADR-0272, "Units and buildings", tuned by ADR-0286): the attack pose
 # lasts it, 3 frames for a worker, 4 for a soldier. The death (4 frames of 0.12 s) and the body are drawn facing down.
@@ -2458,6 +2630,11 @@ def main():
                    rules(0, "The rules of the layer " + name + ": the tile of each of the 47 shapes in the tileset of "
                             "the layer, its mask, the sides and the corners that matter (ADR-0272, ADR-0283, "
                             "ADR-0296)."))
+    write_json(LEVELS, "ground.autotile",
+               ground_rules("The rules of the dirt of the ground, by terrains: the mud and the peat, each counting "
+                            "the other as its own, a neighbour of another ground not counted; the tile of each of the "
+                            "47 shapes of each terrain, the full shape its first plain tile, which a cell of a plain "
+                            "tile or a puddle keeps (ADR-0314, ADR-0318)."))
     fog_image(255).save(os.path.join(LEVELS, "shroud.png"))
     fog_image(VEIL_ALPHA).save(os.path.join(LEVELS, "veil.png"))
     write_json(LEVELS, "fog.autotile",
@@ -2471,9 +2648,12 @@ def main():
             print(name)
             print(preview(board))
     provenance(LEVELS, "The tilesets and the maps of the Bog and Bone showcase game (ADR-0272, ADR-0283, ADR-0286, "
-                       "ADR-0296): the four tilesets of the layers, each numbering its tiles from 0 (the ground in "
-                       "variants with the stumps and the rubble of the fallen buildings; the 47 shapes of the water in "
-                       "four frames of 0.25 s; the 47 shapes of the crags; the 47 shapes of the forest), the auto-tiling rules of the water, the crags and the forest, the 47 shapes of the "
+                       "ADR-0296, ADR-0314): the four tilesets of the layers, each numbering its tiles from 0 (the "
+                       "ground in variants with the stumps and the rubble of the fallen buildings and the 47 shapes of "
+                       "the mud and of the peat with the grass at their edges; the 47 shapes of the water in four "
+                       "frames of 0.25 s; the 47 shapes of the crags; the 47 shapes of the forest made of 9 pieces), "
+                       "the auto-tiling rules of the dirt of the ground, the water, the crags and the forest, the 47 "
+                       "shapes of the "
                        "shroud and of the veil of the fog with their rules, and the maps Mire Crossing and Twin "
                        "Barrows, 64 by 64 cells, fair by a half turn, openable in Tiled 1.10 and later; the script "
                        "checks the starts, the mines, the trees near each start and that no free cell is out of "

@@ -51,27 +51,29 @@ final class MapTest
     /** Time of a frame of the water, in seconds. */
     private static final double WATER_FRAME = 0.25;
     /**
-     * Cells of the image of the tileset of the ground, 8 columns by 4 rows: 16 grounds, 2 stumps, 4 and 9 tiles of
-     * rubble, the last cell free (a {@link Tileset} counts the cells of its image, ADR-0296).
+     * Cells of the image of the tileset of the ground, 8 columns by 16 rows: 16 grounds, 2 stumps, 4 and 9 tiles of
+     * rubble, a cell free, the 47 shapes of the mud, a cell free, the 47 shapes of the peat, the last cell free (a
+     * {@link Tileset} counts the cells of its image, ADR-0296, ADR-0314).
      */
-    private static final int GROUND_CELLS = 32;
+    private static final int GROUND_CELLS = 128;
     /** Cells of the image of the tileset of the water, 16 columns by 12 rows: 188 tiles, the last 4 cells free. */
     private static final int WATER_CELLS = 192;
     /** Cells of the image of the tileset of the crags or of the forest, 16 columns by 3 rows: 47 tiles, one free. */
     private static final int SHAPE_CELLS = 48;
     /**
-     * The pixels each layer of Mire Crossing showed over the one tileset before the split (ADR-0283 decision 4),
-     * hashed by {@link LayerPixels}, by layer.
+     * The pixels each layer of Mire Crossing shows, hashed by {@link LayerPixels}, by layer: the water and the crags as
+     * over the one tileset before the split (ADR-0283 decision 4); the ground with the shapes of its dirt and the
+     * forest of 9 pieces as drawn since ADR-0314.
      */
-    private static final List<String> CROSSING_PIXELS = List.of("b9fe96df7c83865f",
+    private static final List<String> CROSSING_PIXELS = List.of("2e6ec7d096c5adfa",
                                                                 "f0575012395681a2",
                                                                 "69a79805ca99f91e",
-                                                                "1df5307d5f22ef44");
-    /** The pixels each layer of Twin Barrows showed before the split, by layer. */
-    private static final List<String> BARROWS_PIXELS = List.of("475c46d91720f0c8",
+                                                                "297533fcade45e90");
+    /** The pixels each layer of Twin Barrows shows, by layer, as {@link #CROSSING_PIXELS}. */
+    private static final List<String> BARROWS_PIXELS = List.of("3ac8ebac5d353bdc",
                                                                "3a51d35d63ef09b3",
                                                                "347fea4af377e335",
-                                                               "f8884fc0db144b12");
+                                                               "6237d182721085af");
 
     /** The maps. */
     private final Fixtures fixtures = new Fixtures();
@@ -177,8 +179,8 @@ final class MapTest
 
     /**
      * Each layer has its own tileset, its tiles numbered from {@code 0} (ADR-0291 decision 2, ADR-0296): the ground is
-     * free and has no rules; the water is solid and animated in 4 frames of 0.25 s, the crags and the trees are solid;
-     * each layer that is auto-tiled has its rules over its own tiles.
+     * free and has the rules of the shapes of its dirt (ADR-0314); the water is solid and animated in 4 frames of
+     * 0.25 s, the crags and the trees are solid; each layer that is auto-tiled has its rules over its own tiles.
      */
     @Test
     void testTileset()
@@ -217,7 +219,8 @@ final class MapTest
             assertEquals(TileCollision.SOLID, mountains.getCollision(shape));
             assertEquals(TileCollision.SOLID, forest.getCollision(shape));
         }
-        assertEquals(AutoTileRules.NONE, ground.getAutoTileRules());
+        assertEquals(DirtTest.MUD_EDGE, ground.getAutoTileRules().match(DirtTest.MUD_TERRAIN, 0));
+        assertEquals(Level.MUD, ground.getAutoTileRules().match(DirtTest.MUD_TERRAIN, AutoTileRules.ALL));
         assertEquals(Level.SHAPES - 1, water.getAutoTileRules().match(AutoTileRules.ALL));
         assertEquals(0, water.getAutoTileRules().match(0));
         assertEquals(0, mountains.getAutoTileRules().match(0));
@@ -227,8 +230,8 @@ final class MapTest
     }
 
     /**
-     * Each layer shows the same pixels as over the one tileset before the split (ADR-0296): every cell, every frame of
-     * the water, every orientation.
+     * Each layer shows the pixels recorded (ADR-0296; the ground and the forest as redrawn by ADR-0314): every cell,
+     * every frame of the water, every orientation.
      */
     @Test
     void testSamePixels()
@@ -243,7 +246,8 @@ final class MapTest
     }
 
     /**
-     * The maps as written by the asset script already follow the rules: the auto-tiling at load changes no cell.
+     * The maps as written by the asset script already follow the rules: the auto-tiling at load changes no cell, the
+     * dirt of the ground shaped by its terrains included (ADR-0318).
      */
     @Test
     void testAutoTileChangesNothing()
@@ -255,7 +259,7 @@ final class MapTest
                                                          loaded == fixtures.getMaps().getCrossing() ? Maps.CROSSING_KEY
                                                                                                     : Maps.BARROWS_KEY);
             final int[] changes = new int[1];
-            for (int layer = Level.WATER_LAYER; layer <= Level.FOREST_LAYER; layer++)
+            for (int layer = Level.GROUND_LAYER; layer <= Level.FOREST_LAYER; layer++)
             {
                 final TileMap map = layers.getMap(Level.NAMES.get(layer));
                 map.getTileset().setAutoTileRules(loaded.getMap(layer).getTileset().getAutoTileRules());

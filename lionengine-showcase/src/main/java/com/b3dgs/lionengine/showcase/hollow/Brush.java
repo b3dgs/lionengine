@@ -131,6 +131,25 @@ final class Brush
     }
 
     /**
+     * Draws a cell of a sheet with its top-left corner at a place of the world, as a tile map draws its tiles.
+     *
+     * @param sheet The sheet.
+     * @param cell The cell.
+     * @param x The horizontal coordinate of its left edge, in meters.
+     * @param y The vertical coordinate of its top edge, in meters.
+     * @return The command buffer, to set the layer and the other properties of the sprite.
+     */
+    CommandBuffer drawCorner(SpriteSheet sheet, int cell, double x, double y)
+    {
+        return commands.add(sheet.getImage().getTexture(),
+                            sheet.getCellX(cell),
+                            sheet.getCellY(cell),
+                            sheet.getCellWidth(),
+                            sheet.getCellHeight())
+                       .position(screenX(x), screenY(y));
+    }
+
+    /**
      * Tells whether a place is in the frame or close to it.
      *
      * @param x The horizontal coordinate, in meters.

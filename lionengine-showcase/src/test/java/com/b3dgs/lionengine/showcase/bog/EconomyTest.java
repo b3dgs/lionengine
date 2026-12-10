@@ -37,10 +37,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 final class EconomyTest
 {
-    /** Steps between two strokes on a tree: 0.6 s. */
-    private static final int STROKE_STEPS = 36;
-    /** Steps a worker stays in a mine: 2.0 s. */
-    private static final int MINE_STEPS = 120;
+    /** Steps between two strokes on a tree: 0.48 s (ADR-0314). */
+    private static final double STROKE_STEPS = 28.8;
+    /** Steps a worker stays in a mine: 1.6 s (ADR-0314). */
+    private static final int MINE_STEPS = 96;
     /** The neighbours of a cell, north first, clockwise: the bits of a mask. */
     private static final int[] NEIGHBOURS =
     {
@@ -88,7 +88,7 @@ final class EconomyTest
     }
 
     /**
-     * A worker strikes the nearest tree every 0.6 s, carries 10 wood home, its side gains them, and it goes back to the
+     * A worker strikes the nearest tree every 0.48 s, carries 10 wood home, its side gains them, and it goes back to the
      * same tree.
      */
     @Test
@@ -195,7 +195,7 @@ final class EconomyTest
     }
 
     /**
-     * A worker goes into the mine of its start, hidden, comes out 2.0 s later with 10 gold beside the mine, carries it
+     * A worker goes into the mine of its start, hidden, comes out 1.6 s later with 10 gold beside the mine, carries it
      * home and goes back.
      */
     @Test

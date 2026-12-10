@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.ui.Widget;
 
 /**
  * The menu: the title over the drifting nebula, the moth beating its wings beside one page of options, the best score
- * of the session and a help line.
+ * of the session on the main page and a help line.
  *
  * <p>
  * Main page: the shields of the moth, then, after one empty row, play, the options and quit. Options page: the
@@ -254,7 +254,10 @@ final class MenuScene implements Scene, UiListener
         text.drawCentered(game.getStrings().get(main ? HEADING : HEADING_OPTIONS), center, HEADING_Y, 1, WHITE);
         FRAME.draw(game.getCommands(), game.getAssets().getWhite(), options.getBottom());
         screen.render(game.getCommands(), MENU_LAYER);
-        text.drawCentered(bestLine, center, BEST_Y, 1, GOLD);
+        if (isBestShown())
+        {
+            text.drawCentered(bestLine, center, BEST_Y, 1, GOLD);
+        }
         text.drawCentered(game.getStrings().get(main ? HELP : HELP_OPTIONS), center, HELP_Y, 1, LILAC);
     }
 
@@ -272,6 +275,16 @@ final class MenuScene implements Scene, UiListener
             screen.close();
             screen = null;
         }
+    }
+
+    /**
+     * Tells whether the best score is drawn: on the main page only, the options page having rows where it stands.
+     *
+     * @return {@code true} on the main page, {@code false} on the options page.
+     */
+    boolean isBestShown()
+    {
+        return options.isMain();
     }
 
     /**

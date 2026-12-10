@@ -484,6 +484,88 @@ final class WildsTest
      */
     private static boolean isGrass(int tile)
     {
-        return tile >= Tiles.GRASS && tile < Tiles.GRASS + Tiles.GRASS_COUNT;
+        final boolean plain = tile >= Tiles.GRASS && tile < Tiles.GRASS + Tiles.GRASS_COUNT;
+        final boolean detail = tile >= Tiles.GRASS_DETAILS && tile < Tiles.GRASS_DETAILS + Tiles.GRASS_DETAIL_COUNT;
+        return plain || detail || isIn(tile, Tiles.BLEAK_GRASSES, Tiles.VARIANT_COUNT);
+    }
+
+    /**
+     * Tells whether a tile is in a run of tiles.
+     *
+     * @param tile The tile.
+     * @param first The first tile of the run.
+     * @param count The count of tiles of the run.
+     * @return {@code true} if the tile is in the run.
+     */
+    private static boolean isIn(int tile, int first, int count)
+    {
+        return tile >= first && tile < first + count;
+    }
+
+    /**
+     * The grounds of the random levels mix the variants of their tiles (ADR-0313): over the seeds, every grass tile
+     * with a detail, every grass tile of the bleak lands and every inner variant of the dirt and of the ash appear; an
+     * inner variant of the dirt or of the ash has no grass on any side nor on any diagonal; the same seed gives the
+     * same ground.
+     */
+    @Test
+    void testGroundVariety()
+    {
+        final Set<Integer> seen = new HashSet<>();
+        for (long seed = FIRST; seed < FIRST + SEEDS; seed++)
+        {
+            final TileMap ground = assets.createWilds(seed).getGround();
+            for (int y = 1; y < ground.getHeight() - 1; y++)
+            {
+                for (int x = 1; x < ground.getWidth() - 1; x++)
+                {
+                    final int tile = ground.get(x, y);
+                    seen.add(Integer.valueOf(tile));
+                    if (isIn(tile, Tiles.DIRT_VARIANTS, Tiles.VARIANT_COUNT)
+                        || isIn(tile, Tiles.ASH_VARIANTS, Tiles.VARIANT_COUNT))
+                    {
+                        assertFalse(isGrassAround(ground, x, y), "Seed " + seed + " at " + x + ", " + y);
+                    }
+                }
+            }
+        }
+        final int[] firsts =
+        {
+            Tiles.GRASS_DETAILS, Tiles.BLEAK_GRASSES, Tiles.DIRT_VARIANTS, Tiles.ASH_VARIANTS
+        };
+        final int[] counts =
+        {
+            Tiles.GRASS_DETAIL_COUNT, Tiles.VARIANT_COUNT, Tiles.VARIANT_COUNT, Tiles.VARIANT_COUNT
+        };
+        for (int run = 0; run < firsts.length; run++)
+        {
+            for (int tile = firsts[run]; tile < firsts[run] + counts[run]; tile++)
+            {
+                assertTrue(seen.contains(Integer.valueOf(tile)), "Tile " + tile);
+            }
+        }
+        assertTrue(seen.contains(Integer.valueOf(Tiles.DIRT)));
+        assertEquals(snapshot(assets.createWilds(FIRST)).get(0), snapshot(assets.createWilds(FIRST)).get(0));
+    }
+
+    /**
+     * Tells whether grass lies around a cell, on a side or on a diagonal.
+     *
+     * @param ground The ground.
+     * @param x The column, not on an edge.
+     * @param y The row, not on an edge.
+     * @return {@code true} if one of the eight cells around is grass.
+     */
+    private static boolean isGrassAround(TileMap ground, int x, int y)
+    {
+        boolean grass = false;
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                grass |= isGrass(ground.get(x + dx, y + dy));
+            }
+        }
+        return grass;
     }
 }

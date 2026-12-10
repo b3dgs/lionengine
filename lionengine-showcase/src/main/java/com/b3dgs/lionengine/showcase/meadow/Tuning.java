@@ -48,6 +48,13 @@ final class Tuning
     static final double GRAVITY = -42.0;
     /** Fastest fall: 0.3 m per step at 60 steps per second, under half of the smallest box. */
     static final double TERMINAL_SPEED = 18.0;
+    /**
+     * Gravity of the fox along the track of a loop (ADR-0312): an eighth of {@link #GRAVITY}, so that the running speed
+     * goes round a loop of the level, about 6.8 m/s at least, and a slower fox falls off its wall or slides back.
+     */
+    static final double LOOP_GRAVITY = GRAVITY / 8.0;
+    /** Speed under which the fox falls off the wall or the ceiling of a loop. */
+    static final double LOOP_GRIP = 3.0;
     /** Vertical speed of the bounce on a stomped monster. */
     static final double STOMP_BOUNCE = 12.0;
     /** Vertical speed of the bounce on a stomped monster while the jump key is held. */

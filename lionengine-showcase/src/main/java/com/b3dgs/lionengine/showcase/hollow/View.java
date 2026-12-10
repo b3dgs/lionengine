@@ -35,7 +35,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * sprite is placed from that same rectangle, so that nothing slides against the tiles. On the layer of the fighters,
  * the bodies come first, then the loot, then the living, the trees, the barrels and the fires from the farthest to
  * the nearest, so that the one in front hides the one behind: the soldier walks behind the leaves of a tree and in
- * front of its trunk (ADR-0188). The tops layer then hides whoever walks behind a wall.
+ * front of its trunk (ADR-0188). The low props of the tiles (a rock, small stones, a bush, a stump, a grave, a cross,
+ * old bones) sort with them by the middle of their base: their tile lies under everyone, and its upright part, the same
+ * pixels without the shadow on the ground, is drawn again in that order, so that it hides the feet of a walker behind
+ * it and is hidden by a walker before it (ADR-0313). The tops layer then hides whoever walks behind a wall.
  * </p>
  */
 final class View
@@ -84,6 +87,14 @@ final class View
     private static final float SHADE = 0.6F;
     /** Half of a size. */
     private static final double HALF = 0.5;
+    /** How far out of the frame a low prop is still drawn, in meters. */
+    private static final double LOW_MARGIN = 1.0;
+    /** Half of the width of a monster the pointer aims at, in meters. */
+    private static final double AIM_WIDTH = 0.45;
+    /** Height of a monster the pointer aims at under its position, in meters. */
+    private static final double AIM_BELOW = 0.3;
+    /** Height of a monster the pointer aims at above its position, in meters. */
+    private static final double AIM_ABOVE = 1.1;
 
     /** The assets. */
     private final Assets assets;
@@ -105,6 +116,10 @@ final class View
     private final double[] heights = new double[CAPACITY];
     /** Count of sorted fighters. */
     private int count;
+    /** The next sorted fighter to draw. */
+    private int nextFighter;
+    /** The next low prop to draw. */
+    private int nextLow;
 
     /**
      * Creates the view.
@@ -203,22 +218,96 @@ final class View
         final Realm realm = stage.getRealm();
         final Field field = realm.getField();
         final Transformable soldier = realm.getPosition(realm.getSoldier());
-        int next = 0;
+        final Level level = stage.getLevel();
+        nextFighter = 0;
+        nextLow = 0;
         scenery.begin(field.getCount(), stage.getClock());
         for (int i = 0; i < field.getCount(); i++)
         {
-            while (next < count && heights[next] > field.getY(i))
-            {
-                renderFighter(stage, sorted[next]);
-                next++;
-            }
+            renderFarther(stage, level, field.getY(i));
             scenery.renderProp(field, i, soldier.getX(), soldier.getY(), stage.getClock());
         }
-        while (next < count)
+        renderFarther(stage, level, Double.NEGATIVE_INFINITY);
+    }
+
+    /**
+     * Draws the living fighters and the low props not drawn yet that stand farther than a place, from the farthest to
+     * the nearest: a fighter by its position, a low prop by the middle of its base.
+     *
+     * @param stage The rules.
+     * @param level The level, which lists the low props.
+     * @param y The vertical coordinate of the place, in meters.
+     */
+    private void renderFarther(Stage stage, Level level, double y)
+    {
+        final List<Level.Low> lows = level.getLows();
+        boolean more = true;
+        while (more)
         {
-            renderFighter(stage, sorted[next]);
-            next++;
+            final boolean fighter = nextFighter < count && heights[nextFighter] > y;
+            final boolean low = nextLow < lows.size() && lows.get(nextLow).getBase() > y;
+            if (fighter && (!low || heights[nextFighter] > lows.get(nextLow).getBase()))
+            {
+                renderFighter(stage, sorted[nextFighter]);
+                nextFighter++;
+            }
+            else if (low)
+            {
+                renderLow(level, lows.get(nextLow));
+                nextLow++;
+            }
+            else
+            {
+                more = false;
+            }
         }
+    }
+
+    /**
+     * Draws the upright part of a low prop over what stands behind it, if it is in the frame.
+     *
+     * @param level The level, whose tileset holds the upright part.
+     * @param low The low prop.
+     */
+    private void renderLow(Level level, Level.Low low)
+    {
+        if (brush.isNear(low.column() + HALF, low.row() + HALF, LOW_MARGIN))
+        {
+            brush.drawCorner(level.getThings().getTileset().getSheet(),
+                             Tiles.getUpright(low.tile()),
+                             low.column(),
+                             low.row() + 1.0)
+                 .layer(ACTOR_LAYER);
+        }
+    }
+
+    /**
+     * Tells whether a place of the frame shows a living monster, as of the last frame drawn: the cursor turns to a
+     * sight there.
+     *
+     * @param stage The rules.
+     * @param x The horizontal coordinate, in pixels of the frame.
+     * @param y The vertical coordinate, in pixels of the frame, Y down.
+     * @return {@code true} over the body of a living monster.
+     */
+    boolean isMonsterAt(Stage stage, double x, double y)
+    {
+        final double worldX = (x + brush.getPixelX()) / brush.getScale();
+        final double worldY = (Game.HEIGHT - y + brush.getPixelY()) / brush.getScale();
+        final Realm realm = stage.getRealm();
+        final Query query = realm.getMonsterQuery();
+        boolean found = false;
+        for (int i = 0; i < query.getCount() && !found; i++)
+        {
+            final long id = query.getId(i);
+            final Transformable position = realm.getPosition(id);
+            final double rise = worldY - position.getY();
+            found = !realm.getFighter(id).isDead()
+                    && Math.abs(worldX - position.getX()) <= AIM_WIDTH
+                    && rise >= -AIM_BELOW
+                    && rise <= AIM_ABOVE;
+        }
+        return found;
     }
 
     /**

@@ -43,13 +43,14 @@ final class MarshTest
     /** The seed of the map whose pixels are compared. */
     private static final long SEED = 42L;
     /**
-     * The pixels each layer of the map of {@link #SEED} showed over the one tileset before the split (ADR-0283 decision
-     * 4), hashed by {@link LayerPixels}, by layer.
+     * The pixels each layer of the map of {@link #SEED} shows, hashed by {@link LayerPixels}, by layer: the water and
+     * the crags as over the one tileset before the split (ADR-0283 decision 4); the ground with the shapes of its dirt
+     * and the forest of 9 pieces as drawn since ADR-0314.
      */
-    private static final List<String> PIXELS = List.of("6a5ba83b560d082f",
+    private static final List<String> PIXELS = List.of("6d0db66ee4681217",
                                                        "47d02d807b43392b",
                                                        "e2fa008e85a2d0e7",
-                                                       "8a9ac307e6b62338");
+                                                       "b641a46893124711");
 
     /** The maps. */
     private final Fixtures fixtures = new Fixtures();
@@ -153,8 +154,8 @@ final class MarshTest
     }
 
     /**
-     * A random map is written over the tileset of each layer of the drawn maps (ADR-0296) and shows the same pixels as
-     * over the one tileset before the split.
+     * A random map is written over the tileset of each layer of the drawn maps (ADR-0296) and shows the pixels
+     * recorded (the ground and the forest as redrawn by ADR-0314).
      */
     @Test
     void testSamePixels()

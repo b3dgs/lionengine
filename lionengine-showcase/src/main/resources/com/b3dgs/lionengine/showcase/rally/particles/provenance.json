@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "written by hand",
+  "model": "none: a definition file of numbers, no generative image or audio model, no third-party material; the file was written with an AI coding agent",
+  "date": "2026-12-10",
+  "comment": "Particle definitions of the Neon Rally showcase game (ADR-0316): the sparks of a paddle return and of a wall bounce, in the colors of the paddles and the walls."
+}

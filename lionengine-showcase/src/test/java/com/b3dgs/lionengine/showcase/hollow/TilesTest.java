@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -53,6 +54,16 @@ final class TilesTest
     static final double SHIMMER_SECONDS = 0.3;
     /** First of the later frames of the shimmer, after the tiles placed in the level. */
     private static final int WATER_FRAMES = 96;
+    /**
+     * Tiles of the tileset, 22 rows of 8: the tiles placed in the level, the later frames of the shimmer, the variants
+     * of the grounds and the upright parts of the low props (ADR-0313).
+     */
+    private static final int TILE_COUNT = 176;
+    /** The low props, in the order of their upright parts. */
+    private static final int[] LOWS =
+    {
+        Tiles.ROCK, Tiles.STONES, Tiles.BUSH, Tiles.STUMP, Tiles.GRAVE, Tiles.CROSS, Tiles.BONES
+    };
     /** Step of the game, in seconds. */
     static final double STEP = 1.0 / 60.0;
     /** Steps of a third of a second, a frame of the shimmer and a little more. */
@@ -253,6 +264,64 @@ final class TilesTest
     }
 
     /**
+     * The low props of the tiles (a rock, small stones, a bush, a stump, a grave, a cross, old bones) have an upright
+     * part each, in the last row of the tileset, which stops nothing, is not animated and is placed in no cell of the
+     * level; the other tiles have none (ADR-0313).
+     */
+    @Test
+    void testUpright()
+    {
+        final TileMap things = assets.getLevel().getThings();
+        final Tileset tileset = things.getTileset();
+
+        for (int i = 0; i < LOWS.length; i++)
+        {
+            final int upright = Tiles.getUpright(LOWS[i]);
+            assertEquals(Tiles.UPRIGHT + i, upright);
+            assertTrue(upright < tileset.getTileCount());
+            assertNotEquals(TileCollision.SOLID, tileset.getCollision(upright));
+            assertNull(tileset.getAnimation(upright));
+            assertNull(find(things, upright));
+            assertNull(find(assets.getLevel().getGround(), upright));
+        }
+        assertTrue(Tiles.getUpright(Tiles.GRASS) < 0);
+        assertTrue(Tiles.getUpright(Tiles.WALL) < 0);
+        assertTrue(Tiles.getUpright(Tiles.WATER) < 0);
+        assertTrue(Tiles.getUpright(Tiles.RUBBLE) < 0);
+        assertTrue(Tiles.getUpright(Tiles.UPRIGHT) < 0);
+    }
+
+    /**
+     * The ground of the level of the game mixes every variant of its grounds with the plain tiles (ADR-0313): the
+     * grass with a detail, the grass of the bleak lands, the inner dirt, ash and paving, and the floor without its
+     * broken board.
+     */
+    @Test
+    void testGroundVariants()
+    {
+        final TileMap ground = assets.getLevel().getGround();
+        final int[] variants =
+        {
+            Tiles.GRASS, Tiles.DIRT, Tiles.ASH, Tiles.COBBLE, Tiles.PLANKS, Tiles.PLANKS_VARIANT,
+            Tiles.COBBLE_VARIANTS, Tiles.COBBLE_VARIANTS + 1
+        };
+        for (final int tile : variants)
+        {
+            assertNotNull(find(ground, tile), "Tile " + tile);
+        }
+        for (int i = 0; i < Tiles.VARIANT_COUNT; i++)
+        {
+            assertNotNull(find(ground, Tiles.BLEAK_GRASSES + i));
+            assertNotNull(find(ground, Tiles.DIRT_VARIANTS + i));
+            assertNotNull(find(ground, Tiles.ASH_VARIANTS + i));
+        }
+        for (int i = 0; i < Tiles.GRASS_DETAIL_COUNT; i++)
+        {
+            assertNotNull(find(ground, Tiles.GRASS_DETAILS + i));
+        }
+    }
+
+    /**
      * In the tileset of the game, water and tall tiles are solid, and the low things a walker crosses are not.
      */
     @Test
@@ -283,7 +352,8 @@ final class TilesTest
         final TileMap things = assets.getLevel().getThings();
         final Tileset tileset = things.getTileset();
 
-        assertEquals(WATER_FRAMES + (SHIMMER_FRAMES - 1) * Tiles.MASKS, tileset.getTileCount());
+        assertEquals(TILE_COUNT, tileset.getTileCount());
+        assertEquals(Tiles.GRASS_DETAILS, WATER_FRAMES + (SHIMMER_FRAMES - 1) * Tiles.MASKS);
         for (int tile = 0; tile < tileset.getTileCount(); tile++)
         {
             final Animation shimmer = tileset.getAnimation(tile);

@@ -5,11 +5,11 @@
   "name": "hollow",
   "image": "../images/tiles.png",
   "imagewidth": 256,
-  "imageheight": 576,
+  "imageheight": 704,
   "tilewidth": 32,
   "tileheight": 32,
   "columns": 8,
-  "tilecount": 144,
+  "tilecount": 176,
   "margin": 0,
   "spacing": 0,
   "tiles": [

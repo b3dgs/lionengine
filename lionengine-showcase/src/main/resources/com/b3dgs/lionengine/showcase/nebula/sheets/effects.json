@@ -1,7 +1,7 @@
 {
   "format": "lionengine.sheet",
   "version": 1,
-  "comment": "Explosion, orb, spark, bolt and shields, in cells of 32 by 32 pixels.",
+  "comment": "Explosion, orb, spark, bolt, shields, the bullets of the weapons found and the icons of the weapons, in cells of 32 by 32 pixels.",
   "image": "images/effects.png",
   "cellWidth": 32,
   "cellHeight": 32,

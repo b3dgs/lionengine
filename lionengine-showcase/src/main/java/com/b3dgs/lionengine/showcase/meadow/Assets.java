@@ -36,7 +36,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The sheets have cells of 32 by
  * 32 pixels, one meter: the tiles (the tileset of the Tiled level, loaded with it), the fox, the monsters and the
- * items; the den is one cell of 64 by 96 pixels per look, the display icons 16 by 16, and the font is the proportional
+ * items; the den is one cell of 64 by 96 pixels per look, a loop two cells of 128 by 120 pixels (its back and its
+ * front, ADR-0312), the display icons 16 by 16, and the font is the proportional
  * file {@code fonts/proportional.fnt} (ADR-0195). The sky, the mountains, the hills, a line of far trees, the clouds
  * and the plain are the images of the background, the last two drawn in perspective (ADR-0301).
  * </p>
@@ -75,10 +76,18 @@ final class Assets
     static final ResourceKey ITEMS_IMAGE = new ResourceKey("images/items.png");
     /** Items sheet. */
     static final ResourceKey ITEMS = new ResourceKey("sheets/items");
+    /** Image of the frames of a sparkle. */
+    static final ResourceKey SPARKLES_IMAGE = new ResourceKey("images/sparkles.png");
+    /** Sheet of the frames of a sparkle. */
+    static final ResourceKey SPARKLES = new ResourceKey("sheets/sparkles");
     /** Den image. */
     static final ResourceKey DEN_IMAGE = new ResourceKey("images/den.png");
     /** Den sheet. */
     static final ResourceKey DEN = new ResourceKey("sheets/den");
+    /** Loop image: its back, then its front. */
+    static final ResourceKey LOOP_IMAGE = new ResourceKey("images/loop.png");
+    /** Loop sheet. */
+    static final ResourceKey LOOP = new ResourceKey("sheets/loop");
     /** Clouds, drawn in perspective: the far ones on the first rows. */
     static final ResourceKey CLOUDS = new ResourceKey("images/clouds.png");
     /** Display icons image. */
@@ -117,6 +126,12 @@ final class Assets
     static final int CELL = 32;
     /** Layer of the text, above everything else. */
     static final int TEXT_LAYER = 12;
+    /** Width of a loop, in pixels: its ring centered. */
+    static final int LOOP_WIDTH = 128;
+    /** Height of a loop, in pixels: its ring standing on the bottom. */
+    static final int LOOP_HEIGHT = 120;
+    /** Radius of the track of the loop drawn, the inner edge of its ring, in meters (56 pixels). */
+    static final double LOOP_RADIUS = 1.75;
 
     /** Width of the den, in pixels. */
     private static final int DEN_WIDTH = 64;
@@ -124,6 +139,8 @@ final class Assets
     private static final int DEN_HEIGHT = 96;
     /** Side of an icon, in pixels. */
     private static final int ICON = 16;
+    /** Side of a frame of a sparkle, in pixels. */
+    private static final int SPARKLE = 8;
 
     /**
      * Creates the resources of the game: every packaged file, served under its key.
@@ -157,8 +174,12 @@ final class Assets
     private final SpriteSheet itemSheet;
     /** Den. */
     private final SpriteSheet denSheet;
+    /** Loop. */
+    private final SpriteSheet loopSheet;
     /** Display icons. */
     private final SpriteSheet iconSheet;
+    /** Frames of a sparkle. */
+    private final SpriteSheet sparkleSheet;
     /** Image cache of the game, owned by the thread that loaded it. */
     private final ImageCache cache;
 
@@ -179,7 +200,9 @@ final class Assets
         monsterSheet = sheets.add(MONSTERS, MONSTERS_IMAGE, grid);
         itemSheet = sheets.add(ITEMS, ITEMS_IMAGE, grid);
         denSheet = sheets.add(DEN, DEN_IMAGE, new SheetGrid(DEN_WIDTH, DEN_HEIGHT));
+        loopSheet = sheets.add(LOOP, LOOP_IMAGE, new SheetGrid(LOOP_WIDTH, LOOP_HEIGHT));
         iconSheet = sheets.add(ICONS, ICONS_IMAGE, new SheetGrid(ICON, ICON));
+        sparkleSheet = sheets.add(SPARKLES, SPARKLES_IMAGE, new SheetGrid(SPARKLE, SPARKLE));
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
         bitmapFont.setLayer(TEXT_LAYER);
         layers = new Image[]
@@ -283,6 +306,16 @@ final class Assets
     }
 
     /**
+     * Returns the loop: its back, drawn behind the fox, then its front, drawn over it.
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getLoop()
+    {
+        return loopSheet;
+    }
+
+    /**
      * Returns the display icons: full heart, empty heart, fox head, coin, clock.
      *
      * @return The sheet.
@@ -290,6 +323,16 @@ final class Assets
     SpriteSheet getIcons()
     {
         return iconSheet;
+    }
+
+    /**
+     * Returns the frames of a sparkle of a coin taken: a star of four points twinkling out, four frames of 8 pixels.
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getSparkles()
+    {
+        return sparkleSheet;
     }
 
     /**

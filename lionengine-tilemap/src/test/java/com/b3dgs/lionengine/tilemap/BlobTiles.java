@@ -38,12 +38,12 @@ final class BlobTiles
     /** The masks of the four sides: north, east, south, west. */
     private static final int SIDES = AutoTileRules.NORTH | AutoTileRules.EAST | AutoTileRules.SOUTH | AutoTileRules.WEST;
     /** Horizontal offset of each neighbor, by bit: north, then clockwise. */
-    private static final int[] DX =
+    static final int[] DX =
     {
         0, 1, 1, 1, 0, -1, -1, -1
     };
     /** Vertical offset of each neighbor, by bit: north, then clockwise. */
-    private static final int[] DY =
+    static final int[] DY =
     {
         1, 1, 0, -1, -1, -1, 0, 1
     };
@@ -105,6 +105,22 @@ final class BlobTiles
             builder.add(MASKS[i], shape(MASKS[i] | ~SIDES & AutoTileRules.ALL) | SIDES, i);
         }
         return builder.build();
+    }
+
+    /**
+     * Adds the rules of the 47 shapes of a terrain to a builder: for each shape, its mask, a care of its sides and of
+     * the corners whose two sides it has, and its tile, the first tile of the terrain plus its rank (ADR-0318).
+     *
+     * @param builder The builder, the terrain declared with the 47 tiles from {@code first}.
+     * @param terrain The terrain.
+     * @param first The tile of the first shape.
+     */
+    static void addRules(AutoTileRules.Builder builder, int terrain, int first)
+    {
+        for (int i = 0; i < MASKS.length; i++)
+        {
+            builder.add(terrain, MASKS[i], shape(MASKS[i] | ~SIDES & AutoTileRules.ALL) | SIDES, first + i);
+        }
     }
 
     /**

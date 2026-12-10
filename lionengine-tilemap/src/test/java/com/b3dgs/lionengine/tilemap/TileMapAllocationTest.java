@@ -62,6 +62,15 @@ final class TileMapAllocationTest
     private static final int QUERIES = 10_000;
     /** Allocation tolerance, in bytes, over every measured round. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
+    /** Pattern of the terrain rounds: plain mud, plain water, grass, empty, plain mud. */
+    private static final int[] TERRAIN_PATTERN =
+    {
+        TerrainTiles.MUD_FIRST + TerrainTiles.FULL,
+        TerrainTiles.WATER_FIRST + TerrainTiles.FULL,
+        TerrainTiles.GRASS,
+        TileMap.EMPTY,
+        TerrainTiles.MUD_FIRST + TerrainTiles.FULL
+    };
 
     /**
      * Creates the test.
@@ -302,6 +311,79 @@ final class TileMapAllocationTest
         assertTrue(notified[0] > (long) ROUNDS * SIZE * SIZE / 2, () -> "Notifications: " + notified[0]);
         map.close();
         group.release();
+    }
+
+    /**
+     * One hundred rounds that fill a map with mud, water, grass and empty cells, auto-tile it whole and by areas and
+     * place a row of cells, with the rules of two terrains joined one way and a listener that allocates nothing,
+     * allocate nothing, measured in steady state by {@link AllocationMeasure}, after a warm-up round (REQ-MAP-018,
+     * ADR-0318).
+     */
+    @Test
+    void testTerrainAutoTileAllocatesNothing()
+    {
+        final FakeResourceProvider provider = new FakeResourceProvider(false);
+        provider.put(IMAGE, PngWriter.rgba(16, 8, new int[TerrainTiles.TILE_COUNT]).write());
+        final ImageCache cache = new ImageCache(new Resources(provider), new RecordingBackend());
+        final SheetGroup group = new SheetGroup(cache);
+        group.add(TILES, IMAGE, new SheetGrid(1, 1));
+        final TileMap map = new TileMap(group, TILES, SIZE, SIZE);
+        map.getTileset().setAutoTileRules(TerrainTiles.createRules(true, false));
+        final long[] notified = new long[1];
+        map.setTileChangedListener((tx, ty, oldTile, newTile) -> notified[0]++);
+        terrainRound(map);
+
+        final long allocated = AllocationMeasure.steadyState(() -> terrainRounds(map, notified),
+                                                             ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(notified[0] > (long) ROUNDS * SIZE * SIZE / 2, () -> "Notifications: " + notified[0]);
+        map.close();
+        group.release();
+    }
+
+    /**
+     * Runs the measured terrain rounds, with the notification counter reset first.
+     *
+     * @param map The map.
+     * @param notified The notification count, reset then updated by the rounds.
+     */
+    private static void terrainRounds(TileMap map, long[] notified)
+    {
+        notified[0] = 0L;
+        for (int r = 0; r < ROUNDS; r++)
+        {
+            terrainRound(map);
+        }
+    }
+
+    /**
+     * Fills the map with a pattern of plain mud, plain water, grass and empty cells, auto-tiles it whole and by areas
+     * of 10 by 10 cells, then places a row of water.
+     *
+     * @param map The map.
+     */
+    private static void terrainRound(TileMap map)
+    {
+        for (int ty = 0; ty < SIZE; ty++)
+        {
+            for (int tx = 0; tx < SIZE; tx++)
+            {
+                map.set(tx, ty, TERRAIN_PATTERN[(tx * 7 + ty * 3) % TERRAIN_PATTERN.length]);
+            }
+        }
+        map.autoTile();
+        for (int ty = 0; ty < SIZE; ty += 10)
+        {
+            for (int tx = 0; tx < SIZE; tx += 10)
+            {
+                map.autoTile(tx, ty, 10, 10);
+            }
+        }
+        for (int tx = 0; tx < SIZE; tx++)
+        {
+            map.place(tx, SIZE / 2, TerrainTiles.WATER_FIRST + TerrainTiles.FULL);
+        }
     }
 
     /**

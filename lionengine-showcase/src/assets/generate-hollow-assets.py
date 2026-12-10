@@ -425,12 +425,13 @@ def edged(base, mask, seed, corner=-1, scorch=False):
     return image
 
 
-def planks_tile():
+def planks_tile(seed=31, broken=True):
     """A floor of old boards with their grain, joints and nails, one of them broken: each board is lit along its
-    upper edge and shaded along its lower one."""
+    upper edge and shaded along its lower one. Without broken, the floor keeps every board whole and shows a dark
+    stain instead (a variant, ADR-0313)."""
     image = canvas(TILE, color=WOOD)
     pixels = image.load()
-    rng = random.Random(31)
+    rng = random.Random(seed)
     for board in range(4):
         top = board * 8
         wood = (0, -1, 0, 1)[board]
@@ -449,6 +450,9 @@ def planks_tile():
         for nail in (x - 2, x + 3):
             pixels[nail, y + 3] = OUTLINE
             pixels[nail - 1, y + 2] = tone(WOOD, 2)
+    if not broken:
+        stain(image, rng, WOOD)
+        return image
     hole = Image.new("1", (TILE, TILE), 0)
     ImageDraw.Draw(hole).polygon([(14, 18), (20, 17), (22, 22), (16, 23)], fill=1)
     inside = hole.load()
@@ -480,19 +484,226 @@ def furrows_tile():
     return image
 
 
-def cobble_tile():
-    """Old paving stones in the dirt, each a low volume that drops a shadow."""
+def cobble_tile(seed=41, wear=0):
+    """Old paving stones in the dirt, each a low volume that drops a shadow. A worn variant (ADR-0313): with wear 1,
+    grass grows in the joints; with wear 2, a stone is missing and one is cracked."""
     cell = lit()
     cell.stamp(dirt_tile(3), "paint")
-    rng = random.Random(41)
+    rng = random.Random(seed)
     draw = cell.part(depth=2, cast=1)
+    stones = []
     for y in range(1, TILE - 6, 10):
         for x in range(1 + (y // 10 % 2) * 5, TILE - 8, 11):
             w, h = 7 + rng.randrange(3), 6 + rng.randrange(2)
-            draw.rounded_rectangle([x, y, x + w, y + h], radius=1,
-                                   fill=rng.choice((STONE, STONE, (112, 104, 106, 255), (96, 98, 112, 255))))
-    cell.grain(42, 0.06, 2, 1, only=[STONE, (112, 104, 106, 255), (96, 98, 112, 255)])
+            color = rng.choice((STONE, STONE, (112, 104, 106, 255), (96, 98, 112, 255)))
+            stones.append((x, y, w, h))
+            if wear != 2 or len(stones) != 5:
+                draw.rounded_rectangle([x, y, x + w, y + h], radius=1, fill=color)
+    cell.grain(seed + 1, 0.06, 2, 1, only=[STONE, (112, 104, 106, 255), (96, 98, 112, 255)])
+    draw = cell.flat()
+    if wear == 1:
+        for x, y, w, h in stones[1::2]:
+            draw.point([(x + w + 1, y + h - 1), (x + w + 1, y + h - 2), (x + w + 2, y + h)], fill=GRASS_LIGHT)
+            draw.point([(x + w + 2, y + h - 1)], fill=GRASS)
+    elif wear == 2:
+        x, y, w, h = stones[1]
+        draw.line([(x + 2, y + 1), (x + 4, y + 3), (x + 3, y + h - 1)], fill=STONE_DARK)
+        x, y, w, h = stones[4]
+        draw.point([(x + 2, y + 3), (x + w - 2, y + 2)], fill=STONE_LIGHT)
+        draw.point([(x + 3, y + 3), (x + w - 1, y + 2)], fill=STONE)
     return cell.image()
+
+
+# Fallen leaves, from ochre to rust, and the dull ones of the bleak lands.
+AUTUMN = ((150, 112, 52, 255), (134, 72, 42, 255), (112, 86, 50, 255))
+WITHERED = ((96, 84, 66, 255), (84, 74, 64, 255), (110, 100, 80, 255))
+
+
+def stain(image, rng, ground):
+    """A dark ragged stain inside a tile: damp, soot or old blood soaked in."""
+    pixels = image.load()
+    cx, cy = rng.randrange(10, TILE - 10), rng.randrange(10, TILE - 10)
+    for y in range(cy - 5, cy + 6):
+        for x in range(cx - 7, cx + 8):
+            reach = math.hypot((x - cx) / 7.0, (y - cy) / 5.0)
+            if reach < 1.0 and rng.random() > reach * reach:
+                pixels[x, y] = tone(ground, -2 if reach < 0.5 else -1)
+
+
+def tuft(pixels, x, y, blade, ground, tall=3):
+    """A tuft of a few blades, the middle one the tallest, lit at its tip, dropping its shadow down and right."""
+    for dx, height in ((-1, tall - 1), (0, tall), (1, tall - 1)):
+        for step in range(height):
+            pixels[x + dx, y - step] = tone(blade, 1) if step == height - 1 else blade
+    pixels[x + 2, y + 1] = tone(ground, -2)
+    pixels[x + 1, y + 1] = tone(ground, -1)
+
+
+def fallen_leaf(pixels, x, y, color, ground):
+    """A fallen leaf: three pixels and their shadow."""
+    pixels[x, y] = tone(color, 1)
+    pixels[x + 1, y] = color
+    pixels[x + 1, y + 1] = tone(color, -1)
+    pixels[x + 2, y + 1] = tone(ground, -1)
+
+
+def spots(rng, count, margin=6, spread=None):
+    """Draws places of details inside a tile, around one center when spread is given, so that the tile joins any
+    other one."""
+    if spread is None:
+        return [(rng.randrange(margin, TILE - margin), rng.randrange(margin, TILE - margin)) for _ in range(count)]
+    cx, cy = rng.randrange(margin + spread, TILE - margin - spread), rng.randrange(margin + spread,
+                                                                                   TILE - margin - spread)
+    return [(cx + rng.randrange(-spread, spread + 1), cy + rng.randrange(-spread, spread + 1)) for _ in range(count)]
+
+
+def grass_detail(kind):
+    """A grass tile with one detail that breaks the repeats of a large lawn (ADR-0313), kept inside the tile so that
+    it joins any other grass tile: 0 a clump of tall tufts, 1 pebbles, 2 a patch of flowers, 3 fallen leaves, 4 dark
+    moss, 5 clover, 6 small mushrooms, 7 a fallen twig."""
+    image = grass_tile(10 + 2 * kind)
+    pixels = image.load()
+    rng = random.Random(500 + kind)
+    if kind == 0:
+        for x, y in spots(rng, 5, 7, 4):
+            tuft(pixels, x, y, GRASS_LIGHT if rng.random() < 0.7 else GRASS_DRY, GRASS, 4)
+    elif kind == 1:
+        for x, y in spots(rng, 4, 7):
+            pebble(pixels, x, y, 2 + rng.randrange(2), GRASS)
+    elif kind == 2:
+        flower = FLOWERS[rng.randrange(len(FLOWERS))]
+        for x, y in spots(rng, 8, 7, 5):
+            pixels[x, y] = flower
+            pixels[x, y - 1] = tone(flower, 1)
+            pixels[x, y + 1] = GRASS_LIGHT
+            pixels[x + 1, y + 1] = tone(GRASS_DARK, -1)
+    elif kind == 3:
+        for x, y in spots(rng, 7, 6):
+            fallen_leaf(pixels, x, y, AUTUMN[rng.randrange(len(AUTUMN))], GRASS)
+    elif kind == 4:
+        patches(image, 520, tone(GRASS_DARK, -1), 2, 7)
+        for x, y in spots(rng, 6, 9):
+            pixels[x, y] = tone(GRASS_LIGHT, 1)
+    elif kind == 5:
+        for x, y in spots(rng, 5, 6):
+            for dx, dy in ((0, 0), (1, 0), (0, 1), (-1, 0)):
+                pixels[x + dx, y + dy] = GRASS_LIGHT if dy == 0 else tone(GRASS_LIGHT, 1)
+            pixels[x + 1, y + 1] = tone(GRASS_DARK, -1)
+    elif kind == 6:
+        for x, y in spots(rng, 3, 8, 5):
+            cap = (178, 72, 58, 255) if rng.random() < 0.5 else BONE_DARK
+            pixels[x, y + 1] = BONE
+            pixels[x, y + 2] = BONE_DARK
+            for dx in (-1, 0, 1):
+                pixels[x + dx, y] = tone(cap, 1) if dx < 1 else cap
+            pixels[x, y - 1] = tone(cap, 1)
+            pixels[x + 1, y + 2] = tone(GRASS, -2)
+            pixels[x + 2, y + 1] = tone(GRASS, -2)
+    else:
+        x, y = rng.randrange(7, 12), rng.randrange(10, TILE - 10)
+        for step in range(13):
+            row = y + step // 4
+            pixels[x + step, row] = BARK if step % 3 else BARK_DARK
+            pixels[x + step, row + 1] = tone(GRASS, -2)
+        for dx, dy in ((4, -1), (5, -2), (9, 3), (10, 4)):
+            pixels[x + dx, y + dy] = BARK
+        fallen_leaf(pixels, x + 6, y - 3, AUTUMN[0], GRASS)
+    return image
+
+
+def bleak_grass(kind):
+    """A tile of the bleak lands: the grass gone dry in patches inside the tile, so that it joins any other grass
+    tile (ADR-0313): 0 dry patches and dead tufts, 1 bare cracked earth, 2 a bone in the dry grass, 3 withered
+    leaves."""
+    image = grass_tile(20 + 2 * kind)
+    pixels = image.load()
+    rng = random.Random(540 + kind)
+    patches(image, 560 + kind, tone(GRASS_DRY, -1), 3, 7)
+    patches(image, 570 + kind, GRASS_DRY, 2, 6)
+    if kind == 0:
+        for x, y in spots(rng, 5, 7):
+            tuft(pixels, x, y, GRASS_DRY, GRASS, 3)
+    elif kind == 1:
+        patches(image, 580, DIRT_DARK, 2, 7)
+        x, y = rng.randrange(9, 14), rng.randrange(10, 18)
+        for step in range(9):
+            pixels[x + step, y + (step * 2) // 5] = tone(DIRT_DARK, -2)
+    elif kind == 2:
+        x, y = rng.randrange(9, 16), rng.randrange(12, 20)
+        for step in range(6):
+            pixels[x + step, y + step // 3] = BONE if step % 5 else BONE_LIGHT
+            pixels[x + step + 1, y + step // 3 + 1] = tone(GRASS, -2)
+        pixels[x - 1, y - 1] = BONE
+        pixels[x - 1, y + 1] = BONE
+        pixels[x + 6, y + 1] = BONE_DARK
+    else:
+        for x, y in spots(rng, 6, 6):
+            fallen_leaf(pixels, x, y, WITHERED[rng.randrange(len(WITHERED))], GRASS)
+    return image
+
+
+def dirt_variant(kind):
+    """A tile of dirt to mix with the plain one in a large patch (ADR-0313): 0 a scatter of pebbles, 1 a long crack,
+    2 grass growing through, 3 fallen leaves."""
+    image = dirt_tile(20 + kind)
+    pixels = image.load()
+    rng = random.Random(600 + kind)
+    if kind == 0:
+        for x, y in spots(rng, 4, 7):
+            pebble(pixels, x, y, 2, DIRT)
+    elif kind == 1:
+        x, y = rng.randrange(5, 9), rng.randrange(9, 14)
+        for step in range(20):
+            row = y + (step * 3) // 7 + (1 if step % 6 == 3 else 0)
+            pixels[x + step, row] = tone(DIRT, -2)
+            pixels[x + step, row + 1] = tone(DIRT, 1)
+    elif kind == 2:
+        for x, y in spots(rng, 4, 7, 4):
+            tuft(pixels, x, y, GRASS_LIGHT, DIRT, 3)
+    else:
+        for x, y in spots(rng, 6, 6):
+            fallen_leaf(pixels, x, y, AUTUMN[rng.randrange(len(AUTUMN))], DIRT)
+    return image
+
+
+def ash_variant(kind):
+    """A tile of scorched earth to mix with the plain one (ADR-0313): 0 a charred bone, 1 a nest of embers, 2 a
+    burnt plank, 3 a drift of pale ash."""
+    image = ash_tile(20 + kind)
+    pixels = image.load()
+    rng = random.Random(640 + kind)
+    x, y = rng.randrange(9, TILE - 14), rng.randrange(9, TILE - 12)
+    if kind == 0:
+        for step in range(7):
+            pixels[x + step, y] = BONE_DARK if step % 6 else BONE
+            pixels[x + step, y + 1] = tone(ASH, -2)
+        pixels[x + 2, y] = (40, 34, 34, 255)
+    elif kind == 1:
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (2, 1), (1, 2), (3, 0)):
+            pixels[x + dx, y + dy] = FLAME if (dx + dy) % 2 == 0 else EMBER
+        pixels[x + 1, y + 1] = FLAME_LIGHT
+        pixels[x - 1, y + 1] = FLAME_DARK
+    elif kind == 2:
+        for step in range(10):
+            pixels[x + step, y] = tone(WOOD_DARK, -1)
+            pixels[x + step, y + 1] = (24, 18, 20, 255) if step % 4 else EMBER
+            pixels[x + step, y + 2] = tone(ASH, -2)
+    else:
+        patches(image, 660, ASH_LIGHT, 2, 6)
+        patches(image, 661, tone(ASH_LIGHT, 1), 1, 4)
+    return image
+
+
+def upright(tile):
+    """The opaque part of a prop tile, without the shadow it drops on the ground: drawn again over the walkers that
+    stand behind the prop, the same pixels as the tile, so that a prop sorts with them by its foot (ADR-0313)."""
+    image = tile.copy()
+    pixels = image.load()
+    for y in range(image.height):
+        for x in range(image.width):
+            if pixels[x, y][3] < 255:
+                pixels[x, y] = CLEAR
+    return image
 
 
 def trunk_tile(dead):
@@ -1135,10 +1346,18 @@ WATER_TILES = 72
 # the tile WATER_FRAMES + (k - 1) * 16 + mask, its first frame the water tile itself.
 WATER_FRAMES = 96
 SHIMMER_FRAMES, SHIMMER_MILLIS = 4, 300
-TILE_COUNT = 144
+# The variants of the grounds (ADR-0313), after the frames of the water: eight lawns with a detail, four tiles of the
+# bleak lands, four of dirt and four of ash to mix with the plain ones, two worn pavings and an unbroken floor.
+GRASS_DETAILS, BLEAK_GRASSES, DIRT_VARIANTS, ASH_VARIANTS = 144, 152, 156, 160
+COBBLE_VARIANTS, PLANKS_VARIANT = 164, 166
+# Tile 167 stays empty. The prop tiles without their shadow (ADR-0313), drawn over the walkers behind them: in the
+# order of UPRIGHT_PROPS.
+UPRIGHT = 168
+TILE_COUNT = 176
 # Tiled's flag of a cell mirrored left to right, in the bits of a global tile id above the tile (ADR-0231).
 FLIP_HORIZONTAL = 1 << 31
 TILE_BITS = (1 << 28) - 1
+UPRIGHT_PROPS = (ROCK_TILE, STONES, BUSH, STUMP, GRAVE, CROSS, BONES)
 SOLID = (TRUNK, DEAD_TRUNK, ROCK_TILE, STONES, BUSH, STUMP, GRAVE, CROSS, WALL, WALL_LOW, PILLAR, FENCE, WELL, BARREL,
          CART, SCARECROW, CLIFF, CLIFF_TOP, WALL_TOP) + tuple(range(WATER_TILES, WATER_TILES + 16))
 
@@ -1166,7 +1385,8 @@ def shimmer_animation(mask):
 
 
 def tiles():
-    """The tileset: 8 columns by 18 rows of 32 by 32 tiles, the last six rows the later frames of the water."""
+    """The tileset: 8 columns by 22 rows of 32 by 32 tiles: the tiles placed in the levels, six rows of the later
+    frames of the water, then the variants of the grounds and the upright parts of the props (ADR-0313)."""
     image = sheet(TILE_COLUMNS, TILE_COUNT // TILE_COLUMNS, TILE)
     drawn = {PLANKS: planks_tile(), FURROWS: furrows_tile(), COBBLE: cobble_tile(),
              TRUNK: trunk_tile(False), DEAD_TRUNK: trunk_tile(True), ROCK_TILE: rock_tile(0), STONES: rock_tile(1),
@@ -1181,6 +1401,16 @@ def tiles():
              SCARECROW_TOP: scarecrow_tile(True), BEAM: beam_tile()}
     for variant in range(4):
         drawn[GRASS_TILES + variant] = grass_tile(variant)
+        drawn[BLEAK_GRASSES + variant] = bleak_grass(variant)
+        drawn[DIRT_VARIANTS + variant] = dirt_variant(variant)
+        drawn[ASH_VARIANTS + variant] = ash_variant(variant)
+    for variant in range(8):
+        drawn[GRASS_DETAILS + variant] = grass_detail(variant)
+    drawn[COBBLE_VARIANTS] = cobble_tile(43, 1)
+    drawn[COBBLE_VARIANTS + 1] = cobble_tile(47, 2)
+    drawn[PLANKS_VARIANT] = planks_tile(33, False)
+    for index, prop in enumerate(UPRIGHT_PROPS):
+        drawn[UPRIGHT + index] = upright(drawn[prop])
     glints = ripples()
     for mask in range(16):
         drawn[DIRT_TILES + mask] = edged(dirt_tile(mask), mask, 100 + mask)
@@ -2682,6 +2912,37 @@ def icons():
     return image
 
 
+def cursor():
+    """The cursor of the game, two cells of 16 by 16 (ADR-0313): the steel arrow of a gauntlet, its hot spot at its
+    tip (1, 1), and the red sight shown over a monster, its hot spot at its middle (7, 7)."""
+    image = sheet(2, 1, 16)
+    arrow = lit(16)
+    draw = arrow.part(depth=2, cast=0)
+    draw.polygon([(1, 1), (1, 12), (4, 9), (7, 14), (9, 13), (6, 8), (11, 8)], fill=STEEL)
+    draw = arrow.paint()
+    draw.line([(2, 3), (2, 9)], fill=STEEL_LIGHT)
+    draw.line([(3, 4), (7, 7)], fill=STEEL_LIGHT)
+    draw = arrow.flat()
+    draw.point([(3, 7)], fill=GOLD)
+    draw.point([(7, 12), (8, 12)], fill=LEATHER)
+    arrow.outline(OUTLINE)
+    paste(image, 0, arrow.image(), 2)
+    sight = canvas(16)
+    draw = ImageDraw.Draw(sight)
+    draw.ellipse([2, 2, 12, 12], outline=OUTLINE, width=3)
+    for box in ((6, 0, 8, 4), (6, 10, 8, 14), (0, 6, 4, 8), (10, 6, 14, 8)):
+        draw.rectangle(box, fill=OUTLINE)
+    draw.ellipse([3, 3, 11, 11], outline=POTION)
+    draw.line([(7, 1), (7, 3)], fill=POTION_LIGHT)
+    draw.line([(7, 11), (7, 13)], fill=CRIMSON)
+    draw.line([(1, 7), (3, 7)], fill=POTION_LIGHT)
+    draw.line([(11, 7), (13, 7)], fill=CRIMSON)
+    draw.rectangle([6, 6, 8, 8], fill=OUTLINE)
+    draw.point((7, 7), fill=POTION_LIGHT)
+    paste(image, 1, sight, 2)
+    return image
+
+
 def bag(size):
     """A leather bag: its strap, its body, its flap and its clasp."""
     cell = lit(size)
@@ -3399,6 +3660,11 @@ def outskirts(level):
     level.reserve(START[0] - 2, START[1] - 2, START[0] + 2, START[1] + 2)
 
 
+def is_bleak(column, row):
+    """Tells whether a cell is in the bleak lands: near the graves, the hamlet and the southern lakes."""
+    return (column >= 43 and row <= 28) or (24 <= column <= 50 and row <= 16) or (40 <= column and row >= 46)
+
+
 def scatter(level):
     """Trees, rocks and bushes over the free grass: a forest in the south-west, a wood in the north-east, dead trees
     near the graves, the hamlet and the southern lakes."""
@@ -3408,7 +3674,7 @@ def scatter(level):
             if not level.free(column, row) or (column, row) in level.water:
                 continue
             forest = (4 <= column <= 34 and 36 <= row <= 56) or (58 <= column <= 76 and 3 <= row <= 15)
-            bleak = (column >= 43 and row <= 28) or (24 <= column <= 50 and row <= 16) or (40 <= column and row >= 46)
+            bleak = is_bleak(column, row)
             value = rng.random()
             if forest:
                 choices = ((0.2, TREE), (0.25, BUSH), (0.27, STUMP), (0.29, ROCK_TILE), (0.3, DEAD_TREE))
@@ -3493,19 +3759,40 @@ def close_pockets(level):
         raise ValueError("The hollow is too closed: %d cells" % len(seen))
 
 
+# The choices of a grass tile (the table of Plan.GRASSES): the four plain ones most often, then each lawn with a
+# detail (ADR-0313).
+GRASSES = (0,) * 8 + (1,) * 4 + (2,) * 4 + (3,) * 2 + tuple(range(GRASS_DETAILS, GRASS_DETAILS + 8))
+# The choices of a grass tile of the bleak lands (Plan.BLEAK_GRASSES).
+BLEAK_CHOICES = (0,) * 4 + (1, 1, 2, 3) + tuple(range(BLEAK_GRASSES, BLEAK_GRASSES + 4)) * 2
+# The variants of the inner tiles of the other grounds, the plain tile first (Plan.DIRTS, Plan.ASHES, Plan.COBBLES,
+# Plan.FLOORS).
+DIRT_CHOICES = (DIRT_TILES,) * 4 + tuple(range(DIRT_VARIANTS, DIRT_VARIANTS + 4))
+ASH_CHOICES = (ASH_TILES,) * 4 + tuple(range(ASH_VARIANTS, ASH_VARIANTS + 4))
+COBBLE_CHOICES = (COBBLE, COBBLE, COBBLE_VARIANTS, COBBLE_VARIANTS + 1)
+PLANKS_CHOICES = (PLANKS, PLANKS, PLANKS_VARIANT)
+
+
 def ground_tile(level, column, row):
-    """The ground tile of a cell: its kind, joined to the grass around it."""
+    """The ground tile of a cell: its kind, joined to the grass around it; an inner tile drawn among its variants."""
     kind = level.kind[row][column]
     if kind == GRASS_KIND:
-        return GRASS_TILES + level.rng.choice((0, 0, 0, 0, 1, 1, 2, 2, 3))
+        choices = BLEAK_CHOICES if is_bleak(column, row) else GRASSES
+        tile = level.rng.choice(choices)
+        return GRASS_TILES + tile if tile < GRASS_DETAILS else tile
     if kind in (DIRT_KIND, ASH_KIND):
         mask = 0
         for bit, (dc, dr) in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0))):
             c, r = column + dc, row + dr
             if 0 <= c < MAP_WIDTH and 0 <= r < MAP_HEIGHT and level.kind[r][c] == GRASS_KIND:
                 mask |= 1 << bit
+        if mask == 0:
+            return level.rng.choice(DIRT_CHOICES if kind == DIRT_KIND else ASH_CHOICES)
         return (DIRT_TILES if kind == DIRT_KIND else ASH_TILES) + mask
-    return {PLANKS_KIND: PLANKS, FURROWS_KIND: FURROWS, COBBLE_KIND: COBBLE}[kind]
+    if kind == COBBLE_KIND:
+        return level.rng.choice(COBBLE_CHOICES)
+    if kind == PLANKS_KIND:
+        return level.rng.choice(PLANKS_CHOICES)
+    return FURROWS
 
 
 def build_level():
@@ -3971,17 +4258,19 @@ def main():
     item_images = item_icons()
     loot(item_images).save(os.path.join(IMAGES, "loot.png"))
     icons().save(os.path.join(IMAGES, "icons.png"))
+    cursor().save(os.path.join(IMAGES, "cursor.png"))
     bars().save(os.path.join(IMAGES, "gauge.png"))
     title().save(os.path.join(IMAGES, "title.png"))
     backdrop().convert("RGB").save(os.path.join(IMAGES, "backdrop.png"))
     canvas(4, color=WHITE).save(os.path.join(IMAGES, "white.png"))
     provenance(IMAGES, "Images of the Grim Hollow showcase game (ADR-0183, ADR-0188): tiles (each water tile in the "
-                       "four frames of its shimmer, ADR-0268), the soldier and what it wears (one sheet per item, "
-                       "laid out as the soldier), skeleton, goblin, troll, trees, barrel, fire, shadows, effects, "
-                       "items on the ground, display icons, title, menu picture and font, drawn part by part and lit "
+                       "four frames of its shimmer, ADR-0268; the variants of the grounds and the upright parts of "
+                       "the props, ADR-0313), the soldier and what it wears (one sheet per item, laid out as the "
+                       "soldier), skeleton, goblin, troll, trees, barrel, fire, shadows, effects, items on the "
+                       "ground, display icons, cursor, title, menu picture and font, drawn part by part and lit "
                        "from the top left, each part dropping its shadow. The font reuses the 5 by 7 glyphs of the "
                        "Neon Rally script with a dark outline.",
-               lit=True, date="2026-12-08")
+               lit=True, date="2026-12-10")
 
     write_json(SHEETS, "soldier.json", character_sheet(
         SOLDIER, "The soldier, bare: 10 columns by 4 rows of 48 by 48 pixels; rows face down, right and up. The "
@@ -4002,11 +4291,14 @@ def main():
                                                 "The items on the ground, in the order of the catalog."))
     write_json(SHEETS, "icons.json", plain_sheet("icons.png", 16, 16,
                                                  "Display icons: heart, bolt, clock, skull, coin, bag."))
+    write_json(SHEETS, "cursor.json", plain_sheet("cursor.png", 16, 16,
+                                                  "The cursor: the steel arrow, then the sight over a monster."))
     write_json(SHEETS, "font.json", plain_sheet("font.png", 8, 10,
                                                 "The font: 16 columns by 6 rows of 8 by 10 pixels, the characters "
                                                 "of GameText.CHARACTERS in order."))
     provenance(SHEETS, "Sheet definitions of the Grim Hollow showcase game (ADR-0183, ADR-0188); the templates of "
-                       "the skeleton and the goblin list every light level of the colors they map.", lit=True)
+                       "the skeleton and the goblin list every light level of the colors they map.", lit=True,
+               date="2026-12-10")
 
     level = build_level()
     write_json(LEVELS, "hollow.tmj", level_map(level))
@@ -4015,8 +4307,9 @@ def main():
                        "60 tiles ringed by mountains, in three tile layers (ground, things, tops) and one object "
                        "layer (start, monsters, lairs, and the props: trees, barrels and fires), openable in Tiled "
                        "1.10 and later; the water tiles of its tileset are animated and half of the crests of the "
-                       "cliffs are placed mirrored by the flip flag of Tiled (ADR-0268); the script checks that "
-                       "every monster and lair can be reached from the start.", date="2026-12-08")
+                       "cliffs are placed mirrored by the flip flag of Tiled (ADR-0268); its grounds mix the "
+                       "variants of their tiles (ADR-0313); the script checks that every monster and lair can be "
+                       "reached from the start.", date="2026-12-10")
     if "--picture" in sys.argv:
         level_picture(level, tileset).save(sys.argv[sys.argv.index("--picture") + 1])
 

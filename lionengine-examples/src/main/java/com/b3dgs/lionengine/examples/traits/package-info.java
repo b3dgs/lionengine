@@ -18,6 +18,7 @@
 /**
  * Examples of the {@code traits} module: the standard traits and systems, starting with the position, the previous
  * position for interpolation, the velocity, the speed clamp and the movement, the steering of objects by a game
- * system, and a flock that keeps together and avoids the walls and pillars of a room.
+ * system, a flock that keeps together and avoids the walls and pillars of a room, and a runner through a loop of a
+ * track.
  */
 package com.b3dgs.lionengine.examples.traits;
