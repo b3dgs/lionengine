@@ -221,7 +221,8 @@ final class Level
 
     /**
      * Gives each layer that is auto-tiled the shapes of its rules, the tile of each filled cell from its 8 neighbours
-     * (REQ-MAP-016, ADR-0275): a map drawn by the asset script, from the same rules, does not change.
+     * (REQ-MAP-016, ADR-0275), and the dirt of the ground its shapes ({@link Dirt}, ADR-0314): a map drawn by the asset
+     * script, from the same rules, does not change.
      */
     void autoTile()
     {
@@ -229,6 +230,7 @@ final class Level
         {
             maps.get(layer).autoTile();
         }
+        Dirt.shape(maps.get(GROUND_LAYER), maps.get(WATER_LAYER));
     }
 
     /**

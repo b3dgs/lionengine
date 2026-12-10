@@ -18,9 +18,9 @@ package com.b3dgs.lionengine.showcase.bog;
 
 /**
  * The kinds of the units and the buildings of both factions, with the values of the rules (ADR-0272, "Units and
- * buildings"; ADR-0286): the speed of a unit, the footprint of a building, the price (gold, wood and the time to train
- * or to build), the food a building provides, and the values in a fight ({@link Arms}: health, armor, damage, time of
- * an attack, range and sight).
+ * buildings"; ADR-0286; the speeds 1.5 times and the times 0.8 times those of the page, ADR-0314): the speed of a
+ * unit, the footprint of a building, the price (gold, wood and the time to train or to build), the food a building
+ * provides, and the values in a fight ({@link Arms}: health, armor, damage, time of an attack, range and sight).
  *
  * <p>
  * The id of a kind names its sheet ({@code sheets/<id>.json} for a unit) and the key of its text ({@code unit.<id>},
@@ -31,53 +31,59 @@ package com.b3dgs.lionengine.showcase.bog;
 enum Kind
 {
     /** The worker of the goblins. */
-    GOBLIN_DIGGER("goblin_digger", Faction.GOBLINS, 1.85, 0, new Price(40, 0, 8.0), 0, new Arms(30, 0, 3, 1.0, 0.9, 4)),
+    GOBLIN_DIGGER("goblin_digger",
+                  Faction.GOBLINS,
+                  2.775,
+                  0,
+                  new Price(40, 0, 6.4),
+                  0,
+                  new Arms(30, 0, 3, 1.0, 0.9, 4)),
     /** The close combat soldier of the goblins, with a cleaver. */
     GOBLIN_RAIDER("goblin_raider",
                   Faction.GOBLINS,
-                  1.6,
+                  2.4,
                   0,
-                  new Price(65, 15, 13.0),
+                  new Price(65, 15, 10.4),
                   0,
                   new Arms(85, 1, 9, 1.0, 0.9, 5)),
     /** The distant combat soldier of the goblins, with a sling. */
     GOBLIN_SLINGER("goblin_slinger",
                    Faction.GOBLINS,
-                   1.6,
+                   2.4,
                    0,
-                   new Price(55, 30, 15.0),
+                   new Price(55, 30, 12.0),
                    0,
                    new Arms(50, 0, 7, 1.3, 4.85, 6)),
     /** The worker of the skeletons. */
-    BONE_THRALL("bone_thrall", Faction.SKELETONS, 1.6, 0, new Price(50, 0, 10.0), 0, new Arms(40, 0, 3, 1.0, 0.9, 4)),
+    BONE_THRALL("bone_thrall", Faction.SKELETONS, 2.4, 0, new Price(50, 0, 8.0), 0, new Arms(40, 0, 3, 1.0, 0.9, 4)),
     /** The close combat soldier of the skeletons, with a sword and a shield. */
     SKELETON_GUARD("skeleton_guard",
                    Faction.SKELETONS,
-                   1.3,
+                   1.95,
                    0,
-                   new Price(80, 20, 16.0),
+                   new Price(80, 20, 12.8),
                    0,
                    new Arms(120, 2, 10, 1.2, 0.9, 5)),
     /** The distant combat soldier of the skeletons, with a bow. */
     SKELETON_ARCHER("skeleton_archer",
                     Faction.SKELETONS,
-                    1.3,
+                    1.95,
                     0,
-                    new Price(70, 40, 18.0),
+                    new Price(70, 40, 14.4),
                     0,
                     new Arms(70, 1, 8, 1.5, 5.0, 6)),
     /** The town hall of the goblins. */
-    GREAT_HUT("great_hut", Faction.GOBLINS, 0.0, 3, new Price(340, 170, 50.0), 5, Arms.wall(1000, 2, 6)),
+    GREAT_HUT("great_hut", Faction.GOBLINS, 0.0, 3, new Price(340, 170, 40.0), 5, Arms.wall(1000, 2, 6)),
     /** The town hall of the skeletons. */
-    CRYPT("crypt", Faction.SKELETONS, 0.0, 3, new Price(400, 200, 60.0), 5, Arms.wall(1200, 3, 6)),
+    CRYPT("crypt", Faction.SKELETONS, 0.0, 3, new Price(400, 200, 48.0), 5, Arms.wall(1200, 3, 6)),
     /** The farm of the goblins. */
-    MUSHROOM_FARM("mushroom_farm", Faction.GOBLINS, 0.0, 2, new Price(85, 35, 20.0), 4, Arms.wall(320, 1, 3)),
+    MUSHROOM_FARM("mushroom_farm", Faction.GOBLINS, 0.0, 2, new Price(85, 35, 16.0), 4, Arms.wall(320, 1, 3)),
     /** The farm of the skeletons. */
-    GRAVEYARD("graveyard", Faction.SKELETONS, 0.0, 2, new Price(100, 40, 25.0), 4, Arms.wall(400, 2, 3)),
+    GRAVEYARD("graveyard", Faction.SKELETONS, 0.0, 2, new Price(100, 40, 20.0), 4, Arms.wall(400, 2, 3)),
     /** The barracks of the goblins. */
-    WAR_CAMP("war_camp", Faction.GOBLINS, 0.0, 3, new Price(170, 125, 38.0), 0, Arms.wall(720, 2, 4)),
+    WAR_CAMP("war_camp", Faction.GOBLINS, 0.0, 3, new Price(170, 125, 30.4), 0, Arms.wall(720, 2, 4)),
     /** The barracks of the skeletons. */
-    BONE_KEEP("bone_keep", Faction.SKELETONS, 0.0, 3, new Price(200, 150, 45.0), 0, Arms.wall(900, 3, 4));
+    BONE_KEEP("bone_keep", Faction.SKELETONS, 0.0, 3, new Price(200, 150, 36.0), 0, Arms.wall(900, 3, 4));
 
     /** Range beyond which a unit fights from afar, in meters. */
     static final double CLOSE = 1.5;

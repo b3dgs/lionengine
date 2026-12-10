@@ -55,7 +55,7 @@
         22,
         23
       ],
-      "frameDuration": 0.12,
+      "frameDuration": 0.08,
       "loop": "loop"
     },
     "walk-downside": {
@@ -65,7 +65,7 @@
         26,
         27
       ],
-      "frameDuration": 0.12,
+      "frameDuration": 0.08,
       "loop": "loop"
     },
     "walk-side": {
@@ -75,7 +75,7 @@
         30,
         31
       ],
-      "frameDuration": 0.12,
+      "frameDuration": 0.08,
       "loop": "loop"
     },
     "walk-upside": {
@@ -85,7 +85,7 @@
         34,
         35
       ],
-      "frameDuration": 0.12,
+      "frameDuration": 0.08,
       "loop": "loop"
     },
     "walk-up": {
@@ -95,7 +95,7 @@
         38,
         39
       ],
-      "frameDuration": 0.12,
+      "frameDuration": 0.08,
       "loop": "loop"
     },
     "attack-down": {

@@ -35,9 +35,9 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * The maps of the game, loaded once with the assets (ADR-0272, "Map and layers", "Threads and resources"): the two maps
  * drawn by the asset script, Mire Crossing and Twin Barrows, each layer over its own tileset (ADR-0296), and the set
  * of layers the random maps are written in, created empty over the same tilesets, and the two layers of the fog
- * ({@link Veil}). Each layer that is auto-tiled reads the rules of its
- * file ({@code levels/<layer>.autotile}) and is auto-tiled at load, which changes nothing on a drawn map (REQ-MAP-016,
- * ADR-0275, ADR-0283). A second set of layers holds the map of the rules of a network match that the host serves
+ * ({@link Veil}). Each layer reads the rules of its file ({@code levels/<layer>.autotile}) and is auto-tiled at load,
+ * the ground by the shapes of its dirt ({@link Dirt}), which changes nothing on a drawn map (REQ-MAP-016, ADR-0275,
+ * ADR-0283, ADR-0314). A second set of layers holds the map of the rules of a network match that the host serves
  * beside the map of its own view (ADR-0288).
  *
  * <p>
@@ -51,10 +51,10 @@ final class Maps
     static final ResourceKey CROSSING_KEY = new ResourceKey("levels/crossing.tmj");
     /** Twin Barrows. */
     static final ResourceKey BARROWS_KEY = new ResourceKey("levels/barrows.tmj");
-    /** The rules files of the layers that are auto-tiled, by layer, none for the ground. */
+    /** The rules files of the layers, by layer: the shapes of the dirt for the ground ({@link Dirt}). */
     private static final String[] RULES =
     {
-        null, "levels/water.autotile", "levels/mountains.autotile", "levels/forest.autotile"
+        "levels/ground.autotile", "levels/water.autotile", "levels/mountains.autotile", "levels/forest.autotile"
     };
     /** Logged when no random map passed its checks. */
     private static final String NO_MARSH = "No random map passed its checks; Mire Crossing instead";
@@ -91,16 +91,13 @@ final class Maps
         for (int layer = 0; layer < RULES.length; layer++)
         {
             tilesets[layer] = crossingLayers.getMap(Level.NAMES.get(layer)).getTileset();
-            if (RULES[layer] != null)
-            {
-                rules[layer] = rulesLoader.load(new ResourceKey(RULES[layer]), tilesets[layer].getTileCount());
-            }
+            rules[layer] = rulesLoader.load(new ResourceKey(RULES[layer]), tilesets[layer].getTileCount());
         }
         marsh = layers(group, tilesets, rules);
         served = layers(group, tilesets, rules);
         crossing = Level.of(crossingLayers);
         barrows = Level.of(barrowsLayers);
-        for (int layer = Level.WATER_LAYER; layer <= Level.FOREST_LAYER; layer++)
+        for (int layer = Level.GROUND_LAYER; layer <= Level.FOREST_LAYER; layer++)
         {
             crossing.getMap(layer).getTileset().setAutoTileRules(rules[layer]);
             barrows.getMap(layer).getTileset().setAutoTileRules(rules[layer]);
@@ -116,7 +113,7 @@ final class Maps
      *
      * @param group The sheet group the tilesets joined.
      * @param tilesets The tilesets of the maps, by layer.
-     * @param rules The auto-tiling rules, by layer, {@code null} for the ground.
+     * @param rules The auto-tiling rules, by layer, the shapes of the dirt for the ground.
      * @return The layers, by layer.
      */
     private static List<TileMap> layers(SheetGroup group, Tileset[] tilesets, AutoTileRules[] rules)
@@ -131,10 +128,7 @@ final class Maps
                 map.getTileset().setCollision(tile, tileset.getCollision(tile));
                 map.getTileset().setAnimation(tile, tileset.getAnimation(tile));
             }
-            if (rules[layer] != null)
-            {
-                map.getTileset().setAutoTileRules(rules[layer]);
-            }
+            map.getTileset().setAutoTileRules(rules[layer]);
             layers.add(map);
         }
         return layers;

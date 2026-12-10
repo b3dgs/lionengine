@@ -472,7 +472,7 @@ final class PanelTest
         final List<RecordedCommand> frame = harness.getRenderer().getLastFrame();
         assertTrue(frame.stream().anyMatch(entry -> entry.getLayer() == Panel.DECK_LAYER + 2));
         assertTrue(frame.stream().anyMatch(entry -> entry.getLayer() == Panel.DECK_LAYER + 3));
-        assertEquals("GOBLIN DIGGER\nGOLD 40  WOOD 0  TIME 8 S  FOOD 1\nGATHERS AND BUILDS",
+        assertEquals("GOBLIN DIGGER\nGOLD 40  WOOD 0  TIME 6 S  FOOD 1\nGATHERS AND BUILDS",
                      command(Deck.WORKER).getTooltip().toString());
         assertEquals("MOVE\nGO TO A PLACE", tipOf(Deck.MOVE));
         harness.point(Lens.X + Lens.WIDTH / 2.0, Lens.Y + Lens.HEIGHT / 2.0);

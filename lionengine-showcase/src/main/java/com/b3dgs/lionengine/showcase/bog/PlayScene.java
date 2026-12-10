@@ -41,10 +41,11 @@ import com.b3dgs.lionengine.runtime.Scene;
  * </p>
  *
  * <p>
- * The same scene shows the demo of the menu ({@link Demo}, ADR-0287): two computer players, the faction of each side
- * and the map drawn, the fog off, the resources of both sides on the top bar, no command, no message, the camera led by
- * the {@link Director}; any key, click or touch goes back to the menu, and the next match starts {@value Demo#NEXT} s
- * after the end of one, under the banner of the winning faction.
+ * The same scene shows the demo of the menu ({@link Demo}, ADR-0287, ADR-0314): a random battle of two computer
+ * players, the faction of each side drawn, a random map, the fog off, the resources of both sides on the top bar, no
+ * command, no message, the camera led by the {@link Director} from the middle of the battle; any key, click or touch
+ * goes back to the menu; the next battle starts once one is over ({@link Battle}), or {@value Demo#NEXT} s after the
+ * end of a match, under the banner of the winning faction.
  * </p>
  */
 final class PlayScene implements Scene
@@ -181,8 +182,17 @@ final class PlayScene implements Scene
         panel.open(faction);
         panel.setDemo(shown);
         panel.show(match, selection);
-        final double middle = Kind.GREAT_HUT.getSize() / 2.0;
-        scroll.center(level.getStartX(player) + middle, level.getStartY(player) + middle);
+        if (shown)
+        {
+            final Battle battle = demo.getBattle();
+            scroll.center((battle.getFrontX(1) + battle.getFrontX(2)) / 2.0,
+                          (battle.getFrontY(1) + battle.getFrontY(2)) / 2.0);
+        }
+        else
+        {
+            final double middle = Kind.GREAT_HUT.getSize() / 2.0;
+            scroll.center(level.getStartX(player) + middle, level.getStartY(player) + middle);
+        }
         Demo.prepare(camera);
         camera.snap();
         camera.capture();
@@ -399,7 +409,8 @@ final class PlayScene implements Scene
     }
 
     /**
-     * Runs a step of a demo: the rules, the camera, the end; any key, click or touch goes back to the menu.
+     * Runs a step of a demo: the rules, the camera, the end, the next battle once one is over; any key, click or touch
+     * goes back to the menu.
      *
      * @param controls The input of the game.
      * @param stepSeconds The step, in seconds.
@@ -417,6 +428,10 @@ final class PlayScene implements Scene
             if (match.getResult() != Realm.PLAYING)
             {
                 end();
+            }
+            else if (demo.isOver(match, stepSeconds))
+            {
+                enter();
             }
         }
     }

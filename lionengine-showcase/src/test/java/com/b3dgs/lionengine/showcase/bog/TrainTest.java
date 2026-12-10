@@ -33,8 +33,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 final class TrainTest
 {
-    /** Steps of the training of a goblin digger: 8 s. */
-    private static final int DIGGER_STEPS = 480;
+    /** Steps of the training of a goblin digger: 6.4 s (ADR-0314). */
+    private static final int DIGGER_STEPS = 384;
     /** The row and the column the footprints are looked for from. */
     private static final int FROM = 10;
 
@@ -124,7 +124,7 @@ final class TrainTest
     }
 
     /**
-     * The first worker trains in 8 s and takes the last food; the second waits, its lack told once, until a farm is
+     * The first worker trains in 6.4 s and takes the last food; the second waits, its lack told once, until a farm is
      * complete.
      */
     @Test

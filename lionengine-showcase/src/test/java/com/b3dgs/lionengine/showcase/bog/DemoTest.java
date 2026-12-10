@@ -34,16 +34,17 @@ import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Tests the demo of the menu (ADR-0272, "Demo", ADR-0287): two computer players with the fog off and the resources of
- * both sides, the same state after two runs of five minutes with one seed, the camera following a fight, any key or
- * click back to the menu, the next match after the end of one.
+ * Tests the demo of the menu (ADR-0272, "Demo", ADR-0287, ADR-0314): a random battle of two computer players with the
+ * fog off and the resources of both sides, the same state after two runs of five minutes with one seed (the next
+ * battles included), the camera following the battle, any key or click back to the menu, the next battle once one is
+ * over, the next match after the end of one.
  */
 final class DemoTest
 {
     /** Steps of five minutes. */
     private static final int FIVE_MINUTES = 5 * 60 * Harness.SECOND;
-    /** Distance of the fight from the point first chosen, in meters. */
-    private static final double FAR = 12.0;
+    /** Tries of the camera to settle on the point of the director. */
+    private static final int TRIES = 20;
 
     /** The game. */
     private Harness harness;
@@ -141,18 +142,22 @@ final class DemoTest
             assertEquals(Fog.OFF, match.getSight().getFog());
             assertNotNull(match.getRivals().get(1));
             assertNotNull(match.getRivals().get(2));
-            game.steps(FIVE_MINUTES);
-            assertSame(match, scene.getMatch());
-            assertEquals(FIVE_MINUTES * Fixtures.STEP, match.getTime(), 1.0);
-            assertTrue(scene.getPanel().getTally().isShown(1));
+            final Battle battle = scene.getDemo().getBattle();
+            assertTrue(battle.getArmy(1) >= Battle.LEAST && battle.getArmy(2) >= Battle.LEAST);
+            game.steps(Harness.SECOND);
             assertTrue(match.getRivals().get(1).getDecisions() > 0);
             assertTrue(match.getRivals().get(2).getDecisions() > 0);
-            return state(match);
+            game.steps(FIVE_MINUTES - Harness.SECOND);
+            assertNotSame(match, scene.getMatch());
+            assertTrue(scene.getDemo().isOn());
+            assertTrue(scene.getPanel().getTally().isShown(1));
+            return state(scene.getMatch());
         }
     }
 
     /**
-     * Two runs of five minutes of the demo of a game with one seed give the same state.
+     * Two runs of five minutes of the demo of a game with one seed give the same state, the battles over within them
+     * followed by the next.
      */
     @Test
     void testSameState()
@@ -164,36 +169,35 @@ final class DemoTest
     }
 
     /**
-     * The camera follows a fight: once the director has kept its first point long enough, a fight farther than
-     * {@value Director#MOVE} m becomes its point, and the camera reaches it.
+     * The camera starts over the middle of the battle and follows it: the point of the director stays near the
+     * fronts of the armies, and the camera reaches it once the point is kept.
      */
     @Test
     void testCamera()
     {
         harness = new Harness(false);
         final PlayScene scene = start(harness);
+        final Battle battle = scene.getDemo().getBattle();
+        final double middleX = (battle.getFrontX(1) + battle.getFrontX(2)) / 2.0;
+        final double middleY = (battle.getFrontY(1) + battle.getFrontY(2)) / 2.0;
+        final double halfWidth = Lens.VIEW / 2.0;
+        final double halfHeight = Lens.HEIGHT / 2.0 / Lens.SCALE;
+        assertEquals(Math.clamp(middleX, halfWidth, Level.SIZE - halfWidth), scene.getCamera().getX(), 1.0);
+        assertEquals(Math.clamp(middleY, halfHeight, Level.SIZE - halfHeight), scene.getCamera().getY(), 1.0);
         harness.frames(Harness.SECOND);
         final Director director = scene.getDemo().getDirector();
         assertTrue(director.isChosen());
-        final Match match = scene.getMatch();
-        final double[] place = findPlace(match, director.getPointX(), director.getPointY());
-        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, 1, place[0], place[1]);
-        final long guard = match.addUnit(Kind.SKELETON_GUARD, 2, place[0] + 0.8, place[1]);
-        harness.frames(Sight.PERIOD * 2);
-        match.give(Order.toward(OrderType.ATTACK, 1, new long[]
+        harness.steps(10 * Harness.SECOND);
+        assertTrue(Math.hypot(director.getPointX() - middleX, director.getPointY() - middleY) < Battle.FRONT * 2.0);
+        boolean settled = false;
+        for (int i = 0; i < TRIES && !settled; i++)
         {
-            raider
-        }, guard));
-        match.give(Order.toward(OrderType.ATTACK, 2, new long[]
-        {
-            guard
-        }, raider));
-        harness.steps((int) (Director.STAY + 2 * Director.PERIOD) * Harness.SECOND);
-        assertEquals(place[0] + 0.4, director.getPointX(), 1.5);
-        assertEquals(place[1], director.getPointY(), 1.5);
-        harness.steps(2 * Harness.SECOND);
-        final double halfWidth = Lens.VIEW / 2.0;
-        final double halfHeight = Lens.HEIGHT / 2.0 / Lens.SCALE;
+            final double pointX = director.getPointX();
+            final double pointY = director.getPointY();
+            harness.steps(3 * Harness.SECOND);
+            settled = Math.hypot(pointX - director.getPointX(), pointY - director.getPointY()) < 1E-9;
+        }
+        assertTrue(settled);
         final double x = Math.clamp(director.getPointX(), halfWidth, Level.SIZE - halfWidth);
         final double y = Math.clamp(director.getPointY(), halfHeight, Level.SIZE - halfHeight);
         assertEquals(x, scene.getCamera().getX(), 0.5);
@@ -201,32 +205,31 @@ final class DemoTest
     }
 
     /**
-     * Finds a free cell farther than {@value #FAR} m from a point, toward the middle of the map.
-     *
-     * @param match The match.
-     * @param x The horizontal coordinate of the point, in meters.
-     * @param y The vertical coordinate of the point, in meters.
-     * @return The middle of the cell, in meters.
+     * The next battle starts {@value Battle#AFTER} s after the last soldier of a side fell, the demo still on.
      */
-    private static double[] findPlace(Match match, double x, double y)
+    @Test
+    void testBattleOver()
     {
-        final double middle = Level.SIZE / 2.0;
-        final double angle = Math.atan2(middle - y, middle - x);
-        double[] place = null;
-        for (int distance = (int) FAR; distance < Level.SIZE && place == null; distance++)
+        harness = new Harness(false);
+        final PlayScene scene = start(harness);
+        harness.frames(Harness.SECOND);
+        final Match match = scene.getMatch();
+        final Query units = match.getBoard().getUnits();
+        for (int i = 0; i < units.getCount(); i++)
         {
-            final int cellX = (int) (x + Math.cos(angle) * distance);
-            final int cellY = (int) (y + Math.sin(angle) * distance);
-            if (match.getGround().isPassable(cellX, cellY) && match.getGround().isPassable(cellX + 1, cellY))
+            final Unit unit = match.getBoard().getUnit(units.getId(i));
+            if (unit.getSide() == 1 && !unit.getKind().isWorker())
             {
-                place = new double[]
-                {
-                    cellX + 0.5, cellY + 0.5
-                };
+                unit.hurt(unit.getHealth());
             }
         }
-        assertNotNull(place);
-        return place;
+        harness.steps((int) (Battle.AFTER - 1.0) * Harness.SECOND);
+        assertSame(match, scene.getMatch());
+        harness.steps(2 * Harness.SECOND);
+        assertNotSame(match, scene.getMatch());
+        assertTrue(scene.getDemo().isOn());
+        assertFalse(scene.getBanner().isShown());
+        assertTrue(Battle.countSoldiers(scene.getMatch().getBoard(), 1) >= Battle.LEAST);
     }
 
     /**
