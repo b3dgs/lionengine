@@ -36,16 +36,24 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.TestFactory;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.audio.Audio;
+import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.examples.graphics.AnimatedSpriteExample;
 import com.b3dgs.lionengine.examples.graphics.ParticleExample;
 import com.b3dgs.lionengine.examples.graphics.SpriteExample;
 import com.b3dgs.lionengine.examples.tilemap.TileMapRenderExample;
+import com.b3dgs.lionengine.examples.tutorial.tictactoe.BoardInput;
+import com.b3dgs.lionengine.examples.tutorial.tictactoe.BoardView;
+import com.b3dgs.lionengine.examples.tutorial.tictactoe.TicTacToeScene;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngDecoder;
 import com.b3dgs.lionengine.graphics.PngEncoder;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.ScalingPolicy;
@@ -53,6 +61,9 @@ import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.memory.MemoryProvider;
+import com.b3dgs.lionengine.runtime.GameLoop;
+import com.b3dgs.lionengine.runtime.LoopConfig;
+import com.b3dgs.lionengine.runtime.SceneManager;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
 /**
@@ -159,6 +170,19 @@ final class WebsiteScreenshots
         "kkkkkkkkkkkkkkkk",
         "......kk........"
     };
+    /** Duration of a frame of the Tic Tac Toe game in nanoseconds: one step at 60 Hz. */
+    private static final long TIC_TAC_TOE_FRAME_NANOS = 1_000_000_000L / 60L;
+    /** Initial capacity of the command buffer of the Tic Tac Toe game. */
+    private static final int TIC_TAC_TOE_COMMANDS = 64;
+    /**
+     * The keys of a round of Tic Tac Toe, one per frame: X takes the center, O the top left corner, X the top right
+     * corner, O the bottom right corner, and X wins on the diagonal with the bottom left corner.
+     */
+    private static final int[] TIC_TAC_TOE_KEYS =
+    {
+        Key.ENTER, Key.UP, Key.LEFT, Key.ENTER, Key.RIGHT, Key.RIGHT, Key.ENTER, Key.DOWN, Key.DOWN, Key.ENTER,
+        Key.LEFT, Key.LEFT, Key.ENTER
+    };
     /** The colors of the characters of {@link #HERO} and {@link #SIGN}; another character is transparent. */
     private static final Map<Character, Integer> COLORS = Map.of(Character.valueOf('k'),
                                                                  Integer.valueOf(0xFF201810),
@@ -197,7 +221,12 @@ final class WebsiteScreenshots
                                                                 ParticleExample.WIDTH,
                                                                 ParticleExample.HEIGHT,
                                                                 1,
-                                                                WebsiteScreenshots::particles));
+                                                                WebsiteScreenshots::particles),
+                                                       new Shot("tic-tac-toe",
+                                                                BoardView.WIDTH,
+                                                                BoardView.HEIGHT,
+                                                                TIC_TAC_TOE_KEYS.length,
+                                                                WebsiteScreenshots::ticTacToe));
 
     /**
      * Runs {@link SpriteExample} on a hero sheet and a sign drawn here: the example data holds no image of its own.
@@ -283,6 +312,44 @@ final class WebsiteScreenshots
     private static void particles(RenderBackend backend, int frames)
     {
         ParticleExample.run(backend.getTextureStore(), PARTICLE_STEPS, backend::present);
+    }
+
+    /**
+     * Runs the Tic Tac Toe scene of the tutorial and plays a round with the keys, one key per frame, until X wins: the
+     * last frame shows the board, the winning line and the message of the end.
+     *
+     * @param backend The renderer.
+     * @param frames The number of frames: one per key of {@link #TIC_TAC_TOE_KEYS}.
+     */
+    private static void ticTacToe(RenderBackend backend, int frames)
+    {
+        final long[] now = new long[1];
+        final CommandBuffer commands = new CommandBuffer(BoardView.WIDTH, BoardView.HEIGHT, TIC_TAC_TOE_COMMANDS);
+        final SceneManager scenes = new SceneManager();
+        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, () -> now[0], new Log(), scenes, (alpha, delta) ->
+        {
+            commands.clear();
+            scenes.render(alpha, delta);
+            backend.present(commands);
+        });
+        final InputState input = new InputState(BoardInput.bindings());
+        final FakeAudioBackend audio = new FakeAudioBackend(loop.getInbox());
+        scenes.switchTo(new TicTacToeScene(TicTacToeScene.createResources(),
+                                           backend.getTextureStore(),
+                                           commands,
+                                           new Audio(audio),
+                                           input));
+        loop.iterate();
+        for (int frame = 0; frame < frames; frame++)
+        {
+            // What the delivery of the input adapter's inbox events does before the steps of an iteration.
+            input.press(TIC_TAC_TOE_KEYS[frame]);
+            input.release(TIC_TAC_TOE_KEYS[frame]);
+            now[0] += TIC_TAC_TOE_FRAME_NANOS;
+            loop.iterate();
+        }
+        scenes.clear();
+        audio.close();
     }
 
     /**
