@@ -26,6 +26,7 @@ import org.lwjgl.glfw.GLFW;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.PlatformRequirement;
+import com.b3dgs.lionengine.platform.PointerCapture;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.SystemCursor;
 
@@ -98,6 +99,41 @@ final class LwjglCursorWindowTest
             platform.iterate();
 
             assertEquals(GLFW.GLFW_CURSOR_NORMAL, getMode(window));
+        }
+        finally
+        {
+            platform.close();
+        }
+    }
+
+    /**
+     * A pointer captured is held by the window ({@code GLFW_CURSOR_DISABLED}) at the next frame, and once released
+     * takes the visibility the game asked for meanwhile (ADR-0306).
+     */
+    @Test
+    void testCaptured()
+    {
+        final LwjglPlatform platform = new LwjglPlatform(WIDTH,
+                                                         HEIGHT,
+                                                         LwjglFixtures.WINDOWED,
+                                                         LwjglFixtures.SINK,
+                                                         new LwjglGlfw(),
+                                                         true);
+        try
+        {
+            final PointerCapture capture = platform.getCapability(PointerCapture.class);
+            platform.start(new ManualLoopDriver(), new InboxSpy());
+            final long window = platform.getWindow().getHandle();
+
+            capture.setCaptured(true);
+            platform.iterate();
+            assertEquals(GLFW.GLFW_CURSOR_DISABLED, getMode(window));
+
+            platform.getCapability(SystemCursor.class).setVisible(false);
+            capture.setCaptured(false);
+            platform.iterate();
+
+            assertEquals(GLFW.GLFW_CURSOR_HIDDEN, getMode(window));
         }
         finally
         {

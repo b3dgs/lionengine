@@ -35,7 +35,8 @@ import com.b3dgs.lionengine.platform.SystemCursor;
  * cursor again. Each change is posted to the AWT event thread, so that the caller never waits for the window system.
  * The canvas exists from the creation of the platform and keeps its cursor when the window opens and when a change of
  * screen mode makes the native window again; the title bar and the borders of the window keep the cursor of the
- * system. Thread-safe.
+ * system. While the {@link AwtPointerCapture} holds the pointer (ADR-0306), the canvas keeps the blank cursor whatever
+ * the value. Thread-safe.
  * </p>
  */
 final class AwtCursor implements SystemCursor
@@ -66,6 +67,8 @@ final class AwtCursor implements SystemCursor
     private Cursor hidden;
     /** Visible flag. */
     private boolean visible = true;
+    /** {@code true} while the pointer is captured. */
+    private boolean captured;
 
     /**
      * Creates a visible cursor over a canvas, whose changes are given to a hook running them on the AWT event thread
@@ -85,7 +88,7 @@ final class AwtCursor implements SystemCursor
      */
     void apply()
     {
-        if (isVisible())
+        if (isShown())
         {
             canvas.setCursor(Cursor.getDefaultCursor());
         }
@@ -99,13 +102,45 @@ final class AwtCursor implements SystemCursor
         }
     }
 
+    /**
+     * Tells whether the canvas shows the default cursor: visible and not captured.
+     *
+     * @return {@code true} if shown.
+     */
+    private synchronized boolean isShown()
+    {
+        return visible && !captured;
+    }
+
+    /**
+     * Tells the cursor that the pointer is captured, so that the canvas keeps the blank cursor while it is.
+     *
+     * @param captured {@code true} while the pointer is captured.
+     */
+    synchronized void setCaptured(boolean captured)
+    {
+        if (captured != this.captured)
+        {
+            final boolean shown = isShown();
+            this.captured = captured;
+            if (shown != isShown())
+            {
+                eventThread.accept(this::apply);
+            }
+        }
+    }
+
     @Override
     public synchronized void setVisible(boolean visible)
     {
         if (visible != this.visible)
         {
+            final boolean shown = isShown();
             this.visible = visible;
-            eventThread.accept(this::apply);
+            if (shown != isShown())
+            {
+                eventThread.accept(this::apply);
+            }
         }
     }
 

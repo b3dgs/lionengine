@@ -122,6 +122,15 @@ interface Glfw
     void setCursorVisible(long window, boolean visible);
 
     /**
+     * Captures the cursor to a window: the input mode {@code GLFW_CURSOR} set to {@code GLFW_CURSOR_DISABLED}, which
+     * hides it, holds it in the window and reports virtual positions without bounds; {@link #setCursorVisible(long,
+     * boolean)} releases it.
+     *
+     * @param window The window.
+     */
+    void setCursorCaptured(long window);
+
+    /**
      * Shows a window and gives it the focus.
      *
      * @param window The window.

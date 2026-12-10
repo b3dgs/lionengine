@@ -47,6 +47,7 @@ import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
+import com.b3dgs.lionengine.platform.PointerCapture;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.platform.WindowAppearance;
@@ -226,6 +227,34 @@ final class AwtPlatformWindowTest
         AwtFixtures.flush();
 
         assertTrue(cursor.isVisible());
+        assertSame(Cursor.getDefaultCursor(), canvas.getCursor());
+    }
+
+    /**
+     * The pointer captured shows the blank cursor over the canvas although the game shows the system cursor, and the
+     * default cursor once released (ADR-0306).
+     */
+    @Test
+    void testPointerCapture()
+    {
+        platform = new AwtPlatform(WIDTH, HEIGHT, REQUEST, AwtFixtures.SINK, true);
+        final PointerCapture capture = platform.getCapability(PointerCapture.class);
+        assertTrue(platform.hasCapability(PointerCapture.class));
+        final Canvas canvas = platform.getCapability(AwtSurface.class).getCanvas();
+        final InboxSpy inbox = new InboxSpy();
+        platform.start(new StoppingDriver(inbox, Integer.MAX_VALUE, null), inbox);
+        AwtFixtures.flush();
+        platform.iterate();
+
+        capture.setCaptured(true);
+        capture.takeMotionX();
+        AwtFixtures.flush();
+        assertBlank(canvas.getCursor());
+
+        capture.setCaptured(false);
+        AwtFixtures.flush();
+
+        assertFalse(capture.isCaptured());
         assertSame(Cursor.getDefaultCursor(), canvas.getCursor());
     }
 
