@@ -451,6 +451,68 @@ def bolt():
     return haloed(image, (80, 180, 255), 2, 0.4)
 
 
+LIME = (120, 232, 110, 255)
+LIME_DARK = (50, 150, 70, 255)
+ORANGE = (255, 156, 48, 255)
+ORANGE_DARK = (206, 96, 24, 255)
+BADGE = (40, 24, 84, 255)
+
+
+def bullet_spread():
+    """A short bullet of the spread: an orange beam with a white core, pointed ahead, in an orange light."""
+    image = Image.new("RGBA", (CELL, CELL), CLEAR)
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle([10, 14, 22, 17], radius=2, fill=ORANGE)
+    draw.line([(11, 17), (21, 17)], fill=ORANGE_DARK)
+    draw.line([(12, 15), (21, 15)], fill=(255, 244, 200, 255))
+    draw.line([(12, 16), (21, 16)], fill=WHITE)
+    draw.point([(22, 15), (22, 16)], fill=(255, 250, 224, 255))
+    return haloed(image, ORANGE, 2, 0.4)
+
+
+def bullet_around():
+    """A bullet of the all-round: a green plasma drop with a white core, in a green light; it is shot every way."""
+    image = Image.new("RGBA", (CELL, CELL), CLEAR)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse([10, 12, 22, 19], fill=LIME)
+    draw.arc([10, 12, 22, 19], 20, 160, fill=LIME_DARK)
+    draw.ellipse([13, 14, 20, 17], fill=(210, 255, 200, 255))
+    draw.ellipse([15, 15, 18, 16], fill=WHITE)
+    return haloed(image, LIME, 2, 0.4)
+
+
+def icon(kind):
+    """The icon of a weapon, a round badge with a colored ring and the pattern of its shots: the bolts (a cyan beam), the
+    spread (five orange rays in a fan) and the all-round (four green rays, ahead, up, down and behind). It is the
+    pickup in the sky and the sign of the weapon in the display."""
+    ring, ray, core = {"bolt": (CYAN, CYAN, WHITE), "spread": (ORANGE, ORANGE, (255, 244, 200, 255)),
+                       "around": (LIME, LIME, (220, 255, 210, 255))}[kind]
+    image = Image.new("RGBA", (CELL, CELL), CLEAR)
+    draw = ImageDraw.Draw(image)
+    draw.ellipse([3, 3, 28, 28], fill=BADGE, outline=ring, width=2)
+    draw.arc([5, 5, 26, 26], 200, 250, fill=WHITE)
+    if kind == "bolt":
+        draw.rounded_rectangle([8, 14, 24, 17], radius=1, fill=ray)
+        draw.line([(10, 15), (23, 15)], fill=core)
+        draw.line([(10, 16), (23, 16)], fill=core)
+        draw.polygon([(24, 12), (24, 19), (27, 15)], fill=ray)
+    elif kind == "spread":
+        for angle in (-24, -12, 0, 12, 24):
+            radians = math.radians(angle)
+            end = (9 + 15 * math.cos(radians), 16 - 15 * math.sin(radians))
+            draw.line([(9, 16), end], fill=ray, width=2)
+            draw.point([(round(end[0]), round(end[1]))], fill=core)
+        draw.ellipse([7, 14, 11, 18], fill=core)
+    else:
+        for angle in (0, 45, -45, 180):
+            radians = math.radians(angle)
+            end = (16 + 9 * math.cos(radians), 16 - 9 * math.sin(radians))
+            draw.line([(16, 16), end], fill=ray, width=2)
+            draw.ellipse([round(end[0]) - 1, round(end[1]) - 1, round(end[0]) + 1, round(end[1]) + 1], fill=core)
+        draw.ellipse([14, 14, 18, 18], fill=core)
+    return haloed(image, ring, 2, 0.35)
+
+
 def shield(full):
     """A shield of the display: a small pair of wings, bright and lit when held, dim when lost."""
     cell = Lit(CELL, CELL, GLOW, None, selout=0)
@@ -471,11 +533,12 @@ def shield(full):
 
 
 def effects():
-    """Effects sheet, 8 columns by 2 rows: six frames of explosion and two of orb, then four of spark, the bolt, a
-    held shield and a lost one."""
-    image = sheet(8, 2)
+    """Effects sheet, 8 columns by 3 rows: six frames of explosion and two of orb, then four of spark, the bolt, a
+    held shield and a lost one, the bullets of the spread and of the all-round, and the icons of the three weapons."""
+    image = sheet(8, 3)
     cells = [burst(frame) for frame in range(6)] + [orb(0), orb(1)]
     cells += [spark(frame) for frame in range(4)] + [bolt(), shield(True), shield(False)]
+    cells += [bullet_spread(), bullet_around(), icon("bolt"), icon("spread"), icon("around")]
     for index, cell in enumerate(cells):
         paste(image, index, cell, 8)
     return image
@@ -520,7 +583,8 @@ def sheets():
         "comment": "The rock and the pebble, each in a cell of 64 by 64 pixels.",
         "image": "images/rocks.png", "cellWidth": 64, "cellHeight": 64})
     write_sheet("effects.json", {
-        "comment": "Explosion, orb, spark, bolt and shields, in cells of 32 by 32 pixels.",
+        "comment": "Explosion, orb, spark, bolt, shields, the bullets of the weapons found and the icons of the weapons, "
+                   "in cells of 32 by 32 pixels.",
         "image": "images/effects.png", "cellWidth": CELL, "cellHeight": CELL,
         "animations": {
             "burst": {"frames": [0, 1, 2, 3, 4, 5], "frameDuration": 0.05,

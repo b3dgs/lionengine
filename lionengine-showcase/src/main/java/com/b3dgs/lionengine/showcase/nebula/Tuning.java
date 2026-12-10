@@ -118,6 +118,16 @@ final class Tuning
     static final double SPARK_LIFE = 9.0;
     /** Foes destroyed for a spark. */
     static final int SPARK_EVERY = 8;
+    /** Chance, in percent, that a foe shot down drops a weapon pickup. */
+    static final int DROP_CHANCE = 12;
+    /** Side of the box of a weapon pickup. */
+    static final double PICKUP_SIZE = 0.9;
+    /** Drift of a weapon pickup, to the left. */
+    static final double PICKUP_SPEED = 2.4;
+    /** Life of a weapon pickup. */
+    static final double PICKUP_LIFE = 10.0;
+    /** Points of a pickup of the weapon already held. */
+    static final int PICKUP_POINTS = 100;
     /** Points of a spark taken at full power. */
     static final int SPARK_POINTS = 200;
     /** Points of each shield left when the nebula is crossed. */

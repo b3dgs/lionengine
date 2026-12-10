@@ -23,8 +23,8 @@ import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 
 /**
- * The display of a flight: the shields and the power on the left, how far the nebula is crossed in the middle, the
- * score on the right, and the messages of the phases in the middle of the screen.
+ * The display of a flight: the shields, the power and the weapon on the left, how far the nebula is crossed in the
+ * middle, the score on the right, and the messages of the phases in the middle of the screen.
  *
  * <p>
  * The bar is the white image scaled to its size and tinted; the numbers are written into a reused buffer, so drawing
@@ -49,6 +49,16 @@ final class Hud
     private static final int POWER_X = 8;
     /** Top of the power, in pixels. */
     private static final int POWER_Y = 32;
+    /** Center of the icon of the weapon, in pixels. */
+    private static final float WEAPON_X = 20.0F;
+    /** Middle height of the icon of the weapon, in pixels. */
+    private static final float WEAPON_Y = 56.0F;
+    /** Scale of the icon of the weapon. */
+    private static final float WEAPON_SCALE = 0.75F;
+    /** Left edge of the name of the weapon, in pixels. */
+    private static final int WEAPON_NAME_X = 38;
+    /** Top of the name of the weapon, in pixels. */
+    private static final int WEAPON_NAME_Y = 51;
     /** Width of the bar, in pixels. */
     private static final int BAR_WIDTH = 220;
     /** Height of the bar, in pixels. */
@@ -138,11 +148,33 @@ final class Hud
                     .layer(LAYER);
         }
         text.draw(label(POWER, stage.getPower()), POWER_X, POWER_Y, 1, MenuScene.LILAC);
+        renderWeapon(stage.getWeapon());
         text.drawRight(label(SCORE, stage.getScore()), SCORE_X, SCORE_Y, 2, MenuScene.WHITE);
         final float left = (float) ((Game.WIDTH - BAR_WIDTH) / 2.0);
         bar(left, BAR_WIDTH, TRACK, TRACK_ALPHA);
         bar(left, BAR_WIDTH * stage.getProgress(), MenuScene.GOLD, 1.0F);
         renderMessage(stage, paused);
+    }
+
+    /**
+     * Draws the weapon of the moth: its icon and its name.
+     *
+     * @param weapon The weapon.
+     */
+    private void renderWeapon(Weapon weapon)
+    {
+        final SpriteSheet sheet = assets.getEffects();
+        final int cell = weapon.getIconCell();
+        commands.add(sheet.getImage().getTexture(),
+                     sheet.getCellX(cell),
+                     sheet.getCellY(cell),
+                     sheet.getCellWidth(),
+                     sheet.getCellHeight())
+                .position(WEAPON_X, WEAPON_Y)
+                .pivot((float) (sheet.getCellWidth() / 2.0), (float) (sheet.getCellHeight() / 2.0))
+                .scale(WEAPON_SCALE, WEAPON_SCALE)
+                .layer(LAYER);
+        text.draw(strings.get(weapon.getKey()), WEAPON_NAME_X, WEAPON_NAME_Y, 1, MenuScene.LILAC);
     }
 
     /**

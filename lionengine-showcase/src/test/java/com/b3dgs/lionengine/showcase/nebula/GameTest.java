@@ -65,6 +65,8 @@ final class GameTest
     private static final int SECOND = 60;
     /** Seed of the waves. */
     private static final long SEED = 3L;
+    /** Top of the best score on the main page. */
+    private static final int BEST_Y = 316;
     /** Middle of the row of the shields in the menu, the second one. */
     private static final double SHIELDS_ROW_Y = 110.0 + 6.0;
     /** A display mode of the monitor. */
@@ -310,6 +312,52 @@ final class GameTest
     }
 
     /**
+     * Counts the commands of the best score in the last frame: its text is gold, of the small scale, at the bottom.
+     *
+     * @return The number of glyphs drawn for the best score.
+     */
+    private int bestDrawn()
+    {
+        int count = 0;
+        for (final RecordedCommand command : renderer.getLastFrame())
+        {
+            if (command.getLayer() == Assets.TEXT_LAYER
+                && command.getTint() == MenuScene.GOLD
+                && command.getY() >= BEST_Y
+                && command.getScaleY() < 2.0F)
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * The best score is shown under the main page and hidden on the options page, where its line would overlap the
+     * last rows; it comes back with the main page.
+     */
+    @Test
+    void testBestOnMainPageOnly()
+    {
+        final MenuScene menu = menu();
+        assertTrue(menu.isBestShown());
+        assertTrue(bestDrawn() > 0);
+
+        tap(Key.DOWN);
+        tap(Key.ENTER);
+        assertFalse(menu.isMain());
+
+        assertFalse(menu.isBestShown());
+        assertEquals(0, bestDrawn());
+        assertTrue(menu.getBounds(menu.size() - 1)[1] > BEST_Y, "The last row reaches the line of the best score");
+
+        tap(Key.ESCAPE);
+
+        assertTrue(menu.isBestShown());
+        assertTrue(bestDrawn() > 0);
+    }
+
+    /**
      * The options change the shields, the CRT and the volumes, each shown as its value; play has no value to change.
      */
     @Test
@@ -438,6 +486,55 @@ final class GameTest
         assertTrue(moth(stage).getY() > y + 3.0);
         assertTrue(stage.getSky().getShotQuery().getCount() > 0);
         assertTrue(audio.getPlayed().size() > played);
+    }
+
+    /**
+     * Taking a weapon pickup in a flight switches the weapon shot and the icon of the display, and the pickup is drawn
+     * with the icon of its weapon while it drifts.
+     */
+    @Test
+    void testWeapon()
+    {
+        final Stage stage = play();
+        final int icon = Weapon.BOLT.getIconCell();
+        assertTrue(drawnIcon(icon));
+        stage.getSky().addPickup(Tuning.WIDTH - 4.0, Tuning.HEIGHT - 1.5, Weapon.SPREAD);
+        frames(2);
+        assertTrue(drawnIcon(Weapon.SPREAD.getIconCell()), "The pickup is drawn with its icon");
+        assertEquals(Weapon.BOLT, stage.getWeapon());
+
+        stage.getSky().addPickup(moth(stage).getX(), moth(stage).getY(), Weapon.SPREAD);
+        frames(3);
+
+        assertEquals(Weapon.SPREAD, stage.getWeapon());
+        assertTrue(drawnIcon(Weapon.SPREAD.getIconCell()));
+        game.getInput().press(Key.SPACE);
+        frames(2);
+        game.getInput().release(Key.SPACE);
+        int bullets = 0;
+        final Sky sky = stage.getSky();
+        for (int i = 0; i < sky.getShotQuery().getCount(); i++)
+        {
+            bullets += sky.getLayer(sky.getShotQuery().getId(i)) == Sky.BOLT_LAYER ? 1 : 0;
+        }
+        assertEquals(Weapon.SPREAD.getCount(), bullets);
+    }
+
+    /**
+     * Tells whether the last frame drew a cell of the effects sheet, such as the icon of a weapon in the display or on
+     * a pickup.
+     *
+     * @param cell The cell of the icon in the effects sheet.
+     * @return {@code true} if a command shows that cell.
+     */
+    private boolean drawnIcon(int cell)
+    {
+        boolean found = false;
+        for (final RecordedCommand command : renderer.getLastFrame())
+        {
+            found |= command.getSourceX() == cell % 8 * 32 && command.getSourceY() == cell / 8 * 32;
+        }
+        return found;
     }
 
     /**

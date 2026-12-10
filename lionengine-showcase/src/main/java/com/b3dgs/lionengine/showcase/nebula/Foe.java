@@ -110,11 +110,13 @@ final class Foe
     }
 
     /**
-     * Takes a bolt: one health less, and the foe shows white for a moment.
+     * Takes a bullet: its damage off the health, and the foe shows white for a moment.
+     *
+     * @param damage The damage of the bullet, in bolts.
      */
-    void hit()
+    void hit(int damage)
     {
-        health--;
+        health -= damage;
         flash.start(Tuning.FLASH_TIME, false);
     }
 

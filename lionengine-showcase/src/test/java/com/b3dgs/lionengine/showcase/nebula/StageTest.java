@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,8 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * Tests of the rules of a flight, without image or sound: the phases, the moth and its bounds, the bolts of each
  * power, the foes shot down, the rock breaking, the sparks, the shields, the orbs of a wasp, the weave of a drone, the
- * stones bouncing, the nebula crossed, and the waves drawn from the seed (ADR-0148).
+ * stones bouncing, the nebula crossed, and the waves drawn from the seed (ADR-0148); the weapons found as a bonus: their
+ * patterns, the pickup switching the weapon until a hit, and the drops drawn from the seed (ADR-0315).
  */
 final class StageTest
 {
@@ -600,6 +602,254 @@ final class StageTest
             }
         }
         return positions;
+    }
+
+    /**
+     * Gives the moth a weapon, by a pickup on the moth.
+     *
+     * @param weapon The weapon.
+     */
+    private void arm(Weapon weapon)
+    {
+        stage.getSky().addPickup(moth().getX(), moth().getY(), weapon);
+        steps(2);
+        assertEquals(weapon, stage.getWeapon());
+        steps(SECOND);
+    }
+
+    /**
+     * Returns the bullets in the air, in their creation order.
+     *
+     * @return The ids of the objects of the bullet layer.
+     */
+    private List<Long> bullets()
+    {
+        final Sky sky = stage.getSky();
+        final Query query = sky.getShotQuery();
+        final List<Long> bullets = new ArrayList<>();
+        for (int i = 0; i < query.getCount(); i++)
+        {
+            if (sky.getLayer(query.getId(i)) == Sky.BOLT_LAYER)
+            {
+                bullets.add(query.getId(i));
+            }
+        }
+        return bullets;
+    }
+
+    /**
+     * Shoots the moth down a foe at a time, {@code count} times, with the fire held, noting after each the weapons the
+     * foe dropped and removing them, so that the moth keeps its bolts.
+     *
+     * @param flight The stage of the flight, started.
+     * @param count The foes shot down.
+     * @return A line per foe: the weapon it dropped, or a dash.
+     */
+    private List<String> drops(Stage flight, int count)
+    {
+        stage = flight;
+        fly();
+        final Sky sky = stage.getSky();
+        final List<String> drops = new ArrayList<>();
+        for (int kill = 0; kill < count; kill++)
+        {
+            pebble(3.0);
+            steps(1);
+            for (int i = 0; i < SECOND && foes() > 1; i++)
+            {
+                steps(1, 0.0, 0.0, true);
+            }
+            steps(1);
+            String dropped = "-";
+            final Query query = sky.getShotQuery();
+            for (int i = query.getCount() - 1; i >= 0; i--)
+            {
+                if (sky.getLayer(query.getId(i)) == Sky.PICKUP_LAYER)
+                {
+                    dropped = sky.getWeapon(query.getId(i)).name();
+                    sky.remove(query.getId(i));
+                }
+            }
+            drops.add(dropped);
+        }
+        return drops;
+    }
+
+    /**
+     * The spread shoots five bullets in a fan, ahead, shorter than the bolts, and the all-round four: ahead, up and
+     * down at an angle, and behind; each weapon has its own reload and damage.
+     */
+    @Test
+    void testPatterns()
+    {
+        assertEquals(1, Weapon.BOLT.getCount());
+        assertTrue(Weapon.SPREAD.getRange() < Weapon.BOLT.getRange());
+        assertTrue(Weapon.SPREAD.getReload() > Weapon.BOLT.getReload());
+        assertTrue(Weapon.AROUND.getDamage() > Weapon.BOLT.getDamage());
+        fly();
+        arm(Weapon.SPREAD);
+        final Sky sky = stage.getSky();
+
+        steps(1, 0.0, 0.0, true);
+
+        List<Long> bullets = bullets();
+        assertEquals(5, bullets.size());
+        double previous = -Double.MAX_VALUE;
+        for (final long id : bullets)
+        {
+            assertEquals(Weapon.SPREAD, sky.getWeapon(id));
+            assertTrue(sky.getMotion(id).getVelocityX() > 0.0);
+            assertTrue(sky.getMotion(id).getVelocityY() > previous);
+            previous = sky.getMotion(id).getVelocityY();
+        }
+        assertEquals(0.0, sky.getMotion(bullets.get(2)).getVelocityY(), DELTA);
+        assertEquals(-sky.getMotion(bullets.get(0)).getVelocityY(), sky.getMotion(bullets.get(4)).getVelocityY(), DELTA);
+        steps((int) (Weapon.SPREAD.getLife() * SECOND) + 2);
+        assertEquals(0, bullets().size());
+
+        arm(Weapon.AROUND);
+        steps(1, 0.0, 0.0, true);
+
+        bullets = bullets();
+        assertEquals(4, bullets.size());
+        final Set<Long> directions = new TreeSet<>();
+        for (final long id : bullets)
+        {
+            assertEquals(Weapon.AROUND, sky.getWeapon(id));
+            final double angle = Math.toDegrees(Math.atan2(sky.getMotion(id).getVelocityY(),
+                                                          sky.getMotion(id).getVelocityX()));
+            directions.add(Math.round(angle));
+        }
+        assertEquals(Set.of(0L, 45L, -45L, 180L), directions);
+    }
+
+    /**
+     * A weapon waits its own reload between two shots, and the bolts keep the pattern of the power.
+     */
+    @Test
+    void testReload()
+    {
+        fly();
+        arm(Weapon.AROUND);
+
+        steps(1, 0.0, 0.0, true);
+        final int first = bullets().size();
+        steps((int) (Weapon.AROUND.getReload() * SECOND) - 2, 0.0, 0.0, true);
+        assertEquals(first, bullets().size());
+        steps(4, 0.0, 0.0, true);
+        assertEquals(2 * first, bullets().size());
+    }
+
+    /**
+     * A bullet does the damage of its weapon: a bolt takes one of the three of a rock, a bullet of the all-round two.
+     */
+    @Test
+    void testDamage()
+    {
+        fly();
+        final Sky sky = stage.getSky();
+        final Foe rock = sky.addFoe(Kind.ROCK, moth().getX() + 4.0, moth().getY() + 3.0, 0.0, 0.0);
+        steps(1);
+        sky.addBolt(moth().getX() + 3.0, moth().getY() + 3.0, Weapon.BOLT, 1.0, 0.0);
+        steps(SECOND / 2);
+        assertFalse(rock.isDestroyed());
+        assertEquals(0, stage.getScore());
+
+        sky.addBolt(moth().getX() + 3.0, moth().getY() + 3.0, Weapon.AROUND, 1.0, 0.0);
+        steps(SECOND / 2);
+        assertEquals(Kind.ROCK.getPoints(), stage.getScore());
+    }
+
+    /**
+     * Touching a pickup switches the weapon and is told; the weapon lasts until the moth is hurt, the bolts then
+     * being back; taking the weapon already held gives points.
+     */
+    @Test
+    void testPickup()
+    {
+        fly();
+        final Sky sky = stage.getSky();
+        assertEquals(Weapon.BOLT, stage.getWeapon());
+
+        sky.addPickup(moth().getX(), moth().getY(), Weapon.SPREAD);
+        steps(1);
+        steps(1);
+
+        assertEquals(Weapon.SPREAD, stage.getWeapon());
+        assertEquals(Stage.EVENT_PICKUP, seen);
+        assertEquals(0, count(Sky.PICKUP_LAYER));
+        assertEquals(0, stage.getScore());
+
+        sky.addPickup(moth().getX(), moth().getY(), Weapon.AROUND);
+        steps(2);
+        assertEquals(Weapon.AROUND, stage.getWeapon());
+        sky.addPickup(moth().getX(), moth().getY(), Weapon.AROUND);
+        steps(2);
+        assertEquals(Weapon.AROUND, stage.getWeapon());
+        assertEquals(Tuning.PICKUP_POINTS, stage.getScore());
+
+        steps(1, 0.0, 0.0, false);
+        sky.addFoe(Kind.PEBBLE, moth().getX(), moth().getY(), 0.0, 0.0);
+        steps(2);
+        assertEquals(Tuning.DEFAULT_SHIELDS - 1, stage.getShields());
+        assertEquals(Weapon.BOLT, stage.getWeapon());
+        stage.start(Tuning.DEFAULT_SHIELDS);
+        assertEquals(Weapon.BOLT, stage.getWeapon());
+    }
+
+    /**
+     * A pickup drifts to the left and disappears with its life if it is not taken; the moth shoots the weapon of the
+     * last pickup it took.
+     */
+    @Test
+    void testPickupDrifts()
+    {
+        fly();
+        stage.getSky().addPickup(Tuning.WIDTH - 2.0, Tuning.HEIGHT - 1.0, Weapon.AROUND);
+        steps(1);
+        final long id = stage.getSky().getShotQuery().getId(0);
+        final double x = stage.getSky().getPosition(id).getX();
+
+        steps(SECOND);
+
+        assertEquals(x - Tuning.PICKUP_SPEED, stage.getSky().getPosition(id).getX(), 0.05);
+        steps((int) (Tuning.PICKUP_LIFE * SECOND));
+        assertEquals(0, count(Sky.PICKUP_LAYER));
+        assertEquals(Weapon.BOLT, stage.getWeapon());
+    }
+
+    /**
+     * The drops are drawn from the seed and the number of foes shot down only: the same seed drops the same weapons
+     * for the same foes, another seed or another flight other ones, and about one foe in eight leaves one.
+     */
+    @Test
+    void testDrops()
+    {
+        final int count = 150;
+        final Stage same = new Stage(SEED);
+        same.start(Tuning.DEFAULT_SHIELDS);
+        final List<String> first = drops(same, count);
+        final Stage again = new Stage(SEED);
+        again.start(Tuning.DEFAULT_SHIELDS);
+        assertEquals(first, drops(again, count));
+
+        final Stage other = new Stage(SEED + 1);
+        other.start(Tuning.DEFAULT_SHIELDS);
+        assertNotEquals(first, drops(other, count));
+        final Stage next = new Stage(SEED);
+        next.start(Tuning.DEFAULT_SHIELDS);
+        next.start(Tuning.DEFAULT_SHIELDS);
+        assertNotEquals(first, drops(next, count));
+
+        int dropped = 0;
+        for (final String drop : first)
+        {
+            dropped += "-".equals(drop) ? 0 : 1;
+        }
+        assertTrue(dropped > count * Tuning.DROP_CHANCE / 200, "Drops: " + dropped);
+        assertTrue(dropped < count * Tuning.DROP_CHANCE / 50, "Drops: " + dropped);
+        assertTrue(first.contains(Weapon.SPREAD.name()));
+        assertTrue(first.contains(Weapon.AROUND.name()));
     }
 
     /**
