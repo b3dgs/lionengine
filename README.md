@@ -9,6 +9,11 @@ Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
 [![Build](https://github.com/b3dgs/lionengine/actions/workflows/build.yml/badge.svg?branch=rewrite%2Fv11)](https://github.com/b3dgs/lionengine/actions/workflows/build.yml)
 [![Dev](https://img.shields.io/badge/dev-v11.0.0%20SNAPSHOT-yellow.svg)](https://github.com/b3dgs/lionengine/milestone/35)
 [![License](https://img.shields.io/github/license/b3dgs/lionengine)](/LICENSE)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=b3dgs_lionengine&branch=rewrite%2Fv11&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=b3dgs_lionengine&branch=rewrite%2Fv11)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=b3dgs_lionengine&branch=rewrite%2Fv11&metric=coverage)](https://sonarcloud.io/summary/new_code?id=b3dgs_lionengine&branch=rewrite%2Fv11)
+[![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=b3dgs_lionengine&branch=rewrite%2Fv11&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=b3dgs_lionengine&branch=rewrite%2Fv11)
+
+**[Learn the engine step by step on the tutorial website](https://b3dgs.github.io/lionengine/)**
 
 </div>
 
@@ -52,7 +57,7 @@ The detail, area by area, with what works today: [`docs/engine-features.md`](doc
 
 ## Quick start
 
-Requirements: JDK 25 or later and Maven 3.9 (the build refuses an older JDK); Python 3 for the checks.
+You need JDK 25+ and Maven 3.9 (Python 3 for the checks). Three steps to a running game:
 
 ```bash
 git clone -b rewrite/v11 https://github.com/b3dgs/lionengine.git
@@ -62,21 +67,34 @@ git clone -b rewrite/v11 https://github.com/b3dgs/lionengine.git
 cd lionengine && mvn -B -q install -DskipTests
 ```
 
-Play a showcase game (Neon Rally, a two-paddle ball game; Pearl Puff, a maze chase in a coral reef; Fox Hop, a platform game in a meadow; Star Moth, a shooter in a nebula; Grim Hollow, a hack and slash with an inventory, bows and a random map; Bog and Bone, a real-time strategy game of goblins against skeletons on a marsh, against the computer at three levels or another player over the network):
-
 ```bash
 mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengine.showcase.meadow.FoxHop
 ```
 
-The other games are `com.b3dgs.lionengine.showcase.rally.NeonRally`, `com.b3dgs.lionengine.showcase.reef.PearlPuff`, `com.b3dgs.lionengine.showcase.nebula.StarMoth`, `com.b3dgs.lionengine.showcase.hollow.GrimHollow` (keyboard and mouse; virtual buttons and taps on Android) and `com.b3dgs.lionengine.showcase.bog.BogAndBone` (mouse and keyboard; workers, buildings, soldiers and a fog of war, a computer player at three levels, a demo, network play over the local network or by address; taps on Android, `BogAndBoneAndroid` in `android/showcase`). Each one opens in an AWT window; add `--debug` to the arguments for the development build of Fox Hop, whose `F3` key shows the debug overlay (frame times, draw calls, memory, collision boxes, log console) over the play scene (the other games ignore it; desktop only); add `-Dexec.args=--lwjgl` for the OpenGL window of the LWJGL platform, with gamepads (set `MAVEN_OPTS="--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"` to silence the JDK warnings of the native libraries; on macOS that platform needs `-XstartOnFirstThread`, so launch it from an IDE; it is unverified on macOS, as are physical gamepads there). Both platforms offer a CRT setting in the menus. On Android, the application `android/showcase` runs the six games from the same code, played by touch or with gamepads ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build).
+A fox hops through a meadow. Swap the class to try the rest of the showcase, all in package `com.b3dgs.lionengine.showcase`:
 
-Watch the depth demo, Moonlit Colonnade: an endless walk between two rows of columns at night, ordinary sprites placed in a world with a depth and drawn by one perspective (the arrows steer and change the speed, the escape key ends it):
+| Game | Class | What it is |
+|---|---|---|
+| Fox Hop | `meadow.FoxHop` | a platform game in a meadow |
+| Neon Rally | `rally.NeonRally` | a two-paddle ball game |
+| Pearl Puff | `reef.PearlPuff` | a maze chase in a coral reef |
+| Star Moth | `nebula.StarMoth` | a shooter in a nebula |
+| Grim Hollow | `hollow.GrimHollow` | a hack and slash with an inventory, bows and a random map |
+| Bog and Bone | `bog.BogAndBone` | a real-time strategy game, goblins against skeletons, against the computer (three levels) or over the network |
+| Moonlit Colonnade | `colonnade.MoonlitColonnade` | a depth demo: an endless night walk between columns (arrows steer, escape quits) |
 
-```bash
-mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengine.showcase.colonnade.MoonlitColonnade
-```
+<details>
+<summary>More ways to play: OpenGL, debug overlay, Android, no Java at all</summary>
 
-Play a showcase game without Java or an IDE ([ADR-0310](docs/decisions/0310-manual-workflows-that-package-a-showcase-game-for-desktop-and-android.md)): in the Actions tab, run the workflow `showcase-desktop` (a game and a system: Linux, Windows or macOS) or `showcase-android` (a game, or all six), then download the artifact of the run. The desktop package holds its own minimal Java runtime and two launchers, `<Name>` (AWT) and `<Name>-OpenGL` (LWJGL); the Android package is a debug APK of that game alone. The packages are not signed: on macOS open the application with a right click the first time, and on Android allow the installation of unknown applications. `scripts/package-showcase.sh <game>` builds the same desktop package on your machine (JDK 25 and Maven 3.9).
+- **OpenGL with gamepads**: add `-Dexec.args=--lwjgl` (the LWJGL platform). Set `MAVEN_OPTS="--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"` to silence the JDK warnings of the native libraries. On macOS it needs `-XstartOnFirstThread`, so launch it from an IDE; it is unverified there, as are physical gamepads.
+- **Debug overlay**: add `--debug` to the arguments of Fox Hop, then press `F3` in play (frame times, draw calls, memory, collision boxes, log console; desktop only).
+- **CRT look**: both platforms offer a CRT setting in the menus.
+- **Android**: the application `android/showcase` runs the six games from the same code, by touch or gamepad ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build; `BogAndBoneAndroid` for Bog and Bone).
+- **Without Java or an IDE** ([ADR-0310](docs/decisions/0310-manual-workflows-that-package-a-showcase-game-for-desktop-and-android.md)): in the Actions tab, run `showcase-desktop` (Linux, Windows or macOS) or `showcase-android`, then download the artifact. The desktop package holds its own Java runtime and two launchers, `<Name>` (AWT) and `<Name>-OpenGL` (LWJGL); the Android one is a debug APK. They are not signed: on macOS open the application with a right click the first time, on Android allow unknown applications. `scripts/package-showcase.sh <game>` builds the desktop package locally.
+
+</details>
+
+### Your own game
 
 A game in a desktop window is a platform, a renderer, scenes and a loop (from the compiled example [`MovingRectangleDesktop`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/render/MovingRectangleDesktop.java)):
 
@@ -89,7 +107,12 @@ final AwtRenderBackend backend = new AwtRenderBackend(platform);
 platform.attach(backend);
 ```
 
-Next steps: the path from nothing to a small game in [`docs/game-development-guide.md`](docs/game-development-guide.md), the type for each task in [`docs/api-index.md`](docs/api-index.md), and one runnable example per capability in [`lionengine-examples`](lionengine-examples).
+Where to go next:
+
+- **Learn by doing**: the [tutorial website](https://b3dgs.github.io/lionengine/) walks from the basics to a Tic Tac Toe and a platform game, in English and French.
+- **Build a game from scratch**: [`docs/game-development-guide.md`](docs/game-development-guide.md).
+- **Find the type for a task**: [`docs/api-index.md`](docs/api-index.md).
+- **Run one example per capability**: [`lionengine-examples`](lionengine-examples).
 
 ## Modules
 
