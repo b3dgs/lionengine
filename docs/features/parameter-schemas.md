@@ -90,6 +90,8 @@ The migration order is that of [ADR-0331](../decisions/0331-parameter-schemas-of
 
 Batches 2 to 9 depend only on batch 1 and edit disjoint modules; they may run in parallel when their prompts declare disjoint files ([`../agent-workflow.md`](../agent-workflow.md), "Running batches in parallel"). The JSON Schema export and `validate` follow on the later page named under "Out of scope".
 
+Batch 2 follow-up and batch 5 done on 2026-12-10 (ADR-0331, no new ADR): `TrackRider.FACTORY` (id `lionengine:track-rider`, added to `traits` by pull request #1318) reads through the package-private `TrackRiderFactory` and its `SCHEMA`: `gravity` (m/s&sup2;, finite, default `0`) and `gripSpeed` (m/s, minimum `0`, default `0`); the checks are those of the former `Parameters` calls (a value accepted before is accepted after, a refused one is refused at the same location), `TraitsSchemaContractTest` binds the id, and `TrackRiderFactoryContractTest`, `TrackRiderTest` and `TrackSystemTest` are unchanged. Batch 5 (`ui`): `lionengine-ui` reads no definition file (no `Configuration`, `JsonReader` or `JsonParser` in its sources, checked on 2026-12-10), so there is nothing to migrate.
+
 ## Lifecycle and concurrency
 
 A schema and its parameters are built at startup, usually in static constants, and are immutable once built: any thread may read them, a loading worker included. `read(configuration)` runs on the thread that reads the definition, like the factory, and keeps no reference to the configuration. No resource to close.
@@ -169,6 +171,6 @@ phase: E1
 modules: `core`, `ecs`, `traits`, `graphics`, `tilemap`, `ui`, `inventory`, `inventory-ui`, `input-api`, `dynamics`, `examples`
 requirements: REQ-EDIT-002
 batches: 9
-done: 1 (2026-12-10, ADR-0331); maps and alternatives added before batch 2 (2026-12-10, ADR-0338); 2 (2026-12-10, ADR-0331, ADR-0338); 3 (2026-12-10, ADR-0331, ADR-0338); schema constraints (2026-12-10, ADR-0339)
-remaining: 4 to 9; next: batch 5 (`ui`); batch 4 (`tilemap`) waits for the merge of pull request #1318 of the session "Game projects feature updates", which edits `tilemap`
+done: 1 (2026-12-10, ADR-0331); maps and alternatives added before batch 2 (2026-12-10, ADR-0338); 2 (2026-12-10, ADR-0331, ADR-0338); 3 (2026-12-10, ADR-0331, ADR-0338); schema constraints (2026-12-10, ADR-0339); 5 (2026-12-10, ADR-0331, nothing to migrate)
+remaining: 4, 6 to 9; next: batch 4 (`tilemap`, unblocked since pull request #1318 merged), then 6 (`inventory`)
 -->
