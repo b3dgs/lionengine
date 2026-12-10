@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-font-assets.py, deterministic; copied unchanged from lionengine-examples/src/main/resources/com/b3dgs/lionengine/examples/graphics/fonts",
+  "model": "none: drawn by the script, no AI model, no third-party material",
+  "date": "2026-12-10",
+  "comment": "Proportional pixel font of the platform game of the tutorial website (ADR-0350 decision 12), a copy of the font of the example ProportionalFontExample (ADR-0195), as the Fox Hop showcase game copies it: white glyphs, line height 10, tinted and scaled when drawn; the page image and its BMFont text file, served under the keys fonts/proportional.png and fonts/proportional.fnt."
+}

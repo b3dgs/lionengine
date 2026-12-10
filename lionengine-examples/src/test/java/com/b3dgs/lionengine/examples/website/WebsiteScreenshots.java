@@ -42,6 +42,7 @@ import com.b3dgs.lionengine.examples.graphics.AnimatedSpriteExample;
 import com.b3dgs.lionengine.examples.graphics.ParticleExample;
 import com.b3dgs.lionengine.examples.graphics.SpriteExample;
 import com.b3dgs.lionengine.examples.tilemap.TileMapRenderExample;
+import com.b3dgs.lionengine.examples.tutorial.platformer.Platformer;
 import com.b3dgs.lionengine.examples.tutorial.tictactoe.BoardInput;
 import com.b3dgs.lionengine.examples.tutorial.tictactoe.BoardView;
 import com.b3dgs.lionengine.examples.tutorial.tictactoe.TicTacToeScene;
@@ -183,6 +184,12 @@ final class WebsiteScreenshots
         Key.ENTER, Key.UP, Key.LEFT, Key.ENTER, Key.RIGHT, Key.RIGHT, Key.ENTER, Key.DOWN, Key.DOWN, Key.ENTER,
         Key.LEFT, Key.LEFT, Key.ENTER
     };
+    /** Frame of the platform game at which the run key is pressed: the fox is landing from its start. */
+    private static final int PLATFORMER_RUN = 10;
+    /** Frame of the platform game at which the jump key is pressed: the fox has taken the three first coins. */
+    private static final int PLATFORMER_JUMP = 52;
+    /** Frames of the platform game: the fox rising toward the plank and its coins, the coins seen from the front. */
+    private static final int PLATFORMER_FRAMES = 65;
     /** The colors of the characters of {@link #HERO} and {@link #SIGN}; another character is transparent. */
     private static final Map<Character, Integer> COLORS = Map.of(Character.valueOf('k'),
                                                                  Integer.valueOf(0xFF201810),
@@ -226,7 +233,12 @@ final class WebsiteScreenshots
                                                                 BoardView.WIDTH,
                                                                 BoardView.HEIGHT,
                                                                 TIC_TAC_TOE_KEYS.length,
-                                                                WebsiteScreenshots::ticTacToe));
+                                                                WebsiteScreenshots::ticTacToe),
+                                                       new Shot("platformer",
+                                                                Platformer.WIDTH,
+                                                                Platformer.HEIGHT,
+                                                                PLATFORMER_FRAMES,
+                                                                WebsiteScreenshots::platformer));
 
     /**
      * Runs {@link SpriteExample} on a hero sheet and a sign drawn here: the example data holds no image of its own.
@@ -350,6 +362,51 @@ final class WebsiteScreenshots
         }
         scenes.clear();
         audio.close();
+    }
+
+    /**
+     * Runs the platform game of the tutorial on its own headless platform and the renderer of the shot: the fox lands
+     * from its start, runs right through the three first coins and jumps toward the plank; the last frame shows it in
+     * the air with the counter, the coins, the plank, the tiles and the two background layers.
+     *
+     * @param backend The renderer.
+     * @param frames The number of frames: {@link #PLATFORMER_FRAMES}.
+     */
+    private static void platformer(RenderBackend backend, int frames)
+    {
+        final long[] now = new long[1];
+        final HeadlessPlatform platform = new HeadlessPlatform(Platformer.WIDTH,
+                                                               Platformer.HEIGHT,
+                                                               new DisplayRequest(ScreenMode.WINDOWED,
+                                                                                  null,
+                                                                                  null,
+                                                                                  ScalingPolicy.FIT,
+                                                                                  Collections.emptyList()),
+                                                               new Log().getSink());
+        final Platformer game = Platformer.create(platform,
+                                                  backend,
+                                                  Platformer.createResources(),
+                                                  LoopConfig.DEFAULT,
+                                                  () -> now[0],
+                                                  new Log());
+        game.start();
+        platform.iterate();
+        for (int frame = 1; frame < frames; frame++)
+        {
+            // What the delivery of the input adapter's inbox events does before the steps of an iteration.
+            if (frame == PLATFORMER_RUN)
+            {
+                game.getInput().press(Key.RIGHT);
+            }
+            else if (frame == PLATFORMER_JUMP)
+            {
+                game.getInput().press(Key.SPACE);
+            }
+            now[0] += LoopConfig.DEFAULT.stepNanos();
+            platform.iterate();
+        }
+        game.stop();
+        game.close();
     }
 
     /**
