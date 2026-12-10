@@ -72,7 +72,7 @@ Name the types the reader uses (in code spans, checked against the sources) and 
 - Translate the whole page, then set `source` to the hash of its English file:
 
   ```bash
-  python3 -I scripts/check-website.py --source-hash website/src/02-basics/01-sprites.md
+  python3 -I scripts/check-website.py --source-hash website/src/02-basics/02-sprites.md
   ```
 
 - Every change of an English page updates its translations in the same change. Keep code, file names and front-matter keys in English.
