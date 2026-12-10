@@ -53,7 +53,7 @@ final class PanelLayoutTest
     /** Message of an unknown member. */
     private static final String UNKNOWN = "Unknown field";
     /** Message of a size below 1. */
-    private static final String BELOW_ONE = "Below 1: ";
+    private static final String BELOW_ONE = "Below the minimum 1: ";
     /** Message of an area outside the panel. */
     private static final String OUTSIDE = "Area outside the panel: ";
     /** Message of an id given twice. */
@@ -125,8 +125,8 @@ final class PanelLayoutTest
     {
         final String weapon = "\"id\": \"weapon\", \"x\": 8, \"y\": 8, \"width\": 32";
         final String close = "\"x\": 136, \"y\": 132, \"width\": 32, \"height\": 16}";
-        return Stream.of(Arguments.of("\"version\": 1", "\"version\": 2", 3, "version", "Unsupported version 2"),
-                         Arguments.of("\"lionengine.panel\"", "\"lionengine.items\"", 2, "format", "Unknown format"),
+        return Stream.of(Arguments.of("\"version\": 1", "\"version\": 2", 3, "version", "Above the maximum 1: 2"),
+                         Arguments.of("\"lionengine.panel\"", "\"lionengine.items\"", 2, "format", "Unknown value lionengine.items"),
                          Arguments.of("\"width\": 176,", "", 1, WIDTH, MISSING),
                          Arguments.of("\"width\": 176,", "\"width\": 0,", 5, WIDTH, BELOW_ONE + 0),
                          Arguments.of("\"height\": 152,", "\"height\": -2,", 6, "height", BELOW_ONE + -2),

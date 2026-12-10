@@ -160,6 +160,12 @@ Batch 6 done on 2026-12-10 (ADR-0331, ADR-0338, ADR-0339, no new ADR; same owner
 - `inventory`, an id or a text that is empty (a text parameter has no minimum length), an id given twice among the qualities, the attributes or the items, a quality or an attribute the catalog does not declare, a container above `Inventory.MAX_CELLS` cells and a stackable container: checks across members or against the content of the file.
 - `inventory`, the empty category of `accepts` is located at its element, so the raw array is read again for the location.
 
+Batch 7 done on 2026-12-10 (ADR-0331, ADR-0338, ADR-0339, no new ADR; same owner decision on wording): the panel layout file (`lionengine.panel`, version 1) is the only engine format `inventory-ui` reads (`UiStyle` and the other types are built in code). The package-private `PanelSchema` declares it once: the file (`format`, `version`, `width` and `height` from 1 in pixels, `background`, `grids`, `slots`, `buttons`), a grid area (`id`, `x`, `y`, `cellWidth` and `cellHeight` from 1, `cell`) and a slot or button area (`id`, `x`, `y`, `width` and `height` from 1), every length in pixels; `PanelReader` reads through them, the lists of areas through their parameters so that every member is observed and checked unread. `PanelSchemaContractTest` binds the suite on the file (id `panel`; the grid and button areas given by `getValues`, because the ids of the areas are unique in a file whatever their kind); `PanelLayoutTest` asserts the new wording of the size, format and version errors with the same line, JSON path and parameter. No public signature changes, the definition files of `examples` and `showcase` and their tests are unchanged. Reads that stay in code, each with its reason:
+
+- `inventory-ui`, an id or a background that is empty (a text parameter has no minimum length).
+- `inventory-ui`, an id given twice among the grid, slot and button areas, and an area outside the panel: checks across members, the bounds being the size of the panel, a value of the same file.
+- No new schema gap: the minimum text length and the unions of the earlier batches are the only ones met.
+
 Checks and reads that stay in code, each with its reason:
 
 - `graphics`, the `frames` of each animation are also read as a raw array (`SheetAnimations.read`): the check of a frame outside the image runs once the image is loaded and locates the error at the element of the list (`$.animations.x.frames[1]`), a location a `Parameter` read of a list of integers does not keep.
@@ -189,6 +195,6 @@ phase: E1
 modules: `core`, `ecs`, `traits`, `graphics`, `tilemap`, `ui`, `inventory`, `inventory-ui`, `input-api`, `dynamics`, `examples`
 requirements: REQ-EDIT-002
 batches: 9
-done: 1 (2026-12-10, ADR-0331); maps and alternatives added before batch 2 (2026-12-10, ADR-0338); 2 (2026-12-10, ADR-0331, ADR-0338); 3 (2026-12-10, ADR-0331, ADR-0338); schema constraints (2026-12-10, ADR-0339); 5 (2026-12-10, ADR-0331, nothing to migrate); 4 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 6 (2026-12-10, ADR-0331, ADR-0338, ADR-0339)
-remaining: 7 to 9; next: batch 7 (`inventory-ui`)
+done: 1 (2026-12-10, ADR-0331); maps and alternatives added before batch 2 (2026-12-10, ADR-0338); 2 (2026-12-10, ADR-0331, ADR-0338); 3 (2026-12-10, ADR-0331, ADR-0338); schema constraints (2026-12-10, ADR-0339); 5 (2026-12-10, ADR-0331, nothing to migrate); 4 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 6 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 7 (2026-12-10, ADR-0331, ADR-0338, ADR-0339)
+remaining: 8 to 9; next: batch 8 (`input-api`)
 -->
