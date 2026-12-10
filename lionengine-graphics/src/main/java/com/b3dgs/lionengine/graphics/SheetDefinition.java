@@ -136,9 +136,9 @@ final class SheetDefinition implements SheetContent
     /** The frames of every animation, checked against the cells of the sheet. */
     private final List<JsonArray> frames = new ArrayList<>();
     /** The animations by name, in the order of the file. */
-    private final Map<String, Animation> animations;
+    private final Map<String, Animation> sheetAnimations;
     /** The templates by name, in the order of the file. */
-    private final Map<String, ColorMapping> templates;
+    private final Map<String, ColorMapping> colorTemplates;
 
     /**
      * Reads and checks a definition, except what needs the image.
@@ -164,8 +164,8 @@ final class SheetDefinition implements SheetContent
 
         this.configuration = configuration;
         header = SheetHeader.read(configuration);
-        animations = SheetAnimations.read(configuration, frames);
-        templates = SheetTemplates.read(configuration);
+        sheetAnimations = SheetAnimations.read(configuration, frames);
+        colorTemplates = SheetTemplates.read(configuration);
         configuration.checkAllRead();
     }
 
@@ -212,13 +212,13 @@ final class SheetDefinition implements SheetContent
     @Override
     public Map<String, Animation> getAnimations()
     {
-        return animations;
+        return sheetAnimations;
     }
 
     @Override
     public Map<String, ColorMapping> getTemplates()
     {
-        return templates;
+        return colorTemplates;
     }
 
     /**

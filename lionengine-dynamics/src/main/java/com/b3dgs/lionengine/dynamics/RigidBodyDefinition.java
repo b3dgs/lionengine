@@ -189,24 +189,16 @@ final class RigidBodyDefinition implements TraitInitializer<RigidBody>
      */
     private static ConvexShape readConvex(Configuration parameters, int shape)
     {
-        final ConvexShape result;
-        if (shape == SHAPE_BOX)
+        return switch (shape)
         {
-            result = new OrientedBox(0.0,
-                                     0.0,
-                                     RigidBodyFactory.HALF_WIDTH.readDouble(parameters),
-                                     RigidBodyFactory.HALF_HEIGHT.readDouble(parameters),
-                                     0.0);
-        }
-        else if (shape == SHAPE_POLYGON)
-        {
-            result = readPolygon(parameters, RigidBodyFactory.VERTICES.read(parameters));
-        }
-        else
-        {
-            result = null;
-        }
-        return result;
+            case SHAPE_BOX -> new OrientedBox(0.0,
+                                              0.0,
+                                              RigidBodyFactory.HALF_WIDTH.readDouble(parameters),
+                                              RigidBodyFactory.HALF_HEIGHT.readDouble(parameters),
+                                              0.0);
+            case SHAPE_POLYGON -> readPolygon(parameters, RigidBodyFactory.VERTICES.read(parameters));
+            default -> null;
+        };
     }
 
     /**

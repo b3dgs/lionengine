@@ -47,11 +47,11 @@ final class ValueChecks
                            String member)
     {
         final Number min = parameter.getMin();
-        final Number max = parameter.getMax();
         if (min != null && number < min.longValue())
         {
             throw configuration.createError(value, member, Parameter.ERROR_MIN + min + FOUND + number);
         }
+        final Number max = parameter.getMax();
         if (max != null && number > max.longValue())
         {
             throw configuration.createError(value, member, Parameter.ERROR_MAX + max + FOUND + number);
@@ -76,11 +76,11 @@ final class ValueChecks
                            String member)
     {
         final Number min = parameter.getMin();
-        final Number max = parameter.getMax();
         if (min != null && number < min.doubleValue())
         {
             throw configuration.createError(value, member, Parameter.ERROR_MIN + min + FOUND + number);
         }
+        final Number max = parameter.getMax();
         if (max != null && number > max.doubleValue())
         {
             throw configuration.createError(value, member, Parameter.ERROR_MAX + max + FOUND + number);

@@ -265,7 +265,8 @@ final class ParticleSchemaTest
     {
         final String text = write(ParticleSchema.SCHEMA);
 
-        assertThrows(DefinitionException.class, () -> read(text.substring(0, text.length() - 1) + ", \"extra\": 1}"));
+        final String extra = text.substring(0, text.length() - 1) + ", \"extra\": 1}";
+        assertThrows(DefinitionException.class, () -> read(extra));
     }
 
     /**

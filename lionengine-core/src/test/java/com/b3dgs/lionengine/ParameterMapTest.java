@@ -84,7 +84,8 @@ final class ParameterMapTest
         assertEquals(List.of("b", "a", "comment"), List.copyOf(read.keySet()));
         assertEquals(Double.valueOf(0.5), read.get("a"));
         assertEquals(Double.valueOf(2.0), read.get("b"));
-        assertThrows(UnsupportedOperationException.class, () -> read.put("c", Double.valueOf(1.0)));
+        final Double one = Double.valueOf(1.0);
+        assertThrows(UnsupportedOperationException.class, () -> read.put("c", one));
         configuration.checkAllRead();
         assertEquals(Map.of(), weights.read(parameters("{}")));
         assertEquals(Parameter.Type.MAP, weights.getType());

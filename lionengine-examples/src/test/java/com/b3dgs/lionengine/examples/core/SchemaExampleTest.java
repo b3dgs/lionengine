@@ -82,7 +82,7 @@ final class SchemaExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(() -> SchemaExample.main(new String[0]));
+        assertDoesNotThrow(() -> SchemaExample.main());
     }
 
     /**

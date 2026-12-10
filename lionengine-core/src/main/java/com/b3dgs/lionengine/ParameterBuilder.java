@@ -193,10 +193,8 @@ public final class ParameterBuilder<T>
     boolean commentSkipped;
     /** Whether the members of a nested object are named with their path in the errors. */
     boolean dotted;
-    /** The minimum length of a text. */
-    int minLength;
-    /** The maximum length of a text. */
-    int maxLength = Integer.MAX_VALUE;
+    /** The length bounds of a text. */
+    LengthRange length = LengthRange.ANY;
     /** The forms of a union, empty for another type. */
     List<Parameter<?>> forms = List.of();
     /** The schema receiving the parameter. */
@@ -471,11 +469,11 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> minLength(int length)
     {
         checkText();
-        if (length < 0 || length > maxLength)
+        if (length < 0 || length > this.length.getMax())
         {
             throw new IllegalArgumentException(ERROR_LENGTH + name + SEPARATOR + length);
         }
-        minLength = length;
+        this.length = this.length.withMin(length);
         return this;
     }
 
@@ -492,11 +490,11 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> maxLength(int length)
     {
         checkText();
-        if (length < 1 || length < minLength)
+        if (length < 1 || length < this.length.getMin())
         {
             throw new IllegalArgumentException(ERROR_LENGTH + name + SEPARATOR + length);
         }
-        maxLength = length;
+        this.length = this.length.withMax(length);
         return this;
     }
 
@@ -609,11 +607,11 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<Map<String, T>> map(Parameter.Type keys, String... choices)
     {
         checkOpen();
-        final Parameter<String> mapKey = createKey(keys, choices);
         if (isRegistered() && keys != Parameter.Type.REGISTRY_ID)
         {
             throw new IllegalArgumentException(ERROR_REGISTERED + name);
         }
+        final Parameter<String> mapKey = createKey(keys, choices);
         final Parameter<T> item = end();
         final ParameterBuilder<Map<String, T>> builder = wrap(Parameter.Type.MAP, item, null);
         builder.key = mapKey;

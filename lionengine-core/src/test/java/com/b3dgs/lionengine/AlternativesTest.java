@@ -231,7 +231,8 @@ final class AlternativesTest
         assertEquals(1, schema.getAlternativesCount());
         assertSame(shape, schema.getAlternatives(0));
         assertEquals(4, schema.getCount());
-        assertThrows(UnsupportedOperationException.class, () -> shape.getMembers(0).clear());
+        final List<Parameter<?>> members = shape.getMembers(0);
+        assertThrows(UnsupportedOperationException.class, members::clear);
     }
 
     /**

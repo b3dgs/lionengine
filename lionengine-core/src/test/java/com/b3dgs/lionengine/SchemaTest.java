@@ -233,8 +233,10 @@ final class SchemaTest
         assertThrows(IllegalArgumentException.class, () -> flag.defaultValue(null));
         assertThrows(IllegalArgumentException.class, () -> color.defaultValue(null));
         assertThrows(IllegalArgumentException.class, () -> object.defaultValue(configuration));
-        assertThrows(IllegalArgumentException.class, () -> objects.defaultValue(List.of(configuration)));
-        assertThrows(IllegalArgumentException.class, () -> texts.defaultValue(Arrays.asList("a", null)));
+        final List<Configuration> configurations = List.of(configuration);
+        assertThrows(IllegalArgumentException.class, () -> objects.defaultValue(configurations));
+        final List<String> withNull = Arrays.asList("a", null);
+        assertThrows(IllegalArgumentException.class, () -> texts.defaultValue(withNull));
         assertEquals(List.of("a"), texts.defaultValue(List.of("a")).getDefault());
     }
 

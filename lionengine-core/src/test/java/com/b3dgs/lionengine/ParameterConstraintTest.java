@@ -158,7 +158,8 @@ final class ParameterConstraintTest
                                                            .description(DESCRIPTION)
                                                            .required();
         assertEquals(List.of(Integer.valueOf(1), Integer.valueOf(4)), count.read(parameters("{\"count\": [1, 4]}")));
-        assertThrows(DefinitionException.class, () -> count.read(parameters("{\"count\": [1, 10]}")));
+        final Configuration tooBig = parameters("{\"count\": [1, 10]}");
+        assertThrows(DefinitionException.class, () -> count.read(tooBig));
     }
 
     /**
@@ -445,15 +446,21 @@ final class ParameterConstraintTest
         assertThrows(IllegalStateException.class, registered::orRange);
         assertThrows(IllegalStateException.class, () -> items.notBelow(null));
         assertThrows(IllegalArgumentException.class, () -> items.minCount(-1));
-        assertThrows(IllegalArgumentException.class, () -> items.maxCount(2).minCount(3));
-        assertThrows(IllegalArgumentException.class, () -> items.minCount(2).maxCount(1));
+        final ParameterBuilder<List<Integer>> maxTwo = items.maxCount(2);
+        assertThrows(IllegalArgumentException.class, () -> maxTwo.minCount(3));
+        final ParameterBuilder<List<Integer>> minTwo = items.minCount(2);
+        assertThrows(IllegalArgumentException.class, () -> minTwo.maxCount(1));
         assertThrows(IllegalArgumentException.class, () -> items.sameCount(null));
         assertThrows(IllegalArgumentException.class, () -> items.sameCount(foreign));
         assertThrows(IllegalArgumentException.class, () -> number.notBelow(null));
-        assertThrows(IllegalArgumentException.class, () -> range.defaultValue(List.of(2.0, 1.0)));
-        assertThrows(IllegalArgumentException.class, () -> range.defaultValue(List.of(1.0)));
-        assertThrows(IllegalStateException.class, () -> number.notBelow(first).list());
-        assertThrows(IllegalStateException.class, () -> items.minCount(0).sameCount(list).list());
+        final List<Double> descending = List.of(2.0, 1.0);
+        assertThrows(IllegalArgumentException.class, () -> range.defaultValue(descending));
+        final List<Double> single = List.of(1.0);
+        assertThrows(IllegalArgumentException.class, () -> range.defaultValue(single));
+        final ParameterBuilder<Integer> notBelowFirst = number.notBelow(first);
+        assertThrows(IllegalStateException.class, notBelowFirst::list);
+        final ParameterBuilder<List<Integer>> sameList = items.minCount(0).sameCount(list);
+        assertThrows(IllegalStateException.class, sameList::list);
         assertThrows(IllegalStateException.class, () -> range.unit(Unit.METERS));
         assertEquals(2, schema.getCount());
     }

@@ -26,6 +26,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.ParameterBuilder;
 import com.b3dgs.lionengine.Schema;
 
 /**
@@ -57,7 +58,8 @@ final class TraitFactoryRegistrySchemaTest
         assertSame(HealthFactory.SCHEMA, schema);
         assertEquals(1, schema.getCount());
         assertSame(HealthFactory.POINTS_VALUE, schema.get(0));
-        assertThrows(IllegalStateException.class, () -> schema.bool("late").description("Too late.").required());
+        final ParameterBuilder<Boolean> late = schema.bool("late").description("Too late.");
+        assertThrows(IllegalStateException.class, late::required);
         assertEquals(1, schema.getCount());
     }
 

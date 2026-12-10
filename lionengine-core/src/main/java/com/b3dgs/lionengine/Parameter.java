@@ -18,9 +18,11 @@ package com.b3dgs.lionengine;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * One parameter of a {@link Schema}: its declaration and the read of its value (ADR-0331, REQ-EDIT-002).
@@ -203,10 +205,8 @@ public final class Parameter<T>
     private final boolean commentSkipped;
     /** Whether the members of a nested object are named with their path in the errors. */
     private final boolean dotted;
-    /** The minimum length of a text, in characters. */
-    private final int minLength;
-    /** The maximum length of a text, in characters, {@link Integer#MAX_VALUE} if none. */
-    private final int maxLength;
+    /** The length bounds of a text, in characters. */
+    private final LengthRange length;
     /** The forms of a union, empty for another type. */
     private final List<Parameter<?>> forms;
 
@@ -249,8 +249,7 @@ public final class Parameter<T>
         opaque = builder.opaque;
         commentSkipped = builder.commentSkipped;
         dotted = builder.dotted;
-        minLength = builder.minLength;
-        maxLength = builder.maxLength;
+        length = builder.length;
         forms = builder.forms;
     }
 
@@ -634,7 +633,7 @@ public final class Parameter<T>
      */
     public int getMinLength()
     {
-        return minLength;
+        return length.getMin();
     }
 
     /**
@@ -645,7 +644,7 @@ public final class Parameter<T>
      */
     public int getMaxLength()
     {
-        return maxLength;
+        return length.getMax();
     }
 
     /**
@@ -847,6 +846,7 @@ public final class Parameter<T>
         final JsonObject object = entries.getJson();
         final int count = object.size();
         final Map<String, T> map = new LinkedHashMap<>();
+        final Set<String> seen = new HashSet<>();
         for (int i = 0; i < count; i++)
         {
             final String text = object.getKey(i);
@@ -854,7 +854,7 @@ public final class Parameter<T>
             {
                 final JsonValue entry = entries.entry(i);
                 final String read = keys.checkKey(entries, entry, text, isRegistered());
-                if (map.containsKey(read))
+                if (!seen.add(read))
                 {
                     throw entries.createError(entry, text, ERROR_KEY_TWICE + text);
                 }
