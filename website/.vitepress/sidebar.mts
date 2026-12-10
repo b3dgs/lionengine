@@ -1,4 +1,4 @@
-// Navigation built from the folders of the pages (ADR-0338): a chapter is a folder "NN-slug" with an index.md, a page
+// Navigation built from the folders of the pages (ADR-0350): a chapter is a folder "NN-slug" with an index.md, a page
 // is a file "NN-slug.md" in it, both ordered by their number and named by the "title" of their front-matter. Adding a
 // page adds a file: nothing to list here.
 import { readdirSync, readFileSync, existsSync } from 'node:fs'

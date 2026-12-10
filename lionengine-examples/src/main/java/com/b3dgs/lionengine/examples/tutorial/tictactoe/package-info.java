@@ -15,7 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * Tic Tac Toe for two players on one keyboard and mouse, the first game of the tutorial website (ADR-0338 decision 12).
+ * Tic Tac Toe for two players on one keyboard and mouse, the first game of the tutorial website (ADR-0350 decision 12).
  *
  * <p>
  * Each class has one role: {@link com.b3dgs.lionengine.examples.tutorial.tictactoe.Board} holds the rules and knows no

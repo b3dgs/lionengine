@@ -15,7 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * The games of the tutorial website (ADR-0338 decision 12), each in its own package, split into small classes that the
+ * The games of the tutorial website (ADR-0350 decision 12), each in its own package, split into small classes that the
  * pages explain one by one.
  */
 package com.b3dgs.lionengine.examples.tutorial;

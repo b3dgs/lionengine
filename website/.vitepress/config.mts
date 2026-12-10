@@ -1,4 +1,4 @@
-// Configuration of the tutorial website (ADR-0338). The labels of each language are in locales/<lang>.json; the
+// Configuration of the tutorial website (ADR-0350). The labels of each language are in locales/<lang>.json; the
 // navigation is built from the folders of src/ (sidebar.mts).
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -44,7 +44,7 @@ function locale(lang: string, prefix: string): LocaleSpecificConfig<DefaultTheme
 export default defineConfig({
   title: 'LionEngine',
   srcDir: 'src',
-  // GitHub Pages project address; a custom domain sets SITE_BASE=/ (ADR-0338 decision 14).
+  // GitHub Pages project address; a custom domain sets SITE_BASE=/ (ADR-0350 decision 14).
   base: process.env.SITE_BASE ?? '/lionengine/',
   cleanUrls: true,
   lastUpdated: false,

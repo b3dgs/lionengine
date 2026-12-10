@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.runtime.SceneManager;
 
 /**
  * Plays {@link TicTacToeScene} in a desktop window: the AWT platform and renderer, the keyboard and mouse of the
- * window, and the Java Sound backend (REQ-DOC-001, ADR-0338).
+ * window, and the Java Sound backend (REQ-DOC-001, ADR-0350).
  *
  * <p>
  * The game is drawn in a logical frame of {@link BoardView#WIDTH} by {@link BoardView#HEIGHT} pixels, and the window

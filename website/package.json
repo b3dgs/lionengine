@@ -1,7 +1,7 @@
 {
   "name": "lionengine-website",
   "private": true,
-  "description": "Tutorial website of LionEngine (ADR-0338), built apart from the engine.",
+  "description": "Tutorial website of LionEngine (ADR-0350), built apart from the engine.",
   "license": "CC-BY-SA-4.0",
   "type": "module",
   "engines": {

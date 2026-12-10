@@ -1,4 +1,4 @@
-# Tutorial website (ADR-0338): check and build on a pull request that changes it, build and deploy to GitHub Pages
+# Tutorial website (ADR-0350): check and build on a pull request that changes it, build and deploy to GitHub Pages
 # on a push to rewrite/v11 that changes it or the examples it includes. The engine build (build.yml) never builds the
 # site; its linux job runs scripts/check-website.py only, so that an engine change cannot break a snippet unnoticed.
 # Deployment needs GitHub Pages enabled with the source "GitHub Actions" (repository settings, done by the owner).

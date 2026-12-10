@@ -1,4 +1,4 @@
-/* Colors of the engine logo (docs/logo), contrast at least WCAG AA on both themes (ADR-0338 decision 7). */
+/* Colors of the engine logo (docs/logo), contrast at least WCAG AA on both themes (ADR-0350 decision 7). */
 :root {
   --vp-c-brand-1: #a85400;
   --vp-c-brand-2: #b85c00;

@@ -67,7 +67,7 @@ import com.b3dgs.lionengine.runtime.SceneManager;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
 /**
- * Makes the screenshots of the tutorial website (ADR-0338 decision 6, ADR-0199): runs chosen examples for a fixed
+ * Makes the screenshots of the tutorial website (ADR-0350 decision 6, ADR-0199): runs chosen examples for a fixed
  * number of frames on the AWT renderer, captures the logical frame ({@link FrameSource#LOGICAL}), encodes it with
  * {@link PngEncoder} and writes {@code <name>.png} at the logical size into the folder given by the system property
  * {@value #FOLDER_PROPERTY}.

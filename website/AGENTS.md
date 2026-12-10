@@ -1,6 +1,6 @@
 # Writing the tutorial website (agents)
 
-**Status: VALIDATED — the working rules of `website/` ([ADR-0338](../docs/decisions/0338-tutorial-website.md)). Read this file only for a website task.**
+**Status: VALIDATED — the working rules of `website/` ([ADR-0350](../docs/decisions/0350-tutorial-website.md)). Read this file only for a website task.**
 
 The website teaches LionEngine to people, step by step. It is not a contract: [`docs/`](../docs/) stays the source of truth, and the website follows it.
 

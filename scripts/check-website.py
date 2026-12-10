@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Consistency check of the tutorial website (ADR-0338).
+"""Consistency check of the tutorial website (ADR-0350).
 
 Usage (from the repository root):
     python3 -I scripts/check-website.py [repository-root]
@@ -7,7 +7,7 @@ Usage (from the repository root):
 
 Standard library only, no Node.js: it runs in the engine build too, so that an engine change that breaks the website
 fails there. Exit code 0 when the website is consistent, 1 otherwise. With --source-hash, prints the value of the
-"source" front-matter key that a translation of that English page carries (decision 9 of ADR-0338).
+"source" front-matter key that a translation of that English page carries (decision 9 of ADR-0350).
 
 Checks (website/src, every Markdown page):
   1. every snippet include (<<< @/path#region) names an existing file of lionengine-examples/src/main/java and a

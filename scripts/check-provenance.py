@@ -7,7 +7,7 @@ Usage (from the repository root):
 Standard library only. Exit code 0 when every asset has a valid provenance entry, 1 otherwise.
 
 Asset folders: src/main/resources and src/test/resources of every lionengine-* module, website/src/public (the
-images of the tutorial website, ADR-0338), and every folder named "assets" outside target and node_modules
+images of the tutorial website, ADR-0350), and every folder named "assets" outside target and node_modules
 directories. Asset files: images, sounds, maps, tilesets, definition files and shader sources
 (see ASSET_EXTENSIONS; a batch adding another asset kind extends the list).
 
@@ -23,7 +23,7 @@ import re
 import sys
 
 ASSET_EXTENSIONS = {
-    # images (SVG: the icons of the website, ADR-0338)
+    # images (SVG: the icons of the website, ADR-0350)
     ".svg",
     ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp",
     # sounds

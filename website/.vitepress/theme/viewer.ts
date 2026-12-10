@@ -1,4 +1,4 @@
-// Screenshot viewer (ADR-0338 decision 6). A screenshot is an image of a page whose path holds "/shots/": the page
+// Screenshot viewer (ADR-0350 decision 6). A screenshot is an image of a page whose path holds "/shots/": the page
 // shows it small; a click shows it enlarged by an integer factor, with square pixels, at least 640 pixels wide when
 // the window allows it. A click, Escape or the close button hides it.
 

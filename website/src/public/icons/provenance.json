@@ -7,5 +7,5 @@
   "tool": "a Python script writing SVG rectangles on a 24 by 24 pixel grid, colors of the engine logo",
   "model": "Claude Code (AI agent)",
   "date": "2026-12-10",
-  "comment": "Chapter icons of the tutorial website (ADR-0338 decision 7): engine, basics, tictactoe, platformer."
+  "comment": "Chapter icons of the tutorial website (ADR-0350 decision 7): engine, basics, tictactoe, platformer."
 }

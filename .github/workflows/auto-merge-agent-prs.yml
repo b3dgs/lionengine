@@ -85,7 +85,7 @@ jobs:
       - name: Check documentation on the merge result
         run: python3 -I scripts/check-docs.py
 
-      - name: Check the website pages and snippets on the merge result (ADR-0338)
+      - name: Check the website pages and snippets on the merge result (ADR-0350)
         run: python3 -I scripts/check-website.py
 
       # build: the pull request changes more than documentation (the paths-ignore of build.yml and benchmark.yml: keep the
@@ -111,7 +111,7 @@ jobs:
             echo "website=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # A pull request that changes the website builds it (ADR-0338): the VitePress build fails on a dead link or a
+      # A pull request that changes the website builds it (ADR-0350): the VitePress build fails on a dead link or a
       # missing snippet. No credential is stored in this job.
       - name: Node.js for the website
         if: steps.changes.outputs.website == 'true'

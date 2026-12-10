@@ -1,4 +1,4 @@
-# ADR-0338 — Tutorial website: VitePress, snippets from the examples, English and French
+# ADR-0350 — Tutorial website: VitePress, snippets from the examples, English and French
 
 - Status: ACCEPTED
 - Date: 2026-12-10

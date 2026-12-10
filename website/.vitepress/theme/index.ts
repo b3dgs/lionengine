@@ -1,4 +1,4 @@
-// Theme of the tutorial website (ADR-0338): the default theme, the colors of the engine logo (style.css) and the
+// Theme of the tutorial website (ADR-0350): the default theme, the colors of the engine logo (style.css) and the
 // screenshot viewer (viewer.ts).
 import DefaultTheme from 'vitepress/theme'
 import type { Theme } from 'vitepress'

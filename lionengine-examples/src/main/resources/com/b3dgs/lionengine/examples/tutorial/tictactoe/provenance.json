@@ -7,5 +7,5 @@
   "tool": "Java 25 with the engine's PngEncoder: TicTacToeAssets of lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/tutorial/tictactoe, deterministic, rewritten by TicTacToeAssetsTest with the system property lionengine.tutorial.assets",
   "model": "none: drawn and synthesized by the code, no AI model, no third-party material",
   "date": "2026-12-10",
-  "comment": "Images and sounds of the Tic Tac Toe tutorial game (ADR-0338 decision 12): the 160 by 120 background with the empty board, the pieces (a cross, a ring, the cursor and the highlight of the winning line, 28 by 28 each) and a 5 by 7 pixel font in 6 by 8 cells, in the logo colors on a dark background, as PNG; three 22,050 Hz mono 16-bit PCM WAV sounds: a 0.08 s click, a 0.6 s rising fanfare and a 0.4 s falling pair of notes."
+  "comment": "Images and sounds of the Tic Tac Toe tutorial game (ADR-0350 decision 12): the 160 by 120 background with the empty board, the pieces (a cross, a ring, the cursor and the highlight of the winning line, 28 by 28 each) and a 5 by 7 pixel font in 6 by 8 cells, in the logo colors on a dark background, as PNG; three 22,050 Hz mono 16-bit PCM WAV sounds: a 0.08 s click, a 0.6 s rising fanfare and a 0.4 s falling pair of notes."
 }
