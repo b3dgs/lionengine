@@ -32,9 +32,10 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * (ADR-0026, ADR-0196, ADR-0245, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-RASTER-001).
  *
  * <p>
- * Each frame starts cleared to opaque black. Each entry is clipped to its viewport and offset by it, then drawn with
- * nearest-neighbor sampling: its pivot at its position, rotated counter-clockwise on screen, scaled, its colors
- * multiplied by the tint, and its opacity multiplied by the alpha of the tint and by its alpha. A tinted entry first
+ * Each frame starts cleared to opaque black. Each entry is clipped to its viewport and offset by it, its position and
+ * its scale multiplied by the zoom of the viewport (ADR-0351), then drawn with nearest-neighbor sampling: its pivot at
+ * its position, rotated counter-clockwise on screen, scaled, its colors multiplied by the tint, and its opacity
+ * multiplied by the alpha of the tint and by its alpha. A tinted entry first
  * copies its source rectangle on the CPU into a scratch image drawn in its place, each color channel multiplied by the
  * tint channel over 255 (the scale rounded to single precision) and truncated. A {@link BlendMode#NORMAL} entry is
  * drawn over the frame with the source-over composite of its opacity; the composites of the last
@@ -218,11 +219,7 @@ final class AwtFrame
      */
     private void drawLooped(BufferedImage texture, AwtTextures textures)
     {
-        transform.setToTranslation(command.getViewportX() + (double) command.getX(),
-                                   command.getViewportY() + (double) command.getY());
-        transform.rotate(-Math.toRadians(command.getRotation()));
-        transform.scale(command.getScaleX(), command.getScaleY());
-        transform.translate(-command.getPivotX(), -command.getPivotY());
+        place();
         if (!loops.draw(command, transform, textures, image))
         {
             drawEntry(texture);
@@ -253,11 +250,7 @@ final class AwtFrame
     {
         final int viewportX = command.getViewportX();
         final int viewportY = command.getViewportY();
-        transform.setToTranslation(viewportX + (double) command.getX(),
-                                   viewportY + (double) command.getY());
-        transform.rotate(-Math.toRadians(command.getRotation()));
-        transform.scale(command.getScaleX(), command.getScaleY());
-        transform.translate(-command.getPivotX(), -command.getPivotY());
+        place();
         final boolean normal = command.getBlend() == BlendMode.NORMAL;
         final Graphics2D target;
         if (normal)
@@ -281,6 +274,22 @@ final class AwtFrame
                 blend.end(image, command);
             }
         }
+    }
+
+    /**
+     * Sets the transform of the entry read, from its source rectangle to the frame: its pivot at its position,
+     * rotated, scaled, the position and the scale multiplied by the zoom of its viewport from the top-left corner of
+     * the viewport (ADR-0351), in {@code double}, so that the edges of two entries placed side by side on whole
+     * positions meet. At the zoom {@code 1} the transform is the one of an entry without zoom, bit for bit.
+     */
+    private void place()
+    {
+        final double zoom = command.getViewportZoom();
+        transform.setToTranslation(command.getViewportX() + command.getX() * zoom,
+                                   command.getViewportY() + command.getY() * zoom);
+        transform.rotate(-Math.toRadians(command.getRotation()));
+        transform.scale(command.getScaleX() * zoom, command.getScaleY() * zoom);
+        transform.translate(-command.getPivotX(), -command.getPivotY());
     }
 
     /**

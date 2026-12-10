@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -213,6 +214,21 @@ final class SettingsReaderTest
         assertNull(reader.getKeys("number", 2));
         assertNull(reader.getKeys("scalar", 2));
         assertEquals(6, saves.getWarnings());
+    }
+
+    /**
+     * The notches of the mouse wheel are taken beside the keys, as a slot of keys may hold one (ADR-0352).
+     */
+    @Test
+    void testWheelKeys()
+    {
+        final SettingsReader reader = read("\"keys\": [\"POINTER_WHEEL_UP\", \"KEY_MINUS\", \"POINTER_WHEEL_DOWN\"]");
+
+        assertArrayEquals(new int[]
+        {
+            PointerButton.WHEEL_UP, Key.MINUS, PointerButton.WHEEL_DOWN
+        }, reader.getKeys("keys", 3));
+        assertEquals(0, saves.getWarnings());
     }
 
     /**

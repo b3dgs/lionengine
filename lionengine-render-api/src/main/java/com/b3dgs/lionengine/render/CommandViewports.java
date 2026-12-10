@@ -20,7 +20,7 @@ import java.util.Arrays;
 
 /**
  * Viewports of a {@link CommandBuffer}: the whole logical frame first, then each viewport set since the last clear,
- * and the one the next entries and stages take.
+ * and the one the next entries and stages take, each with its zoom (ADR-0351).
  */
 final class CommandViewports
 {
@@ -39,6 +39,8 @@ final class CommandViewports
 
     /** Rectangles, four values each: x, y, width, height; the first is the whole logical frame. */
     private int[] values = new int[GROWTH * FIELDS];
+    /** Zoom of each viewport; the whole logical frame has none. */
+    private float[] zooms = new float[GROWTH];
     /** Number of viewports, the whole logical frame included. */
     private int count = 1;
     /** Viewport of the next entries and stages. */
@@ -57,6 +59,7 @@ final class CommandViewports
         CommandChecks.positive(height, "Logical height");
         values[WIDTH] = width;
         values[HEIGHT] = height;
+        zooms[FRAME] = Viewport.NO_ZOOM;
     }
 
     /**
@@ -80,12 +83,14 @@ final class CommandViewports
         if ((count + 1) * FIELDS > values.length)
         {
             values = Arrays.copyOf(values, values.length * GROWTH);
+            zooms = Arrays.copyOf(zooms, zooms.length * GROWTH);
         }
         final int base = count * FIELDS;
         values[base] = viewport.x();
         values[base + Y] = viewport.y();
         values[base + WIDTH] = viewport.width();
         values[base + HEIGHT] = viewport.height();
+        zooms[count] = viewport.zoom();
         current = count;
         count++;
     }
@@ -160,5 +165,16 @@ final class CommandViewports
     int getHeight(int viewport)
     {
         return values[viewport * FIELDS + HEIGHT];
+    }
+
+    /**
+     * Returns the zoom of a viewport (ADR-0351).
+     *
+     * @param viewport The index of the viewport.
+     * @return The zoom, finite and positive, {@link Viewport#NO_ZOOM} for the whole logical frame.
+     */
+    float getZoom(int viewport)
+    {
+        return zooms[viewport];
     }
 }

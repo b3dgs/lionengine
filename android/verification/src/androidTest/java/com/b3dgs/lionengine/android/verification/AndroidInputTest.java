@@ -56,6 +56,7 @@ import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PinchGesture;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.input.android.AndroidInput;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -73,13 +74,13 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * release, key repeat, a tap within one step, detach, change of state, focus loss, the index and connection, the touch
  * positions converted at delivery with their exit and detach, taps posted from the main thread while the steps run on
  * another thread, each seen by exactly one step), and the Android parts the JVM tests cannot reach: the key mapping
- * through the surface with the keys passed on to the system, the touch pointers of multi-touch events, the limit of
- * ten touches and the cancel, a gamepad connected by its first event with its buttons, axes and hat, and the back key,
- * a close request unless bound. The events are synthesized {@link KeyEvent} and {@link MotionEvent} dispatched to the
- * surface on the main thread; the platform is started with a loop driver that does nothing, so the test thread is the
- * runtime thread: it delivers the inbox and advances the states. Expected values are the ones of the JVM tests of
- * {@code input-android} (AndroidCodesTest, AndroidTouchesTest, AndroidGamepadsTest, AndroidRouterTest,
- * AndroidRouterContractTest).
+ * through the surface with the keys passed on to the system, the touch pointers of multi-touch events and a pinch read
+ * from them, the limit of ten touches and the cancel, a gamepad connected by its first event with its buttons, axes and
+ * hat, and the back key, a close request unless bound. The events are synthesized {@link KeyEvent} and
+ * {@link MotionEvent} dispatched to the surface on the main thread; the platform is started with a loop driver that
+ * does nothing, so the test thread is the runtime thread: it delivers the inbox and advances the states. Expected
+ * values are the ones of the JVM tests of {@code input-android} (AndroidCodesTest, AndroidTouchesTest,
+ * AndroidGamepadsTest, AndroidRouterTest, AndroidRouterContractTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class AndroidInputTest
@@ -697,6 +698,74 @@ public final class AndroidInputTest
         assertFalse(state.isPointerInside(0));
         assertFalse(state.isPointerInside(1));
         assertEquals("- - R", edges(state, TOUCH));
+    }
+
+    /**
+     * Two touches of one multi-touch gesture reach two pointers, and a {@link PinchGesture} fed by them gives the ratio
+     * of their logical distances as the scale of the step, then ends when one finger is lifted (REQ-IN-011, ADR-0353).
+     */
+    @Test
+    public void testPinch()
+    {
+        final InputState state = new InputState(bindings(false));
+        input.attach(state);
+        final PinchGesture pinch = new PinchGesture();
+        final PresentationGeometry geometry = geometry();
+        final float middle = geometry.x() + geometry.width() / 2.0F;
+        final float y = geometry.y() + geometry.height() / 2.0F;
+        final float near = geometry.width() / 10.0F;
+        final float far = geometry.width() / 5.0F;
+
+        dispatch(touch(MotionEvent.ACTION_DOWN, 4, middle - near, y));
+        dispatch(touch(pointerAction(MotionEvent.ACTION_POINTER_DOWN, 1), new int[]
+        {
+            4, 6
+        }, new float[]
+        {
+            middle - near, middle + near
+        }, new float[]
+        {
+            y, y
+        }));
+        step(state);
+        pinch.update(state, pointer -> true);
+        assertTrue(pinch.wasStarted());
+        assertEquals(0, pinch.getFirst());
+        assertEquals(1, pinch.getSecond());
+        final double before = geometry.toLogicalX(middle + near) - geometry.toLogicalX(middle - near);
+
+        dispatch(touch(MotionEvent.ACTION_MOVE, new int[]
+        {
+            4, 6
+        }, new float[]
+        {
+            middle - far, middle + far
+        }, new float[]
+        {
+            y, y
+        }));
+        step(state);
+        pinch.update(state, pointer -> true);
+        final double after = geometry.toLogicalX(middle + far) - geometry.toLogicalX(middle - far);
+        assertEquals(after / before, pinch.getScale(), EPSILON);
+        assertEquals(geometry.toLogicalX(middle), pinch.getCenterX(), 1.0);
+
+        dispatch(touch(pointerAction(MotionEvent.ACTION_POINTER_UP, 1), new int[]
+        {
+            4, 6
+        }, new float[]
+        {
+            middle - far, middle + far
+        }, new float[]
+        {
+            y, y
+        }));
+        step(state);
+        pinch.update(state, pointer -> true);
+        assertTrue(pinch.wasEnded());
+        assertEquals(1.0, pinch.getScale(), 0.0);
+        dispatch(touch(MotionEvent.ACTION_UP, 4, middle - far, y));
+        step(state);
     }
 
     /**

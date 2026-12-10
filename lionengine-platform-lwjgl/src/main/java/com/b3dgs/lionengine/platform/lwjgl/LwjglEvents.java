@@ -124,4 +124,10 @@ final class LwjglEvents implements Glfw.Receiver
     {
         input.enter(entered);
     }
+
+    @Override
+    public void onScroll(double xOffset, double yOffset)
+    {
+        input.scroll(xOffset, yOffset);
+    }
 }

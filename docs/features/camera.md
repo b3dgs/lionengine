@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 3, see `roadmap.md`
 - Affected modules: `camera`, `core`, `test-support`, `examples`; the follow adapter over the world lives in `composition` (ADR-0031)
 - Requirements: `REQ-CAM-001` to `REQ-CAM-010`
-- Applicable ADRs: [`ADR-0010`](../decisions/0010-camera-system-in-camera.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md), [`ADR-0092`](../decisions/0092-camera-follow-and-smoothing.md), [`ADR-0093`](../decisions/0093-camera-zoom-animation.md), [`ADR-0094`](../decisions/0094-camera-shake.md), [`ADR-0095`](../decisions/0095-camera-bounds-dead-zone-follow-offset-and-camera-follow.md)
+- Applicable ADRs: [`ADR-0010`](../decisions/0010-camera-system-in-camera.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md), [`ADR-0092`](../decisions/0092-camera-follow-and-smoothing.md), [`ADR-0093`](../decisions/0093-camera-zoom-animation.md), [`ADR-0094`](../decisions/0094-camera-shake.md), [`ADR-0095`](../decisions/0095-camera-bounds-dead-zone-follow-offset-and-camera-follow.md), [`ADR-0351`](../decisions/0351-zoomed-world-view-mouse-wheel-and-zoom-keys.md) (the zoomed world view drawn from the camera, no camera change)
 - Open questions involved: none
 
 ## Objective
@@ -103,6 +103,8 @@ Batch 6 (2026-12-02), primitive reads of the view, from the owner's answer to `O
 - The records keep their contract. `composition` still hands a `ViewTransform` to the render code of a view (ADR-0149).
 - Tests: `CameraTest` (`testPrimitiveReads` at five `alpha` values while scrolling, zooming and shaking, with and without the shake; the refused `alpha`), `CameraAllocationTest` (the primitive reads in the 10,000 steps and frames), `CameraExampleTest`.
 
+The zoomed world view (2026-12-10, [ADR-0351](../decisions/0351-zoomed-world-view-mouse-wheel-and-zoom-keys.md), with [`platform-and-rendering.md`](platform-and-rendering.md) batch 11), without a change to `camera`: a game drawing its world in the pixels of its map (the tile map, ADR-0087) draws it zoomed under a `Viewport` with a zoom, which the renderers apply from the top-left corner of the viewport, and its heads-up display after `resetViewport()` at its own size. The example `ZoomedViewExample` (`examples/camera`) shows the pattern: with `ppm` the pixels per meter of zoom `1` (the frame width over `getViewWidth()`), the render zoom is `getView().getScale(alpha) / ppm`; the scroll is the whole map pixel at the top-left corner of the view, `floor(getLeft(alpha) × ppm)` and `floor((getBottom(alpha) + getHeight(alpha)) × ppm)`; the map is drawn for `ceil(frame / zoom)` map pixels from it, sprites are placed in map pixels from it, and a pointer at the frame pixel `(fx, fy)` is at `((fx − x) / zoom + left) / ppm` and `(top − (fy − y) / zoom) / ppm` meters. The scroll moves by steps of `zoom` frame pixels. The zoom commands are the game's (the example binds the wheel and the zoom keys of [`input.md`](input.md) batch 11, its own choice). No helper was added to `Camera`, which has the 50 methods the quality gate allows.
+
 ## Lifecycle and concurrency
 
 State changes in the update phase only (`REQ-LOOP-003`); rendering reads (`REQ-LOOP-006`). No singleton. Runtime thread only.
@@ -131,6 +133,6 @@ phase: 3
 modules: `camera`
 requirements: REQ-CAM-*
 batches: 6
-done: 1 (2026-11-29, ADR-0091), 2 (2026-11-29, ADR-0092), 3 (2026-11-29, ADR-0093), 4 (2026-11-30, ADR-0094), 5 (2026-11-30, ADR-0095), 6 (2026-12-02, ADR-0156)
+done: 1 (2026-11-29, ADR-0091), 2 (2026-11-29, ADR-0092), 3 (2026-11-29, ADR-0093), 4 (2026-11-30, ADR-0094), 5 (2026-11-30, ADR-0095), 6 (2026-12-02, ADR-0156); the zoomed world view drawn from the camera, without a camera change (2026-12-10, ADR-0351)
 remaining: none; rotation deferred (ADR-0029)
 -->

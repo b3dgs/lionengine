@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.render.Viewport;
  * @param layer The layer after which the stage runs.
  * @param kind The kind of the stage (never {@code null}).
  * @param filter The filter of an effect, {@code null} for another stage.
- * @param viewport The viewport the stage writes into (never {@code null}).
+ * @param viewport The viewport the stage writes into, with its zoom (never {@code null}, ADR-0351).
  * @param ambient The ambient color of a lighting, {@code 0xRRGGBB}, {@code 0} for another stage.
  * @param lights The lights of a lighting in the order added, empty for another stage (never {@code null},
  *            unmodifiable).
@@ -59,7 +59,7 @@ public record RecordedStage(int layer,
      * @param layer The layer after which the stage runs.
      * @param kind The kind of the stage (never {@code null}).
      * @param filter The filter of an effect, {@code null} for a lighting.
-     * @param viewport The viewport the stage writes into (never {@code null}).
+     * @param viewport The viewport the stage writes into, with its zoom (never {@code null}, ADR-0351).
      * @param ambient The ambient color of a lighting, {@code 0xRRGGBB}, {@code 0} for an effect.
      * @param lights The lights of a lighting in the order added, empty for an effect (never {@code null}).
      */
@@ -100,7 +100,8 @@ public record RecordedStage(int layer,
                                  new Viewport(holder.getViewportX(),
                                               holder.getViewportY(),
                                               holder.getViewportWidth(),
-                                              holder.getViewportHeight()),
+                                              holder.getViewportHeight(),
+                                              holder.getViewportZoom()),
                                  holder.getAmbient(),
                                  Collections.unmodifiableList(lights),
                                  holder.getLineTable() == null ? null : RecordedLineTable.of(holder.getLineTable()));

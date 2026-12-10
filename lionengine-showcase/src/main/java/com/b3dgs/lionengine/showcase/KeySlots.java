@@ -18,9 +18,12 @@ package com.b3dgs.lionengine.showcase;
 
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.input.InputCodes;
+import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
 
 /**
- * The rebindable keys of a game: one key code per slot, each slot its own key, and their menu labels (ADR-0112).
+ * The rebindable keys of a game: one key code per slot, each slot its own key, and their menu labels (ADR-0112). A slot
+ * may also hold a notch of the mouse wheel, where the game captures one ({@link #isWheel(int)}, ADR-0352).
  *
  * <p>
  * Setting a key already used by another slot moves to that slot the previous key of the slot set, so that two slots
@@ -33,15 +36,59 @@ import com.b3dgs.lionengine.input.InputCodes;
  */
 public final class KeySlots
 {
+    /** Label of the main-row key that carries {@code +}, {@link Key#EQUAL}. */
+    private static final String PLUS = "+";
+    /** Label of the minus key. */
+    private static final String MINUS = "-";
+    /** Label of the add key of the numeric keypad. */
+    private static final String NUMPAD_PLUS = "NUMPAD +";
+    /** Label of the subtract key of the numeric keypad. */
+    private static final String NUMPAD_MINUS = "NUMPAD -";
+
     /**
-     * Returns the menu label of a key: its definition-file name without the {@code KEY_} prefix.
+     * Returns the menu label of a key or of a notch of the mouse wheel: its definition-file name without the
+     * {@code KEY_} or {@code POINTER_} prefix, such as {@code SPACE} or {@code WHEEL UP}, except the keys of {@code +}
+     * and {@code -}, named by their character: {@code +} for {@link Key#EQUAL}, the main-row key that carries it,
+     * {@code -}, {@code NUMPAD +} and {@code NUMPAD -} (ADR-0352). Key names stay in English in every language of the
+     * games.
      *
-     * @param code The key code.
+     * @param code The key code, or {@link PointerButton#WHEEL_UP} or {@link PointerButton#WHEEL_DOWN}.
      * @return The label, such as {@code SPACE}.
      */
     public static String label(int code)
     {
-        return InputCodes.getName(code).substring(InputCodes.KEY_PREFIX.length()).replace('_', ' ');
+        return switch (code)
+        {
+            case Key.EQUAL -> PLUS;
+            case Key.MINUS -> MINUS;
+            case Key.NUMPAD_ADD -> NUMPAD_PLUS;
+            case Key.NUMPAD_SUBTRACT -> NUMPAD_MINUS;
+            default -> strip(InputCodes.getName(code)).replace('_', ' ');
+        };
+    }
+
+    /**
+     * Tells whether a code is a notch of the mouse wheel, which a slot may hold besides the keys (ADR-0352).
+     *
+     * @param code The code.
+     * @return {@code true} for {@link PointerButton#WHEEL_UP} and {@link PointerButton#WHEEL_DOWN}.
+     */
+    public static boolean isWheel(int code)
+    {
+        return code == PointerButton.WHEEL_UP || code == PointerButton.WHEEL_DOWN;
+    }
+
+    /**
+     * Removes the device prefix of a definition-file name.
+     *
+     * @param name The name, of a key or of a pointer button.
+     * @return The name without its prefix.
+     */
+    private static String strip(String name)
+    {
+        final String prefix = name.startsWith(InputCodes.POINTER_PREFIX) ? InputCodes.POINTER_PREFIX
+                                                                          : InputCodes.KEY_PREFIX;
+        return name.substring(prefix.length());
     }
 
     /** Keys, by slot. */
@@ -85,7 +132,8 @@ public final class KeySlots
     }
 
     /**
-     * Writes the keys as an array of key names, by slot, such as {@code ["KEY_UP", "KEY_SPACE"]}.
+     * Writes the keys as an array of key names, by slot, such as {@code ["KEY_UP", "KEY_SPACE"]}, a notch of the wheel
+     * by its name, such as {@code POINTER_WHEEL_UP}.
      *
      * @param writer The writer, inside the object of a settings file.
      * @param name The member name of the array.

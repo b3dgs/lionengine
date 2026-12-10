@@ -26,15 +26,16 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 
 /**
- * Keyboard, mouse buttons and mouse position of the AWT platform, as one {@link InputDevice} (REQ-IN-002, REQ-IN-003,
- * REQ-IN-004, REQ-IN-005, ADR-0033, ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098, ADR-0099).
+ * Keyboard, mouse buttons, mouse wheel and mouse position of the AWT platform, as one {@link InputDevice} (REQ-IN-002,
+ * REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-009, ADR-0033, ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098, ADR-0099,
+ * ADR-0351).
  *
  * <p>
  * Created with the platform, which must have the {@link AwtSurface} capability ({@code platform-awt}), and the inbox of
- * the loop, before the start: it registers its key, mouse, mouse motion and focus listeners on the canvas of the
- * surface and turns off the focus traversal keys of the canvas, so that {@code TAB} reaches the game. AWT calls the
- * listeners on its event thread; they map the AWT key codes (by virtual key code and location) and mouse buttons 1 to 3
- * to engine codes, drop the others, and post the presses and releases to the inbox with reused events ({@link
+ * the loop, before the start: it registers its key, mouse, mouse motion, mouse wheel and focus listeners on the canvas
+ * of the surface and turns off the focus traversal keys of the canvas, so that {@code TAB} reaches the game. AWT calls
+ * the listeners on its event thread; they map the AWT key codes (by virtual key code and location) and mouse buttons 1
+ * to 3 to engine codes, drop the others, and post the presses and releases to the inbox with reused events ({@link
  * DeviceEvents}, at most {@link DeviceEvents#DEFAULT_CAPACITY} waiting for one delivery). Key repeat is not posted.
  * Their delivery, on the runtime thread, applies them to the attached {@link InputState}. The mouse is pointer {@code
  * 0}: its position is posted in device pixels of the canvas (AWT units times the scale of its graphics configuration)
@@ -44,6 +45,15 @@ import com.b3dgs.lionengine.platform.awt.AwtSurface;
  * focus, which happens when its window loses it, every key and button held is released, with released edges at the next
  * step; a key still held counts from its next press (ADR-0099). It is the built-in device of the desktop: index {@code
  * 0}, always connected; a desktop gamepad needs a recorded dependency (ADR-0035).
+ * </p>
+ *
+ * <p>
+ * Mouse wheel (ADR-0351): a turn is posted with {@link DeviceEvents#wheel(double)} from its precise rotation
+ * ({@link java.awt.event.MouseWheelEvent#getPreciseWheelRotation()}, positive toward the player), so each whole notch
+ * is a press and a release of {@link com.b3dgs.lionengine.input.PointerButton#WHEEL_DOWN} or
+ * {@link com.b3dgs.lionengine.input.PointerButton#WHEEL_UP}, and the fractions of a smooth wheel or a touchpad add up.
+ * AWT gives no direction apart from this rotation: a horizontal turn that a system sends as a wheel event counts as a
+ * vertical one.
  * </p>
  *
  * <p>
@@ -84,6 +94,7 @@ public final class AwtInput implements InputDevice
         canvas.addKeyListener(listener);
         canvas.addMouseListener(listener);
         canvas.addMouseMotionListener(listener);
+        canvas.addMouseWheelListener(listener);
         canvas.addFocusListener(listener);
     }
 

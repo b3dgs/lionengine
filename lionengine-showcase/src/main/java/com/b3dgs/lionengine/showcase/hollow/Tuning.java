@@ -21,15 +21,23 @@ package com.b3dgs.lionengine.showcase.hollow;
  *
  * <p>
  * The world is the level: a tile is one meter and 32 pixels, {@code x} to the right, {@code y} up, the bottom-left
- * corner of the map at {@code (0, 0)}; the frame shows {@value #VIEW_WIDTH} meters across. Speeds are meters per
- * second, durations seconds. The collision with the tiles is not swept: the fastest walker, the soldier thrown back at
- * {@value #KNOCK_SPEED} m/s, moves {@code 0.12} m per step, under half of its box.
+ * corner of the map at {@code (0, 0)}; the frame shows {@value #VIEW_WIDTH} meters across at zoom 1. Speeds are
+ * meters per second, durations seconds. The collision with the tiles is not swept: the fastest walker, the soldier
+ * thrown back at {@value #KNOCK_SPEED} m/s, moves {@code 0.12} m per step, under half of its box.
  * </p>
  */
 final class Tuning
 {
-    /** Width of the world the frame shows, in meters. */
+    /** Width of the world the frame shows at zoom 1, in meters. */
     static final double VIEW_WIDTH = 20.0;
+    /** Factor of a zoom in, divisor of a zoom out, for each press or notch of the wheel (ADR-0352). */
+    static final double ZOOM_STEP = 1.25;
+    /** Lowest zoom, the widest view: one step out of zoom 1, 25 meters across. */
+    static final double ZOOM_MIN = 1.0 / ZOOM_STEP;
+    /** Highest zoom, the closest view: three steps in from zoom 1, about 2, 10.24 meters across. */
+    static final double ZOOM_MAX = ZOOM_STEP * ZOOM_STEP * ZOOM_STEP;
+    /** Time the camera takes to reach the zoom asked, in seconds. */
+    static final double ZOOM_TIME = 0.15;
     /** Width of the box of a walker, at its feet. */
     static final double BODY_WIDTH = 0.5;
     /** Height of the box of a walker, at its feet. */

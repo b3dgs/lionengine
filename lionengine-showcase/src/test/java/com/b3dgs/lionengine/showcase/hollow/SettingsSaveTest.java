@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.render.OutputFilter;
@@ -242,6 +243,7 @@ final class SettingsSaveTest
         choose("WEATHER");
         tap(Key.RIGHT);
         game.getSettings().getKeys().set(Settings.SWING, Key.ENTER);
+        game.getSettings().getKeys().set(Settings.ZOOM_IN, PointerButton.WHEEL_DOWN);
         game.getDisplay().cycleResolution(1);
         game.getDisplay().toggleCrt();
         game.getDisplay().cycleCrtParameter(DisplayOptions.CRT_SCANLINE, 1);
@@ -260,6 +262,7 @@ final class SettingsSaveTest
         assertTrue(game.getSettings().isRandom());
         assertFalse(game.getSettings().isWeather());
         assertEquals(Key.ENTER, game.getSettings().getKeys().get(Settings.SWING));
+        assertEquals(PointerButton.WHEEL_DOWN, game.getSettings().getKeys().get(Settings.ZOOM_IN));
         assertEquals("1920X1080", game.getDisplay().getResolutionLabel(game.getStrings()));
         assertTrue(game.getDisplay().isCrtOn());
         assertEquals("40%", game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE));

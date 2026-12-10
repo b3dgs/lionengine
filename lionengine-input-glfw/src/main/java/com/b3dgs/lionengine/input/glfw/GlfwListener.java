@@ -22,8 +22,8 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglInputListener;
 
 /**
  * Input listener of the window: maps the GLFW keys and mouse buttons to engine codes and posts them, posts the cursor
- * as pointer {@code 0} in device pixels, and the loss of the focus (REQ-IN-002, REQ-IN-004, REQ-IN-005, REQ-IN-008,
- * ADR-0097, ADR-0098, ADR-0099, ADR-0129, ADR-0205).
+ * as pointer {@code 0} in device pixels, the vertical scroll as wheel notches, and the loss of the focus (REQ-IN-002,
+ * REQ-IN-004, REQ-IN-005, REQ-IN-008, REQ-IN-009, ADR-0097, ADR-0098, ADR-0099, ADR-0129, ADR-0205, ADR-0351).
  *
  * <p>
  * Called by the LWJGL platform on its loop thread, the one platform thread of the device, while it handles the window
@@ -103,6 +103,13 @@ final class GlfwListener implements LwjglInputListener
     public void onCursorExited()
     {
         events.exit(MOUSE);
+    }
+
+    @Override
+    public void onScroll(double xOffset, double yOffset)
+    {
+        // GLFW gives a positive offset for a wheel turned away from the user, the engine toward the player.
+        events.wheel(-yOffset);
     }
 
     @Override

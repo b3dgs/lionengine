@@ -22,10 +22,20 @@ import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Viewport;
 
 /**
- * Places the sprites of the hollow in the frame: it turns the meters of the world into whole pixels of the frame,
- * from the pixel rectangle of the camera, so that nothing slides against the tiles.
+ * Places the sprites of the hollow in the frame: it turns the meters of the world into whole pixels of the map, from
+ * the pixel rectangle of the camera, so that nothing slides against the tiles.
+ *
+ * <p>
+ * The world is drawn under a zoomed viewport ({@link #getViewport()}, ADR-0351, ADR-0352): the tiles and the sprites
+ * are placed in pixels of the map, {@value Tuning#VIEW_WIDTH} meters across the frame at zoom 1, and the renderer
+ * scales them by the zoom of the camera from the top-left corner of the frame. The rectangle of the map shown is the
+ * frame divided by the zoom ({@link #getWidth()}, {@link #getHeight()}), its top-left corner the pixel rectangle of
+ * the camera divided by the zoom, so the scroll moves by whole pixels of the map. At zoom 1 it is the pixel rectangle
+ * of the camera, one pixel of the map per pixel of the frame.
+ * </p>
  */
 final class Brush
 {
@@ -49,12 +59,24 @@ final class Brush
 
     /** The command buffer. */
     private final CommandBuffer commands;
-    /** Pixels per meter of the frame. */
+    /** Pixels of the map per meter, the pixels of the frame per meter at zoom 1. */
     private double scale = 1.0;
+    /** Zoom of the frame: pixels of the frame per pixel of the map. */
+    private double zoom = 1.0;
+    /** Viewport of the world, created again when the zoom changes. */
+    private Viewport viewport = new Viewport(0, 0, Game.WIDTH, Game.HEIGHT);
     /** Left edge of the frame in map pixels. */
     private int pixelX;
-    /** Bottom edge of the frame in map pixels, Y up. */
-    private int pixelY;
+    /** Top edge of the frame in map pixels, Y up. */
+    private int top;
+    /** Width of the frame in map pixels. */
+    private int width = Game.WIDTH;
+    /** Height of the frame in map pixels. */
+    private int height = Game.HEIGHT;
+    /** Left edge of the frame in its own pixels, from the world origin. */
+    private int frameX;
+    /** Bottom edge of the frame in its own pixels, from the world origin, Y up. */
+    private int frameY;
     /** Presentation factor of the frame. */
     private double alpha = 1.0;
 
@@ -69,7 +91,7 @@ final class Brush
     }
 
     /**
-     * Takes the place of the camera for the frame.
+     * Takes the place and the zoom of the camera for the frame.
      *
      * @param camera The camera.
      * @param factor The presentation factor of the frame.
@@ -77,9 +99,18 @@ final class Brush
     void aim(Camera camera, double factor)
     {
         alpha = factor;
-        scale = camera.getPixelsPerMeter();
-        pixelX = camera.getPixelX(factor);
-        pixelY = camera.getPixelY(factor);
+        scale = camera.getFrameWidth() / camera.getViewWidth();
+        zoom = camera.getView().getScale(factor) / scale;
+        frameX = camera.getPixelX(factor);
+        frameY = camera.getPixelY(factor);
+        pixelX = (int) Math.floor(frameX / zoom);
+        top = (int) Math.floor((frameY + (double) Game.HEIGHT) / zoom);
+        width = (int) Math.ceil(Game.WIDTH / zoom);
+        height = (int) Math.ceil(Game.HEIGHT / zoom);
+        if (Float.compare((float) zoom, viewport.zoom()) != 0)
+        {
+            viewport = new Viewport(0, 0, Game.WIDTH, Game.HEIGHT, (float) zoom);
+        }
     }
 
     /**
@@ -160,9 +191,31 @@ final class Brush
     boolean isNear(double x, double y, double margin)
     {
         final double left = pixelX / scale - margin;
-        final double bottom = pixelY / scale - margin;
-        final boolean across = x >= left && x <= left + Game.WIDTH / scale + 2.0 * margin;
-        return across && y >= bottom && y <= bottom + Game.HEIGHT / scale + 2.0 * margin;
+        final double bottom = getPixelY() / scale - margin;
+        final boolean across = x >= left && x <= left + width / scale + 2.0 * margin;
+        return across && y >= bottom && y <= bottom + height / scale + 2.0 * margin;
+    }
+
+    /**
+     * Returns the world coordinate of a horizontal pixel of the last frame drawn.
+     *
+     * @param x The pixel, in the frame.
+     * @return The coordinate, in meters.
+     */
+    double toWorldX(double x)
+    {
+        return (x / zoom + pixelX) / scale;
+    }
+
+    /**
+     * Returns the world coordinate of a vertical pixel of the last frame drawn.
+     *
+     * @param y The pixel, in the frame, Y down.
+     * @return The coordinate, in meters, Y up.
+     */
+    double toWorldY(double y)
+    {
+        return (top - y / zoom) / scale;
     }
 
     /**
@@ -181,7 +234,7 @@ final class Brush
      * Returns the horizontal pixel of a coordinate.
      *
      * @param x The coordinate, in meters.
-     * @return The pixel in the frame.
+     * @return The pixel of the map from the left edge of the frame, the pixel in the frame before the zoom.
      */
     float screenX(double x)
     {
@@ -192,11 +245,11 @@ final class Brush
      * Returns the vertical pixel of a coordinate.
      *
      * @param y The coordinate, in meters.
-     * @return The pixel in the frame.
+     * @return The pixel of the map from the top edge of the frame, Y down, the pixel in the frame before the zoom.
      */
     float screenY(double y)
     {
-        return (float) (Game.HEIGHT - (Math.floor(y * scale) - pixelY));
+        return (float) (top - Math.floor(y * scale));
     }
 
     /**
@@ -210,22 +263,93 @@ final class Brush
     }
 
     /**
-     * Returns the bottom edge of the frame.
+     * Returns the bottom edge of the frame: its top edge less its height.
      *
      * @return The edge, in map pixels, Y up.
      */
     int getPixelY()
     {
-        return pixelY;
+        return top - height;
     }
 
     /**
-     * Returns the scale of the frame.
+     * Returns the top edge of the frame.
      *
-     * @return The pixels per meter.
+     * @return The edge, in map pixels, Y up.
+     */
+    int getTop()
+    {
+        return top;
+    }
+
+    /**
+     * Returns the width of the frame.
+     *
+     * @return The width, in map pixels: the width of the frame divided by the zoom, rounded up.
+     */
+    int getWidth()
+    {
+        return width;
+    }
+
+    /**
+     * Returns the height of the frame.
+     *
+     * @return The height, in map pixels: the height of the frame divided by the zoom, rounded up.
+     */
+    int getHeight()
+    {
+        return height;
+    }
+
+    /**
+     * Returns the left edge of the frame in its own pixels: the pixel rectangle of the camera, which the weather drawn
+     * over the frame follows.
+     *
+     * @return The edge, in pixels of the frame from the world origin.
+     */
+    int getFrameX()
+    {
+        return frameX;
+    }
+
+    /**
+     * Returns the bottom edge of the frame in its own pixels.
+     *
+     * @return The edge, in pixels of the frame from the world origin, Y up.
+     */
+    int getFrameY()
+    {
+        return frameY;
+    }
+
+    /**
+     * Returns the scale of the map.
+     *
+     * @return The pixels of the map per meter.
      */
     double getScale()
     {
         return scale;
+    }
+
+    /**
+     * Returns the zoom of the frame.
+     *
+     * @return The pixels of the frame per pixel of the map, {@code 1} at the zoom of the start.
+     */
+    double getZoom()
+    {
+        return zoom;
+    }
+
+    /**
+     * Returns the viewport the world is drawn under.
+     *
+     * @return The whole frame, with the zoom of the frame.
+     */
+    Viewport getViewport()
+    {
+        return viewport;
     }
 }

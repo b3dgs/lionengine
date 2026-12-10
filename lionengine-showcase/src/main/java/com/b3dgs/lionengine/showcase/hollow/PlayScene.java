@@ -36,6 +36,15 @@ import com.b3dgs.lionengine.traits.Transformable;
  * played one sound a frame beside the sound of the hunt (ADR-0188, ADR-0305). The rain is heard at the volume of the
  * drops drawn, and falls silent with them, even in the middle of its sound, and when the hunt is left.
  * </p>
+ *
+ * <p>
+ * The zoom in and the zoom out of the {@link Controls} zoom the camera by steps of {@value Tuning#ZOOM_STEP} from
+ * {@value Tuning#ZOOM_MIN} to about 2, only while the hunt runs, not paused, its inventory screen closed; each hunt
+ * starts at zoom 1. The world is drawn zoomed, the display and the screens over it at their own size (ADR-0352).
+ * Played by touch, two fingers that touched down off the buttons pinch under the same conditions: the zoom follows
+ * the scale of the pinch at each step, in the same range, pivoting on the center of the view as the steps do
+ * (ADR-0353).
+ * </p>
  */
 final class PlayScene implements Scene
 {
@@ -100,6 +109,7 @@ final class PlayScene implements Scene
         hud = new Hud(game);
         screen = new BagScreen(assets.getWares(), game.getStrings());
         camera.setBounds(0.0, 0.0, level.getWidth(), level.getHeight());
+        camera.setZoomRange(Tuning.ZOOM_MIN, Tuning.ZOOM_MAX);
         final CameraFollow follow = camera.getFollow();
         follow.setDeadZone(DEAD_WIDTH, DEAD_HEIGHT);
         follow.setTimeConstant(SMOOTHING);
@@ -125,6 +135,7 @@ final class PlayScene implements Scene
         final CameraFollow follow = camera.getFollow();
         follow.setLookup(realm);
         follow.start(realm.getSoldier());
+        camera.setZoom(Camera.DEFAULT_ZOOM);
         camera.snap();
     }
 
@@ -151,6 +162,17 @@ final class PlayScene implements Scene
             react();
         }
         camera.update(stepSeconds);
+        letPinch(controls);
+    }
+
+    /**
+     * Lets two fingers pinch at the next step only while the hunt runs: not paused, not over, the backpack closed.
+     *
+     * @param controls The controls.
+     */
+    private void letPinch(Controls controls)
+    {
+        controls.getTouch().setPinchable(!paused && !stage.isOver() && !screen.isOpen());
     }
 
     /**
@@ -161,12 +183,16 @@ final class PlayScene implements Scene
      */
     private void play(Controls controls, double stepSeconds)
     {
-        final double scale = camera.getPixelsPerMeter();
-        final double worldX = camera.getX() + (controls.getPointerX() - Game.WIDTH / 2.0) / scale;
-        final double worldY = camera.getY() - (controls.getPointerY() - Game.HEIGHT / 2.0) / scale;
+        final double worldX = toWorldX(controls.getPointerX());
+        final double worldY = toWorldY(controls.getPointerY());
         if (stage.isOver())
         {
             screen.close();
+        }
+        else if (!screen.isOpen())
+        {
+            zoom(controls.getZoom());
+            pinch(controls.getPinchScale());
         }
         final boolean taken = screen.update(controls, worldX, worldY, stepSeconds);
         final Orders orders = stage.getOrders();
@@ -181,6 +207,60 @@ final class PlayScene implements Scene
         ambience |= weather.update(stepSeconds);
         hearAmbience(true);
         game.getParticles().getDrizzle().update(weather.getRain(), camera.getX(), camera.getY(), stepSeconds);
+    }
+
+    /**
+     * Zooms the camera in or out by one step from the zoom it goes to, eased over {@value Tuning#ZOOM_TIME} seconds
+     * and clamped by its zoom range, pivoting on the center of the view (ADR-0352).
+     *
+     * @param direction {@code 1} to zoom in, {@code -1} to zoom out, {@code 0} for none.
+     */
+    private void zoom(int direction)
+    {
+        if (direction > 0)
+        {
+            camera.zoomTo(camera.getZoomTarget() * Tuning.ZOOM_STEP, Tuning.ZOOM_TIME);
+        }
+        else if (direction < 0)
+        {
+            camera.zoomTo(camera.getZoomTarget() / Tuning.ZOOM_STEP, Tuning.ZOOM_TIME);
+        }
+    }
+
+    /**
+     * Zooms the camera at once by the scale of a pinch, clamped by its zoom range, pivoting on the center of the view
+     * (ADR-0353).
+     *
+     * @param scale The scale of the pinch of the step, {@code 1} for none.
+     */
+    private void pinch(double scale)
+    {
+        if (Double.compare(scale, 1.0) != 0)
+        {
+            camera.setZoom(camera.getZoom() * scale);
+        }
+    }
+
+    /**
+     * Returns the world coordinate of a horizontal pixel of the frame, at the zoom of the step: the pointer aims there.
+     *
+     * @param x The pixel, in the logical frame.
+     * @return The coordinate, in meters.
+     */
+    double toWorldX(double x)
+    {
+        return camera.getX() + (x - Game.WIDTH / 2.0) / camera.getPixelsPerMeter();
+    }
+
+    /**
+     * Returns the world coordinate of a vertical pixel of the frame, at the zoom of the step.
+     *
+     * @param y The pixel, in the logical frame, Y down.
+     * @return The coordinate, in meters, Y up.
+     */
+    double toWorldY(double y)
+    {
+        return camera.getY() - (y - Game.HEIGHT / 2.0) / camera.getPixelsPerMeter();
     }
 
     /**
@@ -220,7 +300,7 @@ final class PlayScene implements Scene
     public void render(double alpha, double unscaledDeltaSeconds)
     {
         view.render(stage, camera, paused ? 1.0 : alpha);
-        sky.render(weather, view.getBrush().getPixelX(), view.getBrush().getPixelY());
+        sky.render(weather, view.getBrush().getFrameX(), view.getBrush().getFrameY());
         hud.render(stage, paused);
         screen.render(game.getCommands());
         game.getControls()
@@ -259,6 +339,7 @@ final class PlayScene implements Scene
     @Override
     public void exit()
     {
+        game.getControls().getTouch().setPinchable(false);
         hearAmbience(false);
         screen.close();
         screen.takeEvents();
@@ -288,6 +369,16 @@ final class PlayScene implements Scene
     Camera getCamera()
     {
         return camera;
+    }
+
+    /**
+     * Returns the view of the hollow.
+     *
+     * @return The view, with the brush of the last frame drawn.
+     */
+    View getView()
+    {
+        return view;
     }
 
     /**

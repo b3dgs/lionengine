@@ -113,7 +113,8 @@ public final class RecordedCommand
         viewport = new Viewport(commands.getViewportX(entry),
                                 commands.getViewportY(entry),
                                 commands.getViewportWidth(entry),
-                                commands.getViewportHeight(entry));
+                                commands.getViewportHeight(entry),
+                                read.getViewportZoom());
         lineTable = read.getLineTable() == null ? null : RecordedLineTable.of(read.getLineTable());
         lineWidth = read.getLineWidth();
         lineWrap = read.getLineWrap();
@@ -340,9 +341,9 @@ public final class RecordedCommand
     }
 
     /**
-     * Returns the viewport.
+     * Returns the viewport, with its zoom (ADR-0351).
      *
-     * @return The viewport, the whole logical frame by default.
+     * @return The viewport, the whole logical frame without zoom by default.
      */
     public Viewport getViewport()
     {
