@@ -35,10 +35,6 @@ record SheetHeader(ResourceKey image, SheetGrid grid, double pivotX, double pivo
 {
     /** Half of a cell, for the default pivot. */
     private static final double HALF = 2.0;
-    /** A default for the test of presence: a member absent gives it, and so gives the next one. */
-    private static final int ABSENT = Integer.MIN_VALUE;
-    /** Error message of a value that is not positive. */
-    private static final String ERROR_POSITIVE = "Not positive: ";
 
     /**
      * Reads and checks the header of a definition.
@@ -89,7 +85,7 @@ record SheetHeader(ResourceKey image, SheetGrid grid, double pivotX, double pivo
     }
 
     /**
-     * Reads an optional number of cells, positive when written.
+     * Reads an optional number of cells, positive as its parameter checks.
      *
      * @param configuration The configuration of the file.
      * @param count The parameter of the number of cells.
@@ -99,30 +95,11 @@ record SheetHeader(ResourceKey image, SheetGrid grid, double pivotX, double pivo
     private static int readCount(Configuration configuration, Parameter<Integer> count)
     {
         int value = SheetGrid.DERIVED;
-        if (isWritten(configuration, count))
+        if (count.isPresent(configuration))
         {
             value = count.readInt(configuration);
-            if (value <= 0)
-            {
-                throw configuration.createError(count.getName(), ERROR_POSITIVE + value);
-            }
         }
         return value;
-    }
-
-    /**
-     * Tells whether a member is written, as a configuration has no test of presence: a member absent gives the default
-     * whatever it is.
-     *
-     * @param configuration The configuration of the file.
-     * @param count The parameter of the member.
-     * @return {@code true} if written.
-     * @throws DefinitionException If the member is not an {@code int}.
-     */
-    private static boolean isWritten(Configuration configuration, Parameter<Integer> count)
-    {
-        return configuration.getInt(count.getName(), ABSENT) != ABSENT
-               || configuration.getInt(count.getName(), ABSENT + 1) != ABSENT + 1;
     }
 
     /**
@@ -136,10 +113,10 @@ record SheetHeader(ResourceKey image, SheetGrid grid, double pivotX, double pivo
      */
     private static double readPivot(Configuration configuration, Parameter<Double> pivot, int cell)
     {
-        double value = pivot.readDouble(configuration);
-        if (Double.isNaN(value))
+        double value = cell / HALF;
+        if (pivot.isPresent(configuration))
         {
-            value = cell / HALF;
+            value = pivot.readDouble(configuration);
         }
         return value;
     }

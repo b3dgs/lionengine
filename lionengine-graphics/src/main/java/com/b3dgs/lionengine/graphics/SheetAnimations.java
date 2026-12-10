@@ -24,8 +24,6 @@ import java.util.Map;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
-import com.b3dgs.lionengine.JsonObject;
-import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.Unit;
@@ -37,8 +35,8 @@ import com.b3dgs.lionengine.Unit;
  *
  * <p>
  * An animation declares its parameters in {@link #ANIMATION}, the schema of the value of each entry of the map
- * {@link SheetDefinition#ANIMATIONS}; each is read through its declaration, its range being the check made before
- * (REQ-EDIT-002, ADR-0331, ADR-0338).
+ * {@link SheetDefinition#ANIMATIONS}; each is read through its declaration, its range and its count being the check
+ * made before (REQ-EDIT-002, ADR-0331, ADR-0338, ADR-0339).
  * </p>
  */
 final class SheetAnimations
@@ -49,6 +47,7 @@ final class SheetAnimations
     static final Parameter<List<Integer>> FRAMES = ANIMATION.integer("frames")
                                                              .min(0)
                                                              .list()
+                                                             .minCount(1)
                                                              .description("Cell numbers of the frames, in play order,"
                                                                           + " at least one.")
                                                              .required();
@@ -65,6 +64,7 @@ final class SheetAnimations
                                                                     .min(Double.MIN_VALUE)
                                                                     .max(Double.MAX_VALUE)
                                                                     .list()
+                                                                    .sameCount(FRAMES)
                                                                     .description("Duration of each frame, one per"
                                                                                  + " frame, positive.")
                                                                     .defaultValue(null);
@@ -72,11 +72,6 @@ final class SheetAnimations
     static final Parameter<String> LOOP = ANIMATION.choice("loop", loops())
                                                    .description("What follows the last frame.")
                                                    .required();
-
-    /** Error message of an empty frame list. */
-    private static final String ERROR_EMPTY = "No frame";
-    /** Error message of frame durations of another length than the frames. */
-    private static final String ERROR_DURATIONS = "One duration per frame expected, frames: ";
 
     /**
      * Gives the names of the loop modes, as written in a definition file.
@@ -95,39 +90,22 @@ final class SheetAnimations
     }
 
     /**
-     * Reads and checks the animations of a definition, if any.
-     *
-     * <p>
-     * The entries are read from the object of the file, not through the map {@link SheetDefinition#ANIMATIONS}, as a
-     * map reads every member as an entry and a {@code comment} is allowed here (REQ-DEF-002).
-     * </p>
+     * Reads and checks the animations of a definition, if any, through the map {@link SheetDefinition#ANIMATIONS}.
      *
      * @param sheet The configuration of the definition.
-     * @param root The root object of the definition, for the names of the animations.
-     * @param frames The list receiving the frames of every animation, for the check against the cells.
+     * @param frames The list receiving the frames of every animation, for the check against the cells: read as an
+     *            array to keep the location of each frame in the file.
      * @return The animations by name, in the order of the file, unmodifiable; empty if none.
      * @throws DefinitionException If an animation is not valid.
      */
-    static Map<String, Animation> read(Configuration sheet, JsonObject root, List<JsonArray> frames)
+    static Map<String, Animation> read(Configuration sheet, List<JsonArray> frames)
     {
-        final String field = SheetDefinition.ANIMATIONS.getName();
-        final JsonValue member = root.get(field);
         final Map<String, Animation> result = new LinkedHashMap<>();
-        if (member != null)
+        for (final Map.Entry<String, Configuration> entry : SheetDefinition.ANIMATIONS.read(sheet).entrySet())
         {
-            final Configuration animations = sheet.getObject(field);
-            final JsonObject names = member.asObject();
-            final int count = names.size();
-            for (int i = 0; i < count; i++)
-            {
-                final String name = names.getKey(i);
-                if (!Configuration.COMMENT.equals(name))
-                {
-                    final Configuration animation = animations.getObject(name);
-                    result.put(name, readAnimation(animation));
-                    frames.add(animation.getArray(FRAMES.getName()));
-                }
-            }
+            final Configuration animation = entry.getValue();
+            result.put(entry.getKey(), readAnimation(animation));
+            frames.add(animation.getArray(FRAMES.getName()));
         }
         return Collections.unmodifiableMap(result);
     }
@@ -142,10 +120,6 @@ final class SheetAnimations
     static Animation readAnimation(Configuration animation)
     {
         final List<Integer> list = FRAMES.read(animation);
-        if (list.isEmpty())
-        {
-            throw animation.createError(FRAMES.getName(), ERROR_EMPTY);
-        }
         final int[] frames = new int[list.size()];
         for (int i = 0; i < frames.length; i++)
         {
@@ -165,7 +139,7 @@ final class SheetAnimations
     private static Animation readAnimation(Configuration animation, int[] frames)
     {
         final double duration = FRAME_DURATION.readDouble(animation);
-        final double[] durations = readDurations(animation, frames.length);
+        final double[] durations = readDurations(animation);
         final AnimationLoop loop = AnimationLoop.fromName(LOOP.read(animation));
         final Animation result;
         if (durations == null)
@@ -180,25 +154,19 @@ final class SheetAnimations
     }
 
     /**
-     * Reads and checks the frame durations, if any: one per frame.
+     * Reads the frame durations, if any, one per frame as their parameter checks.
      *
      * @param animation The configuration of the animation.
-     * @param frames The number of frames.
      * @return The durations in seconds, {@code null} if none.
      * @throws DefinitionException If the durations are not valid.
      */
-    private static double[] readDurations(Configuration animation, int frames)
+    private static double[] readDurations(Configuration animation)
     {
         final List<Double> list = FRAME_DURATIONS.read(animation);
         double[] result = null;
         if (list != null)
         {
             final int count = list.size();
-            if (count != frames)
-            {
-                throw animation.createError(FRAME_DURATIONS.getName(),
-                                            ERROR_DURATIONS + frames + ", durations: " + count);
-            }
             result = new double[count];
             for (int i = 0; i < count; i++)
             {

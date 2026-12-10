@@ -26,15 +26,17 @@ import com.b3dgs.lionengine.Unit;
 import com.b3dgs.lionengine.render.BlendMode;
 
 /**
- * The parameters of a particle definition file, declared once: names, types, units, ranges and defaults, as the file
- * reads them (REQ-PART-004, REQ-EDIT-002, ADR-0211, ADR-0331).
+ * The parameters of a particle definition file, declared once: names, types, units, ranges and defaults, read through
+ * them by {@link ParticleDefinitionFile} (REQ-PART-004, REQ-EDIT-002, ADR-0211, ADR-0331, ADR-0339).
  *
  * <p>
- * The ranges are the checks of {@link ParticleDefinitionBuilder}, which the file reading keeps (a refusal is located
- * at the group, naming it, and keeps the refusal as its cause), and the defaults those of the builder. The file is read
- * by {@link ParticleDefinitionFile} with its own fields, which report the dotted name of a member of a group
- * ({@code size.start}) and read a number or an array of two numbers as a range: the schema declares each of these
- * values as a real number, its single value form, and says so in its description.
+ * The defaults are those of {@link ParticleDefinitionBuilder} and the ranges its checks. A speed, a life, a size, a
+ * rotation and a spin are a number or a range; the members of a group are named with their path in the errors
+ * ({@code size.start}); a color is opaque ({@code #RRGGBB}); the gravity holds two numbers; the last frame is not
+ * before the first. The values the builder checks across the members of a group (the area, the direction, the opacity,
+ * the frames) and the drag are refused by the builder, located at the group or the drag and keeping the refusal as its
+ * cause, as the file did before its schema: their ranges are declared for an editor and the file reads them by the name
+ * of their parameter. The minimum of a size, {@code 0}, is checked by the builder only, its description saying it.
  * </p>
  *
  * @since 11.0.0
@@ -83,26 +85,30 @@ final class ParticleSchema
     /** The members of the {@code size} group. */
     static final Schema SIZE = new Schema();
     /** The size at birth. */
-    static final Parameter<Double> SIZE_START = SIZE.real(START)
-                                                    .unit(Unit.METERS)
-                                                    .description("Size at birth, or a range of two sizes.")
-                                                    .min(0.0)
-                                                    .defaultValue(ParticleDefinition.DEFAULT_SIZE);
+    static final Parameter<List<Double>> SIZE_START = SIZE.real(START)
+                                                          .unit(Unit.METERS)
+                                                          .orRange()
+                                                          .description("Size at birth, or a range of two sizes, zero"
+                                                                       + " or positive.")
+                                                          .defaultValue(twice(ParticleDefinition.DEFAULT_SIZE));
     /** The size at death. */
-    static final Parameter<Double> SIZE_END = SIZE.real(END)
-                                                  .unit(Unit.METERS)
-                                                  .description("Size at death, or a range of two sizes.")
-                                                  .min(0.0)
-                                                  .defaultValue(ParticleDefinition.DEFAULT_SIZE);
+    static final Parameter<List<Double>> SIZE_END = SIZE.real(END)
+                                                        .unit(Unit.METERS)
+                                                        .orRange()
+                                                        .description("Size at death, or a range of two sizes, zero or"
+                                                                     + " positive.")
+                                                        .defaultValue(twice(ParticleDefinition.DEFAULT_SIZE));
 
     /** The members of the {@code color} group. */
     static final Schema COLOR = new Schema();
     /** The color at birth. */
     static final Parameter<Integer> COLOR_START = COLOR.color(START)
+                                                       .opaque()
                                                        .description("Color at birth, written #RRGGBB.")
                                                        .defaultValue(opaque(ParticleDefinition.DEFAULT_COLOR));
     /** The color at death. */
     static final Parameter<Integer> COLOR_END = COLOR.color(END)
+                                                     .opaque()
                                                      .description("Color at death, written #RRGGBB.")
                                                      .defaultValue(opaque(ParticleDefinition.DEFAULT_COLOR));
 
@@ -124,17 +130,19 @@ final class ParticleSchema
     /** The members of the {@code rotation} group. */
     static final Schema ROTATION = new Schema();
     /** The rotation at birth. */
-    static final Parameter<Double> ROTATION_START = ROTATION.real(START)
-                                                            .unit(Unit.DEGREES)
-                                                            .description("Rotation at birth, or a range of two"
-                                                                         + " angles.")
-                                                            .defaultValue(0.0);
+    static final Parameter<List<Double>> ROTATION_START = ROTATION.real(START)
+                                                                  .unit(Unit.DEGREES)
+                                                                  .orRange()
+                                                                  .description("Rotation at birth, or a range of two"
+                                                                               + " angles.")
+                                                                  .defaultValue(twice(0.0));
     /** The spin. */
-    static final Parameter<Double> SPIN = ROTATION.real("spin")
-                                                  .unit(Unit.DEGREES)
-                                                  .description("Rotation in degrees per second, or a range of two"
-                                                               + " speeds.")
-                                                  .defaultValue(0.0);
+    static final Parameter<List<Double>> SPIN = ROTATION.real("spin")
+                                                        .unit(Unit.DEGREES)
+                                                        .orRange()
+                                                        .description("Rotation in degrees per second, or a range of"
+                                                                     + " two speeds.")
+                                                        .defaultValue(twice(0.0));
 
     /** The members of the {@code frames} group. */
     static final Schema FRAMES = new Schema();
@@ -147,6 +155,7 @@ final class ParticleSchema
     static final Parameter<Integer> LAST = FRAMES.integer("last")
                                                  .description("Last frame of the image sheet, not before the first.")
                                                  .min(0)
+                                                 .notBelow(FIRST)
                                                  .defaultValue(0);
     /** The frame choice. */
     static final Parameter<String> CHOICE = FRAMES.choice("choice", names(ParticleFrames.values()))
@@ -172,28 +181,34 @@ final class ParticleSchema
                                                 .defaultValue(ParticleDefinition.DEFAULT_RATE);
     /** The emission area. */
     static final Parameter<Configuration> AREA_GROUP = SCHEMA.object("area", AREA)
+                                                             .dottedNames()
                                                              .description("Emission area.")
                                                              .defaultValue(null);
     /** The emission direction. */
     static final Parameter<Configuration> DIRECTION_GROUP = SCHEMA.object("direction", DIRECTION)
+                                                                  .dottedNames()
                                                                   .description("Emission direction.")
                                                                   .defaultValue(null);
     /** The speed. */
-    static final Parameter<Double> SPEED = SCHEMA.real("speed")
-                                                 .unit(Unit.METERS_PER_SECOND)
-                                                 .description("Initial speed, or a range of two speeds.")
-                                                 .min(0.0)
-                                                 .defaultValue(ParticleDefinition.DEFAULT_SPEED);
+    static final Parameter<List<Double>> SPEED = SCHEMA.real("speed")
+                                                       .unit(Unit.METERS_PER_SECOND)
+                                                       .min(0.0)
+                                                       .orRange()
+                                                       .description("Initial speed, or a range of two speeds.")
+                                                       .defaultValue(twice(ParticleDefinition.DEFAULT_SPEED));
     /** The life. */
-    static final Parameter<Double> LIFE = SCHEMA.real("life")
-                                                .unit(Unit.SECONDS)
-                                                .description("Life, or a range of two lives, positive.")
-                                                .min(Double.MIN_VALUE)
-                                                .defaultValue(ParticleDefinition.DEFAULT_LIFE);
+    static final Parameter<List<Double>> LIFE = SCHEMA.real("life")
+                                                      .unit(Unit.SECONDS)
+                                                      .min(Double.MIN_VALUE)
+                                                      .orRange()
+                                                      .description("Life, or a range of two lives, positive.")
+                                                      .defaultValue(twice(ParticleDefinition.DEFAULT_LIFE));
     /** The gravity. */
     static final Parameter<List<Double>> GRAVITY = SCHEMA.real("gravity")
                                                          .unit(Unit.METERS_PER_SECOND_SQUARED)
                                                          .list()
+                                                         .minCount(2)
+                                                         .maxCount(2)
                                                          .description("Acceleration, two numbers x and y, Y up.")
                                                          .defaultValue(List.of(0.0, 0.0));
     /** The drag. */
@@ -203,14 +218,17 @@ final class ParticleSchema
                                                 .defaultValue(0.0);
     /** The size. */
     static final Parameter<Configuration> SIZE_GROUP = SCHEMA.object("size", SIZE)
+                                                             .dottedNames()
                                                              .description("Size at birth and at death.")
                                                              .defaultValue(null);
     /** The color. */
     static final Parameter<Configuration> COLOR_GROUP = SCHEMA.object("color", COLOR)
+                                                              .dottedNames()
                                                               .description("Color at birth and at death.")
                                                               .defaultValue(null);
     /** The opacity. */
     static final Parameter<Configuration> OPACITY_GROUP = SCHEMA.object("opacity", OPACITY)
+                                                                .dottedNames()
                                                                 .description("Opacity at birth and at death.")
                                                                 .defaultValue(null);
     /** The easing. */
@@ -219,10 +237,12 @@ final class ParticleSchema
                                                   .defaultValue(Easing.LINEAR.name());
     /** The rotation. */
     static final Parameter<Configuration> ROTATION_GROUP = SCHEMA.object("rotation", ROTATION)
+                                                                 .dottedNames()
                                                                  .description("Rotation at birth and spin.")
                                                                  .defaultValue(null);
     /** The frames. */
     static final Parameter<Configuration> FRAMES_GROUP = SCHEMA.object("frames", FRAMES)
+                                                               .dottedNames()
                                                                .description("Frames of the image sheet.")
                                                                .defaultValue(null);
     /** The blend mode. */
@@ -242,6 +262,17 @@ final class ParticleSchema
     private static int opaque(int rgb)
     {
         return OPAQUE | rgb;
+    }
+
+    /**
+     * Gives the range of one value, as a number or a range reads a number.
+     *
+     * @param value The value.
+     * @return The range from the value to the value.
+     */
+    private static List<Double> twice(double value)
+    {
+        return List.of(Double.valueOf(value), Double.valueOf(value));
     }
 
     /**

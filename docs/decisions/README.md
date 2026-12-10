@@ -335,6 +335,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0336`](0336-editor-distribution-minimal-runtime-and-openjdk-license.md) — Editor distribution with a minimal Java runtime (`jlink`, `jpackage`, as ADR-0310) and the license entry "GPL-2.0-only WITH Classpath-exception-2.0" for a bundled OpenJDK runtime only (ACCEPTED, 2026-12-10).
 - [`ADR-0337`](0337-agent-surface-of-the-editor.md) — Command line (`validate`, `schema`, `import`, `apply`, `render`) and Model Context Protocol server of the editor for agents; playtest bots left to a later ADR (ACCEPTED, 2026-12-10).
 - [`ADR-0338`](0338-map-parameters-and-alternatives-in-schemas.md) — Map parameters (keys of text, registry id or one of a list, one value type, registered objects keyed by registry id) and either/or groups of alternatives in parameter schemas, read and checked with the errors of `REQ-DEF-002`; amends ADR-0331 decision 2 (ACCEPTED, 2026-12-10).
+- [`ADR-0339`](0339-schema-constraints-counts-ranges-colors-and-cross-member-checks.md) — Schema constraints: minimum, maximum and "as many as another" list counts, a number or a `[min, max]` range, maps that skip `comment` and maps keyed by colors, opaque colors, a number not below another of the same object, optional members without default with a presence test, dotted names of a group in errors; the parameter named when two alternatives are present; supersedes in part ADR-0338 decision 2 and amends ADR-0331 decision 2 (ACCEPTED, 2026-12-10).
 
 <!-- generated:end accepted-decisions -->
 
@@ -451,6 +452,8 @@ Every ADR keeps `Status: ACCEPTED` and its text unchanged as history, so the sta
 | [`ADR-0308`](0308-bog-and-bone-posts-for-every-close-combat-unit.md) | [`ADR-0305`](0305-showcase-tuning-from-the-owner-review-of-2026-12-09.md) decisions 18 and 19 (in part), [`ADR-0286`](0286-bog-and-bone-batch-4-combat-fog-and-the-end-of-a-match.md) decision 6 (in part) | a target a unit chose itself reached at its middle with no post; the nearest enemy taken whatever its attackers |
 | [`ADR-0336`](0336-editor-distribution-minimal-runtime-and-openjdk-license.md) | [`ADR-0032`](0032-definition-files-registry-ids-resource-providers-dependency-policy.md) decision 4 (in part) | the license allow-list accepts "GPL-2.0-only WITH Classpath-exception-2.0" for a Java runtime (OpenJDK) bundled in a distribution (the editor and the showcase packages of ADR-0310), and only for it |
 | [`ADR-0338`](0338-map-parameters-and-alternatives-in-schemas.md) | [`ADR-0331`](0331-parameter-schemas-of-definition-factories.md) decision 2 | amended: the types a parameter declares gain the map, and a schema gains groups of alternatives |
+| [`ADR-0339`](0339-schema-constraints-counts-ranges-colors-and-cross-member-checks.md) | [`ADR-0338`](0338-map-parameters-and-alternatives-in-schemas.md) decision 2 (in part) | "Refusals": two alternatives present name the first member found of the second alternative, not the group |
+| [`ADR-0339`](0339-schema-constraints-counts-ranges-colors-and-cross-member-checks.md) | [`ADR-0331`](0331-parameter-schemas-of-definition-factories.md) decision 2 | amended: list counts, number or range values, maps skipping `comment` or keyed by colors, opaque colors, not below another number, optional members without default |
 
 <!-- generated:end supersession-map -->
 

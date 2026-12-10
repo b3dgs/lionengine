@@ -69,14 +69,14 @@ final class SheetDefinition implements SheetContent
     static final Parameter<Integer> COLUMNS = SCHEMA.integer("columns")
                                                     .description("Number of columns, derived from the width of the"
                                                                  + " image when absent, positive when written.")
-                                                    .min(0)
-                                                    .defaultValue(SheetGrid.DERIVED);
+                                                    .min(1)
+                                                    .optional();
     /** The number of rows. */
     static final Parameter<Integer> ROWS = SCHEMA.integer("rows")
                                                  .description("Number of rows, derived from the height of the image"
                                                               + " when absent, positive when written.")
-                                                 .min(0)
-                                                 .defaultValue(SheetGrid.DERIVED);
+                                                 .min(1)
+                                                 .optional();
     /** The margin. */
     static final Parameter<Integer> MARGIN = SCHEMA.integer("margin")
                                                    .unit(Unit.PIXELS)
@@ -94,23 +94,26 @@ final class SheetDefinition implements SheetContent
                                                    .unit(Unit.PIXELS)
                                                    .description("Pivot from the left edge of a cell, the center of"
                                                                 + " the cell when absent.")
-                                                   .defaultValue(Double.NaN);
+                                                   .optional();
     /** The vertical pivot. */
     static final Parameter<Double> PIVOT_Y = SCHEMA.real("pivotY")
                                                    .unit(Unit.PIXELS)
                                                    .description("Pivot from the top edge of a cell, the center of the"
                                                                 + " cell when absent.")
-                                                   .defaultValue(Double.NaN);
+                                                   .optional();
     /** The animations by name. */
     static final Parameter<Map<String, Configuration>> ANIMATIONS = SCHEMA.object("animations",
                                                                                   SheetAnimations.ANIMATION)
                                                                           .map(Parameter.Type.TEXT)
+                                                                          .skipComment()
                                                                           .description("Animations by name.")
                                                                           .defaultValue(Map.of());
     /** The templates by name, each a map of key colors to target colors. */
     static final Parameter<Map<String, Map<String, Integer>>> TEMPLATES = SCHEMA.color("templates")
+                                                                                .map(Parameter.Type.COLOR)
+                                                                                .skipComment()
                                                                                 .map(Parameter.Type.TEXT)
-                                                                                .map(Parameter.Type.TEXT)
+                                                                                .skipComment()
                                                                                 .description("Color templates by name,"
                                                                                              + " each a map of key"
                                                                                              + " colors to target"
@@ -145,12 +148,24 @@ final class SheetDefinition implements SheetContent
      */
     SheetDefinition(JsonObject root)
     {
+        this(new Configuration(root));
+    }
+
+    /**
+     * Reads and checks a definition through the parameters of {@link #SCHEMA}, except what needs the image, then
+     * checks that every member was read.
+     *
+     * @param configuration The configuration of the root object of the file.
+     * @throws DefinitionException If the definition is not valid.
+     */
+    SheetDefinition(Configuration configuration)
+    {
         super();
 
-        configuration = new Configuration(root);
+        this.configuration = configuration;
         header = SheetHeader.read(configuration);
-        animations = SheetAnimations.read(configuration, root, frames);
-        templates = SheetTemplates.read(configuration, root);
+        animations = SheetAnimations.read(configuration, frames);
+        templates = SheetTemplates.read(configuration);
         configuration.checkAllRead();
     }
 

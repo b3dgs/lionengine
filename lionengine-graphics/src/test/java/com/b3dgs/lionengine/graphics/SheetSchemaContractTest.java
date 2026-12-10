@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import java.util.List;
 
 import com.b3dgs.lionengine.Configuration;
@@ -25,14 +27,7 @@ import com.b3dgs.lionengine.SchemaContract;
 /**
  * Binds the {@link SchemaContract} to the sprite sheet definition format: a format read by a loader is not a registry,
  * so the binding names two ids, the file ({@code sheet}) and the value of an entry of its animations
- * ({@code sheet-animation}), and creates each as the loader does (REQ-EDIT-002, ADR-0331, ADR-0338).
- *
- * <p>
- * The loader reads the entries of {@code animations} and {@code templates} from the object of the file, as a map reads
- * a {@code comment} as an entry and a key color is data; the binding reads the two maps through their parameters, empty
- * as the suite writes them, and the entries of an animation are read by the id {@code sheet-animation}. A count of
- * cells written as {@code 0} is refused, so the suite leaves the two counts out.
- * </p>
+ * ({@code sheet-animation}), and creates each as the loader does (REQ-EDIT-002, ADR-0331, ADR-0338, ADR-0339).
  */
 final class SheetSchemaContractTest extends SchemaContract
 {
@@ -67,29 +62,12 @@ final class SheetSchemaContractTest extends SchemaContract
     {
         if (SHEET.equals(id))
         {
-            SheetHeader.read(parameters);
-            SheetDefinition.ANIMATIONS.read(parameters);
-            SheetDefinition.TEMPLATES.read(parameters);
+            assertNotNull(new SheetDefinition(parameters).getImage());
         }
         else
         {
             SheetAnimations.readAnimation(parameters);
+            parameters.checkAllRead();
         }
-        parameters.checkAllRead();
-    }
-
-    @Override
-    protected String getValues(String id)
-    {
-        final String values;
-        if (SHEET.equals(id))
-        {
-            values = "{\"columns\": null, \"rows\": null}";
-        }
-        else
-        {
-            values = super.getValues(id);
-        }
-        return values;
     }
 }

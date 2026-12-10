@@ -48,24 +48,30 @@ import org.junit.jupiter.api.Test;
  * <li>every value the factory reads is declared: the names the factory asks for, present or not, are observed on the
  * configuration and its nested objects, so a value read by name outside the schema fails (a creation that fails fails
  * this check too);</li>
- * <li>every range holds its default, and the values of a choice hold its default.</li>
+ * <li>every range holds its default, and the values of a choice hold its default; and, for the constraints of ADR-0339,
+ * the count of a list, the order of a range, the alpha of an opaque color and a number not below another hold it.</li>
  * </ol>
  *
  * <p>
  * <b>Values written.</b> An optional parameter is written with its default; one without default ({@code null}), or a
  * real number whose default is not finite, is written with a value made from its type, as a required one: a number
- * takes its minimum, else its maximum, else {@code 0}; a boolean {@code false}; a text {@value #TEXT}; a choice its first
- * value; a resource key {@value #RESOURCE_KEY}; a registry id {@value #REGISTRY_ID}; a color {@value #COLOR}; a nested
- * object is built from its schema by the same rules; a list holds one element made by the same rules (none when the
- * element is an object of a schema being built, which ends a recursive schema); a map holds one entry, its key made
- * from its kind ({@value #TEXT}, {@value #REGISTRY_ID} or the first accepted key) and its value by the same rules (none
- * when the value is a registered object, whose schema only its registry knows, or an object of a schema being built).
+ * takes its minimum, else its maximum, else {@code 0}, and no less than the number it may not be below (ADR-0339); a
+ * boolean {@code false}; a text {@value #TEXT}; a choice its first value; a resource key {@value #RESOURCE_KEY}; a
+ * registry id {@value #REGISTRY_ID}; a color {@value #COLOR}, an opaque one {@value #OPAQUE_COLOR}; a nested object is
+ * built from its schema by the same rules; a list holds one element made by the same rules, or its minimum count, or
+ * the count of the list it has as many elements as (none when the element is an object of a schema being built, which
+ * ends a recursive schema); a map holds one entry, its key made from its kind ({@value #TEXT}, {@value #REGISTRY_ID},
+ * the first accepted key or {@value #COLOR}) and its value by the same rules (none when the value is a registered
+ * object, whose schema only its registry knows, or an object of a schema being built), after a {@code comment} member
+ * when the map skips it; a number or a range is written as an array of two numbers in the even variants and as a number
+ * in the odd ones, a default too.
  * A factory that checks more than its schema says, such as a resource that must exist, gets its values from
  * {@link #getValues(String)}.
  * </p>
  *
  * <p>
- * <b>Alternatives</b> (ADR-0338). Checks 1 and 2 run once per variant: variant {@code n} writes, in each group of
+ * <b>Alternatives</b> (ADR-0338). Checks 1 and 2 run once per variant, at least twice when a schema has a number or a
+ * range: variant {@code n} writes, in each group of
  * {@link Alternatives}, the members of its alternative {@code n} (its last one for a group with fewer alternatives)
  * and leaves out those of the others, so the first variant writes the first alternative of each group and every
  * alternative is written once at least. A value given by the binding is written in every variant. The members read in
@@ -82,8 +88,10 @@ public abstract class SchemaContract
     public static final String RESOURCE_KEY = "contract/resource.json";
     /** Registry id written for a registry id parameter. */
     public static final String REGISTRY_ID = "contract:value";
-    /** Color written for a color parameter: opaque black. */
+    /** Color written for a color parameter, and key of a map keyed by colors: opaque black. */
     public static final String COLOR = "#FF000000";
+    /** Color written for an opaque color parameter: black. */
+    public static final String OPAQUE_COLOR = "#000000";
 
     /** Source of the parameter objects built by the suite. */
     private static final String SOURCE = "contract/parameters.json";
@@ -91,6 +99,10 @@ public abstract class SchemaContract
     private static final String VALUES = "contract/values.json";
     /** Marks the objects whose members are not checked: registered objects given by the binding. */
     private static final Schema ANY = new Schema();
+    /** Alpha of an opaque color. */
+    private static final int ALPHA = 0xFF000000;
+    /** Shift of the alpha of a color. */
+    private static final int ALPHA_SHIFT = 24;
 
     /**
      * Tells whether a schema declares a name.
@@ -183,6 +195,10 @@ public abstract class SchemaContract
             }
             for (int i = 0; i < schema.getCount(); i++)
             {
+                if (hasRange(schema.get(i)))
+                {
+                    variants = Math.max(variants, 2);
+                }
                 final Schema nested = innermost(schema.get(i)).getSchema();
                 if (nested != null)
                 {
@@ -191,6 +207,22 @@ public abstract class SchemaContract
             }
         }
         return variants;
+    }
+
+    /**
+     * Tells whether a parameter is a number or a range, or a list or a map of them.
+     *
+     * @param parameter The parameter.
+     * @return {@code true} if it holds a number or a range.
+     */
+    private static boolean hasRange(Parameter<?> parameter)
+    {
+        boolean range = false;
+        for (Parameter<?> item = parameter; !range && item != null; item = item.getElement())
+        {
+            range = item.getType() == Parameter.Type.RANGE;
+        }
+        return range;
     }
 
     /**
@@ -224,7 +256,7 @@ public abstract class SchemaContract
         if (!parameter.isRequired() && isWritable(value))
         {
             writer.name(parameter.getName());
-            writeValue(writer, parameter, value);
+            writeValue(writer, parameter, value, choice);
         }
         else if (parameter.isRequired()
                  || parameter.getType() != Parameter.Type.OBJECT
@@ -282,36 +314,140 @@ public abstract class SchemaContract
     {
         switch (parameter.getType())
         {
-            case INTEGER, LONG -> writer.value(bound(parameter).longValue());
-            case REAL -> writer.value(bound(parameter).doubleValue());
+            case INTEGER, LONG, REAL -> writeNumber(writer, parameter, made(parameter));
             case BOOLEAN -> writer.value(false);
             case CHOICE -> writer.value(parameter.getChoices().get(0));
             case RESOURCE_KEY -> writer.value(RESOURCE_KEY);
             case REGISTRY_ID -> writer.value(REGISTRY_ID);
-            case COLOR -> writer.value(COLOR);
+            case COLOR -> writer.value(parameter.isOpaque() ? OPAQUE_COLOR : COLOR);
             case OBJECT -> writeObject(writer, parameter.getSchema(), path, choice);
-            case LIST -> writeMadeList(writer, parameter.getElement(), path, choice);
+            case LIST -> writeMadeList(writer, parameter, path, choice);
             case MAP -> writeMadeMap(writer, parameter, path, choice);
+            case RANGE -> writeRange(writer,
+                                     parameter.getElement(),
+                                     made(parameter.getElement()),
+                                     made(parameter.getElement()),
+                                     choice);
             default -> writer.value(TEXT);
         }
     }
 
     /**
-     * Writes a list made from the type of its element: one element, none if the element is recursive.
+     * Writes a list made from the type of its element: its count of elements, none if the element is recursive.
      *
      * @param writer The writer.
-     * @param element The element.
+     * @param list The list.
      * @param path The schemas being written.
      * @param choice The variant.
      */
-    private static void writeMadeList(JsonWriter writer, Parameter<?> element, List<Schema> path, int choice)
+    private static void writeMadeList(JsonWriter writer, Parameter<?> list, List<Schema> path, int choice)
     {
+        final Parameter<?> element = list.getElement();
         writer.beginArray();
         if (!isRecursive(element, path))
         {
-            writeMade(writer, element, path, choice);
+            final int count = count(list);
+            for (int i = 0; i < count; i++)
+            {
+                writeMade(writer, element, path, choice);
+            }
         }
         writer.endArray();
+    }
+
+    /**
+     * Returns the count of a list written: the count of the list it has as many elements as, else one, at least its
+     * minimum count and at most its maximum count.
+     *
+     * @param list The list.
+     * @return The count.
+     */
+    private static int count(Parameter<?> list)
+    {
+        final Parameter<?> other = list.getSameCount();
+        final int count;
+        if (other == null)
+        {
+            count = Math.min(Math.max(1, list.getMinCount()), list.getMaxCount());
+        }
+        else if (!other.isRequired() && other.getDefault() != null)
+        {
+            count = ((List<?>) other.getDefault()).size();
+        }
+        else
+        {
+            count = count(other);
+        }
+        return count;
+    }
+
+    /**
+     * Returns the number made for a number: its bound, and no less than the number it may not be below, written with
+     * its default or made by the same rule.
+     *
+     * @param number The number.
+     * @return The number.
+     */
+    private static Number made(Parameter<?> number)
+    {
+        Number made = bound(number);
+        final Parameter<?> other = number.getNotBelow();
+        if (other != null)
+        {
+            Number lowest = (Number) other.getDefault();
+            if (other.isRequired() || !isWritable(lowest))
+            {
+                lowest = made(other);
+            }
+            if (lowest.doubleValue() > made.doubleValue())
+            {
+                made = lowest;
+            }
+        }
+        return made;
+    }
+
+    /**
+     * Writes a number of the type of a parameter.
+     *
+     * @param writer The writer.
+     * @param number The parameter of the number.
+     * @param value The number.
+     */
+    private static void writeNumber(JsonWriter writer, Parameter<?> number, Number value)
+    {
+        if (number.getType() == Parameter.Type.REAL)
+        {
+            writer.value(value.doubleValue());
+        }
+        else
+        {
+            writer.value(value.longValue());
+        }
+    }
+
+    /**
+     * Writes a number or a range: an array of the two numbers in an even variant, the minimum in an odd one.
+     *
+     * @param writer The writer.
+     * @param element The number of the range.
+     * @param low The minimum.
+     * @param high The maximum.
+     * @param choice The variant.
+     */
+    private static void writeRange(JsonWriter writer, Parameter<?> element, Number low, Number high, int choice)
+    {
+        if (choice % 2 == 0)
+        {
+            writer.beginArray();
+            writeNumber(writer, element, low);
+            writeNumber(writer, element, high);
+            writer.endArray();
+        }
+        else
+        {
+            writeNumber(writer, element, low);
+        }
     }
 
     /**
@@ -326,6 +462,11 @@ public abstract class SchemaContract
     {
         final Parameter<?> value = map.getElement();
         writer.beginObject();
+        if (map.isCommentSkipped())
+        {
+            writer.name(Configuration.COMMENT);
+            writer.value(TEXT);
+        }
         if (!value.isRegistered() && !isRecursive(value, path))
         {
             writer.name(makeKey(map.getKey()));
@@ -347,6 +488,7 @@ public abstract class SchemaContract
         {
             case REGISTRY_ID -> made = REGISTRY_ID;
             case CHOICE -> made = key.getChoices().get(0);
+            case COLOR -> made = COLOR;
             default -> made = TEXT;
         }
         return made;
@@ -378,19 +520,45 @@ public abstract class SchemaContract
      * @param writer The writer.
      * @param parameter The parameter.
      * @param value The default, not {@code null}.
+     * @param choice The variant.
      */
-    private static void writeValue(JsonWriter writer, Parameter<?> parameter, Object value)
+    private static void writeValue(JsonWriter writer, Parameter<?> parameter, Object value, int choice)
     {
         switch (parameter.getType())
         {
-            case INTEGER, LONG -> writer.value(((Number) value).longValue());
-            case REAL -> writer.value(((Number) value).doubleValue());
+            case INTEGER, LONG, REAL -> writeNumber(writer, parameter, (Number) value);
             case BOOLEAN -> writer.value(((Boolean) value).booleanValue());
-            case COLOR -> writer.value(String.format("#%08X", value));
-            case LIST -> writeList(writer, parameter.getElement(), (List<?>) value);
-            case MAP -> writeMap(writer, parameter.getElement(), (Map<?, ?>) value);
+            case COLOR -> writer.value(writeColor(parameter, ((Integer) value).intValue()));
+            case LIST -> writeList(writer, parameter.getElement(), (List<?>) value, choice);
+            case MAP -> writeMap(writer, parameter.getElement(), (Map<?, ?>) value, choice);
+            case RANGE -> writeRange(writer,
+                                     parameter.getElement(),
+                                     (Number) ((List<?>) value).get(0),
+                                     (Number) ((List<?>) value).get(1),
+                                     choice);
             default -> writer.value((String) value);
         }
+    }
+
+    /**
+     * Returns the text of a color default.
+     *
+     * @param parameter The color parameter.
+     * @param value The color, {@code 0xAARRGGBB}.
+     * @return The text, {@code #RRGGBB} if opaque only, {@code #AARRGGBB} otherwise.
+     */
+    private static String writeColor(Parameter<?> parameter, int value)
+    {
+        final String text;
+        if (parameter.isOpaque())
+        {
+            text = String.format("#%06X", Integer.valueOf(value & ~ALPHA));
+        }
+        else
+        {
+            text = String.format("#%08X", Integer.valueOf(value));
+        }
+        return text;
     }
 
     /**
@@ -399,13 +567,14 @@ public abstract class SchemaContract
      * @param writer The writer.
      * @param element The element of the list.
      * @param values The elements.
+     * @param choice The variant.
      */
-    private static void writeList(JsonWriter writer, Parameter<?> element, List<?> values)
+    private static void writeList(JsonWriter writer, Parameter<?> element, List<?> values, int choice)
     {
         writer.beginArray();
         for (final Object value : values)
         {
-            writeValue(writer, element, value);
+            writeValue(writer, element, value, choice);
         }
         writer.endArray();
     }
@@ -416,14 +585,15 @@ public abstract class SchemaContract
      * @param writer The writer.
      * @param element The value of the map.
      * @param values The entries.
+     * @param choice The variant.
      */
-    private static void writeMap(JsonWriter writer, Parameter<?> element, Map<?, ?> values)
+    private static void writeMap(JsonWriter writer, Parameter<?> element, Map<?, ?> values, int choice)
     {
         writer.beginObject();
         for (final Map.Entry<?, ?> entry : values.entrySet())
         {
             writer.name((String) entry.getKey());
-            writeValue(writer, element, entry.getValue());
+            writeValue(writer, element, entry.getValue(), choice);
         }
         writer.endObject();
     }
@@ -574,22 +744,43 @@ public abstract class SchemaContract
      */
     private static boolean holds(Parameter<?> parameter, Object value)
     {
-        final Number min = parameter.getMin();
-        final Number max = parameter.getMax();
         final boolean holds;
         switch (parameter.getType())
         {
-            case REAL -> holds = !(min != null && ((Number) value).doubleValue() < min.doubleValue())
-                                 && !(max != null && ((Number) value).doubleValue() > max.doubleValue());
-            case INTEGER, LONG -> holds = !(min != null && ((Number) value).longValue() < min.longValue())
-                                          && !(max != null && ((Number) value).longValue() > max.longValue());
+            case REAL, INTEGER, LONG -> holds = holdsNumber(parameter, (Number) value);
             case CHOICE -> holds = parameter.getChoices().contains(value);
-            case LIST -> holds = holdsAll(parameter.getElement(), (List<?>) value);
+            case COLOR -> holds = !parameter.isOpaque() || ((Integer) value).intValue() >>> ALPHA_SHIFT == 0xFF;
+            case LIST -> holds = holdsAll(parameter.getElement(), (List<?>) value)
+                                 && ((List<?>) value).size() >= parameter.getMinCount()
+                                 && ((List<?>) value).size() <= parameter.getMaxCount();
+            case RANGE -> holds = holdsAll(parameter.getElement(), (List<?>) value)
+                                  && ((Number) ((List<?>) value).get(0)).doubleValue()
+                                     <= ((Number) ((List<?>) value).get(1)).doubleValue();
             case MAP -> holds = holdsAll(parameter.getElement(), ((Map<?, ?>) value).values())
                                 && holdsKeys(parameter.getKey(), ((Map<?, ?>) value).keySet());
             default -> holds = true;
         }
         return holds;
+    }
+
+    /**
+     * Tells whether the range of a number holds a value, and the default of the number it may not be below is not
+     * above it.
+     *
+     * @param parameter The number.
+     * @param value The value.
+     * @return {@code true} if the value holds.
+     */
+    private static boolean holdsNumber(Parameter<?> parameter, Number value)
+    {
+        final Number min = parameter.getMin();
+        final Number max = parameter.getMax();
+        final Parameter<?> other = parameter.getNotBelow();
+        final Number lowest = other == null ? null : (Number) other.getDefault();
+        final double number = value.doubleValue();
+        return !(min != null && number < min.doubleValue())
+               && !(max != null && number > max.doubleValue())
+               && !(lowest != null && number < lowest.doubleValue());
     }
 
     /**
@@ -624,6 +815,7 @@ public abstract class SchemaContract
             switch (key.getType())
             {
                 case REGISTRY_ID -> holds = holds && Registry.isValidId((String) text);
+                case COLOR -> holds = holds && ((String) text).matches("#[0-9A-F]{8}");
                 case CHOICE -> holds = holds && key.getChoices().contains(text);
                 default -> holds = holds && text != null;
             }

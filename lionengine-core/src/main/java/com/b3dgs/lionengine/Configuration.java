@@ -36,7 +36,13 @@ import java.util.List;
  * registry after the factory returns, or by a loader when it has read a file, fails on the first member that was not
  * read, except {@link #COMMENT}. Objects obtained with {@link #getObject(String)}, and the objects of a list or a map
  * read through a {@link Parameter}, are checked with their parent. Every member of a map is an entry, a member named
- * {@link #COMMENT} included: its keys are data (ADR-0338).
+ * {@link #COMMENT} included: its keys are data (ADR-0338), unless the map declares its comment
+ * ({@link ParameterBuilder#skipComment()}, ADR-0339).
+ * </p>
+ *
+ * <p>
+ * An error names the member alone, or with its path ({@code size.start}) inside a nested object declared with
+ * {@link ParameterBuilder#dottedNames()} (ADR-0339).
  * </p>
  *
  * <p>
@@ -85,6 +91,8 @@ public final class Configuration
     private ReadObserver observer;
     /** Registry id named in errors, {@code null} if none. */
     private String id;
+    /** Prefix of the member names in errors, such as {@code size.}, {@code null} if none (ADR-0339). */
+    private String prefix;
     /** Whether a registry has used this configuration for a creation. */
     private boolean bound;
 
@@ -380,7 +388,7 @@ public final class Configuration
             final String name = object.getKey(i);
             if (!read[i] && !COMMENT.equals(name))
             {
-                throw new DefinitionException(ERROR_UNREAD, object.getValue(i), id, name);
+                throw new DefinitionException(ERROR_UNREAD, object.getValue(i), id, qualify(name));
             }
         }
         for (int i = 0; i < count; i++)
@@ -415,7 +423,7 @@ public final class Configuration
         {
             location = object;
         }
-        return new DefinitionException(message, location, id, name);
+        return new DefinitionException(message, location, id, qualify(name));
     }
 
     /**
@@ -428,7 +436,20 @@ public final class Configuration
      */
     DefinitionException createError(JsonValue value, String name, String message)
     {
-        return new DefinitionException(message, value, id, name);
+        return new DefinitionException(message, value, id, qualify(name));
+    }
+
+    /**
+     * Names the members of this object, in its errors, with the name of the object holding them and a dot, such as
+     * {@code size.start}: the object is the value of a nested object parameter declared with
+     * {@link ParameterBuilder#dottedNames()} (ADR-0339).
+     *
+     * @param parent The configuration of the object holding this one.
+     * @param name The name of the member of this object in its parent.
+     */
+    void prefixMembers(Configuration parent, String name)
+    {
+        prefix = parent.qualify(name) + '.';
     }
 
     /**
@@ -576,7 +597,7 @@ public final class Configuration
         final int index = readIndex(name);
         if (index < 0)
         {
-            throw new DefinitionException(ERROR_MISSING, object, id, name);
+            throw new DefinitionException(ERROR_MISSING, object, id, qualify(name));
         }
         return index;
     }
@@ -679,7 +700,7 @@ public final class Configuration
         final long integer = toLong(value, name);
         if (integer < Integer.MIN_VALUE || integer > Integer.MAX_VALUE)
         {
-            throw new DefinitionException(JsonNumber.ERROR_INT_RANGE, value, id, name);
+            throw new DefinitionException(JsonNumber.ERROR_INT_RANGE, value, id, qualify(name));
         }
         return (int) integer;
     }
@@ -711,7 +732,7 @@ public final class Configuration
         final JsonValue.Kind kind = value.getKind();
         if (kind != JsonValue.Kind.LONG && kind != JsonValue.Kind.DOUBLE)
         {
-            throw new DefinitionException(value.typeMessage(JsonValue.NUMBER), value, id, name);
+            throw new DefinitionException(value.typeMessage(JsonValue.NUMBER), value, id, qualify(name));
         }
         return value.asDouble();
     }
@@ -771,7 +792,27 @@ public final class Configuration
     {
         if (!valid)
         {
-            throw new DefinitionException(value.typeMessage(expected), value, id, name);
+            throw new DefinitionException(value.typeMessage(expected), value, id, qualify(name));
         }
+    }
+
+    /**
+     * Returns the name of a member as the errors give it: with the prefix of this object, if any.
+     *
+     * @param name The member name.
+     * @return The name, prefixed if the members of this object are named with their path.
+     */
+    private String qualify(String name)
+    {
+        final String qualified;
+        if (prefix == null)
+        {
+            qualified = name;
+        }
+        else
+        {
+            qualified = prefix + name;
+        }
+        return qualified;
     }
 }

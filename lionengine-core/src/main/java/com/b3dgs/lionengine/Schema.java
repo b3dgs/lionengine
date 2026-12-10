@@ -205,7 +205,7 @@ public final class Schema
      */
     public ParameterBuilder<Integer> color(String name)
     {
-        return new ParameterBuilder<>(this, name, Parameter.Type.COLOR, Parameter::toColor);
+        return new ParameterBuilder<>(this, name, Parameter.Type.COLOR, ColorText::toColor);
     }
 
     /**

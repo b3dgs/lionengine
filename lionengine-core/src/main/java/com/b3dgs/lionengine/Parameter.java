@@ -51,13 +51,24 @@ import java.util.Map;
  * </p>
  *
  * <p>
- * A map (ADR-0338) is a JSON object whose keys are data, of one kind ({@link #getKey()}): free text, registry ids, or
- * one of a list. Every entry has the value type of {@link #getElement()}; every member of the object is an entry, a
- * member named {@link Configuration#COMMENT} included. A key not of its kind and an invalid value are refused at the
- * value of the entry, naming its key as the parameter. The value of a map keyed by registry ids may be a registered
- * object ({@link Schema#registeredObject(String)}): the parameter object of its key, whose schema is the one the
+ * A map (ADR-0338) is a JSON object whose keys are data, of one kind ({@link #getKey()}): free text, registry ids, one
+ * of a list, or colors (ADR-0339). Every entry has the value type of {@link #getElement()}; every member of the object
+ * is an entry, a member named {@link Configuration#COMMENT} included unless the map skips it. A key not of its kind and
+ * an invalid value are refused at the value of the entry, naming its key as the parameter. The value of a map keyed by
+ * registry ids may be a registered object ({@link Schema#registeredObject(String)}): the parameter object of its key,
+ * whose schema is the one the
  * registry of the format gives for that id; an invalid key is then refused naming it as the registry id, as a
  * {@link Registry} refuses it.
+ * </p>
+ *
+ * <p>
+ * Constraints of ADR-0339: a list may declare its count ({@link #getMinCount()}, {@link #getMaxCount()}) and the
+ * count of another list member of the same object ({@link #getSameCount()}); a number may be no less than another
+ * number member of the same object ({@link #getNotBelow()}); a number or a range ({@link Type#RANGE}) is a number or
+ * two numbers {@code [min, max]}; a color may be opaque only ({@link #isOpaque()}); a map may skip its
+ * {@link Configuration#COMMENT} member ({@link #isCommentSkipped()}) and be keyed by colors; a nested object may name
+ * its members with their path in the errors ({@link #hasDottedNames()}); an optional parameter may have no default, its
+ * absence told by {@link #isPresent(Configuration)}. Each is refused at the value it concerns, naming its parameter.
  * </p>
  *
  * <p>
@@ -84,25 +95,39 @@ public final class Parameter<T>
     static final String ERROR_PRIMITIVE = "Primitive read of another type: ";
     /** Error start: a key of a map that is not of its kind. */
     static final String ERROR_KEY = "Invalid key ";
+    /** Error start: a key of a map given twice in two forms. */
+    static final String ERROR_KEY_TWICE = "Key given twice: ";
+    /** Error start: a color with alpha where an opaque one is expected. */
+    static final String ERROR_OPAQUE = "Invalid color, expected #RRGGBB: ";
+    /** Error start: a list of fewer elements than its minimum count. */
+    static final String ERROR_MIN_COUNT = "Fewer elements than ";
+    /** Error start: a list of more elements than its maximum count. */
+    static final String ERROR_MAX_COUNT = "More elements than ";
+    /** Error start: a list of another count than its other list. */
+    static final String ERROR_SAME_COUNT = "Not as many elements as ";
+    /** Error start: a number below another member. */
+    static final String ERROR_NOT_BELOW = "Below the value of ";
+    /** Error start: a range that is not a number nor two numbers. */
+    static final String ERROR_RANGE = "Expected a number or an array of two numbers [min, max], found ";
+    /** Error start: a range whose minimum is above its maximum. */
+    static final String ERROR_RANGE_ORDER = "Minimum above the maximum: ";
+    /** Error start: a primitive read of a missing member without default. */
+    static final String ERROR_NO_DEFAULT = "Missing member without default, test its presence first: ";
 
+    /** Error of a {@code null} configuration. */
+    private static final String ERROR_CONFIGURATION = "Configuration must not be null";
     /** Separator between a bound and the value in an error. */
     private static final String FOUND = ": ";
     /** Middle of the error of a choice. */
     private static final String EXPECTED = ", expected one of ";
     /** End of the error of a key that is not a registry id. */
     private static final String EXPECTED_REGISTRY_ID = ", expected a registry id namespace:name";
+    /** End of the error of a key that is not a color. */
+    private static final String EXPECTED_COLOR = ", expected a color #RRGGBB or #AARRGGBB";
+    /** End of the error of a range that is an array of another size. */
+    private static final String ELEMENTS = " elements";
     /** Separator of the values of a choice in an error. */
     private static final String VALUES_SEPARATOR = ", ";
-    /** Length of a color without alpha, {@code #RRGGBB}. */
-    private static final int RGB_LENGTH = 7;
-    /** Length of a color with alpha, {@code #AARRGGBB}. */
-    private static final int ARGB_LENGTH = 9;
-    /** Radix of the digits of a color. */
-    private static final int HEXADECIMAL = 16;
-    /** Alpha of a color written without alpha: opaque. */
-    private static final int OPAQUE = 0xFF000000;
-    /** First character of a color. */
-    private static final char HASH = '#';
 
     /**
      * Reads a registry id.
@@ -121,52 +146,6 @@ public final class Parameter<T>
             throw configuration.createError(value, name, ERROR_REGISTRY_ID + text);
         }
         return text;
-    }
-
-    /**
-     * Reads a color.
-     *
-     * @param configuration The configuration of the object.
-     * @param value The value.
-     * @param name The parameter name.
-     * @return The color, packed {@code 0xAARRGGBB}.
-     * @throws DefinitionException If the value is not a string, or not {@code #RRGGBB} or {@code #AARRGGBB}.
-     */
-    static int toColor(Configuration configuration, JsonValue value, String name)
-    {
-        final String text = configuration.toText(value, name);
-        if (!isColor(text))
-        {
-            throw configuration.createError(value, name, ERROR_COLOR + text);
-        }
-        final int digits = (int) Long.parseLong(text.substring(1), HEXADECIMAL);
-        final int color;
-        if (text.length() == RGB_LENGTH)
-        {
-            color = OPAQUE | digits;
-        }
-        else
-        {
-            color = digits;
-        }
-        return color;
-    }
-
-    /**
-     * Tells whether a text is a color, {@code #RRGGBB} or {@code #AARRGGBB}.
-     *
-     * @param text The text.
-     * @return {@code true} if it is a color.
-     */
-    private static boolean isColor(String text)
-    {
-        final int length = text.length();
-        boolean color = (length == RGB_LENGTH || length == ARGB_LENGTH) && text.charAt(0) == HASH;
-        for (int i = 1; color && i < length; i++)
-        {
-            color = Character.digit(text.charAt(i), HEXADECIMAL) >= 0;
-        }
-        return color;
     }
 
     /** The name. */
@@ -201,6 +180,20 @@ public final class Parameter<T>
     private final boolean basic;
     /** The key of the label of a player-editable parameter, {@code null} if not player-editable. */
     private final String labelKey;
+    /** The minimum count of a list. */
+    private final int minCount;
+    /** The maximum count of a list, {@link Integer#MAX_VALUE} if none. */
+    private final int maxCount;
+    /** The list member of the same object of the same count, {@code null} if none. */
+    private final Parameter<?> sameCount;
+    /** The number member of the same object this one is no less than, {@code null} if none. */
+    private final Parameter<T> notBelow;
+    /** Whether a color is opaque only. */
+    private final boolean opaque;
+    /** Whether the comment member of a map is a comment. */
+    private final boolean commentSkipped;
+    /** Whether the members of a nested object are named with their path in the errors. */
+    private final boolean dotted;
 
     /**
      * Creates a parameter from its declaration.
@@ -234,6 +227,13 @@ public final class Parameter<T>
         }
         basic = builder.basic;
         labelKey = builder.labelKey;
+        minCount = builder.minCount;
+        maxCount = builder.maxCount;
+        sameCount = builder.sameCount;
+        notBelow = builder.notBelow;
+        opaque = builder.opaque;
+        commentSkipped = builder.commentSkipped;
+        dotted = builder.dotted;
     }
 
     /**
@@ -264,7 +264,8 @@ public final class Parameter<T>
      * @param configuration The configuration of the object holding the member (never {@code null}).
      * @return The value, or the default when the member is missing.
      * @throws IllegalArgumentException If the configuration is {@code null}.
-     * @throws IllegalStateException If the type is another one.
+     * @throws IllegalStateException If the type is another one, or the member is missing and the parameter has no
+     *             default.
      * @throws DefinitionException If the member is required and missing, of the wrong type or invalid.
      */
     public int readInt(Configuration configuration)
@@ -274,16 +275,21 @@ public final class Parameter<T>
         final int result;
         if (value == null)
         {
-            result = ((Number) defaultValue).intValue();
+            result = ((Number) checkDefault()).intValue();
         }
         else if (type == Type.COLOR)
         {
-            result = toColor(configuration, value, name);
+            result = ColorText.toColor(configuration, value, name);
+            checkOpaque(configuration, value, name);
         }
         else
         {
             result = configuration.toInt(value, name);
             checkRange(configuration, value, result, name);
+            if (notBelow != null)
+            {
+                checkNotBelow(configuration, value, Integer.valueOf(result));
+            }
         }
         return result;
     }
@@ -294,7 +300,8 @@ public final class Parameter<T>
      * @param configuration The configuration of the object holding the member (never {@code null}).
      * @return The value, or the default when the member is missing.
      * @throws IllegalArgumentException If the configuration is {@code null}.
-     * @throws IllegalStateException If the type is another one.
+     * @throws IllegalStateException If the type is another one, or the member is missing and the parameter has no
+     *             default.
      * @throws DefinitionException If the member is required and missing, of the wrong type or invalid.
      */
     public long readLong(Configuration configuration)
@@ -304,12 +311,16 @@ public final class Parameter<T>
         final long result;
         if (value == null)
         {
-            result = ((Number) defaultValue).longValue();
+            result = ((Number) checkDefault()).longValue();
         }
         else
         {
             result = configuration.toLong(value, name);
             checkRange(configuration, value, result, name);
+            if (notBelow != null)
+            {
+                checkNotBelow(configuration, value, Long.valueOf(result));
+            }
         }
         return result;
     }
@@ -320,7 +331,8 @@ public final class Parameter<T>
      * @param configuration The configuration of the object holding the member (never {@code null}).
      * @return The value, or the default when the member is missing.
      * @throws IllegalArgumentException If the configuration is {@code null}.
-     * @throws IllegalStateException If the type is another one.
+     * @throws IllegalStateException If the type is another one, or the member is missing and the parameter has no
+     *             default.
      * @throws DefinitionException If the member is required and missing, of the wrong type or invalid.
      */
     public double readDouble(Configuration configuration)
@@ -330,12 +342,16 @@ public final class Parameter<T>
         final double result;
         if (value == null)
         {
-            result = ((Number) defaultValue).doubleValue();
+            result = ((Number) checkDefault()).doubleValue();
         }
         else
         {
             result = configuration.toDouble(value, name);
             checkRange(configuration, value, result, name);
+            if (notBelow != null)
+            {
+                checkNotBelow(configuration, value, Double.valueOf(result));
+            }
         }
         return result;
     }
@@ -346,7 +362,8 @@ public final class Parameter<T>
      * @param configuration The configuration of the object holding the member (never {@code null}).
      * @return The value, or the default when the member is missing.
      * @throws IllegalArgumentException If the configuration is {@code null}.
-     * @throws IllegalStateException If the type is another one.
+     * @throws IllegalStateException If the type is another one, or the member is missing and the parameter has no
+     *             default.
      * @throws DefinitionException If the member is required and missing, or not a boolean.
      */
     public boolean readBoolean(Configuration configuration)
@@ -356,13 +373,30 @@ public final class Parameter<T>
         final boolean result;
         if (value == null)
         {
-            result = ((Boolean) defaultValue).booleanValue();
+            result = ((Boolean) checkDefault()).booleanValue();
         }
         else
         {
             result = configuration.toBoolean(value, name);
         }
         return result;
+    }
+
+    /**
+     * Tells whether the member of the parameter is written in an object, for an optional parameter whose absence has a
+     * meaning (ADR-0339). Marks nothing as read: read the member through the parameter afterwards.
+     *
+     * @param configuration The configuration of the object holding the member (never {@code null}).
+     * @return {@code true} if the member is written, whatever its value.
+     * @throws IllegalArgumentException If the configuration is {@code null}.
+     */
+    public boolean isPresent(Configuration configuration)
+    {
+        if (configuration == null)
+        {
+            throw new IllegalArgumentException(ERROR_CONFIGURATION);
+        }
+        return configuration.getJson().has(name);
     }
 
     /**
@@ -498,6 +532,83 @@ public final class Parameter<T>
     }
 
     /**
+     * Returns the minimum count of a list (ADR-0339).
+     *
+     * @return The minimum count, {@code 0} if none or for another type.
+     */
+    public int getMinCount()
+    {
+        return minCount;
+    }
+
+    /**
+     * Returns the maximum count of a list (ADR-0339).
+     *
+     * @return The maximum count, {@link Integer#MAX_VALUE} if none or for another type.
+     */
+    public int getMaxCount()
+    {
+        return maxCount;
+    }
+
+    /**
+     * Returns the list member of the same object this list has as many elements as (ADR-0339).
+     *
+     * <p>
+     * The other list has its own value type: the wildcard is its declared type, whose description needs no type
+     * argument.
+     * </p>
+     *
+     * @return The other list, {@code null} if none.
+     */
+    @SuppressWarnings("java:S1452")
+    public Parameter<?> getSameCount()
+    {
+        return sameCount;
+    }
+
+    /**
+     * Returns the number member of the same object this number is no less than (ADR-0339).
+     *
+     * @return The other number, {@code null} if none.
+     */
+    public Parameter<T> getNotBelow()
+    {
+        return notBelow;
+    }
+
+    /**
+     * Tells whether a color is opaque only (ADR-0339).
+     *
+     * @return {@code true} if only {@code #RRGGBB} is accepted.
+     */
+    public boolean isOpaque()
+    {
+        return opaque;
+    }
+
+    /**
+     * Tells whether the member named {@link Configuration#COMMENT} of a map is a comment, skipped (ADR-0339).
+     *
+     * @return {@code true} if skipped, {@code false} if it is an entry, as by default (ADR-0338).
+     */
+    public boolean isCommentSkipped()
+    {
+        return commentSkipped;
+    }
+
+    /**
+     * Tells whether the errors about the members of a nested object name them with their path, such as
+     * {@code size.start} (ADR-0339).
+     *
+     * @return {@code true} if named with their path, {@code false} if named alone.
+     */
+    public boolean hasDottedNames()
+    {
+        return dotted;
+    }
+
+    /**
      * Returns the description.
      *
      * @return The short English description, empty for the element of a list.
@@ -561,6 +672,22 @@ public final class Parameter<T>
         {
             checkChoice(configuration, value, (String) result, member);
         }
+        else if (type == Type.COLOR)
+        {
+            checkOpaque(configuration, value, member);
+        }
+        else if (type == Type.LIST)
+        {
+            checkCount(configuration, value, ((List<?>) result).size(), member);
+        }
+        else if (dotted)
+        {
+            ((Configuration) result).prefixMembers(configuration, member);
+        }
+        if (notBelow != null)
+        {
+            checkNotBelow(configuration, value, (Number) result);
+        }
         return result;
     }
 
@@ -586,17 +713,58 @@ public final class Parameter<T>
     }
 
     /**
+     * Reads a number or a range whose numbers are this parameter (ADR-0339).
+     *
+     * @param configuration The configuration of the object holding the range.
+     * @param value The range value: a number, or an array of two numbers.
+     * @param member The name the errors give: the parameter name, or the key of an entry of a map.
+     * @return The minimum and the maximum, unmodifiable; a number gives it twice.
+     * @throws DefinitionException If the value is not a number nor an array of two numbers, a number is invalid, or
+     *             the minimum is above the maximum.
+     */
+    List<T> readRange(Configuration configuration, JsonValue value, String member)
+    {
+        final T low;
+        final T high;
+        if (value.getKind() == JsonValue.Kind.ARRAY)
+        {
+            final JsonArray array = value.asArray();
+            if (array.size() != 2)
+            {
+                throw configuration.createError(value, member, ERROR_RANGE + array.size() + ELEMENTS);
+            }
+            low = convert(configuration, array.get(0), member);
+            high = convert(configuration, array.get(1), member);
+            if (ParameterBuilder.compare(type, (Number) low, (Number) high) > 0)
+            {
+                throw configuration.createError(value, member, ERROR_RANGE_ORDER + low + VALUES_SEPARATOR + high);
+            }
+        }
+        else
+        {
+            low = convert(configuration, value, member);
+            high = low;
+        }
+        return List.of(low, high);
+    }
+
+    /**
      * Reads a map whose value is this parameter: each member of the object is an entry, marked as read.
      *
      * @param configuration The configuration of the object holding the map.
      * @param value The map value.
      * @param member The name the errors about the map give: the parameter name, or the key of an entry of a map.
      * @param keys The key of the map.
-     * @return The entries, in file order, unmodifiable.
-     * @throws DefinitionException If the value is not an object, a key is not of its kind, or a value is of the wrong
-     *             type or invalid.
+     * @param skipComment {@code true} if a member named {@link Configuration#COMMENT} is a comment, not an entry.
+     * @return The entries, in file order, unmodifiable; a color key written {@code #AARRGGBB} in upper case.
+     * @throws DefinitionException If the value is not an object, a key is not of its kind or is a color given twice,
+     *             or a value is of the wrong type or invalid.
      */
-    Map<String, T> readMap(Configuration configuration, JsonValue value, String member, Parameter<String> keys)
+    Map<String, T> readMap(Configuration configuration,
+                           JsonValue value,
+                           String member,
+                           Parameter<String> keys,
+                           boolean skipComment)
     {
         final Configuration entries = configuration.nested(value, member);
         final JsonObject object = entries.getJson();
@@ -605,9 +773,16 @@ public final class Parameter<T>
         for (int i = 0; i < count; i++)
         {
             final String text = object.getKey(i);
-            final JsonValue entry = entries.entry(i);
-            keys.checkKey(entries, entry, text, isRegistered());
-            map.put(text, convert(entries, entry, text));
+            if (!skipComment || !Configuration.COMMENT.equals(text))
+            {
+                final JsonValue entry = entries.entry(i);
+                final String read = keys.checkKey(entries, entry, text, isRegistered());
+                if (map.containsKey(read))
+                {
+                    throw entries.createError(entry, text, ERROR_KEY_TWICE + text);
+                }
+                map.put(read, convert(entries, entry, text));
+            }
         }
         return Collections.unmodifiableMap(map);
     }
@@ -650,7 +825,7 @@ public final class Parameter<T>
     {
         if (configuration == null)
         {
-            throw new IllegalArgumentException("Configuration must not be null");
+            throw new IllegalArgumentException(ERROR_CONFIGURATION);
         }
         return configuration.member(name, required);
     }
@@ -677,9 +852,35 @@ public final class Parameter<T>
      * @param text The key.
      * @param registered {@code true} if the value is a registered object, the error then naming the key as its
      *            registry id.
+     * @return The key read: as written, or a color written {@code #AARRGGBB} in upper case.
      * @throws DefinitionException If the key is not of its kind.
      */
-    private void checkKey(Configuration entries, JsonValue entry, String text, boolean registered)
+    private String checkKey(Configuration entries, JsonValue entry, String text, boolean registered)
+    {
+        final String error = describeKeyError(text);
+        if (error != null && registered)
+        {
+            throw new DefinitionException(error, entry, text, null);
+        }
+        if (error != null)
+        {
+            throw entries.createError(entry, text, error);
+        }
+        String read = text;
+        if (type == Type.COLOR)
+        {
+            read = ColorText.toKey(text);
+        }
+        return read;
+    }
+
+    /**
+     * Describes why a key of a map, this parameter being its key, is not of its kind.
+     *
+     * @param text The key.
+     * @return The error description, {@code null} if the key is of its kind.
+     */
+    private String describeKeyError(String text)
     {
         String error = null;
         if (type == Type.REGISTRY_ID && !Registry.isValidId(text))
@@ -690,14 +891,120 @@ public final class Parameter<T>
         {
             error = ERROR_KEY + text + EXPECTED + String.join(VALUES_SEPARATOR, choices);
         }
-        if (error != null && registered)
+        else if (type == Type.COLOR && !ColorText.isColor(text))
         {
-            throw new DefinitionException(error, entry, text, null);
+            error = ERROR_KEY + text + EXPECTED_COLOR;
         }
-        if (error != null)
+        return error;
+    }
+
+    /**
+     * Returns the default, for a primitive read of a missing member.
+     *
+     * @return The default.
+     * @throws IllegalStateException If the parameter has no default.
+     */
+    private T checkDefault()
+    {
+        if (defaultValue == null)
         {
-            throw entries.createError(entry, text, error);
+            throw new IllegalStateException(ERROR_NO_DEFAULT + name);
         }
+        return defaultValue;
+    }
+
+    /**
+     * Checks that a color is opaque, if declared so, once checked as a color.
+     *
+     * @param configuration The configuration, for the error.
+     * @param value The value, a color.
+     * @param member The name the error gives.
+     * @throws DefinitionException If the color is declared opaque and written with alpha.
+     */
+    private void checkOpaque(Configuration configuration, JsonValue value, String member)
+    {
+        if (opaque && !ColorText.isOpaque(value.asString()))
+        {
+            throw configuration.createError(value, member, ERROR_OPAQUE + value.asString());
+        }
+    }
+
+    /**
+     * Checks the count of a list: its minimum, its maximum, and the count of its other list if both are present.
+     *
+     * @param configuration The configuration of the object holding the list, for the other list and the error.
+     * @param value The list value, for the error.
+     * @param count The count of the list.
+     * @param member The name the error gives.
+     * @throws DefinitionException If the count is outside its bounds, or not the one of the other list.
+     */
+    private void checkCount(Configuration configuration, JsonValue value, int count, String member)
+    {
+        if (count < minCount)
+        {
+            throw configuration.createError(value, member, ERROR_MIN_COUNT + minCount + FOUND + count);
+        }
+        if (count > maxCount)
+        {
+            throw configuration.createError(value, member, ERROR_MAX_COUNT + maxCount + FOUND + count);
+        }
+        if (sameCount != null)
+        {
+            final JsonValue other = configuration.getJson().get(sameCount.getName());
+            if (other != null && other.getKind() == JsonValue.Kind.ARRAY && other.asArray().size() != count)
+            {
+                throw configuration.createError(value,
+                                                member,
+                                                ERROR_SAME_COUNT + sameCount.getName() + ' ' + other.asArray().size()
+                                                                + FOUND + count);
+            }
+        }
+    }
+
+    /**
+     * Checks that a number is no less than its other number member, declared: the value of the other when written as a
+     * number of its type, its default when absent; nothing is checked when the other is written otherwise, its own
+     * read refusing it, or absent without default.
+     *
+     * @param configuration The configuration of the object holding both members.
+     * @param value The value, for the error.
+     * @param number The number.
+     * @throws DefinitionException If the number is below the other.
+     */
+    private void checkNotBelow(Configuration configuration, JsonValue value, Number number)
+    {
+        final JsonValue other = configuration.getJson().get(notBelow.getName());
+        Number lowest = (Number) notBelow.getDefault();
+        if (other != null)
+        {
+            lowest = toNumber(other);
+        }
+        if (lowest != null && ParameterBuilder.compare(type, number, lowest) < 0)
+        {
+            throw configuration.createError(value,
+                                            name,
+                                            ERROR_NOT_BELOW + notBelow.getName() + ' ' + lowest + FOUND + number);
+        }
+    }
+
+    /**
+     * Returns the number of a value of the type of this parameter, without error.
+     *
+     * @param value The value.
+     * @return The number, {@code null} if the value is not a number of the type.
+     */
+    private Number toNumber(JsonValue value)
+    {
+        Number number = null;
+        if (value.getKind() == JsonValue.Kind.LONG)
+        {
+            number = Long.valueOf(value.asLong());
+        }
+        else if (value.getKind() == JsonValue.Kind.DOUBLE && type == Type.REAL)
+        {
+            number = Double.valueOf(value.asDouble());
+        }
+        return number;
     }
 
     /**
@@ -798,7 +1105,13 @@ public final class Parameter<T>
          * A JSON object whose keys are data, of one kind, and whose values are of one type, read as an unmodifiable
          * {@link Map} in file order (ADR-0338).
          */
-        MAP(false, true);
+        MAP(false, true),
+        /**
+         * A JSON number, or an array of two numbers {@code [min, max]} with {@code min <= max}, read as an unmodifiable
+         * {@link List} of the minimum and the maximum, a number giving it twice; the unit, range and step of its
+         * {@link Parameter#getElement()} apply to both (ADR-0339).
+         */
+        RANGE(false, true);
 
         /** Whether the type is a number with a unit, a range and a step. */
         private final boolean number;

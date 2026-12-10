@@ -30,7 +30,8 @@ import org.opentest4j.AssertionFailedError;
  * Binds the {@link SchemaContract} to a registry whose factories declare a parameter of each type, maps and
  * alternatives included, and shows that it fails on a factory that reads an undeclared value (in a map entry and in
  * an alternative too), declares a parameter it does not read, ignores its alternatives, or declares a default its range
- * refuses (REQ-EDIT-002, ADR-0331, ADR-0338, ADR-0045).
+ * refuses; the constraints of ADR-0339 are written valid by the suite and their defaults checked (REQ-EDIT-002,
+ * ADR-0331, ADR-0338, ADR-0339, ADR-0045).
  */
 final class SchemaContractTest extends SchemaContract
 {
@@ -40,6 +41,8 @@ final class SchemaContractTest extends SchemaContract
     private static final String NODE = "test:node";
     /** Registry id of the factory of maps and alternatives. */
     private static final String SHAPE_ID = "test:shape";
+    /** Registry id of the factory of the constraints of ADR-0339. */
+    private static final String CONSTRAINTS_ID = "test:constraints";
     /** Registry id of a faulty factory. */
     private static final String FAULTY = "test:faulty";
     /** Description of the test parameters. */
@@ -175,6 +178,70 @@ final class SchemaContractTest extends SchemaContract
                                                                              .description(DESCRIPTION)
                                                                              .defaultValue(null);
 
+    /** Schema of the constraints of ADR-0339. */
+    private static final Schema CONSTRAINTS = new Schema();
+    /** An optional count without default. */
+    private static final Parameter<Integer> COLUMNS = CONSTRAINTS.integer("columns")
+                                                                 .description(DESCRIPTION)
+                                                                 .min(1)
+                                                                 .optional();
+    /** A real range, required. */
+    private static final Parameter<List<Double>> LIFE = CONSTRAINTS.real("life")
+                                                                   .min(0.5)
+                                                                   .orRange()
+                                                                   .description(DESCRIPTION)
+                                                                   .required();
+    /** An integer range, with default. */
+    private static final Parameter<List<Integer>> SPAN = CONSTRAINTS.integer("span")
+                                                                    .max(5)
+                                                                    .orRange()
+                                                                    .description(DESCRIPTION)
+                                                                    .defaultValue(List.of(1, 3));
+    /** A list of two numbers exactly. */
+    private static final Parameter<List<Double>> GRAVITY = CONSTRAINTS.real("gravity")
+                                                                      .list()
+                                                                      .minCount(2)
+                                                                      .maxCount(2)
+                                                                      .description(DESCRIPTION)
+                                                                      .required();
+    /** A list of the same count as the gravity. */
+    private static final Parameter<List<Boolean>> FLAGS = CONSTRAINTS.bool("flags")
+                                                                     .list()
+                                                                     .sameCount(GRAVITY)
+                                                                     .description(DESCRIPTION)
+                                                                     .optional();
+    /** The first frame, from 3. */
+    private static final Parameter<Integer> FIRST = CONSTRAINTS.integer("first")
+                                                               .description(DESCRIPTION)
+                                                               .min(3)
+                                                               .required();
+    /** The last frame, not below the first. */
+    private static final Parameter<Integer> LAST = CONSTRAINTS.integer("last")
+                                                              .description(DESCRIPTION)
+                                                              .notBelow(FIRST)
+                                                              .required();
+    /** An opaque color. */
+    private static final Parameter<Integer> SHADE = CONSTRAINTS.color("shade")
+                                                               .opaque()
+                                                               .description(DESCRIPTION)
+                                                               .required();
+    /** An opaque color with default. */
+    private static final Parameter<Integer> GLOW = CONSTRAINTS.color("glow")
+                                                              .opaque()
+                                                              .description(DESCRIPTION)
+                                                              .defaultValue(0xFF102030);
+    /** A map keyed by colors, skipping its comment. */
+    private static final Parameter<Map<String, Integer>> SWAPS = CONSTRAINTS.color("swaps")
+                                                                            .map(Parameter.Type.COLOR)
+                                                                            .skipComment()
+                                                                            .description(DESCRIPTION)
+                                                                            .required();
+    /** A nested object with dotted names. */
+    private static final Parameter<Configuration> AREA = CONSTRAINTS.object("area", POINT)
+                                                                    .dottedNames()
+                                                                    .description(DESCRIPTION)
+                                                                    .optional();
+
     /**
      * Reads a point.
      *
@@ -276,6 +343,35 @@ final class SchemaContractTest extends SchemaContract
     }
 
     /**
+     * Reads the constraints of ADR-0339: every value read is checked by its parameter.
+     *
+     * @param parameters The parameters.
+     * @return The parameters.
+     */
+    private static Object readConstraints(Configuration parameters)
+    {
+        if (COLUMNS.isPresent(parameters))
+        {
+            COLUMNS.readInt(parameters);
+        }
+        LIFE.read(parameters);
+        SPAN.read(parameters);
+        GRAVITY.read(parameters);
+        FLAGS.read(parameters);
+        FIRST.readInt(parameters);
+        LAST.readInt(parameters);
+        SHADE.readInt(parameters);
+        GLOW.readInt(parameters);
+        SWAPS.read(parameters);
+        final Configuration area = AREA.read(parameters);
+        if (area != null)
+        {
+            readPoint(area);
+        }
+        return parameters;
+    }
+
+    /**
      * Creates a registry with one faulty factory.
      *
      * @param schema The schema of the factory.
@@ -302,6 +398,7 @@ final class SchemaContractTest extends SchemaContract
         registry.register(ALL, TYPES, SchemaContractTest::readTypes);
         registry.register(NODE, TREE, SchemaContractTest::readNode);
         registry.register(SHAPE_ID, SHAPES, SchemaContractTest::readShape);
+        registry.register(CONSTRAINTS_ID, CONSTRAINTS, SchemaContractTest::readConstraints);
     }
 
     @Override
@@ -563,6 +660,49 @@ final class SchemaContractTest extends SchemaContract
 
             assertThrows(AssertionFailedError.class, binding::testRangesHoldDefaults);
         }
+    }
+
+    /**
+     * The suite fails on a default the constraints of ADR-0339 refuse: a list of another count, an opaque color with
+     * alpha, a number below the default of the number it may not be below, a color key not in its read form.
+     */
+    @Test
+    void testConstraintDefaultsOutsideFails()
+    {
+        final Schema count = new Schema();
+        count.real("pair").list().minCount(2).description(DESCRIPTION).defaultValue(List.of(1.0));
+        final Schema opaque = new Schema();
+        opaque.color("tint").opaque().description(DESCRIPTION).defaultValue(0x80102030);
+        final Schema order = new Schema();
+        final Parameter<Integer> first = order.integer("first").description(DESCRIPTION).defaultValue(2);
+        order.integer("last").notBelow(first).description(DESCRIPTION).defaultValue(1);
+        final Schema key = new Schema();
+        key.real("swaps").map(Parameter.Type.COLOR).description(DESCRIPTION).defaultValue(Map.of("#ff0000", 0.0));
+
+        for (final Schema schema : List.of(count, opaque, order, key))
+        {
+            final Binding binding = new Binding(faulty(schema, parameters -> parameters), Map.of());
+
+            assertThrows(AssertionFailedError.class, binding::testRangesHoldDefaults);
+        }
+    }
+
+    /**
+     * The suite writes the values of the constraints of ADR-0339 valid in each variant: a range as two numbers then as
+     * one, a list at its count, the count of another list, a number not below another, an opaque color, a color key and
+     * a comment the map skips; a factory reading through its parameters then accepts each variant.
+     */
+    @Test
+    void testConstraintsWritten()
+    {
+        final Registry<Object> constraints = new Registry<>();
+        constraints.register(CONSTRAINTS_ID, CONSTRAINTS, SchemaContractTest::readConstraints);
+        final Binding binding = new Binding(constraints, Map.of());
+
+        binding.testParametersRead();
+        binding.testReadsDeclared();
+        binding.testRangesHoldDefaults();
+        assertEquals(List.of(CONSTRAINTS_ID), constraints.getIds());
     }
 
     /**

@@ -28,8 +28,17 @@ import java.util.Map;
  * {@link #unit(Unit)}, the range ({@link #min(Object)}, {@link #max(Object)}, inclusive) and the {@link #step(Object)}
  * of a number, and the flags {@link #basic()} and {@link #playerEditable(String)}. {@link #list()} turns the
  * declaration into the one of a list of values of this type, {@link #map(Parameter.Type, String...)} into the one of a
- * map whose values are of this type (ADR-0338). Then {@link #defaultValue(Object)} declares an optional
- * parameter, or {@link #required()} a required one: either adds the parameter to its schema and ends the declaration.
+ * map whose values are of this type (ADR-0338), {@link #orRange()} into a number or a range of two numbers. Then
+ * {@link #defaultValue(Object)} declares an optional parameter, {@link #optional()} an optional one without default, or
+ * {@link #required()} a required one: each adds the parameter to its schema and ends the declaration.
+ * </p>
+ *
+ * <p>
+ * Constraints of ADR-0339: the count of a list ({@link #minCount(int)}, {@link #maxCount(int)}, and
+ * {@link #sameCount(Parameter)}, the count of another list member of the same object), a number no less than another
+ * number member of the same object ({@link #notBelow(Parameter)}), an opaque color ({@link #opaque()}), a map whose
+ * {@link Configuration#COMMENT} member is a comment ({@link #skipComment()}), and a nested object whose members are
+ * named with their path in the errors ({@link #dottedNames()}).
  * </p>
  *
  * <p>
@@ -60,6 +69,14 @@ public final class ParameterBuilder<T>
     static final String ERROR_KEY_KIND = "Invalid key kind ";
     /** Error start: a registered object outside a map keyed by registry ids. */
     static final String ERROR_REGISTERED = "A registered object is the value of a map keyed by registry ids: ";
+    /** Error start: a constraint declared on another type. */
+    static final String ERROR_TYPE = "Constraint not of the type ";
+    /** Error start: an invalid count of a list. */
+    static final String ERROR_COUNT = "Invalid count of ";
+    /** Error start: an invalid other member of a constraint. */
+    static final String ERROR_OTHER = "Invalid other member of ";
+    /** Error start: a constraint between two members kept by an element of a list, a range or a map. */
+    static final String ERROR_MEMBER_ONLY = "A constraint between members is for a member, not an element: ";
 
     /** Separator of the parts of an error. */
     private static final String SEPARATOR = ": ";
@@ -112,7 +129,7 @@ public final class ParameterBuilder<T>
      * @param second The second number.
      * @return A negative value, zero or a positive value as the first is below, equal to or above the second.
      */
-    private static int compare(Parameter.Type type, Number first, Number second)
+    static int compare(Parameter.Type type, Number first, Number second)
     {
         final int comparison;
         if (type == Parameter.Type.REAL)
@@ -130,8 +147,8 @@ public final class ParameterBuilder<T>
     final String name;
     /** The type. */
     final Parameter.Type type;
-    /** The value reader of the type. */
-    final ValueReader<T> reader;
+    /** The value reader of the type; set after the creation for a map. */
+    ValueReader<T> reader;
     /** The values of a choice, empty for another type. */
     final List<String> values;
     /** The schema of a nested object, {@code null} for another type. */
@@ -154,6 +171,20 @@ public final class ParameterBuilder<T>
     boolean basic;
     /** The key of the label of a player-editable parameter, {@code null} if not player-editable. */
     String labelKey;
+    /** The minimum count of a list. */
+    int minCount;
+    /** The maximum count of a list. */
+    int maxCount = Integer.MAX_VALUE;
+    /** The list member of the same object of the same count, {@code null} if none. */
+    Parameter<?> sameCount;
+    /** The number member of the same object this one is no less than, {@code null} if none. */
+    Parameter<T> notBelow;
+    /** Whether a color is opaque only. */
+    boolean opaque;
+    /** Whether the comment member of a map is a comment. */
+    boolean commentSkipped;
+    /** Whether the members of a nested object are named with their path in the errors. */
+    boolean dotted;
     /** The schema receiving the parameter. */
     private final Schema schema;
     /** Whether the declaration ended. */
@@ -332,6 +363,153 @@ public final class ParameterBuilder<T>
     }
 
     /**
+     * Gives the minimum count of a list (ADR-0339): a list of fewer elements is refused when read, located at the list.
+     *
+     * @param count The minimum count, zero or positive, not above the maximum count.
+     * @return This builder.
+     * @throws IllegalArgumentException If the count is negative or above the maximum count.
+     * @throws IllegalStateException If the declaration ended, or this is not a list.
+     */
+    public ParameterBuilder<T> minCount(int count)
+    {
+        checkType(Parameter.Type.LIST);
+        if (count < 0 || count > maxCount)
+        {
+            throw new IllegalArgumentException(ERROR_COUNT + name + SEPARATOR + count);
+        }
+        minCount = count;
+        return this;
+    }
+
+    /**
+     * Gives the maximum count of a list (ADR-0339): a list of more elements is refused when read, located at the list.
+     * The same minimum and maximum give an exact count.
+     *
+     * @param count The maximum count, not below the minimum count.
+     * @return This builder.
+     * @throws IllegalArgumentException If the count is below the minimum count.
+     * @throws IllegalStateException If the declaration ended, or this is not a list.
+     */
+    public ParameterBuilder<T> maxCount(int count)
+    {
+        checkType(Parameter.Type.LIST);
+        if (count < minCount)
+        {
+            throw new IllegalArgumentException(ERROR_COUNT + name + SEPARATOR + count);
+        }
+        maxCount = count;
+        return this;
+    }
+
+    /**
+     * Declares that this list has as many elements as another list member of the same object, such as one duration
+     * per frame (ADR-0339). When both are present, a list of another count is refused when this one is read, located
+     * at this list and naming it.
+     *
+     * @param list The other list, a member of the same schema, declared before (never {@code null}).
+     * @return This builder.
+     * @throws IllegalArgumentException If the other is {@code null}, not a list, or not a member of the schema.
+     * @throws IllegalStateException If the declaration ended, or this is not a list.
+     */
+    public ParameterBuilder<T> sameCount(Parameter<?> list)
+    {
+        checkType(Parameter.Type.LIST);
+        if (list == null || list.getType() != Parameter.Type.LIST || !schema.contains(list))
+        {
+            throw new IllegalArgumentException(ERROR_OTHER + name);
+        }
+        sameCount = list;
+        return this;
+    }
+
+    /**
+     * Declares that this number is no less than another number member of the same object, such as a last frame not
+     * before the first (ADR-0339). The other is its value when present, its default otherwise; a value below it is
+     * refused when this one is read, located at this value and naming it.
+     *
+     * @param number The other number, of the same type, a member of the same schema, declared before (never
+     *            {@code null}).
+     * @return This builder.
+     * @throws IllegalArgumentException If the other is {@code null}, of another type, or not a member of the schema.
+     * @throws IllegalStateException If the declaration ended, or this is not a number.
+     */
+    public ParameterBuilder<T> notBelow(Parameter<T> number)
+    {
+        checkNumber();
+        if (number == null || number.getType() != type || !schema.contains(number))
+        {
+            throw new IllegalArgumentException(ERROR_OTHER + name);
+        }
+        notBelow = number;
+        return this;
+    }
+
+    /**
+     * Declares a color opaque only (ADR-0339): {@code #RRGGBB}, read {@code 0xFFRRGGBB}; a {@code #AARRGGBB} is
+     * refused when read.
+     *
+     * @return This builder.
+     * @throws IllegalStateException If the declaration ended, or this is not a color.
+     */
+    public ParameterBuilder<T> opaque()
+    {
+        checkType(Parameter.Type.COLOR);
+        opaque = true;
+        return this;
+    }
+
+    /**
+     * Declares that a member named {@link Configuration#COMMENT} of this map is a comment, skipped, not an entry
+     * (ADR-0339). By default every member of a map is an entry (ADR-0338).
+     *
+     * @return This builder.
+     * @throws IllegalStateException If the declaration ended, or this is not a map.
+     */
+    public ParameterBuilder<T> skipComment()
+    {
+        checkType(Parameter.Type.MAP);
+        commentSkipped = true;
+        return this;
+    }
+
+    /**
+     * Declares that the errors about the members of this nested object name each with the name of the object and a
+     * dot, such as {@code size.start} for the member {@code start} of the object {@code size}, after the prefix of the
+     * object holding it if any (ADR-0339). By default an error names the member alone.
+     *
+     * @return This builder.
+     * @throws IllegalStateException If the declaration ended, or this is not a nested object of a schema.
+     */
+    public ParameterBuilder<T> dottedNames()
+    {
+        checkType(Parameter.Type.OBJECT);
+        if (nested == null)
+        {
+            throw new IllegalStateException(ERROR_REGISTERED + name);
+        }
+        dotted = true;
+        return this;
+    }
+
+    /**
+     * Turns the declaration of a number into the one of a number or a range (ADR-0339): a JSON number, or an array of
+     * two numbers {@code [min, max]} with {@code min <= max}, read as an unmodifiable {@link List} of the minimum and
+     * the maximum (a number {@code n} gives {@code [n, n]}). The unit, range and step declared so far apply to both
+     * numbers; the description and the flags, given before or after, are those of the range. A value that is not a
+     * number nor an array of two numbers, or a minimum above the maximum, is refused at the value; a number outside the
+     * range at the number.
+     *
+     * @return The builder of the range, of the same name and schema; this builder ends.
+     * @throws IllegalStateException If the declaration ended, or this is not a number.
+     */
+    public ParameterBuilder<List<T>> orRange()
+    {
+        checkNumber();
+        final Parameter<T> item = end();
+        return wrap(Parameter.Type.RANGE, item, item::readRange);
+    }
+
+    /**
      * Turns the declaration into the one of a list of values of this type: a JSON array, read as an unmodifiable
      * {@link List}. The type, unit, range, step, values and schema declared so far become those of each element; the
      * description and the flags, given before or after, those of the list. Each element is checked when read, an error
@@ -354,17 +532,20 @@ public final class ParameterBuilder<T>
     /**
      * Turns the declaration into the one of a map whose values are of this type (ADR-0338): a JSON object whose keys
      * are data, read as an unmodifiable {@link Map} in file order. Every member of the object is an entry, a
-     * member named {@link Configuration#COMMENT} included. The type, unit, range, step, values and schema declared so
-     * far become those of the value of each entry; the description and the flags, given before or after, those of the
-     * map. Each key is checked against its kind and each value when read, an error located at the value of the entry
-     * and naming its key.
+     * member named {@link Configuration#COMMENT} included, unless {@link #skipComment()} is declared. The type, unit,
+     * range, step, values and schema declared so far become those of the value of each entry; the description and the
+     * flags, given before or after, those of the map. Each key is checked against its kind and each value when read, an
+     * error located at the value of the entry and naming its key.
      *
      * @param keys The kind of the keys: {@link Parameter.Type#TEXT} (any text), {@link Parameter.Type#REGISTRY_ID}
-     *            ({@code namespace:name}) or {@link Parameter.Type#CHOICE} (one of the given keys).
+     *            ({@code namespace:name}), {@link Parameter.Type#CHOICE} (one of the given keys) or
+     *            {@link Parameter.Type#COLOR} ({@code #RRGGBB} or {@code #AARRGGBB}, the key read being the color
+     *            written {@code #AARRGGBB} in upper case, so that a color given twice in two forms is refused,
+     *            ADR-0339).
      * @param choices The accepted keys of a {@link Parameter.Type#CHOICE}, at least one, none {@code null} or
      *            repeated; none for the other kinds.
      * @return The builder of the map, of the same name and schema; this builder ends.
-     * @throws IllegalArgumentException If the kind is not one of the three, the keys of a choice are missing,
+     * @throws IllegalArgumentException If the kind is not one of the four, the keys of a choice are missing,
      *             {@code null} or repeated, keys are given for another kind, or this is a registered object and the
      *             keys are not registry ids.
      * @throws IllegalStateException If the declaration ended.
@@ -378,12 +559,13 @@ public final class ParameterBuilder<T>
             throw new IllegalArgumentException(ERROR_REGISTERED + name);
         }
         final Parameter<T> item = end();
-        final ValueReader<Map<String, T>> entries = (configuration, value, member) -> item.readMap(configuration,
-                                                                                                    value,
-                                                                                                    member,
-                                                                                                    mapKey);
-        final ParameterBuilder<Map<String, T>> builder = wrap(Parameter.Type.MAP, item, entries);
+        final ParameterBuilder<Map<String, T>> builder = wrap(Parameter.Type.MAP, item, null);
         builder.key = mapKey;
+        builder.reader = (configuration, value, member) -> item.readMap(configuration,
+                                                                        value,
+                                                                        member,
+                                                                        mapKey,
+                                                                        builder.commentSkipped);
         return builder;
     }
 
@@ -421,6 +603,22 @@ public final class ParameterBuilder<T>
     public Parameter<T> required()
     {
         return declare(true, null);
+    }
+
+    /**
+     * Ends the declaration of an optional parameter without default, of any type (ADR-0339): a missing member gives
+     * {@code null} with {@link Parameter#read(Configuration)}, and its absence is told by
+     * {@link Parameter#isPresent(Configuration)}, such as a count derived from an image when absent. A primitive read
+     * of a missing member then fails: test its presence first.
+     *
+     * @return The parameter, added to its schema.
+     * @throws IllegalArgumentException If the name is already declared in the schema.
+     * @throws IllegalStateException If the declaration ended, has no description, the schema is closed, or this is a
+     *             registered object (the value of a map only).
+     */
+    public Parameter<T> optional()
+    {
+        return declare(false, null);
     }
 
     /**
@@ -467,6 +665,10 @@ public final class ParameterBuilder<T>
         {
             valid = false;
         }
+        else if (value instanceof final List<?> list && type == Parameter.Type.RANGE)
+        {
+            valid = isValidRange(list);
+        }
         else if (value instanceof final List<?> list)
         {
             valid = isValidList(list);
@@ -503,6 +705,20 @@ public final class ParameterBuilder<T>
     }
 
     /**
+     * Tells whether a list is a valid default of this range: two numbers, the first not above the second.
+     *
+     * @param list The list.
+     * @return {@code true} if valid.
+     */
+    private boolean isValidRange(List<?> list)
+    {
+        return list.size() == 2
+               && list.get(0) instanceof final Number low
+               && list.get(1) instanceof final Number high
+               && compare(element.getType(), low, high) <= 0;
+    }
+
+    /**
      * Tells whether a map is a valid default of this map: no {@code null} key or value, and empty for a map of
      * objects.
      *
@@ -529,7 +745,9 @@ public final class ParameterBuilder<T>
      */
     private Parameter<String> createKey(Parameter.Type keys, String... choices)
     {
-        final boolean free = keys == Parameter.Type.TEXT || keys == Parameter.Type.REGISTRY_ID;
+        final boolean free = keys == Parameter.Type.TEXT
+                             || keys == Parameter.Type.REGISTRY_ID
+                             || keys == Parameter.Type.COLOR;
         final boolean none = choices == null || choices.length == 0;
         final List<String> accepted;
         if (keys == Parameter.Type.CHOICE)
@@ -562,6 +780,10 @@ public final class ParameterBuilder<T>
      */
     private Parameter<T> end()
     {
+        if (sameCount != null || notBelow != null)
+        {
+            throw new IllegalStateException(ERROR_MEMBER_ONLY + name);
+        }
         declared = true;
         final String text = description;
         final boolean flag = basic;
@@ -657,6 +879,21 @@ public final class ParameterBuilder<T>
         if (!type.isNumber())
         {
             throw new IllegalStateException(ERROR_NOT_NUMBER + type + SEPARATOR + name);
+        }
+    }
+
+    /**
+     * Checks that the declaration is open and of a type.
+     *
+     * @param expected The expected type.
+     * @throws IllegalStateException If the declaration ended, or the type is another one.
+     */
+    private void checkType(Parameter.Type expected)
+    {
+        checkOpen();
+        if (type != expected)
+        {
+            throw new IllegalStateException(ERROR_TYPE + type + SEPARATOR + name);
         }
     }
 
