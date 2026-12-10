@@ -47,10 +47,11 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * rectangle a lift crosses, up and down, as wide as the lift) and {@code crate} (the cell a crate stands on);
  * {@code body} (a point, the center of a rigid body, REQ-DYN-005, ADR-0266), its property {@code definition} naming
  * its object definition file {@code levels/<definition>.json} ({@code lionengine.object}, the parameters of
- * {@code lionengine:rigid-body}), read once with the level. The map is changed during a life by the blocks hit;
- * {@link #restore()} puts the cells back as designed for the next life, each with its orientation (the descent of a
- * hill is its rise mirrored, REQ-MAP-012). One tile is one meter; outside the map
- * nothing is solid, so the fox falls into the pits under the bottom row.
+ * {@code lionengine:rigid-body}), read once with the level; {@code loop} (the square of a loop standing on the
+ * ground, as wide as it, ADR-0312), which the fox runs round when fast enough. The map is changed during a life by the
+ * blocks hit; {@link #restore()} puts the cells back as designed for the next life, each with its orientation (the
+ * descent of a hill is its rise mirrored, REQ-MAP-012). One tile is one meter; outside the map nothing is solid, so
+ * the fox falls into the pits under the bottom row.
  * </p>
  */
 final class Level
@@ -72,6 +73,8 @@ final class Level
     private static final String TYPE_HEART = "heart";
     /** Type of a rigid body. */
     private static final String TYPE_BODY = "body";
+    /** Type of a loop. */
+    private static final String TYPE_LOOP = "loop";
     /** Property of the kind of a monster. */
     private static final String KIND = "kind";
     /** Property of the definition file of a rigid body. */
@@ -115,6 +118,10 @@ final class Level
     private final List<Placement> placements = new ArrayList<>();
     /** The rigid bodies. */
     private final List<BodyPlacement> bodies = new ArrayList<>();
+    /** The loops, in the order of the map. */
+    private final List<Loop> placedLoops = new ArrayList<>();
+    /** The loops, unmodifiable, read by each frame without allocation. */
+    private final List<Loop> loops = Collections.unmodifiableList(placedLoops);
     /** The definition files of the rigid bodies, by name. */
     private final Map<String, JsonValue> definitions = new HashMap<>();
     /** The start of the fox. */
@@ -177,6 +184,10 @@ final class Level
             final String name = body.getProperty(DEFINITION, "");
             bodies.add(new BodyPlacement(name, body.x(), body.y()));
             definitions.computeIfAbsent(name, definition -> readDefinition(resources, definition));
+        }
+        for (final TiledObject loop : level.getObjects(TYPE_LOOP))
+        {
+            placedLoops.add(new Loop(loop.getCenterX(), loop.y(), loop.width() / 2.0));
         }
         mark(level.getObjects(TYPE_COIN), coins);
         mark(level.getObjects(TYPE_HEART), hearts);
@@ -413,6 +424,16 @@ final class Level
     }
 
     /**
+     * Returns the loops.
+     *
+     * @return The loops, in the order of the map; unmodifiable, the same list at each call.
+     */
+    List<Loop> getLoops()
+    {
+        return loops;
+    }
+
+    /**
      * Returns the definition file of rigid bodies.
      *
      * @param name The name of the definition, as the bodies give it.
@@ -483,6 +504,19 @@ final class Level
      * @param y The vertical coordinate of its center, in meters.
      */
     record BodyPlacement(String definition, double x, double y)
+    {
+        // Value type of the level.
+    }
+
+    /**
+     * A loop of the level: a circle standing on the ground, which the fox enters at its bottom running right, goes
+     * round upside down and leaves where it entered (ADR-0312).
+     *
+     * @param x The horizontal coordinate of its bottom, the start and the end of its track, in meters.
+     * @param y The vertical coordinate of its bottom, the top of the ground under it, in meters.
+     * @param radius The radius of the circle of its track, in meters.
+     */
+    record Loop(double x, double y, double radius)
     {
         // Value type of the level.
     }

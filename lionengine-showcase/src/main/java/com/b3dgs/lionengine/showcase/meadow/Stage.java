@@ -34,6 +34,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * monster stomps it and bounces, higher while the jump key is held, and a chain of stomps before landing doubles the
  * points; any other contact with a monster hurts the fox, knocks it back and makes it safe for a while; a coin touched
  * is taken; a bonus block hit from below gives its coin or its heart, a brick only bumps; the den clears the level.
+ * A fox running fast enough round a loop goes round upside down and runs on, a slower one falls off its wall or slides
+ * back; a stomp, a hit or a lost life throws it off the loop (ADR-0312).
  * The fox loses a life when its health is gone or when it falls into a pit: the level starts again from the beginning,
  * with full health, the score and the coins kept; with no life left the game is over. The time counts while the fox
  * runs. The events of a step tell the scene what to play and show.
@@ -174,6 +176,10 @@ final class Stage
             actors.addProp(place);
         }
         actors.getPhysics().add(level);
+        for (final Level.Loop loop : level.getLoops())
+        {
+            actors.addLoop(loop);
+        }
         actors.addGoal(level.getDen().getCenterX(), level.getDen().y());
         actors.getWorld().flush();
         health = maxHealth;
@@ -256,7 +262,7 @@ final class Stage
         if (state == StageState.PLAYING)
         {
             final Movable movable = actors.getMovables().get(id);
-            final boolean bounced = (events & (EVENT_STOMP | EVENT_HURT)) != 0;
+            final boolean bounced = (events & (EVENT_STOMP | EVENT_HURT)) != 0 || actors.getRider().isRiding();
             if (fall <= 0.0 && movable.getVelocityY() > 0.0 && !bounced)
             {
                 events |= EVENT_JUMP;
@@ -379,6 +385,7 @@ final class Stage
     {
         final Hero hero = actors.getHeroes().get(actors.getHero());
         final Movable fox = actors.getMovables().get(actors.getHero());
+        actors.getRider().leave();
         fox.setVelocity(fox.getVelocityX(), hero.isJump() ? Tuning.STOMP_HIGH_BOUNCE : Tuning.STOMP_BOUNCE);
         final int points = Math.min(Tuning.MAX_STOMP_POINTS, Tuning.STOMP_POINTS << Math.min(hero.getChain(), 3));
         hero.setChain(hero.getChain() + 1);
@@ -428,6 +435,7 @@ final class Stage
     {
         health--;
         events |= EVENT_HURT;
+        actors.getRider().leave();
         effects.add(Effects.MARK, (fox.getX() + monster.getX()) / 2.0, (fox.getY() + monster.getY()) / 2.0, 0);
         if (health <= 0)
         {
@@ -454,6 +462,7 @@ final class Stage
         state = StageState.DYING;
         clock = Tuning.DEATH_TIME;
         events |= EVENT_DIE;
+        actors.getRider().leave();
         final Collidable collidable = actors.getCollidables().get(id);
         collidable.setTrigger(true);
         collidable.setMask(0);

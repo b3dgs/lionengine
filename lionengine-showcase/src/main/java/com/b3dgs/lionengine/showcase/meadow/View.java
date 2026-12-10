@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.dynamics.RigidBody;
@@ -25,17 +27,20 @@ import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.traits.TrackRider;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Draws a stage through the camera: the tiles of the level as a {@link TileMap}, the coins in view, the den, the
- * hearts, the props (planks, lifts and crates), the rigid bodies, the monsters and the fox at the positions
- * interpolated between the last two steps, then the effects.
+ * hearts, the props (planks, lifts and crates), the rigid bodies, the back of the loops, the monsters and the fox at
+ * the positions interpolated between the last two steps, the front of the loops, then the effects.
  *
  * <p>
  * The map is drawn from the pixel rectangle of the camera, so it scrolls and shakes with it. The sprites are one meter
  * square, standing on the bottom of their box. The fox faces where it runs, stands, runs, jumps, falls, winces when
- * hit and blinks while safe; it is thrown when it loses a life and hides in its den once the level is cleared. The
+ * hit and blinks while safe; it is thrown when it loses a life and hides in its den once the level is cleared. Round a
+ * loop it runs turned by the angle of the track, its feet on the ring; it passes behind the front of the loop, the
+ * lower quarter where it enters, and in front of the rest (ADR-0312). The
  * monsters face where they go (their sprites face left), and lie flat or dazed once stomped. A bumping block is drawn
  * raised over its hidden tile. A rigid body is drawn turned at its angle of the last step: a square one as a crate, a
  * longer one as a wooden beam, the board of a plank along its long side.
@@ -95,6 +100,10 @@ final class View
     private static final int BOARD = 10;
     /** Turn of a beam drawn along the vertical side of its body, in degrees. */
     private static final double QUARTER = 90.0;
+    /** Half the height of a sprite of the fox, in meters. */
+    private static final double HALF_SPRITE = 0.5;
+    /** Radians per degree. */
+    private static final double RADIANS = Math.PI / 180.0;
 
     /** Images. */
     private final Assets assets;
@@ -142,8 +151,10 @@ final class View
         renderItems(stage, view, alpha);
         renderProps(stage, view, alpha);
         renderBodies(stage, view, alpha);
+        renderLoops(stage, view, false);
         renderMonsters(stage, view, alpha);
         renderHero(stage, view, alpha);
+        renderLoops(stage, view, true);
         renderEffects(stage, view);
         particles.render(commands, view, alpha);
     }
@@ -429,7 +440,34 @@ final class View
     }
 
     /**
-     * Draws the fox.
+     * Draws the back of the loops behind the monsters and the fox, or their front over them.
+     *
+     * @param stage The stage.
+     * @param view The view of the frame.
+     * @param front {@code true} for the front, {@code false} for the back.
+     */
+    private void renderLoops(Stage stage, ViewTransform view, boolean front)
+    {
+        final SpriteSheet sheet = assets.getLoop();
+        final int cell = front ? 1 : 0;
+        final List<Level.Loop> loops = stage.getLevel().getLoops();
+        for (int i = 0; i < loops.size(); i++)
+        {
+            final Level.Loop loop = loops.get(i);
+            commands.add(sheet.getImage().getTexture(),
+                         sheet.getCellX(cell),
+                         sheet.getCellY(cell),
+                         sheet.getCellWidth(),
+                         sheet.getCellHeight())
+                    .position((float) (view.toScreenX(loop.x()) - sheet.getCellWidth() / 2.0),
+                              (float) (view.toScreenY(loop.y()) - sheet.getCellHeight()))
+                    .layer(front ? HERO_LAYER : TILE_LAYER);
+        }
+    }
+
+    /**
+     * Draws the fox; round a loop, turned by the angle of the track with its feet on it, the center of its box half
+     * its height away from them.
      *
      * @param stage The stage.
      * @param view The view of the frame.
@@ -447,14 +485,21 @@ final class View
             return;
         }
         final Transformable position = actors.getTransformables().get(id);
+        final TrackRider rider = actors.getRider();
+        final double angle = rider.getAngle() * RADIANS;
+        final double rise = HALF_SPRITE - position.getHeight() / 2.0;
         drawCell(assets.getFox(),
                  getHeroCell(stage, hero, id),
                  view,
-                 interpolate(position.getPreviousX(), position.getX(), alpha),
-                 interpolate(position.getPreviousY(), position.getY(), alpha) - position.getHeight() / 2.0);
+                 interpolate(position.getPreviousX(), position.getX(), alpha) - Math.sin(angle) * rise,
+                 interpolate(position.getPreviousY(), position.getY(), alpha) + Math.cos(angle) * rise - HALF_SPRITE);
         if (state == StageState.DYING)
         {
             commands.rotation((float) ((Tuning.DEATH_TIME - stage.getClock()) * SPIN));
+        }
+        else if (rider.isRiding())
+        {
+            commands.rotation((float) rider.getAngle());
         }
         commands.scale((float) hero.getFacing(), 1.0F).layer(HERO_LAYER);
         raster.colorFox(commands);
@@ -471,8 +516,10 @@ final class View
     private int getHeroCell(Stage stage, Hero hero, long id)
     {
         final Actors actors = stage.getActors();
+        final TrackRider rider = actors.getRider();
         final double velocityX = actors.getMovables().get(id).getVelocityX();
         final double velocityY = actors.getMovables().get(id).getVelocityY();
+        final double speed = rider.isRiding() ? rider.getSpeed() : velocityX;
         final int cell;
         if (stage.getState() == StageState.DYING)
         {
@@ -482,11 +529,13 @@ final class View
         {
             cell = HURT_CELL;
         }
-        else if (!actors.getJumpables().get(id).isGrounded() && stage.getState() == StageState.PLAYING)
+        else if (!actors.getJumpables().get(id).isGrounded()
+                 && !actors.isOnLoop()
+                 && stage.getState() == StageState.PLAYING)
         {
             cell = velocityY > 0.0 ? JUMP_CELL : FALL_CELL;
         }
-        else if (Math.abs(velocityX) > STILL)
+        else if (Math.abs(speed) > STILL)
         {
             cell = RUN_ROW * FRAMES + backdrop.getFrame(0);
         }

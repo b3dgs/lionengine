@@ -119,7 +119,7 @@ final class Dust
      * @param fox The position of the fox, at the last step and the one before.
      * @param grounded {@code true} if the fox stands on the ground after the step.
      * @param playing {@code true} while the fox is played, {@code false} in the ready pause, while it leaves the
-     *            screen and in its den.
+     *            screen, in its den and while it runs round a loop.
      * @param seconds The time of the step, in seconds.
      */
     void update(Transformable fox, boolean grounded, boolean playing, double seconds)

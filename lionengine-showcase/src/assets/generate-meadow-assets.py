@@ -1261,6 +1261,72 @@ def dens():
     return image
 
 
+LOOP_WIDTH, LOOP_HEIGHT = 128, 120
+LOOP_CENTER = (64, 64)
+LOOP_INNER = 56
+LOOP_GRASS = 59
+LOOP_OUTER = 62
+
+
+def loop_ring():
+    """A loop (ADR-0312): a ring of earth under a lining of grass, the grass on its inside where the fox runs, its
+    blades into the earth, pebbles in the earth, lit from the top left as one rounded band. The inner edge of the grass
+    is the track, a circle of 56 pixels (1.75 m) around the center, 64 pixels above the bottom of the picture; the
+    ring stands on the bottom, the ground line, and nothing is drawn under it. The outer edge, 63 pixels from the
+    center, stays inside the picture."""
+    cx, cy = LOOP_CENTER
+    ring = lit(LOOP_WIDTH, LOOP_HEIGHT)
+
+    def ring_pixels(low, high):
+        return [(x, y) for y in range(LOOP_HEIGHT) for x in range(LOOP_WIDTH)
+                if low <= math.hypot(x + 0.5 - cx, y + 0.5 - cy) < high]
+
+    draw = ring.part(cast=0, depth=3, closed=False)
+    draw.point(ring_pixels(LOOP_INNER - 0.5, LOOP_OUTER + 1), fill=DIRT)
+    ring.grain(51, 0.12, down=2, up=1)
+    rng = random.Random(52)
+    for _ in range(14):
+        angle = rng.uniform(0.0, 2.0 * math.pi)
+        radius = rng.uniform(LOOP_GRASS + 1.0, LOOP_OUTER - 1.0)
+        x, y = int(cx + radius * math.cos(angle)), int(cy + radius * math.sin(angle))
+        if y < LOOP_HEIGHT - 2:
+            draw = ring.part(cast=1, depth=1.5)
+            draw.rectangle([x, y, x + 1, y + 1], fill=(160, 124, 92, 255))
+    draw = ring.part(cast=2, depth=2, closed=False)
+    draw.point(ring_pixels(LOOP_INNER - 0.5, LOOP_GRASS), fill=GRASS)
+    for step in range(48):
+        angle = step * 2.0 * math.pi / 48
+        tip = [(cx + (LOOP_GRASS + 2.5) * math.cos(angle), cy + (LOOP_GRASS + 2.5) * math.sin(angle))]
+        for side in (-1, 1):
+            spread = angle + side * 0.045
+            tip.append((cx + (LOOP_GRASS - 0.5) * math.cos(spread), cy + (LOOP_GRASS - 0.5) * math.sin(spread)))
+        draw.polygon([tip[1], tip[0], tip[2]], fill=GRASS)
+    ring.shift(ring_pixels(LOOP_INNER + 0.5, LOOP_INNER + 1.5), 1)
+    ring.shift([(x, y) for x, y in ring_pixels(LOOP_INNER + 1.5, LOOP_INNER + 2.5) if (x * 7 + y * 3) % 5 == 0], -1)
+    draw = ring.flat()
+    draw.point(ring_pixels(LOOP_INNER - 1.5, LOOP_INNER - 0.5), fill=OUTLINE)
+    draw.point(ring_pixels(LOOP_OUTER + 1, LOOP_OUTER + 2), fill=OUTLINE)
+    return ring.image()
+
+
+def loops():
+    """The loop sheet: its back, the ring but its lower left quarter, then its front, that quarter, drawn over the
+    fox, which passes behind it where it enters and in front of the rest (ADR-0312)."""
+    picture = loop_ring()
+    cx, cy = LOOP_CENTER
+    back = picture.copy()
+    front = Image.new("RGBA", picture.size, (0, 0, 0, 0))
+    source = picture.load()
+    for y in range(cy, LOOP_HEIGHT):
+        for x in range(0, cx):
+            front.putpixel((x, y), source[x, y])
+            back.putpixel((x, y), (0, 0, 0, 0))
+    image = sheet(2, 1, LOOP_WIDTH, LOOP_HEIGHT)
+    paste(image, 0, back, 2, LOOP_WIDTH, LOOP_HEIGHT)
+    paste(image, 1, front, 2, LOOP_WIDTH, LOOP_HEIGHT)
+    return image
+
+
 def icons():
     """The display icons, 16 by 16: full heart, empty heart, fox head, coin, clock."""
     image = sheet(5, 1, 16, 16)
@@ -1400,6 +1466,7 @@ def main():
     items().save(os.path.join(IMAGES, "items.png"))
     sparkles().save(os.path.join(IMAGES, "sparkles.png"))
     dens().save(os.path.join(IMAGES, "den.png"))
+    loops().save(os.path.join(IMAGES, "loop.png"))
     icons().save(os.path.join(IMAGES, "icons.png"))
     Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(os.path.join(IMAGES, "white.png"))
     sounds()

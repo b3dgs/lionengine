@@ -68,7 +68,8 @@ final class Particles
 
     /**
      * Advances the particles by a step of the stage and throws those of the step: the dust of the fox of the current
-     * life and the sparkles of the coins taken.
+     * life, none while it runs round a loop and no landing puff where it leaves the loop, and the sparkles of the coins
+     * taken.
      *
      * @param stage The stage, after its step.
      * @param seconds The time of the step, in seconds.
@@ -79,7 +80,7 @@ final class Particles
         final long fox = actors.getHero();
         dust.update(actors.getTransformables().get(fox),
                     actors.getJumpables().get(fox).isGrounded(),
-                    stage.getState() == StageState.PLAYING,
+                    stage.getState() == StageState.PLAYING && !actors.isOnLoop(),
                     seconds);
         sparkles.update(stage, seconds);
     }

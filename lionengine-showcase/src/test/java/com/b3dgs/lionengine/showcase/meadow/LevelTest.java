@@ -66,6 +66,20 @@ final class LevelTest
     private static final int PRESS = 30;
     /** Longest play of the bot, in steps: two minutes. */
     private static final int LONGEST = 7200;
+    /** Flat tiles of ground before and after the picture of the loop. */
+    private static final int LOOP_FLAT = 5;
+    /** Degrees of a full turn. */
+    private static final int FULL_TURN = 360;
+    /** First angle of the ring of the loop above the ground, from its bottom, in degrees. */
+    private static final int RING_FIRST = 30;
+    /** Angle between two checks of the ring of the loop, in degrees. */
+    private static final int RING_STEP = 10;
+    /** Distance inside the circle of the loop that is empty, in pixels. */
+    private static final double RING_HOLE = 3.0;
+    /** Depth of the ring of the loop beyond its circle, in pixels. */
+    private static final int RING_DEPTH = 7;
+    /** Margin of the cells under a box, so that a side on a tile edge does not count the next cell, in meters. */
+    private static final double EDGE = 1.0E-9;
 
     /**
      * Loads the assets of the game, as the game does.
@@ -376,22 +390,108 @@ final class LevelTest
     }
 
     /**
-     * A flat run of at least twelve tiles of ground, with no slope and no pit, is left before the den, for a loop of a
-     * later change (ADR-0311).
+     * The level holds one loop before the den, on the flat run left for it (ADR-0311, ADR-0312): its radius is the one
+     * of its picture and its floor on the ground; the ground is flat, with no slope and no pit, from
+     * {@value #LOOP_FLAT} tiles before its picture to {@value #LOOP_FLAT} tiles after it, for the run-up and the way
+     * out; the box of the fox riding it meets no ground tile at any angle, so that nothing but the loop holds it.
      */
     @Test
-    void testFlatRun()
+    void testLoop()
     {
         final Level level = assets.getLevel();
-        int run = 0;
-        int longest = 0;
-        for (int x = 0; x < (int) level.getDen().getCenterX(); x++)
+        assertEquals(1, level.getLoops().size());
+        final Level.Loop loop = level.getLoops().get(0);
+        assertEquals(Assets.LOOP_RADIUS, loop.radius());
+        final int floor = (int) loop.y();
+        assertEquals(floor, loop.y());
+        assertTrue(loop.x() + loop.radius() + LOOP_FLAT < level.getDen().getCenterX());
+        final int first = (int) Math.floor(loop.x() - loop.radius()) - LOOP_FLAT;
+        final int last = (int) Math.floor(loop.x() + loop.radius()) + LOOP_FLAT;
+        for (int x = first; x <= last; x++)
         {
-            final boolean flat = level.isSolid(x, 1) && !level.isGround(x, 2) && x > level.getWidth() / 2;
-            run = flat ? run + 1 : 0;
-            longest = Math.max(longest, run);
+            assertTrue(level.isSolid(x, floor - 1) && !level.isGround(x, floor), "Column " + x);
         }
-        assertTrue(longest >= 12, "Longest flat run: " + longest);
+        for (int angle = 0; angle < FULL_TURN; angle++)
+        {
+            final double radians = Math.toRadians(angle);
+            final double distance = loop.radius() - Tuning.HERO_HEIGHT / 2.0;
+            final double x = loop.x() + Math.sin(radians) * distance;
+            final double y = loop.y() + loop.radius() - Math.cos(radians) * distance;
+            assertFalse(meetsGround(level, x, y), "Angle " + angle);
+        }
+    }
+
+    /**
+     * The picture of the loop holds its back and its front, of {@value Assets#LOOP_WIDTH} by
+     * {@value Assets#LOOP_HEIGHT} pixels, together a ring on the circle the fox runs on: empty well inside
+     * {@link Assets#LOOP_RADIUS}, opaque from it to the outer edge of the ring at every angle above the ground.
+     */
+    @Test
+    void testLoopPicture()
+    {
+        final SpriteSheet sheet = assets.getLoop();
+        assertEquals(2, sheet.getCellCount());
+        assertEquals(Assets.LOOP_WIDTH, sheet.getCellWidth());
+        assertEquals(Assets.LOOP_HEIGHT, sheet.getCellHeight());
+        final double radius = Assets.LOOP_RADIUS * Assets.CELL;
+        for (int angle = RING_FIRST; angle <= FULL_TURN - RING_FIRST; angle += RING_STEP)
+        {
+            assertFalse(isRing(sheet, angle, radius - RING_HOLE), "Hole at " + angle);
+            for (int depth = 0; depth < RING_DEPTH; depth++)
+            {
+                assertTrue(isRing(sheet, angle, radius + depth), "Ring at " + angle + ", " + depth);
+            }
+        }
+    }
+
+    /**
+     * Tells whether the back or the front of the loop is opaque at a point of the picture.
+     *
+     * @param sheet The picture of the loop.
+     * @param angle The angle from the bottom of the ring, counterclockwise, in degrees.
+     * @param distance The distance from the center of the ring, in pixels.
+     * @return {@code true} if one of the two cells is opaque there.
+     */
+    private boolean isRing(SpriteSheet sheet, int angle, double distance)
+    {
+        final int texture = sheet.getImage().getTexture();
+        final int[] pixels = backend.getPixels(texture);
+        final int width = backend.getTextureWidth(texture);
+        final double radians = Math.toRadians(angle);
+        final int x = (int) Math.floor(Assets.LOOP_WIDTH / 2.0 + Math.sin(radians) * distance);
+        final int y = (int) Math.floor(Assets.LOOP_WIDTH / 2.0 + Math.cos(radians) * distance);
+        boolean opaque = false;
+        for (int cell = 0; cell < sheet.getCellCount(); cell++)
+        {
+            final int pixel = pixels[(sheet.getCellY(cell) + y) * width + sheet.getCellX(cell) + x];
+            opaque = opaque || pixel >>> 24 == 0xFF;
+        }
+        return opaque;
+    }
+
+    /**
+     * Tells whether the box of the fox meets a ground tile.
+     *
+     * @param level The level.
+     * @param x The horizontal center of the box, in meters.
+     * @param y The vertical center of the box, in meters.
+     * @return {@code true} if a cell the box overlaps holds ground.
+     */
+    private static boolean meetsGround(Level level, double x, double y)
+    {
+        final double halfWidth = Tuning.HERO_WIDTH / 2.0;
+        final double halfHeight = Tuning.HERO_HEIGHT / 2.0;
+        boolean meets = false;
+        for (int column = (int) Math.floor(x - halfWidth + EDGE); column <= (int) Math.floor(x + halfWidth - EDGE);
+             column++)
+        {
+            for (int row = (int) Math.floor(y - halfHeight + EDGE); row <= (int) Math.floor(y + halfHeight - EDGE);
+                 row++)
+            {
+                meets = meets || level.isGround(column, row);
+            }
+        }
+        return meets;
     }
 
     /**

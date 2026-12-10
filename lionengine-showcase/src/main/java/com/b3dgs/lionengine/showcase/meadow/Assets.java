@@ -36,7 +36,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The sheets have cells of 32 by
  * 32 pixels, one meter: the tiles (the tileset of the Tiled level, loaded with it), the fox, the monsters and the
- * items; the den is one cell of 64 by 96 pixels per look, the display icons 16 by 16, and the font is the proportional
+ * items; the den is one cell of 64 by 96 pixels per look, a loop two cells of 128 by 120 pixels (its back and its
+ * front, ADR-0312), the display icons 16 by 16, and the font is the proportional
  * file {@code fonts/proportional.fnt} (ADR-0195). The sky, the mountains, the hills, a line of far trees, the clouds
  * and the plain are the images of the background, the last two drawn in perspective (ADR-0301).
  * </p>
@@ -83,6 +84,10 @@ final class Assets
     static final ResourceKey DEN_IMAGE = new ResourceKey("images/den.png");
     /** Den sheet. */
     static final ResourceKey DEN = new ResourceKey("sheets/den");
+    /** Loop image: its back, then its front. */
+    static final ResourceKey LOOP_IMAGE = new ResourceKey("images/loop.png");
+    /** Loop sheet. */
+    static final ResourceKey LOOP = new ResourceKey("sheets/loop");
     /** Clouds, drawn in perspective: the far ones on the first rows. */
     static final ResourceKey CLOUDS = new ResourceKey("images/clouds.png");
     /** Display icons image. */
@@ -121,6 +126,12 @@ final class Assets
     static final int CELL = 32;
     /** Layer of the text, above everything else. */
     static final int TEXT_LAYER = 12;
+    /** Width of a loop, in pixels: its ring centered. */
+    static final int LOOP_WIDTH = 128;
+    /** Height of a loop, in pixels: its ring standing on the bottom. */
+    static final int LOOP_HEIGHT = 120;
+    /** Radius of the track of the loop drawn, the inner edge of its ring, in meters (56 pixels). */
+    static final double LOOP_RADIUS = 1.75;
 
     /** Width of the den, in pixels. */
     private static final int DEN_WIDTH = 64;
@@ -163,6 +174,8 @@ final class Assets
     private final SpriteSheet itemSheet;
     /** Den. */
     private final SpriteSheet denSheet;
+    /** Loop. */
+    private final SpriteSheet loopSheet;
     /** Display icons. */
     private final SpriteSheet iconSheet;
     /** Frames of a sparkle. */
@@ -187,6 +200,7 @@ final class Assets
         monsterSheet = sheets.add(MONSTERS, MONSTERS_IMAGE, grid);
         itemSheet = sheets.add(ITEMS, ITEMS_IMAGE, grid);
         denSheet = sheets.add(DEN, DEN_IMAGE, new SheetGrid(DEN_WIDTH, DEN_HEIGHT));
+        loopSheet = sheets.add(LOOP, LOOP_IMAGE, new SheetGrid(LOOP_WIDTH, LOOP_HEIGHT));
         iconSheet = sheets.add(ICONS, ICONS_IMAGE, new SheetGrid(ICON, ICON));
         sparkleSheet = sheets.add(SPARKLES, SPARKLES_IMAGE, new SheetGrid(SPARKLE, SPARKLE));
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
@@ -289,6 +303,16 @@ final class Assets
     SpriteSheet getDen()
     {
         return denSheet;
+    }
+
+    /**
+     * Returns the loop: its back, drawn behind the fox, then its front, drawn over it.
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getLoop()
+    {
+        return loopSheet;
     }
 
     /**

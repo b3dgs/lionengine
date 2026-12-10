@@ -11,7 +11,7 @@
  "tilewidth": 32,
  "tileheight": 32,
  "nextlayerid": 3,
- "nextobjectid": 65,
+ "nextobjectid": 66,
  "layers": [
   {
    "id": 1,
@@ -879,6 +879,17 @@
       }
      ],
      "id": 64,
+     "name": "",
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "type": "loop",
+     "x": 5784.0,
+     "y": 304,
+     "width": 112,
+     "height": 112,
+     "id": 65,
      "name": "",
      "rotation": 0,
      "visible": true

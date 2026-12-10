@@ -17,7 +17,8 @@
 
 /**
  * Headless collision contracts: shapes (box, circle, oriented box, convex polygon), overlap tests, ray casts and
- * sweeps, shape query, ray caster and broad phase, and the mass properties and contact manifolds the rigid bodies of
- * the optional {@code dynamics} module build on; no rigid bodies.
+ * sweeps, shape query, ray caster and broad phase, floor slopes, the tracks of lines and arcs that a rider follows
+ * (loops, walls and ceilings), and the mass properties and contact manifolds the rigid bodies of the optional
+ * {@code dynamics} module build on; no rigid bodies.
  */
 package com.b3dgs.lionengine.physics;

@@ -28,7 +28,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  *
  * <p>
  * The fox speeds up toward the running speed in the direction asked, faster on the ground than in the air, and slows
- * down on the ground without a key. After a hit, it has no control for a moment and keeps its knock back. It stays
+ * down on the ground without a key. After a hit, it has no control for a moment and keeps its knock back. While it
+ * runs round a loop, the loop moves it: the keys do not change its speed or the way it faces (ADR-0312). It stays
  * inside the level from left to right.
  * </p>
  */
@@ -63,9 +64,11 @@ final class HeroSystem implements GameSystem
         final Jumpable jumpable = actors.getJumpables().get(id);
         hero.tick(stepSeconds);
         final boolean control = hero.getKnock() <= 0.0;
+        final boolean riding = actors.getRider().isRiding();
+        hero.setLooping(riding);
         jumpable.setJumpHeld(control && hero.isJump());
         double velocityX = movable.getVelocityX();
-        if (control)
+        if (control && !riding)
         {
             velocityX = run(hero.getMove(), velocityX, jumpable.isGrounded(), stepSeconds);
             if (hero.getMove() != 0)
@@ -73,15 +76,26 @@ final class HeroSystem implements GameSystem
                 hero.setFacing(hero.getMove());
             }
         }
-        if (jumpable.isGrounded())
+        if (jumpable.isGrounded() || riding)
         {
             hero.setChain(0);
         }
-        final Transformable transformable = actors.getTransformables().get(id);
+        movable.setVelocity(keepInside(actors.getTransformables().get(id), velocityX), movable.getVelocityY());
+    }
+
+    /**
+     * Returns the horizontal velocity that keeps the fox inside the level from left to right.
+     *
+     * @param transformable The position of the fox.
+     * @param velocityX The horizontal velocity, in meters per second.
+     * @return The velocity, {@code 0} toward an edge the fox reached.
+     */
+    private double keepInside(Transformable transformable, double velocityX)
+    {
         final double half = Tuning.HERO_WIDTH / 2.0;
         final boolean left = transformable.getX() - half <= 0.0 && velocityX < 0.0;
         final boolean right = transformable.getX() + half >= width && velocityX > 0.0;
-        movable.setVelocity(left || right ? 0.0 : velocityX, movable.getVelocityY());
+        return left || right ? 0.0 : velocityX;
     }
 
     /**
