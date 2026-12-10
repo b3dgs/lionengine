@@ -427,6 +427,16 @@ final class Stage
     }
 
     /**
+     * Tells whether a fire is near enough to the soldier to be heard, as of the last step of the hunt.
+     *
+     * @return {@code true} within {@value Tuning#FIRE_HEARD} m of a fire.
+     */
+    boolean isFireNear()
+    {
+        return battle.isFireNear();
+    }
+
+    /**
      * Tells whether the hunt is over.
      *
      * @return {@code true} once cleansed or fallen.

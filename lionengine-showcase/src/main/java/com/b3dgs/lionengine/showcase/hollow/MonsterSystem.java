@@ -156,11 +156,12 @@ final class MonsterSystem implements GameSystem
     }
 
     /**
-     * Raises the alarm: the monster selected saw the soldier.
+     * Raises the alarm: the monster selected saw the soldier; its growl is heard only from near the screen
+     * ({@link Events#isHeard(double, double)}).
      */
     void raiseAlarm()
     {
-        alarm = true;
+        alarm |= Events.isHeard(position.getX() - preyX, position.getY() - preyY);
     }
 
     /**
