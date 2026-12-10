@@ -54,7 +54,7 @@ All rules come from [ADR-0331](../decisions/0331-parameter-schemas-of-definition
 - **Schemas are data, registered with the factories** (decision 3). The registry that holds a factory under its id also gives its schema (`Registry` of `core`, `TraitFactoryRegistry` of `ecs`, and the registries and readers of the other modules). No reflection, no annotation processing, no class scanning: the schemas work under R8 and DEX like the factories.
 - **Where** (decision 4). `Schema`, `Parameter` and `Unit` live in the root package of `core`, next to `Registry` and `Configuration` (`REQ-DEF-003`). The factory interfaces of `ecs` and the other modules give their schema ([ADR-0331](../decisions/0331-parameter-schemas-of-definition-factories.md), "Impact on modules and APIs").
 - **Cost.** A parameter object per declared field, allocated at startup, never per frame. Reading happens when a definition is read, not in a step.
-- **During the migration.** A module not migrated yet keeps registering its factories without a schema, so that each batch migrates one module. Whether a game factory may still register without a schema once every engine module is migrated is not stated by the ADRs (gap recorded under "Open points" below); the engine factories all declare one (`REQ-EDIT-002`).
+- **During the migration.** A module not migrated yet keeps registering its factories without a schema, so that each batch migrates one module. Once every engine module is migrated, a game factory may still register without a schema (owner decision, 2026-12-10, recorded under "Open points" below); the engine factories all declare one (`REQ-EDIT-002`).
 
 ## Envisaged APIs / contracts
 
@@ -200,7 +200,7 @@ Checks that stay in code, each with its reason: an id given twice, a quality or 
 
 ## Open points
 
-- Whether a game factory may still register without a schema once every engine module is migrated: not stated by ADR-0330 to ADR-0337. Assumption kept until the owner decides: it may (the migration needs it, and the editor then shows that factory's parameters without an inspector); the last migration batch (9, 2026-12-10) raises it with the owner: every engine module now declares its schemas, so the question is open for game factories only (the editor shows a factory without schema with no inspector, and the completeness suite reports it only for the registries a game binds).
+- Settled (owner decision, 2026-12-10): a game factory may register without a schema once every engine module is migrated. Every engine factory declares its schema (`REQ-EDIT-002`); the editor shows a game factory without schema with no inspector, and the completeness suite still reports it ("registered without a schema") in a registry that a game binds to the suite.
 
 ## Acceptance criteria
 
@@ -219,5 +219,5 @@ modules: `core`, `ecs`, `traits`, `graphics`, `tilemap`, `ui`, `inventory`, `inv
 requirements: REQ-EDIT-002
 batches: 9
 done: 1 (2026-12-10, ADR-0331); maps and alternatives added before batch 2 (2026-12-10, ADR-0338); 2 (2026-12-10, ADR-0331, ADR-0338); 3 (2026-12-10, ADR-0331, ADR-0338); schema constraints (2026-12-10, ADR-0339); 5 (2026-12-10, ADR-0331, nothing to migrate); 4 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 6 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 7 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); unions and text lengths (2026-12-10, ADR-0340); 8 (2026-12-10, ADR-0331, ADR-0338, ADR-0340); 9 (2026-12-10, ADR-0331, ADR-0338, ADR-0339)
-remaining: none; next: none (the migration is complete; the open point on game factories without a schema is raised to the owner)
+remaining: none; next: none (the migration is complete; a game factory may register without a schema, owner decision of 2026-12-10)
 -->
