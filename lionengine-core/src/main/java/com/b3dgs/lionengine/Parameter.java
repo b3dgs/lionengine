@@ -633,7 +633,7 @@ public final class Parameter<T>
      */
     public int getMinLength()
     {
-        return length.getMin();
+        return length.min();
     }
 
     /**
@@ -644,7 +644,7 @@ public final class Parameter<T>
      */
     public int getMaxLength()
     {
-        return length.getMax();
+        return length.max();
     }
 
     /**

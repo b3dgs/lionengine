@@ -18,48 +18,14 @@ package com.b3dgs.lionengine;
 
 /**
  * Immutable length bounds of a text, in characters (Unicode code points), held by a parameter declaration.
+ *
+ * @param min The minimum length.
+ * @param max The maximum length, {@link Integer#MAX_VALUE} if none.
  */
-final class LengthRange
+record LengthRange(int min, int max)
 {
     /** The range without bound. */
     static final LengthRange ANY = new LengthRange(0, Integer.MAX_VALUE);
-
-    /** The minimum length. */
-    private final int min;
-    /** The maximum length, {@link Integer#MAX_VALUE} if none. */
-    private final int max;
-
-    /**
-     * Creates the range.
-     *
-     * @param min The minimum length.
-     * @param max The maximum length.
-     */
-    LengthRange(int min, int max)
-    {
-        this.min = min;
-        this.max = max;
-    }
-
-    /**
-     * Gets the minimum length.
-     *
-     * @return The minimum length.
-     */
-    int getMin()
-    {
-        return min;
-    }
-
-    /**
-     * Gets the maximum length.
-     *
-     * @return The maximum length, {@link Integer#MAX_VALUE} if none.
-     */
-    int getMax()
-    {
-        return max;
-    }
 
     /**
      * Gets this range with another minimum.

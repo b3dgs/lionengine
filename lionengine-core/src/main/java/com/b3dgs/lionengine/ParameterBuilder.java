@@ -469,7 +469,7 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> minLength(int length)
     {
         checkText();
-        if (length < 0 || length > this.length.getMax())
+        if (length < 0 || length > this.length.max())
         {
             throw new IllegalArgumentException(ERROR_LENGTH + name + SEPARATOR + length);
         }
@@ -490,7 +490,7 @@ public final class ParameterBuilder<T>
     public ParameterBuilder<T> maxLength(int length)
     {
         checkText();
-        if (length < 1 || length < this.length.getMin())
+        if (length < 1 || length < this.length.min())
         {
             throw new IllegalArgumentException(ERROR_LENGTH + name + SEPARATOR + length);
         }
