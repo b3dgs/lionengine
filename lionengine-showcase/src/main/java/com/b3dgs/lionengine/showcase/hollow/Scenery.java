@@ -129,19 +129,19 @@ final class Scenery
      * @param seconds The time, in seconds, not negative.
      * @return The opacity, from {@link #CLEAR} to {@code 1}.
      */
-    static float fade(float opacity, boolean clear, double seconds)
+    static float fadeOpacity(float opacity, boolean clear, double seconds)
     {
-        final float step = (float) (seconds / FADE * (1.0F - CLEAR));
-        final float result;
+        final double step = seconds / FADE * (1.0 - CLEAR);
+        final double result;
         if (clear)
         {
             result = Math.max(CLEAR, opacity - step);
         }
         else
         {
-            result = Math.min(1.0F, opacity + step);
+            result = Math.min(1.0, opacity + step);
         }
-        return result;
+        return (float) result;
     }
 
     /**
@@ -216,7 +216,7 @@ final class Scenery
     {
         if (index < opacities.length)
         {
-            opacities[index] = fade(opacities[index], clear, elapsed);
+            opacities[index] = fadeOpacity(opacities[index], clear, elapsed);
             return opacities[index];
         }
         return clear ? CLEAR : 1.0F;

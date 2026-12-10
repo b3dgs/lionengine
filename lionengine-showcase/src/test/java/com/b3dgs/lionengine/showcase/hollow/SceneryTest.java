@@ -47,10 +47,10 @@ final class SceneryTest
     @Test
     void testFadeOut()
     {
-        assertEquals(0.75F, Scenery.fade(1.0F, true, Scenery.FADE / 2.0), DELTA);
-        assertEquals(Scenery.CLEAR, Scenery.fade(1.0F, true, Scenery.FADE), DELTA);
-        assertEquals(Scenery.CLEAR, Scenery.fade(Scenery.CLEAR, true, 1.0), DELTA);
-        assertEquals(Scenery.CLEAR, Scenery.fade(0.6F, true, 1.0), DELTA);
+        assertEquals(0.75F, Scenery.fadeOpacity(1.0F, true, Scenery.FADE / 2.0), DELTA);
+        assertEquals(Scenery.CLEAR, Scenery.fadeOpacity(1.0F, true, Scenery.FADE), DELTA);
+        assertEquals(Scenery.CLEAR, Scenery.fadeOpacity(Scenery.CLEAR, true, 1.0), DELTA);
+        assertEquals(Scenery.CLEAR, Scenery.fadeOpacity(0.6F, true, 1.0), DELTA);
     }
 
     /**
@@ -59,10 +59,10 @@ final class SceneryTest
     @Test
     void testFadeIn()
     {
-        assertEquals(0.75F, Scenery.fade(Scenery.CLEAR, false, Scenery.FADE / 2.0), DELTA);
-        assertEquals(1.0F, Scenery.fade(Scenery.CLEAR, false, Scenery.FADE), DELTA);
-        assertEquals(1.0F, Scenery.fade(1.0F, false, 1.0), DELTA);
-        assertEquals(0.5F, Scenery.fade(0.5F, true, 0.0), DELTA);
+        assertEquals(0.75F, Scenery.fadeOpacity(Scenery.CLEAR, false, Scenery.FADE / 2.0), DELTA);
+        assertEquals(1.0F, Scenery.fadeOpacity(Scenery.CLEAR, false, Scenery.FADE), DELTA);
+        assertEquals(1.0F, Scenery.fadeOpacity(1.0F, false, 1.0), DELTA);
+        assertEquals(0.5F, Scenery.fadeOpacity(0.5F, true, 0.0), DELTA);
     }
 
     /**

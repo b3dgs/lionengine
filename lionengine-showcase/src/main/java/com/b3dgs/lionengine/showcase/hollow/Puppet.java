@@ -112,7 +112,7 @@ final class Puppet
         dress(stage.getBag().getEquipment(), sheet);
         final double x = brush.interpolate(position.getPreviousX(), position.getX());
         final double feet = brush.interpolate(position.getPreviousY(), position.getY()) - Tuning.BODY_HEIGHT * HALF;
-        final boolean dimmed = !fighter.isDead() && fighter.isSafe() && (int) (fighter.getSafe() * BLINK) % 2 == 0;
+        final boolean dimmed = isDimmed(fighter);
         for (final int layer : ORDERS[facing.ordinal()])
         {
             if (images[layer] != null)
@@ -133,6 +133,17 @@ final class Puppet
                 }
             }
         }
+    }
+
+    /**
+     * Tells whether the soldier is drawn dimmed: it blinks while it is safe after a hit.
+     *
+     * @param fighter The body of the soldier.
+     * @return {@code true} for the dimmed half of the blink.
+     */
+    private static boolean isDimmed(Fighter fighter)
+    {
+        return !fighter.isDead() && fighter.isSafe() && (int) (fighter.getSafe() * BLINK) % 2 == 0;
     }
 
     /**

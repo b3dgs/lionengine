@@ -351,31 +351,20 @@ final class Posts
             along = (post - inner) % (size + 2 * ring - 1);
         }
         final int side = size + 2 * ring - 1;
-        final int dx;
-        final int dy;
-        switch (edge)
+        final int dx = switch (edge)
         {
-            case 0 ->
-            {
-                dx = along;
-                dy = 0;
-            }
-            case 1 ->
-            {
-                dx = side;
-                dy = along;
-            }
-            case 2 ->
-            {
-                dx = side - along;
-                dy = side;
-            }
-            default ->
-            {
-                dx = 0;
-                dy = side - along;
-            }
-        }
+            case 0 -> along;
+            case 1 -> side;
+            case 2 -> side - along;
+            default -> 0;
+        };
+        final int dy = switch (edge)
+        {
+            case 0 -> 0;
+            case 1 -> along;
+            case 2 -> side;
+            default -> side - along;
+        };
         point[0] = building.getCellX() - ring + dx + HALF;
         point[1] = building.getCellY() - ring + dy + HALF;
     }

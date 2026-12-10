@@ -158,20 +158,30 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
         }
         for (int page = 0; page < rows.length; page++)
         {
-            int shift = 0;
-            boolean first = true;
-            for (int i = 0; i < rows[page].length; i++)
+            shiftGaps(page);
+        }
+    }
+
+    /**
+     * Moves down the visible widgets of a page by the gaps above their rows.
+     *
+     * @param page The rank of the page.
+     */
+    private void shiftGaps(int page)
+    {
+        int shift = 0;
+        boolean first = true;
+        for (int i = 0; i < rows[page].length; i++)
+        {
+            final Widget widget = widgets[page][i];
+            if (widget.isVisible())
             {
-                final Widget widget = widgets[page][i];
-                if (widget.isVisible())
+                if (!first && rows[page][i].isGapBefore())
                 {
-                    if (!first && rows[page][i].isGapBefore())
-                    {
-                        shift += layout.row();
-                    }
-                    first = false;
-                    widget.setBounds(widget.getX(), widget.getY() + shift, widget.getWidth(), widget.getHeight());
+                    shift += layout.row();
                 }
+                first = false;
+                widget.setBounds(widget.getX(), widget.getY() + shift, widget.getWidth(), widget.getHeight());
             }
         }
     }

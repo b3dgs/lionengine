@@ -75,6 +75,8 @@ final class SolidPass
 
     /** The solid and platform objects of the step. */
     private final SolidObjects solids = new SolidObjects();
+    /** Displacement of the sides of the solids. */
+    private final SolidShift shifts = new SolidShift(solids);
     /** The grid of the solid, platform and pushable objects at their end positions, mapped to their entries. */
     private final MappedGrid solidGrid;
     /** The pushable entry of each mover, by query position, {@link SolidObjects#NONE} if not a pushable. */
@@ -770,7 +772,7 @@ final class SolidPass
                   collidable.getHeight());
         if (carriers[position] == SolidObjects.NONE && isRider(entry))
         {
-            final double displacementY = getShift(entry, true, true);
+            final double displacementY = shifts.getShift(entry, true, true);
             transformable.setPosition(transformable.getX() + solids.getDisplacementX(entry),
                                       transformable.getY() + displacementY);
             carriers[position] = entry;
@@ -822,11 +824,11 @@ final class SolidPass
         {
             return;
         }
-        final boolean right = getShift(entry, false, true) > 0.0 && isAhead(entry, false, true);
-        final boolean left = getShift(entry, false, false) < 0.0 && isAhead(entry, false, false);
+        final boolean right = shifts.getShift(entry, false, true) > 0.0 && isAhead(entry, false, true);
+        final boolean left = shifts.getShift(entry, false, false) < 0.0 && isAhead(entry, false, false);
         final double offset = collidable.getOffsetX();
         final double half = collidable.getWidth() * HALF;
-        if (isFirst(right, left, solids.getDisplacementX(entry)))
+        if (SolidShift.isFirst(right, left, solids.getDisplacementX(entry)))
         {
             transformable.setPosition(TilePushOut.above(probe.getMaxX(), offset, half), transformable.getY());
             pushed(id, position, entry, TileSide.LEFT);
@@ -849,8 +851,8 @@ final class SolidPass
      */
     private void pushY(int entry, long id, int position, Transformable transformable, Collidable collidable)
     {
-        final double upward = getShift(entry, true, true);
-        final double downward = getShift(entry, true, false);
+        final double upward = shifts.getShift(entry, true, true);
+        final double downward = shifts.getShift(entry, true, false);
         final Box solid = solids.getEnd(entry);
         collidable.toBox(transformable, box);
         if (upward <= 0.0 && downward >= 0.0 || !solid.overlaps(box))
@@ -861,7 +863,7 @@ final class SolidPass
         final boolean down = downward < 0.0 && !solids.isPlatform(entry) && isAhead(entry, true, false);
         final double offset = collidable.getOffsetY();
         final double half = collidable.getHeight() * HALF;
-        if (isFirst(up, down, solids.getDisplacementY(entry)))
+        if (SolidShift.isFirst(up, down, solids.getDisplacementY(entry)))
         {
             transformable.setPosition(transformable.getX(), TilePushOut.above(solid.getMaxY(), offset, half));
             lifted[position] = true;
@@ -924,70 +926,7 @@ final class SolidPass
     {
         return Math.abs(solids.getDisplacementX(entry)) > 0.0
                || Math.abs(solids.getDisplacementY(entry)) > 0.0
-               || !isSameSize(entry);
-    }
-
-    /**
-     * Returns the displacement of a side of an object during the step: the displacement of the object for a box of the
-     * same size at the start and at the end of the step, the displacement of that side otherwise (the bounding box of
-     * a turning body grows or shrinks), so that a mover beside or on a box that grows is pushed or carried by the side
-     * it touches instead of entering the box.
-     *
-     * @param entry The object.
-     * @param vertical {@code true} for a side on Y, {@code false} on X.
-     * @param positive {@code true} for the right or top side, {@code false} for the left or bottom side.
-     * @return The displacement of the side, in meters, positive right or up.
-     */
-    private double getShift(int entry, boolean vertical, boolean positive)
-    {
-        final double shift;
-        if (isSameSize(entry))
-        {
-            shift = vertical ? solids.getDisplacementY(entry) : solids.getDisplacementX(entry);
-        }
-        else
-        {
-            final Box before = solids.getPrevious(entry);
-            final Box after = solids.getEnd(entry);
-            if (vertical)
-            {
-                shift = positive ? after.getMaxY() - before.getMaxY() : after.getMinY() - before.getMinY();
-            }
-            else
-            {
-                shift = positive ? after.getMaxX() - before.getMaxX() : after.getMinX() - before.getMinX();
-            }
-        }
-        return shift;
-    }
-
-    /**
-     * Tells whether a push toward the positive side wins: it applies and the push toward the negative side does not,
-     * or both apply (a mover inside a growing box) and the center of the object does not move toward the negative
-     * side.
-     *
-     * @param positive {@code true} if the push right or up applies.
-     * @param negative {@code true} if the push left or down applies.
-     * @param center The displacement of the center of the object on the axis, in meters.
-     * @return {@code true} to push toward the positive side.
-     */
-    private static boolean isFirst(boolean positive, boolean negative, double center)
-    {
-        return positive && (!negative || center >= 0.0);
-    }
-
-    /**
-     * Tells whether the box of an object has the same size at the start and at the end of the step.
-     *
-     * @param entry The object.
-     * @return {@code true} for the same width and height.
-     */
-    private boolean isSameSize(int entry)
-    {
-        final Box before = solids.getPrevious(entry);
-        final Box after = solids.getEnd(entry);
-        return Double.compare(before.getWidth(), after.getWidth()) == 0
-               && Double.compare(before.getHeight(), after.getHeight()) == 0;
+               || !shifts.isSameSize(entry);
     }
 
     /**

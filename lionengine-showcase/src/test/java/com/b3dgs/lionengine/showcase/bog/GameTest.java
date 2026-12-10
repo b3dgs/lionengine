@@ -105,7 +105,7 @@ final class GameTest
 
     /**
      * The main page offers the faction, the computer and the map, then play, the demo, the network, the options and
-     * quit; the options page the fog and the standard options; they change with the arrows; the page of the keys lists the keys of a match.
+     * quit; they change with the arrows.
      */
     @Test
     void testMenu()
@@ -145,7 +145,17 @@ final class GameTest
         assertEquals("RANDOM", menu.getValue(2));
         harness.tap(Key.LEFT, 2);
         assertEquals("MIRE CROSSING", menu.getValue(2));
-        harness.tap(Key.DOWN, 4);
+    }
+
+    /**
+     * The options page the fog and the standard options; the page of the keys lists the keys of a match.
+     */
+    @Test
+    void testOptionsMenu()
+    {
+        harness = new Harness(false);
+        final MenuScene menu = harness.menu();
+        harness.tap(Key.DOWN, 3);
         assertEquals(OPTIONS, menu.getChosen());
         harness.tap(Key.ENTER);
         assertEquals(MenuScene.OPTIONS, menu.getPage());
