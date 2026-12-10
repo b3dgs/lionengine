@@ -54,6 +54,8 @@ final class MatchScene implements Scene
     private final Match match;
     /** Heads-up display. */
     private final Hud hud;
+    /** Trail of the ball. */
+    private final Trail trail = new Trail();
     /** {@code true} while the paddle of player 1 follows the mouse. */
     private boolean mouse;
 
@@ -77,6 +79,8 @@ final class MatchScene implements Scene
         match.start(settings);
         hud.prepare(settings);
         game.getCourt().setView(settings.getView());
+        game.getSparks().reset();
+        trail.clear();
         mouse = false;
     }
 
@@ -99,6 +103,8 @@ final class MatchScene implements Scene
         readFirst(controls, match.getPaddle(Match.FIRST));
         readSecond(controls, match.getPaddle(Match.SECOND));
         match.update(stepSeconds);
+        followBall();
+        game.getSparks().update(match, game.getCourt(), stepSeconds);
         final int events = match.getEvents();
         game.getSounds().play(events);
         if ((events & Match.EVENT_OVER) != 0)
@@ -109,6 +115,22 @@ final class MatchScene implements Scene
         else if ((events & Match.EVENT_GOAL) != 0)
         {
             game.getCourt().impact(Tuning.SHAKE, Tuning.POINT_EFFECT, NO_TINT);
+        }
+    }
+
+    /**
+     * Records the ball in its trail while it is in play, and forgets the trail while it waits for a serve.
+     */
+    private void followBall()
+    {
+        final Ball ball = match.getBall();
+        if (match.isServing() || match.isOver())
+        {
+            trail.clear();
+        }
+        else
+        {
+            trail.record(ball.getX(), ball.getY());
         }
     }
 
@@ -219,7 +241,9 @@ final class MatchScene implements Scene
         }
         renderPaddle(match.getPaddle(Match.FIRST), Hud.CYAN, alpha);
         final Ball ball = match.getBall();
+        trail.render(court, assets.getBall(), ball.getSpeed(), BALL_LAYER);
         court.drawNeon(assets.getBall(), ball.getX(alpha), ball.getY(alpha), 1.0, NO_TINT, BALL_LAYER);
+        game.getSparks().render(game.getCommands(), alpha);
         court.drawFlash(unscaledDeltaSeconds);
         hud.render(match, court.getView());
     }
