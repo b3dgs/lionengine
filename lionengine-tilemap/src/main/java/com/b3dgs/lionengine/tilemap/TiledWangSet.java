@@ -79,9 +79,9 @@ final class TiledWangSet
     private static final String NONE_NAME = "none";
 
     /** The type of the set, for the messages. */
-    private final String type;
+    private final String setType;
     /** The positions of a wang id the set uses, one bit per position. */
-    private final int positions;
+    private final int usedPositions;
     /** The name of each color, from color {@code 1}; empty when absent. */
     private final String[] names;
     /** The wang id of each tile, {@code null} for a tile not in the set. */
@@ -100,8 +100,8 @@ final class TiledWangSet
     {
         super();
 
-        type = set.getString(TYPE);
-        positions = readPositions(set, type);
+        setType = set.getString(TYPE);
+        usedPositions = readPositions(set, setType);
         names = readNames(set);
         wangIds = new int[tileCount][];
         locations = new JsonValue[tileCount];
@@ -235,7 +235,7 @@ final class TiledWangSet
      */
     int getPositions()
     {
-        return positions;
+        return usedPositions;
     }
 
     /**
@@ -358,9 +358,9 @@ final class TiledWangSet
                                           null,
                                           WANG_ID);
         }
-        if (color != NONE && (positions & 1 << position) == 0)
+        if (color != NONE && (usedPositions & 1 << position) == 0)
         {
-            throw new DefinitionException("Wang color on a position the " + type + " set does not use: tile " + tile,
+            throw new DefinitionException("Wang color on a position the " + setType + " set does not use: tile " + tile,
                                           value,
                                           null,
                                           WANG_ID);

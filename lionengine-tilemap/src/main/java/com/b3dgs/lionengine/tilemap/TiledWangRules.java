@@ -449,7 +449,7 @@ final class TiledWangRules
         for (int position = 0; position < TiledWangSet.POSITIONS; position++)
         {
             final int bit = 1 << position;
-            final int shown = (shape & bit) != 0 ? color : others[color];
+            final int shown = (shape & bit) == 0 ? others[color] : color;
             if ((set.getPositions() & bit) != 0)
             {
                 if (shown == UNKNOWN)

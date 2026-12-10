@@ -105,7 +105,7 @@ final class TiledWangSetTest
         final StringBuilder names = new StringBuilder();
         for (final String color : colors.split(","))
         {
-            names.append(names.length() == 0 ? "" : ", ")
+            names.append(names.isEmpty() ? "" : ", ")
                  .append("{\"name\": \"")
                  .append("_".equals(color) ? "" : color)
                  .append("\", \"color\": \"#ff0000\", \"tile\": -1, \"probability\": 1}");

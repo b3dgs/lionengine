@@ -51,9 +51,8 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  *
  * <p>
  * The tileset names the auto-tiling rules of its terrains ({@code levels/hollow.autotile}, ADR-0320): a level made
- * by {@link Wilds} is shaped by them, and the drawn level has the banks of its water shaped by them when it is loaded,
- * which leaves them as drawn. Its ground is not: drawn before the rounded corners of the dirt and of the ash
- * (ADR-0305), it would gain them.
+ * by {@link Wilds} is shaped by them, and the drawn level has its ground (with the rounded corners of the dirt and of
+ * the ash, ADR-0305) and the banks of its water shaped by them when it is loaded, which leaves them as drawn.
  * </p>
  *
  * <p>
@@ -100,6 +99,7 @@ final class Level implements PathGrid
     static Level load(Resources resources, SheetGroup group)
     {
         final TiledLayers layers = new TiledMapLoader(resources).loadLayers(group, MAP);
+        layers.getMap(GROUND_LAYER).autoTile();
         layers.getMap(THINGS_LAYER).autoTile();
         return new Level(layers);
     }

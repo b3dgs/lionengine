@@ -38,7 +38,8 @@ import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 /**
  * Tests of the terrains of the tileset (ADR-0320): the rules file its property {@code autotile} names, whose rules
  * give for every neighbor mask the tile the game joined by its four sides and its corners before them; the random
- * hollows shaped by them, equal tile for tile to the hollows made before them; the drawn level left as drawn.
+ * hollows shaped by them, equal tile for tile to the hollows made before them; the drawn level, drawn with the rounded corners,
+ * left as drawn.
  */
 final class TerrainTest
 {
@@ -55,8 +56,8 @@ final class TerrainTest
     {
         -1_112_134_285, -1_430_632_066, 623_931_023, 2_070_504_740
     };
-    /** Hash of the three layers of the drawn level, as the file holds them. */
-    private static final int DRAWN = 398_771_367;
+    /** Hash of the three layers of the drawn level, as the file holds them, rounded corners included. */
+    private static final int DRAWN = 642_793_327;
     /** Bits of the sides in a mask of the rules, in the order of the bits of a joined tile of the game. */
     private static final int[] SIDES =
     {
@@ -230,7 +231,8 @@ final class TerrainTest
     }
 
     /**
-     * The drawn level, its water shaped by the rules when loaded, keeps the tiles of its file.
+     * The drawn level, its ground and its water shaped by the rules when loaded, keeps the tiles of its file: shaping
+     * it, loaded or not, changes nothing.
      */
     @Test
     void testDrawnLevel()
@@ -242,6 +244,14 @@ final class TerrainTest
         final TiledLayers loaded = new TiledMapLoader(resources).loadLayers(group, Level.MAP);
         try
         {
+            assertEquals(DRAWN,
+                         hash(loaded.getMap(Level.GROUND_LAYER),
+                              loaded.getMap(Level.THINGS_LAYER),
+                              loaded.getMap(Level.TOPS_LAYER)));
+
+            loaded.getMap(Level.GROUND_LAYER).autoTile();
+            loaded.getMap(Level.THINGS_LAYER).autoTile();
+
             assertEquals(DRAWN,
                          hash(loaded.getMap(Level.GROUND_LAYER),
                               loaded.getMap(Level.THINGS_LAYER),

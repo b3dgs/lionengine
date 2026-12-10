@@ -3773,7 +3773,8 @@ PLANKS_CHOICES = (PLANKS, PLANKS, PLANKS_VARIANT)
 
 
 def ground_tile(level, column, row):
-    """The ground tile of a cell: its kind, joined to the grass around it; an inner tile drawn among its variants."""
+    """The ground tile of a cell: its kind, joined to the grass around it, rounding the first corner where the grass lies
+    on a diagonal only (ADR-0305, ADR-0320); an inner tile drawn among its variants otherwise."""
     kind = level.kind[row][column]
     if kind == GRASS_KIND:
         choices = BLEAK_CHOICES if is_bleak(column, row) else GRASSES
@@ -3786,7 +3787,13 @@ def ground_tile(level, column, row):
             if 0 <= c < MAP_WIDTH and 0 <= r < MAP_HEIGHT and level.kind[r][c] == GRASS_KIND:
                 mask |= 1 << bit
         if mask == 0:
-            return level.rng.choice(DIRT_CHOICES if kind == DIRT_KIND else ASH_CHOICES)
+            # The draw is made for every inner cell, so that the cells after it keep their draws.
+            inner = level.rng.choice(DIRT_CHOICES if kind == DIRT_KIND else ASH_CHOICES)
+            for index, (dc, dr) in enumerate(((1, -1), (1, 1), (-1, 1), (-1, -1))):
+                c, r = column + dc, row + dr
+                if 0 <= c < MAP_WIDTH and 0 <= r < MAP_HEIGHT and level.kind[r][c] == GRASS_KIND:
+                    return (DIRT_CORNERS if kind == DIRT_KIND else ASH_CORNERS) + index
+            return inner
         return (DIRT_TILES if kind == DIRT_KIND else ASH_TILES) + mask
     if kind == COBBLE_KIND:
         return level.rng.choice(COBBLE_CHOICES)

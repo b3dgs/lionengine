@@ -490,7 +490,7 @@ final class TiledWangRulesTest
             final int tile = blob.match(mask);
             for (int position = 0; position < TiledWangSet.POSITIONS; position++)
             {
-                wangIds[tile][position] = (BlobTiles.shape(mask) & 1 << position) != 0 ? 2 : 1;
+                wangIds[tile][position] = (BlobTiles.shape(mask) & 1 << position) == 0 ? 1 : 2;
             }
         }
         final int[][] swapped = new int[BlobTiles.SHAPES][];
