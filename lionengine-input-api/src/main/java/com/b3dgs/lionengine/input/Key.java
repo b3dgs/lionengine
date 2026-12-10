@@ -17,13 +17,15 @@
 package com.b3dgs.lionengine.input;
 
 /**
- * Engine codes of the keyboard keys (REQ-IN-001, ADR-0035, ADR-0096).
+ * Engine codes of the keyboard keys (REQ-IN-001, REQ-IN-010, ADR-0035, ADR-0096, ADR-0351).
  *
  * <p>
  * Codes are engine-defined {@code int} constants in the keyboard range {@code [0x0100, 0x01FF]} of the flat code
  * space of {@link InputCodes}; an adapter maps the platform key codes to them and no platform code leaves it. Keys
- * are named by their position on a US layout. In a bindings file a key is named {@code KEY_} followed by the
- * constant name, for example {@code KEY_SPACE}.
+ * are named by their position on a US layout: a code names a key, not the character the layout of the player types
+ * with it, which comes from {@link InputState#getTypedText()}. In a bindings file a key is named {@code KEY_}
+ * followed by the constant name, for example {@code KEY_SPACE}. A key added later takes the code after the last one,
+ * so the existing codes keep their values (ADR-0351).
  * </p>
  *
  * @since 11.0.0
@@ -173,6 +175,22 @@ public final class Key
      * have: posted by {@code input-android} only (ADR-0122). Definition-file name {@code KEY_BACK}.
      */
     public static final int BACK = ALT_RIGHT + 1;
+    /**
+     * The minus key of the main row, the key that carries {@code -} and {@code _} on a US layout (ADR-0351).
+     * Definition-file name {@code KEY_MINUS}.
+     */
+    public static final int MINUS = BACK + 1;
+    /**
+     * The equals key of the main row, the key that carries {@code =} and {@code +} on a US layout; a platform plus key
+     * of the main row is posted as this key (ADR-0351). Definition-file name {@code KEY_EQUALS}.
+     */
+    public static final int EQUALS = MINUS + 1;
+    /** The add key ({@code +}) of the numeric keypad (ADR-0351). Definition-file name {@code KEY_NUMPAD_ADD}. */
+    public static final int NUMPAD_ADD = EQUALS + 1;
+    /**
+     * The subtract key ({@code -}) of the numeric keypad (ADR-0351). Definition-file name {@code KEY_NUMPAD_SUBTRACT}.
+     */
+    public static final int NUMPAD_SUBTRACT = NUMPAD_ADD + 1;
 
     /** First code of the range, 0x0100. */
     static final int FIRST = A;
@@ -183,7 +201,8 @@ public final class Key
         "W", "X", "Y", "Z", "DIGIT_0", "DIGIT_1", "DIGIT_2", "DIGIT_3", "DIGIT_4", "DIGIT_5", "DIGIT_6", "DIGIT_7",
         "DIGIT_8", "DIGIT_9", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "UP", "DOWN",
         "LEFT", "RIGHT", "SPACE", "ENTER", "ESCAPE", "TAB", "BACKSPACE", "INSERT", "DELETE", "HOME", "END", "PAGE_UP",
-        "PAGE_DOWN", "SHIFT_LEFT", "SHIFT_RIGHT", "CONTROL_LEFT", "CONTROL_RIGHT", "ALT_LEFT", "ALT_RIGHT", "BACK"
+        "PAGE_DOWN", "SHIFT_LEFT", "SHIFT_RIGHT", "CONTROL_LEFT", "CONTROL_RIGHT", "ALT_LEFT", "ALT_RIGHT", "BACK",
+        "MINUS", "EQUALS", "NUMPAD_ADD", "NUMPAD_SUBTRACT"
     };
 
     /**

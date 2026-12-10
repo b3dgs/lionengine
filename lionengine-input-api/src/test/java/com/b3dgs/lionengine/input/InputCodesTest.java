@@ -80,8 +80,8 @@ final class InputCodesTest
     {
         final Set<Integer> codes = new HashSet<>();
 
-        assertEquals(70, check(Key.class, InputCodes.KEY_PREFIX, 0x0100, codes));
-        assertEquals(3, check(PointerButton.class, InputCodes.POINTER_PREFIX, 0x0200, codes));
+        assertEquals(74, check(Key.class, InputCodes.KEY_PREFIX, 0x0100, codes));
+        assertEquals(5, check(PointerButton.class, InputCodes.POINTER_PREFIX, 0x0200, codes));
         assertEquals(14, check(GamepadButton.class, InputCodes.GAMEPAD_PREFIX, 0x0300, codes));
         assertEquals(6, check(GamepadAxis.class, InputCodes.GAMEPAD_AXIS_PREFIX, 0x0400, codes));
         assertEquals(Key.NAMES.length + PointerButton.NAMES.length + GamepadButton.NAMES.length
@@ -109,6 +109,30 @@ final class InputCodesTest
         assertEquals("GAMEPAD_AXIS_LEFT_X", InputCodes.getName(GamepadAxis.LEFT_X));
         assertEquals(GamepadAxis.RIGHT_TRIGGER, InputCodes.getCode("GAMEPAD_AXIS_RIGHT_TRIGGER"));
         assertEquals(0x0400, GamepadAxis.LEFT_X);
+    }
+
+    /**
+     * The keys and wheel codes of ADR-0351 come after the existing codes, which keep their values, and are named in a
+     * definition file like the others.
+     */
+    @Test
+    void testAppendedCodes()
+    {
+        assertEquals(0x0145, Key.BACK);
+        assertEquals(0x0146, Key.MINUS);
+        assertEquals(0x0147, Key.EQUALS);
+        assertEquals(0x0148, Key.NUMPAD_ADD);
+        assertEquals(0x0149, Key.NUMPAD_SUBTRACT);
+        assertEquals(0x0202, PointerButton.MIDDLE);
+        assertEquals(0x0203, PointerButton.WHEEL_UP);
+        assertEquals(0x0204, PointerButton.WHEEL_DOWN);
+        assertEquals("KEY_MINUS", InputCodes.getName(Key.MINUS));
+        assertEquals("KEY_EQUALS", InputCodes.getName(Key.EQUALS));
+        assertEquals(Key.NUMPAD_ADD, InputCodes.getCode("KEY_NUMPAD_ADD"));
+        assertEquals(Key.NUMPAD_SUBTRACT, InputCodes.getCode("KEY_NUMPAD_SUBTRACT"));
+        assertEquals("POINTER_WHEEL_UP", InputCodes.getName(PointerButton.WHEEL_UP));
+        assertEquals(PointerButton.WHEEL_DOWN, InputCodes.getCode("POINTER_WHEEL_DOWN"));
+        assertFalse(InputCodes.isAxis(PointerButton.WHEEL_DOWN));
     }
 
     /**
@@ -145,7 +169,7 @@ final class InputCodesTest
     @ParameterizedTest
     @ValueSource(ints =
     {
-        -1, 0, 0x00FF, 0x0146, 0x0203, 0x030E, 0x0406, 0x04FF, 0x0500, Integer.MAX_VALUE, Integer.MIN_VALUE
+        -1, 0, 0x00FF, 0x014A, 0x0205, 0x030E, 0x0406, 0x04FF, 0x0500, Integer.MAX_VALUE, Integer.MIN_VALUE
     })
     void testUnknownCode(int code)
     {

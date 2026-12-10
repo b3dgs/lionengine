@@ -266,6 +266,47 @@ final class GlQuadsTest
     }
 
     /**
+     * Under a zoomed viewport the position is scaled from the corner of the viewport and the scale of the entry is
+     * multiplied by the zoom, its pivot included (ADR-0351, REQ-SPRITE-018).
+     */
+    @Test
+    void testZoom()
+    {
+        commands.setViewport(new Viewport(5, 7, 100, 100, 1.5F));
+        commands.add(1, 0, 0, 4, 2).position(10.0F, 20.0F).pivot(2.0F, 1.0F).scale(2.0F, -1.0F);
+
+        assertTrue(quads.add(read(0), 4, 2));
+
+        assertArrayEquals(new float[]
+        {
+            14.0F, 38.5F, 26.0F, 38.5F, 26.0F, 35.5F, 14.0F, 35.5F
+        }, positions(quads, 0), 0.0F);
+    }
+
+    /**
+     * Tiles side by side under a zoom that is not an integer share the same vertex values on their common edge, so they
+     * meet without gap or overlap (ADR-0351).
+     */
+    @Test
+    void testZoomTilesMeet()
+    {
+        commands.setViewport(new Viewport(3, 0, 300, 200, 0.75F));
+        commands.add(1, 0, 0, 16, 16).position(16.0F, 0.0F);
+        commands.add(1, 0, 0, 16, 16).position(32.0F, 16.0F);
+
+        assertTrue(quads.add(read(0), 16, 16));
+        assertTrue(quads.add(read(1), 16, 16));
+
+        final float[] first = positions(quads, 0);
+        final float[] second = positions(quads, 1);
+        assertEquals(15.0F, first[0], 0.0F);
+        assertEquals(first[2], second[0], 0.0F);
+        assertEquals(first[5], second[1], 0.0F);
+        assertEquals(27.0F, second[0], 0.0F);
+        assertEquals(12.0F, second[1], 0.0F);
+    }
+
+    /**
      * Only the part of the source rectangle inside the texture is drawn, at its place; a rectangle outside draws
      * nothing.
      */

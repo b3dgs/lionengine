@@ -24,15 +24,18 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 
 /**
- * Tables from GLFW key tokens and mouse buttons to engine input codes (REQ-IN-002, ADR-0035, ADR-0096, ADR-0129).
+ * Tables from GLFW key tokens and mouse buttons to engine input codes (REQ-IN-002, REQ-IN-010, ADR-0035, ADR-0096,
+ * ADR-0129, ADR-0351).
  *
  * <p>
  * A GLFW key token names a key by its position on a US keyboard, as the engine keys do, so each engine key has one
- * token: the left and right {@code SHIFT}, {@code CONTROL} and {@code ALT} have tokens of their own; the keys of the
- * numeric keypad, the super keys, the menu key, the punctuation and the function keys beyond {@code F12} have no
- * engine code yet. Mouse buttons 1, 2 and 3 of GLFW ({@code 0}, {@code 1} and {@code 2}) are the left, right and
- * middle pointer buttons. Anything else gives {@link #NONE}. The tokens are compile-time constants of GLFW: no LWJGL
- * class is loaded.
+ * token: the left and right {@code SHIFT}, {@code CONTROL} and {@code ALT} have tokens of their own;
+ * {@code GLFW_KEY_MINUS} and {@code GLFW_KEY_EQUAL} are {@link Key#MINUS} and {@link Key#EQUALS},
+ * {@code GLFW_KEY_KP_ADD} and {@code GLFW_KEY_KP_SUBTRACT} are {@link Key#NUMPAD_ADD} and {@link Key#NUMPAD_SUBTRACT};
+ * the other keys of the numeric keypad, the super keys, the menu key, the other punctuation and the function keys
+ * beyond {@code F12} have no engine code yet. Mouse buttons 1, 2 and 3 of GLFW ({@code 0}, {@code 1} and
+ * {@code 2}) are the left, right and middle pointer buttons. Anything else gives {@link #NONE}. The tokens are
+ * compile-time constants of GLFW: no LWJGL class is loaded.
  * </p>
  *
  * <p>
@@ -97,6 +100,10 @@ final class GlfwCodes
         KEYS[GLFW.GLFW_KEY_RIGHT_CONTROL] = Key.CONTROL_RIGHT;
         KEYS[GLFW.GLFW_KEY_LEFT_ALT] = Key.ALT_LEFT;
         KEYS[GLFW.GLFW_KEY_RIGHT_ALT] = Key.ALT_RIGHT;
+        KEYS[GLFW.GLFW_KEY_MINUS] = Key.MINUS;
+        KEYS[GLFW.GLFW_KEY_EQUAL] = Key.EQUALS;
+        KEYS[GLFW.GLFW_KEY_KP_ADD] = Key.NUMPAD_ADD;
+        KEYS[GLFW.GLFW_KEY_KP_SUBTRACT] = Key.NUMPAD_SUBTRACT;
     }
 
     /**

@@ -150,15 +150,17 @@ final class AwtScaled
     }
 
     /**
-     * Tells whether an entry is upright at its own size: not rotated, with a scale of exactly {@code 1} on both axes.
+     * Tells whether an entry is upright at its own size: not rotated, with a scale of exactly {@code 1} on both axes
+     * once multiplied by the zoom of its viewport (ADR-0351).
      *
      * @param command The entry.
      * @return {@code true} if it is.
      */
     private static boolean isUnit(RenderCommand command)
     {
-        final boolean unit = Float.compare(command.getScaleX(), 1.0F) == 0
-                             && Float.compare(command.getScaleY(), 1.0F) == 0;
+        final double zoom = command.getViewportZoom();
+        final boolean unit = Double.compare(command.getScaleX() * zoom, 1.0) == 0
+                             && Double.compare(command.getScaleY() * zoom, 1.0) == 0;
         return unit && isUpright(command);
     }
 

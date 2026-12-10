@@ -25,6 +25,8 @@ import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.event.MouseMotionListener;
+import java.awt.event.MouseWheelEvent;
+import java.awt.event.MouseWheelListener;
 import java.awt.geom.AffineTransform;
 
 import com.b3dgs.lionengine.input.DeviceEvents;
@@ -32,8 +34,8 @@ import com.b3dgs.lionengine.input.TypedText;
 
 /**
  * Listener of the canvas: maps the AWT key and mouse button events to engine codes and posts them, and posts the mouse
- * position as pointer {@code 0} in device pixels, and the loss of the focus (REQ-IN-002, REQ-IN-004, REQ-IN-005,
- * REQ-IN-008, ADR-0097, ADR-0098, ADR-0099, ADR-0205).
+ * position as pointer {@code 0} in device pixels, the turns of the mouse wheel, and the loss of the focus (REQ-IN-002,
+ * REQ-IN-004, REQ-IN-005, REQ-IN-008, REQ-IN-009, ADR-0097, ADR-0098, ADR-0099, ADR-0205, ADR-0351).
  *
  * <p>
  * Called by AWT on its event thread, the one platform thread of the device. Events without an engine code are
@@ -42,12 +44,12 @@ import com.b3dgs.lionengine.input.TypedText;
  * typed events, a high then a low surrogate, and is posted as one code point; control characters are not typed. A
  * mouse position, in AWT units of the canvas, is multiplied by the scale of the canvas's graphics configuration
  * (device pixels, as the platform reports the surface size), read again only when the configuration changes; a moved,
- * dragged or entered mouse posts its position, an exited mouse posts the exit of the pointer. When the canvas loses the
- * keyboard focus, permanently or because its window is deactivated, everything held is released
- * ({@link DeviceEvents#releaseAll()}).
+ * dragged or entered mouse posts its position, an exited mouse posts the exit of the pointer. A turn of the wheel posts
+ * its precise rotation in notches ({@link DeviceEvents#wheel(double)}). When the canvas loses the keyboard focus,
+ * permanently or because its window is deactivated, everything held is released ({@link DeviceEvents#releaseAll()}).
  * </p>
  */
-final class AwtListener implements KeyListener, MouseListener, MouseMotionListener, FocusListener
+final class AwtListener implements KeyListener, MouseListener, MouseMotionListener, MouseWheelListener, FocusListener
 {
     /** Index of the mouse pointer. */
     static final int MOUSE = 0;
@@ -197,6 +199,12 @@ final class AwtListener implements KeyListener, MouseListener, MouseMotionListen
     public void mouseDragged(MouseEvent event)
     {
         move(event);
+    }
+
+    @Override
+    public void mouseWheelMoved(MouseWheelEvent event)
+    {
+        events.wheel(event.getPreciseWheelRotation());
     }
 
     @Override

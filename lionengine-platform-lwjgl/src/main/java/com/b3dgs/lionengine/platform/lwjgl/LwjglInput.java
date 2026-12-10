@@ -21,8 +21,8 @@ import java.util.Arrays;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Input of the window of the LWJGL platform: the key, mouse button, cursor and focus callbacks of GLFW given to the
- * {@link LwjglInputListener}s (ADR-0124, ADR-0129).
+ * Input of the window of the LWJGL platform: the key, mouse button, cursor, scroll and focus callbacks of GLFW given to
+ * the {@link LwjglInputListener}s (ADR-0124, ADR-0129, ADR-0351).
  *
  * <p>
  * A key repeat and a key without a GLFW key token are not given; a cursor position in screen coordinates is multiplied
@@ -145,6 +145,21 @@ final class LwjglInput
         for (int i = 0; i < current.length; i++)
         {
             current[i].onCursorMoved(deviceX, deviceY);
+        }
+    }
+
+    /**
+     * Gives a scroll of the mouse wheel or a touchpad to the listeners, as GLFW reports it.
+     *
+     * @param xOffset The horizontal offset, in notches, positive to the right.
+     * @param yOffset The vertical offset, in notches, positive away from the user.
+     */
+    void scroll(double xOffset, double yOffset)
+    {
+        final LwjglInputListener[] current = listeners;
+        for (int i = 0; i < current.length; i++)
+        {
+            current[i].onScroll(xOffset, yOffset);
         }
     }
 

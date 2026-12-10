@@ -24,6 +24,8 @@ import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.event.MouseMotionListener;
+import java.awt.event.MouseWheelEvent;
+import java.awt.event.MouseWheelListener;
 import java.util.Collections;
 
 import com.b3dgs.lionengine.LogSink;
@@ -167,6 +169,36 @@ final class AwtInputFixtures
                 case MouseEvent.MOUSE_EXITED -> listeners[i].mouseExited(event);
                 default -> sendMotion(event);
             }
+        }
+    }
+
+    /**
+     * Sends a wheel event to the mouse wheel listeners of a canvas: a unit scroll whose precise rotation is the notches
+     * turned, its whole rotation the notches rounded toward zero.
+     *
+     * @param canvas The canvas.
+     * @param notches The notches turned, positive toward the player.
+     */
+    static void wheel(Canvas canvas, double notches)
+    {
+        final MouseWheelEvent event = new MouseWheelEvent(canvas,
+                                                          MouseEvent.MOUSE_WHEEL,
+                                                          0L,
+                                                          0,
+                                                          1,
+                                                          1,
+                                                          1,
+                                                          1,
+                                                          0,
+                                                          false,
+                                                          MouseWheelEvent.WHEEL_UNIT_SCROLL,
+                                                          3,
+                                                          (int) notches,
+                                                          notches);
+        final MouseWheelListener[] listeners = canvas.getMouseWheelListeners();
+        for (int i = 0; i < listeners.length; i++)
+        {
+            listeners[i].mouseWheelMoved(event);
         }
     }
 

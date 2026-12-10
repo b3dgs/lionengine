@@ -276,16 +276,17 @@ final class AwtRaster
 
     /**
      * Tells whether an entry is drawn texel for pixel: not rotated, with a scale of {@code 1} or {@code -1} on each
-     * axis.
+     * axis once multiplied by the zoom of its viewport (ADR-0351).
      *
      * @param command The entry.
      * @return {@code true} if it is.
      */
     private static boolean isUnit(RenderCommand command)
     {
+        final double zoom = command.getViewportZoom();
         return Float.compare(Math.abs(command.getRotation()), 0.0F) == 0
-               && Float.compare(Math.abs(command.getScaleX()), 1.0F) == 0
-               && Float.compare(Math.abs(command.getScaleY()), 1.0F) == 0;
+               && Double.compare(Math.abs(command.getScaleX() * zoom), 1.0) == 0
+               && Double.compare(Math.abs(command.getScaleY() * zoom), 1.0) == 0;
     }
 
     /**

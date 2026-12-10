@@ -18,8 +18,8 @@ package com.b3dgs.lionengine.render;
 
 /**
  * One stage read from a {@link CommandBuffer}, for a render backend: a step run between the entries of two layers,
- * copied by {@link CommandBuffer#readStage(int, RenderStage)} (ADR-0209, REQ-FILTER-009, REQ-SPRITE-016,
- * REQ-SPRITE-017).
+ * copied by {@link CommandBuffer#readStage(int, RenderStage)} (ADR-0209, ADR-0351, REQ-FILTER-009, REQ-SPRITE-016,
+ * REQ-SPRITE-017, REQ-SPRITE-018).
  *
  * <p>
  * A backend keeps one instance and reads each stage of the frame into it, in the order the stages run: by ascending
@@ -67,6 +67,8 @@ public final class RenderStage
     int viewportWidth;
     /** The height of the viewport in pixels, the logical frame height for the whole frame. */
     int viewportHeight;
+    /** The zoom of the viewport, {@link Viewport#NO_ZOOM} for none. */
+    float viewportZoom;
 
     /**
      * Creates a stage holder, to be filled by {@link CommandBuffer#readStage(int, RenderStage)}.
@@ -248,6 +250,20 @@ public final class RenderStage
     public int getViewportHeight()
     {
         return viewportHeight;
+    }
+
+    /**
+     * Returns the zoom of the viewport of the stage (ADR-0351, REQ-SPRITE-018). The lights of a lighting are drawn
+     * with their position, radius and height multiplied by it, from the top-left corner of the viewport: the light
+     * {@code k} at {@code (getViewportX() + getLightX(k) * zoom, getViewportY() + getLightY(k) * zoom)} of the
+     * logical frame, of radius {@code getLightRadius(k) * zoom} and height {@code getLightHeight(k) * zoom}. An effect
+     * and a line scroll change the frame drawn so far inside the rectangle of the viewport, whatever its zoom.
+     *
+     * @return The zoom, finite and positive, {@link Viewport#NO_ZOOM} for a viewport without zoom.
+     */
+    public float getViewportZoom()
+    {
+        return viewportZoom;
     }
 
     /**

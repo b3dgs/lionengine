@@ -24,14 +24,18 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 
 /**
- * Tables from AWT key codes and mouse buttons to engine input codes (REQ-IN-002, ADR-0035, ADR-0096, ADR-0097).
+ * Tables from AWT key codes and mouse buttons to engine input codes (REQ-IN-002, REQ-IN-010, ADR-0035, ADR-0096,
+ * ADR-0097, ADR-0351).
  *
  * <p>
  * Engine keys are named by their position on a US layout, so a key maps by its AWT virtual key code and its location:
  * the left and right {@code SHIFT}, {@code CONTROL} and {@code ALT} keys by {@link KeyEvent#getKeyLocation()} (an
- * unknown location gives the left key; {@link KeyEvent#VK_ALT_GRAPH} is the right {@code ALT}), and a key of the
- * numeric keypad has no engine code yet. Mouse buttons 1, 2 and 3 are the left, middle and right pointer buttons.
- * Anything else gives {@link #NONE}.
+ * unknown location gives the left key; {@link KeyEvent#VK_ALT_GRAPH} is the right {@code ALT}). Of the numeric keypad,
+ * only {@link KeyEvent#VK_ADD} and {@link KeyEvent#VK_SUBTRACT} have an engine code, {@link Key#NUMPAD_ADD} and
+ * {@link Key#NUMPAD_SUBTRACT}. {@link KeyEvent#VK_MINUS} is {@link Key#MINUS}; {@link KeyEvent#VK_EQUALS} is
+ * {@link Key#EQUALS}, and so is {@link KeyEvent#VK_PLUS}, which some layouts send for the main-row key that carries
+ * {@code +}. Mouse buttons 1, 2 and 3 are the left, middle and right pointer buttons. Anything else gives
+ * {@link #NONE}.
  * </p>
  *
  * <p>
@@ -95,6 +99,10 @@ final class AwtCodes
         KEYS[KeyEvent.VK_SHIFT] = Key.SHIFT_LEFT;
         KEYS[KeyEvent.VK_CONTROL] = Key.CONTROL_LEFT;
         KEYS[KeyEvent.VK_ALT] = Key.ALT_LEFT;
+        KEYS[KeyEvent.VK_MINUS] = Key.MINUS;
+        KEYS[KeyEvent.VK_EQUALS] = Key.EQUALS;
+        KEYS[KeyEvent.VK_ADD] = Key.NUMPAD_ADD;
+        KEYS[KeyEvent.VK_SUBTRACT] = Key.NUMPAD_SUBTRACT;
     }
 
     /**
@@ -108,7 +116,7 @@ final class AwtCodes
     {
         return switch (location)
         {
-            case KeyEvent.KEY_LOCATION_NUMPAD -> NONE;
+            case KeyEvent.KEY_LOCATION_NUMPAD -> numpad(lookup(keyCode));
             case KeyEvent.KEY_LOCATION_RIGHT -> right(lookup(keyCode));
             default -> lookup(keyCode);
         };
@@ -144,6 +152,10 @@ final class AwtCodes
         {
             code = Key.ALT_RIGHT;
         }
+        else if (keyCode == KeyEvent.VK_PLUS)
+        {
+            code = Key.EQUALS;
+        }
         else if (keyCode >= 0 && keyCode < TABLE)
         {
             code = KEYS[keyCode];
@@ -153,6 +165,21 @@ final class AwtCodes
             code = NONE;
         }
         return code;
+    }
+
+    /**
+     * Returns the engine code of a key of the numeric keypad.
+     *
+     * @param code The engine code of its AWT key code.
+     * @return The code for the add and subtract keys of the keypad, {@link #NONE} for any other.
+     */
+    private static int numpad(int code)
+    {
+        return switch (code)
+        {
+            case Key.NUMPAD_ADD, Key.NUMPAD_SUBTRACT -> code;
+            default -> NONE;
+        };
     }
 
     /**

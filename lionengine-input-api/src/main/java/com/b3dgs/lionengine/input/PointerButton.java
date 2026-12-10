@@ -17,7 +17,8 @@
 package com.b3dgs.lionengine.input;
 
 /**
- * Engine codes of the pointer buttons, for mouse and touch (REQ-IN-001, ADR-0035, ADR-0096).
+ * Engine codes of the pointer buttons, for mouse and touch, and of the mouse wheel notches (REQ-IN-001, REQ-IN-009,
+ * ADR-0035, ADR-0096, ADR-0351).
  *
  * <p>
  * Codes are engine-defined {@code int} constants in the pointer range {@code [0x0200, 0x02FF]} of the flat code
@@ -35,13 +36,29 @@ public final class PointerButton
     public static final int RIGHT = LEFT + 1;
     /** The middle mouse button (wheel click). Definition-file name {@code POINTER_MIDDLE}. */
     public static final int MIDDLE = RIGHT + 1;
+    /**
+     * One notch of the mouse wheel turned up, away from the player (REQ-IN-009, ADR-0351). A notch is a press and a
+     * release posted together, so the step that sees it gets {@link InputState#wasPressed(Action)} and
+     * {@link InputState#wasReleased(Action)} both {@code true} for an action bound to it, and
+     * {@link InputState#isDown(Action)} {@code false}; the notches that arrive before one step give one press edge,
+     * and an analog action bound to it stays at {@code 0}, since a value is a level.
+     * {@link InputState#getPressedCode()} returns it like any press, so a menu can capture it. An ordinary code that a
+     * game binds like any other: the engine gives it no meaning of its own. Definition-file name
+     * {@code POINTER_WHEEL_UP}.
+     */
+    public static final int WHEEL_UP = MIDDLE + 1;
+    /**
+     * One notch of the mouse wheel turned down, toward the player, posted as {@link #WHEEL_UP} is (REQ-IN-009,
+     * ADR-0351). Definition-file name {@code POINTER_WHEEL_DOWN}.
+     */
+    public static final int WHEEL_DOWN = WHEEL_UP + 1;
 
     /** First code of the range, 0x0200. */
     static final int FIRST = LEFT;
     /** Names of the constants in code order, without the definition-file prefix {@code POINTER_}. */
     static final String[] NAMES =
     {
-        "LEFT", "RIGHT", "MIDDLE"
+        "LEFT", "RIGHT", "MIDDLE", "WHEEL_UP", "WHEEL_DOWN"
     };
 
     /**

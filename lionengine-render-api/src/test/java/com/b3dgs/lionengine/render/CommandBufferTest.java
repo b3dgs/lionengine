@@ -794,14 +794,14 @@ final class CommandBufferTest
     }
 
     /**
-     * Frames that fit the capacity allocate nothing, sorting, viewports, mixed blend modes, stages, lights and reads
-     * included (ADR-0019, ADR-0196, ADR-0209), measured in steady state by {@link AllocationMeasure}.
+     * Frames that fit the capacity allocate nothing, sorting, zoomed viewports, mixed blend modes, stages, lights and
+     * reads included (ADR-0019, ADR-0196, ADR-0209, ADR-0351), measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testSteadyStateAllocatesNothing()
     {
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
-        final Viewport viewport = new Viewport(0, 0, 160, 120);
+        final Viewport viewport = new Viewport(0, 0, 160, 120, 2.0F);
         final RenderCommand command = new RenderCommand();
         final RenderStage stage = new RenderStage();
         final long[] checksum = new long[1];
@@ -851,7 +851,8 @@ final class CommandBufferTest
             for (int rank = 0; rank < buffer.getStageCount(); rank++)
             {
                 buffer.readStage(rank, stage);
-                checksum += stage.getLayer() + stage.getViewportWidth() + stage.getLightCount();
+                checksum += stage.getLayer() + stage.getViewportWidth() + stage.getLightCount()
+                            + (long) stage.getViewportZoom();
                 for (int light = 0; light < stage.getLightCount(); light++)
                 {
                     checksum += stage.getLightColor(light) + (long) stage.getLightRadius(light)
@@ -864,7 +865,8 @@ final class CommandBufferTest
                 checksum += buffer.getTexture(entry) + buffer.getViewportWidth(entry) + buffer.getBlend(entry).ordinal();
                 buffer.read(rank, command);
                 checksum += command.getTexture() + command.getViewportWidth() + command.getBlend().ordinal()
-                            + command.getNormalMap() + command.getIndexMap() + command.getLinePalette();
+                            + command.getNormalMap() + command.getIndexMap() + command.getLinePalette()
+                            + (long) command.getViewportZoom();
             }
         }
         return checksum;

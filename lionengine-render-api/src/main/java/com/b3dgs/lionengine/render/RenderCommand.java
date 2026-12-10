@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.render;
 /**
  * One entry read from a {@link CommandBuffer}, for a render backend: every value of the entry, copied by
  * {@link CommandBuffer#read(int, RenderCommand)} after a single check of the rank (ADR-0156, ADR-0026, ADR-0196,
- * ADR-0209, ADR-0245).
+ * ADR-0209, ADR-0245, ADR-0351).
  *
  * <p>
  * A backend keeps one instance and reads each entry of the frame into it, in drawing order, instead of calling one
@@ -81,6 +81,8 @@ public final class RenderCommand
     int viewportWidth;
     /** The height of the viewport in pixels, the logical frame height for the whole frame. */
     int viewportHeight;
+    /** The zoom of the viewport, {@link Viewport#NO_ZOOM} for none. */
+    float viewportZoom;
 
     /**
      * Creates a command holder, to be filled by {@link CommandBuffer#read(int, RenderCommand)}.
@@ -349,5 +351,20 @@ public final class RenderCommand
     public int getViewportHeight()
     {
         return viewportHeight;
+    }
+
+    /**
+     * Returns the zoom of the viewport of the entry (ADR-0351, REQ-SPRITE-018): the entry is drawn with its position
+     * and its scale multiplied by it, from the top-left corner of the viewport, its pivot at
+     * {@code (getViewportX() + getX() * zoom, getViewportY() + getY() * zoom)} of the logical frame and its scale
+     * {@code (getScaleX() * zoom, getScaleY() * zoom)}, computed in {@code double} so that the edges of two entries
+     * placed side by side meet; its pivot, rotation, colors, layer and blend mode are unchanged, and its clip is the
+     * rectangle of the viewport. An entry drawn through a line table ({@link #getLineTable()}) is not zoomed.
+     *
+     * @return The zoom, finite and positive, {@link Viewport#NO_ZOOM} for a viewport without zoom.
+     */
+    public float getViewportZoom()
+    {
+        return viewportZoom;
     }
 }

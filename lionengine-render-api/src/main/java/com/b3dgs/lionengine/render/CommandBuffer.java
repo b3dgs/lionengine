@@ -18,8 +18,8 @@ package com.b3dgs.lionengine.render;
 
 /**
  * Render commands of one frame, in preallocated parallel primitive arrays (ADR-0026, ADR-0031, ADR-0033, ADR-0196,
- * ADR-0209, ADR-0245, ADR-0256, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016, REQ-SPRITE-017,
- * REQ-FILTER-009, REQ-RASTER-001, REQ-RASTER-002, REQ-FLOOR-002).
+ * ADR-0209, ADR-0245, ADR-0256, ADR-0351, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016,
+ * REQ-SPRITE-017, REQ-SPRITE-018, REQ-FILTER-009, REQ-RASTER-001, REQ-RASTER-002, REQ-FLOOR-002).
  *
  * <p>
  * Each frame, the render code clears the buffer, then adds one entry per draw with
@@ -39,8 +39,14 @@ package com.b3dgs.lionengine.render;
  *
  * <p>
  * A viewport set with {@link #setViewport(Viewport)} clips and offsets the entries added after it, until the next
- * viewport or {@link #resetViewport()}; the default viewport is the whole logical frame. When full, the buffer doubles
- * its capacity at the next {@link #add(int, int, int, int, int)}; once it fits the busiest frame, it allocates nothing
+ * viewport or {@link #resetViewport()}; the default viewport is the whole logical frame. A viewport with a zoom
+ * ({@link Viewport#zoom()}, ADR-0351) draws those entries with their position and their size multiplied by its zoom
+ * from its top-left corner, and the lights of the lighting stages added under it too, while the entries added after
+ * {@link #resetViewport()} (a heads-up display, a menu, a cursor) are drawn at their own size: the getters of the
+ * buffer give the values as set, and a backend reads the zoom of an entry with {@link RenderCommand#getViewportZoom()}
+ * after {@link #read(int, RenderCommand)}, and the zoom of a stage with {@link RenderStage#getViewportZoom()}; the
+ * buffer has no checked getter for it. When full, the buffer doubles its capacity at the next
+ * {@link #add(int, int, int, int, int)}; once it fits the busiest frame, it allocates nothing
  * (ADR-0019). Thread: the runtime thread writes it in the render phase and the backend reads it in
  * {@code present}; not thread-safe.
  * </p>
@@ -177,7 +183,8 @@ public final class CommandBuffer
     }
 
     /**
-     * Sets the viewport of the entries added from now on.
+     * Sets the viewport of the entries added from now on, and of the stages: the rectangle that clips and offsets them,
+     * and the zoom they are drawn at ({@link Viewport}, ADR-0351).
      *
      * @param viewport The viewport, in logical-frame pixels (never {@code null}).
      * @throws IllegalArgumentException If {@code viewport} is {@code null}.
@@ -188,7 +195,7 @@ public final class CommandBuffer
     }
 
     /**
-     * Sets the whole logical frame as the viewport of the entries added from now on.
+     * Sets the whole logical frame, without zoom, as the viewport of the entries added from now on.
      */
     public void resetViewport()
     {
@@ -609,6 +616,7 @@ public final class CommandBuffer
         target.viewportY = viewports.getY(viewport);
         target.viewportWidth = viewports.getWidth(viewport);
         target.viewportHeight = viewports.getHeight(viewport);
+        target.viewportZoom = viewports.getZoom(viewport);
     }
 
     /**
@@ -958,6 +966,7 @@ public final class CommandBuffer
         target.viewportY = viewports.getY(viewport);
         target.viewportWidth = viewports.getWidth(viewport);
         target.viewportHeight = viewports.getHeight(viewport);
+        target.viewportZoom = viewports.getZoom(viewport);
         lines.read(entry, target);
     }
 
