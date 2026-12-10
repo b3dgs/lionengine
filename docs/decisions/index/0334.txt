@@ -1,0 +1,1 @@
+index: - [`ADR-0334`](0334-desktop-editor-on-swing-and-flatlaf.md) — Desktop editor on Swing and FlatLaf (owner choice), engine views through `render-awt`, inspectors generated from schemas, extension by explicit registration in a per-game launcher, headless logic in `editor` (PROPOSED, 2026-12-10).

@@ -343,7 +343,14 @@ Statements inside accepted ADRs such as "the requirements stay PROPOSED until va
 
 <!-- generated:begin proposed-decisions (do not edit: the sources are docs/decisions/index/NNNN.txt and the Status line of each ADR; run python3 -I scripts/generate-docs.py) -->
 
-None at the moment.
+- [`ADR-0330`](0330-engine-editor-scope-and-organization.md) — Engine editor: scope and organization (owner request of 2026-12-08): an editor of the data the engine reads, built on the engine (replaces the editor non-goal of `vision.md`), modules `level`, `edit`, `edit-live`, `editor`, `editor-swing`, one repository and build, the engine-editor compatibility rule enforced by checks, phases E0 to E7 (PROPOSED, 2026-12-10).
+- [`ADR-0331`](0331-parameter-schemas-of-definition-factories.md) — Parameter schemas declared by the factories of definition files: name, type, default, range, unit, description, `basic` and `player-editable` flags, in `core`, used to read the values; JSON Schema export and a completeness contract suite (PROPOSED, 2026-12-10).
+- [`ADR-0332`](0332-edit-documents-operations-and-journal.md) — Edit documents, operations and journal: JSON Patch operations over JSON Pointer paths, checked against the schemas, undo and redo, a journal guarded by revision and content hash, diff-friendly saving, module `edit` (PROPOSED, 2026-12-10).
+- [`ADR-0333`](0333-engine-native-level-format.md) — Engine-native level format `lionengine.level` (owner choice): tile layers, object layers naming definitions with values checked by schemas, shapes and paths, level properties; module `level`; Tiled and LDtk kept as loaders and importers (PROPOSED, 2026-12-10).
+- [`ADR-0334`](0334-desktop-editor-on-swing-and-flatlaf.md) — Desktop editor on Swing and FlatLaf (owner choice), engine views through `render-awt`, inspectors generated from schemas, extension by explicit registration in a per-game launcher, headless logic in `editor` (PROPOSED, 2026-12-10).
+- [`ADR-0335`](0335-in-game-editor-for-developers-and-players.md) — In-game editor in `edit-live`: a development profile (live editing on desktop and devices, desktop editor attached in development builds only) and a player profile (changes allowed by the game, kept as patches in user storage, never in the project), applied between steps, touch front-end on `ui` (PROPOSED, 2026-12-10).
+- [`ADR-0336`](0336-editor-distribution-minimal-runtime-and-openjdk-license.md) — Editor distribution with a minimal Java runtime (`jlink`, `jpackage`, as ADR-0310) and the license entry "GPL-2.0-only WITH Classpath-exception-2.0" for a bundled OpenJDK runtime only (PROPOSED, 2026-12-10).
+- [`ADR-0337`](0337-agent-surface-of-the-editor.md) — Command line (`validate`, `schema`, `import`, `apply`, `render`) and Model Context Protocol server of the editor for agents; playtest bots left to a later ADR (PROPOSED, 2026-12-10).
 
 <!-- generated:end proposed-decisions -->
 

@@ -1,0 +1,1 @@
+index: - [`ADR-0337`](0337-agent-surface-of-the-editor.md) — Command line (`validate`, `schema`, `import`, `apply`, `render`) and Model Context Protocol server of the editor for agents; playtest bots left to a later ADR (PROPOSED, 2026-12-10).
