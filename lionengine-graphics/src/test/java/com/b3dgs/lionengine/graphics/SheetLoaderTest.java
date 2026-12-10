@@ -512,4 +512,13 @@ final class SheetLoaderTest
         assertEquals(0xFFA0B1C2, SheetTemplates.parseColor("#a0B1c2"));
         assertEquals(0x80FFFFFF, SheetTemplates.parseColor("#80FFFFFF"));
     }
+
+    /**
+     * Tests that the published schema is closed: no parameter can be declared on it.
+     */
+    @Test
+    void testSchemaClosed()
+    {
+        assertThrows(IllegalStateException.class, () -> SheetLoader.getSchema().text("extra").defaultValue("x"));
+    }
 }

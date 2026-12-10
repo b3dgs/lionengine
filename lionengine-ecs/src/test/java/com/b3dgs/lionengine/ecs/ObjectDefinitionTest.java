@@ -384,4 +384,13 @@ final class ObjectDefinitionTest
         assertEquals("test:tough", error.getParameter());
         assertTrue(error.getMessage().contains(ObjectDefinition.ERROR_REPEATED_TYPE + HEALTH), error.getMessage());
     }
+
+    /**
+     * Tests that the published schema is closed: no parameter can be declared on it.
+     */
+    @Test
+    void testSchemaClosed()
+    {
+        assertThrows(IllegalStateException.class, () -> ObjectDefinition.getSchema().text("extra").defaultValue("x"));
+    }
 }

@@ -97,6 +97,10 @@ Pitfalls met:
 - After a pull request merges, the remote branch is deleted: `git fetch --prune`, then recreate the branch from `origin/rewrite/v11`.
 - When a batch moves a menu row, update the fixed tap coordinates of `android/showcase/src/androidTest/java/com/b3dgs/lionengine/showcase/android/ShowcaseActivityTest.java`; only the CI Android job runs it.
 
+## Running the editor commands
+
+An agent that changes a definition file, a schema or an engine reader checks its data files and exports the schemas with the editor command line ([ADR-0337](decisions/0337-agent-surface-of-the-editor.md), [`features/editor-command-line.md`](features/editor-command-line.md)); the CI runs the same commands on every build. Build the class path once, then run `schema <folder>` to write the JSON Schemas (each reader's schema is closed, so a declaration made outside its reader fails with `IllegalStateException`) and `validate <path>...` on the files or folders changed: `EditorLauncher` for the engine formats, the launcher of a game for its own files (`com.b3dgs.lionengine.showcase.editor.<Game>Editor`, `BombEditor` in `examples` for a game of your own). The exact commands are in [`testing.md`](testing.md), "Running the editor commands". `validate` prints one line per invalid file (`file:line:column: message (path, id, parameter)`) and exits `0` when every file is valid, `1` when one is invalid and `2` on a usage or read error: fix the file named, never the command.
+
 ## Where the work stands
 
 The state of every batch, and the next one to take, is the batch status of [`features/README.md`](features/README.md), generated from the `batch-status` block at the end of each feature page; each batch updates the block of its own page, and the "State" section of its feature page holds what it delivered. Nothing else records progress: the hand-off list this section held from 2026-11-25 to 2026-12-01 repeated those pages (the git history keeps it).

@@ -283,4 +283,13 @@ final class AutoTileRulesLoaderTest
         assertThrows(IllegalArgumentException.class, () -> loader.load(KEY, 0));
         assertEquals(0, provider.getOpened());
     }
+
+    /**
+     * Tests that the published schema is closed: no parameter can be declared on it.
+     */
+    @Test
+    void testSchemaClosed()
+    {
+        assertThrows(IllegalStateException.class, () -> AutoTileRulesLoader.getSchema().text("extra").defaultValue("x"));
+    }
 }

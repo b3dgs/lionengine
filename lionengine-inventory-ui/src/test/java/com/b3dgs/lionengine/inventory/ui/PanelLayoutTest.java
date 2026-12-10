@@ -351,4 +351,13 @@ final class PanelLayoutTest
         assertThrows(IllegalArgumentException.class, () -> new PanelArea("a", 0, 0, 0, 1));
         assertThrows(IllegalArgumentException.class, () -> new PanelArea("a", 0, 0, 1, 0));
     }
+
+    /**
+     * Tests that the published schema is closed: no parameter can be declared on it.
+     */
+    @Test
+    void testSchemaClosed()
+    {
+        assertThrows(IllegalStateException.class, () -> PanelLayout.getSchema().text("extra").defaultValue("x"));
+    }
 }

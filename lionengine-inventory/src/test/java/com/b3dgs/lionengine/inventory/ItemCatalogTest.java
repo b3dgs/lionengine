@@ -471,4 +471,13 @@ final class ItemCatalogTest
         assertThrows(IllegalArgumentException.class, () -> new ItemAttribute(null, "Level", WHITE));
         assertThrows(IllegalArgumentException.class, () -> new ItemAttribute(ReferenceItems.LEVEL, null, WHITE));
     }
+
+    /**
+     * Tests that the published schema is closed: no parameter can be declared on it.
+     */
+    @Test
+    void testSchemaClosed()
+    {
+        assertThrows(IllegalStateException.class, () -> ItemCatalog.getSchema().text("extra").defaultValue("x"));
+    }
 }

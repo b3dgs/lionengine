@@ -166,6 +166,11 @@ final class PanelSchema
                                                                              + " in order.")
                                                                 .optional();
 
+    static
+    {
+        SCHEMA.close();
+    }
+
     /**
      * Private constructor.
      */

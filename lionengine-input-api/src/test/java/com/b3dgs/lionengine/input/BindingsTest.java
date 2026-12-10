@@ -220,4 +220,13 @@ final class BindingsTest
         assertThrows(IllegalArgumentException.class, () -> Bindings.read(root, null));
         assertThrows(IllegalArgumentException.class, () -> Bindings.read(root, sameName));
     }
+
+    /**
+     * Tests that the published schema is closed: no parameter can be declared on it.
+     */
+    @Test
+    void testSchemaClosed()
+    {
+        assertThrows(IllegalStateException.class, () -> Bindings.getSchema().text("extra").defaultValue("x"));
+    }
 }

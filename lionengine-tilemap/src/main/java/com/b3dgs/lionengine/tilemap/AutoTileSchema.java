@@ -155,6 +155,11 @@ final class AutoTileSchema
                                                                            + " wins; empty for none.")
                                                               .required();
 
+    static
+    {
+        SCHEMA.close();
+    }
+
     /**
      * Private constructor.
      */

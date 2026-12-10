@@ -415,4 +415,13 @@ final class ParticleLoaderTest
         assertThrows(IllegalArgumentException.class, () -> ParticleLoader.load(resources, null));
         assertThrows(IllegalArgumentException.class, () -> ParticleLoader.load(resources, KEY, null));
     }
+
+    /**
+     * Tests that the published schema is closed: no parameter can be declared on it.
+     */
+    @Test
+    void testSchemaClosed()
+    {
+        assertThrows(IllegalStateException.class, () -> ParticleLoader.getSchema().text("extra").defaultValue("x"));
+    }
 }

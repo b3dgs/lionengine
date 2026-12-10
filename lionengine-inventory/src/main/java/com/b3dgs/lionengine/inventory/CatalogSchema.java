@@ -257,6 +257,11 @@ final class CatalogSchema
                                                               .description("Item definitions, in order.")
                                                               .required();
 
+    static
+    {
+        SCHEMA.close();
+    }
+
     /**
      * Private constructor.
      */

@@ -58,7 +58,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 6 | [`real-time-strategy.md`](real-time-strategy.md) | `showcase`, `android/showcase`; from batch 6 `network`, `multiplayer` | REQ-PATH-003 to REQ-PATH-005, REQ-STD-021, REQ-MAP-016, REQ-MAP-017, REQ-UI-007, REQ-UI-008, REQ-PLATFORM-004; for batch 8 REQ-PLATFORM-005, REQ-MAP-004 and REQ-MAP-011 (by the engine batches of their pages) |
 | E0–E7 | [`editor.md`](editor.md) | planned `level`, `edit`, `edit-live`, `editor`, `editor-swing` (overview; the batches are on the page of each phase) | REQ-EDIT-001 to REQ-EDIT-012 |
 | E1 | [`parameter-schemas.md`](parameter-schemas.md) | `core`, `ecs`, `traits`, `graphics`, `tilemap`, `ui`, `inventory`, `inventory-ui`, `input-api`, `dynamics`, `examples` | REQ-EDIT-002 |
-| E1 | [`editor-command-line.md`](editor-command-line.md) | `editor`; batch 2 `ecs`, `graphics`, `tilemap`, `inventory`, `inventory-ui`, `input-api`; batch 3 `core`, `examples`, `showcase`, `showcase-editor` | REQ-EDIT-010, REQ-EDIT-001, REQ-EDIT-012 |
+| E1 | [`editor-command-line.md`](editor-command-line.md) | `editor`; batch 2 `ecs`, `graphics`, `tilemap`, `inventory`, `inventory-ui`, `input-api`; batch 3 `core`, `examples`, `showcase`, `showcase-editor`; batch 4 the `linux` job of `build.yml` | REQ-EDIT-010, REQ-EDIT-001, REQ-EDIT-012 |
 
 <!-- generated:end feature-pages -->
 
@@ -126,9 +126,9 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | 4 | 1 (2026-12-07, ADR-0251), 2 (2026-12-07, ADR-0252), 3 (2026-12-09, ADR-0253), 4 (2026-12-07, ADR-0254) | none |
 | 5–6 | [`perspective-floor.md`](perspective-floor.md) | 4 | 1 (2026-12-08, ADR-0258), 2 (2026-12-08, ADR-0259), 3 (2026-12-08, ADR-0260), 4 (2026-12-08, ADR-0289) | none |
 | 6 | [`real-time-strategy.md`](real-time-strategy.md) | 8 | 1 (2026-12-08, ADR-0283), 2 (2026-12-09, ADR-0284), 3 (2026-12-09, ADR-0285), 4 (2026-12-09, ADR-0286), 5 (2026-12-09, ADR-0287), 6 (2026-12-09, ADR-0288), 7 (2026-12-09, ADR-0290), 8 (2026-12-09, ADR-0296) | none |
-| E0–E7 | [`editor.md`](editor.md) | phases E0 to E7 (one feature page each) | E0 (2026-12-10, ADR-0330 to ADR-0337 accepted) | E1 to E7 (E1 (end) started: [`editor-command-line.md`](editor-command-line.md) batch 1 done, ADR-0341); next: [`editor-command-line.md`](editor-command-line.md) batch 2 |
+| E0–E7 | [`editor.md`](editor.md) | phases E0 to E7 (one feature page each) | E0 (2026-12-10, ADR-0330 to ADR-0337 accepted), E1 (2026-12-10) | E2 to E7 (E1 done, its end included: [`editor-command-line.md`](editor-command-line.md) batches 1 to 4, ADR-0341, ADR-0342); next: phase E2 |
 | E1 | [`parameter-schemas.md`](parameter-schemas.md) | 9 | 1 (2026-12-10, ADR-0331); maps and alternatives added before batch 2 (2026-12-10, ADR-0338); 2 (2026-12-10, ADR-0331, ADR-0338); 3 (2026-12-10, ADR-0331, ADR-0338); schema constraints (2026-12-10, ADR-0339); 5 (2026-12-10, ADR-0331, nothing to migrate); 4 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 6 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 7 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); unions and text lengths (2026-12-10, ADR-0340); 8 (2026-12-10, ADR-0331, ADR-0338, ADR-0340); 9 (2026-12-10, ADR-0331, ADR-0338, ADR-0339) | none; next: none (the migration is complete; a game factory may register without a schema, owner decision of 2026-12-10) |
-| E1 | [`editor-command-line.md`](editor-command-line.md) | 4 | 1 (2026-12-10, ADR-0341), 2 (2026-12-10, ADR-0341), 3 (2026-12-10, ADR-0342) | 4; next: batch 4 (the CI step) |
+| E1 | [`editor-command-line.md`](editor-command-line.md) | 4 | 1 (2026-12-10, ADR-0341), 2 (2026-12-10, ADR-0341), 3 (2026-12-10, ADR-0342), 4 (2026-12-10) | none |
 
 <!-- generated:end batch-status -->
 

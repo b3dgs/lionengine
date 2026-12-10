@@ -119,6 +119,11 @@ public final class ObjectDefinition
                                                                                      .description(TRAITS_DESCRIPTION)
                                                                                      .required();
 
+    static
+    {
+        SCHEMA.close();
+    }
+
     /**
      * Returns the schema of the root of an object definition file, the one {@link #read} reads through: the
      * {@code format} and {@code version} members and the {@value #TRAITS} map, whose values are registered objects

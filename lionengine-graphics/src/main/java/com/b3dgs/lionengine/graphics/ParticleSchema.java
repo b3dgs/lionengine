@@ -250,6 +250,11 @@ final class ParticleSchema
                                                  .description("How a particle is blended with the picture.")
                                                  .defaultValue(BlendMode.NORMAL.name());
 
+    static
+    {
+        SCHEMA.close();
+    }
+
     /** Alpha of an opaque color. */
     private static final int OPAQUE = 0xFF000000;
 

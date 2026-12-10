@@ -88,6 +88,11 @@ final class BindingsSchema
                                                                                    + " leaves the action unbound.")
                                                                       .required();
 
+    static
+    {
+        SCHEMA.close();
+    }
+
     /**
      * Private constructor.
      */
