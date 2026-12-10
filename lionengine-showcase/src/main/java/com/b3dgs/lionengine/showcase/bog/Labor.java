@@ -22,8 +22,9 @@ import com.b3dgs.lionengine.pathfinding.GoalArea;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The work of the workers (ADR-0272, "Economy"), run by their minds ({@link Minds}): the trips to a tree, to a mine
- * and to a site, the strokes, the time in a mine, the loads carried home and dropped.
+ * The work of the workers (ADR-0272, "Economy"; the stroke and the time in a mine 1.25 times faster, ADR-0314), run
+ * by their minds ({@link Minds}): the trips to a tree, to a mine and to a site, the strokes, the time in a mine, the
+ * loads carried home and dropped.
  *
  * <p>
  * <b>Wood.</b> A worker sent to a tree walks to a free cell beside it (a search toward the tree reached beside,
@@ -56,9 +57,9 @@ final class Labor
     /** The most a worker carries. */
     static final int LOAD = 10;
     /** Time between two strokes on a tree, in seconds. */
-    static final double STROKE = 0.6;
+    static final double STROKE = 0.48;
     /** Time a worker stays in a mine, in seconds. */
-    static final double MINE_TIME = 2.0;
+    static final double MINE_TIME = 1.6;
     /** Time between two hammer strokes on a site, in seconds. */
     static final double HAMMER = 0.8;
     /** Distance to a footprint within which a worker is beside it, in meters. */

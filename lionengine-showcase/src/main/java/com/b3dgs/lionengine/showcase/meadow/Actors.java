@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.traits.Lifetime;
 import com.b3dgs.lionengine.traits.LifetimeSystem;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.MovementSystem;
+import com.b3dgs.lionengine.traits.TrackRider;
 import com.b3dgs.lionengine.traits.TransformCaptureSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
@@ -40,15 +41,17 @@ import com.b3dgs.lionengine.traits.Transformable;
  * {@link World}, made of the standard traits ({@link Transformable}, {@link Movable}, {@link Gravity},
  * {@link Jumpable}, {@link Collidable}, {@link Lifetime}) and of the game traits {@link Hero}, {@link Monster} and
  * {@link Item}, and of the props, the moving planks, the lifts and the crates, with the collision roles of ADR-0210,
- * and of the rigid bodies of {@link Physics}.
+ * and of the rigid bodies of {@link Physics}. The fox is also a {@link TrackRider}, which runs round the loops of the
+ * level (ADR-0312).
  *
  * <p>
- * The standard systems run in their slots (ADR-0034): capture, jump (1000), gravity (2000), movement (3000), dynamics
- * (3500) of the rigid bodies, collision (4000) against the solid tiles and the one-way planks of the map and the rigid
- * bodies, lifetime (5000); the stage adds its game systems between them. The fox is in the collision layer
- * {@link #HERO_LAYER} and meets the monsters and the items; the monsters and the items meet the fox only. The props
- * are in the layer {@link #PROP_LAYER}, which the fox and the monsters meet: a plank (one-way platform) and a lift
- * (solid) carry them, a crate (pushable) is pushed by them. Created again for each life, so the level starts afresh.
+ * The standard systems run in their slots (ADR-0034): capture, jump (1000), gravity (2000), movement (3000), track
+ * (3100) of the {@link Loops}, dynamics (3500) of the rigid bodies, collision (4000) against the solid tiles and the
+ * one-way planks of the map and the rigid bodies, lifetime (5000); the stage adds its game systems between them. The
+ * fox is in the collision layer {@link #HERO_LAYER} and meets the monsters and the items; the monsters and the items
+ * meet the fox only. The props are in the layer {@link #PROP_LAYER}, which the fox and the monsters meet: a plank
+ * (one-way platform) and a lift (solid) carry them, a crate (pushable) is pushed by them. Created again for each life,
+ * so the level starts afresh.
  * </p>
  */
 final class Actors implements FollowLookup
@@ -98,6 +101,8 @@ final class Actors implements FollowLookup
     private final Query propQuery = world.createQuery(transformables, props);
     /** The collision, for its pairs. */
     private final CollisionSystem collision;
+    /** The loops. */
+    private final Loops loops;
     /** The rigid bodies. */
     private final Physics physics;
     /** The fox. */
@@ -117,6 +122,7 @@ final class Actors implements FollowLookup
         world.addSystem(new JumpSystem(world, movables, jumpables), JumpSystem.SLOT);
         world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
         world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        loops = Loops.attach(world, transformables, movables, collidables);
         collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, map);
         collision.setPlatformQuery(map::queryPlatforms);
         collision.setSlopeQuery(map::querySlopes);
@@ -131,6 +137,7 @@ final class Actors implements FollowLookup
         jumpable.setVariableHeight(true);
         jumpable.setCutFactor(Tuning.JUMP_CUT);
         addGravity(hero);
+        loops.addRider(hero);
     }
 
     /**
@@ -142,6 +149,16 @@ final class Actors implements FollowLookup
     void addSystem(GameSystem system, int slot)
     {
         world.addSystem(system, slot);
+    }
+
+    /**
+     * Adds a loop, which the fox runs round from the next step.
+     *
+     * @param loop The loop of the level.
+     */
+    void addLoop(Level.Loop loop)
+    {
+        loops.add(loop);
     }
 
     /**
@@ -438,6 +455,28 @@ final class Actors implements FollowLookup
     TraitStorage<Prop> getProps()
     {
         return props;
+    }
+
+    /**
+     * Returns the rider of the fox on the loops.
+     *
+     * @return The track rider of the fox.
+     */
+    TrackRider getRider()
+    {
+        return loops.getRider(hero);
+    }
+
+    /**
+     * Tells whether the fox is on a loop in this step: it rides one, or rode one when the step started and left it in
+     * the step. The fox left on the floor at an end of a loop stands on it without moving into it, so the collisions
+     * ground it from the next step only (ADR-0312); the step it leaves is drawn and dusted as one of the loop.
+     *
+     * @return {@code true} if the fox rides a loop or left one in this step.
+     */
+    boolean isOnLoop()
+    {
+        return loops.getRider(hero).isRiding() || heroes.get(hero).isLooping();
     }
 
     /**

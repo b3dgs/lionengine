@@ -44,7 +44,7 @@ final class StringsTest
     private static final String[] TEXTS =
     {
         "hud.power", "hud.score", "hud.ready", "hud.paused", "hud.crossed", "hud.lost", "hud.prompt", "page.main",
-        "menu.help.main"
+        "menu.help.main", "weapon.bolt", "weapon.spread", "weapon.around"
     };
 
     /** Time of the clock of the loop. */

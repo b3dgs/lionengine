@@ -50,6 +50,12 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * </p>
  *
  * <p>
+ * The low props of the layer {@value #THINGS_LAYER} (a rock, small stones, a bush, a stump, a grave, a cross, old
+ * bones) are listed apart, from the farthest to the nearest by the middle of their base ({@link #getLows()}): the view
+ * draws their upright part among the walkers, so that they sort with them by their feet (ADR-0313).
+ * </p>
+ *
+ * <p>
  * The water tiles of the tileset are animated tiles, its shimmer (REQ-MAP-013, ADR-0268): {@link #update(double)}
  * advances them with the step of the hunt, so they stand still while the game is paused. Half of the crests of the
  * cliffs are the other half mirrored left to right (REQ-MAP-012).
@@ -144,6 +150,43 @@ final class Level implements PathGrid
     }
 
     /**
+     * Lists the low props of the layer of what stands on the ground, from the farthest to the nearest by the middle of
+     * their base, each row from the left: the order they are drawn in.
+     *
+     * @param things The layer of what stands on the ground.
+     * @return The low props, unmodifiable.
+     */
+    private static List<Low> lows(TileMap things)
+    {
+        final List<Low> lows = new ArrayList<>();
+        for (int y = 0; y < things.getHeight(); y++)
+        {
+            for (int x = 0; x < things.getWidth(); x++)
+            {
+                if (!things.isEmpty(x, y) && Tiles.getUpright(things.get(x, y)) >= 0)
+                {
+                    lows.add(new Low(things.get(x, y), x, y));
+                }
+            }
+        }
+        lows.sort(Level::compare);
+        return Collections.unmodifiableList(lows);
+    }
+
+    /**
+     * Orders two low props as they are drawn.
+     *
+     * @param first The first one.
+     * @param second The second one.
+     * @return A negative value if the first is drawn before the second.
+     */
+    private static int compare(Low first, Low second)
+    {
+        final int bases = Double.compare(second.getBase(), first.getBase());
+        return bases == 0 ? Integer.compare(first.column(), second.column()) : bases;
+    }
+
+    /**
      * Orders two props as they are drawn.
      *
      * @param first The first prop.
@@ -178,6 +221,8 @@ final class Level implements PathGrid
     private final List<Place> lairs;
     /** The props. */
     private final List<Prop> props;
+    /** The low props of the layer of what stands on the ground. */
+    private final List<Low> lows;
 
     /**
      * Reads the layers.
@@ -204,6 +249,7 @@ final class Level implements PathGrid
         monsters = places(layers.getObjects(TYPE_MONSTER));
         lairs = places(layers.getObjects(TYPE_LAIR));
         props = props(layers.getObjects(TYPE_PROP));
+        lows = lows(things);
         for (final Prop prop : props)
         {
             root(prop);
@@ -355,6 +401,18 @@ final class Level implements PathGrid
     }
 
     /**
+     * Returns the low props of the layer of what stands on the ground: a rock, small stones, a bush, a stump, a grave,
+     * a cross, old bones (ADR-0313).
+     *
+     * @return The low props, from the farthest to the nearest by the middle of their base, each row from the left;
+     *         unmodifiable.
+     */
+    List<Low> getLows()
+    {
+        return lows;
+    }
+
+    /**
      * Returns the lairs.
      *
      * @return Their places and the kinds that come out of them, not to be changed.
@@ -374,6 +432,30 @@ final class Level implements PathGrid
     record Place(Kind kind, double x, double y)
     {
         // Value type of the level.
+    }
+
+    /**
+     * A low prop of the layer of what stands on the ground, which sorts with the walkers by its base.
+     *
+     * @param tile The tile, one with an upright part ({@link Tiles#getUpright(int)}).
+     * @param column The column of its cell.
+     * @param row The row of its cell, from the bottom.
+     */
+    record Low(int tile, int column, int row)
+    {
+        /** Half of a size. */
+        private static final double HALF = 0.5;
+
+        /**
+         * Returns the vertical coordinate of the middle of the base of the prop: the box that stops the walkers,
+         * standing on the foot of its cell. A walker whose position is above it stands behind the prop.
+         *
+         * @return The coordinate, in meters.
+         */
+        double getBase()
+        {
+            return row + Tiles.getFootprintHeight(tile) * HALF;
+        }
     }
 
     /**

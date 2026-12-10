@@ -105,6 +105,8 @@ public final class Game extends ShowcaseGame
     private final Sounds sounds;
     /** View of the court. */
     private final Court court;
+    /** Sparks of the contacts of the ball. */
+    private final Sparks sparks;
 
     /**
      * Creates the game and loads the images.
@@ -122,6 +124,7 @@ public final class Game extends ShowcaseGame
         sounds = new Sounds(resources);
         setFont(assets.getFont());
         court = new Court(getCommands(), assets);
+        sparks = Sparks.create(resources, renderer.getTextureStore());
     }
 
     @Override
@@ -153,6 +156,7 @@ public final class Game extends ShowcaseGame
     @Override
     protected void release()
     {
+        sparks.release();
         sounds.release();
         assets.release();
     }
@@ -205,5 +209,15 @@ public final class Game extends ShowcaseGame
     Court getCourt()
     {
         return court;
+    }
+
+    /**
+     * Returns the sparks of the contacts of the ball.
+     *
+     * @return The sparks.
+     */
+    Sparks getSparks()
+    {
+        return sparks;
     }
 }

@@ -5,11 +5,11 @@
  "name": "meadow",
  "image": "../images/tiles.png",
  "imagewidth": 256,
- "imageheight": 128,
+ "imageheight": 160,
  "tilewidth": 32,
  "tileheight": 32,
  "columns": 8,
- "tilecount": 32,
+ "tilecount": 40,
  "margin": 0,
  "spacing": 0,
  "tiles": [
@@ -275,6 +275,106 @@
   },
   {
    "id": 29,
+   "properties": [
+    {
+     "name": "collision",
+     "type": "string",
+     "value": "solid"
+    }
+   ]
+  },
+  {
+   "id": 32,
+   "properties": [
+    {
+     "name": "collision",
+     "type": "string",
+     "value": "slope"
+    },
+    {
+     "name": "slope-left",
+     "type": "float",
+     "value": 0
+    },
+    {
+     "name": "slope-right",
+     "type": "float",
+     "value": 0.25
+    }
+   ]
+  },
+  {
+   "id": 33,
+   "properties": [
+    {
+     "name": "collision",
+     "type": "string",
+     "value": "slope"
+    },
+    {
+     "name": "slope-left",
+     "type": "float",
+     "value": 0.25
+    },
+    {
+     "name": "slope-right",
+     "type": "float",
+     "value": 0.5
+    }
+   ]
+  },
+  {
+   "id": 34,
+   "properties": [
+    {
+     "name": "collision",
+     "type": "string",
+     "value": "slope"
+    },
+    {
+     "name": "slope-left",
+     "type": "float",
+     "value": 0.5
+    },
+    {
+     "name": "slope-right",
+     "type": "float",
+     "value": 0.75
+    }
+   ]
+  },
+  {
+   "id": 35,
+   "properties": [
+    {
+     "name": "collision",
+     "type": "string",
+     "value": "slope"
+    },
+    {
+     "name": "slope-left",
+     "type": "float",
+     "value": 0.75
+    },
+    {
+     "name": "slope-right",
+     "type": "float",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": 36,
+   "properties": [
+    {
+     "name": "collision",
+     "type": "string",
+     "value": "solid"
+    }
+   ]
+  },
+  {
+   "id": 37,
    "properties": [
     {
      "name": "collision",

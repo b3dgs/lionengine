@@ -5,11 +5,11 @@
   "name": "ground",
   "image": "ground.png",
   "imagewidth": 128,
-  "imageheight": 64,
+  "imageheight": 256,
   "tilewidth": 16,
   "tileheight": 16,
   "columns": 8,
-  "tilecount": 31,
+  "tilecount": 127,
   "margin": 0,
   "spacing": 0,
   "tiles": []

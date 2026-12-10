@@ -34,6 +34,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * monster stomps it and bounces, higher while the jump key is held, and a chain of stomps before landing doubles the
  * points; any other contact with a monster hurts the fox, knocks it back and makes it safe for a while; a coin touched
  * is taken; a bonus block hit from below gives its coin or its heart, a brick only bumps; the den clears the level.
+ * A fox running fast enough round a loop goes round upside down and runs on, a slower one falls off its wall or slides
+ * back; a stomp, a hit or a lost life throws it off the loop (ADR-0312).
  * The fox loses a life when its health is gone or when it falls into a pit: the level starts again from the beginning,
  * with full health, the score and the coins kept; with no life left the game is over. The time counts while the fox
  * runs. The events of a step tell the scene what to play and show.
@@ -72,6 +74,8 @@ final class Stage
     private static final double FALL_LIFT = 4.0;
     /** Center of a tile, from its corner, in meters. */
     private static final double CENTER = 0.5;
+    /** Most coins kept by step for the sparkles: more than the fox can touch at once and a block. */
+    private static final int MOST_TAKEN = 8;
 
     /** The level. */
     private final Level level;
@@ -81,6 +85,12 @@ final class Stage
     private final boolean[] coinGrid;
     /** The effects. */
     private final Effects effects = new Effects();
+    /** Horizontal center of each coin taken in the last step, in meters. */
+    private final double[] takenX = new double[MOST_TAKEN];
+    /** Vertical center of each coin taken in the last step, in meters. */
+    private final double[] takenY = new double[MOST_TAKEN];
+    /** Coins taken in the last step. */
+    private int taken;
     /** The objects of the current life. */
     private Actors actors;
     /** State. */
@@ -166,6 +176,10 @@ final class Stage
             actors.addProp(place);
         }
         actors.getPhysics().add(level);
+        for (final Level.Loop loop : level.getLoops())
+        {
+            actors.addLoop(loop);
+        }
         actors.addGoal(level.getDen().getCenterX(), level.getDen().y());
         actors.getWorld().flush();
         health = maxHealth;
@@ -188,6 +202,7 @@ final class Stage
     {
         events = pending;
         pending = 0;
+        taken = 0;
         effects.update(seconds);
         updateBump(seconds);
         clock = Math.max(0.0, clock - seconds);
@@ -247,7 +262,7 @@ final class Stage
         if (state == StageState.PLAYING)
         {
             final Movable movable = actors.getMovables().get(id);
-            final boolean bounced = (events & (EVENT_STOMP | EVENT_HURT)) != 0;
+            final boolean bounced = (events & (EVENT_STOMP | EVENT_HURT)) != 0 || actors.getRider().isRiding();
             if (fall <= 0.0 && movable.getVelocityY() > 0.0 && !bounced)
             {
                 events |= EVENT_JUMP;
@@ -370,6 +385,7 @@ final class Stage
     {
         final Hero hero = actors.getHeroes().get(actors.getHero());
         final Movable fox = actors.getMovables().get(actors.getHero());
+        actors.getRider().leave();
         fox.setVelocity(fox.getVelocityX(), hero.isJump() ? Tuning.STOMP_HIGH_BOUNCE : Tuning.STOMP_BOUNCE);
         final int points = Math.min(Tuning.MAX_STOMP_POINTS, Tuning.STOMP_POINTS << Math.min(hero.getChain(), 3));
         hero.setChain(hero.getChain() + 1);
@@ -419,6 +435,7 @@ final class Stage
     {
         health--;
         events |= EVENT_HURT;
+        actors.getRider().leave();
         effects.add(Effects.MARK, (fox.getX() + monster.getX()) / 2.0, (fox.getY() + monster.getY()) / 2.0, 0);
         if (health <= 0)
         {
@@ -445,6 +462,7 @@ final class Stage
         state = StageState.DYING;
         clock = Tuning.DEATH_TIME;
         events |= EVENT_DIE;
+        actors.getRider().leave();
         final Collidable collidable = actors.getCollidables().get(id);
         collidable.setTrigger(true);
         collidable.setMask(0);
@@ -470,17 +488,27 @@ final class Stage
                 if (coinGrid[tile])
                 {
                     coinGrid[tile] = false;
-                    addCoin();
+                    addCoin(x + CENTER, y + CENTER);
                 }
             }
         }
     }
 
     /**
-     * Counts a coin taken, and an extra life every {@value Tuning#COINS_PER_LIFE} coins.
+     * Counts a coin taken, and an extra life every {@value Tuning#COINS_PER_LIFE} coins, and keeps where it was for the
+     * sparkles of the step.
+     *
+     * @param x The horizontal center of the coin, in meters.
+     * @param y The vertical center of the coin, in meters.
      */
-    private void addCoin()
+    private void addCoin(double x, double y)
     {
+        if (taken < MOST_TAKEN)
+        {
+            takenX[taken] = x;
+            takenY[taken] = y;
+            taken++;
+        }
         coins++;
         score += Tuning.COIN_POINTS;
         events |= EVENT_COIN;
@@ -561,7 +589,7 @@ final class Stage
         else
         {
             effects.add(Effects.COIN, x + CENTER, y + 1.0, 0);
-            addCoin();
+            addCoin(x + CENTER, y + 1.0 + CENTER);
         }
     }
 
@@ -611,6 +639,39 @@ final class Stage
     Effects getEffects()
     {
         return effects;
+    }
+
+    /**
+     * Returns the number of coins taken in the last step, out of the tiles or out of a block, up to eight.
+     *
+     * @return The coins taken in the last step.
+     */
+    int getTakenCount()
+    {
+        return taken;
+    }
+
+    /**
+     * Returns the horizontal center of a coin taken in the last step.
+     *
+     * @param index The coin, from {@code 0} to {@link #getTakenCount()} excluded.
+     * @return The center, in meters.
+     */
+    double getTakenX(int index)
+    {
+        return takenX[index];
+    }
+
+    /**
+     * Returns the vertical center of a coin taken in the last step: the middle of its tile, or of the tile over the
+     * block it came out of.
+     *
+     * @param index The coin, from {@code 0} to {@link #getTakenCount()} excluded.
+     * @return The center, in meters.
+     */
+    double getTakenY(int index)
+    {
+        return takenY[index];
     }
 
     /**

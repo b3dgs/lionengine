@@ -1,0 +1,14 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Sparks of a ball contact, in pixels of the frame: a small additive burst in every direction, magenta like the paddle of player 2.",
+  "direction": {"angle": 0, "spread": 360},
+  "speed": [40, 130],
+  "life": [0.2, 0.45],
+  "drag": 3,
+  "size": {"start": [2, 3], "end": 1},
+  "color": {"start": "#FF3F9E", "end": "#701050"},
+  "opacity": {"start": 0.9, "end": 0},
+  "easing": "QUAD_OUT",
+  "blend": "ADDITIVE"
+}

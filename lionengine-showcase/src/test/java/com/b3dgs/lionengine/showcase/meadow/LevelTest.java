@@ -66,6 +66,20 @@ final class LevelTest
     private static final int PRESS = 30;
     /** Longest play of the bot, in steps: two minutes. */
     private static final int LONGEST = 7200;
+    /** Flat tiles of ground before and after the picture of the loop. */
+    private static final int LOOP_FLAT = 5;
+    /** Degrees of a full turn. */
+    private static final int FULL_TURN = 360;
+    /** First angle of the ring of the loop above the ground, from its bottom, in degrees. */
+    private static final int RING_FIRST = 30;
+    /** Angle between two checks of the ring of the loop, in degrees. */
+    private static final int RING_STEP = 10;
+    /** Distance inside the circle of the loop that is empty, in pixels. */
+    private static final double RING_HOLE = 3.0;
+    /** Depth of the ring of the loop beyond its circle, in pixels. */
+    private static final int RING_DEPTH = 7;
+    /** Margin of the cells under a box, so that a side on a tile edge does not count the next cell, in meters. */
+    private static final double EDGE = 1.0E-9;
 
     /**
      * Loads the assets of the game, as the game does.
@@ -198,8 +212,8 @@ final class LevelTest
         final Level level = assets.getLevel();
         final TileMap map = assets.getMap();
 
-        assertEquals(Tiles.GROUND, map.get(5, 1));
-        assertEquals(Tiles.GROUND + 4, map.get(5, 0));
+        assertEquals(Tiles.GROUND, map.get(3, 1));
+        assertEquals(Tiles.GROUND + 4, map.get(3, 0));
         assertEquals(Tiles.GROUND + 2, map.get(35, 1));
         assertEquals(Tiles.GROUND + 1, map.get(38, 1));
         assertEquals(Tiles.PLANK_LEFT, map.get(44, 5));
@@ -209,7 +223,7 @@ final class LevelTest
         assertEquals(Tiles.BRICK, map.get(15, 5));
         assertEquals(Tiles.STONE, map.get(66, 2));
         assertTrue(map.isEmpty(36, 1));
-        assertSame(TileCollision.EMPTY, map.getTileset().getCollision(map.get(6, 2)));
+        assertSame(TileCollision.EMPTY, map.getTileset().getCollision(map.get(17, 2)));
         assertSame(TileCollision.ONE_WAY, map.getTileset().getCollision(Tiles.PLANK));
         assertSame(TileCollision.SOLID, map.getTileset().getCollision(Tiles.HIDDEN));
         assertTrue(level.isGround(45, 5));
@@ -293,6 +307,194 @@ final class LevelTest
     }
 
     /**
+     * The other hills and ramps (ADR-0311): a ramp of one tile over four rising to a flat top of three tiles and
+     * descending by its quarters placed mirrored, a foot tile under each of its first two quarters, mirrored under the
+     * descent; a rise of one tile over two onto the plateau of the beetle; a 45-degree descent from the plateau after
+     * the high ledges. Each slope cell has the tile, the orientation and the heights given, the cell under it the tile
+     * given.
+     */
+    @Test
+    void testSlopes()
+    {
+        final int flipped = TileOrientation.FLIP_HORIZONTAL;
+        final int none = TileOrientation.NONE;
+        final int dirt = Tiles.GROUND + 4;
+        final int[][] cells =
+        {
+            {
+                5, Tiles.RAMP_1, none, Tiles.RAMP_1_FOOT, none, 0, 25
+            },
+            {
+                6, Tiles.RAMP_2, none, Tiles.RAMP_2_FOOT, none, 25, 50
+            },
+            {
+                7, Tiles.RAMP_3, none, dirt, none, 50, 75
+            },
+            {
+                8, Tiles.RAMP_4, none, dirt, none, 75, 100
+            },
+            {
+                9, Tiles.HILL_TOP, none, dirt, none, 100, 100
+            },
+            {
+                11, Tiles.HILL_TOP, none, dirt, none, 100, 100
+            },
+            {
+                12, Tiles.RAMP_4, flipped, dirt, none, 100, 75
+            },
+            {
+                13, Tiles.RAMP_3, flipped, dirt, none, 75, 50
+            },
+            {
+                14, Tiles.RAMP_2, flipped, Tiles.RAMP_2_FOOT, flipped, 50, 25
+            },
+            {
+                15, Tiles.RAMP_1, flipped, Tiles.RAMP_1_FOOT, flipped, 25, 0
+            },
+            {
+                40, Tiles.HILL_LOW, none, Tiles.HILL_LOW_FOOT, none, 0, 50
+            },
+            {
+                41, Tiles.HILL_HIGH, none, dirt, none, 50, 100
+            },
+            {
+                42, Tiles.HILL_TOP, none, dirt, none, 100, 100
+            },
+            {
+                121, Tiles.HILL_TOP, none, dirt, none, 100, 100
+            },
+            {
+                122, Tiles.HILL, flipped, Tiles.HILL_FOOT, flipped, 100, 0
+            }
+        };
+        final TileMap map = assets.getMap();
+        final Slope[] slopes =
+        {
+            new Slope(), new Slope()
+        };
+        for (final int[] cell : cells)
+        {
+            final int x = cell[0];
+            final String place = "Column " + x;
+            assertEquals(cell[1], map.get(x, HILL_ROW), place);
+            assertEquals(cell[2], map.getOrientation(x, HILL_ROW), place);
+            assertEquals(cell[3], map.get(x, HILL_ROW - 1), place);
+            assertEquals(cell[4], map.getOrientation(x, HILL_ROW - 1), place);
+            assertTrue(assets.getLevel().isSolid(x, HILL_ROW - 1), place);
+            assertEquals(1, map.querySlopes(new Box(x + 0.5, HILL_ROW + 0.5, 0.5, 0.5), slopes), place);
+            assertEquals(cell[5] / 100.0, slopes[0].getLeft(), place);
+            assertEquals(cell[6] / 100.0, slopes[0].getRight(), place);
+        }
+        assertEquals(0.75, map.getTileset().getSlopeLeft(Tiles.RAMP_4));
+        assertEquals(0.25, map.getTileset().getSlopeRight(Tiles.RAMP_1));
+    }
+
+    /**
+     * The level holds one loop before the den, on the flat run left for it (ADR-0311, ADR-0312): its radius is the one
+     * of its picture and its floor on the ground; the ground is flat, with no slope and no pit, from
+     * {@value #LOOP_FLAT} tiles before its picture to {@value #LOOP_FLAT} tiles after it, for the run-up and the way
+     * out; the box of the fox riding it meets no ground tile at any angle, so that nothing but the loop holds it.
+     */
+    @Test
+    void testLoop()
+    {
+        final Level level = assets.getLevel();
+        assertEquals(1, level.getLoops().size());
+        final Level.Loop loop = level.getLoops().get(0);
+        assertEquals(Assets.LOOP_RADIUS, loop.radius());
+        final int floor = (int) loop.y();
+        assertEquals(floor, loop.y());
+        assertTrue(loop.x() + loop.radius() + LOOP_FLAT < level.getDen().getCenterX());
+        final int first = (int) Math.floor(loop.x() - loop.radius()) - LOOP_FLAT;
+        final int last = (int) Math.floor(loop.x() + loop.radius()) + LOOP_FLAT;
+        for (int x = first; x <= last; x++)
+        {
+            assertTrue(level.isSolid(x, floor - 1) && !level.isGround(x, floor), "Column " + x);
+        }
+        for (int angle = 0; angle < FULL_TURN; angle++)
+        {
+            final double radians = Math.toRadians(angle);
+            final double distance = loop.radius() - Tuning.HERO_HEIGHT / 2.0;
+            final double x = loop.x() + Math.sin(radians) * distance;
+            final double y = loop.y() + loop.radius() - Math.cos(radians) * distance;
+            assertFalse(meetsGround(level, x, y), "Angle " + angle);
+        }
+    }
+
+    /**
+     * The picture of the loop holds its back and its front, of {@value Assets#LOOP_WIDTH} by
+     * {@value Assets#LOOP_HEIGHT} pixels, together a ring on the circle the fox runs on: empty well inside
+     * {@link Assets#LOOP_RADIUS}, opaque from it to the outer edge of the ring at every angle above the ground.
+     */
+    @Test
+    void testLoopPicture()
+    {
+        final SpriteSheet sheet = assets.getLoop();
+        assertEquals(2, sheet.getCellCount());
+        assertEquals(Assets.LOOP_WIDTH, sheet.getCellWidth());
+        assertEquals(Assets.LOOP_HEIGHT, sheet.getCellHeight());
+        final double radius = Assets.LOOP_RADIUS * Assets.CELL;
+        for (int angle = RING_FIRST; angle <= FULL_TURN - RING_FIRST; angle += RING_STEP)
+        {
+            assertFalse(isRing(sheet, angle, radius - RING_HOLE), "Hole at " + angle);
+            for (int depth = 0; depth < RING_DEPTH; depth++)
+            {
+                assertTrue(isRing(sheet, angle, radius + depth), "Ring at " + angle + ", " + depth);
+            }
+        }
+    }
+
+    /**
+     * Tells whether the back or the front of the loop is opaque at a point of the picture.
+     *
+     * @param sheet The picture of the loop.
+     * @param angle The angle from the bottom of the ring, counterclockwise, in degrees.
+     * @param distance The distance from the center of the ring, in pixels.
+     * @return {@code true} if one of the two cells is opaque there.
+     */
+    private boolean isRing(SpriteSheet sheet, int angle, double distance)
+    {
+        final int texture = sheet.getImage().getTexture();
+        final int[] pixels = backend.getPixels(texture);
+        final int width = backend.getTextureWidth(texture);
+        final double radians = Math.toRadians(angle);
+        final int x = (int) Math.floor(Assets.LOOP_WIDTH / 2.0 + Math.sin(radians) * distance);
+        final int y = (int) Math.floor(Assets.LOOP_WIDTH / 2.0 + Math.cos(radians) * distance);
+        boolean opaque = false;
+        for (int cell = 0; cell < sheet.getCellCount(); cell++)
+        {
+            final int pixel = pixels[(sheet.getCellY(cell) + y) * width + sheet.getCellX(cell) + x];
+            opaque = opaque || pixel >>> 24 == 0xFF;
+        }
+        return opaque;
+    }
+
+    /**
+     * Tells whether the box of the fox meets a ground tile.
+     *
+     * @param level The level.
+     * @param x The horizontal center of the box, in meters.
+     * @param y The vertical center of the box, in meters.
+     * @return {@code true} if a cell the box overlaps holds ground.
+     */
+    private static boolean meetsGround(Level level, double x, double y)
+    {
+        final double halfWidth = Tuning.HERO_WIDTH / 2.0;
+        final double halfHeight = Tuning.HERO_HEIGHT / 2.0;
+        boolean meets = false;
+        for (int column = (int) Math.floor(x - halfWidth + EDGE); column <= (int) Math.floor(x + halfWidth - EDGE);
+             column++)
+        {
+            for (int row = (int) Math.floor(y - halfHeight + EDGE); row <= (int) Math.floor(y + halfHeight - EDGE);
+                 row++)
+            {
+                meets = meets || level.isGround(column, row);
+            }
+        }
+        return meets;
+    }
+
+    /**
      * Every tile the level places is drawn: its cell of the tileset image has opaque pixels; the hidden tile of a
      * bumping block is drawn empty.
      */
@@ -324,6 +526,10 @@ final class LevelTest
         assertEquals(0, countOpaque(sheet, Tiles.HIDDEN));
         assertTrue(placed[Tiles.HILL_FOOT]);
         assertTrue(placed[Tiles.HILL_LOW_FOOT]);
+        for (int tile = Tiles.RAMP_1; tile <= Tiles.RAMP_2_FOOT; tile++)
+        {
+            assertTrue(placed[tile], "Tile " + tile);
+        }
         assertTrue(tiles > 20, "Tiles placed: " + tiles);
     }
 

@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "written by hand",
+  "model": "none: definition files of numbers, no generative image or audio model, no third-party material; the files were written with an AI coding agent",
+  "date": "2026-12-10",
+  "comment": "Particle definitions of the Fox Hop showcase game (ADR-0311): the dust under the feet of the running fox, the bigger puff of its landing and the sparkles of a coin taken, drawn with the frames of images/sparkles.png."
+}

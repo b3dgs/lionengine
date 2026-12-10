@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The cursor: the steel arrow, then the sight over a monster.",
+  "image": "images/cursor.png",
+  "cellWidth": 16,
+  "cellHeight": 16
+}

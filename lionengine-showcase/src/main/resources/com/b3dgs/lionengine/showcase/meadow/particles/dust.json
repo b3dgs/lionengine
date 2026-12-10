@@ -1,0 +1,15 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Dust kicked up under the feet of the running fox: small pale puffs of the meadow that swell and fade.",
+  "area": {"shape": "RECTANGLE", "width": 0.2, "height": 0.05},
+  "direction": {"angle": 90, "spread": 100},
+  "speed": [0.3, 0.9],
+  "life": [0.25, 0.45],
+  "gravity": [0, 0.5],
+  "drag": 4,
+  "size": {"start": [0.06, 0.1], "end": [0.16, 0.25]},
+  "color": {"start": "#EADCB4", "end": "#C8B48A"},
+  "opacity": {"start": 0.7, "end": 0},
+  "easing": "QUAD_OUT"
+}

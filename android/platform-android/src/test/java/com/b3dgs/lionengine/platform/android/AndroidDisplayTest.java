@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
+import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.ScalingPolicy;
@@ -178,6 +179,34 @@ final class AndroidDisplayTest
 
         display.apply(request(ScreenMode.WINDOWED, new DisplayMode(2400, 1080, 0, 0)));
         assertFalse(display.getResult().degraded(), display.getResult().reason());
+    }
+
+    /**
+     * Regression (owner report of 2026-12-10, ADR-0317): created before the GL surface exists, with an empty surface,
+     * the display of a full-window {@code FIT} request scales a 640 by 360 frame to fill each surface the GL thread
+     * reports afterwards, at the start and after a rotation and a split screen, the remainder centered.
+     */
+    @Test
+    void testFullWindowFillsTheSurface()
+    {
+        final AndroidDisplay display = new AndroidDisplay(640,
+                                                          360,
+                                                          modes(),
+                                                          MODE_60,
+                                                          new DisplayRequest(ScreenMode.FULL_WINDOW,
+                                                                             null,
+                                                                             new WindowSize(1280, 720),
+                                                                             ScalingPolicy.FIT,
+                                                                             List.of()));
+        assertEquals(0, display.getGeometry().width());
+
+        display.resize(2400, 1080);
+        assertEquals(new PresentationGeometry(240, 0, 1920, 1080, 3.0, 3.0), display.getGeometry());
+        display.resize(1080, 2400);
+        assertEquals(new PresentationGeometry(0, 896, 1080, 608, 1.6875, 1.6875), display.getGeometry());
+        display.resize(1200, 1080);
+        assertEquals(new PresentationGeometry(0, 202, 1200, 675, 1.875, 1.875), display.getGeometry());
+        assertEquals(ScalingPolicy.FIT, display.getResult().effective().scalingPolicy());
     }
 
     /**

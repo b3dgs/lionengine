@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.Track;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Gravity;
 import com.b3dgs.lionengine.traits.GravitySystem;
@@ -42,6 +43,8 @@ import com.b3dgs.lionengine.traits.Lifetime;
 import com.b3dgs.lionengine.traits.LifetimeSystem;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.MovementSystem;
+import com.b3dgs.lionengine.traits.TrackRider;
+import com.b3dgs.lionengine.traits.TrackSystem;
 import com.b3dgs.lionengine.traits.TransformCaptureSystem;
 import com.b3dgs.lionengine.traits.Transformable;
 
@@ -53,7 +56,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  * same steps. Expected values are the ones of the JVM tests of {@code lionengine-traits} (TransformableTest,
  * MovableTest, TransformCaptureSystemTest, MovementSystemTest, GravityTest, GravitySystemTest, LifetimeTest,
  * LifetimeSystemTest); the standard trait factories reading an object definition file (ADR-0137), as the contract
- * suites of the JVM tests (TransformableFactoryContractTest and the five others).
+ * suites of the JVM tests (TransformableFactoryContractTest and the five others); a rider through a loop of
+ * {@code TrackSystem} at the same steps, going round once and out forward, or falling off a slow one, with the values
+ * of TrackSystemTest (REQ-STD-022, ADR-0312).
  */
 @RunWith(AndroidJUnit4.class)
 public final class TraitsTest
@@ -360,5 +365,94 @@ public final class TraitsTest
         assertEquals("duration",
                      assertThrows(DefinitionException.class,
                                   () -> ObjectDefinition.read(negative, registry)).getParameter());
+    }
+
+    /**
+     * Runs a rider on a run-up, a loop (radius 1.75) and a run-out, until it leaves the track at its ground line or
+     * the time is over.
+     *
+     * @param rate The updates per second.
+     * @param speed The running speed, in meters per second.
+     * @return The result: the steps, the falls, whether it was upside down, then its horizontal position and velocity.
+     */
+    private static double[] ride(int rate, double speed)
+    {
+        final double step = 1.0 / rate;
+        final World world = new World();
+        final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
+        final TraitStorage<Movable> movables = world.register(Movable.TYPE);
+        final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
+        final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
+        final TraitStorage<TrackRider> riders = world.register(TrackRider.TYPE);
+        final TrackSystem system = new TrackSystem(world, transformables, movables, collidables, riders);
+        world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+        world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
+        world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+        world.addSystem(system, TrackSystem.SLOT);
+        system.addTrack(new Track(-3.0, 0.0, 0.0).line(3.0).arc(1.75, 360.0).line(3.0));
+        final long id = world.create();
+        final Transformable transformable = transformables.add(id);
+        transformable.setPosition(-3.2, 0.45);
+        transformable.setPreviousPosition(-3.2, 0.45);
+        movables.add(id).setVelocity(speed, 0.0);
+        gravities.add(id).setAcceleration(-42.0);
+        collidables.add(id).setSize(0.7, 0.9);
+        final TrackRider rider = riders.add(id);
+        rider.setGravity(-5.25);
+        rider.setGripSpeed(3.0);
+        world.flush();
+        int steps = 0;
+        int falls = 0;
+        boolean upsideDown = false;
+        boolean left = false;
+        while (!left && steps < 10 * rate)
+        {
+            final boolean before = rider.isRiding();
+            world.update(step);
+            steps++;
+            if (rider.isRiding())
+            {
+                upsideDown = upsideDown || rider.getAngle() > 170.0 && rider.getAngle() < 190.0;
+            }
+            else if (before)
+            {
+                left = Math.abs(transformable.getY() - 0.45) <= EPSILON;
+                falls += left ? 0 : 1;
+            }
+        }
+        return new double[]
+        {
+            steps, falls, upsideDown ? 1.0 : 0.0, transformable.getX(), movables.get(id).getVelocityX()
+        };
+    }
+
+    /**
+     * At 7.5 m/s a rider enters the loop, goes round once upside down and leaves forward on the line of the ground,
+     * with the steps, position and velocity computed on the JVM at 1/30, 1/60 and 1/120 s
+     * (TrackSystemTest.testRunThrough; REQ-STD-022, ADR-0312). At 5.5 m/s it falls off once, lands back and leaves backward, never upside down
+     * (testFallOff).
+     */
+    @Test
+    public void testTrackRider()
+    {
+        final int[] rates = {30, 60, 120};
+        final double[] steps = {82.0, 163.0, 325.0};
+        final double[] positions = {3.2172835142221636, 3.0916230719464366, 3.030060104647646};
+        final double[] velocities = {7.499411906788208, 7.499860900995545, 7.500070022068921};
+        for (int i = 0; i < rates.length; i++)
+        {
+            final double[] run = ride(rates[i], 7.5);
+            assertEquals(steps[i], run[0], 0.0);
+            assertEquals(0.0, run[1], 0.0);
+            assertEquals(1.0, run[2], 0.0);
+            assertEquals(positions[i], run[3], 1e-6);
+            assertEquals(velocities[i], run[4], 0.05);
+
+            final double[] fall = ride(rates[i], 5.5);
+            assertEquals(1.0, fall[1], 0.0);
+            assertEquals(0.0, fall[2], 0.0);
+            assertTrue(fall[3] < -3.0);
+            assertTrue(fall[4] < 0.0);
+        }
     }
 }

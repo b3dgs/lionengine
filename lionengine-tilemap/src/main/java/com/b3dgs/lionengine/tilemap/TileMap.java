@@ -98,6 +98,15 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
+ * Terrains (REQ-MAP-018, ADR-0318): when the rules of the tileset declare terrains
+ * ({@link AutoTileRules#hasTerrains()}), the same four operations shape a layer where every cell is filled, such as a
+ * ground of grass, mud and water: a cell of a terrain takes the tile of the first rule of its terrain that matches its
+ * 8 neighbors, a bit set for each neighbor of a terrain it joins or outside the map; a cell of no terrain is left as
+ * it is. A cell that holds the tile of its rule or a variant of it ({@link AutoTileRules#getBaseTile(int)}) keeps its
+ * tile, with either kind of rules.
+ * </p>
+ *
+ * <p>
  * Rendering ({@link #render(CommandBuffer, int, int, int, int)}, ADR-0087) adds one command per non-empty tile that
  * intersects a visible rectangle of the map, plus {@link #getRenderMargin()} tiles on each side (one by default), at
  * the layer {@link #getLayer()} ({@code 0} by default). The rectangle is given in map pixels: pixels of the logical
@@ -511,9 +520,12 @@ public final class TileMap implements ShapeQuery
      * The neighbors inside the map are visited in a fixed order: north ({@code ty + 1}), north-east, east, south-east,
      * south, south-west, west, north-west. For each non-empty one, its neighbor mask is computed (bit {@code 0} north
      * then clockwise, a bit set for a neighbor that is not empty or is outside the map) and the first rule that
-     * matches ({@link AutoTileRules#match(int)}) gives its new tile; without a match it is unchanged. The listener
-     * receives the destroyed cell first, then each neighbor that changed, in the order of the visit. The re-evaluation
-     * does not cascade beyond the 8 neighbors. Allocates nothing.
+     * matches ({@link AutoTileRules#match(int)}) gives its new tile; without a match it is unchanged. With rules of
+     * terrains, the mask and the rule are those of the terrain of the neighbor, the destroyed cell, empty, joining no
+     * terrain, and a neighbor of no terrain is unchanged (REQ-MAP-018, ADR-0318). A neighbor that holds a variant of
+     * the tile of its rule keeps its tile, set upright. The listener receives the destroyed cell first, then each
+     * neighbor that changed, in the order of the visit. The re-evaluation does not cascade beyond the 8 neighbors.
+     * Allocates nothing.
      * </p>
      *
      * @param tx The horizontal tile coordinate, from {@code 0} on the left.
@@ -552,16 +564,19 @@ public final class TileMap implements ShapeQuery
     /**
      * Auto-tiles an area of the map, in the update phase (REQ-MAP-016, ADR-0272, ADR-0275): every non-empty cell of
      * the area takes the tile of the first auto-tiling rule of the tileset ({@link Tileset#getAutoTileRules()}) that
-     * matches its neighbors, upright; a cell without a match keeps its tile, and empty cells stay empty.
+     * matches its neighbors, upright; a cell without a match keeps its tile, and empty cells stay empty. With rules of
+     * terrains, every cell of a terrain takes the tile of the first rule of its terrain that matches its neighbors of
+     * the terrains it joins, and a cell of no terrain is left as it is (REQ-MAP-018, ADR-0318).
      *
      * <p>
      * The area is its bottom-left cell and its size, clipped to the map. The neighbors of a cell are the mask of
      * {@link #destroy(int, int)}: bit {@code 0} north then clockwise, a bit set for a neighbor that is not empty or is
      * outside the map, the neighbors outside the area read as they are. A rule never empties a cell, so the masks do
-     * not change during the call and the result does not depend on the order of the cells; the cells are visited by
-     * rows from the bottom one, each from the left, and the listener receives each real change in that order. A cell
-     * whose tile is the one of its rule is left as it is, its orientation included, and reports nothing; so a map whose
-     * cells already follow the rules is unchanged. Every change goes through the path of {@link #set(int, int, int)}:
+     * not change during the call and the result does not depend on the order of the cells (a rule of a terrain never
+     * changes the terrain of a cell either); the cells are visited by rows from the bottom one, each from the left, and
+     * the listener receives each real change in that order. A cell whose tile is the one of its rule, or a variant of
+     * it, is left as it is, its orientation included, and reports nothing; so a map whose cells already follow the
+     * rules is unchanged. Every change goes through the path of {@link #set(int, int, int)}:
      * the collision at once, the chunks baked again, the listener told. A tileset without rules
      * ({@link AutoTileRules#NONE}) changes nothing. The rules and the listener are read once at the start of the call;
      * an exception of the listener propagates, the map left as changed so far. Allocates nothing.
@@ -590,10 +605,12 @@ public final class TileMap implements ShapeQuery
      *
      * <p>
      * The cell takes, upright as {@link #set(int, int, int)} sets it, the tile of the first auto-tiling rule of the
-     * tileset that matches its neighbors, or the given tile without a match, in one change reported once. Then its
-     * non-empty neighbors among the 8 are re-evaluated in the order of {@link #destroy(int, int)}, north
-     * ({@code ty + 1}) then clockwise: each takes the tile of its rule upright, and one without a match, or whose tile
-     * is the one of its rule, is left as it is, its orientation included. The listener receives the cell first, then
+     * tileset that matches its neighbors, or the given tile without a match or when the given tile is a variant of the
+     * tile of the rule, in one change reported once; with rules of terrains, the rule of the terrain of the given tile,
+     * a tile of no terrain placed as given (REQ-MAP-018, ADR-0318). Then its non-empty neighbors among the 8 are
+     * re-evaluated in the order of {@link #destroy(int, int)}, north ({@code ty + 1}) then clockwise: each takes the
+     * tile of its rule upright, and one without a match, or whose tile is the one of its rule or a variant of it, is
+     * left as it is, its orientation included. The listener receives the cell first, then
      * each neighbor that changed, in the order of the visit. Every change goes through the path of
      * {@link #set(int, int, int)}. Without rules ({@link AutoTileRules#NONE}) it is {@link #set(int, int, int)}. The
      * rules and the listener are read once at the start of the call; an exception of the listener propagates, the
