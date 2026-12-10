@@ -96,19 +96,7 @@ public final class Transformable
      * </p>
      *
      */
-    public static final TraitFactory<Transformable> FACTORY = parameters ->
-    {
-        final double readX = Parameters.finite(parameters, "x", 0.0);
-        final double readY = Parameters.finite(parameters, "y", 0.0);
-        final double readWidth = Parameters.positive(parameters, "width", 0.0);
-        final double readHeight = Parameters.positive(parameters, "height", 0.0);
-        return trait ->
-        {
-            trait.setPosition(readX, readY);
-            trait.setPreviousPosition(readX, readY);
-            trait.setSize(readWidth, readHeight);
-        };
-    };
+    public static final TraitFactory<Transformable> FACTORY = new TransformableFactory();
 
     /** Center horizontal position, in meters. */
     private double x;

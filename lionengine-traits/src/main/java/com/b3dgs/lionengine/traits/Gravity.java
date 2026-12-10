@@ -90,16 +90,7 @@ public final class Gravity
      * </p>
      *
      */
-    public static final TraitFactory<Gravity> FACTORY = parameters ->
-    {
-        final double readAcceleration = Parameters.finite(parameters, "acceleration");
-        final double readTerminalVelocity = Parameters.limit(parameters, "terminalVelocity");
-        return trait ->
-        {
-            trait.setTerminalVelocity(readTerminalVelocity);
-            trait.setAcceleration(readAcceleration);
-        };
-    };
+    public static final TraitFactory<Gravity> FACTORY = new GravityFactory();
 
     /** Vertical acceleration, in meters per second squared, negative pulls down. */
     private double acceleration;

@@ -86,16 +86,7 @@ public final class Steerer
      * index are runtime state, not parameters: a created steerer has both at {@code 0}.
      * </p>
      */
-    public static final TraitFactory<Steerer> FACTORY = parameters ->
-    {
-        final String name = "maxAcceleration";
-        final double readMaxAcceleration = Parameters.limit(parameters, name);
-        if (readMaxAcceleration <= 0.0)
-        {
-            throw parameters.createError(name, "Not positive: " + readMaxAcceleration);
-        }
-        return trait -> trait.setMaxAcceleration(readMaxAcceleration);
-    };
+    public static final TraitFactory<Steerer> FACTORY = new SteererFactory();
 
     /** A full turn, in degrees. */
     private static final double FULL_TURN = 360.0;

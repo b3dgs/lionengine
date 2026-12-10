@@ -120,18 +120,7 @@ public final class Depth
      * </p>
      *
      */
-    public static final TraitFactory<Depth> FACTORY = parameters ->
-    {
-        final double readZ = Parameters.finite(parameters, "z", 0.0);
-        final double readAnchorX = Parameters.finite(parameters, "anchorX", DEFAULT_ANCHOR);
-        final double readAnchorY = Parameters.finite(parameters, "anchorY", DEFAULT_ANCHOR);
-        return trait ->
-        {
-            trait.setZ(readZ);
-            trait.setPreviousZ(readZ);
-            trait.setAnchor(readAnchorX, readAnchorY);
-        };
-    };
+    public static final TraitFactory<Depth> FACTORY = new DepthFactory();
 
     /** Depth of the center, in meters, away from the viewer. */
     private double z;
