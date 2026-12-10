@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,8 +57,19 @@ import org.junit.jupiter.api.Test;
  * takes its minimum, else its maximum, else {@code 0}; a boolean {@code false}; a text {@value #TEXT}; a choice its first
  * value; a resource key {@value #RESOURCE_KEY}; a registry id {@value #REGISTRY_ID}; a color {@value #COLOR}; a nested
  * object is built from its schema by the same rules; a list holds one element made by the same rules (none when the
- * element is an object of a schema being built, which ends a recursive schema). A factory that checks more than its
- * schema says, such as a resource that must exist, gets its values from {@link #getValues(String)}.
+ * element is an object of a schema being built, which ends a recursive schema); a map holds one entry, its key made
+ * from its kind ({@value #TEXT}, {@value #REGISTRY_ID} or the first accepted key) and its value by the same rules (none
+ * when the value is a registered object, whose schema only its registry knows, or an object of a schema being built).
+ * A factory that checks more than its schema says, such as a resource that must exist, gets its values from
+ * {@link #getValues(String)}.
+ * </p>
+ *
+ * <p>
+ * <b>Alternatives</b> (ADR-0338). Checks 1 and 2 run once per variant: variant {@code n} writes, in each group of
+ * {@link Alternatives}, the members of its alternative {@code n} (its last one for a group with fewer alternatives)
+ * and leaves out those of the others, so the first variant writes the first alternative of each group and every
+ * alternative is written once at least. A value given by the binding is written in every variant. The members read in
+ * a registered object given by the binding are not checked here: its registry has its own binding.
  * </p>
  *
  * @since 11.0.0
@@ -77,6 +89,8 @@ public abstract class SchemaContract
     private static final String SOURCE = "contract/parameters.json";
     /** Source of the values given by the binding. */
     private static final String VALUES = "contract/values.json";
+    /** Marks the objects whose members are not checked: registered objects given by the binding. */
+    private static final Schema ANY = new Schema();
 
     /**
      * Tells whether a schema declares a name.
@@ -114,13 +128,85 @@ public abstract class SchemaContract
      * @param schema The schema.
      * @param path The schemas being written, the last one being this one.
      */
-    private static void writeMembers(JsonWriter writer, Schema schema, List<Schema> path)
+    private static void writeMembers(JsonWriter writer, Schema schema, List<Schema> path, int choice)
     {
         final int count = schema.getCount();
         for (int i = 0; i < count; i++)
         {
-            writeMember(writer, schema.get(i), path);
+            if (isChosen(schema, schema.get(i), choice))
+            {
+                writeMember(writer, schema.get(i), path, choice);
+            }
         }
+    }
+
+    /**
+     * Tells whether a parameter is written in a variant: outside any group of alternatives, or a member of the
+     * alternative of its group the variant chooses.
+     *
+     * @param schema The schema of the parameter.
+     * @param parameter The parameter.
+     * @param choice The variant: the index of the alternative of each group, the last one if the group has fewer.
+     * @return {@code true} if written.
+     */
+    private static boolean isChosen(Schema schema, Parameter<?> parameter, int choice)
+    {
+        boolean chosen = true;
+        for (int i = 0; chosen && i < schema.getAlternativesCount(); i++)
+        {
+            final Alternatives group = schema.getAlternatives(i);
+            final int chosenIndex = Math.min(choice, group.getCount() - 1);
+            for (int j = 0; chosen && j < group.getCount(); j++)
+            {
+                chosen = j == chosenIndex || !group.getMembers(j).contains(parameter);
+            }
+        }
+        return chosen;
+    }
+
+    /**
+     * Returns the number of variants of a schema: the largest number of alternatives of its groups and those of its
+     * nested schemas, at least one.
+     *
+     * @param schema The schema.
+     * @param visited The schemas counted, each once.
+     * @return The number of variants.
+     */
+    private static int countVariants(Schema schema, Map<Schema, Schema> visited)
+    {
+        int variants = 1;
+        if (visited.put(schema, schema) == null)
+        {
+            for (int i = 0; i < schema.getAlternativesCount(); i++)
+            {
+                variants = Math.max(variants, schema.getAlternatives(i).getCount());
+            }
+            for (int i = 0; i < schema.getCount(); i++)
+            {
+                final Schema nested = innermost(schema.get(i)).getSchema();
+                if (nested != null)
+                {
+                    variants = Math.max(variants, countVariants(nested, visited));
+                }
+            }
+        }
+        return variants;
+    }
+
+    /**
+     * Returns the innermost element of a list or a map, the parameter itself for another type.
+     *
+     * @param parameter The parameter.
+     * @return The innermost element.
+     */
+    private static Parameter<?> innermost(Parameter<?> parameter)
+    {
+        Parameter<?> item = parameter;
+        while (item.getElement() != null)
+        {
+            item = item.getElement();
+        }
+        return item;
     }
 
     /**
@@ -130,8 +216,9 @@ public abstract class SchemaContract
      * @param writer The writer, in the object.
      * @param parameter The parameter of the member.
      * @param path The schemas being written.
+     * @param choice The variant.
      */
-    private static void writeMember(JsonWriter writer, Parameter<?> parameter, List<Schema> path)
+    private static void writeMember(JsonWriter writer, Parameter<?> parameter, List<Schema> path, int choice)
     {
         final Object value = parameter.getDefault();
         if (!parameter.isRequired() && isWritable(value))
@@ -144,7 +231,7 @@ public abstract class SchemaContract
                  || !isRecursive(parameter, path))
         {
             writer.name(parameter.getName());
-            writeMade(writer, parameter, path);
+            writeMade(writer, parameter, path, choice);
         }
     }
 
@@ -154,12 +241,13 @@ public abstract class SchemaContract
      * @param writer The writer.
      * @param schema The schema.
      * @param path The schemas being written, outside this one.
+     * @param choice The variant.
      */
-    private static void writeObject(JsonWriter writer, Schema schema, List<Schema> path)
+    private static void writeObject(JsonWriter writer, Schema schema, List<Schema> path, int choice)
     {
         writer.beginObject();
         path.add(schema);
-        writeMembers(writer, schema, path);
+        writeMembers(writer, schema, path, choice);
         path.remove(path.size() - 1);
         writer.endObject();
     }
@@ -173,11 +261,7 @@ public abstract class SchemaContract
      */
     private static boolean isRecursive(Parameter<?> parameter, List<Schema> path)
     {
-        Parameter<?> item = parameter;
-        while (item.getElement() != null)
-        {
-            item = item.getElement();
-        }
+        final Parameter<?> item = innermost(parameter);
         boolean recursive = false;
         for (int i = 0; !recursive && i < path.size(); i++)
         {
@@ -192,8 +276,9 @@ public abstract class SchemaContract
      * @param writer The writer.
      * @param parameter The parameter.
      * @param path The schemas being written.
+     * @param choice The variant.
      */
-    private static void writeMade(JsonWriter writer, Parameter<?> parameter, List<Schema> path)
+    private static void writeMade(JsonWriter writer, Parameter<?> parameter, List<Schema> path, int choice)
     {
         switch (parameter.getType())
         {
@@ -204,8 +289,9 @@ public abstract class SchemaContract
             case RESOURCE_KEY -> writer.value(RESOURCE_KEY);
             case REGISTRY_ID -> writer.value(REGISTRY_ID);
             case COLOR -> writer.value(COLOR);
-            case OBJECT -> writeObject(writer, parameter.getSchema(), path);
-            case LIST -> writeMadeList(writer, parameter.getElement(), path);
+            case OBJECT -> writeObject(writer, parameter.getSchema(), path, choice);
+            case LIST -> writeMadeList(writer, parameter.getElement(), path, choice);
+            case MAP -> writeMadeMap(writer, parameter, path, choice);
             default -> writer.value(TEXT);
         }
     }
@@ -216,15 +302,54 @@ public abstract class SchemaContract
      * @param writer The writer.
      * @param element The element.
      * @param path The schemas being written.
+     * @param choice The variant.
      */
-    private static void writeMadeList(JsonWriter writer, Parameter<?> element, List<Schema> path)
+    private static void writeMadeList(JsonWriter writer, Parameter<?> element, List<Schema> path, int choice)
     {
         writer.beginArray();
         if (!isRecursive(element, path))
         {
-            writeMade(writer, element, path);
+            writeMade(writer, element, path, choice);
         }
         writer.endArray();
+    }
+
+    /**
+     * Writes a map made from its key and value: one entry, none if the value is a registered object or recursive.
+     *
+     * @param writer The writer.
+     * @param map The map.
+     * @param path The schemas being written.
+     * @param choice The variant.
+     */
+    private static void writeMadeMap(JsonWriter writer, Parameter<?> map, List<Schema> path, int choice)
+    {
+        final Parameter<?> value = map.getElement();
+        writer.beginObject();
+        if (!value.isRegistered() && !isRecursive(value, path))
+        {
+            writer.name(makeKey(map.getKey()));
+            writeMade(writer, value, path, choice);
+        }
+        writer.endObject();
+    }
+
+    /**
+     * Returns the key made for a map from its kind.
+     *
+     * @param key The key of the map.
+     * @return The key: a registry id, the first accepted key of a choice, or a text.
+     */
+    private static String makeKey(Parameter<String> key)
+    {
+        final String made;
+        switch (key.getType())
+        {
+            case REGISTRY_ID -> made = REGISTRY_ID;
+            case CHOICE -> made = key.getChoices().get(0);
+            default -> made = TEXT;
+        }
+        return made;
     }
 
     /**
@@ -263,6 +388,7 @@ public abstract class SchemaContract
             case BOOLEAN -> writer.value(((Boolean) value).booleanValue());
             case COLOR -> writer.value(String.format("#%08X", value));
             case LIST -> writeList(writer, parameter.getElement(), (List<?>) value);
+            case MAP -> writeMap(writer, parameter.getElement(), (Map<?, ?>) value);
             default -> writer.value((String) value);
         }
     }
@@ -282,6 +408,24 @@ public abstract class SchemaContract
             writeValue(writer, element, value);
         }
         writer.endArray();
+    }
+
+    /**
+     * Writes a map default.
+     *
+     * @param writer The writer.
+     * @param element The value of the map.
+     * @param values The entries.
+     */
+    private static void writeMap(JsonWriter writer, Parameter<?> element, Map<?, ?> values)
+    {
+        writer.beginObject();
+        for (final Map.Entry<?, ?> entry : values.entrySet())
+        {
+            writer.name((String) entry.getKey());
+            writeValue(writer, element, entry.getValue());
+        }
+        writer.endObject();
     }
 
     /**
@@ -368,7 +512,11 @@ public abstract class SchemaContract
      */
     private static void mapValue(JsonValue value, Parameter<?> parameter, Map<JsonObject, Schema> schemas)
     {
-        if (parameter.getType() == Parameter.Type.OBJECT && value.getKind() == JsonValue.Kind.OBJECT)
+        if (parameter.isRegistered())
+        {
+            mapAny(value, schemas);
+        }
+        else if (parameter.getType() == Parameter.Type.OBJECT && value.getKind() == JsonValue.Kind.OBJECT)
         {
             map(value.asObject(), parameter.getSchema(), schemas);
         }
@@ -378,6 +526,41 @@ public abstract class SchemaContract
             for (int i = 0; i < array.size(); i++)
             {
                 mapValue(array.get(i), parameter.getElement(), schemas);
+            }
+        }
+        else if (parameter.getType() == Parameter.Type.MAP && value.getKind() == JsonValue.Kind.OBJECT)
+        {
+            final JsonObject entries = value.asObject();
+            for (int i = 0; i < entries.size(); i++)
+            {
+                mapValue(entries.getValue(i), parameter.getElement(), schemas);
+            }
+        }
+    }
+
+    /**
+     * Maps the objects of a registered object, and itself, to {@link #ANY}: their members are not checked.
+     *
+     * @param value The value.
+     * @param schemas The map receiving the objects.
+     */
+    private static void mapAny(JsonValue value, Map<JsonObject, Schema> schemas)
+    {
+        if (value.getKind() == JsonValue.Kind.OBJECT)
+        {
+            final JsonObject object = value.asObject();
+            schemas.put(object, ANY);
+            for (int i = 0; i < object.size(); i++)
+            {
+                mapAny(object.getValue(i), schemas);
+            }
+        }
+        else if (value.getKind() == JsonValue.Kind.ARRAY)
+        {
+            final JsonArray array = value.asArray();
+            for (int i = 0; i < array.size(); i++)
+            {
+                mapAny(array.get(i), schemas);
             }
         }
     }
@@ -402,6 +585,8 @@ public abstract class SchemaContract
                                           && !(max != null && ((Number) value).longValue() > max.longValue());
             case CHOICE -> holds = parameter.getChoices().contains(value);
             case LIST -> holds = holdsAll(parameter.getElement(), (List<?>) value);
+            case MAP -> holds = holdsAll(parameter.getElement(), ((Map<?, ?>) value).values())
+                                && holdsKeys(parameter.getKey(), ((Map<?, ?>) value).keySet());
             default -> holds = true;
         }
         return holds;
@@ -414,12 +599,34 @@ public abstract class SchemaContract
      * @param values The elements.
      * @return {@code true} if each element holds.
      */
-    private static boolean holdsAll(Parameter<?> element, List<?> values)
+    private static boolean holdsAll(Parameter<?> element, Collection<?> values)
     {
         boolean holds = true;
-        for (int i = 0; holds && i < values.size(); i++)
+        for (final Object value : values)
         {
-            holds = holds(element, values.get(i));
+            holds = holds && holds(element, value);
+        }
+        return holds;
+    }
+
+    /**
+     * Tells whether the kind of the key of a map holds each key of a default.
+     *
+     * @param key The key of the map.
+     * @param keys The keys.
+     * @return {@code true} if each key is of its kind.
+     */
+    private static boolean holdsKeys(Parameter<String> key, Collection<?> keys)
+    {
+        boolean holds = true;
+        for (final Object text : keys)
+        {
+            switch (key.getType())
+            {
+                case REGISTRY_ID -> holds = holds && Registry.isValidId((String) text);
+                case CHOICE -> holds = holds && key.getChoices().contains(text);
+                default -> holds = holds && text != null;
+            }
         }
         return holds;
     }
@@ -542,9 +749,15 @@ public abstract class SchemaContract
     {
         for (final String id : getIds())
         {
-            final Configuration parameters = new Configuration(build(id));
+            final int variants = countVariants(id);
+            for (int choice = 0; choice < variants; choice++)
+            {
+                final Configuration parameters = new Configuration(build(id, choice));
+                final int variant = choice;
 
-            assertDoesNotThrow(() -> create(id, parameters), () -> id + ": not created from its schema");
+                assertDoesNotThrow(() -> create(id, parameters),
+                                   () -> id + ": not created from its schema, variant " + variant);
+            }
         }
     }
 
@@ -556,22 +769,14 @@ public abstract class SchemaContract
     {
         for (final String id : getIds())
         {
-            final JsonObject object = build(id);
-            final Map<JsonObject, Schema> schemas = new IdentityHashMap<>();
-            map(object, getSchema(id), schemas);
-            final List<String> undeclared = new ArrayList<>();
-            final Configuration parameters = new Configuration(object);
-            parameters.observe((owner, name) ->
+            final int variants = countVariants(id);
+            for (int choice = 0; choice < variants; choice++)
             {
-                if (!isDeclared(schemas.get(owner), name))
-                {
-                    undeclared.add(owner.getPath() + '.' + name);
-                }
-            });
+                final List<String> undeclared = readUndeclared(id, choice);
+                final int variant = choice;
 
-            create(id, parameters);
-
-            assertEquals(List.of(), undeclared, () -> id + ": values read but not declared");
+                assertEquals(List.of(), undeclared, () -> id + ": values read but not declared, variant " + variant);
+            }
         }
     }
 
@@ -585,6 +790,45 @@ public abstract class SchemaContract
         {
             checkDefaults(id, getSchema(id), new IdentityHashMap<>());
         }
+    }
+
+    /**
+     * Creates an instance of an id from a variant and returns the names read that its schemas do not declare.
+     *
+     * @param id The id.
+     * @param choice The variant.
+     * @return The paths of the names read but not declared.
+     */
+    private List<String> readUndeclared(String id, int choice)
+    {
+        final JsonObject object = build(id, choice);
+        final Map<JsonObject, Schema> schemas = new IdentityHashMap<>();
+        map(object, getSchema(id), schemas);
+        final List<String> undeclared = new ArrayList<>();
+        final Configuration parameters = new Configuration(object);
+        parameters.observe((owner, name) ->
+        {
+            final Schema schema = schemas.get(owner);
+            if (schema != ANY && !isDeclared(schema, name))
+            {
+                undeclared.add(owner.getPath() + '.' + name);
+            }
+        });
+        create(id, parameters);
+        return undeclared;
+    }
+
+    /**
+     * Returns the number of variants of the schema of an id.
+     *
+     * @param id The id.
+     * @return The number of variants, at least one.
+     */
+    private int countVariants(String id)
+    {
+        final Schema schema = getSchema(id);
+        assertNotNull(schema, () -> id + ": registered without a schema");
+        return countVariants(schema, new IdentityHashMap<>());
     }
 
     /**
@@ -602,9 +846,10 @@ public abstract class SchemaContract
      * Builds the parameter object of an id.
      *
      * @param id The id.
+     * @param choice The variant.
      * @return The parameter object, parsed.
      */
-    private JsonObject build(String id)
+    private JsonObject build(String id, int choice)
     {
         final Schema schema = getSchema(id);
         assertNotNull(schema, () -> id + ": registered without a schema");
@@ -617,11 +862,11 @@ public abstract class SchemaContract
         {
             final Parameter<?> parameter = schema.get(i);
             final JsonValue value = values.get(parameter.getName());
-            if (value == null)
+            if (value == null && isChosen(schema, parameter, choice))
             {
-                writeMember(writer, parameter, path);
+                writeMember(writer, parameter, path, choice);
             }
-            else if (!value.isNull())
+            else if (value != null && !value.isNull())
             {
                 writer.name(parameter.getName());
                 copy(writer, value);

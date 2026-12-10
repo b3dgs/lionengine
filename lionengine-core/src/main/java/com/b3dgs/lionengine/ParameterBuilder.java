@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Declaration of a {@link Parameter} in progress, started by a method of {@link Schema} named after its type
@@ -26,7 +27,8 @@ import java.util.List;
  * The optional calls describe the parameter, in any order: {@link #description(String)} (required), the
  * {@link #unit(Unit)}, the range ({@link #min(Object)}, {@link #max(Object)}, inclusive) and the {@link #step(Object)}
  * of a number, and the flags {@link #basic()} and {@link #playerEditable(String)}. {@link #list()} turns the
- * declaration into the one of a list of values of this type. Then {@link #defaultValue(Object)} declares an optional
+ * declaration into the one of a list of values of this type, {@link #map(Parameter.Type, String...)} into the one of a
+ * map whose values are of this type (ADR-0338). Then {@link #defaultValue(Object)} declares an optional
  * parameter, or {@link #required()} a required one: either adds the parameter to its schema and ends the declaration.
  * </p>
  *
@@ -38,7 +40,8 @@ import java.util.List;
  *
  * @param <T> The value type: {@link Integer} for {@link Parameter.Type#INTEGER} and {@link Parameter.Type#COLOR},
  *            {@link Long}, {@link Double}, {@link Boolean}, {@link String} for the texts, {@link Configuration} for a
- *            nested object, a {@link List} of the element type for a list.
+ *            nested object, a {@link List} of the element type for a list, a {@link Map} of {@link String} keys to
+ *            the value type for a map.
  * @since 11.0.0
  */
 public final class ParameterBuilder<T>
@@ -53,6 +56,10 @@ public final class ParameterBuilder<T>
     static final String ERROR_RANGE = "Minimum above the maximum: ";
     /** Error start: an invalid default. */
     static final String ERROR_DEFAULT = "Invalid default of ";
+    /** Error start: a key kind of a map that is not text, registry id or choice, or its keys misplaced. */
+    static final String ERROR_KEY_KIND = "Invalid key kind ";
+    /** Error start: a registered object outside a map keyed by registry ids. */
+    static final String ERROR_REGISTERED = "A registered object is the value of a map keyed by registry ids: ";
 
     /** Separator of the parts of an error. */
     private static final String SEPARATOR = ": ";
@@ -129,8 +136,10 @@ public final class ParameterBuilder<T>
     final List<String> values;
     /** The schema of a nested object, {@code null} for another type. */
     final Schema nested;
-    /** The element of a list, {@code null} for another type. */
+    /** The element of a list or the value of a map, {@code null} for another type. */
     final Parameter<?> element;
+    /** The key of a map, {@code null} for another type. */
+    Parameter<String> key;
     /** The unit. */
     Unit unit = Unit.NONE;
     /** The minimum, {@code null} if none. */
@@ -173,7 +182,7 @@ public final class ParameterBuilder<T>
      * @param reader The value reader of the type.
      * @param values The values of a choice, empty for another type.
      * @param nested The schema of a nested object, {@code null} for another type.
-     * @param element The element of a list, {@code null} for another type.
+     * @param element The element of a list or the value of a map, {@code null} for another type.
      * @throws IllegalArgumentException If the name is {@code null} or empty.
      */
     ParameterBuilder(Schema schema,
@@ -329,29 +338,52 @@ public final class ParameterBuilder<T>
      * located at the element.
      *
      * @return The builder of the list, of the same name and schema; this builder ends.
-     * @throws IllegalStateException If the declaration ended.
+     * @throws IllegalStateException If the declaration ended, or this is a registered object.
      */
     public ParameterBuilder<List<T>> list()
     {
         checkOpen();
-        declared = true;
-        final String text = description;
-        final boolean flag = basic;
-        final String key = labelKey;
-        description = null;
-        basic = false;
-        labelKey = null;
-        final Parameter<T> item = new Parameter<>(this, true, null);
-        final ParameterBuilder<List<T>> builder = new ParameterBuilder<>(schema,
-                                                                         name,
-                                                                         Parameter.Type.LIST,
-                                                                         item::readList,
-                                                                         List.of(),
-                                                                         null,
-                                                                         item);
-        builder.description = text;
-        builder.basic = flag;
-        builder.labelKey = key;
+        if (isRegistered())
+        {
+            throw new IllegalStateException(ERROR_REGISTERED + name);
+        }
+        final Parameter<T> item = end();
+        return wrap(Parameter.Type.LIST, item, item::readList);
+    }
+
+    /**
+     * Turns the declaration into the one of a map whose values are of this type (ADR-0338): a JSON object whose keys
+     * are data, read as an unmodifiable {@link Map} in file order. Every member of the object is an entry, a
+     * member named {@link Configuration#COMMENT} included. The type, unit, range, step, values and schema declared so
+     * far become those of the value of each entry; the description and the flags, given before or after, those of the
+     * map. Each key is checked against its kind and each value when read, an error located at the value of the entry
+     * and naming its key.
+     *
+     * @param keys The kind of the keys: {@link Parameter.Type#TEXT} (any text), {@link Parameter.Type#REGISTRY_ID}
+     *            ({@code namespace:name}) or {@link Parameter.Type#CHOICE} (one of the given keys).
+     * @param choices The accepted keys of a {@link Parameter.Type#CHOICE}, at least one, none {@code null} or
+     *            repeated; none for the other kinds.
+     * @return The builder of the map, of the same name and schema; this builder ends.
+     * @throws IllegalArgumentException If the kind is not one of the three, the keys of a choice are missing,
+     *             {@code null} or repeated, keys are given for another kind, or this is a registered object and the
+     *             keys are not registry ids.
+     * @throws IllegalStateException If the declaration ended.
+     */
+    public ParameterBuilder<Map<String, T>> map(Parameter.Type keys, String... choices)
+    {
+        checkOpen();
+        final Parameter<String> mapKey = createKey(keys, choices);
+        if (isRegistered() && keys != Parameter.Type.REGISTRY_ID)
+        {
+            throw new IllegalArgumentException(ERROR_REGISTERED + name);
+        }
+        final Parameter<T> item = end();
+        final ValueReader<Map<String, T>> entries = (configuration, value, member) -> item.readMap(configuration,
+                                                                                                    value,
+                                                                                                    member,
+                                                                                                    mapKey);
+        final ParameterBuilder<Map<String, T>> builder = wrap(Parameter.Type.MAP, item, entries);
+        builder.key = mapKey;
         return builder;
     }
 
@@ -359,17 +391,18 @@ public final class ParameterBuilder<T>
      * Ends the declaration of an optional parameter: a missing member gives the default.
      *
      * <p>
-     * A number, a boolean and a color have a default; a text, a choice, a resource key, a registry id and a list may
-     * have none ({@code null}): a missing member then gives {@code null}. A nested object has none. A list default is
-     * kept as given: give an immutable list, such as {@code List.of()}; the default of a list of objects is empty or
-     * {@code null}.
+     * A number, a boolean and a color have a default; a text, a choice, a resource key, a registry id, a list and a
+     * map may have none ({@code null}): a missing member then gives {@code null}. A nested object has none. A list or
+     * map default is kept as given: give an immutable one, such as {@code List.of()} or {@code Map.of()}; the default
+     * of a list or a map of objects is empty or {@code null}.
      * </p>
      *
      * @param value The default, in the unit of the parameter.
      * @return The parameter, added to its schema.
      * @throws IllegalArgumentException If the default is invalid for the type, or the name is already declared in the
      *             schema.
-     * @throws IllegalStateException If the declaration ended, has no description, or the schema is closed.
+     * @throws IllegalStateException If the declaration ended, has no description, the schema is closed, or this is a
+     *             registered object (the value of a map only).
      */
     public Parameter<T> defaultValue(T value)
     {
@@ -382,7 +415,8 @@ public final class ParameterBuilder<T>
      *
      * @return The parameter, added to its schema.
      * @throws IllegalArgumentException If the name is already declared in the schema.
-     * @throws IllegalStateException If the declaration ended, has no description, or the schema is closed.
+     * @throws IllegalStateException If the declaration ended, has no description, the schema is closed, or this is a
+     *             registered object (the value of a map only).
      */
     public Parameter<T> required()
     {
@@ -396,7 +430,8 @@ public final class ParameterBuilder<T>
      * @param value The default, {@code null} for none.
      * @return The parameter, added to its schema.
      * @throws IllegalArgumentException If the name is already declared in the schema.
-     * @throws IllegalStateException If the declaration ended, has no description, or the schema is closed.
+     * @throws IllegalStateException If the declaration ended, has no description, the schema is closed, or this is a
+     *             registered object.
      */
     private Parameter<T> declare(boolean mandatory, T value)
     {
@@ -404,6 +439,10 @@ public final class ParameterBuilder<T>
         if (description == null)
         {
             throw new IllegalStateException(ERROR_DESCRIPTION + name);
+        }
+        if (isRegistered())
+        {
+            throw new IllegalStateException(ERROR_REGISTERED + name);
         }
         final Parameter<T> parameter = new Parameter<>(this, mandatory, value);
         schema.add(parameter);
@@ -432,6 +471,10 @@ public final class ParameterBuilder<T>
         {
             valid = isValidList(list);
         }
+        else if (value instanceof final Map<?, ?> map)
+        {
+            valid = isValidMap(map);
+        }
         else
         {
             valid = true;
@@ -457,6 +500,116 @@ public final class ParameterBuilder<T>
             valid = list.get(i) != null;
         }
         return valid;
+    }
+
+    /**
+     * Tells whether a map is a valid default of this map: no {@code null} key or value, and empty for a map of
+     * objects.
+     *
+     * @param map The map.
+     * @return {@code true} if valid.
+     */
+    private boolean isValidMap(Map<?, ?> map)
+    {
+        boolean valid = map.isEmpty() || element.getType() != Parameter.Type.OBJECT;
+        for (final Map.Entry<?, ?> entry : map.entrySet())
+        {
+            valid = valid && entry.getKey() != null && entry.getValue() != null;
+        }
+        return valid;
+    }
+
+    /**
+     * Creates the key of a map.
+     *
+     * @param keys The kind of the keys.
+     * @param choices The accepted keys of a choice.
+     * @return The key, required, of the name of the map.
+     * @throws IllegalArgumentException If the kind is not text, registry id or choice, or the keys are invalid.
+     */
+    private Parameter<String> createKey(Parameter.Type keys, String... choices)
+    {
+        final boolean free = keys == Parameter.Type.TEXT || keys == Parameter.Type.REGISTRY_ID;
+        final boolean none = choices == null || choices.length == 0;
+        final List<String> accepted;
+        if (keys == Parameter.Type.CHOICE)
+        {
+            accepted = choices(choices);
+        }
+        else if (free && none)
+        {
+            accepted = List.of();
+        }
+        else
+        {
+            throw new IllegalArgumentException(ERROR_KEY_KIND + keys + SEPARATOR + name);
+        }
+        final ParameterBuilder<String> builder = new ParameterBuilder<>(schema,
+                                                                        name,
+                                                                        keys,
+                                                                        Configuration::toText,
+                                                                        accepted,
+                                                                        null,
+                                                                        null);
+        return new Parameter<>(builder, true, null);
+    }
+
+    /**
+     * Ends this declaration as the element of a list or the value of a map: the element has no description and no
+     * flag, those staying for the list or the map.
+     *
+     * @return The element.
+     */
+    private Parameter<T> end()
+    {
+        declared = true;
+        final String text = description;
+        final boolean flag = basic;
+        final String label = labelKey;
+        description = null;
+        basic = false;
+        labelKey = null;
+        final Parameter<T> item = new Parameter<>(this, true, null);
+        description = text;
+        basic = flag;
+        labelKey = label;
+        return item;
+    }
+
+    /**
+     * Starts the declaration of a list or a map of the element ended by {@link #end()}, with the description and the
+     * flags given so far.
+     *
+     * @param <C> The value type of the list or the map.
+     * @param wrapper The type, {@link Parameter.Type#LIST} or {@link Parameter.Type#MAP}.
+     * @param item The element.
+     * @param wrapperReader The value reader of the list or the map.
+     * @return The builder.
+     */
+    private <C> ParameterBuilder<C> wrap(Parameter.Type wrapper, Parameter<T> item, ValueReader<C> wrapperReader)
+    {
+        final ParameterBuilder<C> builder = new ParameterBuilder<>(schema,
+                                                                   name,
+                                                                   wrapper,
+                                                                   wrapperReader,
+                                                                   List.of(),
+                                                                   null,
+                                                                   item);
+        builder.description = description;
+        builder.basic = basic;
+        builder.labelKey = labelKey;
+        return builder;
+    }
+
+    /**
+     * Tells whether this is a registered object: an object without schema, started by
+     * {@link Schema#registeredObject(String)}.
+     *
+     * @return {@code true} for a registered object.
+     */
+    private boolean isRegistered()
+    {
+        return type == Parameter.Type.OBJECT && nested == null;
     }
 
     /**

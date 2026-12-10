@@ -34,8 +34,9 @@ import java.util.List;
  * <p>
  * Strict fields: the configuration remembers which members were read. {@link #checkAllRead()}, called by the
  * registry after the factory returns, or by a loader when it has read a file, fails on the first member that was not
- * read, except {@link #COMMENT}. Objects obtained with {@link #getObject(String)}, and the objects of a list read
- * through a {@link Parameter}, are checked with their parent.
+ * read, except {@link #COMMENT}. Objects obtained with {@link #getObject(String)}, and the objects of a list or a map
+ * read through a {@link Parameter}, are checked with their parent. Every member of a map is an entry, a member named
+ * {@link #COMMENT} included: its keys are data (ADR-0338).
  * </p>
  *
  * <p>
@@ -470,6 +471,19 @@ public final class Configuration
             value = optional(name);
         }
         return value;
+    }
+
+    /**
+     * Returns a member by index and marks it as read, for an entry of a map: its key is data, not a declared name, so
+     * the observer is not notified.
+     *
+     * @param index The member index, in {@code [0, size)}.
+     * @return The value.
+     */
+    JsonValue entry(int index)
+    {
+        read[index] = true;
+        return object.getValue(index);
     }
 
     /**

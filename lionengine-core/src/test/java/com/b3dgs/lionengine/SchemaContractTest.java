@@ -27,9 +27,10 @@ import org.junit.jupiter.api.Test;
 import org.opentest4j.AssertionFailedError;
 
 /**
- * Binds the {@link SchemaContract} to a registry whose factories declare a parameter of each type, and shows that it
- * fails on a factory that reads an undeclared value, declares a parameter it does not read, or declares a default its
- * range refuses (REQ-EDIT-002, ADR-0331, ADR-0045).
+ * Binds the {@link SchemaContract} to a registry whose factories declare a parameter of each type, maps and
+ * alternatives included, and shows that it fails on a factory that reads an undeclared value (in a map entry and in
+ * an alternative too), declares a parameter it does not read, ignores its alternatives, or declares a default its range
+ * refuses (REQ-EDIT-002, ADR-0331, ADR-0338, ADR-0045).
  */
 final class SchemaContractTest extends SchemaContract
 {
@@ -37,6 +38,8 @@ final class SchemaContractTest extends SchemaContract
     private static final String ALL = "test:all";
     /** Registry id of the factory of a recursive schema. */
     private static final String NODE = "test:node";
+    /** Registry id of the factory of maps and alternatives. */
+    private static final String SHAPE_ID = "test:shape";
     /** Registry id of a faulty factory. */
     private static final String FAULTY = "test:faulty";
     /** Description of the test parameters. */
@@ -122,6 +125,56 @@ final class SchemaContractTest extends SchemaContract
                                                                         .description(DESCRIPTION)
                                                                         .defaultValue(null);
 
+    /** Schema of maps and alternatives. */
+    private static final Schema SHAPES = new Schema();
+    /** The radius of a circle. */
+    private static final Parameter<Double> RADIUS = SHAPES.real("radius").description(DESCRIPTION).min(0.5).required();
+    /** The width of a box. */
+    private static final Parameter<Double> WIDTH = SHAPES.real("width").description(DESCRIPTION).required();
+    /** The height of a box. */
+    private static final Parameter<Double> HEIGHT = SHAPES.real("height").description(DESCRIPTION).defaultValue(1.0);
+    /** The shape: a circle or a box. */
+    private static final Alternatives SHAPE = SHAPES.alternatives("shape")
+                                                    .description(DESCRIPTION)
+                                                    .alternative("circle", RADIUS)
+                                                    .alternative("box", WIDTH, HEIGHT)
+                                                    .required();
+    /** The top anchor. */
+    private static final Parameter<Integer> TOP = SHAPES.integer("top").description(DESCRIPTION).defaultValue(0);
+    /** The bottom anchor. */
+    private static final Parameter<Integer> BOTTOM = SHAPES.integer("bottom").description(DESCRIPTION).required();
+    /** The middle anchor. */
+    private static final Parameter<Integer> MIDDLE = SHAPES.integer("middle").description(DESCRIPTION).required();
+    /** The anchor: optional, three alternatives. */
+    private static final Alternatives ANCHOR = SHAPES.alternatives("anchor")
+                                                     .description(DESCRIPTION)
+                                                     .alternative("top", TOP)
+                                                     .alternative("bottom", BOTTOM)
+                                                     .alternative("middle", MIDDLE)
+                                                     .optional();
+    /** A map of reals by text. */
+    private static final Parameter<Map<String, Double>> WEIGHTS = SHAPES.real("weights")
+                                                                        .min(0.0)
+                                                                        .map(Parameter.Type.TEXT)
+                                                                        .description(DESCRIPTION)
+                                                                        .defaultValue(Map.of("a", 0.5));
+    /** A map of points by choice. */
+    private static final Parameter<Map<String, Configuration>> SLOTS = SHAPES.object("slots", POINT)
+                                                                             .map(Parameter.Type.CHOICE, "left", "right")
+                                                                             .description(DESCRIPTION)
+                                                                             .required();
+    /** A map of integers by registry id. */
+    private static final Parameter<Map<String, Integer>> ITEMS = SHAPES.integer("items")
+                                                                       .min(1)
+                                                                       .map(Parameter.Type.REGISTRY_ID)
+                                                                       .description(DESCRIPTION)
+                                                                       .required();
+    /** A map of registered objects. */
+    private static final Parameter<Map<String, Configuration>> PARTS = SHAPES.registeredObject("parts")
+                                                                             .map(Parameter.Type.REGISTRY_ID)
+                                                                             .description(DESCRIPTION)
+                                                                             .defaultValue(null);
+
     /**
      * Reads a point.
      *
@@ -191,6 +244,38 @@ final class SchemaContractTest extends SchemaContract
     }
 
     /**
+     * Reads the maps and the alternatives.
+     *
+     * @param parameters The parameters.
+     * @return The parameters.
+     */
+    private static Object readShape(Configuration parameters)
+    {
+        if (SHAPE.read(parameters) == 0)
+        {
+            RADIUS.readDouble(parameters);
+        }
+        else
+        {
+            WIDTH.readDouble(parameters);
+            HEIGHT.readDouble(parameters);
+        }
+        final int anchor = ANCHOR.read(parameters);
+        if (anchor >= 0)
+        {
+            List.of(TOP, BOTTOM, MIDDLE).get(anchor).readInt(parameters);
+        }
+        WEIGHTS.read(parameters);
+        for (final Configuration point : SLOTS.read(parameters).values())
+        {
+            readPoint(point);
+        }
+        ITEMS.read(parameters);
+        PARTS.read(parameters);
+        return parameters;
+    }
+
+    /**
      * Creates a registry with one faulty factory.
      *
      * @param schema The schema of the factory.
@@ -216,6 +301,7 @@ final class SchemaContractTest extends SchemaContract
 
         registry.register(ALL, TYPES, SchemaContractTest::readTypes);
         registry.register(NODE, TREE, SchemaContractTest::readNode);
+        registry.register(SHAPE_ID, SHAPES, SchemaContractTest::readShape);
     }
 
     @Override
@@ -369,6 +455,114 @@ final class SchemaContractTest extends SchemaContract
         binding.testReadsDeclared();
         final Binding undeclared = new Binding(checking, Map.of(FAULTY, "{\"" + EXTRA + "\": 1}"));
         assertThrows(AssertionFailedError.class, undeclared::testSchemas);
+    }
+
+    /**
+     * The suite fails on a factory that reads a value the schema of the values of a map does not declare.
+     */
+    @Test
+    void testUndeclaredMapReadFails()
+    {
+        final Schema schema = new Schema();
+        final Parameter<Map<String, Configuration>> slots = schema.object("slots", POINT)
+                                                                  .map(Parameter.Type.TEXT)
+                                                                  .description(DESCRIPTION)
+                                                                  .required();
+        final Binding binding = new Binding(faulty(schema, parameters ->
+        {
+            final Configuration point = slots.read(parameters).get(TEXT);
+            readPoint(point);
+            return Double.valueOf(point.getDouble("z", 0.0));
+        }), Map.of());
+
+        binding.testParametersRead();
+        final AssertionFailedError error = assertThrows(AssertionFailedError.class, binding::testReadsDeclared);
+
+        assertTrue(error.getMessage().contains("$.slots.text.z"), error.getMessage());
+    }
+
+    /**
+     * The suite fails on a factory that reads an undeclared value in its second alternative only: each alternative is
+     * written once.
+     */
+    @Test
+    void testUndeclaredAlternativeReadFails()
+    {
+        final Schema schema = new Schema();
+        final Parameter<Double> radius = schema.real("radius").description(DESCRIPTION).required();
+        final Parameter<Double> width = schema.real("width").description(DESCRIPTION).required();
+        final Alternatives shape = schema.alternatives("shape")
+                                         .description(DESCRIPTION)
+                                         .alternative("circle", radius)
+                                         .alternative("box", width)
+                                         .required();
+        final Binding binding = new Binding(faulty(schema, parameters ->
+        {
+            final double size;
+            if (shape.read(parameters) == 0)
+            {
+                size = radius.readDouble(parameters);
+            }
+            else
+            {
+                size = width.readDouble(parameters) + parameters.getDouble("depth", 0.0);
+            }
+            return Double.valueOf(size);
+        }), Map.of());
+
+        binding.testParametersRead();
+        final AssertionFailedError error = assertThrows(AssertionFailedError.class, binding::testReadsDeclared);
+
+        assertTrue(error.getMessage().contains("$.depth"), error.getMessage());
+        assertTrue(error.getMessage().contains("variant 1"), error.getMessage());
+    }
+
+    /**
+     * The suite fails on a factory that reads the members of every alternative instead of the one present.
+     */
+    @Test
+    void testAlternativesIgnoredFails()
+    {
+        final Schema schema = new Schema();
+        final Parameter<Double> radius = schema.real("radius").description(DESCRIPTION).required();
+        final Parameter<Double> width = schema.real("width").description(DESCRIPTION).required();
+        schema.alternatives("shape")
+              .description(DESCRIPTION)
+              .alternative("circle", radius)
+              .alternative("box", width)
+              .required();
+        final Binding binding = new Binding(faulty(schema,
+                                                   parameters -> Double.valueOf(radius.readDouble(parameters)
+                                                                                + width.readDouble(parameters))),
+                                            Map.of());
+
+        final AssertionFailedError error = assertThrows(AssertionFailedError.class, binding::testParametersRead);
+
+        assertTrue(error.getMessage().contains("variant 0"), error.getMessage());
+    }
+
+    /**
+     * The suite fails on a map default whose values the range, or whose keys the kind, refuse.
+     */
+    @Test
+    void testMapDefaultOutsideFails()
+    {
+        final Schema value = new Schema();
+        value.real("weights").max(1.0).map(Parameter.Type.TEXT).description(DESCRIPTION).defaultValue(Map.of("a", 2.0));
+        final Schema choice = new Schema();
+        choice.real("slots")
+              .map(Parameter.Type.CHOICE, "left")
+              .description(DESCRIPTION)
+              .defaultValue(Map.of("right", 0.0));
+        final Schema id = new Schema();
+        id.real("items").map(Parameter.Type.REGISTRY_ID).description(DESCRIPTION).defaultValue(Map.of("Coin", 0.0));
+
+        for (final Schema schema : List.of(value, choice, id))
+        {
+            final Binding binding = new Binding(faulty(schema, parameters -> parameters), Map.of());
+
+            assertThrows(AssertionFailedError.class, binding::testRangesHoldDefaults);
+        }
     }
 
     /**

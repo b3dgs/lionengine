@@ -51,6 +51,12 @@ import java.util.List;
  * </p>
  *
  * <p>
+ * Members that exclude each other are grouped in {@link Alternatives}, of which an object has one
+ * ({@link #alternatives(String)}); an object whose keys are data is a map ({@link ParameterBuilder#map(Parameter.Type,
+ * String...)}), whose values may be registered objects ({@link #registeredObject(String)}) (ADR-0338).
+ * </p>
+ *
+ * <p>
  * Built at startup, never per frame: a parameter object per declared field. Once closed, a schema and its parameters
  * never change: any thread may read them, a loading worker included. Declared on one thread, usually during the
  * initialization of the class that holds the constants, which publishes them to every thread.
@@ -64,9 +70,13 @@ public final class Schema
     static final String ERROR_CLOSED = "Schema already registered, cannot declare ";
     /** Error start: a parameter name declared twice. */
     static final String ERROR_DUPLICATE = "Parameter declared twice: ";
+    /** Error start: a group name declared twice. */
+    static final String ERROR_DUPLICATE_GROUP = "Alternatives declared twice: ";
 
     /** The parameters, in declaration order. */
     private final List<Parameter<?>> parameters = new ArrayList<>();
+    /** The groups of alternatives, in declaration order. */
+    private final List<Alternatives> groups = new ArrayList<>();
     /** Whether a registry has registered the schema. */
     private boolean closed;
 
@@ -218,6 +228,58 @@ public final class Schema
     }
 
     /**
+     * Starts the declaration of a registered object, the value of a map keyed by registry ids
+     * ({@link ParameterBuilder#map(Parameter.Type, String...)} with {@link Parameter.Type#REGISTRY_ID}): the parameter
+     * object of its key, whose schema is the one the registry of the format gives for that id, such as the parameters
+     * of each trait of an object definition (ADR-0338). The value read is the {@link Configuration} of the object,
+     * checked by the registry that creates the instance of its key. Its {@link Parameter#getSchema()} is {@code null}.
+     *
+     * @param name The member name of the map, unique in this schema (never {@code null} or empty).
+     * @return The builder of the value, to turn into a map keyed by registry ids before its end.
+     * @throws IllegalArgumentException If the name is {@code null} or empty.
+     */
+    public ParameterBuilder<Configuration> registeredObject(String name)
+    {
+        return new ParameterBuilder<>(this, name, Parameter.Type.OBJECT, Configuration::nested);
+    }
+
+    /**
+     * Starts the declaration of a group of alternatives: members of this schema that exclude each other, of which an
+     * object has one (ADR-0338). Declare the members first, as parameters of this schema.
+     *
+     * @param name The group name, unique among the groups of this schema (never {@code null} or empty); it names the
+     *            group in an editor and in the errors, not a member.
+     * @return The group, to describe then end with {@link Alternatives#required()} or {@link Alternatives#optional()}.
+     * @throws IllegalArgumentException If the name is {@code null} or empty.
+     */
+    public Alternatives alternatives(String name)
+    {
+        return new Alternatives(this, name);
+    }
+
+    /**
+     * Returns the number of groups of alternatives.
+     *
+     * @return The number of groups declared.
+     */
+    public int getAlternativesCount()
+    {
+        return groups.size();
+    }
+
+    /**
+     * Returns a group of alternatives.
+     *
+     * @param index The index, in declaration order, in {@code [0, getAlternativesCount())}.
+     * @return The group.
+     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getAlternativesCount())}.
+     */
+    public Alternatives getAlternatives(int index)
+    {
+        return groups.get(index);
+    }
+
+    /**
      * Returns the number of parameters.
      *
      * @return The number of parameters declared.
@@ -268,6 +330,65 @@ public final class Schema
             }
         }
         parameters.add(parameter);
+    }
+
+    /**
+     * Adds a declared group of alternatives.
+     *
+     * @param group The group.
+     * @throws IllegalStateException If the schema is closed.
+     * @throws IllegalArgumentException If a group has the same name.
+     */
+    void add(Alternatives group)
+    {
+        final String name = group.getName();
+        if (closed)
+        {
+            throw new IllegalStateException(ERROR_CLOSED + name);
+        }
+        final int count = groups.size();
+        for (int i = 0; i < count; i++)
+        {
+            if (groups.get(i).getName().equals(name))
+            {
+                throw new IllegalArgumentException(ERROR_DUPLICATE_GROUP + name);
+            }
+        }
+        groups.add(group);
+    }
+
+    /**
+     * Tells whether a parameter is declared in this schema.
+     *
+     * @param parameter The parameter, may be {@code null}.
+     * @return {@code true} if declared here.
+     */
+    boolean contains(Parameter<?> parameter)
+    {
+        boolean contains = false;
+        final int count = parameters.size();
+        for (int i = 0; !contains && i < count; i++)
+        {
+            contains = parameters.get(i) == parameter;
+        }
+        return contains;
+    }
+
+    /**
+     * Tells whether a parameter is a member of a declared group of alternatives.
+     *
+     * @param parameter The parameter.
+     * @return {@code true} if a member of a group.
+     */
+    boolean isGrouped(Parameter<?> parameter)
+    {
+        boolean grouped = false;
+        final int count = groups.size();
+        for (int i = 0; !grouped && i < count; i++)
+        {
+            grouped = groups.get(i).contains(parameter);
+        }
+        return grouped;
     }
 
     /**

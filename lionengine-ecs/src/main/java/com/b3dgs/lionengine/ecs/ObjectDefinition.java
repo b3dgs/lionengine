@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.ecs;
 
+import java.util.Map;
+
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
@@ -50,7 +52,8 @@ import com.b3dgs.lionengine.Schema;
  * {@value #VERSION}, a newer version is refused.</li>
  * <li>{@value #TRAITS}: required; an object whose keys are trait registry ids of the {@link TraitFactoryRegistry} and
  * whose values are the parameter objects read by their {@link TraitFactory}. It may be empty: the object then has no
- * trait. A trait type is named once per file, even through two ids sharing a storage.</li>
+ * trait. A trait type is named once per file, even through two ids sharing a storage. Each of its members is a trait:
+ * a member named {@value Configuration#COMMENT} is refused as an invalid registry id.</li>
  * <li>{@value Configuration#COMMENT}: optional, at the root and in each parameter object; any other member that is not
  * read is an error.</li>
  * </ul>
@@ -62,10 +65,11 @@ import com.b3dgs.lionengine.Schema;
  * </p>
  *
  * <p>
- * <b>Schema</b> (ADR-0331). The members of the root are read through the {@link Parameter}s of a {@link Schema};
- * each trait is read by its factory, through the schema it declares ({@link TraitFactoryRegistry#getSchema(String)}).
- * The keys of {@value #TRAITS} are data, registry ids, which a schema does not describe: the root schema stays private
- * until the schemas can describe such a map.
+ * <b>Schema</b> (ADR-0331, ADR-0338). The members of the root are read through the {@link Parameter}s of a
+ * {@link Schema}: {@value #TRAITS} is a map keyed by registry ids whose values are registered objects
+ * ({@link Schema#registeredObject(String)}), each read by the factory of its id through the schema it declares
+ * ({@link TraitFactoryRegistry#getSchema(String)}), or by name for a factory that declares none. The root schema is
+ * private: a format reader that is not a registry does not publish its schema yet.
  * </p>
  *
  * <p>
@@ -95,6 +99,8 @@ public final class ObjectDefinition
     /** Error: one trait type named twice in a file. */
     static final String ERROR_REPEATED_TYPE = "Trait type already given by ";
 
+    /** Description of the traits. */
+    private static final String TRAITS_DESCRIPTION = "Trait registry id to the parameter object of its factory.";
     /** The members of the root of the file. */
     private static final Schema SCHEMA = new Schema();
     /** The kind of the file. */
@@ -107,11 +113,11 @@ public final class ObjectDefinition
                                                                  .min(1)
                                                                  .max(VERSION)
                                                                  .required();
-    /** The traits: their keys are registry ids, read by name; the schema of each value is that of its factory. */
-    private static final Parameter<Configuration> TRAIT_OBJECTS = SCHEMA.object(TRAITS, new Schema())
-                                                                        .description("Trait registry id to parameter "
-                                                                                     + "object of its factory.")
-                                                                        .required();
+    /** The traits: registry id to the parameter object of its factory, whose schema the registry gives. */
+    private static final Parameter<Map<String, Configuration>> TRAIT_OBJECTS = SCHEMA.registeredObject(TRAITS)
+                                                                                     .map(Parameter.Type.REGISTRY_ID)
+                                                                                     .description(TRAITS_DESCRIPTION)
+                                                                                     .required();
 
     /**
      * Reads an object definition file.
@@ -138,16 +144,15 @@ public final class ObjectDefinition
         final Configuration file = new Configuration(object);
         KIND.read(file);
         FILE_VERSION.readInt(file);
-        final Configuration traits = TRAIT_OBJECTS.read(file);
-        final JsonObject members = object.get(TRAITS).asObject();
-        final int count = members.size();
-        final DefinedTrait[] entries = new DefinedTrait[count];
-        for (int i = 0; i < count; i++)
+        final Map<String, Configuration> traits = TRAIT_OBJECTS.read(file);
+        final DefinedTrait[] entries = new DefinedTrait[traits.size()];
+        int count = 0;
+        for (final Map.Entry<String, Configuration> trait : traits.entrySet())
         {
-            final String id = members.getKey(i);
-            final DefinedTrait entry = registry.read(id, traits.getObject(id));
-            checkRepeated(traits, entries, i, entry);
-            entries[i] = entry;
+            final DefinedTrait entry = registry.read(trait.getKey(), trait.getValue());
+            checkRepeated(trait.getValue(), entries, count, entry);
+            entries[count] = entry;
+            count++;
         }
         file.checkAllRead();
         return new ObjectDefinition(registry.getWorld(), entries);
@@ -156,19 +161,19 @@ public final class ObjectDefinition
     /**
      * Checks that the trait type of an entry is not given by an earlier entry.
      *
-     * @param traits The configuration of the traits, for the error.
+     * @param parameters The parameter object of the new entry, for the error.
      * @param entries The entries read so far.
      * @param count The number of entries read so far.
      * @param entry The new entry.
      * @throws DefinitionException If an earlier entry has the same trait type.
      */
-    private static void checkRepeated(Configuration traits, DefinedTrait[] entries, int count, DefinedTrait entry)
+    private static void checkRepeated(Configuration parameters, DefinedTrait[] entries, int count, DefinedTrait entry)
     {
         for (int i = 0; i < count; i++)
         {
             if (entries[i].hasSameType(entry))
             {
-                throw traits.createError(entry.getId(), ERROR_REPEATED_TYPE + entries[i].getId());
+                throw parameters.createError(entry.getId(), ERROR_REPEATED_TYPE + entries[i].getId());
             }
         }
     }

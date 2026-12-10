@@ -95,7 +95,12 @@ final class SchemaExampleTest
                              "example:sword reach REAL METERS min 0.0 max 3.0 default 1.0",
                              "example:sword element CHOICE default none",
                              "example:bow damage INTEGER min 1 required",
-                             "example:bow range REAL METERS min 0.0 required"),
+                             "example:bow range REAL METERS min 0.0 required",
+                             "example:staff damage INTEGER min 1 required",
+                             "example:staff spells MAP default {}",
+                             "example:staff radius REAL METERS min 0.0 required",
+                             "example:staff width REAL METERS min 0.0 required",
+                             "example:staff area one of circle radius line width"),
                      SchemaExample.describe(SchemaExample.createRegistry()));
         assertEquals(List.of(), SchemaExample.describe(new Registry<>()));
     }
@@ -157,6 +162,53 @@ final class SchemaExampleTest
 
         assertEquals(SchemaExample.BOW, error.getId());
         assertEquals("range", error.getParameter());
+    }
+
+    /**
+     * A staff reads the alternative of its area that is present and its spells, a map keyed by one of a list
+     * (ADR-0338).
+     */
+    @Test
+    void testStaff()
+    {
+        final String circle = staff("\"radius\": 2.5, \"spells\": {\"ice\": 3, \"fire\": 5}");
+        final String line = staff("\"width\": 1.5");
+
+        assertEquals(List.of(new SchemaExample.Weapon("staff", 4, 2.5, "ice")), load(circle));
+        assertEquals(List.of(new SchemaExample.Weapon("staff", 4, 1.5, "none")), load(line));
+    }
+
+    /**
+     * A staff with both areas, without area, or with an unknown spell fails, naming the members found, the group or
+     * the key.
+     */
+    @Test
+    void testStaffRefused()
+    {
+        final DefinitionException both = assertRefused(staff("\"radius\": 1, \"width\": 2"));
+
+        assertEquals("area", both.getParameter());
+        assertEquals(SchemaExample.STAFF, both.getId());
+        assertTrue(both.getMessage().contains("radius, width"), both.getMessage());
+        assertEquals("$.weapons[0].parameters.width", both.getPath());
+        assertEquals("area", assertRefused(staff("\"spells\": {}")).getParameter());
+        final DefinitionException spell = assertRefused(staff("\"radius\": 1, \"spells\": {\"water\": 1}"));
+        assertEquals("water", spell.getParameter());
+        assertEquals("$.weapons[0].parameters.spells.water", spell.getPath());
+    }
+
+    /**
+     * Returns an armory of one staff.
+     *
+     * @param members The members of the staff after its damage.
+     * @return The definition.
+     */
+    private static String staff(String members)
+    {
+        return "{\"format\": \"example.armory\", \"version\": 1, \"weapons\": [{\"type\": \"example:staff\", "
+               + "\"parameters\": {\"damage\": 4, "
+               + members
+               + "}}]}";
     }
 
     /**

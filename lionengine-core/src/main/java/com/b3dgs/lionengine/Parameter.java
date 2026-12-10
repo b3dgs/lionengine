@@ -18,7 +18,9 @@ package com.b3dgs.lionengine;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * One parameter of a {@link Schema}: its declaration and the read of its value (ADR-0331, REQ-EDIT-002).
@@ -49,6 +51,16 @@ import java.util.List;
  * </p>
  *
  * <p>
+ * A map (ADR-0338) is a JSON object whose keys are data, of one kind ({@link #getKey()}): free text, registry ids, or
+ * one of a list. Every entry has the value type of {@link #getElement()}; every member of the object is an entry, a
+ * member named {@link Configuration#COMMENT} included. A key not of its kind and an invalid value are refused at the
+ * value of the entry, naming its key as the parameter. The value of a map keyed by registry ids may be a registered
+ * object ({@link Schema#registeredObject(String)}): the parameter object of its key, whose schema is the one the
+ * registry of the format gives for that id; an invalid key is then refused naming it as the registry id, as a
+ * {@link Registry} refuses it.
+ * </p>
+ *
+ * <p>
  * Immutable: built at startup, never per frame; any thread may read it and read through it, each configuration on the
  * thread that reads the definition. It keeps no reference to the configurations it reads.
  * </p>
@@ -70,11 +82,15 @@ public final class Parameter<T>
     static final String ERROR_COLOR = "Invalid color, expected #RRGGBB or #AARRGGBB: ";
     /** Error start: a primitive read of another type. */
     static final String ERROR_PRIMITIVE = "Primitive read of another type: ";
+    /** Error start: a key of a map that is not of its kind. */
+    static final String ERROR_KEY = "Invalid key ";
 
     /** Separator between a bound and the value in an error. */
     private static final String FOUND = ": ";
     /** Middle of the error of a choice. */
     private static final String EXPECTED = ", expected one of ";
+    /** End of the error of a key that is not a registry id. */
+    private static final String EXPECTED_REGISTRY_ID = ", expected a registry id namespace:name";
     /** Separator of the values of a choice in an error. */
     private static final String VALUES_SEPARATOR = ", ";
     /** Length of a color without alpha, {@code #RRGGBB}. */
@@ -175,8 +191,10 @@ public final class Parameter<T>
     private final List<String> choices;
     /** The schema of a nested object, {@code null} for another type. */
     private final Schema schema;
-    /** The element of a list, {@code null} for another type. */
+    /** The element of a list or the value of a map, {@code null} for another type. */
     private final Parameter<?> element;
+    /** The key of a map, {@code null} for another type. */
+    private final Parameter<String> key;
     /** The description, empty for the element of a list. */
     private final String description;
     /** The basic flag. */
@@ -205,6 +223,7 @@ public final class Parameter<T>
         choices = builder.values;
         schema = builder.nested;
         element = builder.element;
+        key = builder.key;
         if (builder.description == null)
         {
             description = "";
@@ -223,7 +242,8 @@ public final class Parameter<T>
      * @param configuration The configuration of the object holding the member (never {@code null}).
      * @return The value, or the default when the member is missing ({@code null} for an optional parameter without
      *         default); a {@link Configuration} for a nested object, the same instance as
-     *         {@link Configuration#getObject(String)}; an unmodifiable {@link List} for a list.
+     *         {@link Configuration#getObject(String)}; an unmodifiable {@link List} for a list; an unmodifiable
+     *         {@link Map} in file order for a map.
      * @throws IllegalArgumentException If the configuration is {@code null}.
      * @throws DefinitionException If the member is required and missing, of the wrong type or invalid.
      */
@@ -233,7 +253,7 @@ public final class Parameter<T>
         T result = defaultValue;
         if (value != null)
         {
-            result = convert(configuration, value);
+            result = convert(configuration, value, name);
         }
         return result;
     }
@@ -263,7 +283,7 @@ public final class Parameter<T>
         else
         {
             result = configuration.toInt(value, name);
-            checkRange(configuration, value, result);
+            checkRange(configuration, value, result, name);
         }
         return result;
     }
@@ -289,7 +309,7 @@ public final class Parameter<T>
         else
         {
             result = configuration.toLong(value, name);
-            checkRange(configuration, value, result);
+            checkRange(configuration, value, result, name);
         }
         return result;
     }
@@ -315,7 +335,7 @@ public final class Parameter<T>
         else
         {
             result = configuration.toDouble(value, name);
-            checkRange(configuration, value, result);
+            checkRange(configuration, value, result, name);
         }
         return result;
     }
@@ -388,8 +408,8 @@ public final class Parameter<T>
     /**
      * Returns the unit of a number.
      *
-     * @return The unit, {@link Unit#NONE} for another type or a number without unit; the unit of a list of numbers is
-     *         the one of its {@link #getElement()}.
+     * @return The unit, {@link Unit#NONE} for another type or a number without unit; the unit of a list or a map of
+     *         numbers is the one of its {@link #getElement()}.
      */
     public Unit getUnit()
     {
@@ -439,7 +459,8 @@ public final class Parameter<T>
     /**
      * Returns the schema of a nested object.
      *
-     * @return The schema of the members of the object, {@code null} for another type.
+     * @return The schema of the members of the object, {@code null} for another type, or for a registered object
+     *         ({@link Schema#registeredObject(String)}), whose schema the registry of its key gives.
      */
     public Schema getSchema()
     {
@@ -447,8 +468,9 @@ public final class Parameter<T>
     }
 
     /**
-     * Returns the element of a list: the type, unit, range, step, values and schema of each element. It is required
-     * and has the name of the list, the errors about an element naming it.
+     * Returns the element of a list or the value of a map: the type, unit, range, step, values and schema of each
+     * element or entry value. It is required and has the name of the list or the map; the errors about an element name
+     * the list, those about the value of an entry name its key.
      *
      * <p>
      * The element has its own value type: the wildcard is its declared type, whose description needs no type
@@ -461,6 +483,18 @@ public final class Parameter<T>
     public Parameter<?> getElement()
     {
         return element;
+    }
+
+    /**
+     * Returns the key of a map: its type, {@link Type#TEXT} (any text), {@link Type#REGISTRY_ID} or
+     * {@link Type#CHOICE} with its accepted keys ({@link #getChoices()} of the key). It is required, has the name of
+     * the map and no description (ADR-0338).
+     *
+     * @return The key, {@code null} for another type.
+     */
+    public Parameter<String> getKey()
+    {
+        return key;
     }
 
     /**
@@ -504,27 +538,28 @@ public final class Parameter<T>
     }
 
     /**
-     * Converts and checks a value of the parameter: a member, or an element of a list.
+     * Converts and checks a value of the parameter: a member, an element of a list or the value of an entry of a map.
      *
      * @param configuration The configuration of the object holding the value.
      * @param value The value.
+     * @param member The name the errors give: the parameter name, or the key of an entry of a map.
      * @return The value read.
      * @throws DefinitionException If the value is of the wrong type or invalid.
      */
-    T convert(Configuration configuration, JsonValue value)
+    T convert(Configuration configuration, JsonValue value, String member)
     {
-        final T result = reader.read(configuration, value, name);
+        final T result = reader.read(configuration, value, member);
         if (type == Type.REAL)
         {
-            checkRange(configuration, value, ((Number) result).doubleValue());
+            checkRange(configuration, value, ((Number) result).doubleValue(), member);
         }
         else if (type.isNumber())
         {
-            checkRange(configuration, value, ((Number) result).longValue());
+            checkRange(configuration, value, ((Number) result).longValue(), member);
         }
         else if (type == Type.CHOICE)
         {
-            checkChoice(configuration, value, (String) result);
+            checkChoice(configuration, value, (String) result, member);
         }
         return result;
     }
@@ -534,7 +569,7 @@ public final class Parameter<T>
      *
      * @param configuration The configuration of the object holding the list.
      * @param value The list value.
-     * @param member The parameter name.
+     * @param member The name the errors give: the parameter name, or the key of an entry of a map.
      * @return The elements, unmodifiable.
      * @throws DefinitionException If the value is not an array, or an element is of the wrong type or invalid.
      */
@@ -545,9 +580,47 @@ public final class Parameter<T>
         final List<T> list = new ArrayList<>(count);
         for (int i = 0; i < count; i++)
         {
-            list.add(convert(configuration, array.get(i)));
+            list.add(convert(configuration, array.get(i), member));
         }
         return Collections.unmodifiableList(list);
+    }
+
+    /**
+     * Reads a map whose value is this parameter: each member of the object is an entry, marked as read.
+     *
+     * @param configuration The configuration of the object holding the map.
+     * @param value The map value.
+     * @param member The name the errors about the map give: the parameter name, or the key of an entry of a map.
+     * @param keys The key of the map.
+     * @return The entries, in file order, unmodifiable.
+     * @throws DefinitionException If the value is not an object, a key is not of its kind, or a value is of the wrong
+     *             type or invalid.
+     */
+    Map<String, T> readMap(Configuration configuration, JsonValue value, String member, Parameter<String> keys)
+    {
+        final Configuration entries = configuration.nested(value, member);
+        final JsonObject object = entries.getJson();
+        final int count = object.size();
+        final Map<String, T> map = new LinkedHashMap<>();
+        for (int i = 0; i < count; i++)
+        {
+            final String text = object.getKey(i);
+            final JsonValue entry = entries.entry(i);
+            keys.checkKey(entries, entry, text, isRegistered());
+            map.put(text, convert(entries, entry, text));
+        }
+        return Collections.unmodifiableMap(map);
+    }
+
+    /**
+     * Tells whether the parameter is a registered object: an object whose schema the registry of its key gives
+     * ({@link Schema#registeredObject(String)}).
+     *
+     * @return {@code true} for a registered object.
+     */
+    boolean isRegistered()
+    {
+        return type == Type.OBJECT && schema == null;
     }
 
     /**
@@ -597,22 +670,54 @@ public final class Parameter<T>
     }
 
     /**
+     * Checks a key of a map, this parameter being its key.
+     *
+     * @param entries The configuration of the map, for the error.
+     * @param entry The value of the entry, for the error.
+     * @param text The key.
+     * @param registered {@code true} if the value is a registered object, the error then naming the key as its
+     *            registry id.
+     * @throws DefinitionException If the key is not of its kind.
+     */
+    private void checkKey(Configuration entries, JsonValue entry, String text, boolean registered)
+    {
+        String error = null;
+        if (type == Type.REGISTRY_ID && !Registry.isValidId(text))
+        {
+            error = ERROR_KEY + text + EXPECTED_REGISTRY_ID;
+        }
+        else if (type == Type.CHOICE && !choices.contains(text))
+        {
+            error = ERROR_KEY + text + EXPECTED + String.join(VALUES_SEPARATOR, choices);
+        }
+        if (error != null && registered)
+        {
+            throw new DefinitionException(error, entry, text, null);
+        }
+        if (error != null)
+        {
+            throw entries.createError(entry, text, error);
+        }
+    }
+
+    /**
      * Checks the range of an integer.
      *
      * @param configuration The configuration, for the error.
      * @param value The value, for the error.
      * @param number The integer.
+     * @param member The name the error gives.
      * @throws DefinitionException If the integer is outside the range.
      */
-    private void checkRange(Configuration configuration, JsonValue value, long number)
+    private void checkRange(Configuration configuration, JsonValue value, long number, String member)
     {
         if (min != null && number < min.longValue())
         {
-            throw configuration.createError(value, name, ERROR_MIN + min + FOUND + number);
+            throw configuration.createError(value, member, ERROR_MIN + min + FOUND + number);
         }
         if (max != null && number > max.longValue())
         {
-            throw configuration.createError(value, name, ERROR_MAX + max + FOUND + number);
+            throw configuration.createError(value, member, ERROR_MAX + max + FOUND + number);
         }
     }
 
@@ -623,17 +728,18 @@ public final class Parameter<T>
      * @param configuration The configuration, for the error.
      * @param value The value, for the error.
      * @param number The real number.
+     * @param member The name the error gives.
      * @throws DefinitionException If the number is outside the range.
      */
-    private void checkRange(Configuration configuration, JsonValue value, double number)
+    private void checkRange(Configuration configuration, JsonValue value, double number, String member)
     {
         if (min != null && number < min.doubleValue())
         {
-            throw configuration.createError(value, name, ERROR_MIN + min + FOUND + number);
+            throw configuration.createError(value, member, ERROR_MIN + min + FOUND + number);
         }
         if (max != null && number > max.doubleValue())
         {
-            throw configuration.createError(value, name, ERROR_MAX + max + FOUND + number);
+            throw configuration.createError(value, member, ERROR_MAX + max + FOUND + number);
         }
     }
 
@@ -643,14 +749,15 @@ public final class Parameter<T>
      * @param configuration The configuration, for the error.
      * @param value The value, for the error.
      * @param text The text.
+     * @param member The name the error gives.
      * @throws DefinitionException If the text is not one of the values.
      */
-    private void checkChoice(Configuration configuration, JsonValue value, String text)
+    private void checkChoice(Configuration configuration, JsonValue value, String text, String member)
     {
         if (!choices.contains(text))
         {
             throw configuration.createError(value,
-                                            name,
+                                            member,
                                             ERROR_CHOICE + text + EXPECTED + String.join(VALUES_SEPARATOR, choices));
         }
     }
@@ -680,10 +787,18 @@ public final class Parameter<T>
         REGISTRY_ID(false, true),
         /** A JSON string {@code #RRGGBB} or {@code #AARRGGBB}, read packed {@code 0xAARRGGBB} as an {@link Integer}. */
         COLOR(false, false),
-        /** A JSON object whose members are the parameters of another schema, read as its {@link Configuration}. */
+        /**
+         * A JSON object whose members are the parameters of another schema, read as its {@link Configuration}; or a
+         * registered object, whose schema the registry of its key gives.
+         */
         OBJECT(false, true),
         /** A JSON array of values of one type, read as an unmodifiable {@link List}. */
-        LIST(false, true);
+        LIST(false, true),
+        /**
+         * A JSON object whose keys are data, of one kind, and whose values are of one type, read as an unmodifiable
+         * {@link Map} in file order (ADR-0338).
+         */
+        MAP(false, true);
 
         /** Whether the type is a number with a unit, a range and a step. */
         private final boolean number;
