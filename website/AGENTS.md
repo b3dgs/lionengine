@@ -92,4 +92,10 @@ python3 -I scripts/check-provenance.py
 cd website && npm ci && npm run build
 ```
 
+```bash
+cd website && npm run test:smoke
+```
+
+The smoke test serves the built site, visits every page of both languages in the light and the dark theme with Chromium (Playwright), and fails on a console error, a page error, a failed request or a viewer that does not open. It needs a browser once: `npx playwright install chromium` (set `PW_CHROMIUM_PATH` to use a Chromium that is already installed).
+
 `npm run dev` serves the site with live reload while writing. The check fails on a missing region or example, an unknown type name, a missing image or alternative text, a missing or outdated translation, and French accents in an English page; the build fails on a dead link.

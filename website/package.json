@@ -10,9 +10,11 @@
   "scripts": {
     "dev": "vitepress dev",
     "build": "vitepress build",
-    "preview": "vitepress preview"
+    "preview": "vitepress preview",
+    "test:smoke": "node tests/smoke.mjs"
   },
   "devDependencies": {
+    "playwright": "1.63.0",
     "vitepress": "1.6.4"
   }
 }
