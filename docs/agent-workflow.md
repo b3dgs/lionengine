@@ -79,6 +79,24 @@ Rules of [ADR-0218](decisions/0218-generated-shared-documents-reserved-ids-and-p
 - **During the batch.** A batch that must edit a file outside its set stops that part and asks the dispatcher; unattended, it edits the file only if no running batch declares it, and names it in its pull request. Before its push it runs `python3 -I scripts/dispatch-check.py --changed <its prompt file>`, which lists the files changed outside the set and the new numbers outside the ranges.
 - **Behind or conflicting.** `python3 -I scripts/update-branch.py` merges `rewrite/v11` into the branch, regenerates the generated regions and re-runs the structural checks; an agent resolves by hand only what it reports as a real conflict (exit code 2). After each merge, the workflow `update-agent-branches.yml` does the same for every agent pull request left in conflict, puts the merge on the branch as a commit signed by GitHub and starts its build, or reports a real conflict in one comment ([ADR-0219](decisions/0219-ci-branch-update-of-agent-pull-requests-without-a-stored-token.md), [ADR-0261](decisions/0261-signed-merge-commit-for-the-ci-branch-update-of-agent-pull-requests.md)). Every commit of a pull request must be signed: GitHub refuses to merge one that holds an unsigned commit.
 
+## Single-session orchestration
+
+Rules of [ADR-0309](decisions/0309-single-session-orchestration-with-local-subagents.md) (accepted 2026-12-10), for a list of related requests handled unattended in one session. The prompt blocks are in [`templates/ORCHESTRATION-RUN-TEMPLATE.md`](templates/ORCHESTRATION-RUN-TEMPLATE.md).
+
+- **One orchestrator, one branch, one pull request.** The orchestrator owns one branch (`claude/...`, or as the session is told) and one final pull request against `rewrite/v11`. It splits the request into batches and runs each as a local subagent on the smallest model that fits (Cloud model routing above), one after the other by default. Child cloud sessions are not used: their replies wait on a permission prompt with nobody there.
+- **Mode.** The run starts with `Mode: sequential` or `Mode: parallel (max N)`, chosen by the owner from the daily token budget. In parallel mode each subagent runs in its own git worktree (subagent isolation `worktree`), only when the declared sets are disjoint and the IDs reserved (`python3 -I scripts/dispatch-check.py`, "Running batches in parallel"); the orchestrator merges the commits into the branch one at a time, in a fixed order, and re-runs the module build after each merge.
+- **Subagents commit, never push.** Each returns a short report. The orchestrator reads it, pushes the branch as a backup (no pull request yet; CI does not run on branch pushes), sends a gap to a later batch and an ADR conflict to a documentation batch. A subagent may iterate with `-o` (offline) and `-Dtest` filters, but the final build of each batch is the full command.
+- **Final pass.** `mvn -B verify`, the four structural checks, `python3 -I scripts/generate-docs.py` if documents changed, `python3 -I scripts/check-sonar.py` (and a Sonar fix batch if it reports issues), then one pull request and its CI watch; a CI failure is fixed on the same branch.
+- **Token log.** The orchestrator records the token count of each subagent (from its completion notice) and puts the per-batch list and the total in the pull request description, to compare with the one-pull-request-per-batch flow.
+- **Manual mode.** The owner can paste the same prompt blocks into any session; the orchestrator only automates the chaining.
+- **Trade-off.** One CI run, no update-branch churn on the generated documents and one pre-push and watch cost, against one larger pull request to review: keep one commit per batch and a report per batch in the description. It complements the one-batch-per-pull-request flow and the local agents; it does not replace them.
+
+Pitfalls met:
+
+- After a container restart the proxy port in `~/.m2/settings.xml` may be stale: compare it with `$HTTPS_PROXY` and fix the file before a build fails on dependency downloads.
+- After a pull request merges, the remote branch is deleted: `git fetch --prune`, then recreate the branch from `origin/rewrite/v11`.
+- When a batch moves a menu row, update the fixed tap coordinates of `android/showcase/src/androidTest/java/com/b3dgs/lionengine/showcase/android/ShowcaseActivityTest.java`; only the CI Android job runs it.
+
 ## Where the work stands
 
 The state of every batch, and the next one to take, is the batch status of [`features/README.md`](features/README.md), generated from the `batch-status` block at the end of each feature page; each batch updates the block of its own page, and the "State" section of its feature page holds what it delivered. Nothing else records progress: the hand-off list this section held from 2026-11-25 to 2026-12-01 repeated those pages (the git history keeps it).
