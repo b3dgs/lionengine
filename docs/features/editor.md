@@ -30,7 +30,7 @@ Each phase can be used on its own ([ADR-0330](../decisions/0330-engine-editor-sc
 |---|---|---|---|---|---|
 | E0 | The decisions ADR-0330 to ADR-0337, accepted, and their propagation | this page (done on 2026-12-10) | none | all, written | `OQ-270` to `OQ-274` opened |
 | E1 | The parameter schemas in `core` and the migration of the engine factories | [`parameter-schemas.md`](parameter-schemas.md) | `core`, `ecs`, `traits`, `graphics`, `tilemap`, `ui`, `inventory`, `inventory-ui`, `input-api`, `dynamics` | `REQ-EDIT-002` | none |
-| E1 (end) | The JSON Schema export (draft 2020-12) and the `validate` command, the first batch of `editor`; the CI runs `validate` on `examples` and `showcase` | planned: `editor-command-line.md` | `editor` (declared by this batch) | `REQ-EDIT-010` (`schema`, `validate`), `REQ-EDIT-001` | none |
+| E1 (end) | The JSON Schema export (draft 2020-12) and the `validate` command, the first batch of `editor`; the CI runs `validate` on `examples` and `showcase` | [`editor-command-line.md`](editor-command-line.md) | `editor` (declared by its batch 1, [ADR-0341](../decisions/0341-command-line-of-the-editor-schema-export-and-validate.md)) | `REQ-EDIT-010` (`schema`, `validate`), `REQ-EDIT-001` | none |
 | E2 | Edit documents, operations, undo and redo, the journal; the in-game editor in development builds, on a showcase game, on the desktop and Android | planned: `edit-documents.md`, `in-game-editor.md` | `edit`, `edit-live`, `ui`, `showcase` | `REQ-EDIT-003` (definition files), `REQ-EDIT-004`, `REQ-EDIT-007` | `OQ-274` |
 | E3 | The Swing shell, the views of the engine, inspectors generated from the schemas, the particle editor | planned: `desktop-editor.md` | `editor`, `editor-swing`, possibly `platform-awt` | `REQ-EDIT-006`, `REQ-EDIT-012` | `OQ-270`, `OQ-271` |
 | E4 | Object definitions, sprite sheets and animations, collision preview | planned: a page per tool, or `desktop-editor.md` extended | `editor`, `editor-swing` | `REQ-EDIT-012` | none |
@@ -90,7 +90,9 @@ The game state stays owned by the runtime thread: an operation from the in-game 
 
 ## State
 
-Phase E0 done on 2026-12-10: ADR-0330 to ADR-0337 accepted by the owner, the area "Editor" of [`../engine-features.md`](../engine-features.md), `REQ-EDIT-001` to `REQ-EDIT-012` and their traceability, the planned modules, `OQ-270` to `OQ-274`, the runtime row of [`../dependencies.md`](../dependencies.md), the phases of [`../roadmap.md`](../roadmap.md), the "Editor impact" line of the feature template, and [`parameter-schemas.md`](parameter-schemas.md). Next: phase E1, batch 1 of [`parameter-schemas.md`](parameter-schemas.md).
+Phase E0 done on 2026-12-10: ADR-0330 to ADR-0337 accepted by the owner, the area "Editor" of [`../engine-features.md`](../engine-features.md), `REQ-EDIT-001` to `REQ-EDIT-012` and their traceability, the planned modules, `OQ-270` to `OQ-274`, the runtime row of [`../dependencies.md`](../dependencies.md), the phases of [`../roadmap.md`](../roadmap.md), the "Editor impact" line of the feature template, and [`parameter-schemas.md`](parameter-schemas.md). Phase E1 done on 2026-12-10: the batches 1 to 9 of [`parameter-schemas.md`](parameter-schemas.md).
+
+Phase E1 (end) started on 2026-12-10: batch 1 of [`editor-command-line.md`](editor-command-line.md) declares the module `editor`, its registry filled by extensions and the commands `schema` and `validate` over the engine formats ([ADR-0341](../decisions/0341-command-line-of-the-editor-schema-export-and-validate.md), PROPOSED); `validate` checks every data file of `examples` in a test. Next: batch 2 of that page, the engine formats publish their schemas.
 
 ## Acceptance criteria
 
@@ -106,5 +108,5 @@ modules: planned `level`, `edit`, `edit-live`, `editor`, `editor-swing` (overvie
 requirements: REQ-EDIT-001 to REQ-EDIT-012
 batches: phases E0 to E7 (one feature page each)
 done: E0 (2026-12-10, ADR-0330 to ADR-0337 accepted)
-remaining: E1 to E7; next: E1, [`parameter-schemas.md`](parameter-schemas.md) batch 1
+remaining: E1 to E7 (E1 (end) started: [`editor-command-line.md`](editor-command-line.md) batch 1 done, ADR-0341); next: [`editor-command-line.md`](editor-command-line.md) batch 2
 -->
