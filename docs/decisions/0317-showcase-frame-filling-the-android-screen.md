@@ -25,7 +25,7 @@ The cause is the scaling policy the showcase asks for. `DisplayOptions.initialRe
 
 - A (retained): `FIT` for the showcase on Android. The frame fills the screen in either orientation; at the common landscape sizes the scale is the same whole factor as before (3 on 2,400 or 2,340 by 1,080, 4 on 2,560 by 1,600), so the pixels stay sharp there; upright and on a split screen the scale is not whole, and nearest sampling gives some pixel columns one more device pixel than others.
 - B: change `INTEGER` in the engine (for example, fall back to `FIT` when the whole factor is 1 on a larger surface). Changes an owner decision of ADR-0006 and the look of every desktop game that opts in, for a choice of one game family; rejected.
-- C: lock the activities to landscape (`screenOrientation`). Fills a phone at a whole factor, but a fixed orientation is ignored on large screens from Android 16 (ADR-0145 decision 2), a split screen still gives factor 1, and the player loses the choice; not taken, left to the owner.
+- C: lock the activities to landscape (`screenOrientation`). Fills a phone at a whole factor, but a fixed orientation is ignored on large screens from Android 16 (ADR-0145 decision 2), a split screen still gives factor 1, and the player loses the choice; not taken: the owner chose on 2026-12-10 to keep the orientation free, the frame fitting both portrait and landscape.
 - D: `FIT` on the desktop full screen and full window too. Not asked; the desktop keeps the sharp whole factors of ADR-0104.
 
 ## Consequences
@@ -38,4 +38,4 @@ The cause is the scaling policy the showcase asks for. `DisplayOptions.initialRe
 
 - `FIT` rather than a whole factor on Android: the report asks for the frame scaled to the screen area, and ADR-0006 makes `FIT` the default that fills a surface while keeping the aspect.
 - The desktop keeps `INTEGER` (not named in the report).
-- No fixed orientation (option C): the decision of ADR-0145 stands until the owner asks otherwise.
+- No fixed orientation (option C): the owner decided on 2026-12-10 to keep the orientation free, as ADR-0145 decision 2 states; the frame fits the surface in portrait and in landscape.
