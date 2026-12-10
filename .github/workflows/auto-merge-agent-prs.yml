@@ -10,7 +10,7 @@
 #   the build, the tests, the Sonar quality gate (its build runs the analysis), the documentation check or a
 #   structural check, "android" when the shared modules fail lint NewApi, D8, R8 or the API 26 emulator tests
 #   (ADR-0044). Nothing is built twice and no job waits for another workflow.
-# - this workflow: a pull request of documentation only (docs/, .claude/, local-agents/ and root Markdown files: it
+# - this workflow: a pull request of documentation only (docs/, .claude/, local-agents/, website/ and root Markdown files: it
 #   starts no build.yml run, see its paths-ignore), after the documentation check; and the two events that start no
 #   build.yml run, a local/* pull request labeled "cloud-reviewed" (ADR-0053) and a draft made ready. For these two
 #   events, when the pull request changes more than documentation, the "verify" job builds the merge result of that
@@ -85,6 +85,9 @@ jobs:
       - name: Check documentation on the merge result
         run: python3 -I scripts/check-docs.py
 
+      - name: Check the website pages and snippets on the merge result (ADR-0338)
+        run: python3 -I scripts/check-website.py
+
       # build: the pull request changes more than documentation (the paths-ignore of build.yml and benchmark.yml: keep the
       # three the same).
       # late: such a pull request on an event that starts no build.yml run, built and merged by this workflow.
@@ -98,12 +101,32 @@ jobs:
           # A failed listing fails the step: an empty list would count as documentation only. The files API pages up
           # to 3,000 files; gh pr diff refuses a pull request of more than 300 (HTTP 406).
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files?per_page=100" --jq '.[].filename')
-          if printf '%s\n' "$files" | grep -qvE '^(docs/|\.claude/|local-agents/|[^/]+\.md$)'; then
+          if printf '%s\n' "$files" | grep -qvE '^(docs/|\.claude/|local-agents/|website/|[^/]+\.md$)'; then
             echo "build=true" >> "$GITHUB_OUTPUT"
             if [ "$ACTION" = "labeled" ] || [ "$ACTION" = "ready_for_review" ]; then
               echo "late=true" >> "$GITHUB_OUTPUT"
             fi
           fi
+          if printf '%s\n' "$files" | grep -qE '^website/'; then
+            echo "website=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # A pull request that changes the website builds it (ADR-0338): the VitePress build fails on a dead link or a
+      # missing snippet. No credential is stored in this job.
+      - name: Node.js for the website
+        if: steps.changes.outputs.website == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Build the website
+        if: steps.changes.outputs.website == 'true'
+        working-directory: website
+        run: |
+          npm ci
+          npm run build
 
       - name: Cache
         if: steps.changes.outputs.late == 'true'

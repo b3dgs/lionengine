@@ -4,7 +4,7 @@
 # in the same build when the token is available; the desktop jobs (Windows and macOS, blocking since ADR-0152) run
 # the default build without them.
 # The documentation check runs in docs-check.yml, and in the linux job for the merge job; a change of documentation
-# and agent instructions only (docs/, .claude/, local-agents/ and root Markdown files, the list of the paths-ignore
+# and agent instructions only (docs/, .claude/, local-agents/, website/ and root Markdown files, the list of the paths-ignore
 # below, of benchmark.yml and of the detection in auto-merge-agent-prs.yml: keep the three the same) starts no build.
 # The android job runs the Android/DEX verification of the
 # android/ Gradle build (ADR-0012, ADR-0044, docs/android-compatibility.md). The benchmarks run in a workflow of their
@@ -24,6 +24,7 @@ on:
       - 'docs/**'
       - '.claude/**'
       - 'local-agents/**'
+      - 'website/**'
       - '*.md'
   pull_request:
     branches:
@@ -32,6 +33,7 @@ on:
       - 'docs/**'
       - '.claude/**'
       - 'local-agents/**'
+      - 'website/**'
       - '*.md'
   # Started by merge-agent-pr.yml after each merge that changes more than documentation (a merge made with the
   # workflow token starts no push build), with after_merge true; by update-agent-branches.yml on the branch of an
@@ -126,6 +128,11 @@ jobs:
 
       - name: Asset provenance (REQ-DOC-006)
         run: python3 -I scripts/check-provenance.py
+
+      # The website is not built here (ADR-0338): its check only verifies that the example regions and classes its
+      # pages include still exist, so that an engine change cannot break the website unnoticed.
+      - name: Website snippets and pages (ADR-0338)
+        run: python3 -I scripts/check-website.py
 
   desktop:
     # Blocking since ADR-0152: Windows and macOS are claimed supported (REQ-SUPPORT-001), the headless build and

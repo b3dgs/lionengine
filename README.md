@@ -161,6 +161,7 @@ Building the engine and games with it (people and agents):
 
 - [`docs/features/`](docs/features/README.md) — one page per feature with its implementation batches, in order: the entry point for implementers.
 - [`docs/game-development-guide.md`](docs/game-development-guide.md) — path from nothing to a small game.
+- [`website/`](website/AGENTS.md) — the tutorial website for people, in English and French, step by step up to two small games ([ADR-0338](docs/decisions/0338-tutorial-website.md)); built apart from the engine, published to GitHub Pages.
 - [`docs/api-index.md`](docs/api-index.md) — find the right types by task.
 - [`docs/agent-workflow.md`](docs/agent-workflow.md) — division of work between local and cloud agents.
 - [`docs/local-agents.md`](docs/local-agents.md) — delegating work to local models: profiles, machine setup, task files, escalation, merge gate, benchmark (ADR-0053).

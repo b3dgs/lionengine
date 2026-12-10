@@ -1,0 +1,12 @@
+{
+  "lang": "en-US",
+  "label": "English",
+  "description": "Learn LionEngine step by step: the engine, its basic operations, then two small games.",
+  "nav": [
+    { "text": "Guide", "link": "/01-engine/" },
+    { "text": "Source code", "link": "https://github.com/b3dgs/lionengine/tree/rewrite/v11" }
+  ],
+  "editLink": "Edit this page on GitHub",
+  "footer": "Text and images under CC BY-SA 4.0. Engine code under GPL-3.0-or-later.",
+  "search": {}
+}
