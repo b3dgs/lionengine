@@ -132,6 +132,7 @@ public final class CameraBoundsExample
         return new Result(startX, startY, stillSteps, endX, rightEdge, shakenRightEdge, camera.getX());
     }
 
+    // #region camera-bounds
     /**
      * Creates the camera inside the level, following the hero with a dead zone, a look-ahead offset and smoothing.
      *
@@ -150,6 +151,7 @@ public final class CameraBoundsExample
         follow.start(HERO);
         return camera;
     }
+    // #endregion camera-bounds
 
     /**
      * Shakes the camera at the end of the level until the shake ends: the frames show a little beyond the level, the

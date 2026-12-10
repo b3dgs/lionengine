@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-meadow-assets.py, deterministic (fixed seeds); copied unchanged from lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/meadow/sounds",
+  "model": "none: synthesized by the script, no AI model, no third-party material",
+  "date": "2026-12-10",
+  "comment": "Sounds of the platform game of the tutorial website (ADR-0350 decision 12), copies of four sound effects of the Fox Hop showcase game (ADR-0133), 22,050 Hz mono 16-bit PCM WAV: jump.wav (a jump), coin.wav (a coin taken), hurt.wav (the fox touched by a hedgehog or falling into a pit) and clear.wav (the level cleared)."
+}

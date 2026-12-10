@@ -103,6 +103,7 @@ public final class JavaSoundExample
         log.setLevel(LogLevel.INFO);
         final Idle idle = new Idle();
         final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, log, idle, idle);
+        // #region java-sound-backend
         try (JavaSoundBackend backend = new JavaSoundBackend(loop.getInbox()))
         {
             final Jingle jingle = start(backend);
@@ -113,6 +114,7 @@ public final class JavaSoundExample
             }
             log.log(LogLevel.INFO, "Notes played:", jingle.getPlayed());
         }
+        // #endregion java-sound-backend
     }
 
     /**

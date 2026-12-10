@@ -74,6 +74,7 @@ public final class Arena
     /** The layer of the ghost: bit 2. */
     public static final int GHOST_LAYER = 4;
 
+    // #region collision-world
     /** The world. */
     private final World world = new World(new WorldConfig(4, 4));
     /** The transformables. */
@@ -84,6 +85,7 @@ public final class Arena
     private final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
     /** The collision system. */
     private final CollisionSystem collision = new CollisionSystem(world, transformables, collidables);
+    // #endregion collision-world
     /** The left ball. */
     private final long left = world.create();
     /** The right ball. */
@@ -93,6 +95,7 @@ public final class Arena
     /** The ghost. */
     private final long ghost = world.create();
 
+    // #region collision-arena
     /**
      * Creates the world, the objects and the systems, registers the listener, and flushes.
      *
@@ -115,6 +118,7 @@ public final class Arena
         world.addSystem(collision, CollisionSystem.SLOT);
         world.flush();
     }
+    // #endregion collision-arena
 
     /**
      * Plays one step: capture, movement, collision and its events, flush.

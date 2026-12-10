@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.examples.graphics;
 
+import java.util.function.Consumer;
+
 import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.graphics.ParticleArea;
@@ -130,6 +132,7 @@ public final class ParticleExample
         throw new UnsupportedOperationException();
     }
 
+    // #region particle-sparks
     /**
      * Returns the definition of the sparks.
      *
@@ -147,6 +150,7 @@ public final class ParticleExample
                                               .blend(BlendMode.ADDITIVE)
                                               .build();
     }
+    // #endregion particle-sparks
 
     /**
      * Returns the definition of the smoke.
@@ -176,26 +180,49 @@ public final class ParticleExample
      */
     public static CommandBuffer run(TextureStore textures)
     {
+        return run(textures, STEPS, frame ->
+        {
+            // Nothing to present.
+        });
+    }
+
+    /**
+     * Runs the example and gives the frame to the caller while the textures of the emitters are still alive.
+     *
+     * @param textures The textures of the render backend.
+     * @param steps The steps to run, at 60 steps per second.
+     * @param presenter Receives the commands of the frame, for example to present them on a backend.
+     * @return The commands of the frame drawn after the steps: the smoke, then the sparks.
+     */
+    public static CommandBuffer run(TextureStore textures, int steps, Consumer<CommandBuffer> presenter)
+    {
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, CAPACITY);
         final RandomSource random = new RandomSource(SEED);
         try (ParticleEmitter fire = new ParticleEmitter(smokeDefinition(), SMOKE_CAPACITY, random, textures);
              ParticleEmitter hit = new ParticleEmitter(sparkDefinition(), SPARKS, random, textures))
         {
+            // #region particle-start
             fire.setPosition(FIRE_X, 0.0);
             fire.setLayer(SMOKE_LAYER);
             fire.start();
             hit.setPosition(HIT_X, HIT_Y);
             hit.setLayer(SPARK_LAYER);
             hit.burst(SPARKS);
-            for (int step = 0; step < STEPS; step++)
+            // #endregion particle-start
+            // #region particle-update
+            for (int step = 0; step < steps; step++)
             {
                 fire.update(STEP);
                 hit.update(STEP);
             }
+            // #endregion particle-update
+            // #region particle-render
             final double offsetX = WIDTH / 2.0;
             final double offsetY = HEIGHT / 2.0;
             fire.render(commands, SCALE, offsetX, offsetY, ALPHA);
             hit.render(commands, SCALE, offsetX, offsetY, ALPHA);
+            // #endregion particle-render
+            presenter.accept(commands);
         }
         return commands;
     }

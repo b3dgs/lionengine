@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Tiled JSON (level.tmj and its tileset meadow.tsj, openable and editable in Tiled 1.10 and later), written once from a text layout of the level, one character per tile, by a short Python script; checked by PlatformerTest of the tutorial package, which plays it headless",
+  "model": "designed tile by tile by the coding agent of the session; no generative image or level model",
+  "date": "2026-12-10",
+  "comment": "The level of the platform game of the tutorial website (ADR-0350 decision 12): 64 by 12 tiles of 32 pixels, one meter each, a reduced meadow in the spirit of the Fox Hop showcase game (ADR-0133), from the start to the den, with two pits, two one-way planks, a ledge of bricks and two crates. One tile layer and one object layer: the start of the fox (a point), 12 coins (one-tile rectangles), the paths of two hedgehogs (rectangles they walk along) and the den (the goal, a rectangle of 2 by 3 tiles). The tileset reuses tiles.png of the images folder (ground, dirt, stone, bricks, planks, decorations, crate) with the collision of each tile: solid, one-way for the planks, empty for the decorations."
+}

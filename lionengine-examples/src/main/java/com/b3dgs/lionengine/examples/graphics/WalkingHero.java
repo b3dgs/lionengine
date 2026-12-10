@@ -33,11 +33,13 @@ import com.b3dgs.lionengine.runtime.UpdateCallback;
  */
 final class WalkingHero implements UpdateCallback, RenderCallback
 {
+    // #region walk-animation
     /** The walk: the four cells, 0.1 second each, looping. */
     static final Animation WALK = new Animation(new int[]
     {
         0, 1, 2, 3
     }, 0.1, AnimationLoop.LOOP);
+    // #endregion walk-animation
     /** Walking speed in pixels per second. */
     static final double SPEED = 60.0;
 
@@ -72,9 +74,11 @@ final class WalkingHero implements UpdateCallback, RenderCallback
     {
         super();
 
+        // #region walk-create
         hero = new AnimatedSprite(new Sprite(sheet, image));
         this.backend = backend;
         hero.play(WALK);
+        // #endregion walk-create
     }
 
     /**
@@ -107,6 +111,7 @@ final class WalkingHero implements UpdateCallback, RenderCallback
         return frames;
     }
 
+    // #region walk-update
     @Override
     public void update(double stepSeconds)
     {
@@ -116,7 +121,9 @@ final class WalkingHero implements UpdateCallback, RenderCallback
         hero.update(stepSeconds);
         steps++;
     }
+    // #endregion walk-update
 
+    // #region walk-render
     @Override
     public void render(double alpha, double unscaledDeltaSeconds)
     {
@@ -125,4 +132,5 @@ final class WalkingHero implements UpdateCallback, RenderCallback
         backend.present(commands);
         frames++;
     }
+    // #endregion walk-render
 }

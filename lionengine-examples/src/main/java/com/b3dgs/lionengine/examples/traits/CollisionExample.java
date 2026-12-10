@@ -58,6 +58,7 @@ public final class CollisionExample
      */
     public static Arena run(Log log)
     {
+        // #region collision-listener
         final Arena arena = new Arena(new CollisionListener()
         {
             @Override
@@ -74,6 +75,7 @@ public final class CollisionExample
                 log.log(LogLevel.INFO, "Exit, higher ID:", objectB);
             }
         });
+        // #endregion collision-listener
         for (int step = 1; step <= STEPS; step++)
         {
             arena.step();

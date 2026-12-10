@@ -83,6 +83,7 @@ final class HeroScene implements Scene
         this.commands = commands;
     }
 
+    // #region sprite-load
     @Override
     public void enter()
     {
@@ -97,7 +98,9 @@ final class HeroScene implements Scene
         sign.setPivot(0.0, 0.0);
         sign.setPosition(SIGN_POSITION, SIGN_POSITION);
     }
+    // #endregion sprite-load
 
+    // #region sprite-update
     @Override
     public void update(double stepSeconds)
     {
@@ -107,20 +110,25 @@ final class HeroScene implements Scene
         hero.setRotation((hero.getRotation() + TURN * stepSeconds) % FULL_TURN);
         steps++;
     }
+    // #endregion sprite-update
 
+    // #region sprite-render
     @Override
     public void render(double alpha, double unscaledDeltaSeconds)
     {
         sign.render(commands);
         hero.render(commands, previousX + (heroX - previousX) * alpha, HERO_Y);
     }
+    // #endregion sprite-render
 
+    // #region sprite-release
     @Override
     public void exit()
     {
         sheets.release();
         signImage.release();
     }
+    // #endregion sprite-release
 
     @Override
     public void dispose()

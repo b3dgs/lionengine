@@ -59,6 +59,7 @@ public final class AudioControlsExample
         throw new UnsupportedOperationException();
     }
 
+    // #region audio-controls-enter
     /**
      * Enters the forest: sets the master gain, preloads the footsteps at their gain, and starts the wind looping.
      *
@@ -78,6 +79,7 @@ public final class AudioControlsExample
         wind.prepare();
         return new Forest(step, wind, audio.play(wind));
     }
+    // #endregion audio-controls-enter
 
     /**
      * Plays a footstep at its gain.
@@ -91,6 +93,7 @@ public final class AudioControlsExample
         return audio.play(forest.step());
     }
 
+    // #region audio-controls-pause
     /**
      * Pauses every sound, as the platform's background event does (ADR-0031).
      *
@@ -110,6 +113,7 @@ public final class AudioControlsExample
     {
         audio.setMasterPaused(false);
     }
+    // #endregion audio-controls-pause
 
     /**
      * Exits the forest: stops the wind, which never ends by itself, and releases the sounds.

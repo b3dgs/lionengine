@@ -78,7 +78,9 @@ public final class ParticleLoaderExample
      */
     public static Result run(Resources resources)
     {
+        // #region particle-load
         final ParticleDefinition sparks = ParticleLoader.load(resources, SPARKS);
+        // #endregion particle-load
         DefinitionException error = null;
         try
         {
