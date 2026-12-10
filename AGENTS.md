@@ -21,6 +21,12 @@ For an implementation batch, start from its page in [`docs/features/`](docs/feat
 
 Before writing Java, read [`docs/implementation-guide.md`](docs/implementation-guide.md): the quality gates every change must pass (b3dgs checkstyle, `-Xlint:all -Werror`, doclint, package and module rules, Sonar) and the Android/DEX and performance constraints.
 
+### Scope of reading and searching
+
+- `lionengine-showcase/` holds full games (about 900 files, mostly assets and game code). No engine module depends on it. Do not read or search it, and exclude it from repository-wide searches (for example `--glob '!lionengine-showcase/**'`), unless the task names the showcase, one of its games, or a change that must keep it compiling (an API change that a showcase game uses).
+- When an engine API changes, the compiled example in `lionengine-examples/` is the reference, not the showcase. Build it with `mvn -B -pl lionengine-<module> -am verify`, which never builds the showcase; the full `mvn -B verify` still does, in CI.
+- The documents that describe individual showcase games (ADRs about a game, `docs/features/` pages of a game) are read only for a task on that game.
+
 ## 2. Prohibitions
 
 - Do not invent a responsibility, a public API, a dependency or an unspecified behavior.
