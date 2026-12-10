@@ -118,10 +118,11 @@ jobs:
       # The data files of examples and showcase are checked by the editor command `validate` (REQ-EDIT-001,
       # REQ-EDIT-010, ADR-0342): the engine launcher on the examples and on the showcase folders without a game
       # launcher, each game launcher on its folder. A *.autotile rules file is named, never walked (OQ-275). Exit code 1
-      # (an invalid data file) or 2 (a usage or read error) fails the step.
+      # (an invalid data file) or 2 (a usage or read error) fails the step. The goal is test-compile, not compile: the
+      # reactor then resolves the test JARs of the modules (lionengine-core tests) from their test classes.
       - name: Data files of examples and showcase (editor validate, REQ-EDIT-001, REQ-EDIT-010)
         run: |
-          mvn -B -ntp -q -pl lionengine-editor,lionengine-showcase-editor -am compile dependency:build-classpath \
+          mvn -B -ntp -q -pl lionengine-editor,lionengine-showcase-editor -am test-compile dependency:build-classpath \
               -Dmdep.outputFile=target/classpath.txt
           engine="lionengine-editor/target/classes:$(cat lionengine-editor/target/classpath.txt)"
           games="lionengine-showcase-editor/target/classes:$(cat lionengine-showcase-editor/target/classpath.txt)"

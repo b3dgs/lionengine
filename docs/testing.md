@@ -71,7 +71,7 @@
 The editor commands `schema` and `validate` ([`features/editor-command-line.md`](features/editor-command-line.md)) run headless, from a class path that Maven writes after the build; the `linux` job of `build.yml` runs them in its step "Data files of examples and showcase" after the build, and fails on exit code `1` (an invalid data file) or `2` (a usage or read error). The engine launcher `com.b3dgs.lionengine.editor.EditorLauncher` checks `examples` and the showcase folders without a game launcher (`common`, `colonnade`); each showcase game launcher of `showcase-editor` checks its folder (`rally`, `reef`, `meadow`, `nebula`, `hollow`, `bog`: `NeonRallyEditor`, `PearlPuffEditor`, `FoxHopEditor`, `StarMothEditor`, `GrimHollowEditor`, `BogAndBoneEditor`), one game per launcher run. A folder is walked for `*.json` only: the `*.autotile` rules files are named on the command line ([`OQ-275`](open-questions.md)). Example, from the root of the repository:
 
 ```bash
-mvn -B -q -pl lionengine-editor,lionengine-showcase-editor -am compile dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
+mvn -B -q -pl lionengine-editor,lionengine-showcase-editor -am test-compile dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
 engine="lionengine-editor/target/classes:$(cat lionengine-editor/target/classpath.txt)"
 games="lionengine-showcase-editor/target/classes:$(cat lionengine-showcase-editor/target/classpath.txt)"
 data=lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase
