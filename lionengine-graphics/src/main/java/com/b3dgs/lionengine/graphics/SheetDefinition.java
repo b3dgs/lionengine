@@ -25,6 +25,9 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.Unit;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -34,31 +37,86 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  */
 final class SheetDefinition implements SheetContent
 {
-    /** Field of the image key. */
-    static final String IMAGE = "image";
-    /** Field of the cell width. */
-    static final String CELL_WIDTH = "cellWidth";
-    /** Field of the cell height. */
-    static final String CELL_HEIGHT = "cellHeight";
-    /** Field of the columns. */
-    static final String COLUMNS = "columns";
-    /** Field of the rows. */
-    static final String ROWS = "rows";
-    /** Field of the margin. */
-    static final String MARGIN = "margin";
-    /** Field of the spacing. */
-    static final String SPACING = "spacing";
-    /** Field of the horizontal pivot. */
-    static final String PIVOT_X = "pivotX";
-    /** Field of the vertical pivot. */
-    static final String PIVOT_Y = "pivotY";
+    /** The parameters of the file. */
+    static final Schema SCHEMA = new Schema();
+    /** The kind of the file. */
+    static final Parameter<String> KIND = SCHEMA.choice(Configuration.FORMAT, SheetLoader.FORMAT)
+                                                .description("Kind of the file.")
+                                                .required();
+    /** The version of the file. */
+    static final Parameter<Integer> FILE_VERSION = SCHEMA.integer(Configuration.VERSION)
+                                                         .description("Version of the file format.")
+                                                         .min(1)
+                                                         .max(SheetLoader.VERSION)
+                                                         .required();
+    /** The image key. */
+    static final Parameter<String> IMAGE = SCHEMA.resourceKey("image")
+                                                 .description("Resource key of the image of the sheet.")
+                                                 .required();
+    /** The cell width. */
+    static final Parameter<Integer> CELL_WIDTH = SCHEMA.integer("cellWidth")
+                                                       .unit(Unit.PIXELS)
+                                                       .description("Width of a cell.")
+                                                       .min(1)
+                                                       .required();
+    /** The cell height. */
+    static final Parameter<Integer> CELL_HEIGHT = SCHEMA.integer("cellHeight")
+                                                        .unit(Unit.PIXELS)
+                                                        .description("Height of a cell.")
+                                                        .min(1)
+                                                        .required();
+    /** The number of columns. */
+    static final Parameter<Integer> COLUMNS = SCHEMA.integer("columns")
+                                                    .description("Number of columns, derived from the width of the"
+                                                                 + " image when absent, positive when written.")
+                                                    .min(0)
+                                                    .defaultValue(SheetGrid.DERIVED);
+    /** The number of rows. */
+    static final Parameter<Integer> ROWS = SCHEMA.integer("rows")
+                                                 .description("Number of rows, derived from the height of the image"
+                                                              + " when absent, positive when written.")
+                                                 .min(0)
+                                                 .defaultValue(SheetGrid.DERIVED);
+    /** The margin. */
+    static final Parameter<Integer> MARGIN = SCHEMA.integer("margin")
+                                                   .unit(Unit.PIXELS)
+                                                   .description("Border around the cells.")
+                                                   .min(0)
+                                                   .defaultValue(0);
+    /** The spacing. */
+    static final Parameter<Integer> SPACING = SCHEMA.integer("spacing")
+                                                    .unit(Unit.PIXELS)
+                                                    .description("Gap between two cells.")
+                                                    .min(0)
+                                                    .defaultValue(0);
+    /** The horizontal pivot. */
+    static final Parameter<Double> PIVOT_X = SCHEMA.real("pivotX")
+                                                   .unit(Unit.PIXELS)
+                                                   .description("Pivot from the left edge of a cell, the center of"
+                                                                + " the cell when absent.")
+                                                   .defaultValue(Double.NaN);
+    /** The vertical pivot. */
+    static final Parameter<Double> PIVOT_Y = SCHEMA.real("pivotY")
+                                                   .unit(Unit.PIXELS)
+                                                   .description("Pivot from the top edge of a cell, the center of the"
+                                                                + " cell when absent.")
+                                                   .defaultValue(Double.NaN);
+    /** The animations by name. */
+    static final Parameter<Map<String, Configuration>> ANIMATIONS = SCHEMA.object("animations",
+                                                                                  SheetAnimations.ANIMATION)
+                                                                          .map(Parameter.Type.TEXT)
+                                                                          .description("Animations by name.")
+                                                                          .defaultValue(Map.of());
+    /** The templates by name, each a map of key colors to target colors. */
+    static final Parameter<Map<String, Map<String, Integer>>> TEMPLATES = SCHEMA.color("templates")
+                                                                                .map(Parameter.Type.TEXT)
+                                                                                .map(Parameter.Type.TEXT)
+                                                                                .description("Color templates by name,"
+                                                                                             + " each a map of key"
+                                                                                             + " colors to target"
+                                                                                             + " colors.")
+                                                                                .defaultValue(Map.of());
 
-    /** Half of a cell, for the default pivot. */
-    private static final double HALF = 2.0;
-    /** Error message of a value that is not positive. */
-    private static final String ERROR_POSITIVE = "Not positive: ";
-    /** Error message of a negative value. */
-    private static final String ERROR_NEGATIVE = "Negative: ";
     /** Error message of a grid outside its image. */
     private static final String ERROR_GRID = "Sheet grid outside its image of ";
     /** Error message of a frame outside the sheet. */
@@ -70,14 +128,8 @@ final class SheetDefinition implements SheetContent
 
     /** The configuration of the file, for the errors. */
     private final Configuration configuration;
-    /** The image key. */
-    private final ResourceKey imageKey;
-    /** The grid. */
-    private final SheetGrid grid;
-    /** The horizontal pivot in pixels. */
-    private final double pivotX;
-    /** The vertical pivot in pixels. */
-    private final double pivotY;
+    /** The header of the file: image, grid and pivot. */
+    private final SheetHeader header;
     /** The frames of every animation, checked against the cells of the sheet. */
     private final List<JsonArray> frames = new ArrayList<>();
     /** The animations by name, in the order of the file. */
@@ -96,100 +148,10 @@ final class SheetDefinition implements SheetContent
         super();
 
         configuration = new Configuration(root);
-        configuration.checkFormat(SheetLoader.FORMAT, SheetLoader.VERSION);
-        imageKey = readImage(configuration);
-        final int cellWidth = readPositive(configuration, CELL_WIDTH);
-        final int cellHeight = readPositive(configuration, CELL_HEIGHT);
-        final int columns = readCount(configuration, root, COLUMNS);
-        final int rows = readCount(configuration, root, ROWS);
-        grid = new SheetGrid(cellWidth,
-                             cellHeight,
-                             columns,
-                             rows,
-                             readNotNegative(configuration, MARGIN),
-                             readNotNegative(configuration, SPACING));
-        pivotX = configuration.getDouble(PIVOT_X, cellWidth / HALF);
-        pivotY = configuration.getDouble(PIVOT_Y, cellHeight / HALF);
+        header = SheetHeader.read(configuration);
         animations = SheetAnimations.read(configuration, root, frames);
         templates = SheetTemplates.read(configuration, root);
         configuration.checkAllRead();
-    }
-
-    /**
-     * Reads the image key.
-     *
-     * @param configuration The configuration of the file.
-     * @return The image key.
-     * @throws DefinitionException If the field is missing or not a valid resource key.
-     */
-    private static ResourceKey readImage(Configuration configuration)
-    {
-        final String path = configuration.getString(IMAGE);
-        try
-        {
-            return new ResourceKey(path);
-        }
-        catch (final IllegalArgumentException exception)
-        {
-            final DefinitionException error = configuration.createError(IMAGE, exception.getMessage());
-            error.initCause(exception);
-            throw error;
-        }
-    }
-
-    /**
-     * Reads a required positive integer.
-     *
-     * @param configuration The configuration of the file.
-     * @param name The field.
-     * @return The value.
-     * @throws DefinitionException If the field is missing, not an {@code int}, or not positive.
-     */
-    private static int readPositive(Configuration configuration, String name)
-    {
-        final int value = configuration.getInt(name);
-        if (value <= 0)
-        {
-            throw configuration.createError(name, ERROR_POSITIVE + value);
-        }
-        return value;
-    }
-
-    /**
-     * Reads an optional number of cells, positive when present.
-     *
-     * @param configuration The configuration of the file.
-     * @param root The root object of the file, to know whether the field is present.
-     * @param name The field.
-     * @return The value, {@link SheetGrid#DERIVED} if the field is absent.
-     * @throws DefinitionException If the field is not an {@code int}, or not positive.
-     */
-    private static int readCount(Configuration configuration, JsonObject root, String name)
-    {
-        int value = SheetGrid.DERIVED;
-        if (root.has(name))
-        {
-            value = readPositive(configuration, name);
-        }
-        return value;
-    }
-
-    /**
-     * Reads an optional integer, zero or positive, {@code 0} by default.
-     *
-     * @param configuration The configuration of the file.
-     * @param name The field.
-     * @return The value.
-     * @throws DefinitionException If the field is not an {@code int} or is negative.
-     */
-    private static int readNotNegative(Configuration configuration, String name)
-    {
-        final int value = configuration.getInt(name, 0);
-        if (value < 0)
-        {
-            throw configuration.createError(name, ERROR_NEGATIVE + value);
-        }
-        return value;
     }
 
     /**
@@ -199,7 +161,7 @@ final class SheetDefinition implements SheetContent
      */
     ResourceKey getImage()
     {
-        return imageKey;
+        return header.image();
     }
 
     /**
@@ -209,7 +171,7 @@ final class SheetDefinition implements SheetContent
      */
     SheetGrid getGrid()
     {
-        return grid;
+        return header.grid();
     }
 
     /**
@@ -219,7 +181,7 @@ final class SheetDefinition implements SheetContent
      */
     double getPivotX()
     {
-        return pivotX;
+        return header.pivotX();
     }
 
     /**
@@ -229,7 +191,7 @@ final class SheetDefinition implements SheetContent
      */
     double getPivotY()
     {
-        return pivotY;
+        return header.pivotY();
     }
 
     @Override
@@ -254,18 +216,19 @@ final class SheetDefinition implements SheetContent
     @Override
     public void check(int width, int height)
     {
+        final SheetGrid grid = header.grid();
         final int columns = SpriteSheet.count(width,
                                               grid.cellWidth(),
                                               grid.columns(),
                                               grid.margin(),
                                               grid.spacing());
-        checkFits(columns, grid.columns(), COLUMNS, CELL_WIDTH, width);
+        checkFits(columns, grid.columns(), COLUMNS.getName(), CELL_WIDTH.getName(), width);
         final int rows = SpriteSheet.count(height,
                                            grid.cellHeight(),
                                            grid.rows(),
                                            grid.margin(),
                                            grid.spacing());
-        checkFits(rows, grid.rows(), ROWS, CELL_HEIGHT, height);
+        checkFits(rows, grid.rows(), ROWS.getName(), CELL_HEIGHT.getName(), height);
         final int cells = columns * rows;
         final int count = frames.size();
         for (int i = 0; i < count; i++)
@@ -280,7 +243,7 @@ final class SheetDefinition implements SheetContent
                     throw new DefinitionException(ERROR_FRAME + cells + CELLS + frame.asInt(),
                                                   frame,
                                                   null,
-                                                  SheetAnimations.FRAMES);
+                                                  SheetAnimations.FRAMES.getName());
                 }
             }
         }

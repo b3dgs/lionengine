@@ -34,9 +34,6 @@ import com.b3dgs.lionengine.JsonValue;
  */
 final class SheetTemplates
 {
-    /** Field of the templates. */
-    static final String TEMPLATES = "templates";
-
     /** Length of a color without alpha, {@code #RRGGBB}. */
     private static final int RGB_LENGTH = 7;
     /** Length of a color with alpha, {@code #AARRGGBB}. */
@@ -96,17 +93,19 @@ final class SheetTemplates
      * Reads and checks the templates of a definition, if any.
      *
      * @param sheet The configuration of the definition.
-     * @param root The root object of the definition, for the names of the templates and their key colors.
+     * @param root The root object of the definition, for the names of the templates and their key colors. They are read
+     *            from it, not through the map {@link SheetDefinition#TEMPLATES}, as a map reads every member as an
+     *            entry and a {@code comment} is allowed here, and a key color is data (REQ-DEF-002).
      * @return The templates by name, in the order of the file, unmodifiable; empty if none.
      * @throws DefinitionException If a template is not valid.
      */
     static Map<String, ColorMapping> read(Configuration sheet, JsonObject root)
     {
-        final JsonValue member = root.get(TEMPLATES);
+        final JsonValue member = root.get(SheetDefinition.TEMPLATES.getName());
         final Map<String, ColorMapping> result = new LinkedHashMap<>();
         if (member != null)
         {
-            final Configuration templates = sheet.getObject(TEMPLATES);
+            final Configuration templates = sheet.getObject(SheetDefinition.TEMPLATES.getName());
             final JsonObject names = member.asObject();
             final int count = names.size();
             for (int i = 0; i < count; i++)

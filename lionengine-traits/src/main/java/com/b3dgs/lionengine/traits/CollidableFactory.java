@@ -97,23 +97,6 @@ final class CollidableFactory implements TraitFactory<Collidable>
                                                 .defaultValue("none");
 
     /**
-     * Refuses a radius with a width or a height, naming the radius as the definition files of the engine always have
-     * (the group {@link #SHAPE} refuses it too, naming the group). Reads the three members by name, all declared.
-     *
-     * @param parameters The parameter object.
-     * @throws com.b3dgs.lionengine.DefinitionException If a radius comes with a width or a height.
-     */
-    private static void checkExclusive(Configuration parameters)
-    {
-        final boolean box = !Double.isNaN(parameters.getDouble(WIDTH.getName(), Double.NaN))
-                            || !Double.isNaN(parameters.getDouble(HEIGHT.getName(), Double.NaN));
-        if (box && !Double.isNaN(parameters.getDouble(RADIUS.getName(), Double.NaN)))
-        {
-            throw parameters.createError(RADIUS.getName(), "A radius with a width or a height");
-        }
-    }
-
-    /**
      * Gives the names of the roles, in lower case.
      *
      * @return The names, in the order of {@link CollisionRole}.
@@ -140,7 +123,6 @@ final class CollidableFactory implements TraitFactory<Collidable>
     @Override
     public TraitInitializer<Collidable> read(Configuration parameters)
     {
-        checkExclusive(parameters);
         final boolean box = SHAPE.read(parameters) == 0;
         final double readWidth = box ? WIDTH.readDouble(parameters) : 0.0;
         final double readHeight = box ? HEIGHT.readDouble(parameters) : 0.0;

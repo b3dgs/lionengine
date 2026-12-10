@@ -46,6 +46,14 @@
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
+        <!-- ADR-0331, ADR-0045: the contract suite of the schemas of the definition formats (SchemaContract). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-test-support</artifactId>

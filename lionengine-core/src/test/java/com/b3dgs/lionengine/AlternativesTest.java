@@ -134,21 +134,21 @@ final class AlternativesTest
     }
 
     /**
-     * Members of two alternatives are refused at the first member of the second one, naming the members found and the
-     * group.
+     * Members of two alternatives are refused at the first member of the second one, naming it as the parameter and listing
+     * the members found.
      */
     @Test
     void testConflictRefused()
     {
         final DefinitionException error = refused(shape(true), "{\"height\": 1, \"radius\": 2, \"name\": \"x\"}");
 
-        assertEquals("Members of more than one alternative of shape: radius, height (shape.json:1:12, $.height, shape)",
+        assertEquals("Members of more than one alternative of shape: radius, height (shape.json:1:12, $.height, height)",
                      error.getMessage());
         assertEquals(SOURCE, error.getSource());
         assertEquals(1, error.getLine());
         assertEquals(12, error.getColumn());
         assertEquals("$.height", error.getPath());
-        assertEquals(SHAPE, error.getParameter());
+        assertEquals("height", error.getParameter());
     }
 
     /**
@@ -209,7 +209,7 @@ final class AlternativesTest
         final DefinitionException error = assertThrows(DefinitionException.class, () -> shape.read(configuration));
 
         assertEquals("$.body.width", error.getPath());
-        assertEquals(SHAPE, error.getParameter());
+        assertEquals("width", error.getParameter());
     }
 
     /**

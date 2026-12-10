@@ -179,15 +179,15 @@ final class SchemaExampleTest
     }
 
     /**
-     * A staff with both areas, without area, or with an unknown spell fails, naming the members found, the group or
-     * the key.
+     * A staff with both areas, without area, or with an unknown spell fails, naming the first member of the second
+     * area, the group or the key.
      */
     @Test
     void testStaffRefused()
     {
         final DefinitionException both = assertRefused(staff("\"radius\": 1, \"width\": 2"));
 
-        assertEquals("area", both.getParameter());
+        assertEquals("width", both.getParameter());
         assertEquals(SchemaExample.STAFF, both.getId());
         assertTrue(both.getMessage().contains("radius, width"), both.getMessage());
         assertEquals("$.weapons[0].parameters.width", both.getPath());

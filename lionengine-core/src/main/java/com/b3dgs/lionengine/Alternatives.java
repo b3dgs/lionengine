@@ -237,8 +237,8 @@ public final class Alternatives
      * @throws IllegalArgumentException If the configuration is {@code null}.
      * @throws IllegalStateException If the declaration did not end.
      * @throws DefinitionException If members of two alternatives are present, located at the first member of the
-     *             second one and naming the members found, or none is present and the group is required, located at the
-     *             object; the error names the group as its parameter.
+     *             second one and naming it as the parameter, the message listing the members found, or none is present
+     *             and the group is required, located at the object and naming the group as the parameter.
      */
     public int read(Configuration configuration)
     {
@@ -259,7 +259,7 @@ public final class Alternatives
             if (present != null && found >= 0)
             {
                 throw configuration.createError(object.get(present.getName()),
-                                                name,
+                                                present.getName(),
                                                 ERROR_CONFLICT + name + SEPARATOR + describePresent(object));
             }
             if (present != null)
