@@ -86,18 +86,22 @@ public final class CameraFollowExample
         final TraitStorage<Movable> movables = world.register(Movable.TYPE);
         final long hero = createHero(world, transformables, movables);
 
+        // #region camera-follow
         final Camera camera = new Camera(FRAME_WIDTH, FRAME_HEIGHT, VIEW_WIDTH);
         camera.getFollow().setLookup(new WorldFollowLookup(world, transformables));
         camera.getFollow().setTimeConstant(TIME_CONSTANT);
         camera.getFollow().start(hero);
         camera.snap();
+        // #endregion camera-follow
 
+        // #region camera-step
         for (int step = 0; step < STEPS; step++)
         {
             camera.capture();
             world.update(STEP_SECONDS);
             camera.update(STEP_SECONDS);
         }
+        // #endregion camera-step
         final double heroX = transformables.get(hero).getX();
         final double cameraX = camera.getX();
 

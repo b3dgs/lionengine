@@ -97,6 +97,7 @@ public final class TileCollisionExample
     {
         final SheetGroup scene = new SheetGroup(new ImageCache(resources, textures));
         scene.add(TILES, TILES_IMAGE, new SheetGrid(TILE_SIZE, TILE_SIZE));
+        // #region tile-collision-map
         final TileMap map = new TileMap(scene, TILES, WIDTH, HEIGHT);
         map.getTileset().setCollision(ROCK, TileCollision.SOLID);
         for (int tx = 0; tx < WIDTH; tx++)
@@ -105,14 +106,17 @@ public final class TileCollisionExample
         }
         map.set(GRASS_COLUMN, 1, GRASS);
         map.setPlacement(ORIGIN_X, 0.0, TILE_METERS);
+        // #endregion tile-collision-map
 
         // Update phase: the caller owns the area and the result boxes, the query allocates nothing.
+        // #region tile-collision-query
         final Box area = new Box(ORIGIN_X + (GRASS_COLUMN + 1) * TILE_METERS, AREA / 2.0, AREA, AREA);
         final Box[] results =
         {
             new Box(), new Box(), new Box(), new Box()
         };
         final int before = map.query(area, results);
+        // #endregion tile-collision-query
         final Box first = new Box();
         first.set(results[0]);
 

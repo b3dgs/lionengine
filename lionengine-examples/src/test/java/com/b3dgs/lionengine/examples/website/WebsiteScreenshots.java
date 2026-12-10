@@ -37,7 +37,9 @@ import org.junit.jupiter.api.TestFactory;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.examples.graphics.AnimatedSpriteExample;
+import com.b3dgs.lionengine.examples.graphics.ParticleExample;
 import com.b3dgs.lionengine.examples.graphics.SpriteExample;
+import com.b3dgs.lionengine.examples.tilemap.TileMapRenderExample;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngDecoder;
 import com.b3dgs.lionengine.graphics.PngEncoder;
@@ -132,6 +134,20 @@ final class WebsiteScreenshots
     };
     /** First row of the legs in {@link #HERO}. */
     private static final int LEGS_ROW = 11;
+    /** Steps run by the particle scene: a quarter of a second, the sparks still bright and the smoke rising. */
+    private static final int PARTICLE_STEPS = 15;
+    /** Size of a tile of the tileset drawn for the tile map, in pixels. */
+    private static final int TILE = 16;
+    /** Rows of grass on top of the ground tile. */
+    private static final int GRASS_ROWS = 4;
+    /** Color of the grass. */
+    private static final int GRASS = 0xFF4CA03C;
+    /** Color of the earth. */
+    private static final int EARTH = 0xFF8A5A2C;
+    /** Color of the plank. */
+    private static final int PLANK = 0xFFC89048;
+    /** Color of the outline of a tile. */
+    private static final int OUTLINE = 0xFF201810;
     /** The sign, one character per pixel, from top to bottom: a board with three lines of text. */
     private static final String[] SIGN = {
         "kkkkkkkkkkkkkkkk",
@@ -171,7 +187,17 @@ final class WebsiteScreenshots
                                                                 AnimatedSpriteExample.WIDTH,
                                                                 AnimatedSpriteExample.HEIGHT,
                                                                 1,
-                                                                WebsiteScreenshots::animation));
+                                                                WebsiteScreenshots::animation),
+                                                       new Shot("tile-map",
+                                                                TileMapRenderExample.VIEW_WIDTH,
+                                                                TileMapRenderExample.VIEW_HEIGHT,
+                                                                1,
+                                                                WebsiteScreenshots::tileMap),
+                                                       new Shot("particles",
+                                                                ParticleExample.WIDTH,
+                                                                ParticleExample.HEIGHT,
+                                                                1,
+                                                                WebsiteScreenshots::particles));
 
     /**
      * Runs {@link SpriteExample} on a hero sheet and a sign drawn here: the example data holds no image of its own.
@@ -220,6 +246,43 @@ final class WebsiteScreenshots
         write(memory, AnimatedSpriteExample.HERO, sheet);
 
         AnimatedSpriteExample.run(new Resources(memory), backend, new Log());
+    }
+
+    /**
+     * Runs {@link TileMapRenderExample} on a tileset drawn here, a ground tile and a plank tile, and presents its
+     * frame: the example data holds no image of its own.
+     *
+     * @param backend The renderer.
+     * @param frames The number of frames, not used.
+     * @throws IOException If an image cannot be written in memory.
+     */
+    private static void tileMap(RenderBackend backend, int frames) throws IOException
+    {
+        final MemoryProvider memory = new MemoryProvider();
+        final PixelBuffer tiles = new PixelBuffer(2 * TILE, TILE);
+        for (int y = 0; y < TILE; y++)
+        {
+            for (int x = 0; x < TILE; x++)
+            {
+                final boolean edge = x == 0 || y == 0 || x == TILE - 1 || y == TILE - 1;
+                tiles.setPixel(x, y, edge ? OUTLINE : y < GRASS_ROWS ? GRASS : EARTH);
+                tiles.setPixel(TILE + x, y, edge || y == TILE / 2 ? OUTLINE : PLANK);
+            }
+        }
+        write(memory, TileMapRenderExample.TILES_IMAGE, tiles);
+
+        TileMapRenderExample.run(new Resources(memory), backend.getTextureStore(), backend::present);
+    }
+
+    /**
+     * Runs {@link ParticleExample} and presents its frame: the smoke of a fire and the sparks of a hit.
+     *
+     * @param backend The renderer.
+     * @param frames The number of frames, not used.
+     */
+    private static void particles(RenderBackend backend, int frames)
+    {
+        ParticleExample.run(backend.getTextureStore(), PARTICLE_STEPS, backend::present);
     }
 
     /**
