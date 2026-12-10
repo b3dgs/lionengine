@@ -516,6 +516,7 @@ def main():
     background().convert("RGB").save(os.path.join(IMAGES, "background.png"))
     court().save(os.path.join(IMAGES, "court.png"))
     paddle().save(os.path.join(IMAGES, "paddle.png"))
+    Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(os.path.join(IMAGES, "white.png"))
     ball().save(os.path.join(IMAGES, "ball.png"))
     write_wav("hit.wav", tone(880, 1320, 0.07, True, 5.0))
     write_wav("wall.wav", tone(520, 480, 0.05, True, 6.0))
