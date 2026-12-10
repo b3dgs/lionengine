@@ -47,10 +47,12 @@ import com.b3dgs.lionengine.resources.memory.MemoryProvider;
  */
 public final class ResourcesExample
 {
+    // #region resource-keys
     /** Key of the greeting text, present in the game data directory. */
     public static final ResourceKey GREETING = new ResourceKey("text/greeting.txt");
     /** Key that no provider has. */
     public static final ResourceKey ABSENT = new ResourceKey("text/absent.txt");
+    // #endregion resource-keys
     /** Greeting written to memory, which overrides the file. */
     public static final String OVERRIDE = "Hello from memory";
 
@@ -80,6 +82,7 @@ public final class ResourcesExample
         return new Result(fromFile, fromMemory, readError(resources, ABSENT, log));
     }
 
+    // #region resource-read
     /**
      * Reads a resource as UTF-8 text and closes its stream.
      *
@@ -99,6 +102,7 @@ public final class ResourcesExample
             throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, exception);
         }
     }
+    // #endregion resource-read
 
     /**
      * Writes a resource as UTF-8 text to the first writable provider and closes its stream.
