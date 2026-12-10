@@ -53,6 +53,8 @@ Rendering never changes the game: it only adds one draw command per sprite to th
 
 The screen often refreshes between two update steps. `alpha` tells you where you are between them, from 0 to 1: drawing the hero between its previous and its current position makes the movement smooth on any screen.
 
+![The sign in the top-left corner and the hero, drawn at twice its size, walking to the right on a black background](/shots/sprite.png)
+
 ## Release the images
 
 When the scene ends, it gives its images back.

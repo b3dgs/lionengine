@@ -1,7 +1,7 @@
 ---
 title: Afficher et déplacer des sprites
 description: Charger des images, en faire des sprites, les déplacer pendant la mise à jour et les dessiner pendant le rendu.
-source: d8e3668a50af
+source: 3a40d544279f
 examples:
   - SpriteExample
   - HeroScene
@@ -53,6 +53,8 @@ Le rendu ne modifie jamais le jeu : il ajoute seulement une commande de dessin p
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/graphics/HeroScene.java#sprite-render{java}
 
 L'écran se rafraîchit souvent entre deux pas de mise à jour. `alpha` indique où l'on se trouve entre eux, de 0 à 1 : dessiner le héros entre sa position précédente et sa position actuelle rend le mouvement fluide sur tout écran.
+
+![Le panneau dans le coin supérieur gauche et le héros, dessiné à deux fois sa taille, qui marche vers la droite sur un fond noir](/shots/sprite.png)
 
 ## Libérer les images
 

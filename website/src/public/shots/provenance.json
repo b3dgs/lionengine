@@ -4,8 +4,8 @@
   "source": "generated",
   "author": "LionEngine project",
   "license": "CC-BY-SA-4.0",
-  "tool": "LionEngine frame capture of the running games and examples (ADR-0199); fox-hop.png is a copy of docs/images/showcase-fox-hop.png",
+  "tool": "LionEngine frame capture of the examples (ADR-0199), written by WebsiteScreenshots of lionengine-examples (profile website-screenshots); fox-hop.png is a copy of docs/images/showcase-fox-hop.png",
   "model": "none: captures of the engine output",
   "date": "2026-12-10",
-  "comment": "Screenshots of the tutorial website (ADR-0338 decision 6), remade on demand. The pictured game assets are the project's own, under GPL-3.0-or-later."
+  "comment": "Screenshots of the tutorial website (ADR-0338 decision 6), remade on demand. The pictured game assets are the project's own, under GPL-3.0-or-later; the hero and the sign of sprite.png are drawn by WebsiteScreenshots itself, no third-party material."
 }

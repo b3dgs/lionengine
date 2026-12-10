@@ -1,0 +1,296 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.examples.website;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.Canvas;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.TestFactory;
+
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.examples.graphics.SpriteExample;
+import com.b3dgs.lionengine.graphics.PixelBuffer;
+import com.b3dgs.lionengine.graphics.PngDecoder;
+import com.b3dgs.lionengine.graphics.PngEncoder;
+import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.awt.AwtSurface;
+import com.b3dgs.lionengine.render.FrameSource;
+import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.memory.MemoryProvider;
+import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+
+/**
+ * Makes the screenshots of the tutorial website (ADR-0338 decision 6, ADR-0199): runs chosen examples for a fixed
+ * number of frames on the AWT renderer, captures the logical frame ({@link FrameSource#LOGICAL}), encodes it with
+ * {@link PngEncoder} and writes {@code <name>.png} at the logical size into the folder given by the system property
+ * {@value #FOLDER_PROPERTY}.
+ *
+ * <p>
+ * Opt-in: the tag {@value #TAG} is left out of every build but the profile {@code website-screenshots}, which sets the
+ * folder to {@code website/src/public/shots} ({@code xvfb-run -a mvn -B -pl lionengine-examples -am verify
+ * -Pwebsite-screenshots}, {@code website/AGENTS.md}). Each example runs on its own simulated clock, a fixed number of
+ * frames, so a screenshot is the same at each run. A later batch adds a line to {@link #SHOTS}. The test fails when
+ * the folder is missing or an image cannot be written.
+ * </p>
+ */
+@Tag(WebsiteScreenshots.TAG)
+final class WebsiteScreenshots
+{
+    /** The tag of the class, run only by the profile {@code website-screenshots}. */
+    static final String TAG = "website-screenshots";
+    /** The system property holding the output folder. */
+    static final String FOLDER_PROPERTY = "lionengine.website.shots";
+
+    /** Frames of the sprite scene: four seconds at 60 Hz plus the first frame, the hero upright on the right. */
+    private static final int SPRITE_FRAMES = 241;
+    /** Width of the hero sheet in pixels: four frames of 16 pixels. */
+    private static final int HERO_SHEET_WIDTH = 64;
+    /** Height of the hero sheet in pixels: two rows of 16 pixels. */
+    private static final int HERO_SHEET_HEIGHT = 32;
+    /** Size of a hero frame in pixels. */
+    private static final int HERO_CELL = 16;
+
+    /** The hero of a frame, one character per pixel, from top to bottom. */
+    private static final String[] HERO = {
+        "......kkkk......",
+        ".....khhhhk.....",
+        "....khhhhhhk....",
+        "....kssssssk....",
+        "....kswsswsk....",
+        "....kssssssk....",
+        ".....kssssk.....",
+        "....krrrrrrk....",
+        "...krrrrrrrrk...",
+        "...ksrrrrrrsk...",
+        "...kskrrrrksk...",
+        "....kbbbbbbk....",
+        "....kbbkkbbk....",
+        "....kbbkkbbk....",
+        "....kkk..kkk....",
+        "................"
+    };
+    /** The sign, one character per pixel, from top to bottom: a board with three lines of text. */
+    private static final String[] SIGN = {
+        "kkkkkkkkkkkkkkkk",
+        "kyyyyyyyyyyyyyyk",
+        "kyddyddddyddyyyk",
+        "kyyyyyyyyyyyyyyk",
+        "kyddddyddyddddyk",
+        "kyyyyyyyyyyyyyyk",
+        "kkkkkkkkkkkkkkkk",
+        "......kk........"
+    };
+    /** The colors of the characters of {@link #HERO} and {@link #SIGN}; another character is transparent. */
+    private static final Map<Character, Integer> COLORS = Map.of(Character.valueOf('k'),
+                                                                 Integer.valueOf(0xFF201810),
+                                                                 Character.valueOf('h'),
+                                                                 Integer.valueOf(0xFF8A4A1C),
+                                                                 Character.valueOf('s'),
+                                                                 Integer.valueOf(0xFFF2C29A),
+                                                                 Character.valueOf('w'),
+                                                                 Integer.valueOf(0xFFFFFFFF),
+                                                                 Character.valueOf('r'),
+                                                                 Integer.valueOf(0xFFD8402C),
+                                                                 Character.valueOf('b'),
+                                                                 Integer.valueOf(0xFF2C5AD8),
+                                                                 Character.valueOf('y'),
+                                                                 Integer.valueOf(0xFFC89048),
+                                                                 Character.valueOf('d'),
+                                                                 Integer.valueOf(0xFF5A3418));
+
+    /** The screenshots: one line per picture of the website. */
+    private static final List<Shot> SHOTS = List.of(new Shot("sprite",
+                                                             SpriteExample.WIDTH,
+                                                             SpriteExample.HEIGHT,
+                                                             SPRITE_FRAMES,
+                                                             WebsiteScreenshots::sprite));
+
+    /**
+     * Runs {@link SpriteExample} on a hero sheet and a sign drawn here: the example data holds no image of its own.
+     *
+     * @param backend The renderer.
+     * @param frames The number of frames to run.
+     * @throws IOException If an image cannot be written in memory.
+     */
+    private static void sprite(RenderBackend backend, int frames) throws IOException
+    {
+        final MemoryProvider memory = new MemoryProvider();
+        final PixelBuffer sheet = new PixelBuffer(HERO_SHEET_WIDTH, HERO_SHEET_HEIGHT);
+        for (int y = 0; y < HERO_SHEET_HEIGHT; y += HERO_CELL)
+        {
+            for (int x = 0; x < HERO_SHEET_WIDTH; x += HERO_CELL)
+            {
+                draw(sheet, HERO, x, y);
+            }
+        }
+        final PixelBuffer sign = new PixelBuffer(SIGN[0].length(), SIGN.length);
+        draw(sign, SIGN, 0, 0);
+        write(memory, SpriteExample.HERO_IMAGE, sheet);
+        write(memory, SpriteExample.SIGN_IMAGE, sign);
+
+        SpriteExample.run(new Resources(memory), backend, new Log(), frames);
+    }
+
+    /**
+     * Draws a picture of characters into an image.
+     *
+     * @param image The image.
+     * @param picture The picture, one character per pixel.
+     * @param left The column of its left edge.
+     * @param top The row of its top edge.
+     */
+    private static void draw(PixelBuffer image, String[] picture, int left, int top)
+    {
+        for (int y = 0; y < picture.length; y++)
+        {
+            for (int x = 0; x < picture[y].length(); x++)
+            {
+                final Integer color = COLORS.get(Character.valueOf(picture[y].charAt(x)));
+                image.setPixel(left + x, top + y, color == null ? 0 : color.intValue());
+            }
+        }
+    }
+
+    /**
+     * Writes an image as a PNG file in memory.
+     *
+     * @param memory The memory provider.
+     * @param key The key of the image.
+     * @param image The image.
+     * @throws IOException If the image cannot be written.
+     */
+    private static void write(MemoryProvider memory, ResourceKey key, PixelBuffer image) throws IOException
+    {
+        try (OutputStream output = memory.openWrite(key))
+        {
+            new PngEncoder().encode(image, output);
+        }
+    }
+
+    /**
+     * Runs the example of a screenshot on the AWT renderer, captures its logical frame and writes it.
+     *
+     * @param shot The screenshot.
+     * @param folder The output folder.
+     * @throws IOException If the image cannot be written or read back.
+     */
+    private static void shoot(Shot shot, Path folder) throws IOException
+    {
+        final HeadlessPlatform platform = new HeadlessPlatform(shot.width(),
+                                                               shot.height(),
+                                                               new DisplayRequest(ScreenMode.WINDOWED,
+                                                                                  null,
+                                                                                  null,
+                                                                                  ScalingPolicy.FIT,
+                                                                                  Collections.emptyList()),
+                                                               new Log().getSink());
+        final Canvas canvas = new Canvas();
+        platform.setCapability(AwtSurface.class, () -> canvas);
+        final AwtRenderBackend backend = new AwtRenderBackend(platform);
+        platform.attach(backend);
+
+        shot.runner().run(backend, shot.frames());
+
+        final int[] pixels = new int[shot.width() * shot.height()];
+        backend.capture(FrameSource.LOGICAL, pixels);
+        final PixelBuffer image = new PixelBuffer(shot.width(), shot.height());
+        image.setPixels(pixels);
+        final Path file = folder.resolve(shot.name() + ".png");
+        try (OutputStream output = Files.newOutputStream(file))
+        {
+            new PngEncoder().encode(image, output);
+        }
+        try (InputStream input = Files.newInputStream(file))
+        {
+            final PixelBuffer written = new PngDecoder().decode(input);
+            assertEquals(shot.width(), written.getWidth(), file::toString);
+            assertEquals(shot.height(), written.getHeight(), file::toString);
+        }
+    }
+
+    /**
+     * Creates the harness.
+     */
+    WebsiteScreenshots()
+    {
+        // Created by JUnit.
+    }
+
+    /**
+     * Writes each screenshot of {@link #SHOTS} into the folder of {@value #FOLDER_PROPERTY}.
+     *
+     * @return One test per screenshot.
+     */
+    @TestFactory
+    Stream<DynamicTest> testScreenshots()
+    {
+        final String property = System.getProperty(FOLDER_PROPERTY);
+        assertNotNull(property, () -> "Missing system property " + FOLDER_PROPERTY + ": run -Pwebsite-screenshots");
+        final Path folder = Path.of(property);
+        assertTrue(Files.isDirectory(folder), () -> "Missing folder " + folder);
+        return SHOTS.stream().map(shot -> DynamicTest.dynamicTest(shot.name(), () -> shoot(shot, folder)));
+    }
+
+    /**
+     * Runs an example on a renderer.
+     */
+    @FunctionalInterface
+    private interface ShotRunner
+    {
+        /**
+         * Runs the example during a number of frames, each presented on the renderer.
+         *
+         * @param backend The renderer.
+         * @param frames The number of frames.
+         * @throws IOException If the data of the example cannot be prepared.
+         */
+        void run(RenderBackend backend, int frames) throws IOException;
+    }
+
+    /**
+     * A screenshot of the website.
+     *
+     * @param name The name of the file, without {@code .png}.
+     * @param width The logical width of the example.
+     * @param height The logical height of the example.
+     * @param frames The number of frames run before the capture.
+     * @param runner The example runner.
+     */
+    private record Shot(String name, int width, int height, int frames, ShotRunner runner)
+    {
+        // Line of the table.
+    }
+}
