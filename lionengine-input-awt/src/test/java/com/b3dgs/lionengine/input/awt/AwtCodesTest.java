@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 
 /**
- * Test the AWT key and mouse button tables (REQ-IN-002, ADR-0097).
+ * Test the AWT key and mouse button tables (REQ-IN-002, REQ-IN-010, ADR-0097, ADR-0351).
  */
 final class AwtCodesTest
 {
@@ -53,7 +53,7 @@ final class AwtCodesTest
     /** Number of function keys. */
     private static final int FUNCTIONS = 12;
     /** Number of engine keys of a desktop keyboard (ADR-0096): every key but {@link Key#BACK} (ADR-0122). */
-    private static final int KEYS = 69;
+    private static final int KEYS = 73;
 
     /**
      * Returns each AWT key with its engine code name, at the standard location.
@@ -93,6 +93,11 @@ final class AwtCodesTest
         keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_SHIFT), "KEY_SHIFT_LEFT"));
         keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_CONTROL), "KEY_CONTROL_LEFT"));
         keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_ALT), "KEY_ALT_LEFT"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_MINUS), "KEY_MINUS"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_EQUALS), "KEY_EQUAL"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_PLUS), "KEY_EQUAL"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_ADD), "KEY_NUMPAD_ADD"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_SUBTRACT), "KEY_NUMPAD_SUBTRACT"));
         return keys;
     }
 
@@ -132,18 +137,32 @@ final class AwtCodesTest
     }
 
     /**
-     * The keys of the numeric keypad have no engine code yet, even those that share a key code with another key.
+     * The keys of the numeric keypad have no engine code, even those that share a key code with another key, except
+     * its add and subtract keys.
      *
      * @param keyCode The AWT key code.
      */
     @ParameterizedTest
     @ValueSource(ints =
     {
-        KeyEvent.VK_UP, KeyEvent.VK_ENTER, KeyEvent.VK_NUMPAD5, KeyEvent.VK_DELETE
+        KeyEvent.VK_UP, KeyEvent.VK_ENTER, KeyEvent.VK_NUMPAD5, KeyEvent.VK_DELETE, KeyEvent.VK_MINUS,
+        KeyEvent.VK_EQUALS, KeyEvent.VK_PLUS
     })
     void testNumpad(int keyCode)
     {
         assertEquals(AwtCodes.NONE, AwtCodes.key(keyCode, KeyEvent.KEY_LOCATION_NUMPAD));
+    }
+
+    /**
+     * The add and subtract keys of the numeric keypad have their engine codes, apart from the main-row keys.
+     */
+    @Test
+    void testNumpadAddSubtract()
+    {
+        assertEquals(Key.NUMPAD_ADD, AwtCodes.key(KeyEvent.VK_ADD, KeyEvent.KEY_LOCATION_NUMPAD));
+        assertEquals(Key.NUMPAD_SUBTRACT, AwtCodes.key(KeyEvent.VK_SUBTRACT, KeyEvent.KEY_LOCATION_NUMPAD));
+        assertEquals(Key.MINUS, AwtCodes.key(KeyEvent.VK_MINUS, KeyEvent.KEY_LOCATION_STANDARD));
+        assertEquals(Key.EQUAL, AwtCodes.key(KeyEvent.VK_PLUS, KeyEvent.KEY_LOCATION_STANDARD));
     }
 
     /**

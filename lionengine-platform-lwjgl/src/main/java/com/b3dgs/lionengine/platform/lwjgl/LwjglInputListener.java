@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.platform.lwjgl;
 
 /**
  * Receiver of the keyboard, the mouse and the focus of the window of an {@link LwjglPlatform}, for an input adapter
- * such as {@code GlfwInput} of {@code input-glfw} (ADR-0035, ADR-0124, ADR-0129, REQ-IN-002).
+ * such as {@code GlfwInput} of {@code input-glfw} (ADR-0035, ADR-0124, ADR-0129, ADR-0351, REQ-IN-002, REQ-IN-009).
  *
  * <p>
  * Added with {@link LwjglPlatform#addInputListener(LwjglInputListener)}. GLFW reports the input of the window while
@@ -83,4 +83,18 @@ public interface LwjglInputListener
      * @param focused {@code true} if the window gained the focus, {@code false} if it lost it.
      */
     void onFocusChanged(boolean focused);
+
+    /**
+     * Receives a scroll of the mouse wheel or a touchpad over the window, as GLFW reports it (ADR-0351). Does nothing
+     * by default, for a listener that reads no wheel.
+     *
+     * @param xOffset The horizontal offset, in notches of a wheel (a fraction for a smooth wheel or a touchpad),
+     *            positive to the right.
+     * @param yOffset The vertical offset, in notches of a wheel (a fraction for a smooth wheel or a touchpad), positive
+     *            away from the user (the wheel turned up).
+     */
+    default void onScroll(double xOffset, double yOffset)
+    {
+        // No wheel read.
+    }
 }

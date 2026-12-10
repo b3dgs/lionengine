@@ -25,20 +25,20 @@ import com.b3dgs.lionengine.InboxEvent;
 /**
  * The raw events of one input device on their way to an {@link InputState}: what an adapter calls from its platform
  * thread, and the {@link InputDevice} it gives the game (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-008,
- * ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098, ADR-0099, ADR-0205).
+ * REQ-IN-009, ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098, ADR-0099, ADR-0205, ADR-0351).
  *
  * <p>
- * {@link #press(int)}, {@link #release(int)}, {@link #type(int)}, {@link #axis(int, double)}, {@link #move(int, double,
- * double)} and {@link #exit(int)} post an inbox event taken from a ring of {@code capacity} preallocated events, so
- * posting allocates nothing, and the events of one device keep their order. The moves of a pointer are merged: while
- * the move event of a pointer waits for its delivery, a new position of that pointer replaces the waiting one instead
- * of taking another event, so a fast mouse cannot fill the ring during a slow frame; the state of a step is the same,
- * since a step sees the last position only. A move that follows an exit of its pointer, or a connection change, is
- * never merged into an event posted before it. Each event is freed at its delivery, on the runtime thread, where it
- * applies the press, release, axis value or pointer position to the attached state. When the next event of the ring
- * still waits for its delivery, or the inbox rejects it, the event is dropped and counted ({@link #getDroppedCount()}).
- * A press of a code already pressed (key repeat), a release of a code not pressed and an axis value equal to the last
- * one posted are not posted.
+ * {@link #press(int)}, {@link #release(int)}, {@link #wheel(double)}, {@link #type(int)}, {@link #axis(int, double)},
+ * {@link #move(int, double, double)} and {@link #exit(int)} post an inbox event taken from a ring of {@code capacity}
+ * preallocated events, so posting allocates nothing, and the events of one device keep their order. The moves of a
+ * pointer are merged: while the move event of a pointer waits for its delivery, a new position of that pointer
+ * replaces the waiting one instead of taking another event, so a fast mouse cannot fill the ring during a slow frame;
+ * the state of a step is the same, since a step sees the last position only. A move that follows an exit of its
+ * pointer, or a connection change, is never merged into an event posted before it. Each event is freed at its
+ * delivery, on the runtime thread, where it applies the press, release, axis value or pointer position to the
+ * attached state. When the next event of the ring still waits for its delivery, or the inbox rejects it, the event is
+ * dropped and counted ({@link #getDroppedCount()}). A press of a code already pressed (key repeat), a release of a
+ * code not pressed and an axis value equal to the last one posted are not posted.
  * </p>
  *
  * <p>
@@ -69,6 +69,9 @@ public final class DeviceEvents implements InputDevice
 {
     /** Default number of events that may wait for one delivery: the default inbox capacity of the loop. */
     public static final int DEFAULT_CAPACITY = 1024;
+
+    /** Distance to a whole number of notches under which a sum of wheel fractions counts as whole. */
+    private static final double NOTCH_EPSILON = 1.0E-9;
 
     /** Event kind: press or release of a button. */
     private static final int BUTTON = 0;
@@ -131,6 +134,8 @@ public final class DeviceEvents implements InputDevice
     private int next;
     /** Whether the device is posted as connected (platform thread). */
     private boolean postedConnected;
+    /** Wheel turn not posted yet, a fraction of one notch, signed as {@link #wheel(double)} (platform thread). */
+    private double wheelRest;
 
     /**
      * Creates the events of a built-in device without pointer conversion, detached, at index {@code 0} and always
@@ -223,6 +228,52 @@ public final class DeviceEvents implements InputDevice
     public boolean release(int code)
     {
         return post(code, false);
+    }
+
+    /**
+     * Posts a turn of the mouse wheel, as notches of {@link PointerButton#WHEEL_DOWN} or {@link PointerButton#WHEEL_UP}
+     * (REQ-IN-009, ADR-0351). Platform thread.
+     *
+     * <p>
+     * A whole notch is posted as a press and a release of its code together, so the step that sees it gets a press
+     * and a release edge: the notches turned before one step give one press edge of their code, not a count. A
+     * fraction of a notch, from a smooth wheel or a touchpad, is kept and added to the next turns in the same
+     * direction until it makes a whole notch; a turn in the other direction drops it. A release of everything and a
+     * disconnection drop it too. Nothing is posted when the device is disconnected. The engine gives the wheel codes no
+     * meaning of their own: a game binds them like any other code.
+     * </p>
+     *
+     * @param notches The notches turned, positive toward the player ({@link PointerButton#WHEEL_DOWN}), negative away
+     *            from the player ({@link PointerButton#WHEEL_UP}), as a fraction for a smooth wheel.
+     * @return {@code true} if posted, nothing to post or the device is disconnected, {@code false} if dropped.
+     * @throws IllegalArgumentException If the value is not finite.
+     */
+    public boolean wheel(double notches)
+    {
+        if (!Double.isFinite(notches))
+        {
+            throw new IllegalArgumentException("Wheel notches must be finite: " + notches);
+        }
+        boolean accepted = true;
+        if (postedConnected)
+        {
+            if (wheelRest * notches < 0.0)
+            {
+                wheelRest = 0.0;
+            }
+            final double total = wheelRest + notches;
+            final double whole = Math.abs(total - Math.rint(total)) < NOTCH_EPSILON ? Math.rint(total) : (long) total;
+            wheelRest = total - whole;
+            if (whole > 0.0)
+            {
+                accepted = notch(PointerButton.WHEEL_DOWN);
+            }
+            else if (whole < 0.0)
+            {
+                accepted = notch(PointerButton.WHEEL_UP);
+            }
+        }
+        return accepted;
     }
 
     /**
@@ -420,12 +471,25 @@ public final class DeviceEvents implements InputDevice
     }
 
     /**
-     * Forgets the posted codes and axis values, after a release of everything or a disconnection.
+     * Forgets the posted codes, axis values and wheel fraction, after a release of everything or a disconnection.
      */
     private void clearPosted()
     {
         Arrays.fill(posted, false);
         Arrays.fill(postedAxes, 0.0);
+        wheelRest = 0.0;
+    }
+
+    /**
+     * Posts one wheel notch: a press and a release of its code.
+     *
+     * @param code The wheel code.
+     * @return {@code true} if both were posted, {@code false} if one was dropped.
+     */
+    private boolean notch(int code)
+    {
+        final boolean pressed = post(code, true);
+        return post(code, false) && pressed;
     }
 
     /**

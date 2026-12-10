@@ -200,18 +200,20 @@ final class AwtLighting
     }
 
     /**
-     * Adds a light to the light map, over its bounding square clipped to the area.
+     * Adds a light to the light map, over its bounding square clipped to the area: its position, radius and height
+     * multiplied by the zoom of the viewport of the stage, from the top-left corner of the viewport (ADR-0351).
      *
      * @param stage The stage.
      * @param light The light.
      */
     private void add(RenderStage stage, int light)
     {
-        final double x = stage.getViewportX() + (double) stage.getLightX(light);
-        final double y = stage.getViewportY() + (double) stage.getLightY(light);
-        final double radius = stage.getLightRadius(light);
+        final double zoom = stage.getViewportZoom();
+        final double x = stage.getViewportX() + stage.getLightX(light) * zoom;
+        final double y = stage.getViewportY() + stage.getLightY(light) * zoom;
+        final double radius = stage.getLightRadius(light) * zoom;
         final double intensity = stage.getLightIntensity(light);
-        final double lightHeight = stage.getLightHeight(light);
+        final double lightHeight = stage.getLightHeight(light) * zoom;
         final int color = stage.getLightColor(light);
         final int startX = Math.max((int) Math.floor(x - radius), left);
         final int endX = Math.min((int) Math.ceil(x + radius), left + areaWidth);

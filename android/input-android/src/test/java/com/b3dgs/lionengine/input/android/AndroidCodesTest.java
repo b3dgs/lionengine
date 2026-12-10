@@ -34,14 +34,14 @@ import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.Key;
 
 /**
- * Test the Android key and gamepad button tables, on the JVM (REQ-IN-002, ADR-0097, ADR-0122).
+ * Test the Android key and gamepad button tables, on the JVM (REQ-IN-002, REQ-IN-010, ADR-0097, ADR-0122, ADR-0351).
  */
 final class AndroidCodesTest
 {
     /** Exclusive bound of the Android key codes scanned, above every key code of the platform. */
     private static final int SCAN = 0x0400;
     /** Number of engine keys, {@link Key#BACK} included. */
-    private static final int KEYS = 70;
+    private static final int KEYS = 74;
     /** Number of engine gamepad buttons. */
     private static final int BUTTONS = 14;
 
@@ -96,6 +96,21 @@ final class AndroidCodesTest
         assertEquals(Key.ALT_LEFT, AndroidCodes.key(KeyEvent.KEYCODE_ALT_LEFT));
         assertEquals(Key.ALT_RIGHT, AndroidCodes.key(KeyEvent.KEYCODE_ALT_RIGHT));
         assertEquals(Key.BACK, AndroidCodes.key(KeyEvent.KEYCODE_BACK));
+    }
+
+    /**
+     * The minus and equals keys of the main row, the plus key as the equals key, and the add and subtract keys of the
+     * numeric keypad map to their engine keys (ADR-0351).
+     */
+    @Test
+    void testMinusEqualsKeypad()
+    {
+        assertEquals(Key.MINUS, AndroidCodes.key(KeyEvent.KEYCODE_MINUS));
+        assertEquals(Key.EQUAL, AndroidCodes.key(KeyEvent.KEYCODE_EQUALS));
+        assertEquals(Key.EQUAL, AndroidCodes.key(KeyEvent.KEYCODE_PLUS));
+        assertEquals(Key.NUMPAD_ADD, AndroidCodes.key(KeyEvent.KEYCODE_NUMPAD_ADD));
+        assertEquals(Key.NUMPAD_SUBTRACT, AndroidCodes.key(KeyEvent.KEYCODE_NUMPAD_SUBTRACT));
+        assertEquals(AndroidCodes.NONE, AndroidCodes.button(KeyEvent.KEYCODE_MINUS));
     }
 
     /**

@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 /**
  * Keys, touches and gamepads of the Android platform: the keys and touches as one {@link InputDevice}, and one device
  * per gamepad slot (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-007, ADR-0035, ADR-0040, ADR-0046, ADR-0097,
- * ADR-0098, ADR-0099, ADR-0122, ADR-0202).
+ * ADR-0098, ADR-0099, ADR-0122, ADR-0202, ADR-0351).
  *
  * <p>
  * Created with the platform and the inbox of the loop, on the main thread, in the {@code onCreate} of the activity,
@@ -48,12 +48,13 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
  * </p>
  *
  * <p>
- * Keys: the key of a keyboard maps by its Android key code to the engine key at the same position on a US layout, as
- * on the desktop (the letters, digits, function keys, arrows, editing keys and the left and right modifiers); key
- * repeat is not posted; a key without engine code (numeric keypad, punctuation, media, volume, {@code MENU}) is passed
- * on to the system. The back key, or the back callback from API 33, is {@link Key#BACK}, a press then a release, and
- * stays the close request of the platform unless the state this device is attached to binds {@link Key#BACK}: a game
- * that binds it plays it as a key and stops the loop itself to quit, a game that does not quits on it.
+ * Keys: the key of a keyboard maps by its Android key code to the engine key at the same position on a US layout, as on
+ * the desktop (the letters, digits, function keys, arrows, editing keys, the left and right modifiers, the minus and
+ * equals keys and the add and subtract keys of the numeric keypad, ADR-0351); key repeat is not posted; a key without
+ * engine code (the other keys of the numeric keypad, the other punctuation, media, volume, {@code MENU}) is passed on
+ * to the system. The back key, or the back callback from API 33, is {@link Key#BACK}, a press then a release, and stays
+ * the close request of the platform unless the state this device is attached to binds {@link Key#BACK}: a game that
+ * binds it plays it as a key and stops the loop itself to quit, a game that does not quits on it.
  * </p>
  *
  * <p>
@@ -61,7 +62,9 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
  * long as it lasts (a touch beyond the tenth is ignored until it ends); its position, in device pixels of the surface,
  * is converted at delivery to logical-frame pixels with the inverse of the platform's current presentation geometry,
  * flagged outside beyond the presented frame; when the touch ends, the pointer keeps its last position flagged outside.
- * Pointer {@code 0} is also {@link PointerButton#LEFT}, so a tap is a click.
+ * Pointer {@code 0} is also {@link PointerButton#LEFT}, so a tap is a click. No mouse wheel is read (ADR-0351): a
+ * scroll ({@code ACTION_SCROLL}) gives no {@link PointerButton#WHEEL_UP} or {@link PointerButton#WHEEL_DOWN}, and a
+ * pinch is no input code.
  * </p>
  *
  * <p>

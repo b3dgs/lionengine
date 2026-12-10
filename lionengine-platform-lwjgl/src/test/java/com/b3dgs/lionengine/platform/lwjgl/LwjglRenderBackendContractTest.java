@@ -117,7 +117,7 @@ final class LwjglRenderBackendContractTest extends RenderBackendContract
      * @param request The display request.
      * @return The platform, not started.
      */
-    private static LwjglPlatform open(DisplayRequest request)
+    static LwjglPlatform open(DisplayRequest request)
     {
         final long start = System.nanoTime();
         LwjglPlatform opened = null;

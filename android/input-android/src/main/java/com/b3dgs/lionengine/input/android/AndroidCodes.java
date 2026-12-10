@@ -24,21 +24,23 @@ import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.Key;
 
 /**
- * Tables from Android key codes to engine input codes (REQ-IN-002, ADR-0096, ADR-0097, ADR-0122).
+ * Tables from Android key codes to engine input codes (REQ-IN-002, REQ-IN-010, ADR-0096, ADR-0097, ADR-0122,
+ * ADR-0351).
  *
  * <p>
  * A key of a keyboard maps by its Android key code to the engine key at the same position on a US layout, as on the
  * desktop: the letters, the digits of the main row, {@code F1} to {@code F12}, the arrows (the directional keys of a
  * keyboard or a remote), {@code SPACE}, {@code ENTER}, {@code ESCAPE}, {@code TAB}, {@code DEL} as {@code BACKSPACE},
- * {@code FORWARD_DEL} as {@code DELETE}, {@code INSERT}, {@code MOVE_HOME}, {@code MOVE_END}, {@code PAGE_UP},
- * {@code PAGE_DOWN}, the left and right {@code SHIFT}, {@code CTRL} and {@code ALT}, and the back key as
- * {@link Key#BACK}. A button of a gamepad maps to the button at the same position of the standard layout:
- * {@code BUTTON_A}, {@code BUTTON_B}, {@code BUTTON_X}, {@code BUTTON_Y}, {@code BUTTON_L1} and {@code BUTTON_R1} as
- * the shoulders, {@code BUTTON_THUMBL} and {@code BUTTON_THUMBR} as the stick clicks, the directional keys as the
- * D-pad, {@code BUTTON_START} and {@code BUTTON_SELECT} as {@code START} and {@code BACK}. Anything else gives
- * {@link #NONE}: the numeric keypad, the punctuation, the media and volume keys, {@code MENU}, {@code DPAD_CENTER},
- * the trigger keys {@code BUTTON_L2} and {@code BUTTON_R2} (the triggers are read from their axes),
- * {@code BUTTON_MODE}.
+ * {@code FORWARD_DEL} as {@code DELETE}, {@code INSERT}, {@code MOVE_HOME}, {@code MOVE_END}, {@code PAGE_UP}, {@code
+ * PAGE_DOWN}, the left and right {@code SHIFT}, {@code CTRL} and {@code ALT}, {@code MINUS} as {@link Key#MINUS},
+ * {@code EQUALS} and {@code PLUS} as {@link Key#EQUAL}, {@code NUMPAD_ADD} and {@code NUMPAD_SUBTRACT} as {@link
+ * Key#NUMPAD_ADD} and {@link Key#NUMPAD_SUBTRACT}, and the back key as {@link Key#BACK}. A button of a gamepad maps to
+ * the button at the same position of the standard layout: {@code BUTTON_A}, {@code BUTTON_B}, {@code BUTTON_X}, {@code
+ * BUTTON_Y}, {@code BUTTON_L1} and {@code BUTTON_R1} as the shoulders, {@code BUTTON_THUMBL} and {@code BUTTON_THUMBR}
+ * as the stick clicks, the directional keys as the D-pad, {@code BUTTON_START} and {@code BUTTON_SELECT} as {@code
+ * START} and {@code BACK}. Anything else gives {@link #NONE}: the other keys of the numeric keypad, the other
+ * punctuation, the media and volume keys, {@code MENU}, {@code DPAD_CENTER}, the trigger keys {@code BUTTON_L2} and
+ * {@code BUTTON_R2} (the triggers are read from their axes), {@code BUTTON_MODE}.
  * </p>
  *
  * <p>
@@ -111,6 +113,11 @@ final class AndroidCodes
         KEYS[KeyEvent.KEYCODE_ALT_LEFT] = Key.ALT_LEFT;
         KEYS[KeyEvent.KEYCODE_ALT_RIGHT] = Key.ALT_RIGHT;
         KEYS[KeyEvent.KEYCODE_BACK] = Key.BACK;
+        KEYS[KeyEvent.KEYCODE_MINUS] = Key.MINUS;
+        KEYS[KeyEvent.KEYCODE_EQUALS] = Key.EQUAL;
+        KEYS[KeyEvent.KEYCODE_PLUS] = Key.EQUAL;
+        KEYS[KeyEvent.KEYCODE_NUMPAD_ADD] = Key.NUMPAD_ADD;
+        KEYS[KeyEvent.KEYCODE_NUMPAD_SUBTRACT] = Key.NUMPAD_SUBTRACT;
     }
 
     /**

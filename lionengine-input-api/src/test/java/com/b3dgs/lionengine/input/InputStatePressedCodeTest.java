@@ -21,8 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
 /**
- * Test the key capture of {@link InputState}: the first button pressed in a step, bound or not (REQ-IN-006,
- * ADR-0111).
+ * Test the key capture of {@link InputState}: the first button pressed in a step, bound or not (REQ-IN-006, REQ-IN-009,
+ * REQ-IN-010, ADR-0111, ADR-0351).
  */
 final class InputStatePressedCodeTest
 {
@@ -113,6 +113,36 @@ final class InputStatePressedCodeTest
         state.press(Key.ENTER);
         state.advance();
         assertEquals(Key.ENTER, state.getPressedCode());
+    }
+
+    /**
+     * The keys and the wheel notches added by ADR-0351 are captured like any press, a notch pressed and released in
+     * the same step (REQ-IN-009, REQ-IN-010).
+     */
+    @Test
+    void testZoomCodes()
+    {
+        final InputState state = new InputState(BINDINGS);
+        for (final int code : new int[]
+        {
+            Key.MINUS, Key.EQUAL, Key.NUMPAD_ADD, Key.NUMPAD_SUBTRACT
+        })
+        {
+            state.press(code);
+            state.advance();
+            assertEquals(code, state.getPressedCode());
+            state.release(code);
+        }
+        for (final int code : new int[]
+        {
+            PointerButton.WHEEL_UP, PointerButton.WHEEL_DOWN
+        })
+        {
+            state.press(code);
+            state.release(code);
+            state.advance();
+            assertEquals(code, state.getPressedCode());
+        }
     }
 
     /**

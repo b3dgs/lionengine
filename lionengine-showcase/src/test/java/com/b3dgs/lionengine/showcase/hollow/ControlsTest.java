@@ -303,7 +303,8 @@ final class ControlsTest
         {
             Controls.MOVE_X, Controls.MOVE_Y, Controls.RUN, Controls.SWING, Controls.BAG, Controls.SPLIT,
             Controls.USE, Controls.UP, Controls.DOWN, Controls.LEFT, Controls.RIGHT, Controls.CONFIRM, Controls.BACK,
-            Controls.PAUSE, Controls.CLICK, Controls.BELT_1, Controls.BELT_2, Controls.BELT_3, Controls.BELT_4
+            Controls.PAUSE, Controls.CLICK, Controls.BELT_1, Controls.BELT_2, Controls.BELT_3, Controls.BELT_4,
+            Controls.ZOOM_IN, Controls.ZOOM_OUT
         };
         final Set<Integer> ids = new HashSet<>();
         for (final Action action : actions)

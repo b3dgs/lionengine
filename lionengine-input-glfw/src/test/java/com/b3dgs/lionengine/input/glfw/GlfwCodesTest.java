@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 
 /**
- * Test the GLFW key and mouse button tables (REQ-IN-002, ADR-0129).
+ * Test the GLFW key and mouse button tables (REQ-IN-002, REQ-IN-010, ADR-0129, ADR-0351).
  */
 final class GlfwCodesTest
 {
@@ -50,7 +50,7 @@ final class GlfwCodesTest
     /** Number of function keys. */
     private static final int FUNCTIONS = 12;
     /** Number of engine keys of a desktop keyboard (ADR-0096): every key but {@link Key#BACK} (ADR-0122). */
-    private static final int KEYS = 69;
+    private static final int KEYS = 73;
 
     /**
      * Returns each GLFW key token with its engine code name.
@@ -93,6 +93,10 @@ final class GlfwCodesTest
         keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_RIGHT_CONTROL), "KEY_CONTROL_RIGHT"));
         keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_LEFT_ALT), "KEY_ALT_LEFT"));
         keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_RIGHT_ALT), "KEY_ALT_RIGHT"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_MINUS), "KEY_MINUS"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_EQUAL), "KEY_EQUAL"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_KP_ADD), "KEY_NUMPAD_ADD"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_KP_SUBTRACT), "KEY_NUMPAD_SUBTRACT"));
         return keys;
     }
 
@@ -110,9 +114,9 @@ final class GlfwCodesTest
     }
 
     /**
-     * Keys without engine code give none: the numeric keypad (even its arrows and enter), the super and menu keys, the
-     * punctuation, the function keys beyond {@code F12}, the lock keys, a key without token and values beyond the
-     * tokens.
+     * Keys without engine code give none: the numeric keypad but its add and subtract keys (even its arrows, enter and
+     * equal), the super and menu keys, the other punctuation, the function keys beyond {@code F12}, the lock keys, a
+     * key without token and values beyond the tokens.
      *
      * @param key The GLFW key token.
      */

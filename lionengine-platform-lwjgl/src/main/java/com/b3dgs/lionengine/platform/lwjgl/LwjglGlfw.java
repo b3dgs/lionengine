@@ -245,6 +245,7 @@ final class LwjglGlfw implements Glfw
                                         (handle, button, action, mods) -> receiver.onMouseButton(button, action));
         GLFW.glfwSetCursorPosCallback(window, (handle, x, y) -> receiver.onCursorPosition(x, y));
         GLFW.glfwSetCursorEnterCallback(window, (handle, entered) -> receiver.onCursorEnter(entered));
+        GLFW.glfwSetScrollCallback(window, (handle, xOffset, yOffset) -> receiver.onScroll(xOffset, yOffset));
         return window;
     }
 

@@ -40,6 +40,12 @@ import com.b3dgs.lionengine.traits.Transformable;
  * pixels without the shadow on the ground, is drawn again in that order, so that it hides the feet of a walker behind
  * it and is hidden by a walker before it (ADR-0313). The tops layer then hides whoever walks behind a wall.
  * </p>
+ *
+ * <p>
+ * The world, its layers, props, fighters, loot, arrows, effects and particles, is drawn under the zoomed viewport of
+ * the camera ({@link Brush}, ADR-0352); the weather, the display, the inventory screen, the virtual buttons, the flash
+ * and the cursor are drawn after it at their own size.
+ * </p>
  */
 final class View
 {
@@ -138,7 +144,8 @@ final class View
     }
 
     /**
-     * Draws a frame.
+     * Draws a frame: the world under the zoomed viewport of the brush, then the whole frame without zoom again, for
+     * what is drawn over the world at its own size (ADR-0352).
      *
      * @param stage The rules.
      * @param camera The camera.
@@ -147,12 +154,15 @@ final class View
     void render(Stage stage, Camera camera, double factor)
     {
         brush.aim(camera, factor);
+        commands.setViewport(brush.getViewport());
         final Level level = stage.getLevel();
         final int x = brush.getPixelX();
         final int y = brush.getPixelY();
-        level.getGround().render(commands, x, y, Game.WIDTH, Game.HEIGHT);
-        level.getThings().render(commands, x, y, Game.WIDTH, Game.HEIGHT);
-        level.getTops().render(commands, x, y, Game.WIDTH, Game.HEIGHT);
+        final int width = brush.getWidth();
+        final int height = brush.getHeight();
+        level.getGround().render(commands, x, y, width, height);
+        level.getThings().render(commands, x, y, width, height);
+        level.getTops().render(commands, x, y, width, height);
         final Realm realm = stage.getRealm();
         scenery.renderGround(realm.getField());
         count = 0;
@@ -166,7 +176,8 @@ final class View
         renderStanding(stage);
         renderShots(stage.getShots());
         renderEffects(stage.getEffects());
-        particles.render(commands, brush.getScale(), -x, Game.HEIGHT + (double) y, factor);
+        particles.render(commands, brush.getScale(), -x, brush.getTop(), factor);
+        commands.resetViewport();
     }
 
     /**
@@ -292,8 +303,8 @@ final class View
      */
     boolean isMonsterAt(Stage stage, double x, double y)
     {
-        final double worldX = (x + brush.getPixelX()) / brush.getScale();
-        final double worldY = (Game.HEIGHT - y + brush.getPixelY()) / brush.getScale();
+        final double worldX = brush.toWorldX(x);
+        final double worldY = brush.toWorldY(y);
         final Realm realm = stage.getRealm();
         final Query query = realm.getMonsterQuery();
         boolean found = false;

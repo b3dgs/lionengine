@@ -257,12 +257,14 @@ public final class SettingsReader
     }
 
     /**
-     * Returns the key codes of an array member of key names, such as {@code ["KEY_UP", "KEY_SPACE"]}.
+     * Returns the key codes of an array member of key names, such as {@code ["KEY_UP", "KEY_SPACE"]}; the names of
+     * the notches of the mouse wheel, {@code POINTER_WHEEL_UP} and {@code POINTER_WHEEL_DOWN}, are taken too
+     * (ADR-0352).
      *
      * @param name The member name.
      * @param count The number of keys expected.
      * @return The key codes, in the order of the array; {@code null} when the member is missing, or when it is not an
-     *         array of {@code count} different key names (a warning is logged for that case).
+     *         array of {@code count} different key or wheel names (a warning is logged for that case).
      */
     public int[] getKeys(String name, int count)
     {
@@ -426,10 +428,22 @@ public final class SettingsReader
     }
 
     /**
+     * Tells whether a code name may be held by a slot of keys: a key, or a notch of the mouse wheel (ADR-0352).
+     *
+     * @param name The name of a code.
+     * @return {@code true} for a key or a notch of the wheel.
+     */
+    private static boolean isBindable(String name)
+    {
+        return name.startsWith(InputCodes.KEY_PREFIX) || KeySlots.isWheel(InputCodes.getCode(name));
+    }
+
+    /**
      * Converts key names to key codes.
      *
      * @param names The names.
-     * @return The codes, {@code null} if a name is not a key name or two names are the same.
+     * @return The codes, {@code null} if a name is neither a key name nor the name of a notch of the wheel, or two
+     *         names are the same.
      */
     private static int[] toCodes(String[] names)
     {
@@ -438,7 +452,7 @@ public final class SettingsReader
         boolean valid = true;
         for (int i = 0; i < names.length; i++)
         {
-            final boolean key = InputCodes.isName(names[i]) && names[i].startsWith(InputCodes.KEY_PREFIX);
+            final boolean key = InputCodes.isName(names[i]) && isBindable(names[i]);
             valid &= key && seen.add(names[i]);
             if (key)
             {

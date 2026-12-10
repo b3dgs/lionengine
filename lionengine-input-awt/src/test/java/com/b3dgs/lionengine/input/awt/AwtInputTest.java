@@ -94,7 +94,8 @@ final class AwtInputTest
     }
 
     /**
-     * The device registers one key and one mouse listener on the canvas and lets {@code TAB} reach them.
+     * The device registers one key, mouse, mouse wheel and focus listener on the canvas and lets {@code TAB} reach
+     * them.
      */
     @Test
     void testListeners()
@@ -105,6 +106,7 @@ final class AwtInputTest
 
         assertEquals(1, canvas.getKeyListeners().length);
         assertEquals(1, canvas.getMouseListeners().length);
+        assertEquals(1, canvas.getMouseWheelListeners().length);
         assertEquals(1, canvas.getFocusListeners().length);
         assertFalse(canvas.getFocusTraversalKeysEnabled());
         assertFalse(input.isAttached());

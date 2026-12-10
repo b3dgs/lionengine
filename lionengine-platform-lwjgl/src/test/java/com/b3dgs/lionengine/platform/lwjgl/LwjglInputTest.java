@@ -237,6 +237,37 @@ final class LwjglInputTest
     }
 
     /**
+     * Scrolls reach the listeners as GLFW reports them, in notches whatever the scale of the window, during the poll;
+     * a listener that reads no wheel ignores them (ADR-0351).
+     */
+    @Test
+    void testScroll()
+    {
+        glfw.setScale(2);
+        final LwjglPlatform platform = create();
+        final List<String> calls = new ArrayList<>();
+        platform.addInputListener(new Recorder("plain", calls));
+        platform.addInputListener(new Recorder("wheel", calls)
+        {
+            @Override
+            public void onScroll(double xOffset, double yOffset)
+            {
+                calls.add("wheel scroll " + xOffset + ' ' + yOffset);
+            }
+        });
+        final Glfw.Receiver receiver = start(platform);
+        glfw.setOnPoll(() ->
+        {
+            receiver.onScroll(0.0, 1.0);
+            receiver.onScroll(0.5, -0.25);
+        });
+        platform.iterate();
+
+        assertEquals(List.of("wheel scroll 0.0 1.0", "wheel scroll 0.5 -0.25"), calls);
+        platform.close();
+    }
+
+    /**
      * A listener added during a call receives the next events, not the current one; one added after the start
      * receives the events too.
      */

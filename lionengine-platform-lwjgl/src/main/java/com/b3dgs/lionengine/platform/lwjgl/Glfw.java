@@ -298,5 +298,13 @@ interface Glfw
          * @param entered {@code true} if it entered.
          */
         void onCursorEnter(boolean entered);
+
+        /**
+         * Called when the mouse wheel or a touchpad scrolled over the window (ADR-0351).
+         *
+         * @param xOffset The horizontal offset, in notches of a wheel, positive to the right.
+         * @param yOffset The vertical offset, in notches of a wheel, positive away from the user (up).
+         */
+        void onScroll(double xOffset, double yOffset);
     }
 }

@@ -45,7 +45,8 @@ import com.b3dgs.lionengine.ui.Widget;
  * <p>
  * The main page holds the monsters to slay and the hollow hunted in (the one drawn for the game or a random one) above
  * play, after one empty row. The options page holds the share of the loot, the weather, the display and the volumes
- * (ADR-0188). It leads to the page of the keys of the hunt, each chosen by pressing it, and to the page of the CRT
+ * (ADR-0188). It leads to the page of the keys of the hunt, each chosen by pressing it (a notch of the mouse wheel for
+ * the zoom in and the zoom out too, ADR-0352), and to the page of the CRT
  * filter where the platform offers one. Played by touch, the page of the keys is not offered: there is no key to
  * press. The options are the widgets of a {@code ui} screen ({@link MenuWidgets}), made when the menu is entered; a
  * held direction repeats, and the first gamepad plays the menu (the D-pad, {@code A} to activate, {@code B} to go
@@ -97,12 +98,19 @@ final class MenuScene implements Scene, UiListener
     private static final String HUNT_KEYS = "menu.hunt";
     /** Key of the text of the help line of the shield, above the help line of the game. */
     private static final String GUARD_KEYS = "menu.guard";
+    /**
+     * Key of the text of the help line of the zoom, above the help line of the shield: its keys are {@code {0}} and
+     * {@code {1}}.
+     */
+    private static final String ZOOM_KEYS = "menu.zoom";
     /** Capacity of the help line of the game. */
     private static final int LINE = 96;
     /** Top of the title image, in pixels. */
     private static final int TITLE_Y = 26;
     /** Height of the heading, in pixels. */
     private static final int HEADING_Y = 84;
+    /** Height of the help line of the zoom, in pixels. */
+    private static final int ZOOM_Y = 290;
     /** Height of the help line of the shield, in pixels. */
     private static final int GUARD_Y = 306;
     /** Height of the help line of the game, in pixels. */
@@ -141,6 +149,10 @@ final class MenuScene implements Scene, UiListener
     private final StringBuilder hunt = new StringBuilder(LINE);
     /** The keys of the hunt, by slot, as shown in the help line of the game. */
     private final String[] huntKeys = new String[Settings.KEY_COUNT];
+    /** The help line of the zoom, with its keys. */
+    private final StringBuilder zoom = new StringBuilder(LINE);
+    /** The keys of the zoom in and of the zoom out, as shown in the help line of the zoom. */
+    private final String[] zoomKeys = new String[2];
     /** The revision of the texts of the help line of the game. */
     private int revision;
     /** The screen of the options, created when the menu is entered, on the runtime thread, closed with the scene. */
@@ -223,6 +235,8 @@ final class MenuScene implements Scene, UiListener
                 Option.key("option.run", Settings.RUN),
                 Option.key("option.swing", Settings.SWING),
                 Option.key("option.bag", Settings.BAG),
+                Option.key("option.zoom_in", Settings.ZOOM_IN),
+                Option.key("option.zoom_out", Settings.ZOOM_OUT),
                 back
             },
             crtPage(back)
@@ -278,7 +292,7 @@ final class MenuScene implements Scene, UiListener
     }
 
     /**
-     * Writes the help line of the game from the keys of the hunt, in the language of the player.
+     * Writes the help lines of the game and of the zoom from the keys of the hunt, in the language of the player.
      */
     private void describe()
     {
@@ -289,6 +303,10 @@ final class MenuScene implements Scene, UiListener
         }
         hunt.setLength(0);
         game.getStrings().append(hunt, HUNT_KEYS, huntKeys);
+        zoomKeys[0] = keys.getLabel(Settings.ZOOM_IN);
+        zoomKeys[1] = keys.getLabel(Settings.ZOOM_OUT);
+        zoom.setLength(0);
+        game.getStrings().append(zoom, ZOOM_KEYS, zoomKeys);
         revision = game.getStrings().getRevision();
     }
 
@@ -373,7 +391,8 @@ final class MenuScene implements Scene, UiListener
         if (input.isCapturing())
         {
             final Option selected = getSelected();
-            if (selected != null && input.capture(game.getSettings().getKeys(), selected.slot()))
+            if (selected != null && (captureWheel(input, selected.slot())
+                                     || input.capture(game.getSettings().getKeys(), selected.slot())))
             {
                 game.getControls().apply(game.getSettings());
                 describe();
@@ -391,6 +410,27 @@ final class MenuScene implements Scene, UiListener
                 page = now;
             }
         }
+    }
+
+    /**
+     * Binds a notch of the mouse wheel turned while a key of the zoom is captured: the zoom slots take the wheel
+     * besides the keys, the others only keys, as a notch is never held (ADR-0352).
+     *
+     * @param input The input, capturing.
+     * @param slot The slot of the key captured.
+     * @return {@code true} if a notch was bound and the capture ended at this step.
+     */
+    private boolean captureWheel(MenuInput input, int slot)
+    {
+        final int code = input.getState().getPressedCode();
+        final boolean zoomSlot = slot == Settings.ZOOM_IN || slot == Settings.ZOOM_OUT;
+        final boolean bound = zoomSlot && KeySlots.isWheel(code);
+        if (bound)
+        {
+            game.getSettings().getKeys().set(slot, code);
+            input.stopCapture();
+        }
+        return bound;
     }
 
     @Override
@@ -464,6 +504,7 @@ final class MenuScene implements Scene, UiListener
             {
                 describe();
             }
+            text.drawCentered(zoom, center, ZOOM_Y, 1, BONE);
             text.drawCentered(strings.get(GUARD_KEYS), center, GUARD_Y, 1, BONE);
             text.drawCentered(hunt, center, KEYS_Y, 1, BONE);
         }
