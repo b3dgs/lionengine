@@ -167,13 +167,25 @@ final class RumbleTest
     }
 
     /**
-     * Moves the choice of the menu down with the arrow key until it is on an entry.
+     * Moves the choice of the menu down with the arrow key until it is on an entry, going to the page of the entry.
      *
      * @param entry The entry.
      */
     private void choose(MenuEntry entry)
     {
         final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
+        if (menu.isMain() != entry.isMain())
+        {
+            if (entry.isMain())
+            {
+                tap(Key.ESCAPE);
+            }
+            else
+            {
+                choose(MenuEntry.OPTIONS);
+                tap(Key.ENTER);
+            }
+        }
         for (int i = 0; i < MAX_ROWS && menu.getChosen() != entry; i++)
         {
             tap(Key.DOWN);
@@ -274,7 +286,7 @@ final class RumbleTest
     {
         final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
         choose(MenuEntry.RUMBLE);
-        assertEquals("ON", menu.getValue(MenuEntry.RUMBLE.ordinal()));
+        assertEquals("ON", menu.getValue(MenuEntry.RUMBLE));
         assertTrue(game.getRumbles().isEnabled());
         game.getRumbles().rumble(0.5, 0.5, 1.0);
         assertEquals(1, builtIn.getRumbleCount());
@@ -284,7 +296,7 @@ final class RumbleTest
 
         assertFalse(game.getSettings().isRumble());
         assertFalse(game.getRumbles().isEnabled());
-        assertEquals("OFF", menu.getValue(MenuEntry.RUMBLE.ordinal()));
+        assertEquals("OFF", menu.getValue(MenuEntry.RUMBLE));
         assertEquals(0.0, builtIn.getRumbleLow());
         assertEquals(0.0, pad.getRumbleLow());
 

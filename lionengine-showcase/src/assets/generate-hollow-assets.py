@@ -375,20 +375,37 @@ def ash_tile(seed):
     return image
 
 
-def edged(base, mask, seed):
+# The pixels around a pixel of turf, whose lack of turf shows that the pixel is at the edge, where the ash creeps.
+BURNT = ((2, 0), (-2, 0), (0, 2), (0, -2), (2, 2), (-2, -2), (2, -2), (-2, 2))
+
+
+def edged(base, mask, seed, corner=-1, scorch=False):
     """A ground tile whose sides join the grass: bit 0 north, 1 east, 2 south, 3 west set when grass lies there.
-    The turf stands over the ground: its edge is lit toward the top left and drops a shadow down and right."""
+    The turf stands over the ground: its edge is lit toward the top left and drops a shadow down and right. A tile
+    with no side set may instead round one corner, the grass lying only on the diagonal: 0 north-east, 1 south-east,
+    2 south-west, 3 north-west. With scorch, the turf is burnt along its edge: the ash creeps over it in a dither."""
     image = base.copy()
     grass = grass_tile(seed % 4).load()
     source = base.load()
     pixels = image.load()
     rng = random.Random(seed)
     depth = [[3 + rng.randrange(4) for _ in range(TILE)] for _ in range(4)]
+    radius = 7 + rng.randrange(3)
+
+    def rounded(x, y):
+        """Tells whether a pixel is in the rounded corner."""
+        if corner < 0:
+            return False
+        near_x = TILE - 1 - x if corner in (0, 1) else x
+        near_y = y if corner in (0, 3) else TILE - 1 - y
+        return near_x + near_y < radius
 
     def turf(x, y):
         if y < 0 or x >= TILE or y >= TILE or x < 0:
             bit = 1 if y < 0 else 2 if x >= TILE else 4 if y >= TILE else 8
             return bool(mask & bit)
+        if rounded(x, y):
+            return True
         return bool((mask & 1 and y < depth[0][x]) or (mask & 2 and TILE - 1 - x < depth[1][y])
                     or (mask & 4 and TILE - 1 - y < depth[2][x]) or (mask & 8 and x < depth[3][y]))
 
@@ -400,6 +417,8 @@ def edged(base, mask, seed):
                     color = tone(color, -1)
                 elif (not turf(x - 1, y) or not turf(x, y - 1)) and (x + y) % 3:
                     color = tone(color, 1)
+                if scorch and (x + y) % 2 == 0 and not all(turf(x + dx, y + dy) for dx, dy in BURNT):
+                    color = tone(source[x, y], 1)
                 pixels[x, y] = color
             elif turf(x - 1, y - 1) or turf(x, y - 1) or turf(x - 1, y):
                 pixels[x, y] = tone(source[x, y], -1)
@@ -1102,6 +1121,10 @@ GRASS_TILES = 0
 PLANKS, FURROWS, COBBLE = 4, 5, 6
 DIRT_TILES = 8
 ASH_TILES = 24
+# The tiles of dirt and of ash that round one corner, the grass lying only on the diagonal: north-east, south-east,
+# south-west, north-west.
+DIRT_CORNERS = 88
+ASH_CORNERS = 92
 TRUNK, DEAD_TRUNK, ROCK_TILE, STONES, BUSH, STUMP, GRAVE, CROSS = 40, 41, 42, 43, 44, 45, 46, 47
 WALL, WALL_LOW, PILLAR, FENCE, FENCE_BROKEN, RUBBLE, BONES, WELL = 48, 49, 50, 51, 52, 53, 54, 55
 BARREL, CART, SCARECROW, PUMPKIN, CAMPFIRE, CLIFF, CLIFF_TOP = 56, 57, 58, 59, 60, 61, 62
@@ -1161,7 +1184,10 @@ def tiles():
     glints = ripples()
     for mask in range(16):
         drawn[DIRT_TILES + mask] = edged(dirt_tile(mask), mask, 100 + mask)
-        drawn[ASH_TILES + mask] = edged(ash_tile(mask), mask, 200 + mask)
+        drawn[ASH_TILES + mask] = edged(ash_tile(mask), mask, 200 + mask, scorch=True)
+        if mask < 4:
+            drawn[DIRT_CORNERS + mask] = edged(dirt_tile(mask), 0, 300 + mask, mask)
+            drawn[ASH_CORNERS + mask] = edged(ash_tile(mask), 0, 400 + mask, mask, True)
         water = water_tile(mask)
         for frame in range(SHIMMER_FRAMES):
             drawn[water_frame(mask, frame)] = shimmering(water, glints, frame)

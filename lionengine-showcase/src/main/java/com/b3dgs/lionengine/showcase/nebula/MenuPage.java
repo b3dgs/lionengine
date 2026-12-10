@@ -29,8 +29,9 @@ import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.Widget;
 
 /**
- * The page of the menu: one widget per {@link MenuEntry}, the settings they show and change, and the rows they take
- * (REQ-UI-001 to REQ-UI-005, ADR-0225).
+ * The pages of the menu: one widget per {@link MenuEntry}, the settings they show and change, and the rows they take
+ * (REQ-UI-001 to REQ-UI-005, ADR-0225). The main page holds the shields, then, after one empty row, play, the options
+ * and quit; the options page the technical settings and the way back.
  *
  * <p>
  * The labels and the stepped values read their text from the game at each frame, so a change of language shows at once.
@@ -56,8 +57,12 @@ final class MenuPage
 
     /** The game. */
     private final Game game;
-    /** The page of the widgets. */
-    private final Page page;
+    /** The screen of the menu. */
+    private final UiScreen screen;
+    /** The main page. */
+    private final Page main;
+    /** The options page. */
+    private final Page options;
     /** The widgets, by the ordinal of their entry. */
     private final Widget[] widgets = new Widget[ENTRIES.length];
 
@@ -72,12 +77,14 @@ final class MenuPage
         super();
 
         this.game = game;
-        page = new Page(screen);
+        this.screen = screen;
+        main = new Page(screen);
+        options = new Page(screen);
         for (final MenuEntry entry : ENTRIES)
         {
             final Widget widget = create(entry);
             widgets[entry.ordinal()] = widget;
-            page.add(widget);
+            (entry.isMain() ? main : options).add(widget);
         }
         widgets[MenuEntry.CRT.ordinal()].setVisible(false);
         place();
@@ -128,12 +135,66 @@ final class MenuPage
     }
 
     /**
-     * Places the visible widgets, one row each, from the first row.
+     * Places the visible widgets of each page, one row each, from the first row, one empty row above play.
      */
     private void place()
     {
         final int top = FIRST_Y - MenuUi.textOffset(game.getAssets().getFont(), SCALE, ROW);
-        page.column(LABEL_X, top, VALUE_X - LABEL_X, ROW, 0);
+        main.column(LABEL_X, top, VALUE_X - LABEL_X, ROW, 0);
+        options.column(LABEL_X, top, VALUE_X - LABEL_X, ROW, 0);
+        for (int i = MenuEntry.PLAY.ordinal(); i <= MenuEntry.QUIT.ordinal(); i++)
+        {
+            final Widget widget = widgets[i];
+            widget.setBounds(widget.getX(), widget.getY() + ROW, widget.getWidth(), widget.getHeight());
+        }
+    }
+
+    /**
+     * Opens the main page with the choice on play: the shields above it are disabled while the page takes its focus.
+     */
+    void openMain()
+    {
+        final Widget shields = widgets[MenuEntry.SHIELDS.ordinal()];
+        shields.setEnabled(false);
+        screen.open(main);
+        shields.setEnabled(true);
+    }
+
+    /**
+     * Opens the options page over the main page.
+     */
+    void openOptions()
+    {
+        screen.open(options);
+    }
+
+    /**
+     * Goes back from the options page to the main page, its option that opened the page chosen.
+     */
+    void back()
+    {
+        screen.closePage();
+    }
+
+    /**
+     * Tells whether the main page is the one shown.
+     *
+     * @return {@code true} for the main page, {@code false} for the options page.
+     */
+    boolean isMain()
+    {
+        return getShown() == main;
+    }
+
+    /**
+     * Returns the page on screen.
+     *
+     * @return The page the screen shows, the main page while it shows none.
+     */
+    private Page getShown()
+    {
+        final Page top = screen.getPage();
+        return top == null ? main : top;
     }
 
     /**
@@ -181,7 +242,7 @@ final class MenuPage
             case LANGUAGE -> game.getStrings().cycle(MenuSteps.take((Choice) widget));
             default ->
             {
-                // Play and quit have no value
+                // Play, options, quit and back have no value
             }
         }
         game.applyVolumes();
@@ -210,36 +271,27 @@ final class MenuPage
     }
 
     /**
-     * Returns the page.
-     *
-     * @return The page.
-     */
-    Page getPage()
-    {
-        return page;
-    }
-
-    /**
      * Returns the entry the focus is on.
      *
      * @return The entry, {@code null} if no option can be chosen.
      */
     MenuEntry getChosen()
     {
-        return getEntry(page.getFocus());
+        return getEntry(getShown().getFocus());
     }
 
     /**
-     * Returns the number of options shown.
+     * Returns the number of options shown on the page on screen.
      *
-     * @return The number of visible widgets.
+     * @return The number of visible widgets of the page.
      */
     int size()
     {
         int count = 0;
-        for (final Widget widget : widgets)
+        final boolean onMain = isMain();
+        for (final MenuEntry entry : ENTRIES)
         {
-            if (widget.isVisible())
+            if (entry.isMain() == onMain && widgets[entry.ordinal()].isVisible())
             {
                 count++;
             }
@@ -248,18 +300,20 @@ final class MenuPage
     }
 
     /**
-     * Returns an option shown.
+     * Returns an option shown on the page on screen.
      *
-     * @param index The rank of the option among those shown.
+     * @param index The rank of the option among those shown on the page.
      * @return The widget.
      */
     Widget get(int index)
     {
         int rank = index;
         Widget found = null;
-        for (final Widget widget : widgets)
+        final boolean onMain = isMain();
+        for (final MenuEntry entry : ENTRIES)
         {
-            if (widget.isVisible())
+            final Widget widget = widgets[entry.ordinal()];
+            if (entry.isMain() == onMain && widget.isVisible())
             {
                 if (rank == 0)
                 {
@@ -269,5 +323,16 @@ final class MenuPage
             }
         }
         return found;
+    }
+
+    /**
+     * Returns the widget of an option, whatever the page.
+     *
+     * @param entry The option.
+     * @return The widget.
+     */
+    Widget get(MenuEntry entry)
+    {
+        return widgets[entry.ordinal()];
     }
 }

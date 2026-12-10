@@ -27,9 +27,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * game development guide.
  *
  * <p>
- * A walker turns back when a wall stopped it at the previous step (the collision zeroed its speed), and a hedgehog
- * also at the edge of the ground ahead; the gravity, the movement and the collision of the standard traits do the
- * rest. A beetle walks off ledges, and is removed once it fell out of the level. A bee flies left and right around its
+ * A walker turns back when a wall stopped it at the previous step (the collision zeroed its speed), and also
+ * when no ground is under its feet one tile ahead, so that it never walks off a ledge or into the water; the gravity,
+ * the movement and the collision of the standard traits do the rest. A monster is removed once it fell out of the
+ * level. A bee flies left and right around its
  * spawn, bobbing; a bat flies up and down. A defeated monster is left to its fall or its squash.
  * </p>
  */
@@ -42,8 +43,10 @@ final class MonsterSystem implements GameSystem
     private static final double BOB_PULSE = 5.0;
     /** Height under which a monster fell out of the level, in meters. */
     private static final double LOST = -3.0;
-    /** Distance ahead of the feet where a hedgehog looks for ground, in meters. */
+    /** Distance under the feet where a walker looks for ground, in meters. */
     private static final double LOOK = 0.1;
+    /** Distance ahead of its body a walker looks for ground under its feet, one tile. */
+    private static final double LEDGE = 1.0;
 
     /** The objects. */
     private final Actors actors;
@@ -101,8 +104,7 @@ final class MonsterSystem implements GameSystem
     private void walk(Monster monster, Transformable transformable, Movable movable, Jumpable jumpable)
     {
         final boolean blocked = Double.compare(movable.getVelocityX(), 0.0) == 0;
-        final boolean ledge = monster.getKind() == Kind.HEDGEHOG && jumpable.isGrounded() && !hasGround(transformable,
-                                                                                                          monster);
+        final boolean ledge = jumpable.isGrounded() && !hasGround(transformable, monster);
         if (blocked || ledge)
         {
             monster.turn();
@@ -120,7 +122,7 @@ final class MonsterSystem implements GameSystem
      */
     private boolean hasGround(Transformable transformable, Monster monster)
     {
-        final double ahead = transformable.getX() + monster.getDirection() * (transformable.getWidth() / 2.0 + LOOK);
+        final double ahead = transformable.getX() + monster.getDirection() * (transformable.getWidth() / 2.0 + LEDGE);
         final int x = (int) Math.floor(ahead);
         final int y = (int) Math.floor(transformable.getY() - transformable.getHeight() / 2.0 - LOOK);
         final boolean hill = level.isSlope((int) Math.floor(transformable.getX()), y);

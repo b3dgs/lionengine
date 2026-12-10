@@ -90,6 +90,14 @@ final class PhysicsTest
     private static final int LONGEST = 600;
     /** Values traced per body and per step: its position and its angle. */
     private static final int PER_BODY = 3;
+    /** Start of the fox jumping against the column of crates, in meters. */
+    private static final double LIFT_START = 127.82;
+    /** Step of the jump against the column of crates. */
+    private static final int LIFT_JUMP = 14;
+    /** Steps of the jump key held against the column of crates. */
+    private static final int LIFT_HOLD = 3;
+    /** Steps of the drive against the column of crates. */
+    private static final int LIFT_STEPS = 90;
     /** Relative tolerance on a mass. */
     private static final double EPSILON = 1.0e-9;
 
@@ -247,6 +255,30 @@ final class PhysicsTest
         }
         assertTrue(stage.getActors().getWorld().isAlive(ids[0]));
         assertEquals(1, stage.getActors().getPhysics().getQuery().getCount());
+    }
+
+    /**
+     * The fox jumps against the side of the column of crates and lands on the corner of the bottom one as the column
+     * starts to topple: the box of a turning crate grows, and the fox standing on it rises with its top instead of
+     * sinking into it, so it is never thrown out of it to its top (regression: the fox was lifted by more than a meter
+     * in one step).
+     */
+    @Test
+    void testNoLiftThroughCrate()
+    {
+        final Stage stage = play();
+        final Actors actors = stage.getActors();
+        final Transformable fox = at(stage, actors.getHero());
+        fox.setPosition(LIFT_START, GROUND + Tuning.HERO_HEIGHT / 2.0);
+        fox.setPreviousPosition(fox.getX(), fox.getY());
+        final double rise = Tuning.JUMP_SPEED * STEP + EPSILON;
+        for (int step = 0; step < LIFT_STEPS; step++)
+        {
+            final double before = fox.getY();
+            stage.update(1, step >= LIFT_JUMP && step < LIFT_JUMP + LIFT_HOLD, STEP);
+            final int at = step;
+            assertTrue(fox.getY() - before <= rise, () -> "Lifted from " + before + " to " + fox.getY() + " at " + at);
+        }
     }
 
     /**

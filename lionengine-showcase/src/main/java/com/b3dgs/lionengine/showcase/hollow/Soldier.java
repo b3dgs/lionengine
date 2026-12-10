@@ -34,9 +34,22 @@ import com.b3dgs.lionengine.traits.Transformable;
  * crossbow. A bow or a crossbow without ammunition does not swing: the order is refused, and asked again
  * {@value Tuning#DRY_WAIT} s later (ADR-0188).
  * </p>
+ *
+ * <p>
+ * A soldier that wears a shield raises it toward the place aimed at while asked ({@link Orders#isGuard()}), once a
+ * swing is over: it does not swing nor run then, and walks at {@value Tuning#GUARD_SLOW} of its speed. A blow from
+ * the front of the raised shield (within 90 degrees of the side it is raised toward) is weakened, and blocked if the
+ * shield was raised at most {@value Tuning#PARRY_WINDOW} s before it lands: a parry ({@link #block(double, double)}).
+ * </p>
  */
 final class Soldier
 {
+    /** A blow the shield does not meet: the shield is lowered, or the blow comes from behind it. */
+    static final int OPEN = 0;
+    /** A blow from the front of the raised shield: weakened. */
+    static final int GUARDED = 1;
+    /** A blow from the front of a shield raised right before it lands: blocked. */
+    static final int PARRIED = 2;
     /** Shortest move or aim that counts, in meters. */
     private static final double NEAR = 0.01;
 
@@ -66,6 +79,14 @@ final class Soldier
     private double aimY = -1.0;
     /** {@code true} while running. */
     private boolean running;
+    /** {@code true} while the shield is raised. */
+    private boolean raised;
+    /** Time since the shield was raised, in seconds. */
+    private double guardTime;
+    /** Horizontal part of the side the shield is raised toward, of length one. */
+    private double guardX;
+    /** Vertical part of the side the shield is raised toward, of length one. */
+    private double guardY = -1.0;
     /** Events of the step. */
     private int events;
 
@@ -95,13 +116,17 @@ final class Soldier
         aimX = 0.0;
         aimY = -1.0;
         running = false;
+        raised = false;
+        guardTime = 0.0;
+        guardX = 0.0;
+        guardY = -1.0;
     }
 
     /**
      * Moves the soldier by one step as ordered.
      *
      * @param realm The objects.
-     * @param arm The weapon worn.
+     * @param arm The weapon worn, and whether a shield is worn.
      * @param orders What the player asks.
      * @param seconds The step, in seconds.
      * @return The events: {@link Events#SWING}, {@link Events#TIRED}, {@link Events#REFUSE} for a bow or a crossbow
@@ -120,11 +145,14 @@ final class Soldier
         if (fighter.isDead() || fighter.isStunned())
         {
             swing = 0.0;
+            raised = false;
             motion.setVelocity(fighter.getKnockX(), fighter.getKnockY());
         }
         else
         {
-            swing(realm.getPosition(id), fighter, arm, orders, seconds);
+            final Transformable position = realm.getPosition(id);
+            guard(position, fighter, arm, orders, seconds);
+            swing(position, fighter, arm, orders, seconds);
             walk(fighter, motion, orders, seconds);
         }
         breathe(endurance < before, seconds);
@@ -145,6 +173,7 @@ final class Soldier
         realm.getMotion(id).setVelocity(0.0, 0.0);
         swing = 0.0;
         running = false;
+        raised = false;
         if (!fighter.isDead())
         {
             fighter.show(Pose.IDLE);
@@ -152,7 +181,39 @@ final class Soldier
     }
 
     /**
-     * Carries the swing on, or starts one if ordered.
+     * Raises the shield toward the place aimed at, or lowers it: it is raised while asked, once a swing is over, if a
+     * shield is worn.
+     *
+     * @param position The position of the soldier.
+     * @param fighter Its fighter.
+     * @param arm The weapon worn, and whether a shield is worn.
+     * @param orders What the player asks.
+     * @param seconds The step, in seconds.
+     */
+    private void guard(Transformable position, Fighter fighter, Arm arm, Orders orders, double seconds)
+    {
+        if (orders.isGuard() && arm.hasShield() && swing <= 0.0)
+        {
+            guardTime = raised ? guardTime + seconds : 0.0;
+            raised = true;
+            final double dx = orders.getAimX() - position.getX();
+            final double dy = orders.getAimY() - position.getY();
+            final double length = Math.hypot(dx, dy);
+            if (length > NEAR)
+            {
+                guardX = dx / length;
+                guardY = dy / length;
+            }
+            fighter.face(Facing.of(guardX, guardY));
+        }
+        else
+        {
+            raised = false;
+        }
+    }
+
+    /**
+     * Carries the swing on, or starts one if ordered and the shield is lowered.
      *
      * @param position The position of the soldier.
      * @param fighter Its fighter.
@@ -176,7 +237,7 @@ final class Soldier
                 loading = reload > 0.0 ? wait : 0.0;
             }
         }
-        else if (orders.isSwing() && wait <= 0.0 && !exhausted)
+        else if (orders.isSwing() && wait <= 0.0 && !exhausted && !raised)
         {
             start(position, fighter, arm, orders);
         }
@@ -235,7 +296,8 @@ final class Soldier
         final double length = Math.hypot(orders.getMoveX(), orders.getMoveY());
         final boolean moving = length > NEAR;
         final boolean swinging = swing > 0.0;
-        running = moving && orders.isRun() && !exhausted && !swinging;
+        final boolean free = !swinging && !raised;
+        running = runs(moving, orders, free);
         if (moving)
         {
             final double scale = speed(swinging) / Math.max(1.0, length);
@@ -252,23 +314,44 @@ final class Soldier
         if (!swinging)
         {
             fighter.show(moving ? Pose.WALK : Pose.IDLE);
-            if (moving)
-            {
-                fighter.face(Facing.of(orders.getMoveX(), orders.getMoveY()));
-            }
         }
+        if (moving && free)
+        {
+            fighter.face(Facing.of(orders.getMoveX(), orders.getMoveY()));
+        }
+    }
+
+    /**
+     * Tells whether the soldier runs.
+     *
+     * @param moving {@code true} if a move is asked.
+     * @param orders What the player asks.
+     * @param free {@code true} if the soldier neither swings nor raises its shield.
+     * @return {@code true} if it runs.
+     */
+    private boolean runs(boolean moving, Orders orders, boolean free)
+    {
+        return moving && orders.isRun() && !exhausted && free;
     }
 
     /**
      * Returns the speed of the soldier.
      *
      * @param swinging {@code true} during a swing, which slows it.
-     * @return The speed, in meters per second.
+     * @return The speed, in meters per second, slowed too while the shield is raised.
      */
     private double speed(boolean swinging)
     {
-        final double speed = running ? Tuning.RUN_SPEED : Tuning.WALK_SPEED;
-        return swinging ? speed * Tuning.SWING_SLOW : speed;
+        double speed = running ? Tuning.RUN_SPEED : Tuning.WALK_SPEED;
+        if (swinging)
+        {
+            speed *= Tuning.SWING_SLOW;
+        }
+        if (raised)
+        {
+            speed *= Tuning.GUARD_SLOW;
+        }
+        return speed;
     }
 
     /**
@@ -333,6 +416,57 @@ final class Soldier
         final boolean struck = blow;
         blow = false;
         return struck;
+    }
+
+    /**
+     * Tells what the shield does to a blow coming from a side.
+     *
+     * @param fromX The horizontal part of the way from the soldier to who strikes, of any length.
+     * @param fromY The vertical part of the way from the soldier to who strikes, of any length.
+     * @return {@link #OPEN} if the shield is lowered or the blow comes from behind it, {@link #PARRIED} if it comes
+     *         from its front at most {@value Tuning#PARRY_WINDOW} s after the raise, {@link #GUARDED} otherwise; a
+     *         blow from the place of the soldier comes from the front.
+     */
+    int block(double fromX, double fromY)
+    {
+        int result = OPEN;
+        final double length = Math.hypot(fromX, fromY);
+        final boolean front = length <= NEAR || (fromX * guardX + fromY * guardY) / length >= Tuning.GUARD_ARC;
+        if (raised && front)
+        {
+            result = guardTime <= Tuning.PARRY_WINDOW ? PARRIED : GUARDED;
+        }
+        return result;
+    }
+
+    /**
+     * Tells whether the shield is raised.
+     *
+     * @return {@code true} while raised.
+     */
+    boolean isGuarding()
+    {
+        return raised;
+    }
+
+    /**
+     * Returns the horizontal part of the side the shield is raised toward.
+     *
+     * @return The part, the side being of length one.
+     */
+    double getGuardX()
+    {
+        return guardX;
+    }
+
+    /**
+     * Returns the vertical part of the side the shield is raised toward.
+     *
+     * @return The part, the side being of length one.
+     */
+    double getGuardY()
+    {
+        return guardY;
     }
 
     /**

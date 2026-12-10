@@ -213,19 +213,23 @@ final class SettingsSaveTest
     void testOptionsComeBack()
     {
         start();
-        openOptions();
+        tap(Key.UP);
+        tap(Key.UP);
         tap(Key.RIGHT);
         tap(Key.DOWN);
         tap(Key.RIGHT);
+        tap(Key.DOWN);
+        openOptions();
+        assertEquals(1, saves.getWrites(NAME));
         game.getSettings().getKeys().set(Settings.JUMP, Key.ENTER);
         game.getDisplay().cycleResolution(1);
         game.getDisplay().toggleCrt();
         game.getDisplay().cycleCrtParameter(DisplayOptions.CRT_SCANLINE, 1);
-        assertEquals(0, saves.getWrites(NAME));
+        assertEquals(1, saves.getWrites(NAME));
 
         tap(Key.ESCAPE);
         assertEquals(MAIN, getMenu().getPage());
-        assertEquals(1, saves.getWrites(NAME));
+        assertEquals(2, saves.getWrites(NAME));
         stop();
         final int warnings = saves.getWarnings();
 
@@ -237,7 +241,7 @@ final class SettingsSaveTest
         assertEquals("1920X1080", game.getDisplay().getResolutionLabel(game.getStrings()));
         assertTrue(game.getDisplay().isCrtOn());
         assertEquals("40%", game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE));
-        assertEquals(1, saves.getWrites(NAME));
+        assertEquals(2, saves.getWrites(NAME));
     }
 
     /**

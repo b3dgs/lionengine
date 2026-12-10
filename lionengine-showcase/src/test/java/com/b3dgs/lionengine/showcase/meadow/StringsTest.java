@@ -41,7 +41,7 @@ final class StringsTest
     /** Duration of a frame, in nanoseconds: one update step per frame. */
     private static final long FRAME = 16_666_667L;
     /** Row of the language in the options, after the rumble, without the CRT. */
-    private static final int LANGUAGE_ROW = 7;
+    private static final int LANGUAGE_ROW = 5;
     /** Keys of the texts of the heads-up display and of the virtual buttons. */
     private static final String[] PLAY =
     {
@@ -178,7 +178,7 @@ final class StringsTest
     void testLanguage()
     {
         assertEquals(Language.ENGLISH, game.getStrings().getLanguage());
-        assertEquals("PLAY", menu().getLabel(0));
+        assertEquals("PLAY", menu().getLabel(2));
         tap(Key.DOWN, 1);
         tap(Key.ENTER, 1);
         tap(Key.DOWN, LANGUAGE_ROW);
@@ -186,9 +186,9 @@ final class StringsTest
         tap(Key.RIGHT, 1);
         assertEquals(Language.FRENCH, game.getStrings().getLanguage());
         assertEquals("FRANÇAIS", menu().getValue(LANGUAGE_ROW));
-        assertEquals("VIES", menu().getLabel(0));
+        assertEquals("AFFICHAGE", menu().getLabel(0));
         tap(Key.LEFT, 2);
         assertEquals(Language.ITALIAN, game.getStrings().getLanguage());
-        assertEquals("VITE", menu().getLabel(0));
+        assertEquals("SCHERMO", menu().getLabel(0));
     }
 }

@@ -34,6 +34,13 @@ final class Tiles
     static final int DIRT = 8;
     /** First of the ash tiles: the mask of its sides that join the grass is added. */
     static final int ASH = 24;
+    /**
+     * First of the dirt tiles that round one corner, the grass lying only on the diagonal: north-east, south-east,
+     * south-west, north-west. Drawn where no side of a dirt tile meets the grass.
+     */
+    static final int DIRT_CORNERS = 88;
+    /** First of the ash tiles that round one corner, in the order of the dirt ones. */
+    static final int ASH_CORNERS = 92;
     /** A rock. */
     static final int ROCK = 42;
     /** Smaller rocks. */
@@ -78,6 +85,26 @@ final class Tiles
      * four frames of 0.3 s, its first frame itself, the others in the last six rows of the tileset (ADR-0268).
      */
     static final int WATER = 72;
+    /** Width of the base of the tile rock, in meters. */
+    private static final double ROCK_WIDTH = 0.8;
+    /** Height of the base of the tile rock, in meters. */
+    private static final double ROCK_HEIGHT = 0.5;
+    /** Width of the base of the tile stones, in meters. */
+    private static final double STONES_WIDTH = 0.7;
+    /** Height of the base of the tile stones, in meters. */
+    private static final double STONES_HEIGHT = 0.35;
+    /** Width of the base of the tile bush, in meters. */
+    private static final double BUSH_WIDTH = 0.7;
+    /** Height of the base of the tile bush, in meters. */
+    private static final double BUSH_HEIGHT = 0.45;
+    /** Width of the base of the tile stump, in meters. */
+    private static final double STUMP_WIDTH = 0.6;
+    /** Height of the base of the tile stump, in meters. */
+    private static final double STUMP_HEIGHT = 0.4;
+    /** Width of the base of the tile grave and cross, in meters. */
+    private static final double GRAVE_WIDTH = 0.6;
+    /** Height of the base of the tile grave and cross, in meters. */
+    private static final double GRAVE_HEIGHT = 0.35;
     /** Count of masks of a tile that joins its neighbors. */
     static final int MASKS = 16;
     /** Bit of the north side in a mask. */
@@ -98,6 +125,47 @@ final class Tiles
     static boolean isWater(int tile)
     {
         return tile >= WATER && tile < WATER + MASKS;
+    }
+
+    /**
+     * Returns the width of the box that stops the walkers in a solid tile: the visible base of a simple prop, not the
+     * whole cell.
+     *
+     * @param tile The tile.
+     * @return The width, in meters: {@code 1} for the cell whole, less for a rock, small stones, a bush, a stump, a
+     *         grave or a cross.
+     */
+    static double getFootprintWidth(int tile)
+    {
+        return switch (tile)
+        {
+            case ROCK -> ROCK_WIDTH;
+            case STONES -> STONES_WIDTH;
+            case BUSH -> BUSH_WIDTH;
+            case STUMP -> STUMP_WIDTH;
+            case GRAVE, CROSS -> GRAVE_WIDTH;
+            default -> 1.0;
+        };
+    }
+
+    /**
+     * Returns the height of the box that stops the walkers in a solid tile, standing on the foot of the cell.
+     *
+     * @param tile The tile.
+     * @return The height, in meters: {@code 1} for the cell whole, less for a rock, small stones, a bush, a stump, a
+     *         grave or a cross.
+     */
+    static double getFootprintHeight(int tile)
+    {
+        return switch (tile)
+        {
+            case ROCK -> ROCK_HEIGHT;
+            case STONES -> STONES_HEIGHT;
+            case BUSH -> BUSH_HEIGHT;
+            case STUMP -> STUMP_HEIGHT;
+            case GRAVE, CROSS -> GRAVE_HEIGHT;
+            default -> 1.0;
+        };
     }
 
     /**

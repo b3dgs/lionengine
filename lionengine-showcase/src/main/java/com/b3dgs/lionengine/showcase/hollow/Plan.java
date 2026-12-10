@@ -119,6 +119,16 @@ final class Plan
     {
         1, 0, -1, 0
     };
+    /** Horizontal move to each diagonal neighbor: north-east, south-east, south-west, north-west. */
+    private static final int[] CORNER_X =
+    {
+        1, 1, -1, -1
+    };
+    /** Vertical move to each diagonal neighbor. */
+    private static final int[] CORNER_Y =
+    {
+        1, -1, -1, 1
+    };
     /** Draws of a place for a monster before giving up. */
     private static final int TRIES = 60;
     /** Closest to the start a monster is placed, in tiles. */
@@ -777,9 +787,38 @@ final class Plan
             case GRASS -> Tiles.GRASS + GRASSES[random.nextInt(GRASSES.length)];
             case PLANKS -> Tiles.PLANKS;
             case COBBLE -> Tiles.COBBLE;
-            case DIRT -> Tiles.DIRT + (edge ? 0 : mask(x, y, false));
-            default -> Tiles.ASH + (edge ? 0 : mask(x, y, false));
+            case DIRT -> joined(Tiles.DIRT, Tiles.DIRT_CORNERS, x, y, edge);
+            default -> joined(Tiles.ASH, Tiles.ASH_CORNERS, x, y, edge);
         };
+    }
+
+    /**
+     * Returns the tile of a ground joined to the grass: by the sides where the grass lies, or, with none, by the
+     * first corner where the grass lies on the diagonal only.
+     *
+     * @param sides The first tile of the ground joined by its sides.
+     * @param corners The first tile of the ground that rounds a corner.
+     * @param x The column.
+     * @param y The row.
+     * @param edge {@code true} if the cell is on the edge of the plan, which joins nothing.
+     * @return The tile.
+     */
+    private int joined(int sides, int corners, int x, int y, boolean edge)
+    {
+        int tile = sides;
+        if (!edge)
+        {
+            final int mask = mask(x, y, false);
+            tile += mask;
+            for (int corner = 0; mask == 0 && tile == sides && corner < CORNER_X.length; corner++)
+            {
+                if (kinds[(y + CORNER_Y[corner]) * width + x + CORNER_X[corner]] == GRASS)
+                {
+                    tile = corners + corner;
+                }
+            }
+        }
+        return tile;
     }
 
     /**

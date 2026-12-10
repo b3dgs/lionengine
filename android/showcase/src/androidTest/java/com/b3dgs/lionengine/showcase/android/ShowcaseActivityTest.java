@@ -76,7 +76,7 @@ public final class ShowcaseActivityTest
     /** The option {@code PLAY} of Bog and Bone, in pixels of its logical frame. */
     private static final double BOG_PLAY_X = 200.0;
     /** The option {@code PLAY} of Bog and Bone, in pixels of its logical frame. */
-    private static final double BOG_PLAY_Y = 111.5;
+    private static final double BOG_PLAY_Y = 187.5;
     /** The middle of the world of Bog and Bone, in pixels of its logical frame. */
     private static final double BOG_WORLD_X = 384.0;
     /** The middle of the world of Bog and Bone, in pixels of its logical frame. */

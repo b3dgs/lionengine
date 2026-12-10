@@ -39,14 +39,14 @@ import com.b3dgs.lionengine.ui.Widget;
  * bottom.
  *
  * <p>
- * Pages: the main page (play, options, quit), the options (lives, health, display, resolution, music and effects
- * volumes, the rumble, the CRT where the platform offers it, keys), the CRT (on or off and its four parameters) and
- * the keys (run left, run right, jump). The arrows or the D-pad choose an option and change its value, a held one
- * repeats, {@code ENTER} or the button A activates it, {@code ESCAPE} or the button B goes back to the previous page
- * or quits from the main page; the mouse chooses the option under the pointer and a click activates it. A key option
- * waits for the next key pressed ({@code ESCAPE} cancels). The resolution is dimmed and skipped in a full window. The
- * options are the widgets of a {@code ui} screen ({@link MenuWidgets}), made when the menu is entered. Display and
- * volume changes apply at once.
+ * Pages: the main page (lives and health, then, after one empty row, play, options, quit), the options (display,
+ * resolution, music and effects volumes, the rumble, the language, the CRT where the platform offers it, keys), the
+ * CRT (on or off and its four parameters) and the keys (run left, run right, jump). The arrows or the D-pad choose an
+ * option and change its value, a held one repeats, {@code ENTER} or the button A activates it, {@code ESCAPE} or the
+ * button B goes back to the previous page or quits from the main page; the mouse chooses the option under the pointer
+ * and a click activates it. A key option waits for the next key pressed ({@code ESCAPE} cancels). The resolution is
+ * dimmed and skipped in a full window. The options are the widgets of a {@code ui} screen ({@link MenuWidgets}), made
+ * when the menu is entered. Display and volume changes apply at once.
  * </p>
  */
 final class MenuScene implements Scene, UiListener
@@ -62,6 +62,8 @@ final class MenuScene implements Scene, UiListener
 
     /** Main page. */
     private static final int MAIN = 0;
+    /** Rank of the play option on the main page, the one chosen when the menu is entered. */
+    private static final int PLAY_ROW = 2;
     /** Options page. */
     private static final int OPTIONS = 1;
     /** Keys page. */
@@ -160,10 +162,6 @@ final class MenuScene implements Scene, UiListener
     {
         final Option back = Option.action("option.back", MenuScene::back);
         final List<Option> list = new ArrayList<>(List.of(
-            Option.value("option.lives", g -> Settings.number(g.getSettings().getLives()),
-                         (g, step) -> g.getSettings().cycleLives(step)),
-            Option.value("option.health", g -> Settings.number(g.getSettings().getHealth()),
-                         (g, step) -> g.getSettings().cycleHealth(step)),
             Option.value("option.display", g -> g.getDisplay().getScreenLabel(g.getStrings()),
                          (g, step) -> g.getDisplay().cycleScreen(step)),
             Option.value("option.resolution", g -> g.getDisplay().getResolutionLabel(g.getStrings()),
@@ -193,7 +191,11 @@ final class MenuScene implements Scene, UiListener
         return new Option[][]
         {
             {
-                Option.action("option.play", menu -> game.showMatch()),
+                Option.value("option.lives", g -> Settings.number(g.getSettings().getLives()),
+                             (g, step) -> g.getSettings().cycleLives(step)),
+                Option.value("option.health", g -> Settings.number(g.getSettings().getHealth()),
+                             (g, step) -> g.getSettings().cycleHealth(step)),
+                Option.action("option.play", menu -> game.showMatch()).withGap(),
                 Option.action(OPTIONS_LABEL, menu -> menu.open(OPTIONS)),
                 Option.action("option.quit", menu -> game.quit())
             },
@@ -322,7 +324,7 @@ final class MenuScene implements Scene, UiListener
                                   this::isWaiting);
         screen.setListener(this);
         page = MAIN;
-        screen.open(pages.get(MAIN));
+        pages.open(screen, MAIN, rows[MAIN][PLAY_ROW]);
     }
 
     @Override
@@ -410,7 +412,7 @@ final class MenuScene implements Scene, UiListener
     /**
      * Draws the panel behind the heading and the options of the page shown: a dark veil, so that their pale text
      * reads over the clouds, the snow and the far meadow of the background (ADR-0301). It ends above the help line,
-     * which a long page reaches.
+     * which a long page reaches: a margin is left between the two.
      */
     private void renderPanel()
     {
@@ -418,7 +420,7 @@ final class MenuScene implements Scene, UiListener
         final int left = LAYOUT.labelX() - PANEL_SIDE;
         final int top = HEADING_Y - PANEL_MARGIN;
         final int width = LAYOUT.valueX() + PANEL_SIDE - left;
-        final int bottom = Math.min(LAYOUT.firstY() + pages.size(page) * LAYOUT.row() + PANEL_MARGIN, HELP_Y - 1);
+        final int bottom = Math.min(LAYOUT.firstY() + pages.getHeight(page) + PANEL_MARGIN, HELP_Y - PANEL_MARGIN);
         game.getCommands()
             .add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
             .position((float) left, (float) top)
@@ -481,6 +483,21 @@ final class MenuScene implements Scene, UiListener
             }
         }
         return rank;
+    }
+
+    /**
+     * Returns the vertical bounds of an option shown, for the tests.
+     *
+     * @param index The rank of the option on screen.
+     * @return The top and the bottom of its widget, in pixels.
+     */
+    int[] getBounds(int index)
+    {
+        final Widget widget = pages.get(page, index);
+        return new int[]
+        {
+            widget.getY(), widget.getY() + widget.getHeight()
+        };
     }
 
     /**

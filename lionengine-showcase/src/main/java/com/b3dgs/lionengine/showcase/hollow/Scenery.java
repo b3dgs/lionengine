@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.hollow;
 
+import java.util.Arrays;
+
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 
@@ -28,7 +30,7 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
  * The shadows and what is left of a broken barrel lie on the ground, under whoever walks there. A tree, a
  * barrel or a fire stands: {@link View} draws it among the fighters, from the farthest to the nearest, so that the
  * soldier walks behind the leaves of a tree and in front of its trunk. A tree in leaf the soldier stands behind is
- * drawn half clear, so that the player still sees it.
+ * drawn half clear, so that the player still sees it: it fades to and from clear in {@value #FADE} s, not at once.
  * </p>
  */
 final class Scenery
@@ -54,7 +56,11 @@ final class Scenery
     /** Height of the leaves of a tree above its cell, in meters. */
     private static final double LEAVES_HEIGHT = 2.4;
     /** Opacity of a tree the soldier stands behind. */
-    private static final float CLEAR = 0.5F;
+    static final float CLEAR = 0.5F;
+    /** Time a tree takes to go from solid to clear, and back, in seconds. */
+    static final double FADE = 0.25;
+    /** Longest time a frame moves a fade by, in seconds: a pause or a new hunt does not jump it. */
+    private static final double LONGEST = 0.1;
     /** Opacity of a shadow. */
     private static final float SHADE = 0.7F;
     /** Multiplier of the column in the pick of what a cell shows. */
@@ -66,6 +72,12 @@ final class Scenery
     private final Assets assets;
     /** The brush. */
     private final Brush brush;
+    /** The opacity of each prop, which a tree fades. */
+    private float[] opacities = new float[0];
+    /** The time of the last frame, in seconds. */
+    private double lastClock;
+    /** The time the fades move by in the frame, in seconds. */
+    private double elapsed;
 
     /**
      * Creates the scenery.
@@ -109,6 +121,58 @@ final class Scenery
     }
 
     /**
+     * Moves the opacity of a tree toward its target by the time of a frame: it goes from solid to clear, or back, in
+     * {@value #FADE} s.
+     *
+     * @param opacity The opacity now, from {@link #CLEAR} to {@code 1}.
+     * @param clear {@code true} if the soldier stands behind the tree, which fades toward {@link #CLEAR}.
+     * @param seconds The time, in seconds, not negative.
+     * @return The opacity, from {@link #CLEAR} to {@code 1}.
+     */
+    static float fadeOpacity(float opacity, boolean clear, double seconds)
+    {
+        final double step = seconds / FADE * (1.0 - CLEAR);
+        final double result;
+        if (clear)
+        {
+            result = Math.max(CLEAR, opacity - step);
+        }
+        else
+        {
+            result = Math.min(1.0, opacity + step);
+        }
+        return (float) result;
+    }
+
+    /**
+     * Starts a frame of the props: measures the time the fades of the trees move by.
+     *
+     * @param count The count of props.
+     * @param clock The time the rules ran, in seconds.
+     */
+    void begin(int count, double clock)
+    {
+        if (opacities.length != count)
+        {
+            opacities = new float[count];
+            Arrays.fill(opacities, 1.0F);
+        }
+        elapsed = clock < lastClock ? 0.0 : Math.min(LONGEST, clock - lastClock);
+        lastClock = clock;
+    }
+
+    /**
+     * Returns the opacity a prop is drawn with.
+     *
+     * @param index The prop.
+     * @return The opacity, from {@link #CLEAR} to {@code 1}; {@code 1} for what is not a tree.
+     */
+    float getOpacity(int index)
+    {
+        return index < opacities.length ? opacities[index] : 1.0F;
+    }
+
+    /**
      * Draws a standing prop: a tree, a barrel not broken, or a fire.
      *
      * @param field The ground of the hunt.
@@ -135,10 +199,27 @@ final class Scenery
             case TREE -> renderTree(x,
                                     foot,
                                     pick,
-                                    soldierY > y && soldierY < y + LEAVES_HEIGHT
-                                          && Math.abs(soldierX - x) < LEAVES_WIDTH);
-            default -> renderTree(x, foot, DEAD + pick, false);
+                                    advance(index, soldierY > y && soldierY < y + LEAVES_HEIGHT
+                                                  && Math.abs(soldierX - x) < LEAVES_WIDTH));
+            default -> renderTree(x, foot, DEAD + pick, 1.0F);
         }
+    }
+
+    /**
+     * Fades a tree toward or away from clear, for the time of the frame.
+     *
+     * @param index The prop.
+     * @param clear {@code true} if the soldier stands behind it.
+     * @return Its opacity, from {@link #CLEAR} to {@code 1}.
+     */
+    float advance(int index, boolean clear)
+    {
+        if (index < opacities.length)
+        {
+            opacities[index] = fadeOpacity(opacities[index], clear, elapsed);
+            return opacities[index];
+        }
+        return clear ? CLEAR : 1.0F;
     }
 
     /**
@@ -163,11 +244,11 @@ final class Scenery
      * @param x The horizontal coordinate of its foot, in meters.
      * @param foot The vertical coordinate of its foot, in meters.
      * @param cell Its cell in the sheet of the trees.
-     * @param clear {@code true} for a tree in leaf the soldier stands behind.
+     * @param opacity Its opacity.
      */
-    private void renderTree(double x, double foot, int cell, boolean clear)
+    private void renderTree(double x, double foot, int cell, float opacity)
     {
         final SpriteSheet sheet = assets.getTrees();
-        brush.draw(sheet, sheet.getImage(), cell, x, foot).alpha(clear ? CLEAR : 1.0F).layer(View.ACTOR_LAYER);
+        brush.draw(sheet, sheet.getImage(), cell, x, foot).alpha(opacity).layer(View.ACTOR_LAYER);
     }
 }

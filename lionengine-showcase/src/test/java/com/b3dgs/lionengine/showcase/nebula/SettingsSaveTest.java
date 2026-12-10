@@ -149,17 +149,30 @@ final class SettingsSaveTest
     }
 
     /**
-     * Moves the choice of the menu down with the arrow key until it is on an entry of the menu.
+     * Moves the choice of the menu down with the arrow key until it is on an entry of the menu, going to the page of the entry.
      *
      * @param entry The entry.
      */
     private void choose(MenuEntry entry)
     {
-        for (int i = 0; i < MAX_ROWS && getMenu().getChosen() != entry; i++)
+        final MenuScene menu = getMenu();
+        if (menu.isMain() != entry.isMain())
+        {
+            if (entry.isMain())
+            {
+                tap(Key.ESCAPE);
+            }
+            else
+            {
+                choose(MenuEntry.OPTIONS);
+                tap(Key.ENTER);
+            }
+        }
+        for (int i = 0; i < MAX_ROWS && menu.getChosen() != entry; i++)
         {
             tap(Key.DOWN);
         }
-        assertEquals(entry, getMenu().getChosen());
+        assertEquals(entry, menu.getChosen());
     }
 
     /**

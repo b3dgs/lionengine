@@ -44,7 +44,7 @@ final class CrtMenuTest
     /** Duration of a frame, in nanoseconds: one update step per frame. */
     private static final long FRAME = 16_666_667L;
     /** Number of rows of the options page before the CRT row. */
-    private static final int BEFORE_CRT = 7;
+    private static final int BEFORE_CRT = 5;
     /** Page of the keys. */
     private static final int KEYS = 2;
     /** Page of the CRT. */
@@ -200,11 +200,11 @@ final class CrtMenuTest
                                               .filter(command -> command.getTexture() == white)
                                               .findFirst()
                                               .orElseThrow();
-        assertEquals(11, menu().size());
+        assertEquals(9, menu().size());
         assertEquals(146.0F, panel.getX());
         assertEquals(74.0F, panel.getY());
         assertEquals(348.0F, panel.getScaleX() * panel.getSourceWidth());
-        assertEquals(265.0F, panel.getScaleY() * panel.getSourceHeight());
+        assertEquals(236.0F, panel.getScaleY() * panel.getSourceHeight());
     }
 
     /**

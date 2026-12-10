@@ -312,14 +312,15 @@ def grid():
         depths = []
         while True:
             depth = 1.45 ** (k + phase)
-            if depth >= height:
+            if depth >= height + 3:
                 break
-            if depth >= 1.0:
-                draw.line([(0, depth), (WIDTH, depth)], fill=(255, 60, 170, 160))
+            if depth >= -3.0:
+                # a little beyond the visible edges, so the lines at the borders are drawn whole
+                draw.line([(-3, depth), (WIDTH + 3, depth)], fill=(255, 60, 170, 160))
                 depths.append(depth)
             k += 1.0
         for depth in depths:
-            if depth < 6:
+            if depth < 6 or depth >= height:
                 continue
             for i in range(-24, 25):
                 x = WIDTH / 2 + i * 6 + i * 64 * depth / height

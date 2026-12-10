@@ -57,10 +57,12 @@ final class TouchGameTest
     private static final double PAUSE_TOP = 168.0;
     /** Height of a row of the menus, in pixels. */
     private static final double ROW = 19.0;
+    /** Row of {@code PLAY} on the main page: the faction, the computer, the map and one empty row are above it. */
+    private static final int PLAY_ROW = 4;
     /** Row of {@code OPTIONS} on the main page. */
-    private static final int OPTIONS_ROW = 3;
+    private static final int OPTIONS_ROW = 7;
     /** Row of {@code NETWORK} on the main page. */
-    private static final int NETWORK_ROW = 2;
+    private static final int NETWORK_ROW = 6;
     /** Row of {@code JOIN} on the network page and of {@code READY} in the lobby. */
     private static final int JOIN_ROW = 1;
     /** The most frames waited for the network. */
@@ -196,7 +198,7 @@ final class TouchGameTest
      */
     private PlayScene play()
     {
-        tap(row(MENU_X, MENU_TOP, 0));
+        tap(row(MENU_X, MENU_TOP, PLAY_ROW));
         harness.frames(1);
         return harness.play();
     }

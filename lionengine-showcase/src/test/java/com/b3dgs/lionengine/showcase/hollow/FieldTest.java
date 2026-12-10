@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.hollow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -45,6 +46,8 @@ final class FieldTest
     private static final double DROP = 0.1;
     /** Side of the area around a point that the walls are queried in, in meters. */
     private static final double POINT = 1.0e-6;
+    /** Half of a size. */
+    private static final double HALF = 0.5;
     /** Half of the width of the box of a trunk that stops an arrow, in meters. */
     private static final double TRUNK_WIDTH = 0.36;
     /** Half of the height of the box of a trunk that stops an arrow, in meters. */
@@ -188,6 +191,54 @@ final class FieldTest
         assertEquals(0.3, results[base].getHeight(), DELTA);
         assertEquals(tiles(beside), field.query(beside, results));
         assertEquals(Math.floor(tree.x()), Math.floor(beside.getX()), DELTA);
+    }
+
+    /**
+     * A rock, small stones, a bush, a stump, a grave and a cross stop the walkers by their visible base only: a box
+     * of the size of the footprint of the tile standing on the foot of its cell, and nothing in the rest of it.
+     */
+    @Test
+    void testFootprints()
+    {
+        final int[] simple =
+        {
+            Tiles.STONES, Tiles.BUSH, Tiles.STUMP, Tiles.GRAVE, Tiles.CROSS
+        };
+        for (final int tile : simple)
+        {
+            final int[] cell = TilesTest.find(level.getThings(), tile);
+            assertNotNull(cell, "No tile " + tile);
+            final double width = Tiles.getFootprintWidth(tile);
+            final double height = Tiles.getFootprintHeight(tile);
+            assertTrue(width < 1.0 && height < 1.0, "Footprint of " + tile);
+
+            final Box base = new Box(cell[0] + HALF, cell[1] + height * HALF, SMALL, SMALL);
+            final Box[] results = boxes();
+            assertEquals(1, field.query(base, results), "Base of " + tile);
+            assertEquals(cell[0] + HALF, results[0].getX(), DELTA);
+            assertEquals(cell[1] + height * HALF, results[0].getY(), DELTA);
+            assertEquals(width, results[0].getWidth(), DELTA);
+            assertEquals(height, results[0].getHeight(), DELTA);
+
+            final Box above = new Box(cell[0] + HALF, cell[1] + height + SMALL, SMALL, SMALL);
+            assertEquals(0, field.query(above, boxes()), "Above " + tile);
+            final Box side = new Box(cell[0] + (1.0 - width) * 0.25, cell[1] + HALF * height, SMALL, SMALL);
+            assertEquals(0, field.query(side, boxes()), "Beside " + tile);
+        }
+    }
+
+    /**
+     * The tiles that are not simple props stop the walkers whole.
+     */
+    @Test
+    void testFootprintWhole()
+    {
+        assertEquals(1.0, Tiles.getFootprintWidth(Tiles.WALL), DELTA);
+        assertEquals(1.0, Tiles.getFootprintHeight(Tiles.WALL), DELTA);
+        assertEquals(1.0, Tiles.getFootprintWidth(Tiles.WATER), DELTA);
+        assertEquals(1.0, Tiles.getFootprintHeight(Tiles.CLIFF), DELTA);
+        assertTrue(Tiles.getFootprintWidth(Tiles.ROCK) < 1.0);
+        assertTrue(Tiles.getFootprintHeight(Tiles.ROCK) < 1.0);
     }
 
     /**

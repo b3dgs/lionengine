@@ -53,6 +53,8 @@ final class Assets
     private static final ResourceKey TITLE = new ResourceKey("images/title.png");
     /** Backdrop of the menu. */
     private static final ResourceKey BACKDROP = new ResourceKey("images/backdrop.png");
+    /** Texture of the HUD, drawn over the frame of the top bar and of the side panel. */
+    private static final ResourceKey HUD = new ResourceKey("images/hud.png");
     /** The images loaded by the sheets, the font and the maps, packed before them. */
     private static final String[] PACKED =
     {
@@ -88,6 +90,7 @@ final class Assets
         }
         keys.add(TITLE);
         keys.add(BACKDROP);
+        keys.add(HUD);
         return keys;
     }
 
@@ -101,7 +104,7 @@ final class Assets
     private final Sprites sprites;
     /** The font. */
     private final BitmapFont font;
-    /** The title and the backdrop. */
+    /** The title, the backdrop and the texture of the HUD. */
     private final Image[] images;
     /** The maps. */
     private final Maps maps;
@@ -134,7 +137,7 @@ final class Assets
         font.setLayer(TEXT_LAYER);
         images = new Image[]
         {
-            cache.load(TITLE), cache.load(BACKDROP)
+            cache.load(TITLE), cache.load(BACKDROP), cache.load(HUD)
         };
         maps = new Maps(resources, sheets);
         effects = Effects.create(resources, sprites.getSpeck());
@@ -199,6 +202,16 @@ final class Assets
     Image getTitle()
     {
         return images[0];
+    }
+
+    /**
+     * Returns the texture of the HUD: the masonry of the top bar and of the side panel, transparent elsewhere.
+     *
+     * @return The image, of the size of the frame.
+     */
+    Image getHud()
+    {
+        return images[2];
     }
 
     /**

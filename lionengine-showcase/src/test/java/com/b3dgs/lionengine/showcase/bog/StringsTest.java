@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.showcase.Language;
 final class StringsTest
 {
     /** Row of the language in the options. */
-    private static final int LANGUAGE_ROW = 8;
+    private static final int LANGUAGE_ROW = 5;
     /** Keys of the names the game shows. */
     private static final String[] NAMES =
     {
@@ -199,13 +199,19 @@ final class StringsTest
         assertEquals("LANGUAGE", harness.menu().getChosen());
         harness.tap(Key.RIGHT);
         assertEquals(Language.FRENCH, harness.getGame().getStrings().getLanguage());
+        assertEquals("BROUILLARD", harness.menu().getLabel(0));
+        harness.tap(Key.ESCAPE);
         assertEquals("ORDINATEUR", harness.menu().getLabel(1));
         assertEquals("CARTE", harness.menu().getLabel(2));
         assertEquals("GOBELINS", harness.menu().getValue(0));
         assertEquals("NORMAL", harness.menu().getValue(1));
         assertEquals("GUÉ DU BOURBIER", harness.menu().getValue(2));
+        harness.tap(Key.ENTER);
+        harness.tap(Key.DOWN, LANGUAGE_ROW);
         harness.tap(Key.LEFT, 2);
         assertEquals(Language.ITALIAN, harness.getGame().getStrings().getLanguage());
+        assertEquals("NEBBIA", harness.menu().getLabel(0));
+        harness.tap(Key.ESCAPE);
         assertEquals("FAZIONE", harness.menu().getLabel(0));
     }
 }

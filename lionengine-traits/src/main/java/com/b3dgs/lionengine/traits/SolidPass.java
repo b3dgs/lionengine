@@ -39,12 +39,16 @@ import com.b3dgs.lionengine.physics.BroadPhase;
  * previous position (its bottom at the top within {@value #TOLERANCE} m, the two overlapping strictly on X) is a rider:
  * the displacement of the object is added to its position, and its vertical reference (the previous position from
  * which its own resolution measures its vertical displacement) is moved by the vertical displacement, so it falls onto
- * the object as onto a resting floor;</li>
+ * the object as onto a resting floor; for a box whose size changed during the step (the bounding box of a turning
+ * body), the vertical displacement is that of its top, so the rider does not sink into it;</li>
  * <li>any other mover is pushed out of the object on X, then on Y: on X, if the box of a {@link CollisionRole#SOLID}
  * object at its end X and its previous Y overlaps the mover and the mover was on the side the object moves toward at
  * the previous positions (within {@value #TOLERANCE} m), the mover is put against that side; on Y the same with the
  * box of the object at its end position, a {@link CollisionRole#PLATFORM} pushing only moving up, and only a mover
- * whose bottom was at or above its top at the previous positions. A mover lifted by an object is grounded.</li>
+ * whose bottom was at or above its top at the previous positions. A mover lifted by an object is grounded. For a box
+ * whose size changed during the step, the object moves toward a side when that side moves outward (for a mover inside
+ * it, both sides moving outward, the direction of its center decides), so a box growing toward a mover pushes it
+ * instead of covering it.</li>
  * </ul>
  *
  * <p>
@@ -71,6 +75,8 @@ final class SolidPass
 
     /** The solid and platform objects of the step. */
     private final SolidObjects solids = new SolidObjects();
+    /** Displacement of the sides of the solids. */
+    private final SolidShift shifts = new SolidShift(solids);
     /** The grid of the solid, platform and pushable objects at their end positions, mapped to their entries. */
     private final MappedGrid solidGrid;
     /** The pushable entry of each mover, by query position, {@link SolidObjects#NONE} if not a pushable. */
@@ -766,7 +772,7 @@ final class SolidPass
                   collidable.getHeight());
         if (carriers[position] == SolidObjects.NONE && isRider(entry))
         {
-            final double displacementY = solids.getDisplacementY(entry);
+            final double displacementY = shifts.getShift(entry, true, true);
             transformable.setPosition(transformable.getX() + solids.getDisplacementX(entry),
                                       transformable.getY() + displacementY);
             carriers[position] = entry;
@@ -818,15 +824,16 @@ final class SolidPass
         {
             return;
         }
-        final double displacement = solids.getDisplacementX(entry);
+        final boolean right = shifts.getShift(entry, false, true) > 0.0 && isAhead(entry, false, true);
+        final boolean left = shifts.getShift(entry, false, false) < 0.0 && isAhead(entry, false, false);
         final double offset = collidable.getOffsetX();
         final double half = collidable.getWidth() * HALF;
-        if (displacement > 0.0 && isAhead(entry, false, true))
+        if (SolidShift.isFirst(right, left, solids.getDisplacementX(entry)))
         {
             transformable.setPosition(TilePushOut.above(probe.getMaxX(), offset, half), transformable.getY());
             pushed(id, position, entry, TileSide.LEFT);
         }
-        else if (displacement < 0.0 && isAhead(entry, false, false))
+        else if (left)
         {
             transformable.setPosition(TilePushOut.below(probe.getMinX(), offset, half), transformable.getY());
             pushed(id, position, entry, TileSide.RIGHT);
@@ -844,22 +851,25 @@ final class SolidPass
      */
     private void pushY(int entry, long id, int position, Transformable transformable, Collidable collidable)
     {
-        final double displacement = solids.getDisplacementY(entry);
+        final double upward = shifts.getShift(entry, true, true);
+        final double downward = shifts.getShift(entry, true, false);
         final Box solid = solids.getEnd(entry);
         collidable.toBox(transformable, box);
-        if (Math.abs(displacement) <= 0.0 || !solid.overlaps(box))
+        if (upward <= 0.0 && downward >= 0.0 || !solid.overlaps(box))
         {
             return;
         }
+        final boolean up = upward > 0.0 && isAhead(entry, true, true);
+        final boolean down = downward < 0.0 && !solids.isPlatform(entry) && isAhead(entry, true, false);
         final double offset = collidable.getOffsetY();
         final double half = collidable.getHeight() * HALF;
-        if (displacement > 0.0 && isAhead(entry, true, true))
+        if (SolidShift.isFirst(up, down, solids.getDisplacementY(entry)))
         {
             transformable.setPosition(transformable.getX(), TilePushOut.above(solid.getMaxY(), offset, half));
             lifted[position] = true;
             pushed(id, position, entry, TileSide.FLOOR);
         }
-        else if (displacement < 0.0 && !solids.isPlatform(entry) && isAhead(entry, true, false))
+        else if (down)
         {
             transformable.setPosition(transformable.getX(), TilePushOut.below(solid.getMinY(), offset, half));
             pushed(id, position, entry, TileSide.CEILING);
@@ -910,11 +920,13 @@ final class SolidPass
      * Tells whether an object moved during the step.
      *
      * @param entry The object.
-     * @return {@code true} if its displacement is not {@code (0, 0)}.
+     * @return {@code true} if its displacement is not {@code (0, 0)} or its box changed size (a body turning).
      */
     private boolean isMoving(int entry)
     {
-        return Math.abs(solids.getDisplacementX(entry)) > 0.0 || Math.abs(solids.getDisplacementY(entry)) > 0.0;
+        return Math.abs(solids.getDisplacementX(entry)) > 0.0
+               || Math.abs(solids.getDisplacementY(entry)) > 0.0
+               || !shifts.isSameSize(entry);
     }
 
     /**

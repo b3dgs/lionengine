@@ -33,14 +33,14 @@ import com.b3dgs.lionengine.ui.Widget;
  * The menu: the title, a page of options and a help line, over the animated background.
  *
  * <p>
- * Pages ({@link Page}): the main page (who plays, the skill of the computer, play, options, quit), the options (the
- * game speed, the paddles, the view, the display, the CRT and the keys), the CRT page and the keys page. The arrows
- * choose an option and change its value, a held arrow repeats, {@code ENTER} activates it, {@code ESCAPE} goes back to
- * the previous page or quits from the main page; the mouse chooses the option under the pointer and a click activates
- * it. A key option waits for the next key pressed ({@code ESCAPE} cancels). An option that does not apply to the
- * current settings is dimmed and skipped. The options are the widgets of a {@code ui} screen ({@link MenuWidgets}),
- * made when the menu is entered. Display changes are requested at once, so the window changes while the menu is
- * open.
+ * Pages ({@link Page}): the main page (who plays, the skill of the computer, the game speed, then, after one empty
+ * row, play, options, quit), the options (the paddles, the view, the display, the CRT and the keys), the CRT page and
+ * the keys page. The arrows choose an option and change its value, a held arrow repeats, {@code ENTER} activates it,
+ * {@code ESCAPE} goes back to the previous page or quits from the main page; the mouse chooses the option under the
+ * pointer and a click activates it. A key option waits for the next key pressed ({@code ESCAPE} cancels). An option
+ * that does not apply to the current settings is dimmed and skipped. The options are the widgets of a {@code ui}
+ * screen ({@link MenuWidgets}), made when the menu is entered. Display changes are requested at once, so the window
+ * changes while the menu is open.
  * </p>
  */
 final class MenuScene implements Scene, UiListener
@@ -322,6 +322,21 @@ final class MenuScene implements Scene, UiListener
     int size()
     {
         return pages.size(shown.ordinal());
+    }
+
+    /**
+     * Returns the vertical bounds of an option shown, for the tests.
+     *
+     * @param index The rank of the option on screen.
+     * @return The top and the bottom of its widget, in pixels.
+     */
+    int[] getBounds(int index)
+    {
+        final Widget widget = pages.get(shown.ordinal(), index);
+        return new int[]
+        {
+            widget.getY(), widget.getY() + widget.getHeight()
+        };
     }
 
     /**

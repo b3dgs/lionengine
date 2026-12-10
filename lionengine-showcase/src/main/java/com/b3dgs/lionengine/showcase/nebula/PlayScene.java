@@ -88,6 +88,7 @@ final class PlayScene implements Scene
     @Override
     public void enter()
     {
+        game.setCursorVisible(false);
         stage.start(game.getSettings().getShields());
         view.reset();
         paused = false;
@@ -197,6 +198,7 @@ final class PlayScene implements Scene
     @Override
     public void exit()
     {
+        game.setCursorVisible(true);
         game.getRumbles().stop();
         slow = 0.0;
         game.setTimeScale(1.0);

@@ -57,6 +57,10 @@ final class Fight
     private double asked;
     /** The last unit that hurt this one, {@link #NONE} if none. */
     private long attacker = NONE;
+    /** The post taken around the target, {@link Posts#NONE} if none. */
+    private int post = Posts.NONE;
+    /** Time held within range off the post, at rest, in seconds. */
+    private double held;
 
     /**
      * Creates a fight, no target.
@@ -101,6 +105,8 @@ final class Fight
         advancing = false;
         striking = false;
         asked = Double.POSITIVE_INFINITY;
+        post = Posts.NONE;
+        held = 0.0;
     }
 
     /**
@@ -119,6 +125,8 @@ final class Fight
         fromX = x;
         fromY = y;
         asked = Double.POSITIVE_INFINITY;
+        post = Posts.NONE;
+        held = 0.0;
     }
 
     /**
@@ -146,6 +154,8 @@ final class Fight
         striking = false;
         struck = false;
         time = 0.0;
+        post = Posts.NONE;
+        held = 0.0;
     }
 
     /**
@@ -236,6 +246,35 @@ final class Fight
     {
         asked += seconds;
         return asked;
+    }
+
+    /**
+     * Takes a post around the target.
+     *
+     * @param index The post, {@link Posts#NONE} if none.
+     */
+    void take(int index)
+    {
+        post = index;
+    }
+
+    /**
+     * Counts the time the unit is held within range off its post, at rest.
+     *
+     * @param seconds The time passed, in seconds; {@code 0} restarts the count.
+     * @return The time held, in seconds.
+     */
+    double hold(double seconds)
+    {
+        if (seconds > 0.0)
+        {
+            held += seconds;
+        }
+        else
+        {
+            held = 0.0;
+        }
+        return held;
     }
 
     /**
@@ -376,5 +415,15 @@ final class Fight
     long getAttacker()
     {
         return attacker;
+    }
+
+    /**
+     * Returns the post taken around the target.
+     *
+     * @return The post, {@link Posts#NONE} if none.
+     */
+    int getPost()
+    {
+        return post;
     }
 }

@@ -42,12 +42,13 @@ import com.b3dgs.lionengine.ui.Widget;
  * or the mouse.
  *
  * <p>
- * The options page holds every setting of the game (ADR-0188): the monsters to slay, the hollow hunted in (the one
- * drawn for the game or a random one), the share of the loot, the weather, the display and the volumes. It leads to
- * the page of the keys of the hunt, each chosen by pressing it, and to the page of the CRT filter where the platform
- * offers one. Played by touch, the page of the keys is not offered: there is no key to press. The options are the
- * widgets of a {@code ui} screen ({@link MenuWidgets}), made when the menu is entered; a held direction repeats, and
- * the first gamepad plays the menu (the D-pad, {@code A} to activate, {@code B} to go back).
+ * The main page holds the monsters to slay and the hollow hunted in (the one drawn for the game or a random one) above
+ * play, after one empty row. The options page holds the share of the loot, the weather, the display and the volumes
+ * (ADR-0188). It leads to the page of the keys of the hunt, each chosen by pressing it, and to the page of the CRT
+ * filter where the platform offers one. Played by touch, the page of the keys is not offered: there is no key to
+ * press. The options are the widgets of a {@code ui} screen ({@link MenuWidgets}), made when the menu is entered; a
+ * held direction repeats, and the first gamepad plays the menu (the D-pad, {@code A} to activate, {@code B} to go
+ * back).
  * </p>
  */
 final class MenuScene implements Scene, UiListener
@@ -62,6 +63,8 @@ final class MenuScene implements Scene, UiListener
     static final int ASH = 0xFF8A8474;
     /** Main page. */
     static final int MAIN = 0;
+    /** Rank of the play option on the main page, the one chosen when the menu is entered. */
+    private static final int PLAY_ROW = 2;
     /** Options page. */
     static final int OPTIONS = 1;
     /** Keys page. */
@@ -91,12 +94,16 @@ final class MenuScene implements Scene, UiListener
     private static final String CAPTURE = "menu.capture";
     /** Key of the text of the help line of the game: the keys of the slots are {@code {0}} to {@code {6}}. */
     private static final String HUNT_KEYS = "menu.hunt";
+    /** Key of the text of the help line of the shield, above the help line of the game. */
+    private static final String GUARD_KEYS = "menu.guard";
     /** Capacity of the help line of the game. */
     private static final int LINE = 96;
     /** Top of the title image, in pixels. */
     private static final int TITLE_Y = 26;
     /** Height of the heading, in pixels. */
     private static final int HEADING_Y = 84;
+    /** Height of the help line of the shield, in pixels. */
+    private static final int GUARD_Y = 306;
     /** Height of the help line of the game, in pixels. */
     private static final int KEYS_Y = 322;
     /** Height of the help line of the menu, in pixels. */
@@ -160,7 +167,7 @@ final class MenuScene implements Scene, UiListener
     private Option[][] buildPages()
     {
         final Option back = Option.action("option.back", MenuScene::back);
-        final List<Option> list = new ArrayList<>(gameOptions());
+        final List<Option> list = new ArrayList<>(optionsOfHunt());
         list.add(Option.value("option.display", g -> g.getDisplay().getScreenLabel(g.getStrings()),
                               (g, step) -> g.getDisplay().cycleScreen(step)));
         list.add(Option.value("option.resolution", g -> g.getDisplay().getResolutionLabel(g.getStrings()),
@@ -185,7 +192,11 @@ final class MenuScene implements Scene, UiListener
         return new Option[][]
         {
             {
-                Option.action("option.play", menu -> game.showMatch()),
+                Option.value("option.monsters", g -> Settings.label(g.getSettings().getFoes()),
+                             (g, step) -> g.getSettings().changeFoes(step)),
+                Option.value("option.map", g -> g.getStrings().get(g.getSettings().getMapKey()),
+                             (g, step) -> g.getSettings().toggleMap()),
+                Option.action("option.play", menu -> game.showMatch()).withGap(),
                 Option.action(OPTIONS_LABEL, menu -> menu.open(OPTIONS)),
                 Option.action("option.quit", menu -> game.quit())
             },
@@ -205,17 +216,13 @@ final class MenuScene implements Scene, UiListener
     }
 
     /**
-     * Lists the options of the hunt.
+     * Lists the options of the hunt that stay on the options page: the monsters and the hollow are on the main page.
      *
-     * @return The monsters to slay, the hollow, the share of the loot and the weather.
+     * @return The share of the loot and the weather.
      */
-    private static List<Option> gameOptions()
+    private static List<Option> optionsOfHunt()
     {
-        return List.of(Option.value("option.monsters", g -> Settings.label(g.getSettings().getFoes()),
-                                    (g, step) -> g.getSettings().changeFoes(step)),
-                       Option.value("option.map", g -> g.getStrings().get(g.getSettings().getMapKey()),
-                                    (g, step) -> g.getSettings().toggleMap()),
-                       Option.value("option.loot", g -> g.getStrings().get(g.getSettings().getLootKey()),
+        return List.of(Option.value("option.loot", g -> g.getStrings().get(g.getSettings().getLootKey()),
                                     (g, step) -> g.getSettings().changeLoot(step)),
                        Option.value("option.weather", g -> g.getStrings().get(g.getSettings().getWeatherKey()),
                                     (g, step) -> g.getSettings().toggleWeather()));
@@ -341,7 +348,7 @@ final class MenuScene implements Scene, UiListener
                                   this::isWaiting);
         screen.setListener(this);
         page = MAIN;
-        screen.open(pages.get(MAIN));
+        pages.open(screen, MAIN, rows[MAIN][PLAY_ROW]);
     }
 
     @Override
@@ -442,6 +449,7 @@ final class MenuScene implements Scene, UiListener
             {
                 describe();
             }
+            text.drawCentered(strings.get(GUARD_KEYS), center, GUARD_Y, 1, BONE);
             text.drawCentered(hunt, center, KEYS_Y, 1, BONE);
         }
         final String help = page == MAIN ? HELP_MAIN : HELP;
@@ -482,6 +490,21 @@ final class MenuScene implements Scene, UiListener
     int size()
     {
         return pages.size(page);
+    }
+
+    /**
+     * Returns the vertical bounds of an option shown, for the tests.
+     *
+     * @param index The rank of the option on screen.
+     * @return The top and the bottom of its widget, in pixels.
+     */
+    int[] getBounds(int index)
+    {
+        final Widget widget = pages.get(page, index);
+        return new int[]
+        {
+            widget.getY(), widget.getY() + widget.getHeight()
+        };
     }
 
     /**

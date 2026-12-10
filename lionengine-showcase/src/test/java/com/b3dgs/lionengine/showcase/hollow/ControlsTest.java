@@ -155,6 +155,23 @@ final class ControlsTest
     }
 
     /**
+     * The right button raises the shield while held, when the screen of the backpack leaves the pointer to the hunt.
+     */
+    @Test
+    void testGuard()
+    {
+        controls.advance();
+        assertFalse(controls.isGuard(true));
+
+        press(PointerButton.RIGHT);
+        assertTrue(controls.isGuard(true));
+        assertFalse(controls.isGuard(false));
+        assertFalse(controls.isSwing(true));
+        release(PointerButton.RIGHT);
+        assertFalse(controls.isGuard(true));
+    }
+
+    /**
      * Each key from 1 to 4 asks the flask of its cell for the step it was pressed in.
      */
     @Test

@@ -35,7 +35,8 @@ import com.b3dgs.lionengine.showcase.TouchButtons;
  *
  * <p>
  * The fox reads three actions, bound to the keys of the settings: run left, run right and jump, held or pressed;
- * {@link #apply(Settings)} builds the bindings again when a key changes. The menu keys are fixed: arrows,
+ * the up arrow jumps too, in addition to the jump key. {@link #apply(Settings)} builds the bindings again when a key
+ * changes. The menu keys are fixed: arrows,
  * {@code ENTER}, {@code ESCAPE} and the back key of Android; {@code P} pauses a game; the mouse chooses and clicks in
  * the menu.
  * </p>
@@ -109,6 +110,7 @@ final class Controls
                .bind(RUN_RIGHT, GamepadButton.DPAD_RIGHT)
                .bind(STICK, GamepadAxis.LEFT_X, 1, Bindings.DEFAULT_DEAD_ZONE)
                .bind(JUMP, settings.getKeys().get(Settings.JUMP))
+               .bind(JUMP, Key.UP)
                .bind(JUMP, GamepadButton.A);
         builder.bind(UP, Key.UP)
                .bind(UP, GamepadButton.DPAD_UP)

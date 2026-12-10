@@ -32,7 +32,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * Each hunt takes place where the {@link Settings} say: in the hollow drawn for the game, or in a random one made for
  * that hunt. The weather runs beside the rules; what it tells to hear and the crackle of a fire are the ambience,
- * played one sound a frame beside the sound of the hunt (ADR-0188).
+ * played one sound a frame beside the sound of the hunt (ADR-0188, ADR-0305). The rain is heard at the volume of the
+ * drops drawn, and falls silent with them, even in the middle of its sound, and when the hunt is left.
  * </p>
  */
 final class PlayScene implements Scene
@@ -169,12 +170,14 @@ final class PlayScene implements Scene
         final Orders orders = stage.getOrders();
         orders.move(controls.getMoveX(), controls.getMoveY(), controls.isRun());
         orders.aim(controls.isSwing(!taken), worldX, worldY - Battle.CHEST);
+        orders.guard(controls.isGuard(!taken));
         stage.update(stepSeconds);
         game.getParticles().getGore().update(stage.getSplashes(), stepSeconds);
         final Transformable soldier = stage.getRealm().getPosition(stage.getRealm().getSoldier());
         game.getParticles().getDust().update(soldier, stepSeconds);
         game.getParticles().getFumes().update(stage.getRealm().getField(), soldier.getX(), soldier.getY(), stepSeconds);
         ambience |= weather.update(stepSeconds);
+        game.getSounds().setGain(Events.RAIN, weather.getRainVolume());
         game.getParticles().getDrizzle().update(weather.getRain(), camera.getX(), camera.getY(), stepSeconds);
     }
 
@@ -233,6 +236,7 @@ final class PlayScene implements Scene
     @Override
     public void exit()
     {
+        game.getSounds().setGain(Events.RAIN, 0.0);
         screen.close();
         screen.takeEvents();
     }

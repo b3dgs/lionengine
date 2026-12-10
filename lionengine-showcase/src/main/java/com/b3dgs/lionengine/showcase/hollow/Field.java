@@ -196,7 +196,7 @@ final class Field implements PathGrid, ShapeQuery
     @Override
     public int query(Box area, Box[] results)
     {
-        int found = things.query(area, results);
+        int found = shrink(things.query(area, results), results, area);
         final int firstX = Math.max(0, (int) Math.floor(area.getMinX()));
         final int lastX = Math.min(width - 1, (int) Math.floor(area.getMaxX()));
         final int firstY = Math.max(0, (int) Math.floor(area.getMinY()));
@@ -214,6 +214,40 @@ final class Field implements PathGrid, ShapeQuery
             }
         }
         return found;
+    }
+
+    /**
+     * Shrinks the whole cells of the simple props (a rock, a bush, a stump) found by the map to their visible base,
+     * and drops those whose base no longer overlaps the area.
+     *
+     * @param count The count the map found, possibly greater than the boxes written.
+     * @param results The boxes written by the map.
+     * @param area The area.
+     * @return The count of shapes left.
+     */
+    private int shrink(int count, Box[] results, Box area)
+    {
+        final int written = Math.min(count, results.length);
+        int kept = 0;
+        for (int i = 0; i < written; i++)
+        {
+            final Box box = results[i];
+            final int column = (int) Math.floor(box.getX());
+            final int row = (int) Math.floor(box.getY());
+            final int tile = things.get(column, row);
+            final double boxWidth = Tiles.getFootprintWidth(tile);
+            final double boxHeight = Tiles.getFootprintHeight(tile);
+            if (boxWidth < 1.0 || boxHeight < 1.0)
+            {
+                box.set(column + HALF, row + boxHeight * HALF, boxWidth, boxHeight);
+            }
+            if (box.overlaps(area))
+            {
+                results[kept].set(box);
+                kept++;
+            }
+        }
+        return count - written + kept;
     }
 
     /**

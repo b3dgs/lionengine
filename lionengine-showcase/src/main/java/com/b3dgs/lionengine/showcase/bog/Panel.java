@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
+import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.ui.Label;
@@ -31,7 +32,8 @@ import com.b3dgs.lionengine.ui.Widget;
  * at each step, all with the font of the game.
  *
  * <ul>
- * <li>The <b>frame</b>: the top bar and the side panel drawn with the nine-slice frame of dark stone and bone, two
+ * <li>The <b>frame</b>: the top bar and the side panel drawn with the nine-slice frame of dark stone and bone, with the
+ * texture of the HUD over it ({@link Assets#getHud()}), two
  * labels whose screen tells when the pointer is over them.</li>
  * <li>The <b>card</b>: the resources bar ({@link Tally}) and the selection area ({@link Card}), drawn without an image;
  * a click on an icon of several units selects that unit alone, a click on an icon of a queue cancels it.</li>
@@ -260,6 +262,10 @@ final class Panel implements UiListener
     void render(CommandBuffer buffer)
     {
         frame.render(buffer, View.FRAME_LAYER);
+        final Image hud = game.getAssets().getHud();
+        buffer.add(hud.getTexture(), hud.getTextureX(), hud.getTextureY(), hud.getWidth(), hud.getHeight())
+              .position(0.0F, 0.0F)
+              .layer(View.FRAME_LAYER);
         cardScreen.render(buffer, CARD_LAYER);
         deckScreen.render(buffer, DECK_LAYER);
     }

@@ -24,16 +24,19 @@ import java.util.Arrays;
  */
 enum Page
 {
-    /** The main page: who plays, the skill of the computer, the start, the options and the end. */
+    /**
+     * The main page: who plays, the skill of the computer and the speed, then, after a gap, the start, the options and
+     * the end.
+     */
     MAIN("page.main",
          MenuOption.MODE,
          MenuOption.DIFFICULTY,
+         MenuOption.SPEED,
          MenuOption.PLAY,
          MenuOption.OPTIONS,
          MenuOption.QUIT),
-    /** The options: the game, the paddles, the view, the display, the CRT and the keys. */
+    /** The options: the paddles, the view, the display, the CRT and the keys. */
     OPTIONS("page.options",
-            MenuOption.SPEED,
             MenuOption.SMOOTHNESS,
             MenuOption.LENGTH,
             MenuOption.VIEW,

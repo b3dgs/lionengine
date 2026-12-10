@@ -23,19 +23,19 @@ import java.util.Arrays;
  */
 enum Page
 {
-    /** The main page: who plays, the maze, and the start. */
+    /** The main page: who plays, the maze, the difficulty and the lives, then, after a gap, the start. */
     MAIN("page.main",
          Option.PLAYERS,
          Option.SIDE,
          Option.JELLIES,
          Option.MAZE,
+         Option.DIFFICULTY,
+         Option.LIVES,
          Option.PLAY,
          Option.OPTIONS,
          Option.QUIT),
-    /** The options: difficulty, lives, display and sound. */
+    /** The options: display, sound, language and keys. */
     OPTIONS("page.options",
-            Option.DIFFICULTY,
-            Option.LIVES,
             Option.DISPLAY,
             Option.RESOLUTION,
             Option.MUSIC,

@@ -20,14 +20,16 @@ import com.b3dgs.lionengine.RandomSource;
 
 /**
  * The weather over the hollow: it changes by itself between a clear sky, rain, a storm and wind, and tells what is
- * to be heard (ADR-0188).
+ * to be heard (ADR-0188, ADR-0305).
  *
  * <p>
  * A weather lasts between {@value #SHORTEST} and {@value #LONGEST} s, then another one is drawn; the rain and the wind
- * ease toward what the weather asks instead of starting at once. While it rains, {@link Events#RAIN} is told every
- * {@value #RAIN_PERIOD} s, and {@link Events#WIND} every {@value #WIND_PERIOD} s while the wind blows hard: the sounds
- * are short and overlap. In a storm a lightning whitens the sky every few seconds and {@link Events#THUNDER} follows
- * it. The weather changes nothing in the rules of the hunt.
+ * ease toward what the weather asks instead of starting at once. While at least {@value #HEARD_DROPS} drops are drawn,
+ * {@link Events#RAIN} is told every {@value #RAIN_PERIOD} s, at the volume of the rain ({@link #getRainVolume()}, which
+ * is {@code 0} with fewer drops so that no rain is heard without drops falling), and {@link Events#WIND} every
+ * {@value #WIND_PERIOD} s while the wind blows hard: the sounds are short and overlap. In a storm a lightning
+ * whitens the sky every few seconds and {@link Events#THUNDER} follows it. The weather changes nothing in the rules of
+ * the hunt.
  * </p>
  *
  * <p>
@@ -50,6 +52,8 @@ final class Weather
     static final double RAIN_PERIOD = 2.6;
     /** Time between two sounds of wind, in seconds. */
     static final double WIND_PERIOD = 2.2;
+    /** Fewest drops drawn for the rain to be heard: a quarter of them. */
+    static final int HEARD_DROPS = DROPS / 4;
     /** Weather: a clear sky. */
     private static final int CLEAR = 0;
     /** Weather: a storm. */
@@ -70,8 +74,6 @@ final class Weather
     private static final double FIRST = 8.0;
     /** Change of the rain and of the wind, per second. */
     private static final double EASE = 0.25;
-    /** Rain above which it is heard. */
-    private static final double HEARD_RAIN = 0.2;
     /** Wind above which it is heard. */
     private static final double HEARD_WIND = 0.55;
     /** Fade of a lightning, per second. */
@@ -254,7 +256,7 @@ final class Weather
         int events = 0;
         rainWait -= seconds;
         windWait -= seconds;
-        if (rain > HEARD_RAIN && rainWait <= 0.0)
+        if (getRainVolume() > 0.0 && rainWait <= 0.0)
         {
             rainWait = RAIN_PERIOD;
             events |= Events.RAIN;
@@ -307,6 +309,17 @@ final class Weather
     double getRain()
     {
         return rain;
+    }
+
+    /**
+     * Returns the volume of the sound of the rain: it follows the drops drawn.
+     *
+     * @return The rain, from {@code 0} to {@code 1}, while at least {@value #HEARD_DROPS} drops are drawn; {@code 0}
+     *         with fewer drops, under a clear sky and under a still weather.
+     */
+    double getRainVolume()
+    {
+        return getDropCount() >= HEARD_DROPS ? rain : 0.0;
     }
 
     /**

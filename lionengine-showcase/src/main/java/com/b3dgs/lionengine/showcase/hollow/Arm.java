@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.showcase.hollow;
 
 /**
- * What the soldier fights with: the values of the weapon in its hand, read from the bag at each step. Bare hands by
- * default.
+ * What the soldier fights with: the values of the weapon in its hand and whether it wears a shield, read from the bag
+ * at each step. Bare hands and no shield by default.
  */
 final class Arm
 {
@@ -34,6 +34,8 @@ final class Arm
     private boolean ranged;
     /** {@code true} if the bag holds what the weapon shoots. */
     private boolean loaded;
+    /** {@code true} if a shield is worn beside the weapon. */
+    private boolean shield;
 
     /**
      * Creates bare hands.
@@ -77,6 +79,26 @@ final class Arm
         reload = rest;
         ranged = true;
         loaded = ready;
+    }
+
+    /**
+     * Sets whether a shield is worn beside the weapon.
+     *
+     * @param worn {@code true} if a shield is worn, which can then be raised.
+     */
+    void setShield(boolean worn)
+    {
+        shield = worn;
+    }
+
+    /**
+     * Tells whether a shield is worn beside the weapon.
+     *
+     * @return {@code true} if a shield can be raised.
+     */
+    boolean hasShield()
+    {
+        return shield;
     }
 
     /**

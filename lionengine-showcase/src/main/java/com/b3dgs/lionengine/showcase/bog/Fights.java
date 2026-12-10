@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -28,9 +29,13 @@ import com.b3dgs.lionengine.traits.Transformable;
  * before buildings, ties by the object id; a worker fights only the target an order gave it or the unit that hurt it.
  * A unit within its range of its target stops, faces it and attacks; else it walks to it: straight when nearer than
  * {@value #DIRECT} m, else along a path asked again when the target moved {@value #MOVED} m (at most every
- * {@value #PATIENCE} s), to the cells beside a building. A target the unit chose itself is chased up to
- * {@value #CHASE} times its sight from where the chase started, then the unit goes back there; an attack-move goes on
- * to its point once its fight is over, and rests there.
+ * {@value #PATIENCE} s), to the cells beside a building. A close combat unit ordered to attack walks to its own post
+ * around its target ({@link Posts}) and attacks once within its range and at its post, or with no other unit of the
+ * target near it, or held at rest off it for {@value #PATIENCE} s, so that a group ordered to attack spreads around
+ * its target instead of stacking in its middle (a target the unit chose itself is still reached at its middle: the
+ * posts there would change the balance of the armies, {@code BalanceTest}). A target the unit chose itself is chased
+ * up to {@value #CHASE} times its sight from where the chase started, then the unit goes back there; an attack-move
+ * goes on to its point once its fight is over, and rests there.
  * </p>
  */
 final class Fights
@@ -54,6 +59,8 @@ final class Fights
     private final Paths paths;
     /** The sight of the sides. */
     private final Sight sight;
+    /** The posts around the targets. */
+    private final Posts posts;
     /** The point of a straight walk. */
     private final double[] point = new double[2];
 
@@ -81,6 +88,7 @@ final class Fights
         board = realm.getBoard();
         ground = realm.getGround();
         sight = realm.getSight();
+        posts = new Posts(board, ground);
     }
 
     /**
@@ -244,7 +252,10 @@ final class Fights
         final double y = position.getY();
         final double chase = Math.hypot(x - fight.getFromX(), y - fight.getFromY());
         Mind mind = Mind.ATTACK;
-        if (Combat.distance(board, x, y, target) <= unit.getKind().getRange())
+        final boolean held = fight.isOrdered() && !unit.getKind().isDistant();
+        final int post = held ? posts.keep(id, unit, target) : Posts.NONE;
+        if (Combat.distance(board, x, y, target) <= unit.getKind().getRange()
+            && isSettled(id, unit, target, post, stepSeconds))
         {
             unit.stop();
             face(unit, x, y, target);
@@ -261,9 +272,43 @@ final class Fights
         }
         else
         {
-            approach(id, unit, target, stepSeconds);
+            approach(id, unit, target, post, stepSeconds);
         }
         return mind;
+    }
+
+    /**
+     * Tells whether a unit within its range of its target may attack where it stands: a unit without a post, a unit
+     * within {@value Minds#ARRIVED} m of its post, a unit that no other unit fighting the target stands within
+     * {@value Steer#SEPARATION_RADIUS} m of (alone, it attacks at once), or a unit held off its post under
+     * {@value Steer#WALK} m/s for {@value #PATIENCE} s (its post cannot be reached).
+     *
+     * @param id The unit.
+     * @param unit Its trait.
+     * @param target The target.
+     * @param post The post of the unit, {@link Posts#NONE} if none.
+     * @param stepSeconds The step, in seconds.
+     * @return {@code true} if it attacks.
+     */
+    private boolean isSettled(long id, Unit unit, long target, int post, double stepSeconds)
+    {
+        final Fight fight = unit.getFight();
+        boolean settled = post == Posts.NONE;
+        if (!settled)
+        {
+            posts.locate(target, post, point);
+            final Transformable position = board.getPosition(id);
+            final Movable movable = board.getMovable(id);
+            final boolean slow = Math.hypot(movable.getVelocityX(), movable.getVelocityY()) < Steer.WALK;
+            settled = Math.hypot(point[0] - position.getX(), point[1] - position.getY()) <= Minds.ARRIVED
+                      || !posts.isCrowded(id, target)
+                      || fight.hold(slow ? stepSeconds : 0.0) >= PATIENCE;
+        }
+        if (settled)
+        {
+            fight.hold(0.0);
+        }
+        return settled;
     }
 
     /**
@@ -298,36 +343,32 @@ final class Fights
 
     /**
      * Walks a unit toward its target: straight when near a unit, else along a path asked again when the target moved;
-     * to the cells beside a building.
+     * to the cells beside a building; to its post when it has one (asked again when its post changed).
      *
      * @param id The unit.
      * @param unit Its trait.
      * @param target The target.
+     * @param post The post of the unit, {@link Posts#NONE} if none.
      * @param stepSeconds The step, in seconds.
      */
-    private void approach(long id, Unit unit, long target, double stepSeconds)
+    private void approach(long id, Unit unit, long target, int post, double stepSeconds)
     {
         final Fight fight = unit.getFight();
         final double waited = fight.wait(stepSeconds);
         final boolean idle = unit.getCount() == 0 && !unit.isWaiting();
         if (board.isUnit(target))
         {
-            final Transformable position = board.getPosition(id);
-            final Transformable aimed = board.getPosition(target);
-            final double tx = aimed.getX();
-            final double ty = aimed.getY();
-            final boolean moved = Math.hypot(tx - fight.getAimX(), ty - fight.getAimY()) > MOVED;
-            if (Math.hypot(tx - position.getX(), ty - position.getY()) < DIRECT)
+            approachUnit(id, unit, target, post, waited >= PATIENCE);
+        }
+        else if (post != Posts.NONE)
+        {
+            posts.locate(target, post, point);
+            final boolean moved = Double.compare(point[0], fight.getAimX()) != 0
+                                  || Double.compare(point[1], fight.getAimY()) != 0;
+            if (moved || idle && waited >= PATIENCE)
             {
-                point[0] = tx;
-                point[1] = ty;
-                unit.follow(point, 1, ground.getRevision());
-                board.getSteerer(id).setPathIndex(0);
-            }
-            else if (idle || waited >= PATIENCE && moved)
-            {
-                fight.aim(tx, ty);
-                paths.request(id, unit.moveTo(tx, ty, true));
+                fight.aim(point[0], point[1]);
+                paths.request(id, unit.moveTo(point[0], point[1], true));
             }
         }
         else if (idle && waited >= PATIENCE)
@@ -336,6 +377,43 @@ final class Fights
             final double half = building.getKind().getSize() * HALF;
             fight.aim(building.getCellX() + half, building.getCellY() + half);
             paths.request(id, unit.approach(building.getArea(), fight.getAimX(), fight.getAimY()));
+        }
+    }
+
+    /**
+     * Walks a unit toward a target unit: straight to its post, or to the target without one, when near; else along a
+     * path asked again when the target moved.
+     *
+     * @param id The unit.
+     * @param unit Its trait.
+     * @param target The target unit.
+     * @param post The post of the unit, {@link Posts#NONE} if none.
+     * @param ready {@code true} if the unit waited enough since the last path.
+     */
+    private void approachUnit(long id, Unit unit, long target, int post, boolean ready)
+    {
+        final Fight fight = unit.getFight();
+        final Transformable position = board.getPosition(id);
+        final Transformable aimed = board.getPosition(target);
+        final double tx = aimed.getX();
+        final double ty = aimed.getY();
+        final boolean idle = unit.getCount() == 0 && !unit.isWaiting();
+        final boolean moved = Math.hypot(tx - fight.getAimX(), ty - fight.getAimY()) > MOVED;
+        if (Math.hypot(tx - position.getX(), ty - position.getY()) < DIRECT)
+        {
+            point[0] = tx;
+            point[1] = ty;
+            if (post != Posts.NONE)
+            {
+                posts.toward(target, post, position.getX(), position.getY(), point);
+            }
+            unit.follow(point, 1, ground.getRevision());
+            board.getSteerer(id).setPathIndex(0);
+        }
+        else if (idle || ready && moved)
+        {
+            fight.aim(tx, ty);
+            paths.request(id, unit.moveTo(tx, ty, true));
         }
     }
 

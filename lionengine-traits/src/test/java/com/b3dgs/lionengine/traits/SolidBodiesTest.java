@@ -212,6 +212,48 @@ final class SolidBodiesTest
     }
 
     /**
+     * A mover standing on a body whose box grows taller from its bottom (the bounding box of a turning body: its top
+     * rises twice as fast as its center) is carried by its top: it stays on it, grounded, and does not sink into it
+     * (regression: the fox of Fox Hop sank into a toppling crate and was then thrown out of its box).
+     */
+    @Test
+    void testRiderOnGrowingBody()
+    {
+        body.set(0.0, 0.0, 2.0, 1.0);
+        final long mover = mover(0.0, 0.5 + SIZE / 2.0, CollisionRole.NONE, true);
+        run(1);
+        final double rise = 0.01;
+
+        for (int i = 0; i < 30; i++)
+        {
+            body.grow(0.0, 0.0, 0.0, rise);
+            run(1);
+            assertEquals(body.current.getMaxY() + SIZE / 2.0, transformables.get(mover).getY(), TOLERANCE);
+            assertTrue(jumpables.get(mover).isGrounded());
+        }
+    }
+
+    /**
+     * A mover beside a body whose box grows toward it while its center moves away (the bounding box of a turning body)
+     * is pushed by the side that grows: it stays against that side instead of being covered by the box.
+     */
+    @Test
+    void testSideOfGrowingBody()
+    {
+        body.set(0.0, 0.0, 2.0, 1.0);
+        final long mover = mover(1.0 + SIZE / 2.0, 0.0, CollisionRole.NONE, false);
+        run(1);
+
+        for (int i = 0; i < 30; i++)
+        {
+            body.grow(-0.02, 0.0, 0.01, 0.0);
+            run(1);
+            assertTrue(body.current.getX() < body.previous.getX());
+            assertEquals(body.current.getMaxX() + SIZE / 2.0, transformables.get(mover).getX(), TOLERANCE);
+        }
+    }
+
+    /**
      * Creates a mover of {@link #SIZE}, flushed.
      *
      * @param x The center X, in meters.
@@ -302,6 +344,24 @@ final class SolidBodiesTest
         {
             previous.set(current.getX(), current.getY(), current.getWidth(), current.getHeight());
             current.set(current.getX() + dx, current.getY() + dy, current.getWidth(), current.getHeight());
+        }
+
+        /**
+         * Moves the sides of the body for the next step, its size changing.
+         *
+         * @param left The move of its left side, in meters.
+         * @param bottom The move of its bottom side, in meters.
+         * @param right The move of its right side, in meters.
+         * @param top The move of its top side, in meters.
+         */
+        private void grow(double left, double bottom, double right, double top)
+        {
+            previous.set(current.getX(), current.getY(), current.getWidth(), current.getHeight());
+            final double minX = current.getMinX() + left;
+            final double minY = current.getMinY() + bottom;
+            final double maxX = current.getMaxX() + right;
+            final double maxY = current.getMaxY() + top;
+            current.set((minX + maxX) / 2.0, (minY + maxY) / 2.0, maxX - minX, maxY - minY);
         }
 
         @Override

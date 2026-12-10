@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -154,6 +155,8 @@ public final class Game extends ShowcaseGame
     private final GameSounds sounds;
     /** Background. */
     private final Backdrop backdrop;
+    /** The system cursor, {@code null} where the platform has none. */
+    private final SystemCursor cursor;
     /** Best score of the session. */
     private int best;
 
@@ -174,6 +177,21 @@ public final class Game extends ShowcaseGame
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         setFont(assets.getFont());
         backdrop = new Backdrop(assets, getCommands());
+        cursor = platform.getCapability(SystemCursor.class);
+    }
+
+    /**
+     * Shows or hides the system cursor over the window, where the platform has one: hidden during a flight, which the
+     * pointer steers, shown in the menu. A platform without a system cursor (a touch screen) changes nothing.
+     *
+     * @param visible {@code true} to show the cursor.
+     */
+    void setCursorVisible(boolean visible)
+    {
+        if (cursor != null)
+        {
+            cursor.setVisible(visible);
+        }
     }
 
     @Override

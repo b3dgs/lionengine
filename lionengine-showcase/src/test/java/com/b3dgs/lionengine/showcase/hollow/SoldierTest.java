@@ -40,6 +40,8 @@ final class SoldierTest
     private static final double DELTA = 1.0e-6;
     /** Endurance a swing costs. */
     private static final int EFFORT = 10;
+    /** Steps after the raise of the shield that still parry: 0.183 s, under the parry window. */
+    private static final int PARRY_STEPS = 11;
     /** Seed of the world. */
     private static final long SEED = 1L;
 
@@ -640,5 +642,121 @@ final class SoldierTest
         play(2);
         assertFalse(soldier.isSwinging());
         assertEquals(0.0, soldier.getSwingPart(), DELTA);
+    }
+
+    /**
+     * A soldier with a shield raises it toward the place aimed at while asked: it faces that side, walks slowed, does
+     * not run nor swing; it lowers the shield once not asked.
+     */
+    @Test
+    void testGuard()
+    {
+        arm.setShield(true);
+        orders.guard(true);
+        orders.aim(true, position.getX() - 1.0, position.getY());
+        orders.move(0.0, 1.0, true);
+
+        final int events = steps(SECOND / 2);
+
+        assertTrue(soldier.isGuarding());
+        assertFalse(soldier.isSwinging());
+        assertFalse(soldier.isRunning());
+        assertEquals(0, events & Events.SWING);
+        assertEquals(Facing.of(-1.0, 0.0), fighter.getFacing());
+        assertEquals(-1.0, soldier.getGuardX(), DELTA);
+        assertEquals(0.0, soldier.getGuardY(), DELTA);
+        assertEquals(Tuning.WALK_SPEED * Tuning.GUARD_SLOW, motion.getVelocityY(), DELTA);
+        assertEquals(Tuning.MAX_ENDURANCE, soldier.getEndurance(), DELTA);
+
+        orders.guard(false);
+        steps(1);
+        assertFalse(soldier.isGuarding());
+        assertTrue(soldier.isSwinging());
+        assertEquals(Soldier.OPEN, soldier.block(-1.0, 0.0));
+    }
+
+    /**
+     * The raised shield meets the blows from its front, within 90 degrees of its side: parried right after the raise,
+     * guarded after the parry window; a blow from behind is open, and so is any blow once the shield is lowered.
+     */
+    @Test
+    void testBlock()
+    {
+        arm.setShield(true);
+        assertEquals(Soldier.OPEN, soldier.block(1.0, 0.0));
+        orders.guard(true);
+        orders.aim(false, position.getX() + 2.0, position.getY());
+
+        steps(1);
+        assertEquals(Soldier.PARRIED, soldier.block(1.0, 0.0));
+        assertEquals(Soldier.PARRIED, soldier.block(1.0, 0.9));
+        assertEquals(Soldier.PARRIED, soldier.block(0.0, 0.0));
+        assertEquals(Soldier.OPEN, soldier.block(-1.0, 0.0));
+        assertEquals(Soldier.OPEN, soldier.block(-0.1, 1.0));
+
+        steps(PARRY_STEPS);
+        assertEquals(Soldier.PARRIED, soldier.block(1.0, 0.0));
+        steps(3);
+        assertEquals(Soldier.GUARDED, soldier.block(1.0, 0.0));
+        assertEquals(Soldier.GUARDED, soldier.block(0.0, -1.0));
+        assertEquals(Soldier.OPEN, soldier.block(-1.0, -0.1));
+
+        orders.guard(false);
+        steps(1);
+        orders.guard(true);
+        steps(1);
+        assertEquals(Soldier.PARRIED, soldier.block(1.0, 0.0));
+    }
+
+    /**
+     * Without a shield, asking for it raises nothing: the soldier runs, swings and meets every blow open.
+     */
+    @Test
+    void testGuardWithoutShield()
+    {
+        orders.guard(true);
+        orders.move(1.0, 0.0, true);
+
+        steps(1);
+        assertFalse(soldier.isGuarding());
+        assertTrue(soldier.isRunning());
+        assertEquals(Tuning.RUN_SPEED, motion.getVelocityX(), DELTA);
+
+        swing(1.0, 0.0);
+        final int events = steps(1);
+        assertFalse(soldier.isGuarding());
+        assertTrue(soldier.isSwinging());
+        assertEquals(Events.SWING, events & Events.SWING);
+        assertEquals(Soldier.OPEN, soldier.block(1.0, 0.0));
+    }
+
+    /**
+     * The shield is raised only once the swing is over, and lowered when the soldier is thrown back or reset.
+     */
+    @Test
+    void testGuardAfterSwing()
+    {
+        arm.setShield(true);
+        swing(1.0, 0.0);
+        steps(1);
+        orders.aim(false, position.getX() + 1.0, position.getY());
+        orders.guard(true);
+
+        steps(1);
+        assertTrue(soldier.isSwinging());
+        assertFalse(soldier.isGuarding());
+        steps(SECOND / 2);
+        assertFalse(soldier.isSwinging());
+        assertTrue(soldier.isGuarding());
+
+        fighter.strike(1, 0.0, 0.0);
+        steps(1);
+        assertFalse(soldier.isGuarding());
+        steps(SECOND / 2);
+        assertTrue(soldier.isGuarding());
+
+        soldier.reset();
+        assertFalse(soldier.isGuarding());
+        assertEquals(Soldier.OPEN, soldier.block(0.0, -1.0));
     }
 }

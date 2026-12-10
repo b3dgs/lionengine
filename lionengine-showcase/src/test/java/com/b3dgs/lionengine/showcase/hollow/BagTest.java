@@ -194,6 +194,10 @@ final class BagTest
         assertEquals(IRON_HELM, worn(Bag.HEAD).getDefinition().getId());
         assertTrue(backpack.getItems().isEmpty());
         assertEquals(4 + 6 + 2, bag.getArmor());
+        assertTrue(bag.getArm().hasShield());
+
+        assertTrue(bag.takeOff(worn(Bag.SHIELD)));
+        assertFalse(bag.getArm().hasShield());
     }
 
     /**

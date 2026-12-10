@@ -230,6 +230,12 @@ enum MenuOption implements MenuRow<Game>
         return action != null;
     }
 
+    @Override
+    public boolean isGapBefore()
+    {
+        return this == PLAY;
+    }
+
     /**
      * Tells whether the platform offers the option.
      *

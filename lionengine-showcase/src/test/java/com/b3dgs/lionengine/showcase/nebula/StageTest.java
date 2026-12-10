@@ -337,7 +337,7 @@ final class StageTest
     }
 
     /**
-     * Every seventh foe shot down leaves a spark, which drifts to the left.
+     * Every eighth foe shot down leaves a spark, which drifts to the left.
      */
     @Test
     void testSpark()

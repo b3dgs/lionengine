@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * Each update step steers the moth, shoots its bolts while the fire is held, sends the waves, runs the world of the
  * {@link Sky} once, then reads the contacts the collision found: a bolt hurts a foe and is spent, a foe that took
- * its last bolt bursts and scores, a rock breaking into two pebbles and every seventh foe leaving a spark; a spark
+ * its last bolt bursts and scores, a rock breaking into two pebbles and every eighth foe leaving a spark; a spark
  * taken raises the power of the moth, from one bolt to two, then three; a foe or an orb touching the moth costs it a
  * shield and a power, and makes it safe for a while. The flight ends when the waves are over and the sky is empty,
  * or when the last shield is lost. The events and the bursts of a step tell the scene what to play and show.

@@ -226,11 +226,12 @@ final class SettingsSaveTest
     void testOptionsComeBack()
     {
         start();
-        openOptions();
         choose("FACTION");
         tap(Key.RIGHT);
         choose("MAP");
         tap(Key.RIGHT);
+        openOptions();
+        assertEquals(1, saves.getWrites(NAME));
         choose("MUSIC");
         tap(Key.LEFT);
         game.getSettings().getKeys().set(Settings.PAUSE, Key.ENTER);
@@ -238,10 +239,10 @@ final class SettingsSaveTest
         game.getDisplay().cycleResolution(1);
         game.getDisplay().toggleCrt();
         game.getSettings().setName("\u00C9L\u00C9 7");
-        assertEquals(0, saves.getWrites(NAME));
+        assertEquals(1, saves.getWrites(NAME));
         tap(Key.ESCAPE);
         assertEquals(MenuScene.MAIN, getMenu().getPage());
-        assertEquals(1, saves.getWrites(NAME));
+        assertEquals(2, saves.getWrites(NAME));
         assertTrue(saves.get(NAME).contains("\"faction\": \"SKELETONS\""), saves.get(NAME));
         assertTrue(saves.get(NAME).contains("\"name\": \"\u00C9L\u00C9 7\""), saves.get(NAME));
         stop();
@@ -282,9 +283,9 @@ final class SettingsSaveTest
     void testNothingDuringPlay()
     {
         start();
-        openOptions();
         choose("FACTION");
         tap(Key.RIGHT);
+        openOptions();
         tap(Key.ESCAPE);
         assertEquals(1, saves.getWrites(NAME));
         choose("PLAY");

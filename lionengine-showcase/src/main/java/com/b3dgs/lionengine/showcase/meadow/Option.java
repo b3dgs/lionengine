@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.showcase.MenuRow;
  * @param action The action, {@code null} for a value or a key.
  * @param offered Whether the platform offers the option: a hidden widget when it does not.
  * @param applies Whether the option applies now: a disabled widget when it does not.
+ * @param gap Whether one empty row of spacing is left above the option.
  */
 record Option(String label,
               int slot,
@@ -41,7 +42,8 @@ record Option(String label,
               ObjIntConsumer<Game> change,
               Consumer<MenuScene> action,
               Predicate<Game> offered,
-              Predicate<Game> applies)
+              Predicate<Game> applies,
+              boolean gap)
     implements MenuRow<Game>
 {
     /** No key slot. */
@@ -57,7 +59,7 @@ record Option(String label,
      */
     static Option value(String label, Function<Game, String> value, ObjIntConsumer<Game> change)
     {
-        return new Option(label, NO_SLOT, value, change, null, game -> true, game -> true);
+        return new Option(label, NO_SLOT, value, change, null, game -> true, game -> true, false);
     }
 
     /**
@@ -69,7 +71,7 @@ record Option(String label,
      */
     static Option action(String label, Consumer<MenuScene> action)
     {
-        return new Option(label, NO_SLOT, null, null, action, game -> true, game -> true);
+        return new Option(label, NO_SLOT, null, null, action, game -> true, game -> true, false);
     }
 
     /**
@@ -81,7 +83,7 @@ record Option(String label,
      */
     static Option key(String label, int slot)
     {
-        return new Option(label, slot, null, null, null, game -> true, game -> true);
+        return new Option(label, slot, null, null, null, game -> true, game -> true, false);
     }
 
     /**
@@ -92,7 +94,7 @@ record Option(String label,
      */
     Option offeredWhen(Predicate<Game> condition)
     {
-        return new Option(label, slot, value, change, action, condition, applies);
+        return new Option(label, slot, value, change, action, condition, applies, gap);
     }
 
     /**
@@ -103,7 +105,24 @@ record Option(String label,
      */
     Option appliesWhen(Predicate<Game> condition)
     {
-        return new Option(label, slot, value, change, action, offered, condition);
+        return new Option(label, slot, value, change, action, offered, condition, gap);
+    }
+
+    /**
+     * Returns the same option, with one empty row of spacing above it: it starts the main choices under the gameplay
+     * settings.
+     *
+     * @return The option.
+     */
+    Option withGap()
+    {
+        return new Option(label, slot, value, change, action, offered, applies, true);
+    }
+
+    @Override
+    public boolean isGapBefore()
+    {
+        return gap;
     }
 
     /**

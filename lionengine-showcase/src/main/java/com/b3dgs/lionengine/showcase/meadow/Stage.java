@@ -636,13 +636,13 @@ final class Stage
     }
 
     /**
-     * Returns the tile drawn for the block bumping.
+     * Returns the tile drawn for the block bumping: a bonus block hit is drawn spent, never with its acorn again.
      *
      * @return The tile of the tileset.
      */
     int getBumpCell()
     {
-        return bumpNext == Tiles.USED ? Tiles.BONUS : bumpNext;
+        return bumpNext;
     }
 
     /**

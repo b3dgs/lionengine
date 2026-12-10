@@ -42,13 +42,14 @@ import com.b3dgs.lionengine.ui.Widget;
  * gamepad or the mouse (ADR-0272, "Menus, options and settings").
  *
  * <p>
- * The options page holds every setting of the game: the faction of the player, the map (Mire Crossing, Twin Barrows or
- * a random one), the fog (off, explored, full), then the standard options of the other games: the display, the
- * resolution, the volumes, the language, the CRT where the platform offers it and the keys. It leads to the page of the
- * keys of a match (the scroll and the pause), each chosen by pressing it, and to the page of the CRT filter. Played by
- * touch, the page of the keys is not offered. The options are the widgets of a {@code ui} screen ({@link MenuWidgets}),
- * made when the menu is entered; a held direction repeats, and the first gamepad plays the menu (the D-pad, {@code A}
- * to activate, {@code B} to go back). The menu theme plays, and the game draws its arrow over the menu.
+ * The main page holds the settings of a match above play, after one empty row: the faction of the player, the computer
+ * and the map (Mire Crossing, Twin Barrows or a random one). The options page holds the fog (off, explored, full), then
+ * the standard options of the other games: the display, the resolution, the volumes, the language, the CRT where
+ * the platform offers it and the keys. It leads to the page of the keys of a match (the scroll and the pause), each
+ * chosen by pressing it, and to the page of the CRT filter. Played by touch, the page of the keys is not offered. The
+ * options are the widgets of a {@code ui} screen ({@link MenuWidgets}), made when the menu is entered; a held
+ * direction repeats, and the first gamepad plays the menu (the D-pad, {@code A} to activate, {@code B} to go back).
+ * The menu theme plays, and the game draws its arrow over the menu.
  * </p>
  */
 final class MenuScene implements Scene, UiListener
@@ -63,6 +64,8 @@ final class MenuScene implements Scene, UiListener
     static final int DIM = 0xFF5C566A;
     /** Main page. */
     static final int MAIN = 0;
+    /** Rank of the play option on the main page, the one chosen when the menu is entered. */
+    private static final int PLAY_ROW = 3;
     /** Options page. */
     static final int OPTIONS = 1;
     /** Keys page. */
@@ -170,7 +173,7 @@ final class MenuScene implements Scene, UiListener
     private static Option[][] buildPages()
     {
         final Option back = Option.action("option.back", g -> g.getMenu().back());
-        final List<Option> list = new ArrayList<>(gameOptions());
+        final List<Option> list = new ArrayList<>(optionsOfMatch());
         list.add(Option.value("option.display", g -> g.getDisplay().getScreenLabel(g.getStrings()),
                               (g, step) -> g.getDisplay().cycleScreen(step)));
         list.add(Option.value("option.resolution", g -> g.getDisplay().getResolutionLabel(g.getStrings()),
@@ -195,7 +198,16 @@ final class MenuScene implements Scene, UiListener
         return new Option[][]
         {
             {
-                Option.action("option.play", g -> g.getPlay().start(false)),
+                Option.value("option.faction",
+                             g -> g.getStrings().get(g.getSettings().getFaction().getKey()),
+                             (g, step) -> g.getSettings().toggleFaction()),
+                Option.value("option.computer",
+                             g -> g.getStrings().get(g.getSettings().getComputer().getKey()),
+                             (g, step) -> g.getSettings().changeComputer(step)),
+                Option.value("option.map",
+                             g -> g.getStrings().get(g.getSettings().getMap().getKey()),
+                             (g, step) -> g.getSettings().changeMap(step)),
+                Option.action("option.play", g -> g.getPlay().start(false)).withGap(),
                 Option.action("option.demo", g -> g.getPlay().start(true)),
                 Option.action("option.network", g -> g.getMenu().open(NETWORK)),
                 Option.action(OPTIONS_LABEL, g -> g.getMenu().open(OPTIONS)),
@@ -218,22 +230,14 @@ final class MenuScene implements Scene, UiListener
     }
 
     /**
-     * Lists the options of a match.
+     * Lists the options of a match that stay on the options page: the faction, the computer and the map are on the
+     * main page.
      *
-     * @return The faction of the player, the map and the fog.
+     * @return The fog.
      */
-    private static List<Option> gameOptions()
+    private static List<Option> optionsOfMatch()
     {
-        return List.of(Option.value("option.faction",
-                                    g -> g.getStrings().get(g.getSettings().getFaction().getKey()),
-                                    (g, step) -> g.getSettings().toggleFaction()),
-                       Option.value("option.computer",
-                                    g -> g.getStrings().get(g.getSettings().getComputer().getKey()),
-                                    (g, step) -> g.getSettings().changeComputer(step)),
-                       Option.value("option.map",
-                                    g -> g.getStrings().get(g.getSettings().getMap().getKey()),
-                                    (g, step) -> g.getSettings().changeMap(step)),
-                       Option.value("option.fog",
+        return List.of(Option.value("option.fog",
                                     g -> g.getStrings().get(g.getSettings().getFog().getKey()),
                                     (g, step) -> g.getSettings().changeFog(step)));
     }
@@ -376,7 +380,7 @@ final class MenuScene implements Scene, UiListener
                                   this::isWaiting);
         screen.setListener(this);
         page = MAIN;
-        screen.open(pages.get(MAIN));
+        pages.open(screen, MAIN, rows[MAIN][PLAY_ROW]);
         game.getSounds().playMenuMusic();
     }
 
@@ -545,6 +549,21 @@ final class MenuScene implements Scene, UiListener
     int size()
     {
         return pages.size(page);
+    }
+
+    /**
+     * Returns the vertical bounds of an option shown, for the tests.
+     *
+     * @param index The rank of the option on screen.
+     * @return The top and the bottom of its widget, in pixels.
+     */
+    int[] getBounds(int index)
+    {
+        final Widget widget = pages.get(page, index);
+        return new int[]
+        {
+            widget.getY(), widget.getY() + widget.getHeight()
+        };
     }
 
     /**

@@ -352,6 +352,22 @@ final class PanelTest
     }
 
     /**
+     * The texture of the HUD is drawn over the frame, the size of the frame, at its origin.
+     */
+    @Test
+    void testHudTexture()
+    {
+        harness.frames(1);
+        final List<RecordedCommand> frame = harness.getRenderer().getLastFrame();
+        assertTrue(frame.stream()
+                        .anyMatch(entry -> entry.getLayer() == View.FRAME_LAYER
+                                           && entry.getSourceWidth() == Game.WIDTH
+                                           && entry.getSourceHeight() == Game.HEIGHT
+                                           && entry.getX() == 0.0F
+                                           && entry.getY() == 0.0F));
+    }
+
+    /**
      * The disabled looks: the return while no worker carries (its key doing nothing), a building or a unit the
      * side cannot pay, a full queue; a disabled command draws the disabled look and tints its icon, and its key does
      * nothing.

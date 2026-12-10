@@ -58,7 +58,9 @@ final class PlayScene implements Scene
     /** Layer of the virtual buttons, above the icons of the display and under its text (ADR-0145). */
     private static final int TOUCH_LAYER = 11;
     /** Look ahead of the camera, in meters. */
-    private static final double LOOK_AHEAD = 2.0;
+    private static final double LOOK_AHEAD = 1.0;
+    /** Time the look ahead of the camera takes to cover most of a change of direction, in seconds. */
+    private static final double LOOK_EASE = 0.5;
     /** Dead zone of the camera, as a fraction of the view width. */
     private static final double DEAD_WIDTH = 0.1;
     /** Dead zone of the camera, as a fraction of the view height. */
@@ -82,6 +84,8 @@ final class PlayScene implements Scene
     private boolean paused;
     /** The objects the camera follows. */
     private Actors followed;
+    /** Current look ahead of the camera, in meters, signed by the direction. */
+    private double look = LOOK_AHEAD;
 
     /**
      * Creates the scene.
@@ -121,7 +125,8 @@ final class PlayScene implements Scene
         final CameraFollow follow = camera.getFollow();
         follow.setLookup(followed);
         follow.start(followed.getHero());
-        follow.setOffset(LOOK_AHEAD, 0.0);
+        look = LOOK_AHEAD;
+        follow.setOffset(look, 0.0);
         camera.snap();
     }
 
@@ -145,15 +150,17 @@ final class PlayScene implements Scene
         {
             final Controls controls = game.getControls();
             stage.update(controls.getMove(), controls.isJump(), stepSeconds);
-            react();
+            react(stepSeconds);
         }
         camera.update(stepSeconds);
     }
 
     /**
      * Plays the sounds of the events of the step, shakes and flashes on a hit, and follows the fox of a new life.
+     *
+     * @param stepSeconds The time of the step, in seconds.
      */
-    private void react()
+    private void react(double stepSeconds)
     {
         final int events = stage.getEvents();
         game.getSounds().play(events);
@@ -179,12 +186,36 @@ final class PlayScene implements Scene
         if (stage.getActors() == followed)
         {
             final int facing = followed.getHeroes().get(followed.getHero()).getFacing();
-            camera.getFollow().setOffset(facing * LOOK_AHEAD, 0.0);
+            look = ease(look, facing * LOOK_AHEAD, stepSeconds);
+            camera.getFollow().setOffset(look, 0.0);
         }
         else
         {
             follow();
         }
+    }
+
+    /**
+     * Eases the look ahead of the camera toward its target, so that a change of direction does not swing the view.
+     *
+     * @param current The current look ahead, in meters.
+     * @param target The look ahead to reach, in meters.
+     * @param stepSeconds The time of the step, in seconds, not negative.
+     * @return The look ahead after the step, between the current one and the target.
+     */
+    static double ease(double current, double target, double stepSeconds)
+    {
+        return current + (target - current) * (1.0 - Math.exp(-stepSeconds / LOOK_EASE));
+    }
+
+    /**
+     * Returns the look ahead of the camera toward the direction the fox faces.
+     *
+     * @return The look ahead, in meters.
+     */
+    static double getLookAhead()
+    {
+        return LOOK_AHEAD;
     }
 
     @Override

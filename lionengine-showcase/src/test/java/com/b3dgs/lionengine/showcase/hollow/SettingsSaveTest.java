@@ -231,12 +231,13 @@ final class SettingsSaveTest
     void testOptionsComeBack()
     {
         start();
-        openOptions();
         choose("MONSTERS");
         tap(Key.RIGHT);
-        choose("LOOT");
-        tap(Key.RIGHT);
         choose("MAP");
+        tap(Key.RIGHT);
+        openOptions();
+        assertEquals(1, saves.getWrites(NAME));
+        choose("LOOT");
         tap(Key.RIGHT);
         choose("WEATHER");
         tap(Key.RIGHT);
@@ -244,11 +245,11 @@ final class SettingsSaveTest
         game.getDisplay().cycleResolution(1);
         game.getDisplay().toggleCrt();
         game.getDisplay().cycleCrtParameter(DisplayOptions.CRT_SCANLINE, 1);
-        assertEquals(0, saves.getWrites(NAME));
+        assertEquals(1, saves.getWrites(NAME));
 
         tap(Key.ESCAPE);
         assertEquals(MenuScene.MAIN, getMenu().getPage());
-        assertEquals(1, saves.getWrites(NAME));
+        assertEquals(2, saves.getWrites(NAME));
         stop();
         final int warnings = saves.getWarnings();
 
@@ -262,7 +263,7 @@ final class SettingsSaveTest
         assertEquals("1920X1080", game.getDisplay().getResolutionLabel(game.getStrings()));
         assertTrue(game.getDisplay().isCrtOn());
         assertEquals("40%", game.getDisplay().getCrtParameterLabel(DisplayOptions.CRT_SCANLINE));
-        assertEquals(1, saves.getWrites(NAME));
+        assertEquals(2, saves.getWrites(NAME));
     }
 
     /**
@@ -293,9 +294,9 @@ final class SettingsSaveTest
     void testNothingDuringPlay()
     {
         start();
-        openOptions();
         choose("MONSTERS");
         tap(Key.RIGHT);
+        openOptions();
         tap(Key.ESCAPE);
         assertEquals(1, saves.getWrites(NAME));
 

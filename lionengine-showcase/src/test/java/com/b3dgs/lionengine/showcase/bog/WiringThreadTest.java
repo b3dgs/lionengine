@@ -144,10 +144,10 @@ final class WiringThreadTest
             frames(platform, audio, Harness.SECOND);
             assertInstanceOf(MenuScene.class, game.getScenes().getActive());
             final InputState input = game.getInput();
-            input.setPointer(0, 200.0, 111.5, true);
+            input.setPointer(0, 200.0, 187.5, true);
             input.press(PointerButton.LEFT);
             frames(platform, audio, 2);
-            input.setPointer(0, 200.0, 111.5, false);
+            input.setPointer(0, 200.0, 187.5, false);
             input.release(PointerButton.LEFT);
             frames(platform, audio, 2);
             assertInstanceOf(PlayScene.class, game.getScenes().getActive());

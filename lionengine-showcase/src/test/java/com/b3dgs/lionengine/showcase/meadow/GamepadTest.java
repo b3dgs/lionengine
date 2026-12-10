@@ -179,21 +179,27 @@ final class GamepadTest
     void testMenu()
     {
         final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
-        assertEquals(0, menu.getChosenRank());
-        tap(GamepadButton.DPAD_DOWN);
+        assertEquals(2, menu.getChosenRank());
+        tap(GamepadButton.DPAD_UP);
         assertEquals(1, menu.getChosenRank());
+        final String health = menu.getValue(1);
+        tap(GamepadButton.DPAD_RIGHT);
+        assertNotEquals(health, menu.getValue(1));
+        tap(GamepadButton.DPAD_DOWN);
+        tap(GamepadButton.DPAD_DOWN);
+        assertEquals(3, menu.getChosenRank());
         tap(GamepadButton.A);
         assertEquals(1, menu.getPage());
 
-        final String lives = menu.getValue(0);
+        final String display = menu.getValue(0);
         tap(GamepadButton.DPAD_RIGHT);
-        assertNotEquals(lives, menu.getValue(0));
+        assertNotEquals(display, menu.getValue(0));
 
         pad.press(GamepadButton.DPAD_DOWN);
         frames(HELD);
         pad.release(GamepadButton.DPAD_DOWN);
         frames(1);
-        assertEquals(2, menu.getChosenRank());
+        assertEquals(3, menu.getChosenRank());
 
         tap(GamepadButton.B);
         assertEquals(0, menu.getPage());

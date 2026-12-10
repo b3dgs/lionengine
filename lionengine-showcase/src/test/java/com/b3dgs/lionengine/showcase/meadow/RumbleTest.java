@@ -52,7 +52,7 @@ final class RumbleTest
     /** Frames per second. */
     private static final int SECOND = 60;
     /** Rows between the first option of the options page and the rumble. */
-    private static final int RUMBLE_ROW = 6;
+    private static final int RUMBLE_ROW = 4;
     /** A display mode of the monitor. */
     private static final DisplayMode MODE = new DisplayMode(1920, 1080, 60, 32);
 
