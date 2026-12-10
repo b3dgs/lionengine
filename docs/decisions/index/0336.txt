@@ -1,0 +1,1 @@
+index: - [`ADR-0336`](0336-editor-distribution-minimal-runtime-and-openjdk-license.md) — Editor distribution with a minimal Java runtime (`jlink`, `jpackage`, as ADR-0310) and the license entry "GPL-2.0-only WITH Classpath-exception-2.0" for a bundled OpenJDK runtime only (PROPOSED, 2026-12-10).
