@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.input.PointerButton;
  * unknown location gives the left key; {@link KeyEvent#VK_ALT_GRAPH} is the right {@code ALT}). Of the numeric keypad,
  * only {@link KeyEvent#VK_ADD} and {@link KeyEvent#VK_SUBTRACT} have an engine code, {@link Key#NUMPAD_ADD} and
  * {@link Key#NUMPAD_SUBTRACT}. {@link KeyEvent#VK_MINUS} is {@link Key#MINUS}; {@link KeyEvent#VK_EQUALS} is
- * {@link Key#EQUALS}, and so is {@link KeyEvent#VK_PLUS}, which some layouts send for the main-row key that carries
+ * {@link Key#EQUAL}, and so is {@link KeyEvent#VK_PLUS}, which some layouts send for the main-row key that carries
  * {@code +}. Mouse buttons 1, 2 and 3 are the left, middle and right pointer buttons. Anything else gives
  * {@link #NONE}.
  * </p>
@@ -100,7 +100,7 @@ final class AwtCodes
         KEYS[KeyEvent.VK_CONTROL] = Key.CONTROL_LEFT;
         KEYS[KeyEvent.VK_ALT] = Key.ALT_LEFT;
         KEYS[KeyEvent.VK_MINUS] = Key.MINUS;
-        KEYS[KeyEvent.VK_EQUALS] = Key.EQUALS;
+        KEYS[KeyEvent.VK_EQUALS] = Key.EQUAL;
         KEYS[KeyEvent.VK_ADD] = Key.NUMPAD_ADD;
         KEYS[KeyEvent.VK_SUBTRACT] = Key.NUMPAD_SUBTRACT;
     }
@@ -154,7 +154,7 @@ final class AwtCodes
         }
         else if (keyCode == KeyEvent.VK_PLUS)
         {
-            code = Key.EQUALS;
+            code = Key.EQUAL;
         }
         else if (keyCode >= 0 && keyCode < TABLE)
         {

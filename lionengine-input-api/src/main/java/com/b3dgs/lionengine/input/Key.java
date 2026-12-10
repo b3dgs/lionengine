@@ -181,12 +181,12 @@ public final class Key
      */
     public static final int MINUS = BACK + 1;
     /**
-     * The equals key of the main row, the key that carries {@code =} and {@code +} on a US layout; a platform plus key
-     * of the main row is posted as this key (ADR-0351). Definition-file name {@code KEY_EQUALS}.
+     * The equal key of the main row, the key that carries {@code =} and {@code +} on a US layout; a platform plus key
+     * of the main row is posted as this key (ADR-0351). Definition-file name {@code KEY_EQUAL}.
      */
-    public static final int EQUALS = MINUS + 1;
+    public static final int EQUAL = MINUS + 1;
     /** The add key ({@code +}) of the numeric keypad (ADR-0351). Definition-file name {@code KEY_NUMPAD_ADD}. */
-    public static final int NUMPAD_ADD = EQUALS + 1;
+    public static final int NUMPAD_ADD = EQUAL + 1;
     /**
      * The subtract key ({@code -}) of the numeric keypad (ADR-0351). Definition-file name {@code KEY_NUMPAD_SUBTRACT}.
      */
@@ -202,7 +202,7 @@ public final class Key
         "DIGIT_8", "DIGIT_9", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "UP", "DOWN",
         "LEFT", "RIGHT", "SPACE", "ENTER", "ESCAPE", "TAB", "BACKSPACE", "INSERT", "DELETE", "HOME", "END", "PAGE_UP",
         "PAGE_DOWN", "SHIFT_LEFT", "SHIFT_RIGHT", "CONTROL_LEFT", "CONTROL_RIGHT", "ALT_LEFT", "ALT_RIGHT", "BACK",
-        "MINUS", "EQUALS", "NUMPAD_ADD", "NUMPAD_SUBTRACT"
+        "MINUS", "EQUAL", "NUMPAD_ADD", "NUMPAD_SUBTRACT"
     };
 
     /**

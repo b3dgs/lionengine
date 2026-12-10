@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Assumptions;
@@ -351,7 +352,7 @@ public abstract class ZoomBackendContract
         {
             assertLit(lit(pixel[0], pixel[1]), frame, pixel[0], pixel[1]);
         }
-        assertTrue((lit(52, 40) & RGB) != 0);
+        assertNotEquals(0, lit(52, 40) & RGB);
         assertEquals(0, lit(57, 40));
     }
 

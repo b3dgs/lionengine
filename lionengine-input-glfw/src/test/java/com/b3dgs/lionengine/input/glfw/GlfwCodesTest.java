@@ -94,7 +94,7 @@ final class GlfwCodesTest
         keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_LEFT_ALT), "KEY_ALT_LEFT"));
         keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_RIGHT_ALT), "KEY_ALT_RIGHT"));
         keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_MINUS), "KEY_MINUS"));
-        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_EQUAL), "KEY_EQUALS"));
+        keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_EQUAL), "KEY_EQUAL"));
         keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_KP_ADD), "KEY_NUMPAD_ADD"));
         keys.add(Arguments.of(Integer.valueOf(GLFW.GLFW_KEY_KP_SUBTRACT), "KEY_NUMPAD_SUBTRACT"));
         return keys;

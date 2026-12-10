@@ -214,17 +214,17 @@ final class ZoomTest
         assertEquals(Tuning.ZOOM_MIN, camera.getZoomMin());
         assertEquals(Tuning.ZOOM_MAX, camera.getZoomMax());
 
-        game.getInput().press(Key.EQUALS);
+        game.getInput().press(Key.EQUAL);
         frames(2);
         assertTrue(camera.isZooming());
         assertTrue(camera.getZoom() > 1.0 && camera.getZoom() < Tuning.ZOOM_STEP);
-        game.getInput().release(Key.EQUALS);
+        game.getInput().release(Key.EQUAL);
         frames(SETTLE);
         assertEquals(Tuning.ZOOM_STEP, camera.getZoom());
 
         assertEquals(Tuning.ZOOM_STEP * Tuning.ZOOM_STEP, zoom(scene, PointerButton.WHEEL_UP));
         assertEquals(Tuning.ZOOM_MAX, zoom(scene, Key.NUMPAD_ADD));
-        assertEquals(Tuning.ZOOM_MAX, zoom(scene, Key.EQUALS));
+        assertEquals(Tuning.ZOOM_MAX, zoom(scene, Key.EQUAL));
         assertEquals(Tuning.ZOOM_STEP * Tuning.ZOOM_STEP, zoom(scene, Key.MINUS));
         assertEquals(Tuning.ZOOM_STEP, zoom(scene, PointerButton.WHEEL_DOWN));
         assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, Key.NUMPAD_SUBTRACT));
@@ -245,16 +245,16 @@ final class ZoomTest
 
         tap(Key.I);
         assertTrue(scene.getScreen().isOpen());
-        assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, Key.EQUALS));
+        assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, Key.EQUAL));
         assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, PointerButton.WHEEL_UP));
         tap(Key.I);
 
         tap(Key.P);
         assertTrue(scene.isPaused());
-        assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, Key.EQUALS));
+        assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, Key.EQUAL));
         tap(Key.P);
 
-        assertEquals(Tuning.ZOOM_STEP, zoom(scene, Key.EQUALS));
+        assertEquals(Tuning.ZOOM_STEP, zoom(scene, Key.EQUAL));
         tap(Key.ESCAPE);
         assertInstanceOf(MenuScene.class, game.getScenes().getActive());
         tap(Key.ENTER);
@@ -272,7 +272,7 @@ final class ZoomTest
         final PlayScene scene = play();
         assertWorld(Viewport.NO_ZOOM);
 
-        final double zoom = zoom(scene, Key.EQUALS);
+        final double zoom = zoom(scene, Key.EQUAL);
         assertWorld((float) zoom);
         assertEquals(zoom, scene.getView().getBrush().getZoom());
     }
@@ -367,9 +367,9 @@ final class ZoomTest
     void testPointer()
     {
         final PlayScene scene = play();
-        assertEquals(Tuning.ZOOM_STEP, zoom(scene, Key.EQUALS));
-        zoom(scene, Key.EQUALS);
-        assertEquals(Tuning.ZOOM_MAX, zoom(scene, Key.EQUALS));
+        assertEquals(Tuning.ZOOM_STEP, zoom(scene, Key.EQUAL));
+        zoom(scene, Key.EQUAL);
+        assertEquals(Tuning.ZOOM_MAX, zoom(scene, Key.EQUAL));
         assertAim(scene);
 
         zoom(scene, Key.MINUS);
@@ -454,7 +454,7 @@ final class ZoomTest
         tap(Key.UP);
         final PlayScene scene = play();
         assertEquals(Tuning.ZOOM_STEP, zoom(scene, PointerButton.WHEEL_DOWN));
-        assertEquals(Tuning.ZOOM_STEP, zoom(scene, Key.EQUALS));
+        assertEquals(Tuning.ZOOM_STEP, zoom(scene, Key.EQUAL));
         assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, Key.MINUS));
     }
 
@@ -464,7 +464,7 @@ final class ZoomTest
     @Test
     void testKeyNames()
     {
-        assertEquals("+", KeySlots.label(Key.EQUALS));
+        assertEquals("+", KeySlots.label(Key.EQUAL));
         assertEquals("-", KeySlots.label(Key.MINUS));
         assertEquals("NUMPAD +", KeySlots.label(Key.NUMPAD_ADD));
         assertEquals("NUMPAD -", KeySlots.label(Key.NUMPAD_SUBTRACT));
@@ -473,7 +473,7 @@ final class ZoomTest
         assertEquals("SHIFT LEFT", KeySlots.label(Key.SHIFT_LEFT));
         for (final int code : new int[]
         {
-            Key.EQUALS, Key.MINUS, Key.NUMPAD_ADD, Key.NUMPAD_SUBTRACT, PointerButton.WHEEL_UP, PointerButton.WHEEL_DOWN
+            Key.EQUAL, Key.MINUS, Key.NUMPAD_ADD, Key.NUMPAD_SUBTRACT, PointerButton.WHEEL_UP, PointerButton.WHEEL_DOWN
         })
         {
             final String label = KeySlots.label(code);

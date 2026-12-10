@@ -122,7 +122,7 @@ public final class ZoomedViewExample
     private static Bindings bindings()
     {
         return new BindingsBuilder().bind(ZOOM_IN, PointerButton.WHEEL_UP)
-                                    .bind(ZOOM_IN, Key.EQUALS)
+                                    .bind(ZOOM_IN, Key.EQUAL)
                                     .bind(ZOOM_IN, Key.NUMPAD_ADD)
                                     .bind(ZOOM_OUT, PointerButton.WHEEL_DOWN)
                                     .bind(ZOOM_OUT, Key.MINUS)
@@ -203,8 +203,8 @@ public final class ZoomedViewExample
         commands.setViewport(world);
         mapLeft = (int) Math.floor(view.getLeft(alpha) * MAP_PIXELS_PER_METER);
         mapTop = (int) Math.floor((view.getBottom(alpha) + view.getHeight(alpha)) * MAP_PIXELS_PER_METER);
-        final int width = (int) Math.ceil(FRAME_WIDTH / zoom);
-        final int height = (int) Math.ceil(FRAME_HEIGHT / zoom);
+        final int width = (int) Math.ceil(FRAME_WIDTH / (double) zoom);
+        final int height = (int) Math.ceil(FRAME_HEIGHT / (double) zoom);
         ground.getMap().render(commands, mapLeft, mapTop - height, width, height);
         final double heroLeft = (HERO_X - HALF) * MAP_PIXELS_PER_METER - mapLeft;
         final double heroTop = mapTop - (HERO_Y + HALF) * MAP_PIXELS_PER_METER;

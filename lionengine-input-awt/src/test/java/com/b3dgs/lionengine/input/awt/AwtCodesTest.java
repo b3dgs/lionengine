@@ -94,8 +94,8 @@ final class AwtCodesTest
         keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_CONTROL), "KEY_CONTROL_LEFT"));
         keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_ALT), "KEY_ALT_LEFT"));
         keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_MINUS), "KEY_MINUS"));
-        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_EQUALS), "KEY_EQUALS"));
-        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_PLUS), "KEY_EQUALS"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_EQUALS), "KEY_EQUAL"));
+        keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_PLUS), "KEY_EQUAL"));
         keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_ADD), "KEY_NUMPAD_ADD"));
         keys.add(Arguments.of(Integer.valueOf(KeyEvent.VK_SUBTRACT), "KEY_NUMPAD_SUBTRACT"));
         return keys;
@@ -162,7 +162,7 @@ final class AwtCodesTest
         assertEquals(Key.NUMPAD_ADD, AwtCodes.key(KeyEvent.VK_ADD, KeyEvent.KEY_LOCATION_NUMPAD));
         assertEquals(Key.NUMPAD_SUBTRACT, AwtCodes.key(KeyEvent.VK_SUBTRACT, KeyEvent.KEY_LOCATION_NUMPAD));
         assertEquals(Key.MINUS, AwtCodes.key(KeyEvent.VK_MINUS, KeyEvent.KEY_LOCATION_STANDARD));
-        assertEquals(Key.EQUALS, AwtCodes.key(KeyEvent.VK_PLUS, KeyEvent.KEY_LOCATION_STANDARD));
+        assertEquals(Key.EQUAL, AwtCodes.key(KeyEvent.VK_PLUS, KeyEvent.KEY_LOCATION_STANDARD));
     }
 
     /**

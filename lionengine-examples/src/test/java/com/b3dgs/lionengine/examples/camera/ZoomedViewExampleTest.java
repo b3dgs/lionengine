@@ -203,7 +203,7 @@ final class ZoomedViewExampleTest
     @Test
     void testKeys()
     {
-        step(Key.EQUALS);
+        step(Key.EQUAL);
         assertEquals(1.25, example.getCamera().getZoom());
         step(Key.NUMPAD_ADD);
         assertEquals(1.5625, example.getCamera().getZoom());

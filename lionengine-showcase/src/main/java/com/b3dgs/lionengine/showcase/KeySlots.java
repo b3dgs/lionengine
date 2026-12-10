@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.input.PointerButton;
  */
 public final class KeySlots
 {
-    /** Label of the main-row key that carries {@code +}, {@link Key#EQUALS}. */
+    /** Label of the main-row key that carries {@code +}, {@link Key#EQUAL}. */
     private static final String PLUS = "+";
     /** Label of the minus key. */
     private static final String MINUS = "-";
@@ -48,7 +48,7 @@ public final class KeySlots
     /**
      * Returns the menu label of a key or of a notch of the mouse wheel: its definition-file name without the
      * {@code KEY_} or {@code POINTER_} prefix, such as {@code SPACE} or {@code WHEEL UP}, except the keys of {@code +}
-     * and {@code -}, named by their character: {@code +} for {@link Key#EQUALS}, the main-row key that carries it,
+     * and {@code -}, named by their character: {@code +} for {@link Key#EQUAL}, the main-row key that carries it,
      * {@code -}, {@code NUMPAD +} and {@code NUMPAD -} (ADR-0352). Key names stay in English in every language of the
      * games.
      *
@@ -59,7 +59,7 @@ public final class KeySlots
     {
         return switch (code)
         {
-            case Key.EQUALS -> PLUS;
+            case Key.EQUAL -> PLUS;
             case Key.MINUS -> MINUS;
             case Key.NUMPAD_ADD -> NUMPAD_PLUS;
             case Key.NUMPAD_SUBTRACT -> NUMPAD_MINUS;

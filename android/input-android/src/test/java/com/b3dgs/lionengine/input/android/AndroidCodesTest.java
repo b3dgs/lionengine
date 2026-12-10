@@ -106,8 +106,8 @@ final class AndroidCodesTest
     void testMinusEqualsKeypad()
     {
         assertEquals(Key.MINUS, AndroidCodes.key(KeyEvent.KEYCODE_MINUS));
-        assertEquals(Key.EQUALS, AndroidCodes.key(KeyEvent.KEYCODE_EQUALS));
-        assertEquals(Key.EQUALS, AndroidCodes.key(KeyEvent.KEYCODE_PLUS));
+        assertEquals(Key.EQUAL, AndroidCodes.key(KeyEvent.KEYCODE_EQUALS));
+        assertEquals(Key.EQUAL, AndroidCodes.key(KeyEvent.KEYCODE_PLUS));
         assertEquals(Key.NUMPAD_ADD, AndroidCodes.key(KeyEvent.KEYCODE_NUMPAD_ADD));
         assertEquals(Key.NUMPAD_SUBTRACT, AndroidCodes.key(KeyEvent.KEYCODE_NUMPAD_SUBTRACT));
         assertEquals(AndroidCodes.NONE, AndroidCodes.button(KeyEvent.KEYCODE_MINUS));

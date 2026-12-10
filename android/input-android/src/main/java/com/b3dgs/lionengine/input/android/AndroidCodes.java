@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.input.Key;
  * keyboard or a remote), {@code SPACE}, {@code ENTER}, {@code ESCAPE}, {@code TAB}, {@code DEL} as {@code BACKSPACE},
  * {@code FORWARD_DEL} as {@code DELETE}, {@code INSERT}, {@code MOVE_HOME}, {@code MOVE_END}, {@code PAGE_UP}, {@code
  * PAGE_DOWN}, the left and right {@code SHIFT}, {@code CTRL} and {@code ALT}, {@code MINUS} as {@link Key#MINUS},
- * {@code EQUALS} and {@code PLUS} as {@link Key#EQUALS}, {@code NUMPAD_ADD} and {@code NUMPAD_SUBTRACT} as {@link
+ * {@code EQUALS} and {@code PLUS} as {@link Key#EQUAL}, {@code NUMPAD_ADD} and {@code NUMPAD_SUBTRACT} as {@link
  * Key#NUMPAD_ADD} and {@link Key#NUMPAD_SUBTRACT}, and the back key as {@link Key#BACK}. A button of a gamepad maps to
  * the button at the same position of the standard layout: {@code BUTTON_A}, {@code BUTTON_B}, {@code BUTTON_X}, {@code
  * BUTTON_Y}, {@code BUTTON_L1} and {@code BUTTON_R1} as the shoulders, {@code BUTTON_THUMBL} and {@code BUTTON_THUMBR}
@@ -114,8 +114,8 @@ final class AndroidCodes
         KEYS[KeyEvent.KEYCODE_ALT_RIGHT] = Key.ALT_RIGHT;
         KEYS[KeyEvent.KEYCODE_BACK] = Key.BACK;
         KEYS[KeyEvent.KEYCODE_MINUS] = Key.MINUS;
-        KEYS[KeyEvent.KEYCODE_EQUALS] = Key.EQUALS;
-        KEYS[KeyEvent.KEYCODE_PLUS] = Key.EQUALS;
+        KEYS[KeyEvent.KEYCODE_EQUALS] = Key.EQUAL;
+        KEYS[KeyEvent.KEYCODE_PLUS] = Key.EQUAL;
         KEYS[KeyEvent.KEYCODE_NUMPAD_ADD] = Key.NUMPAD_ADD;
         KEYS[KeyEvent.KEYCODE_NUMPAD_SUBTRACT] = Key.NUMPAD_SUBTRACT;
     }

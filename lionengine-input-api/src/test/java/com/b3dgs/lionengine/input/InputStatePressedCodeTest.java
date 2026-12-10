@@ -125,7 +125,7 @@ final class InputStatePressedCodeTest
         final InputState state = new InputState(BINDINGS);
         for (final int code : new int[]
         {
-            Key.MINUS, Key.EQUALS, Key.NUMPAD_ADD, Key.NUMPAD_SUBTRACT
+            Key.MINUS, Key.EQUAL, Key.NUMPAD_ADD, Key.NUMPAD_SUBTRACT
         })
         {
             state.press(code);

@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.input.PointerButton;
  * <p>
  * A GLFW key token names a key by its position on a US keyboard, as the engine keys do, so each engine key has one
  * token: the left and right {@code SHIFT}, {@code CONTROL} and {@code ALT} have tokens of their own;
- * {@code GLFW_KEY_MINUS} and {@code GLFW_KEY_EQUAL} are {@link Key#MINUS} and {@link Key#EQUALS},
+ * {@code GLFW_KEY_MINUS} and {@code GLFW_KEY_EQUAL} are {@link Key#MINUS} and {@link Key#EQUAL},
  * {@code GLFW_KEY_KP_ADD} and {@code GLFW_KEY_KP_SUBTRACT} are {@link Key#NUMPAD_ADD} and {@link Key#NUMPAD_SUBTRACT};
  * the other keys of the numeric keypad, the super keys, the menu key, the other punctuation and the function keys
  * beyond {@code F12} have no engine code yet. Mouse buttons 1, 2 and 3 of GLFW ({@code 0}, {@code 1} and
@@ -101,7 +101,7 @@ final class GlfwCodes
         KEYS[GLFW.GLFW_KEY_LEFT_ALT] = Key.ALT_LEFT;
         KEYS[GLFW.GLFW_KEY_RIGHT_ALT] = Key.ALT_RIGHT;
         KEYS[GLFW.GLFW_KEY_MINUS] = Key.MINUS;
-        KEYS[GLFW.GLFW_KEY_EQUAL] = Key.EQUALS;
+        KEYS[GLFW.GLFW_KEY_EQUAL] = Key.EQUAL;
         KEYS[GLFW.GLFW_KEY_KP_ADD] = Key.NUMPAD_ADD;
         KEYS[GLFW.GLFW_KEY_KP_SUBTRACT] = Key.NUMPAD_SUBTRACT;
     }

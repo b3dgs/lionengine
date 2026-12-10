@@ -73,16 +73,8 @@ public final class RenderCommand
     int lineWidth;
     /** What a line shows beyond the source rectangle; read only with a line table. */
     WrapMode lineWrap;
-    /** The left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
-    int viewportX;
-    /** The top edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
-    int viewportY;
-    /** The width of the viewport in pixels, the logical frame width for the whole frame. */
-    int viewportWidth;
-    /** The height of the viewport in pixels, the logical frame height for the whole frame. */
-    int viewportHeight;
-    /** The zoom of the viewport, {@link Viewport#NO_ZOOM} for none. */
-    float viewportZoom;
+    /** The viewport values, held once for the life of the instance so that a read allocates nothing. */
+    private final ViewportValues viewport = new ViewportValues();
 
     /**
      * Creates a command holder, to be filled by {@link CommandBuffer#read(int, RenderCommand)}.
@@ -320,7 +312,7 @@ public final class RenderCommand
      */
     public int getViewportX()
     {
-        return viewportX;
+        return viewport.x;
     }
 
     /**
@@ -330,7 +322,7 @@ public final class RenderCommand
      */
     public int getViewportY()
     {
-        return viewportY;
+        return viewport.y;
     }
 
     /**
@@ -340,7 +332,7 @@ public final class RenderCommand
      */
     public int getViewportWidth()
     {
-        return viewportWidth;
+        return viewport.width;
     }
 
     /**
@@ -350,7 +342,7 @@ public final class RenderCommand
      */
     public int getViewportHeight()
     {
-        return viewportHeight;
+        return viewport.height;
     }
 
     /**
@@ -365,6 +357,44 @@ public final class RenderCommand
      */
     public float getViewportZoom()
     {
-        return viewportZoom;
+        return viewport.zoom;
+    }
+
+    /**
+     * Copies the viewport of a {@link CommandViewports} slot.
+     *
+     * @param viewports The viewports.
+     * @param index The viewport index.
+     */
+    void readViewport(CommandViewports viewports, int index)
+    {
+        viewport.x = viewports.getX(index);
+        viewport.y = viewports.getY(index);
+        viewport.width = viewports.getWidth(index);
+        viewport.height = viewports.getHeight(index);
+        viewport.zoom = viewports.getZoom(index);
+    }
+
+    /** The mutable values of the viewport of the entry read. */
+    private static final class ViewportValues
+    {
+        /** The left edge in logical-frame pixels. */
+        int x;
+        /** The top edge in logical-frame pixels. */
+        int y;
+        /** The width in pixels. */
+        int width;
+        /** The height in pixels. */
+        int height;
+        /** The zoom. */
+        float zoom;
+
+        /**
+         * Creates the values.
+         */
+        ViewportValues()
+        {
+            super();
+        }
     }
 }

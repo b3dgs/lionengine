@@ -962,11 +962,7 @@ public final class CommandBuffer
         target.normalMap = normalMaps[entry];
         target.raster = rasters[entry];
         final int viewport = entryViewports[entry];
-        target.viewportX = viewports.getX(viewport);
-        target.viewportY = viewports.getY(viewport);
-        target.viewportWidth = viewports.getWidth(viewport);
-        target.viewportHeight = viewports.getHeight(viewport);
-        target.viewportZoom = viewports.getZoom(viewport);
+        target.readViewport(viewports, viewport);
         lines.read(entry, target);
     }
 

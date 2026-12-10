@@ -120,14 +120,14 @@ final class InputCodesTest
     {
         assertEquals(0x0145, Key.BACK);
         assertEquals(0x0146, Key.MINUS);
-        assertEquals(0x0147, Key.EQUALS);
+        assertEquals(0x0147, Key.EQUAL);
         assertEquals(0x0148, Key.NUMPAD_ADD);
         assertEquals(0x0149, Key.NUMPAD_SUBTRACT);
         assertEquals(0x0202, PointerButton.MIDDLE);
         assertEquals(0x0203, PointerButton.WHEEL_UP);
         assertEquals(0x0204, PointerButton.WHEEL_DOWN);
         assertEquals("KEY_MINUS", InputCodes.getName(Key.MINUS));
-        assertEquals("KEY_EQUALS", InputCodes.getName(Key.EQUALS));
+        assertEquals("KEY_EQUAL", InputCodes.getName(Key.EQUAL));
         assertEquals(Key.NUMPAD_ADD, InputCodes.getCode("KEY_NUMPAD_ADD"));
         assertEquals(Key.NUMPAD_SUBTRACT, InputCodes.getCode("KEY_NUMPAD_SUBTRACT"));
         assertEquals("POINTER_WHEEL_UP", InputCodes.getName(PointerButton.WHEEL_UP));

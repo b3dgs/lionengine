@@ -111,7 +111,7 @@ final class Settings implements SettingsContent
                                                Key.SHIFT_LEFT,
                                                Key.SPACE,
                                                Key.I,
-                                               Key.EQUALS,
+                                               Key.EQUAL,
                                                Key.MINUS);
     /** Monsters to slay. */
     private int foes = Tuning.DEFAULT_FOES;
