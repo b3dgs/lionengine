@@ -90,7 +90,8 @@ final class ShowcaseDataTest
      *
      * @param args The command and its arguments.
      * @param extensions The extensions, after the one of the engine.
-     * @return The standard output then the standard error, the exit code on the last line.
+     * @return The standard output then the standard error, the exit code on the last line; line ends are
+     *         {@code \n} on every system.
      */
     private static String launch(List<String> args, EditorExtension... extensions)
     {
@@ -105,7 +106,8 @@ final class ShowcaseDataTest
         {
             code = EditorLauncher.launch(args.toArray(new String[0]), outStream, errStream, all);
         }
-        return out.toString(StandardCharsets.UTF_8) + err.toString(StandardCharsets.UTF_8) + code;
+        final String text = out.toString(StandardCharsets.UTF_8) + err.toString(StandardCharsets.UTF_8);
+        return text.replace("\r\n", "\n") + code;
     }
 
     /**
