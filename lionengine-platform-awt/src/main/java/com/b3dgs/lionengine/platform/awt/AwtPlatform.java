@@ -53,7 +53,8 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * Window: a resizable window on the default monitor, with no title and the engine icon until the game sets its own
  * through the {@link WindowAppearance} capability (ADR-0139, ADR-0187); its canvas, given to the AWT modules by the
  * {@link AwtSurface} capability, starts at the logical frame size in device pixels, and shows the system cursor until
- * the game hides it through the {@link SystemCursor} capability (ADR-0277). Sizes are reported in device
+ * the game hides it through the {@link SystemCursor} capability (ADR-0277) or captures the pointer through the
+ * {@code PointerCapture} capability (ADR-0306). Sizes are reported in device
  * pixels: AWT sizes are multiplied by the scale of the canvas' graphics configuration (ADR-0043). Rendering is active
  * (repaint events are ignored), and the loop is paced at the refresh rate of the display mode in effect, or 60 Hz when
  * the monitor does not report it, because an AWT window has no vertical synchronization.

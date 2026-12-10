@@ -177,6 +177,7 @@ Reference material:
 - [`docs/templates/DECISION-PACKET-TEMPLATE.md`](docs/templates/DECISION-PACKET-TEMPLATE.md) — note to fill in during a discussion, then hand to an agent to propagate the change consistently.
 - [`docs/templates/FEATURE-TEMPLATE.md`](docs/templates/FEATURE-TEMPLATE.md) — template for a feature batch.
 - [`docs/templates/BATCH-PROMPT-TEMPLATE.md`](docs/templates/BATCH-PROMPT-TEMPLATE.md) — format of the prompt that starts a batch.
+- [`docs/templates/ORCHESTRATION-RUN-TEMPLATE.md`](docs/templates/ORCHESTRATION-RUN-TEMPLATE.md) — prompt of a single-session run: mode line, shared subagent header, batch blocks, final pass.
 - [`scripts/check-docs.py`](scripts/check-docs.py) — documentation consistency check (`python3 -I scripts/check-docs.py`).
 - [`docs/decisions/ADR-TEMPLATE.md`](docs/decisions/ADR-TEMPLATE.md) — template for an architecture decision.
 - [`docs/logo/`](docs/logo/README.md) — the logo as vector, and its two compact marks.

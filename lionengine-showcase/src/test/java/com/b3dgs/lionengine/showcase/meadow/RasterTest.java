@@ -992,7 +992,7 @@ final class RasterTest
         assertEquals(146.0F, panel.getX());
         assertEquals(74.0F, panel.getY());
         assertEquals(348.0F, panel.getScaleX() * panel.getSourceWidth());
-        assertEquals(214.0F, panel.getScaleY() * panel.getSourceHeight());
+        assertEquals(235.0F, panel.getScaleY() * panel.getSourceHeight());
         assertTrue(panel.getY() + panel.getScaleY() * panel.getSourceHeight() < 340.0F);
     }
 
@@ -1023,7 +1023,7 @@ final class RasterTest
         assertEquals(146.0F, panel.getX());
         assertEquals(74.0F, panel.getY());
         assertEquals(348.0F, panel.getScaleX() * panel.getSourceWidth());
-        assertEquals(170.0F, panel.getScaleY() * panel.getSourceHeight());
+        assertEquals(169.0F, panel.getScaleY() * panel.getSourceHeight());
         assertEquals(0xFF1E3A14, panel.getTint());
         assertEquals(0.6F, panel.getAlpha());
         assertEquals(-(float) (Math.floor(scroll) % Assets.CELL), ground.getX());

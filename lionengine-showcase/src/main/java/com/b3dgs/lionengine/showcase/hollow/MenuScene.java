@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.KeySlots;
 import com.b3dgs.lionengine.showcase.MenuActions;
+import com.b3dgs.lionengine.showcase.MenuFrame;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.MenuLayout;
 import com.b3dgs.lionengine.showcase.MenuSteps;
@@ -116,6 +117,19 @@ final class MenuScene implements Scene, UiListener
     private static final int TITLE_LAYER = 2;
     /** Layer of the fills of the options, under their texts on the text layer. */
     private static final int MENU_LAYER = Assets.TEXT_LAYER - 1;
+    /** Color of the frame behind the heading and the options. */
+    private static final int FRAME_COLOR = 0xFF14100C;
+    /** Opacity of the frame. */
+    private static final float FRAME_ALPHA = 0.6F;
+    /** Layer of the frame, over the background and under the fills of the options. */
+    private static final int FRAME_LAYER = Assets.TEXT_LAYER - 2;
+    /** The frame behind the heading and the options. */
+    private static final MenuFrame FRAME = MenuFrame.create(LAYOUT,
+                                                                          HEADING_Y,
+                                                                      HELP_Y,
+                                                                      FRAME_COLOR,
+                                                                      FRAME_ALPHA,
+                                                                      FRAME_LAYER);
 
     /** The game. */
     private final Game game;
@@ -166,7 +180,7 @@ final class MenuScene implements Scene, UiListener
      */
     private Option[][] buildPages()
     {
-        final Option back = Option.action("option.back", MenuScene::back);
+        final Option back = Option.action("option.back", MenuScene::back).withGap();
         final List<Option> list = new ArrayList<>(optionsOfHunt());
         list.add(Option.value("option.display", g -> g.getDisplay().getScreenLabel(g.getStrings()),
                               (g, step) -> g.getDisplay().cycleScreen(step)));
@@ -441,6 +455,7 @@ final class MenuScene implements Scene, UiListener
         final double center = Game.WIDTH / 2.0;
         final GameStrings strings = game.getStrings();
         text.drawCentered(strings.get(HEADINGS[page]), center, HEADING_Y, 1, ASH);
+        FRAME.draw(commands, assets.getWhite(), pages.getBottom(page));
         screen.render(commands, MENU_LAYER);
         final boolean capturing = game.getControls().getInput().isCapturing();
         if (page == MAIN && !game.getControls().isTouch())
@@ -504,6 +519,19 @@ final class MenuScene implements Scene, UiListener
         return new int[]
         {
             widget.getY(), widget.getY() + widget.getHeight()
+        };
+    }
+
+    /**
+     * Returns the edges of the frame of the page shown, for the tests.
+     *
+     * @return The left, top, right and bottom edges, in pixels.
+     */
+    int[] getFrame()
+    {
+        return new int[]
+        {
+            FRAME.getLeft(), FRAME.getTop(), FRAME.getRight(), FRAME.getBottom(pages.getBottom(page))
         };
     }
 

@@ -58,18 +58,47 @@ final class SolidShift
         }
         else
         {
-            final Box before = solids.getPrevious(entry);
-            final Box after = solids.getEnd(entry);
-            if (vertical)
-            {
-                shift = positive ? after.getMaxY() - before.getMaxY() : after.getMinY() - before.getMinY();
-            }
-            else
-            {
-                shift = positive ? after.getMaxX() - before.getMaxX() : after.getMinX() - before.getMinX();
-            }
+            shift = getSide(solids.getPrevious(entry), solids.getEnd(entry), vertical, positive);
         }
         return shift;
+    }
+
+    /**
+     * Returns the displacement of a side of a box from one box to another.
+     *
+     * @param before The box at the start of the step.
+     * @param after The box at the end of the step.
+     * @param vertical {@code true} for a side on Y, {@code false} on X.
+     * @param positive {@code true} for the right or top side, {@code false} for the left or bottom side.
+     * @return The displacement of the side, in meters, positive right or up.
+     */
+    static double getSide(Box before, Box after, boolean vertical, boolean positive)
+    {
+        final double shift;
+        if (vertical)
+        {
+            shift = positive ? after.getMaxY() - before.getMaxY() : after.getMinY() - before.getMinY();
+        }
+        else
+        {
+            shift = positive ? after.getMaxX() - before.getMaxX() : after.getMinX() - before.getMinX();
+        }
+        return shift;
+    }
+
+    /**
+     * Tells whether a bound of a shape is a limit.
+     *
+     * @param shape The shape.
+     * @param vertical {@code true} for the bounds on Y, {@code false} on X.
+     * @param limit The limit.
+     * @return {@code true} if its lower or its upper bound on the axis is the limit.
+     */
+    static boolean isAt(Box shape, boolean vertical, double limit)
+    {
+        final double min = vertical ? shape.getMinY() : shape.getMinX();
+        final double max = vertical ? shape.getMaxY() : shape.getMaxX();
+        return Double.compare(min, limit) == 0 || Double.compare(max, limit) == 0;
     }
 
     /**

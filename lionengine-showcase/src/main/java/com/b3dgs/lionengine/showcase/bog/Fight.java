@@ -130,6 +130,21 @@ final class Fight
     }
 
     /**
+     * Turns to another target the unit chose itself, from a target whose first posts were all held: the chase still
+     * counts from where it started.
+     *
+     * @param id The target.
+     */
+    void retarget(long id)
+    {
+        target = id;
+        striking = false;
+        asked = Double.POSITIVE_INFINITY;
+        post = Posts.NONE;
+        held = 0.0;
+    }
+
+    /**
      * Fights on the way to a point: an attack-move.
      *
      * @param x The horizontal coordinate of the point, in meters.

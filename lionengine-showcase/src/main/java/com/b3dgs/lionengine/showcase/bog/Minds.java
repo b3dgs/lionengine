@@ -36,7 +36,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * {@value #NEAR} m of it (a crowd at its target); it then rests. When the next cell of its path became blocked since
  * the path was found, it asks for a new path from where it is. A worker gathering, carrying or building runs its work
  * ({@link Labor}). A unit trained with a rally point walks to it from its first update. A unit in a fight attacks,
- * walks to its target or looks for another one ({@link Fights}, ADR-0286). An order asks for a change
+ * walks to its target or looks for another one ({@link Fights}, ADR-0286); each update first notes the cells of the
+ * posts taken around the buildings, which the paths walk round ({@link Fights#markPosts()}). An order asks for a change
  * ({@link #request(long, Mind)}), taken at the next update.
  * </p>
  */
@@ -246,6 +247,7 @@ final class Minds implements GameSystem
     {
         steps++;
         final Query units = board.getUnits();
+        fights.markPosts();
         for (int i = 0; i < units.getCount(); i++)
         {
             selected = units.getId(i);

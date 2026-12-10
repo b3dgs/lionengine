@@ -276,6 +276,12 @@ final class LwjglGlfw implements Glfw
     }
 
     @Override
+    public void setCursorCaptured(long window)
+    {
+        GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_DISABLED);
+    }
+
+    @Override
     public void setIcon(long window, int width, int height, int[] argb)
     {
         final ByteBuffer rgba = MemoryUtil.memAlloc(width * height * Integer.BYTES);

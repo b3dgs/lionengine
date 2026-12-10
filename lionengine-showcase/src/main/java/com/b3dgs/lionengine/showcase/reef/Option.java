@@ -352,7 +352,7 @@ enum Option implements MenuRow<Game>
     @Override
     public boolean isGapBefore()
     {
-        return this == PLAY;
+        return this == PLAY || this == BACK;
     }
 
     /**

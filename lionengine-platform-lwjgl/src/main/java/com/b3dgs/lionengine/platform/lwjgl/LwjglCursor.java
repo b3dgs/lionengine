@@ -26,8 +26,8 @@ import com.b3dgs.lionengine.platform.SystemCursor;
  * window exists, is kept and applied by {@link #apply(Glfw, long)}, which the platform calls on the loop thread when
  * the window opens and at each frame boundary: hidden, the input mode {@code GLFW_CURSOR} of the window becomes
  * {@code GLFW_CURSOR_HIDDEN}; shown, {@code GLFW_CURSOR_NORMAL}, the mode of a new window. The window stays the same
- * across the screen modes, and so does its cursor mode. The cursor is never captured ({@code GLFW_CURSOR_DISABLED} is
- * not used). Thread-safe.
+ * across the screen modes, and so does its cursor mode. While the {@link LwjglPointerCapture} holds the cursor
+ * ({@code GLFW_CURSOR_DISABLED}, ADR-0306), a change is kept and applied once it is released. Thread-safe.
  * </p>
  */
 final class LwjglCursor implements SystemCursor

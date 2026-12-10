@@ -296,8 +296,16 @@ final class GameTest
         assertFalse(menu.isMain());
         assertEquals(8, menu.size());
         assertEquals("BACK", menu.getLabel(menu.size() - 1));
+        final int last = menu.size() - 1;
+        assertEquals(24 * 2, menu.getBounds(last)[0] - menu.getBounds(last - 1)[0], "One empty row before back");
+        final int[] frame = menu.getFrame();
+        assertTrue(frame[1] <= menu.getBounds(0)[0]);
+        assertTrue(frame[3] >= menu.getBounds(last)[1]);
+        assertTrue(frame[3] < 340);
         tap(Key.ESCAPE);
         assertTrue(menu.isMain());
+        assertTrue(menu.getFrame()[3] >= menu.getMainBounds()[1]);
+        assertTrue(menu.getFrame()[1] <= menu.getMainBounds()[0]);
         assertEquals(MenuEntry.OPTIONS, menu.getChosen());
     }
 

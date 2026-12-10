@@ -170,6 +170,29 @@ public final class GameSounds
     }
 
     /**
+     * Returns the gain of the effect of an event, as last set.
+     *
+     * @param flag The event flag, one of those given at the creation.
+     * @return The gain, from {@code 0} (silent) to {@code 1} (as recorded); {@code 0} without backend or for another
+     *         flag.
+     */
+    public double getGain(int flag)
+    {
+        double gain = 0.0;
+        if (audio != null)
+        {
+            for (int i = 0; i < events.length; i++)
+            {
+                if (events[i] == flag)
+                {
+                    gain = effects[i].getGain();
+                }
+            }
+        }
+        return gain;
+    }
+
+    /**
      * Plays the menu sound.
      */
     public void playMenu()

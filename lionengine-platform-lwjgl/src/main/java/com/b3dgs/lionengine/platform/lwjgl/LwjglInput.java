@@ -37,6 +37,8 @@ final class LwjglInput
     /** No input listener. */
     private static final LwjglInputListener[] NO_LISTENER = new LwjglInputListener[0];
 
+    /** Capture of the pointer, given every cursor position. */
+    private final LwjglPointerCapture capture;
     /** Input listeners; replaced, never modified. */
     private LwjglInputListener[] listeners = NO_LISTENER;
     /** Device pixels per screen coordinate, horizontally. */
@@ -46,10 +48,13 @@ final class LwjglInput
 
     /**
      * Creates the input of a window, without listener, at the scale {@code 1}.
+     *
+     * @param capture The capture of the pointer of the window, given every cursor position in device pixels.
      */
-    LwjglInput()
+    LwjglInput(LwjglPointerCapture capture)
     {
         super();
+        this.capture = capture;
     }
 
     /**
@@ -135,6 +140,7 @@ final class LwjglInput
     {
         final double deviceX = x * scaleX;
         final double deviceY = y * scaleY;
+        capture.move(deviceX, deviceY);
         final LwjglInputListener[] current = listeners;
         for (int i = 0; i < current.length; i++)
         {

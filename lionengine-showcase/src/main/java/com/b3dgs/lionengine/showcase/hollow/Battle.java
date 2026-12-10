@@ -109,6 +109,8 @@ final class Battle
     private double scorch;
     /** Time left before the fire near the soldier is heard again, in seconds. */
     private double crackle;
+    /** {@code true} while a fire is near enough to the soldier to be heard. */
+    private boolean fireNear;
 
     /**
      * Creates the fight of a hunt.
@@ -305,13 +307,39 @@ final class Battle
         if (field.strike(barrel, damage))
         {
             splashes.add(Splashes.WOOD, x, y);
-            events |= Events.BREAK;
+            sound(Events.BREAK, x, y);
             scatter(x, y, Drops.rollBarrel(realm.getRandom(), bag, drops, loot));
         }
         else
         {
-            events |= Events.HIT;
+            sound(Events.HIT, x, y);
         }
+    }
+
+    /**
+     * Tells what happened at a place, if it is heard from the soldier ({@link Events#isHeard(double, double)}).
+     *
+     * @param event The event.
+     * @param x The horizontal coordinate of the place, in meters.
+     * @param y The vertical coordinate of the place, in meters.
+     */
+    private void sound(int event, double x, double y)
+    {
+        final Transformable soldier = realm.getPosition(realm.getSoldier());
+        if (Events.isHeard(x - soldier.getX(), y - soldier.getY()))
+        {
+            events |= event;
+        }
+    }
+
+    /**
+     * Tells whether a fire is near enough to the soldier to be heard, as of the last step.
+     *
+     * @return {@code true} within {@value Tuning#FIRE_HEARD} m of a fire.
+     */
+    boolean isFireNear()
+    {
+        return fireNear;
     }
 
     /**
@@ -325,7 +353,8 @@ final class Battle
         final Transformable position = realm.getPosition(id);
         scorch = Math.max(0.0, scorch - seconds);
         crackle = Math.max(0.0, crackle - seconds);
-        if (crackle <= 0.0 && field.isFireNear(position.getX(), position.getY(), Tuning.FIRE_HEARD))
+        fireNear = field.isFireNear(position.getX(), position.getY(), Tuning.FIRE_HEARD);
+        if (crackle <= 0.0 && fireNear)
         {
             crackle = Tuning.FIRE_PERIOD;
             events |= Events.FIRE;
@@ -357,13 +386,13 @@ final class Battle
             splashes.add(monster.getKind().isBony() ? Splashes.BONES : Splashes.BLOOD,
                          place.getX(),
                          place.getY() + CHEST);
-            events |= Events.HIT;
+            sound(Events.HIT, place.getX(), place.getY());
             if (fighter.isDead())
             {
                 monster.die(true);
                 realm.bury(id);
                 kills = Math.min(target, kills + 1);
-                events |= Events.SLAIN;
+                sound(Events.SLAIN, place.getX(), place.getY());
             }
             else if (!monster.getKind().isHeavy() || monster.getMind() == Mind.REST
                      || monster.getMind() == Mind.WANDER)
@@ -507,7 +536,7 @@ final class Battle
             }
             realm.addLoot(drops[i], x, y, false);
             drops[i] = null;
-            events |= Events.DROP;
+            sound(Events.DROP, centerX, centerY);
         }
     }
 

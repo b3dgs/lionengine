@@ -211,6 +211,25 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
     }
 
     /**
+     * Returns the bottom of the rows shown on a page, the gaps included.
+     *
+     * @param page The page.
+     * @return The bottom of the last widget shown, in pixels; the top of the rows for none.
+     */
+    public int getBottom(int page)
+    {
+        int bottom = top;
+        for (final Widget widget : widgets[page])
+        {
+            if (widget.isVisible())
+            {
+                bottom = Math.max(bottom, widget.getY() + widget.getHeight());
+            }
+        }
+        return bottom;
+    }
+
+    /**
      * Opens a page with the choice on its first row that is not before {@code first}: the widgets before it are
      * disabled while the page takes its focus, then the widgets are shown again from the game ({@link #refresh()}).
      *

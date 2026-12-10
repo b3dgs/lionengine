@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.camera.CameraFollow;
 import com.b3dgs.lionengine.graphics.FlashCurve;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.runtime.Scene;
+import com.b3dgs.lionengine.showcase.GameSounds;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.traits.Transformable;
 
@@ -141,6 +142,7 @@ final class PlayScene implements Scene
         if (controls.wasPause() && !stage.isOver())
         {
             paused = !paused;
+            hearAmbience(!paused);
         }
         camera.capture();
         if (!paused)
@@ -177,7 +179,7 @@ final class PlayScene implements Scene
         game.getParticles().getDust().update(soldier, stepSeconds);
         game.getParticles().getFumes().update(stage.getRealm().getField(), soldier.getX(), soldier.getY(), stepSeconds);
         ambience |= weather.update(stepSeconds);
-        game.getSounds().setGain(Events.RAIN, weather.getRainVolume());
+        hearAmbience(true);
         game.getParticles().getDrizzle().update(weather.getRain(), camera.getX(), camera.getY(), stepSeconds);
     }
 
@@ -233,10 +235,27 @@ final class PlayScene implements Scene
         flash.render(game.getCommands(), Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
     }
 
+    /**
+     * Lets the ambience be heard as the hunt goes, or silences it at once, the sounds still playing included: the rain
+     * at the volume of the weather, the fire only while one is near the soldier, the wind and the thunder whole; all
+     * silent while paused and once the hunt is left.
+     *
+     * @param heard {@code true} while the hunt runs.
+     */
+    private void hearAmbience(boolean heard)
+    {
+        final GameSounds sounds = game.getSounds();
+        sounds.setGain(Events.RAIN, heard ? weather.getRainVolume() : 0.0);
+        sounds.setGain(Events.FIRE, heard && stage.isFireNear() ? 1.0 : 0.0);
+        final double whole = heard ? 1.0 : 0.0;
+        sounds.setGain(Events.WIND, whole);
+        sounds.setGain(Events.THUNDER, whole);
+    }
+
     @Override
     public void exit()
     {
-        game.getSounds().setGain(Events.RAIN, 0.0);
+        hearAmbience(false);
         screen.close();
         screen.takeEvents();
     }

@@ -285,6 +285,28 @@ def background():
     return Image.alpha_composite(image, line)
 
 
+def grid_lean(i, height):
+    """Strength of the line {i} of the grid going to the horizon, from 0 to 1: whole while it leans less than three
+    pixels sideways per row, none from six, so the lines nearly level at the borders near the horizon fade out."""
+    lean = abs(i) * 64 / height
+    return max(0.0, min(1.0, (6.0 - lean) / 3.0))
+
+
+def grid_rays(height):
+    """Lines of the grid going to the horizon, drawn four times larger then reduced, so the slanted ones are smooth
+    instead of stairs of pixels; the more a line leans toward the sides, the fainter it is, so the lines nearly level
+    near the horizon at the borders fade out and the lines across stay whole and clear there."""
+    over = 4
+    rays = Image.new("RGBA", (WIDTH * over, height * over), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(rays)
+    for i in range(-24, 25):
+        alpha = int(150 * grid_lean(i, height))
+        if alpha > 0:
+            draw.line([((WIDTH / 2 + i * 6) * over, 0), ((WIDTH / 2 + i * 70) * over, height * over)],
+                      fill=(255, 60, 170, alpha), width=over)
+    return rays.resize((WIDTH, height), Image.BOX)
+
+
 def grid():
     """Perspective grid below the horizon, one frame per eighth of a line spacing, so it scrolls toward the player:
     its lines are faint in the haze of the horizon and bright near the player, with a spot of light where they cross,
@@ -301,11 +323,11 @@ def grid():
     for y in range(26):
         for x in range(WIDTH):
             floor_pixels[x, y] = (255, 70, 180, int(64 * (1.0 - y / 26.0) ** 1.5))
+    rays = grid_rays(height)
     for frame in range(GRID_FRAMES):
         lines = Image.new("RGBA", (WIDTH, height), (0, 0, 0, 0))
+        lines.alpha_composite(rays)
         draw = ImageDraw.Draw(lines)
-        for i in range(-24, 25):
-            draw.line([(WIDTH / 2 + i * 6, 0), (WIDTH / 2 + i * 70, height)], fill=(255, 60, 170, 150))
         # horizontal lines on an exponential scale, shifted by a fraction of a step per frame
         phase = frame / GRID_FRAMES
         k = -1.0
@@ -324,8 +346,9 @@ def grid():
                 continue
             for i in range(-24, 25):
                 x = WIDTH / 2 + i * 6 + i * 64 * depth / height
-                if 0 <= x < WIDTH:
-                    draw.point((x, depth), fill=(255, 190, 235, 230))
+                strength = grid_lean(i, height)
+                if 0 <= x < WIDTH and strength > 0.0:
+                    draw.point((x, depth), fill=(255, 190, 235, int(230 * strength)))
         lines = Image.alpha_composite(lines.filter(ImageFilter.GaussianBlur(1.2)), lines)
         lines.putalpha(ImageChops.multiply(lines.getchannel("A"), fade))
         sheet.paste(Image.alpha_composite(floor, lines), (0, frame * height))
@@ -516,6 +539,7 @@ def main():
     background().convert("RGB").save(os.path.join(IMAGES, "background.png"))
     court().save(os.path.join(IMAGES, "court.png"))
     paddle().save(os.path.join(IMAGES, "paddle.png"))
+    Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(os.path.join(IMAGES, "white.png"))
     ball().save(os.path.join(IMAGES, "ball.png"))
     write_wav("hit.wav", tone(880, 1320, 0.07, True, 5.0))
     write_wav("wall.wav", tone(520, 480, 0.05, True, 6.0))

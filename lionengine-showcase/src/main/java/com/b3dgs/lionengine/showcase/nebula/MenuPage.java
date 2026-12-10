@@ -45,13 +45,13 @@ final class MenuPage
     /** Scale of the text of the options. */
     static final int SCALE = 2;
     /** Top of the text of the first option. */
-    private static final int FIRST_Y = 110;
+    static final int FIRST_Y = 110;
     /** Height of an option row. */
-    private static final int ROW = 24;
+    static final int ROW = 24;
     /** Left edge of the labels. */
-    private static final int LABEL_X = 210;
+    static final int LABEL_X = 210;
     /** Right edge of the values. */
-    private static final int VALUE_X = 520;
+    static final int VALUE_X = 520;
     /** The entries, by ordinal. */
     private static final MenuEntry[] ENTRIES = MenuEntry.values();
 
@@ -135,7 +135,8 @@ final class MenuPage
     }
 
     /**
-     * Places the visible widgets of each page, one row each, from the first row, one empty row above play.
+     * Places the visible widgets of each page, one row each, from the first row, one empty row above play and above
+     * the way back.
      */
     private void place()
     {
@@ -144,9 +145,39 @@ final class MenuPage
         options.column(LABEL_X, top, VALUE_X - LABEL_X, ROW, 0);
         for (int i = MenuEntry.PLAY.ordinal(); i <= MenuEntry.QUIT.ordinal(); i++)
         {
-            final Widget widget = widgets[i];
-            widget.setBounds(widget.getX(), widget.getY() + ROW, widget.getWidth(), widget.getHeight());
+            shift(widgets[i]);
         }
+        shift(widgets[MenuEntry.BACK.ordinal()]);
+    }
+
+    /**
+     * Moves a widget down by one empty row.
+     *
+     * @param widget The widget.
+     */
+    private static void shift(Widget widget)
+    {
+        widget.setBounds(widget.getX(), widget.getY() + ROW, widget.getWidth(), widget.getHeight());
+    }
+
+    /**
+     * Returns the bottom of the options shown on the page on screen.
+     *
+     * @return The bottom of the last widget shown, in pixels.
+     */
+    int getBottom()
+    {
+        int bottom = 0;
+        final boolean onMain = isMain();
+        for (final MenuEntry entry : ENTRIES)
+        {
+            final Widget widget = widgets[entry.ordinal()];
+            if (entry.isMain() == onMain && widget.isVisible())
+            {
+                bottom = Math.max(bottom, widget.getY() + widget.getHeight());
+            }
+        }
+        return bottom;
     }
 
     /**

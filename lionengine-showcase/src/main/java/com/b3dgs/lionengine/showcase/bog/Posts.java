@@ -22,9 +22,10 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The posts of the close combat units around their target, so that a group ordered to attack spreads around it
- * instead of walking into its middle and stacking (owner's report "buggy collision on group attack too close to
- * target"): each close combat unit ordered to attack holds one post that no other unit of the same target holds.
+ * The posts of the close combat units around their target, so that a group spreads around it instead of walking into
+ * its middle and stacking (owner's report "buggy collision on group attack too close to target"): each close combat
+ * unit fighting, ordered to attack or on a target it chose itself (ADR-0308), holds one post that no other unit of the
+ * same target holds.
  *
  * <p>
  * Around a unit: {@value #INNER_POSTS} posts {@value #INNER} m from its middle, one every
@@ -367,6 +368,34 @@ final class Posts
         };
         point[0] = building.getCellX() - ring + dx + HALF;
         point[1] = building.getCellY() - ring + dy + HALF;
+    }
+
+    /**
+     * Tells whether the other close combat units alive fighting a target are as many as its first posts, so that a
+     * unit choosing its own target takes another one instead of waiting for a post.
+     *
+     * @param id The unit asking, not counted.
+     * @param target The target, a unit or a building.
+     * @return {@code true} if full.
+     */
+    boolean isFull(long id, long target)
+    {
+        final int inner = countInner(board, target);
+        int fighters = 0;
+        final Query units = board.getUnits();
+        for (int i = 0; i < units.getCount() && fighters < inner; i++)
+        {
+            final long other = units.getId(i);
+            final Unit unit = board.getUnit(other);
+            if (other != id
+                && !unit.isDead()
+                && !unit.getKind().isDistant()
+                && unit.getFight().getTarget() == target)
+            {
+                fighters++;
+            }
+        }
+        return fighters >= inner;
     }
 
     /**

@@ -17,8 +17,10 @@
 package com.b3dgs.lionengine.platform.lwjgl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +32,8 @@ import com.b3dgs.lionengine.InboxEvent;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.platform.PlatformEvent;
+import com.b3dgs.lionengine.platform.PointerCapture;
+import com.b3dgs.lionengine.platform.SystemCursor;
 
 /**
  * Tests of the input hook of the LWJGL platform over a fake GLFW, without natives nor display (ADR-0129, REQ-IN-002):
@@ -166,6 +170,44 @@ final class LwjglInputTest
         receiver.onCursorEnter(false);
 
         assertEquals(List.of("mouse cursor 20.5 40.0", "mouse cursor -6.0 1000.0", "mouse exit"), calls);
+        platform.close();
+    }
+
+    /**
+     * The pointer captured is applied at the next frame ({@code GLFW_CURSOR_DISABLED}); its motion is the difference
+     * of the cursor positions in device pixels, the first one after the change only starting it; released, the cursor
+     * takes the visibility the game asked for meanwhile (REQ-PLATFORM-004, ADR-0306).
+     */
+    @Test
+    void testPointerCapture()
+    {
+        glfw.setScale(2);
+        final LwjglPlatform platform = create();
+        final PointerCapture capture = platform.getCapability(PointerCapture.class);
+        final SystemCursor cursor = platform.getCapability(SystemCursor.class);
+        final Glfw.Receiver receiver = start(platform);
+        capture.setCaptured(true);
+        assertFalse(glfw.isCursorCaptured());
+        platform.iterate();
+        assertTrue(glfw.isCursorCaptured());
+
+        receiver.onCursorPosition(100.0, 100.0);
+        receiver.onCursorPosition(103.0, 99.0);
+        receiver.onCursorPosition(110.0, 104.0);
+        cursor.setVisible(false);
+        platform.iterate();
+
+        assertTrue(glfw.isCursorCaptured());
+        assertEquals(20.0, capture.takeMotionX(), 1.0e-9);
+        assertEquals(8.0, capture.takeMotionY(), 1.0e-9);
+
+        capture.setCaptured(false);
+        platform.iterate();
+        receiver.onCursorPosition(0.0, 0.0);
+
+        assertFalse(glfw.isCursorCaptured());
+        assertFalse(glfw.isCursorVisible());
+        assertEquals(0.0, capture.takeMotionX(), 1.0e-9);
         platform.close();
     }
 

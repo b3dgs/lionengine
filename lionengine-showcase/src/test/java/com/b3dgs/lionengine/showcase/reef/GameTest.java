@@ -446,8 +446,9 @@ final class GameTest
     }
 
     /**
-     * The main page leaves one empty row between the gameplay settings and the main choices, and neither page reaches
-     * the help line at the default resolution.
+     * The main page leaves one empty row between the gameplay settings and the main choices, the options page one
+     * before back, neither page reaches the help line at the default resolution, and the frame holds the rows and
+     * stops above the help line.
      */
     @Test
     void testMenuLayout()
@@ -456,10 +457,18 @@ final class GameTest
         assertEquals(44, menu.getBounds(6)[0] - menu.getBounds(5)[0]);
         assertEquals(22, menu.getBounds(5)[0] - menu.getBounds(4)[0]);
         assertTrue(menu.getBounds(menu.size() - 1)[1] < 346);
+        assertTrue(menu.getFrame()[3] >= menu.getBounds(menu.size() - 1)[1]);
+        assertTrue(menu.getFrame()[1] <= menu.getBounds(0)[0]);
 
         tap(Key.DOWN);
         tap(Key.ENTER);
         assertTrue(menu.getBounds(menu.size() - 1)[1] < 346);
+        final int[] frame = menu.getFrame();
+        final int last = menu.size() - 1;
+        assertEquals(22 * 2, menu.getBounds(last)[0] - menu.getBounds(last - 1)[0], "One empty row before back");
+        assertTrue(frame[1] <= menu.getBounds(0)[0]);
+        assertTrue(frame[3] >= menu.getBounds(last)[1]);
+        assertTrue(frame[3] < 346);
         tap(Key.ESCAPE);
     }
 }

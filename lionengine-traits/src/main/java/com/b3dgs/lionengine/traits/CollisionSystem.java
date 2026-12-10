@@ -158,7 +158,11 @@ import com.b3dgs.lionengine.physics.SlopeQuery;
  * {@link #setSolidBodies(SolidBodies)} (none by default), such as the rigid bodies of the optional module
  * {@code dynamics}, are solid objects of the push-out at the boxes they give for the step. A mover of role
  * {@link CollisionRole#NONE}, not swept, that the X pass puts against one tells it its velocity before the stop; it
- * keeps that velocity if the body gives way, and loses its component into the body otherwise.
+ * keeps that velocity if the body gives way, and loses its component into the body otherwise. A body meets a mover by
+ * its real shape, a polygon by its outline turned with it rather than by its bounding box, and by the side it comes
+ * from (ADR-0307): it blocks a move of the mover only if it was beyond the side the move goes toward at the start of
+ * the step, and a mover that starts the step inside it is left there, neither pushed, carried, blocked nor crushed by
+ * it, until it is out of it.
  * </p>
  *
  * <p>
