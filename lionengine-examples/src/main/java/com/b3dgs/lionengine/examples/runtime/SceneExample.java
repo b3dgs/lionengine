@@ -152,6 +152,7 @@ public final class SceneExample
         }
     }
 
+    // #region scene-lifecycle
     /**
      * Scene that writes its lifecycle calls in the journal and draws nothing.
      */
@@ -198,6 +199,7 @@ public final class SceneExample
             game.note(name, "dispose");
         }
     }
+    // #endregion scene-lifecycle
 
     /**
      * Scene that lasts a given time, then calls {@link #finish()} once.
@@ -239,6 +241,7 @@ public final class SceneExample
         }
     }
 
+    // #region scene-switch
     /**
      * Intro: lasts one second, then shows the menu.
      */
@@ -260,6 +263,7 @@ public final class SceneExample
             game.scenes.switchTo(new Menu(game));
         }
     }
+    // #endregion scene-switch
 
     /**
      * Menu: the player chooses to play after half a second, which starts the level.

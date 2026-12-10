@@ -108,11 +108,13 @@ public final class TileMapLoadExample
      */
     public static Result run(Resources resources, TextureStore textures)
     {
+        // #region map-load
         final ImageCache cache = new ImageCache(resources, textures);
         final SheetGroup scene = new SheetGroup(cache);
         final TileMapLoader loader = new TiledMapLoader(resources);
 
         final TileMap map = loader.load(scene, LEVEL);
+        // #endregion map-load
         DefinitionException error = null;
         try
         {

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.examples.tilemap;
 
+import java.util.function.Consumer;
+
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
@@ -100,9 +102,27 @@ public final class TileMapRenderExample
      */
     public static Result run(Resources resources, TextureStore textures)
     {
+        return run(resources, textures, frame ->
+        {
+            // Nothing to present.
+        });
+    }
+
+    /**
+     * Creates the map, renders one frame of the scrolled view, gives it to the caller while the tileset image is still
+     * loaded, then releases the scene's handle and closes the map.
+     *
+     * @param resources The resources holding {@link #TILES_IMAGE}.
+     * @param textures The texture store of the render backend.
+     * @param presenter Receives the commands of the frame, for example to present them on a backend.
+     * @return The commands of the frame.
+     */
+    public static Result run(Resources resources, TextureStore textures, Consumer<CommandBuffer> presenter)
+    {
         final ImageCache cache = new ImageCache(resources, textures);
         final SheetGroup scene = new SheetGroup(cache);
         scene.add(TILES, TILES_IMAGE, new SheetGrid(TILE_SIZE, TILE_SIZE));
+        // #region map-build
         final TileMap map = new TileMap(scene, TILES, WIDTH, HEIGHT);
         for (int tx = 0; tx < WIDTH; tx++)
         {
@@ -113,10 +133,14 @@ public final class TileMapRenderExample
             }
         }
         map.setLayer(LAYER);
+        // #endregion map-build
 
         final CommandBuffer commands = new CommandBuffer(VIEW_WIDTH, VIEW_HEIGHT, CAPACITY);
+        // #region map-render
         commands.clear();
         map.render(commands, SCROLL_X, 0, VIEW_WIDTH, VIEW_HEIGHT);
+        // #endregion map-render
+        presenter.accept(commands);
 
         final Result result = new Result(commands.size(),
                                          commands.getX(0),

@@ -1,0 +1,41 @@
+{
+  "lang": "fr-FR",
+  "label": "Français",
+  "description": "Apprendre LionEngine pas à pas : le moteur, ses opérations de base, puis deux petits jeux.",
+  "nav": [
+    { "text": "Guide", "link": "/fr/01-engine/" },
+    { "text": "Code source", "link": "https://github.com/b3dgs/lionengine/tree/rewrite/v11" }
+  ],
+  "editLink": "Modifier cette page sur GitHub",
+  "footer": "Textes et images sous CC BY-SA 4.0. Code du moteur sous GPL-3.0-or-later.",
+  "outline": "Sur cette page",
+  "docFooter": { "prev": "Page précédente", "next": "Page suivante" },
+  "darkModeSwitchLabel": "Apparence",
+  "lightModeSwitchTitle": "Passer au thème clair",
+  "darkModeSwitchTitle": "Passer au thème sombre",
+  "sidebarMenuLabel": "Menu",
+  "returnToTopLabel": "Retour en haut",
+  "langMenuLabel": "Changer de langue",
+  "lastUpdatedText": "Mis à jour le",
+  "notFound": {
+    "title": "PAGE INTROUVABLE",
+    "quote": "Cette page n'existe pas, ou plus.",
+    "linkText": "Retour à l'accueil"
+  },
+  "search": {
+    "translations": {
+      "button": { "buttonText": "Rechercher", "buttonAriaLabel": "Rechercher" },
+      "modal": {
+        "displayDetails": "Afficher la liste détaillée",
+        "resetButtonTitle": "Effacer la recherche",
+        "backButtonTitle": "Fermer la recherche",
+        "noResultsText": "Aucun résultat pour",
+        "footer": {
+          "selectText": "choisir",
+          "navigateText": "naviguer",
+          "closeText": "fermer"
+        }
+      }
+    }
+  }
+}

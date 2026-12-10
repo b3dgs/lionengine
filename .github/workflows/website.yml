@@ -1,0 +1,92 @@
+# Tutorial website (ADR-0350): check and build on a pull request that changes it, build and deploy to GitHub Pages
+# on a push to rewrite/v11 that changes it or the examples it includes. The engine build (build.yml) never builds the
+# site; its linux job runs scripts/check-website.py only, so that an engine change cannot break a snippet unnoticed.
+# Deployment needs GitHub Pages enabled with the source "GitHub Actions" (repository settings, done by the owner).
+# Actions are pinned to commits (docs/dependencies.md).
+name: website
+
+on:
+  pull_request:
+    branches:
+      - rewrite/v11
+    paths:
+      - 'website/**'
+      - 'scripts/check-website.py'
+      - '.github/workflows/website.yml'
+  push:
+    branches:
+      - rewrite/v11
+    paths:
+      - 'website/**'
+      - 'lionengine-examples/src/main/java/**'
+      - 'scripts/check-website.py'
+      - '.github/workflows/website.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Pages, snippets and translations
+        run: python3 -I scripts/check-website.py
+
+      - name: Asset provenance
+        run: python3 -I scripts/check-provenance.py
+
+      - name: Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Build the site
+        working-directory: website
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
+      - name: Browser for the smoke test
+        working-directory: website
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Smoke test of the built site
+        working-directory: website
+        run: npm run test:smoke
+
+      - name: Upload the site for GitHub Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/rewrite/v11'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: website/.vitepress/dist
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/rewrite/v11'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

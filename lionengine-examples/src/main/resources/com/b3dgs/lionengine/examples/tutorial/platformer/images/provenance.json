@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-meadow-assets.py with shading.py of the same folder, deterministic (fixed seeds); copied unchanged from lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/meadow/images",
+  "model": "none: drawn by the script, no generative image model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2026-12-10",
+  "comment": "Images of the platform game of the tutorial website (ADR-0350 decision 12), copies of seven images of the Fox Hop showcase game (ADR-0133): fox.png (the fox, 4 by 3 cells of 32 pixels: still, running, then jumping, falling), tiles.png (the 32 by 32 tiles of the level, 8 by 4), items.png (the coin spinning on its first row of 32 by 32 cells), monsters.png (the hedgehog walking on its first row), den.png (the den, two cells of 64 by 96: empty, then with the fox inside), sky.png (640 by 360) and hills.png (640 by 160, repeated horizontally)."
+}

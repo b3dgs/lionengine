@@ -68,14 +68,19 @@ public final class ImageCacheExample
      */
     public static Result run(Resources resources, TextureStore textures)
     {
+        // #region image-cache-share
         final ImageCache cache = new ImageCache(resources, textures, LIMIT_BYTES);
 
         final Image level = cache.load(IMAGE);
         final Image hud = cache.load(IMAGE);
+        // #endregion image-cache-share
+
+        // #region image-cache-derive
 
         final PixelBuffer copy = level.copyToBuffer();
         copy.setPixel(0, 0, MARK);
         final Image highlight = cache.add(IMAGE, HIGHLIGHT, copy);
+        // #endregion image-cache-derive
 
         final int levelTexture = level.getTexture();
         final int hudTexture = hud.getTexture();
@@ -83,9 +88,11 @@ public final class ImageCacheExample
         final int cachedInUse = cache.size();
         final long bytesInUse = cache.getUsedBytes();
 
+        // #region image-cache-release
         level.release();
         hud.release();
         highlight.release();
+        // #endregion image-cache-release
         return new Result(levelTexture, hudTexture, highlightTexture, cachedInUse, cache.size(), bytesInUse);
     }
 

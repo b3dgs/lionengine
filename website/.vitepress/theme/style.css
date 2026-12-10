@@ -1,0 +1,111 @@
+/* Colors of the engine logo (docs/logo), contrast at least WCAG AA on both themes (ADR-0350 decision 7). */
+:root {
+  --vp-c-brand-1: #a85400;
+  --vp-c-brand-2: #b85c00;
+  --vp-c-brand-3: #a85400;
+  --vp-c-brand-soft: rgba(245, 124, 0, 0.14);
+  --vp-button-brand-bg: #a85400;
+  --vp-button-brand-hover-bg: #b85c00;
+  --vp-button-brand-active-bg: #8f4700;
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #f57c00 20%, #ffc107);
+  --vp-home-hero-image-background-image: radial-gradient(circle, rgba(255, 193, 7, 0.35), rgba(245, 124, 0, 0.12) 60%, transparent 70%);
+  --vp-home-hero-image-filter: blur(44px);
+}
+
+.dark {
+  --vp-c-brand-1: #ffb74d;
+  --vp-c-brand-2: #ffa726;
+  --vp-c-brand-3: #ffb74d;
+  --vp-c-brand-soft: rgba(255, 183, 77, 0.16);
+  --vp-button-brand-bg: #ffb74d;
+  --vp-button-brand-hover-bg: #ffc107;
+  --vp-button-brand-active-bg: #ffa726;
+  --vp-button-brand-text: #14110f;
+  --vp-button-brand-hover-text: #14110f;
+  --vp-c-bg: #14110f;
+  --vp-c-bg-alt: #1c1815;
+  --vp-c-bg-elv: #221d19;
+  --vp-c-bg-soft: #221d19;
+}
+
+/* Feature icons of the home page: a little larger, without the default tile. */
+.VPFeature .VPImage {
+  width: 48px;
+  height: 48px;
+}
+.VPFeature .icon {
+  background-color: transparent !important;
+  width: 56px !important;
+  height: 56px !important;
+}
+
+/* Icon at the start of a page title: an image whose path holds "/icons/" inside a heading. */
+.vp-doc h1 img[src*='/icons/'] {
+  display: inline-block;
+  width: 1.4em;
+  height: 1.4em;
+  margin: 0 0.35em 0 0;
+  vertical-align: -0.25em;
+}
+
+/* Screenshots: small on the page, square pixels, enlarged on a click (theme/viewer.ts). */
+.vp-doc img[src*='/shots/'] {
+  display: block;
+  width: 320px;
+  max-width: 100%;
+  margin: 16px 0;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+  image-rendering: pixelated;
+  cursor: zoom-in;
+  transition: transform 0.15s ease;
+}
+.vp-doc img[src*='/shots/']:hover {
+  transform: scale(1.02);
+}
+
+dialog.shot-viewer {
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: 100vw;
+  max-height: 100vh;
+  overflow: visible;
+  cursor: zoom-out;
+}
+dialog.shot-viewer::backdrop {
+  background: rgba(10, 8, 6, 0.82);
+}
+dialog.shot-viewer img {
+  display: block;
+  image-rendering: pixelated;
+  border-radius: 6px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+}
+dialog.shot-viewer p {
+  margin: 10px 0 0;
+  color: #fff8e1;
+  text-align: center;
+  font-size: 14px;
+}
+dialog.shot-viewer .shot-viewer-close {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f57c00;
+  color: #14110f;
+  font-size: 22px;
+  line-height: 30px;
+  cursor: pointer;
+}
+
+/* "Step" badges of the tutorial pages: <Badge type="tip" text="Step 1" />. */
+.vp-doc .VPBadge {
+  vertical-align: middle;
+}
