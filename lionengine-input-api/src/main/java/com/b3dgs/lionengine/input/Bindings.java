@@ -16,11 +16,14 @@
  */
 package com.b3dgs.lionengine.input;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonArray;
+import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 
 /**
@@ -94,6 +97,11 @@ public final class Bindings
     /** Error start: dead zone out of range. */
     static final String ERROR_DEAD_ZONE = "Dead zone must be in [0, 1): ";
 
+    /** Error: an action of the file the game does not declare. */
+    private static final String ERROR_UNKNOWN = "Action not declared by the game";
+    /** Error: an action of the game the file does not bind. */
+    private static final String ERROR_MISSING = "Missing value";
+
     /** No action. */
     private static final int[] NONE = new int[0];
 
@@ -112,15 +120,49 @@ public final class Bindings
         {
             throw new IllegalArgumentException("Root and actions must not be null");
         }
-        final Configuration file = new Configuration(root.asObject());
-        file.checkFormat(FORMAT, VERSION);
+        final JsonObject object = root.asObject();
+        return read(new Configuration(object), actions, object);
+    }
+
+    /**
+     * Reads a bindings definition file through its parameters (ADR-0331).
+     *
+     * @param file The configuration of the file.
+     * @param actions The actions the game declares, each required in the file.
+     * @param root The object of the file, to locate an error at a binding, {@code null} to locate it at its action.
+     * @return The bindings.
+     * @throws IllegalArgumentException If two actions share an id or a name.
+     * @throws DefinitionException If the file is not a valid bindings file of version 1 for these actions.
+     */
+    static Bindings read(Configuration file, List<Action> actions, JsonObject root)
+    {
+        BindingsSchema.KIND.read(file);
+        BindingsSchema.FILE_VERSION.readInt(file);
+        final Map<String, List<Object>> codes = BindingsSchema.ACTIONS.read(file);
         final Configuration table = file.getObject(ACTIONS);
         final BindingsBuilder builder = new BindingsBuilder();
+        final Set<String> names = new HashSet<>();
         for (int i = 0; i < actions.size(); i++)
         {
             final Action action = actions.get(i);
             builder.declare(action);
-            readCodes(builder, action, table.getArray(action.name()));
+            names.add(action.name());
+            if (!codes.containsKey(action.name()))
+            {
+                throw table.createError(action.name(), ERROR_MISSING);
+            }
+        }
+        for (final String name : codes.keySet())
+        {
+            if (!names.contains(name))
+            {
+                throw table.createError(name, ERROR_UNKNOWN);
+            }
+        }
+        for (int i = 0; i < actions.size(); i++)
+        {
+            final Action action = actions.get(i);
+            readCodes(builder, action, codes.get(action.name()), new Locator(root, table, action));
         }
         file.checkAllRead();
         return builder.build();
@@ -131,31 +173,30 @@ public final class Bindings
      *
      * @param builder The builder, with the action declared.
      * @param action The action.
-     * @param bindings The bindings of the action: code names or binding objects.
+     * @param bindings The bindings of the action, read through the parameter: code names or binding objects.
+     * @param locator The locator of the errors of the action.
      * @throws DefinitionException If a binding is invalid.
      */
-    private static void readCodes(BindingsBuilder builder, Action action, JsonArray bindings)
+    private static void readCodes(BindingsBuilder builder, Action action, List<Object> bindings, Locator locator)
     {
         final int count = bindings.size();
         for (int i = 0; i < count; i++)
         {
-            final JsonValue value = bindings.get(i);
-            if (value.getKind() == JsonValue.Kind.OBJECT)
+            final Object value = bindings.get(i);
+            if (value instanceof final Configuration binding)
             {
-                final Configuration binding = new Configuration(value.asObject());
-                final String name = binding.getString(CODE);
-                final double deadZone = binding.getDouble(DEAD_ZONE);
-                binding.checkAllRead();
-                final int code = getCode(name, value, action);
-                check(BindingsBuilder.checkDeadZone(code, deadZone), value, action);
-                check(builder.checkBinding(action, code, getSign(name)), value, action);
+                final String name = BindingsSchema.CODE.read(binding);
+                final double deadZone = BindingsSchema.DEAD_ZONE.readDouble(binding);
+                final int code = getCode(name, locator, i);
+                locator.check(BindingsBuilder.checkDeadZone(code, deadZone), i);
+                locator.check(builder.checkBinding(action, code, getSign(name)), i);
                 builder.bind(action, code, getSign(name), deadZone);
             }
             else
             {
-                final String name = value.asString();
-                final int code = getCode(name, value, action);
-                check(builder.checkBinding(action, code, getSign(name)), value, action);
+                final String name = (String) value;
+                final int code = getCode(name, locator, i);
+                locator.check(builder.checkBinding(action, code, getSign(name)), i);
                 builder.bind(action, code, getSign(name));
             }
         }
@@ -165,39 +206,20 @@ public final class Bindings
      * Returns the code of a code name with an optional sign prefix.
      *
      * @param name The name, such as {@code -KEY_LEFT}.
-     * @param value The value of the binding, for the error location.
-     * @param action The action, for the error.
+     * @param locator The locator of the errors of the action.
+     * @param index The index of the binding in the action.
      * @return The code.
      * @throws DefinitionException If it names no code.
      */
-    private static int getCode(String name, JsonValue value, Action action)
+    private static int getCode(String name, Locator locator, int index)
     {
         String code = name;
         if (name.startsWith(NEGATIVE))
         {
             code = name.substring(NEGATIVE.length());
         }
-        if (!InputCodes.isName(code))
-        {
-            throw new DefinitionException(InputCodes.ERROR_NAME + code, value, null, action.name());
-        }
+        locator.check(InputCodes.isName(code) ? null : InputCodes.ERROR_NAME + code, index);
         return InputCodes.getCode(code);
-    }
-
-    /**
-     * Throws the error of a binding, if any.
-     *
-     * @param error The error message, {@code null} if none.
-     * @param value The value of the binding, for the error location.
-     * @param action The action, for the error.
-     * @throws DefinitionException If {@code error} is not {@code null}.
-     */
-    private static void check(String error, JsonValue value, Action action)
-    {
-        if (error != null)
-        {
-            throw new DefinitionException(error, value, null, action.name());
-        }
     }
 
     /**
@@ -393,6 +415,54 @@ public final class Bindings
             final int code = codes[i];
             idsByCode[code][next[code]] = id;
             next[code]++;
+        }
+    }
+
+    /**
+     * Locates the errors of the bindings of one action: at the binding in the file, or at the action when the file
+     * object is not available.
+     */
+    private static final class Locator
+    {
+        /** The object of the file, {@code null} if not available. */
+        private final JsonObject root;
+        /** The configuration of the actions, to locate an error at an action. */
+        private final Configuration table;
+        /** The action. */
+        private final Action action;
+
+        /**
+         * Creates a locator.
+         *
+         * @param root The object of the file, {@code null} to locate at the action.
+         * @param table The configuration of the actions.
+         * @param action The action.
+         */
+        Locator(JsonObject root, Configuration table, Action action)
+        {
+            this.root = root;
+            this.table = table;
+            this.action = action;
+        }
+
+        /**
+         * Throws the error of a binding, if any.
+         *
+         * @param error The error message, {@code null} if none.
+         * @param index The index of the binding in the action.
+         * @throws DefinitionException If {@code error} is not {@code null}.
+         */
+        void check(String error, int index)
+        {
+            if (error != null)
+            {
+                if (root == null)
+                {
+                    throw table.createError(action.name(), error);
+                }
+                final JsonValue value = root.get(ACTIONS).asObject().get(action.name()).asArray().get(index);
+                throw new DefinitionException(error, value, null, action.name());
+            }
         }
     }
 }
