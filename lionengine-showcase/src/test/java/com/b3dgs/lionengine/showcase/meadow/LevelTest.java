@@ -198,8 +198,8 @@ final class LevelTest
         final Level level = assets.getLevel();
         final TileMap map = assets.getMap();
 
-        assertEquals(Tiles.GROUND, map.get(5, 1));
-        assertEquals(Tiles.GROUND + 4, map.get(5, 0));
+        assertEquals(Tiles.GROUND, map.get(3, 1));
+        assertEquals(Tiles.GROUND + 4, map.get(3, 0));
         assertEquals(Tiles.GROUND + 2, map.get(35, 1));
         assertEquals(Tiles.GROUND + 1, map.get(38, 1));
         assertEquals(Tiles.PLANK_LEFT, map.get(44, 5));
@@ -209,7 +209,7 @@ final class LevelTest
         assertEquals(Tiles.BRICK, map.get(15, 5));
         assertEquals(Tiles.STONE, map.get(66, 2));
         assertTrue(map.isEmpty(36, 1));
-        assertSame(TileCollision.EMPTY, map.getTileset().getCollision(map.get(6, 2)));
+        assertSame(TileCollision.EMPTY, map.getTileset().getCollision(map.get(17, 2)));
         assertSame(TileCollision.ONE_WAY, map.getTileset().getCollision(Tiles.PLANK));
         assertSame(TileCollision.SOLID, map.getTileset().getCollision(Tiles.HIDDEN));
         assertTrue(level.isGround(45, 5));
@@ -293,6 +293,108 @@ final class LevelTest
     }
 
     /**
+     * The other hills and ramps (ADR-0311): a ramp of one tile over four rising to a flat top of three tiles and
+     * descending by its quarters placed mirrored, a foot tile under each of its first two quarters, mirrored under the
+     * descent; a rise of one tile over two onto the plateau of the beetle; a 45-degree descent from the plateau after
+     * the high ledges. Each slope cell has the tile, the orientation and the heights given, the cell under it the tile
+     * given.
+     */
+    @Test
+    void testSlopes()
+    {
+        final int flipped = TileOrientation.FLIP_HORIZONTAL;
+        final int none = TileOrientation.NONE;
+        final int dirt = Tiles.GROUND + 4;
+        final int[][] cells =
+        {
+            {
+                5, Tiles.RAMP_1, none, Tiles.RAMP_1_FOOT, none, 0, 25
+            },
+            {
+                6, Tiles.RAMP_2, none, Tiles.RAMP_2_FOOT, none, 25, 50
+            },
+            {
+                7, Tiles.RAMP_3, none, dirt, none, 50, 75
+            },
+            {
+                8, Tiles.RAMP_4, none, dirt, none, 75, 100
+            },
+            {
+                9, Tiles.HILL_TOP, none, dirt, none, 100, 100
+            },
+            {
+                11, Tiles.HILL_TOP, none, dirt, none, 100, 100
+            },
+            {
+                12, Tiles.RAMP_4, flipped, dirt, none, 100, 75
+            },
+            {
+                13, Tiles.RAMP_3, flipped, dirt, none, 75, 50
+            },
+            {
+                14, Tiles.RAMP_2, flipped, Tiles.RAMP_2_FOOT, flipped, 50, 25
+            },
+            {
+                15, Tiles.RAMP_1, flipped, Tiles.RAMP_1_FOOT, flipped, 25, 0
+            },
+            {
+                40, Tiles.HILL_LOW, none, Tiles.HILL_LOW_FOOT, none, 0, 50
+            },
+            {
+                41, Tiles.HILL_HIGH, none, dirt, none, 50, 100
+            },
+            {
+                42, Tiles.HILL_TOP, none, dirt, none, 100, 100
+            },
+            {
+                121, Tiles.HILL_TOP, none, dirt, none, 100, 100
+            },
+            {
+                122, Tiles.HILL, flipped, Tiles.HILL_FOOT, flipped, 100, 0
+            }
+        };
+        final TileMap map = assets.getMap();
+        final Slope[] slopes =
+        {
+            new Slope(), new Slope()
+        };
+        for (final int[] cell : cells)
+        {
+            final int x = cell[0];
+            final String place = "Column " + x;
+            assertEquals(cell[1], map.get(x, HILL_ROW), place);
+            assertEquals(cell[2], map.getOrientation(x, HILL_ROW), place);
+            assertEquals(cell[3], map.get(x, HILL_ROW - 1), place);
+            assertEquals(cell[4], map.getOrientation(x, HILL_ROW - 1), place);
+            assertTrue(assets.getLevel().isSolid(x, HILL_ROW - 1), place);
+            assertEquals(1, map.querySlopes(new Box(x + 0.5, HILL_ROW + 0.5, 0.5, 0.5), slopes), place);
+            assertEquals(cell[5] / 100.0, slopes[0].getLeft(), place);
+            assertEquals(cell[6] / 100.0, slopes[0].getRight(), place);
+        }
+        assertEquals(0.75, map.getTileset().getSlopeLeft(Tiles.RAMP_4));
+        assertEquals(0.25, map.getTileset().getSlopeRight(Tiles.RAMP_1));
+    }
+
+    /**
+     * A flat run of at least twelve tiles of ground, with no slope and no pit, is left before the den, for a loop of a
+     * later change (ADR-0311).
+     */
+    @Test
+    void testFlatRun()
+    {
+        final Level level = assets.getLevel();
+        int run = 0;
+        int longest = 0;
+        for (int x = 0; x < (int) level.getDen().getCenterX(); x++)
+        {
+            final boolean flat = level.isSolid(x, 1) && !level.isGround(x, 2) && x > level.getWidth() / 2;
+            run = flat ? run + 1 : 0;
+            longest = Math.max(longest, run);
+        }
+        assertTrue(longest >= 12, "Longest flat run: " + longest);
+    }
+
+    /**
      * Every tile the level places is drawn: its cell of the tileset image has opaque pixels; the hidden tile of a
      * bumping block is drawn empty.
      */
@@ -324,6 +426,10 @@ final class LevelTest
         assertEquals(0, countOpaque(sheet, Tiles.HIDDEN));
         assertTrue(placed[Tiles.HILL_FOOT]);
         assertTrue(placed[Tiles.HILL_LOW_FOOT]);
+        for (int tile = Tiles.RAMP_1; tile <= Tiles.RAMP_2_FOOT; tile++)
+        {
+            assertTrue(placed[tile], "Tile " + tile);
+        }
         assertTrue(tiles > 20, "Tiles placed: " + tiles);
     }
 

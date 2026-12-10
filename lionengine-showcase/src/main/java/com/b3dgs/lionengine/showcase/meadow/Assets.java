@@ -75,6 +75,10 @@ final class Assets
     static final ResourceKey ITEMS_IMAGE = new ResourceKey("images/items.png");
     /** Items sheet. */
     static final ResourceKey ITEMS = new ResourceKey("sheets/items");
+    /** Image of the frames of a sparkle. */
+    static final ResourceKey SPARKLES_IMAGE = new ResourceKey("images/sparkles.png");
+    /** Sheet of the frames of a sparkle. */
+    static final ResourceKey SPARKLES = new ResourceKey("sheets/sparkles");
     /** Den image. */
     static final ResourceKey DEN_IMAGE = new ResourceKey("images/den.png");
     /** Den sheet. */
@@ -124,6 +128,8 @@ final class Assets
     private static final int DEN_HEIGHT = 96;
     /** Side of an icon, in pixels. */
     private static final int ICON = 16;
+    /** Side of a frame of a sparkle, in pixels. */
+    private static final int SPARKLE = 8;
 
     /**
      * Creates the resources of the game: every packaged file, served under its key.
@@ -159,6 +165,8 @@ final class Assets
     private final SpriteSheet denSheet;
     /** Display icons. */
     private final SpriteSheet iconSheet;
+    /** Frames of a sparkle. */
+    private final SpriteSheet sparkleSheet;
     /** Image cache of the game, owned by the thread that loaded it. */
     private final ImageCache cache;
 
@@ -180,6 +188,7 @@ final class Assets
         itemSheet = sheets.add(ITEMS, ITEMS_IMAGE, grid);
         denSheet = sheets.add(DEN, DEN_IMAGE, new SheetGrid(DEN_WIDTH, DEN_HEIGHT));
         iconSheet = sheets.add(ICONS, ICONS_IMAGE, new SheetGrid(ICON, ICON));
+        sparkleSheet = sheets.add(SPARKLES, SPARKLES_IMAGE, new SheetGrid(SPARKLE, SPARKLE));
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
         bitmapFont.setLayer(TEXT_LAYER);
         layers = new Image[]
@@ -290,6 +299,16 @@ final class Assets
     SpriteSheet getIcons()
     {
         return iconSheet;
+    }
+
+    /**
+     * Returns the frames of a sparkle of a coin taken: a star of four points twinkling out, four frames of 8 pixels.
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getSparkles()
+    {
+        return sparkleSheet;
     }
 
     /**

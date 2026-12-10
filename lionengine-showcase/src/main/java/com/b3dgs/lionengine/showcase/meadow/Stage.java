@@ -72,6 +72,8 @@ final class Stage
     private static final double FALL_LIFT = 4.0;
     /** Center of a tile, from its corner, in meters. */
     private static final double CENTER = 0.5;
+    /** Most coins kept by step for the sparkles: more than the fox can touch at once and a block. */
+    private static final int MOST_TAKEN = 8;
 
     /** The level. */
     private final Level level;
@@ -81,6 +83,12 @@ final class Stage
     private final boolean[] coinGrid;
     /** The effects. */
     private final Effects effects = new Effects();
+    /** Horizontal center of each coin taken in the last step, in meters. */
+    private final double[] takenX = new double[MOST_TAKEN];
+    /** Vertical center of each coin taken in the last step, in meters. */
+    private final double[] takenY = new double[MOST_TAKEN];
+    /** Coins taken in the last step. */
+    private int taken;
     /** The objects of the current life. */
     private Actors actors;
     /** State. */
@@ -188,6 +196,7 @@ final class Stage
     {
         events = pending;
         pending = 0;
+        taken = 0;
         effects.update(seconds);
         updateBump(seconds);
         clock = Math.max(0.0, clock - seconds);
@@ -470,17 +479,27 @@ final class Stage
                 if (coinGrid[tile])
                 {
                     coinGrid[tile] = false;
-                    addCoin();
+                    addCoin(x + CENTER, y + CENTER);
                 }
             }
         }
     }
 
     /**
-     * Counts a coin taken, and an extra life every {@value Tuning#COINS_PER_LIFE} coins.
+     * Counts a coin taken, and an extra life every {@value Tuning#COINS_PER_LIFE} coins, and keeps where it was for the
+     * sparkles of the step.
+     *
+     * @param x The horizontal center of the coin, in meters.
+     * @param y The vertical center of the coin, in meters.
      */
-    private void addCoin()
+    private void addCoin(double x, double y)
     {
+        if (taken < MOST_TAKEN)
+        {
+            takenX[taken] = x;
+            takenY[taken] = y;
+            taken++;
+        }
         coins++;
         score += Tuning.COIN_POINTS;
         events |= EVENT_COIN;
@@ -561,7 +580,7 @@ final class Stage
         else
         {
             effects.add(Effects.COIN, x + CENTER, y + 1.0, 0);
-            addCoin();
+            addCoin(x + CENTER, y + 1.0 + CENTER);
         }
     }
 
@@ -611,6 +630,39 @@ final class Stage
     Effects getEffects()
     {
         return effects;
+    }
+
+    /**
+     * Returns the number of coins taken in the last step, out of the tiles or out of a block, up to eight.
+     *
+     * @return The coins taken in the last step.
+     */
+    int getTakenCount()
+    {
+        return taken;
+    }
+
+    /**
+     * Returns the horizontal center of a coin taken in the last step.
+     *
+     * @param index The coin, from {@code 0} to {@link #getTakenCount()} excluded.
+     * @return The center, in meters.
+     */
+    double getTakenX(int index)
+    {
+        return takenX[index];
+    }
+
+    /**
+     * Returns the vertical center of a coin taken in the last step: the middle of its tile, or of the tile over the
+     * block it came out of.
+     *
+     * @param index The coin, from {@code 0} to {@link #getTakenCount()} excluded.
+     * @return The center, in meters.
+     */
+    double getTakenY(int index)
+    {
+        return takenY[index];
     }
 
     /**

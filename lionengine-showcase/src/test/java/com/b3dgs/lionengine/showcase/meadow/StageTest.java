@@ -302,7 +302,8 @@ final class StageTest
     }
 
     /**
-     * A walking monster turns back before the edge of its ground, never walking into a pit or the water.
+     * A walking monster turns back before the edge of its ground, never walking into a pit or the water: once landed,
+     * it is on the ground at every step, a ramp down to lower ground included (ADR-0311), and above the water.
      */
     @Test
     void testWalkerLedge()
@@ -318,23 +319,21 @@ final class StageTest
             }
         }
         assertFalse(walkers.isEmpty());
-        final double[] floor = new double[walkers.size()];
-        for (int i = 0; i < floor.length; i++)
-        {
-            floor[i] = actors.getMonsters().get(walkers.get(i)).getOriginY();
-        }
         for (int step = 0; step < SECOND * 40; step++)
         {
             place(1.5, GROUND);
             stage.update(0, false, STEP);
-            for (int i = 0; i < floor.length; i++)
+            for (int i = 0; i < walkers.size(); i++)
             {
                 final long id = walkers.get(i);
-                if (actors.getTransformables().has(id) && !actors.getMonsters().get(id).isDefeated())
+                if (step > 0 && actors.getTransformables().has(id) && !actors.getMonsters().get(id).isDefeated())
                 {
                     final int index = i;
-                    assertTrue(actors.getTransformables().get(id).getY() > floor[i] - 1.0,
-                               () -> "Walker " + index + " fell at " + actors.getTransformables().get(id).getX());
+                    final Transformable position = actors.getTransformables().get(id);
+                    assertTrue(actors.getJumpables().get(id).isGrounded(),
+                               () -> "Walker " + index + " fell at " + position.getX());
+                    assertTrue(position.getY() - position.getHeight() / 2.0 > Tuning.WATER_HEIGHT,
+                               () -> "Walker " + index + " in the water at " + position.getX());
                 }
             }
         }

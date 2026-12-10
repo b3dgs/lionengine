@@ -33,7 +33,8 @@ package com.b3dgs.lionengine.showcase.meadow;
  * which swaps its heights (REQ-MAP-012). The flat top of a hill is a slope of full height, not a solid tile, so that a
  * walker coming up the hill is not lifted onto a step (ADR-0263); the cells under a hill are dirt. The cell under the
  * low end of a rise is a foot tile (ADR-0298): dirt with, in its upper corner, the grass of the slope coming down to
- * the grass of the ground beside it, mirrored under a descent as the slope above it is.
+ * the grass of the ground beside it, mirrored under a descent as the slope above it is. A ramp of one tile over four
+ * has a foot tile under each of its first two quarters, whose grass goes below their cell (ADR-0311).
  * </p>
  */
 final class Tiles
@@ -70,6 +71,18 @@ final class Tiles
     static final int HILL_FOOT = 28;
     /** Solid earth under the low end of {@link #HILL_LOW}: dirt, and the grass of the slope reaching the ground. */
     static final int HILL_LOW_FOOT = 29;
+    /** First quarter of a ramp rising one tile over four to the right: heights {@code 0} and {@code 0.25}. */
+    static final int RAMP_1 = 32;
+    /** Second quarter of a ramp rising one tile over four to the right: heights {@code 0.25} and {@code 0.5}. */
+    static final int RAMP_2 = 33;
+    /** Third quarter of a ramp rising one tile over four to the right: heights {@code 0.5} and {@code 0.75}. */
+    static final int RAMP_3 = 34;
+    /** Last quarter of a ramp rising one tile over four to the right: heights {@code 0.75} and {@code 1}. */
+    static final int RAMP_4 = 35;
+    /** Solid earth under {@link #RAMP_1}: dirt, and the grass of the ramp reaching the ground. */
+    static final int RAMP_1_FOOT = 36;
+    /** Solid earth under {@link #RAMP_2}: dirt, and the grass of the ramp going below its cell. */
+    static final int RAMP_2_FOOT = 37;
 
     /**
      * Private constructor.

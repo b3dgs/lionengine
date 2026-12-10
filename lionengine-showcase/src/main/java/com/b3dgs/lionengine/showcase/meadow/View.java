@@ -106,6 +106,8 @@ final class View
     private final Backdrop backdrop;
     /** Colors of the tiles line by line, for the cells of the tileset drawn outside the map. */
     private final Raster raster;
+    /** Dust of the fox and sparkles of the coins. */
+    private final Particles particles;
 
     /**
      * Creates the drawing.
@@ -119,6 +121,7 @@ final class View
         text = game.getText();
         backdrop = game.getBackdrop();
         raster = game.getRaster();
+        particles = game.getParticles();
         assets.getMap().setLayer(TILE_LAYER);
     }
 
@@ -142,6 +145,7 @@ final class View
         renderMonsters(stage, view, alpha);
         renderHero(stage, view, alpha);
         renderEffects(stage, view);
+        particles.render(commands, view, alpha);
     }
 
     /**

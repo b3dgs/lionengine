@@ -140,6 +140,8 @@ public final class Game extends ShowcaseGame
     private final Backdrop backdrop;
     /** Colors of the tiles line by line, and the water. */
     private final Raster raster;
+    /** Dust of the fox and sparkles of the coins. */
+    private final Particles particles;
 
     /**
      * Creates the game and loads the level and the images.
@@ -158,6 +160,7 @@ public final class Game extends ShowcaseGame
         setFont(assets.getFont());
         backdrop = new Backdrop(assets, getCommands());
         raster = Raster.create(resources, assets, renderer.getTextureStore());
+        particles = Particles.create(resources, assets, renderer.getTextureStore());
     }
 
     @Override
@@ -225,6 +228,7 @@ public final class Game extends ShowcaseGame
             probe.close();
         }
         sounds.release();
+        particles.release();
         raster.close();
         assets.release();
     }
@@ -351,5 +355,15 @@ public final class Game extends ShowcaseGame
     Raster getRaster()
     {
         return raster;
+    }
+
+    /**
+     * Returns the particles.
+     *
+     * @return The dust of the fox and the sparkles of the coins.
+     */
+    Particles getParticles()
+    {
+        return particles;
     }
 }

@@ -543,17 +543,24 @@ def hill_tile(left, right):
     return tile.image().crop((0, 0, CELL, CELL))
 
 
-def foot_tile(left, right):
+def foot_tile(left, right, before=None):
     """The earth under the low end of a slope tile (ADR-0298): the dirt of the ground and, in its upper corner, the
-    grass of the slope coming down to the grass of the ground beside it. Drawn on four cells with its neighbors, the
-    grass of the ground on its left and the slope above it, so that the grass, its light and its shade go on from one
-    tile to the next, then cut out. Rising to the right as the slope is: placed mirrored under a descent."""
+    grass of the slope coming down to the grass on its left. Drawn on four cells with its neighbors, the grass on its
+    left and the slope above it, so that the grass, its light and its shade go on from one tile to the next, then cut
+    out. The grass on its left is the grass of the ground, or, given the heights before of the slope tile on its left,
+    the band of that slope reaching down into its own foot tile (ADR-0311): the second foot of a ramp of one tile over
+    four. Rising to the right as the slope is: placed mirrored under a descent."""
     tile = lit(2 * CELL, 2 * CELL)
     earth(tile, True, CELL, CELL)
     tops = [surface(left, right, x) for x in range(CELL)]
     draw = tile.part(cast=3, closed=False, depth=4)
-    ground_grass(draw, CELL)
+    if before is None:
+        ground_grass(draw, CELL)
+    else:
+        slope_grass(draw, [surface(before[0], before[1], x) for x in range(CELL)])
     slope_grass(draw, tops, CELL)
+    if before is not None:
+        slope_light(tile, [surface(before[0], before[1], x) for x in range(CELL)])
     slope_light(tile, tops, CELL)
     return tile.image().crop((CELL, CELL, 2 * CELL, 2 * CELL))
 
@@ -751,11 +758,12 @@ def crate():
 
 
 def tiles():
-    """The tileset: 8 by 4 cells (see Tiles.java); the last row holds the tiles of the hills, slopes rising to the
+    """The tileset: 8 by 5 cells (see Tiles.java); the fourth row holds the tiles of the hills, slopes rising to the
     right (ADR-0268): 45 degrees, the low and the high half of a rise of one tile over two, and the flat top of a
     hill, drawn as the ground; then the earth under the low end of the 45-degree slope and of the low half
-    (ADR-0298)."""
-    image = sheet(8, 4)
+    (ADR-0298). The fifth row holds the four quarters of a ramp rising one tile over four, then the earth under the
+    first two, whose grass goes below their cell (ADR-0311)."""
+    image = sheet(8, 5)
     for index in range(8):
         paste(image, index, ground_tile(index >= 4, index & 1, index & 2), 8)
     paste(image, 8, stone(), 8)
@@ -778,6 +786,10 @@ def tiles():
     paste(image, 27, ground_tile(False, False, False), 8)
     paste(image, 28, foot_tile(0.0, 1.0), 8)
     paste(image, 29, foot_tile(0.0, 0.5), 8)
+    for quarter in range(4):
+        paste(image, 32 + quarter, hill_tile(quarter / 4.0, (quarter + 1) / 4.0), 8)
+    paste(image, 36, foot_tile(0.0, 0.25), 8)
+    paste(image, 37, foot_tile(0.25, 0.5, (0.0, 0.25)), 8)
     return image
 
 
@@ -1156,6 +1168,25 @@ def splash(frame):
     return cell
 
 
+def sparkles():
+    """The sparkles of a coin taken (ADR-0311): four frames of 8 by 8 pixels, played over the life of a particle, a
+    star of four points that twinkles out: a white heart, pale gold arms and gold tips, then shorter arms, a small
+    cross and a last speck."""
+    image = Image.new("RGBA", (32, 8), (0, 0, 0, 0))
+    pale = (255, 240, 150, 255)
+    for frame, reach in enumerate((3, 2, 1, 0)):
+        left = frame * 8
+        for step in range(1, reach + 1):
+            color = GOLD if step == reach and reach > 1 else pale
+            for dx, dy in ((step, 0), (-step, 0), (0, step), (0, -step)):
+                image.putpixel((left + 3 + dx, 3 + dy), color)
+        if frame == 1:
+            for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+                image.putpixel((left + 3 + dx, 3 + dy), GOLD)
+        image.putpixel((left + 3, 3), WHITE if frame < 3 else pale)
+    return image
+
+
 def items():
     """The items sheet: the coin turning, the heart beating, the hit mark, the splash."""
     image = sheet(4, 4)
@@ -1367,6 +1398,7 @@ def main():
     actor_palette(fox_sheet).convert("RGB").save(os.path.join(IMAGES, "fox-palette.png"))
     actor_palette(monster_sheet).convert("RGB").save(os.path.join(IMAGES, "monsters-palette.png"))
     items().save(os.path.join(IMAGES, "items.png"))
+    sparkles().save(os.path.join(IMAGES, "sparkles.png"))
     dens().save(os.path.join(IMAGES, "den.png"))
     icons().save(os.path.join(IMAGES, "icons.png"))
     Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(os.path.join(IMAGES, "white.png"))
