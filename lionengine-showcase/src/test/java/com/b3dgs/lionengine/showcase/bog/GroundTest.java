@@ -104,6 +104,22 @@ final class GroundTest
     }
 
     /**
+     * A cell holding a post taken around a building costs more until the posts are forgotten (ADR-0308).
+     */
+    @Test
+    void testPosts()
+    {
+        final Ground ground = new Ground(Level.SIZE, Level.SIZE);
+        ground.takePost(4.5, 6.5);
+        ground.takePost(4.5, 6.5);
+        ground.takePost(-1.0, 6.5);
+        assertEquals(Ground.POST, ground.getCost(4, 6));
+        assertEquals(Ground.FREE, ground.getCost(5, 6));
+        ground.clearPosts();
+        assertEquals(Ground.FREE, ground.getCost(4, 6));
+    }
+
+    /**
      * The collision reads one solid box of one meter per blocked cell overlapping its area, row by row, the cells
      * around the map included, a cell only touched not found.
      */

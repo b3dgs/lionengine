@@ -33,9 +33,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  *
  * <p>
  * The units never block each other: the separation is soft, and only the collision with the blocked cells stops a
- * unit. A unit at rest steps aside when pushed, but not a close combat unit striking from its post around its target
- * ({@link Posts}): it would turn round its target and drift into the others. The side a unit faces and whether it
- * walks follow its velocity, for the view.
+ * unit. A unit at rest steps aside when pushed, but not a close combat unit ordered to attack striking from its post
+ * around its target ({@link Posts}): it would turn round its target and drift into the others. A unit striking a
+ * target it chose itself steps aside, so that the others of its side reach their own posts (ADR-0308). The side a
+ * unit faces and whether it walks follow its velocity, for the view.
  * </p>
  */
 final class Steer implements GameSystem
@@ -118,20 +119,20 @@ final class Steer implements GameSystem
     }
 
     /**
-     * Tells whether a unit holds its post around its target while it strikes.
+     * Tells whether a unit holds its post around its target while it strikes: a unit ordered to attack.
      *
      * @param fight The fight of the unit.
-     * @return {@code true} if striking with a post.
+     * @return {@code true} if striking with a post on a target given by an order.
      */
     private static boolean isHolding(Fight fight)
     {
-        return fight.isStriking() && fight.getPost() != Posts.NONE;
+        return fight.isStriking() && fight.getPost() != Posts.NONE && fight.isOrdered();
     }
 
     /**
      * Turns the push of a unit at rest by {@value #YIELD} degrees counter-clockwise, so that it steps aside: a unit
      * pushed straight ahead by another one walking through it would be pushed along the walker's way, slowing it down
-     * (ADR-0284), except a unit that strikes from its attack post (ADR-0305).
+     * (ADR-0284), except a unit ordered to attack that strikes from its attack post (ADR-0305, ADR-0308).
      *
      * @param movable The motion of the unit at rest.
      */

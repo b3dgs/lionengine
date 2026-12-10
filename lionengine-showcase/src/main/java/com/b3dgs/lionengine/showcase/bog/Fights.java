@@ -29,13 +29,15 @@ import com.b3dgs.lionengine.traits.Transformable;
  * before buildings, ties by the object id; a worker fights only the target an order gave it or the unit that hurt it.
  * A unit within its range of its target stops, faces it and attacks; else it walks to it: straight when nearer than
  * {@value #DIRECT} m, else along a path asked again when the target moved {@value #MOVED} m (at most every
- * {@value #PATIENCE} s), to the cells beside a building. A close combat unit ordered to attack walks to its own post
- * around its target ({@link Posts}) and attacks once within its range and at its post, or with no other unit of the
- * target near it, or held at rest off it for {@value #PATIENCE} s, so that a group ordered to attack spreads around
- * its target instead of stacking in its middle (a target the unit chose itself is still reached at its middle: the
- * posts there would change the balance of the armies, {@code BalanceTest}). A target the unit chose itself is chased
- * up to {@value #CHASE} times its sight from where the chase started, then the unit goes back there; an attack-move
- * goes on to its point once its fight is over, and rests there.
+ * {@value #PATIENCE} s), to the cells beside a building. A close combat unit holds its own post around its target
+ * ({@link Posts}), so that a group spreads around its target instead of stacking in its middle. Ordered to attack, it
+ * walks to its post, round a target unit, and attacks once within its range and at its post, or with no other unit of
+ * the target near it, or held at rest off it for {@value #PATIENCE} s. On a target it chose itself (a look, an answer,
+ * an attack-move), it walks straight to its post and attacks as soon as it is within its range on the way; when it has
+ * no first post and the first posts of its target are all held by others, it turns at its next look to the nearest
+ * enemy it sees with a first post left, and a close combat unit looking for a target prefers such an enemy (ADR-0308).
+ * A target the unit chose itself is chased up to {@value #CHASE} times its sight from where the chase started, then
+ * the unit goes back there; an attack-move goes on to its point once its fight is over, and rests there.
  * </p>
  */
 final class Fights
@@ -92,6 +94,27 @@ final class Fights
     }
 
     /**
+     * Notes in the passability the cells of the posts the units alive took around the buildings, for the paths of
+     * this step.
+     */
+    void markPosts()
+    {
+        ground.clearPosts();
+        final Query units = board.getUnits();
+        for (int i = 0; i < units.getCount(); i++)
+        {
+            final Fight fight = board.getUnit(units.getId(i)).getFight();
+            final long target = fight.getTarget();
+            final boolean building = target != Fight.NONE && !board.isUnit(target) && Combat.isTarget(board, target);
+            if (building && fight.getPost() != Posts.NONE && !board.getUnit(units.getId(i)).isDead())
+            {
+                posts.locate(target, fight.getPost(), point);
+                ground.takePost(point[0], point[1]);
+            }
+        }
+    }
+
+    /**
      * Looks for a target for a soldier at rest.
      *
      * @param id The soldier.
@@ -140,10 +163,48 @@ final class Fights
             }
             else
             {
-                mind = pursue(id, unit, stepSeconds);
+                mind = pursue(id, unit, scan, stepSeconds);
             }
         }
         return mind;
+    }
+
+    /**
+     * Tells whether a unit waits for a first post around a target it chose itself: a close combat soldier, or a unit on
+     * an attack-move, with no first post.
+     *
+     * @param unit The unit.
+     * @return {@code true} if waiting.
+     */
+    private boolean isWaiting(Unit unit)
+    {
+        final Fight fight = unit.getFight();
+        final boolean chooses = !fight.isOrdered() && (fight.isAdvancing() || !unit.getKind().isWorker());
+        final int post = fight.getPost();
+        return chooses
+               && !unit.getKind().isDistant()
+               && (post == Posts.NONE || post >= Posts.countInner(board, fight.getTarget()));
+    }
+
+    /**
+     * Turns a unit waiting for a first post to another target it sees when the first posts of its target are all held
+     * by others: the nearest enemy with a first post left, if one.
+     *
+     * @param id The unit.
+     * @param unit Its trait.
+     */
+    private void retarget(long id, Unit unit)
+    {
+        final Fight fight = unit.getFight();
+        final long target = fight.getTarget();
+        if (posts.isFull(id, target))
+        {
+            final long found = nearest(id, unit);
+            if (found != Fight.NONE && found != target && !posts.isFull(id, found))
+            {
+                fight.retarget(found);
+            }
+        }
     }
 
     /**
@@ -236,15 +297,21 @@ final class Fights
     }
 
     /**
-     * Attacks the target of a unit when within its range, else walks to it, or gives up a chase too long.
+     * Attacks the target of a unit when within its range, else walks to it, or gives up a chase too long; a unit
+     * waiting for a first post around a target it chose may first turn to another one.
      *
      * @param id The unit.
      * @param unit Its trait.
+     * @param scan Whether it may look for another target at this step.
      * @param stepSeconds The step, in seconds.
      * @return The mind it keeps or takes.
      */
-    private Mind pursue(long id, Unit unit, double stepSeconds)
+    private Mind pursue(long id, Unit unit, boolean scan, double stepSeconds)
     {
+        if (scan && isWaiting(unit))
+        {
+            retarget(id, unit);
+        }
         final Fight fight = unit.getFight();
         final long target = fight.getTarget();
         final Transformable position = board.getPosition(id);
@@ -252,7 +319,7 @@ final class Fights
         final double y = position.getY();
         final double chase = Math.hypot(x - fight.getFromX(), y - fight.getFromY());
         Mind mind = Mind.ATTACK;
-        final boolean held = fight.isOrdered() && !unit.getKind().isDistant();
+        final boolean held = !unit.getKind().isDistant();
         final int post = held ? posts.keep(id, unit, target) : Posts.NONE;
         if (Combat.distance(board, x, y, target) <= unit.getKind().getRange()
             && isSettled(id, unit, target, post, stepSeconds))
@@ -278,10 +345,10 @@ final class Fights
     }
 
     /**
-     * Tells whether a unit within its range of its target may attack where it stands: a unit without a post, a unit
-     * within {@value Minds#ARRIVED} m of its post, a unit that no other unit fighting the target stands within
-     * {@value Steer#SEPARATION_RADIUS} m of (alone, it attacks at once), or a unit held off its post under
-     * {@value Steer#WALK} m/s for {@value #PATIENCE} s (its post cannot be reached).
+     * Tells whether a unit within its range of its target may attack where it stands: a unit without a post or on a
+     * target it chose itself, a unit within {@value Minds#ARRIVED} m of its post, a unit that no other unit fighting
+     * the target stands within {@value Steer#SEPARATION_RADIUS} m of (alone, it attacks at once), or a unit held off
+     * its post under {@value Steer#WALK} m/s for {@value #PATIENCE} s (its post cannot be reached).
      *
      * @param id The unit.
      * @param unit Its trait.
@@ -293,7 +360,7 @@ final class Fights
     private boolean isSettled(long id, Unit unit, long target, int post, double stepSeconds)
     {
         final Fight fight = unit.getFight();
-        boolean settled = post == Posts.NONE;
+        boolean settled = post == Posts.NONE || !fight.isOrdered();
         if (!settled)
         {
             posts.locate(target, post, point);
@@ -381,8 +448,8 @@ final class Fights
     }
 
     /**
-     * Walks a unit toward a target unit: straight to its post, or to the target without one, when near; else along a
-     * path asked again when the target moved.
+     * Walks a unit toward a target unit when near: to its post, round the target when ordered to attack and straight
+     * on a target it chose itself, or to the target without one; else along a path asked again when the target moved.
      *
      * @param id The unit.
      * @param unit Its trait.
@@ -403,9 +470,13 @@ final class Fights
         {
             point[0] = tx;
             point[1] = ty;
-            if (post != Posts.NONE)
+            if (post != Posts.NONE && fight.isOrdered())
             {
                 posts.toward(target, post, position.getX(), position.getY(), point);
+            }
+            else if (post != Posts.NONE)
+            {
+                posts.locate(target, post, point);
             }
             unit.follow(point, 1, ground.getRevision());
             board.getSteerer(id).setPathIndex(0);
@@ -444,7 +515,8 @@ final class Fights
     }
 
     /**
-     * Returns the nearest enemy a unit sees within its sight: units before buildings, ties by the object id.
+     * Returns the nearest enemy a unit sees within its sight: units before buildings, for a close combat unit the units
+     * with a first post left before the others ({@link Posts#isFull(long, long)}), ties by the object id.
      *
      * @param id The unit.
      * @param unit Its trait.
@@ -454,8 +526,10 @@ final class Fights
     {
         final Transformable position = board.getPosition(id);
         final double reach = unit.getKind().getSight();
+        final boolean close = !unit.getKind().isDistant();
         long found = Fight.NONE;
         double best = Double.POSITIVE_INFINITY;
+        boolean full = true;
         final Query units = board.getUnits();
         for (int i = 0; i < units.getCount(); i++)
         {
@@ -463,11 +537,16 @@ final class Fights
             final Unit enemy = board.getUnit(other);
             final Transformable place = board.getPosition(other);
             final double away = Math.hypot(place.getX() - position.getX(), place.getY() - position.getY());
-            if (enemy.getSide() != unit.getSide() && away <= reach && isBetter(away, other, best, found)
-                && isSeen(unit.getSide(), enemy, place))
+            if (enemy.getSide() != unit.getSide() && away <= reach && isSeen(unit.getSide(), enemy, place))
             {
-                found = other;
-                best = away;
+                final boolean nearer = isBetter(away, other, best, found);
+                final boolean crowded = (nearer || full) && close && posts.isFull(id, other);
+                if (isPreferred(nearer, crowded, full))
+                {
+                    found = other;
+                    best = away;
+                    full = crowded;
+                }
             }
         }
         if (found == Fight.NONE)
@@ -488,6 +567,29 @@ final class Fights
     private boolean isSeen(int side, Unit enemy, Transformable place)
     {
         return !enemy.isDead() && !enemy.getChore().isHidden() && sight.sees(side, place.getX(), place.getY());
+    }
+
+    /**
+     * Tells whether a candidate is preferred to the best one: one with a first post left before one without, then the
+     * nearer.
+     *
+     * @param nearer Whether the candidate is nearer than the best one.
+     * @param crowded Whether the first posts of the candidate are all held by others.
+     * @param full Whether the first posts of the best one are all held by others, {@code true} if none yet.
+     * @return {@code true} if preferred.
+     */
+    private static boolean isPreferred(boolean nearer, boolean crowded, boolean full)
+    {
+        final boolean preferred;
+        if (nearer)
+        {
+            preferred = !crowded || full;
+        }
+        else
+        {
+            preferred = full && !crowded;
+        }
+        return preferred;
     }
 
     /**
