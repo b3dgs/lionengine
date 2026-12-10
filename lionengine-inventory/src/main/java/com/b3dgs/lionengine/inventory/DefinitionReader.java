@@ -16,56 +16,21 @@
  */
 package com.b3dgs.lionengine.inventory;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 
 /**
  * Reading of one item of a catalog definition file into an {@link ItemDefinition}, its quality and attributes checked
- * against the declarations of the catalog, every mistake located (REQ-INV-001, REQ-DEF-002, ADR-0170 decisions 2 and
- * 3, ADR-0174).
+ * against the declarations of the catalog, every mistake located (REQ-INV-001, REQ-DEF-002, REQ-EDIT-002, ADR-0170
+ * decisions 2 and 3, ADR-0174, ADR-0331). Each value is read through its parameter of {@link CatalogSchema}.
  */
 final class DefinitionReader
 {
-    /** Member of the category. */
-    static final String CATEGORY = "category";
-    /** Member of the quality. */
-    static final String QUALITY = "quality";
-    /** Member of the width, of an item in cells or of an icon rectangle in pixels. */
-    static final String WIDTH = "width";
-    /** Member of the height, of an item in cells or of an icon rectangle in pixels. */
-    static final String HEIGHT = "height";
-    /** Member of the maximum stack. */
-    static final String MAX_STACK = "maxStack";
-    /** Member of the container. */
-    static final String CONTAINER = "container";
-    /** Member of the container columns. */
-    static final String COLUMNS = "columns";
-    /** Member of the container rows. */
-    static final String ROWS = "rows";
-    /** Member of the categories a container accepts. */
-    static final String ACCEPTS = "accepts";
-    /** Member of the description lines. */
-    static final String DESCRIPTION = "description";
-    /** Member of the icon. */
-    static final String ICON = "icon";
-    /** Member of the image key of an icon object. */
-    static final String IMAGE = "image";
-    /** Member of the left of an icon rectangle. */
-    static final String X = "x";
-    /** Member of the top of an icon rectangle. */
-    static final String Y = "y";
-
-    /** Error start: a value below 1. */
-    static final String ERROR_BELOW_ONE = "Below 1: ";
-    /** Error start: a negative value. */
-    static final String ERROR_NEGATIVE = "Negative: ";
     /** Error start: an undeclared quality. */
     static final String ERROR_QUALITY = "Quality not declared by the catalog: ";
     /** Error start: an undeclared attribute. */
@@ -99,61 +64,6 @@ final class DefinitionReader
     }
 
     /**
-     * Reads an optional value of at least 1.
-     *
-     * @param configuration The configuration of the object.
-     * @param name The member.
-     * @param defaultValue The value of an absent member.
-     * @return The value.
-     * @throws DefinitionException If the member is not an {@code int} or is below 1.
-     */
-    private static int readAtLeastOne(Configuration configuration, String name, int defaultValue)
-    {
-        final int value = configuration.getInt(name, defaultValue);
-        if (value < 1)
-        {
-            throw configuration.createError(name, ERROR_BELOW_ONE + value);
-        }
-        return value;
-    }
-
-    /**
-     * Reads a required value of at least 1.
-     *
-     * @param configuration The configuration of the object.
-     * @param name The member.
-     * @return The value.
-     * @throws DefinitionException If the member is missing, not an {@code int} or below 1.
-     */
-    private static int readAtLeastOne(Configuration configuration, String name)
-    {
-        final int value = configuration.getInt(name);
-        if (value < 1)
-        {
-            throw configuration.createError(name, ERROR_BELOW_ONE + value);
-        }
-        return value;
-    }
-
-    /**
-     * Reads a required value of at least 0.
-     *
-     * @param configuration The configuration of the object.
-     * @param name The member.
-     * @return The value.
-     * @throws DefinitionException If the member is missing, not an {@code int} or negative.
-     */
-    private static int readNotNegative(Configuration configuration, String name)
-    {
-        final int value = configuration.getInt(name);
-        if (value < 0)
-        {
-            throw configuration.createError(name, ERROR_NEGATIVE + value);
-        }
-        return value;
-    }
-
-    /**
      * Reads the optional description lines.
      *
      * @param item The configuration of the item.
@@ -162,13 +72,13 @@ final class DefinitionReader
      */
     private static void readDescription(Configuration item, ItemDefinitionBuilder builder)
     {
-        final JsonArray lines = item.getArray(DESCRIPTION, null);
+        final List<String> lines = CatalogSchema.DESCRIPTION.read(item);
         if (lines != null)
         {
             final int count = lines.size();
             for (int i = 0; i < count; i++)
             {
-                builder.description(lines.get(i).asString());
+                builder.description(lines.get(i));
             }
         }
     }
@@ -183,19 +93,19 @@ final class DefinitionReader
      */
     private static void readIcon(Configuration item, JsonObject object, ItemDefinitionBuilder builder)
     {
-        final JsonValue value = object.get(ICON);
+        final JsonValue value = object.get(CatalogSchema.ICON.getName());
         if (value != null && value.getKind() == JsonValue.Kind.OBJECT)
         {
-            final Configuration icon = item.getObject(ICON);
-            builder.icon(CatalogReader.readText(icon, IMAGE),
-                         readNotNegative(icon, X),
-                         readNotNegative(icon, Y),
-                         readAtLeastOne(icon, WIDTH),
-                         readAtLeastOne(icon, HEIGHT));
+            final Configuration icon = item.getObject(CatalogSchema.ICON.getName());
+            builder.icon(CatalogReader.readText(icon, CatalogSchema.ICON_IMAGE),
+                         CatalogSchema.ICON_X.readInt(icon),
+                         CatalogSchema.ICON_Y.readInt(icon),
+                         CatalogSchema.ICON_WIDTH.readInt(icon),
+                         CatalogSchema.ICON_HEIGHT.readInt(icon));
         }
         else
         {
-            builder.icon(CatalogReader.readText(item, ICON));
+            builder.icon(CatalogReader.readText(item, CatalogSchema.ICON));
         }
     }
 
@@ -209,53 +119,55 @@ final class DefinitionReader
      */
     private static void readContainer(Configuration item, ItemDefinitionBuilder builder, boolean stackable)
     {
-        final Configuration container = item.getObject(CONTAINER, null);
+        final Configuration container = CatalogSchema.ITEM_CONTAINER.read(item);
         if (container != null)
         {
-            final int columns = readAtLeastOne(container, COLUMNS);
-            final int rows = readAtLeastOne(container, ROWS);
+            final int columns = CatalogSchema.COLUMNS.readInt(container);
+            final int rows = CatalogSchema.ROWS.readInt(container);
+            final String name = CatalogSchema.ITEM_CONTAINER.getName();
             if ((long) columns * rows > Inventory.MAX_CELLS)
             {
-                throw item.createError(CONTAINER, ERROR_CELLS + columns + BY + rows);
+                throw item.createError(name, ERROR_CELLS + columns + BY + rows);
             }
             if (stackable)
             {
-                throw item.createError(CONTAINER, ERROR_STACKABLE);
+                throw item.createError(name, ERROR_STACKABLE);
             }
-            final JsonArray accepts = container.getArray(ACCEPTS, null);
+            final List<String> accepts = CatalogSchema.ACCEPTS.read(container);
             if (accepts == null)
             {
                 builder.container(columns, rows);
             }
             else
             {
-                builder.container(columns, rows, readAccepts(accepts));
+                builder.container(columns, rows, checkAccepts(container, accepts));
             }
         }
     }
 
     /**
-     * Reads the categories a container accepts.
+     * Checks the categories a container accepts.
      *
-     * @param accepts The array of the categories.
-     * @return The categories, in their order.
-     * @throws DefinitionException If a category is not a string or is empty.
+     * @param container The configuration of the container.
+     * @param accepts The categories, read as texts.
+     * @return The categories.
+     * @throws DefinitionException If a category is empty, located at its element.
      */
-    private static List<String> readAccepts(JsonArray accepts)
+    private static List<String> checkAccepts(Configuration container, List<String> accepts)
     {
         final int count = accepts.size();
-        final List<String> categories = new ArrayList<>(count);
         for (int i = 0; i < count; i++)
         {
-            final JsonValue value = accepts.get(i);
-            final String category = value.asString();
-            if (category.isEmpty())
+            if (accepts.get(i).isEmpty())
             {
-                throw new DefinitionException(CatalogReader.ERROR_EMPTY + ACCEPTS, value, null, ACCEPTS);
+                final String name = CatalogSchema.ACCEPTS.getName();
+                throw new DefinitionException(CatalogReader.ERROR_EMPTY + name,
+                                              container.getArray(name).get(i),
+                                              null,
+                                              name);
             }
-            categories.add(category);
         }
-        return categories;
+        return accepts;
     }
 
     /**
@@ -268,13 +180,12 @@ final class DefinitionReader
      */
     ItemDefinition read(Configuration item, JsonObject object)
     {
-        final ItemDefinitionBuilder builder = new ItemDefinitionBuilder(item.getString(CatalogReader.ID));
-        builder.name(CatalogReader.readText(item, CatalogReader.NAME))
-               .category(CatalogReader.readText(item, CATEGORY))
+        final ItemDefinitionBuilder builder = new ItemDefinitionBuilder(CatalogSchema.ITEM_ID.read(item));
+        builder.name(CatalogReader.readText(item, CatalogSchema.ITEM_NAME))
+               .category(CatalogReader.readText(item, CatalogSchema.CATEGORY))
                .quality(readQuality(item))
-               .size(readAtLeastOne(item, WIDTH, ItemDefinition.DEFAULT_WIDTH),
-                     readAtLeastOne(item, HEIGHT, ItemDefinition.DEFAULT_HEIGHT));
-        final int maxStack = readAtLeastOne(item, MAX_STACK, ItemDefinition.DEFAULT_MAX_STACK);
+               .size(CatalogSchema.WIDTH.readInt(item), CatalogSchema.HEIGHT.readInt(item));
+        final int maxStack = CatalogSchema.MAX_STACK.readInt(item);
         builder.maxStack(maxStack);
         readContainer(item, builder, maxStack > 1);
         readAttributes(item, object, builder);
@@ -293,10 +204,10 @@ final class DefinitionReader
      */
     private String readQuality(Configuration item)
     {
-        final String quality = CatalogReader.readText(item, QUALITY);
+        final String quality = CatalogReader.readText(item, CatalogSchema.QUALITY_REF);
         if (!qualities.contains(quality))
         {
-            throw item.createError(QUALITY, ERROR_QUALITY + quality);
+            throw item.createError(CatalogSchema.QUALITY_REF.getName(), ERROR_QUALITY + quality);
         }
         return quality;
     }
@@ -312,11 +223,10 @@ final class DefinitionReader
      */
     private void readAttributes(Configuration item, JsonObject object, ItemDefinitionBuilder builder)
     {
-        final JsonValue member = object.get(CatalogReader.ATTRIBUTES);
-        if (member != null)
+        final Configuration values = CatalogSchema.ITEM_ATTRIBUTES.read(item);
+        if (values != null)
         {
-            final Configuration values = item.getObject(CatalogReader.ATTRIBUTES);
-            final JsonObject names = member.asObject();
+            final JsonObject names = object.get(CatalogSchema.ITEM_ATTRIBUTES.getName()).asObject();
             final int count = names.size();
             for (int i = 0; i < count; i++)
             {

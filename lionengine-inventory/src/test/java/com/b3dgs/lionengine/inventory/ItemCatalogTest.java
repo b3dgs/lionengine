@@ -61,7 +61,7 @@ final class ItemCatalogTest
     /** Error start of an unknown member. */
     private static final String UNKNOWN = "Unknown field";
     /** Error start of a value below 1. */
-    private static final String BELOW_ONE = "Below 1: ";
+    private static final String BELOW_ONE = "Below the minimum 1: ";
     /** Error start of a malformed color. */
     private static final String COLOR = "Invalid color";
     /** Error start of a duplicate id. */
@@ -115,8 +115,8 @@ final class ItemCatalogTest
      */
     static Stream<Arguments> mistakes()
     {
-        return Stream.of(Arguments.of("\"version\": 1", "\"version\": 2", 3, "version", "Unsupported version 2"),
-                         Arguments.of("\"lionengine.items\"", "\"lionengine.sheet\"", 2, "format", "Unknown format"),
+        return Stream.of(Arguments.of("\"version\": 1", "\"version\": 2", 3, "version", "Above the maximum 1: 2"),
+                         Arguments.of("\"lionengine.items\"", "\"lionengine.sheet\"", 2, "format", "Unknown value lionengine.sheet"),
                          Arguments.of("\"descriptionColor\": \"#A0A0A0\",", "", 1, "descriptionColor", "Missing"),
                          Arguments.of("\"descriptionColor\"", "\"weight\": 3, \"descriptionColor\"", 15, "weight",
                                       UNKNOWN),
@@ -166,7 +166,7 @@ final class ItemCatalogTest
                                       "{\"image\": \"a.png\", \"x\": -1, \"y\": 0, \"width\": 8, \"height\": 8}",
                                       66,
                                       "x",
-                                      "Negative: -1"),
+                                      "Below the minimum 0: -1"),
                          Arguments.of("\"inventory/arrow.png\"",
                                       "{\"image\": \"a.png\", \"x\": 0, \"y\": 0, \"width\": 0, \"height\": 8}",
                                       66,
