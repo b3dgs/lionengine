@@ -296,7 +296,8 @@
         </profile>
         <!-- Runs only the class that writes the screenshots of the tutorial website (tag "website-screenshots",
              WebsiteScreenshotsTest of lionengine-examples, ADR-0350 decision 6) into website/src/public/shots,
-             on demand: xvfb-run -a mvn -B -pl lionengine-examples -am verify -Pwebsite-screenshots (website/AGENTS.md). -->
+             on demand (website/AGENTS.md):
+             xvfb-run -a mvn -B -pl lionengine-examples -am verify -Pwebsite-screenshots -->
         <profile>
             <id>website-screenshots</id>
             <properties>
