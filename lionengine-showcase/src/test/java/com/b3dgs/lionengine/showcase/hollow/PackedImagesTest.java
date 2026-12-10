@@ -56,7 +56,7 @@ final class PackedImagesTest
     /** A display mode of the monitor. */
     private static final DisplayMode MODE = new DisplayMode(1920, 1080, 60, 32);
     /** The images the game loads, all packed. */
-    private static final int PACKED = 52;
+    private static final int PACKED = 53;
     /** The images cached beside them: the knight, the brute and the white pixel the inventory panels add. */
     private static final int UNPACKED = 3;
     /**

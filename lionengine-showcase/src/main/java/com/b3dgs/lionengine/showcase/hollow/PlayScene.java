@@ -233,6 +233,10 @@ final class PlayScene implements Scene
         final ScreenFlash flash = game.getAssets().getFlash();
         flash.update(unscaledDeltaSeconds);
         flash.render(game.getCommands(), Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
+        final Controls controls = game.getControls();
+        final boolean world = !paused && !screen.isOpen();
+        final boolean aim = world && view.isMonsterAt(stage, controls.getPointerX(), controls.getPointerY());
+        game.renderCursor(aim ? Cursor.AIM : Cursor.ARROW);
     }
 
     /**

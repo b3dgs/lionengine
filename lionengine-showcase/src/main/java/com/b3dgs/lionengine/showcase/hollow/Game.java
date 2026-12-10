@@ -50,7 +50,8 @@ import com.b3dgs.lionengine.showcase.ShowcaseGame;
  *
  * <p>
  * The game owns its images, its level, its sounds and its two scenes, a menu and the hunt. The game logic allocates
- * nothing at each step but the items the monsters leave and the short notices of the display.
+ * nothing at each step but the items the monsters leave and the short notices of the display. On a desktop, the
+ * system cursor is hidden while the window has the focus and the game draws its own (ADR-0313).
  * </p>
  *
  * @since 11.0.0
@@ -200,6 +201,8 @@ public final class Game extends ShowcaseGame
     private final GameSounds sounds;
     /** The names and descriptions of the items, in the language of the player. */
     private final ItemTexts items;
+    /** The cursor of the game, drawn where the system one is hidden. */
+    private final Cursor cursor;
 
     /**
      * Creates the game.
@@ -218,6 +221,7 @@ public final class Game extends ShowcaseGame
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         items = new ItemTexts(assets.getWares().getCatalog(), getStrings());
         setFont(assets.getFont());
+        cursor = Cursor.create(platform);
     }
 
     @Override
@@ -266,6 +270,7 @@ public final class Game extends ShowcaseGame
     @Override
     protected void release()
     {
+        cursor.close();
         sounds.release();
         particles.release();
         assets.release();
@@ -277,6 +282,35 @@ public final class Game extends ShowcaseGame
     void applyVolumes()
     {
         sounds.setVolumes(settings.getMusic(), settings.getEffects(), Settings.MAX_VOLUME);
+    }
+
+    /**
+     * Draws the cursor of the game at the pointer, over everything, where the game draws its own: never played by
+     * touch (ADR-0313).
+     *
+     * @param shape The shape: {@link Cursor#ARROW} or {@link Cursor#AIM}.
+     */
+    void renderCursor(int shape)
+    {
+        if (!controls.isTouch())
+        {
+            cursor.render(getCommands(),
+                          assets.getCursor(),
+                          shape,
+                          controls.getPointerX(),
+                          controls.getPointerY(),
+                          controls.isPointerInside());
+        }
+    }
+
+    /**
+     * Returns the cursor of the game.
+     *
+     * @return The cursor.
+     */
+    Cursor getCursor()
+    {
+        return cursor;
     }
 
     /**
