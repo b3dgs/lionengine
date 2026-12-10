@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * Tests of the rigid bodies of the level, created from their definition files: the column of light crates the fox
  * knocks over and pushes into a pit, and the post it wakes, which topples across the next pit, a bridge the fox
- * crosses on (REQ-DYN-005, REQ-DOC-001, ADR-0266).
+ * crosses on (REQ-DYN-005, REQ-DOC-001, ADR-0266, ADR-0307).
  */
 final class PhysicsTest
 {
@@ -98,6 +98,23 @@ final class PhysicsTest
     private static final int LIFT_HOLD = 3;
     /** Steps of the drive against the column of crates. */
     private static final int LIFT_STEPS = 90;
+    /** First start of the probe of the column of crates, in meters. */
+    private static final double PROBE_FIRST = 127.5;
+    /** Distance between two starts of the probe of the column of crates, in meters. */
+    private static final double PROBE_SPACING = 0.05;
+    /** Starts of the probe of the column of crates. */
+    private static final int PROBE_STARTS = 21;
+    /** Steps of the jump of the probe of the column of crates, from the first step. */
+    private static final int PROBE_JUMPS = 30;
+    /** Steps the jump key is held in the probe of the column of crates: a short hop and a full jump. */
+    private static final int[] PROBE_HOLDS =
+    {
+        LIFT_HOLD, PRESS
+    };
+    /** Steps of a run of the probe of the column of crates: two seconds, the fall into the pit included. */
+    private static final int PROBE_STEPS = 120;
+    /** Horizontal move over which the fox is thrown aside in one step, in meters. */
+    private static final double THROWN = 0.3;
     /** Relative tolerance on a mass. */
     private static final double EPSILON = 1.0e-9;
 
@@ -282,6 +299,31 @@ final class PhysicsTest
     }
 
     /**
+     * The probe of the column of crates: the fox runs right from 21 starts before the column and jumps at each of the
+     * first 30 steps, a short hop or a full jump, for two seconds; in none of the 1260 runs is it lifted faster than its
+     * jump or thrown aside by more than 0.3 m in one step. Before ADR-0307, 70 runs threw it out of the box of a crate
+     * it was squeezed into, up to 1.9 m (OQ-256).
+     */
+    @Test
+    void testNoLiftAgainstColumn()
+    {
+        final StringBuilder lifts = new StringBuilder();
+        final int perStart = PROBE_JUMPS * PROBE_HOLDS.length;
+        for (int run = 0; run < PROBE_STARTS * perStart; run++)
+        {
+            final int column = run / perStart;
+            final int jump = run % perStart / PROBE_HOLDS.length;
+            final int hold = PROBE_HOLDS[run % PROBE_HOLDS.length];
+            final String lift = lift(play(), PROBE_FIRST + column * PROBE_SPACING, jump, hold);
+            if (lift != null)
+            {
+                lifts.append(lift);
+            }
+        }
+        assertEquals("", lifts.toString());
+    }
+
+    /**
      * The fox runs into the post, which wakes and topples across the pit: it lies on both edges. The fox is stopped by
      * its end, hops onto it, crosses the pit standing on it and runs on.
      */
@@ -362,6 +404,40 @@ final class PhysicsTest
         assertEquals(BODIES, again.length);
         assertTrue(body(stage, again[1]).isSleeping());
         assertEquals(GROUND + 0.5, at(stage, again[1]).getY());
+    }
+
+    /**
+     * Runs the fox right from a place on the ground, with one jump, and tells the first step that lifts it faster than
+     * its jump or throws it aside.
+     *
+     * @param stage The stage, playing.
+     * @param start The horizontal center of the fox at the start, in meters.
+     * @param jump The step of the jump.
+     * @param hold The steps the jump key is held.
+     * @return The step and the move, {@code null} for none.
+     */
+    private static String lift(Stage stage, double start, int jump, int hold)
+    {
+        final Actors actors = stage.getActors();
+        final Transformable fox = at(stage, actors.getHero());
+        fox.setPosition(start, GROUND + Tuning.HERO_HEIGHT / 2.0);
+        fox.setPreviousPosition(fox.getX(), fox.getY());
+        final double rise = Tuning.JUMP_SPEED * STEP + EPSILON;
+        String lift = null;
+        int step = 0;
+        while (lift == null && step < PROBE_STEPS)
+        {
+            final double x = fox.getX();
+            final double y = fox.getY();
+            stage.update(1, step >= jump && step < jump + hold, STEP);
+            if (fox.getY() - y > rise || Math.abs(fox.getX() - x) > THROWN)
+            {
+                lift = start + " " + jump + " " + hold + " at " + step + ": " + x + ", " + y + " to " + fox.getX()
+                       + ", " + fox.getY() + "\n";
+            }
+            step++;
+        }
+        return lift;
     }
 
     /**

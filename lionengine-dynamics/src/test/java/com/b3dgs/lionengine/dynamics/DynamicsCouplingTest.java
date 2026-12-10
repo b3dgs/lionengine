@@ -182,6 +182,44 @@ final class DynamicsCouplingTest
     }
 
     /**
+     * The movers see the outline of a polygon body, its corners turned with it, counterclockwise, held by its box and
+     * the same at the start and at the end of the step while it is still; a circle has no outline (ADR-0307).
+     */
+    @Test
+    void testOutlinesGivenToMovers()
+    {
+        final Arena arena = new Arena();
+        final long turned = arena.box(BodyType.STATIC, 0.0, 0.5, 0.5, 0.5);
+        final long round = arena.create(4.0, 0.5);
+        arena.bodies.add(round).setShape(new Circle(0.0, 0.0, 0.5));
+        arena.world.flush();
+        arena.body(turned).setAngle(45.0);
+
+        arena.run(2);
+
+        final SolidBodies seen = arena.collision.getSolidBodies();
+        assertEquals(turned, seen.getSolidId(0));
+        final double[] previous = new double[2 * SolidBodies.MAX_CORNERS];
+        final double[] current = new double[2 * SolidBodies.MAX_CORNERS];
+        assertEquals(0, seen.getSolidOutline(1, previous, current));
+        assertEquals(4, seen.getSolidOutline(0, previous, current));
+        final Box box = new Box(0.0, 0.0, 1.0, 1.0);
+        seen.getSolidBoxes(0, box, box);
+        final double corner = Math.sqrt(0.5);
+        double area = 0.0;
+        for (int i = 0; i < 4; i++)
+        {
+            final int next = (i + 1) % 4;
+            assertEquals(previous[2 * i], current[2 * i]);
+            assertEquals(previous[2 * i + 1], current[2 * i + 1]);
+            assertEquals(corner, Math.hypot(current[2 * i], current[2 * i + 1] - 0.5), 1e-9);
+            assertTrue(current[2 * i] >= box.getMinX() - 1e-9 && current[2 * i] <= box.getMaxX() + 1e-9);
+            area += current[2 * i] * current[2 * next + 1] - current[2 * next] * current[2 * i + 1];
+        }
+        assertEquals(2.0, area, 1e-9);
+    }
+
+    /**
      * A push on a body that is not dynamic, or whose rigid body was removed, does nothing and does not give way; a
      * body already moving away faster than the mover gives way without impulse; a body moving away slower than the
      * sleep speed does not give way.

@@ -33,10 +33,9 @@ import com.b3dgs.lionengine.physics.Box;
  * bodies of the {@link SolidBodies} of the system, as solid objects (ADR-0257): their ID, layer, mask and role, their
  * box at the previous position (captured at the step start by {@link TransformCaptureSystem}) and at the end position
  * (the bounding box of a circle; for a body, the boxes it gives), and their displacement of the step (for a body, the
- * displacement of the center of its box). The end box of a pushable follows it when the push-out moves it
- * ({@link #update(int, Transformable, Collidable)}). The entries are sorted by ID, so an entry index is the rank of its
- * object and every loop over them
- * runs in ascending ID.
+ * displacement of the center of its box) and, for a body, its outline ({@link BodyOutlines}, ADR-0307). The end box
+ * of a pushable follows it when the push-out moves it ({@link #update(int, Transformable, Collidable)}). The entries
+ * are sorted by ID, so an entry index is the rank of its object and every loop over them runs in ascending ID.
  * </p>
  *
  * <p>
@@ -75,6 +74,8 @@ final class SolidObjects
     private Box[] previous = NO_BOXES;
     /** The boxes at the end positions. */
     private Box[] end = NO_BOXES;
+    /** The outlines of the bodies, by body index. */
+    private final BodyOutlines outlines = new BodyOutlines();
     /** The number of entries. */
     private int count;
 
@@ -260,6 +261,64 @@ final class SolidObjects
     }
 
     /**
+     * Tells whether an entry is a body with an outline: the movers collide with its outline (ADR-0307).
+     *
+     * @param entry The entry.
+     * @return {@code true} for a body with an outline, {@code false} for an object or a body seen by its box.
+     */
+    boolean hasOutline(int entry)
+    {
+        return bodyIndexes[entry] != NONE && outlines.has(bodyIndexes[entry]);
+    }
+
+    /**
+     * Tells whether the outline of an entry moved during the step.
+     *
+     * @param entry The entry, {@link #hasOutline(int)}.
+     * @return {@code true} if a corner moved.
+     */
+    boolean isOutlineMoved(int entry)
+    {
+        return outlines.isMoved(bodyIndexes[entry]);
+    }
+
+    /**
+     * Returns the side of the outline of an entry a mover box is on ({@link BodyOutlines#side(int, boolean, Box)}).
+     *
+     * @param entry The entry, {@link #hasOutline(int)}.
+     * @param atEnd {@code true} at the end of the step, {@code false} at the start.
+     * @param mover The box of the mover.
+     * @param principal {@code true} to keep only the side of the largest component of the direction.
+     * @return The side, one of the sides of {@link BodyOutlines}.
+     */
+    int getSide(int entry, boolean atEnd, Box mover, boolean principal)
+    {
+        return outlines.side(bodyIndexes[entry], atEnd, mover, principal);
+    }
+
+    /**
+     * Writes the box of an entry seen from a mover: its box, or for a body with an outline the extent of its outline
+     * within the rows and the columns of the mover box ({@link BodyOutlines}).
+     *
+     * @param entry The entry.
+     * @param atEnd {@code true} at the end of the step, {@code false} at the start.
+     * @param mover The box of the mover.
+     * @param seen The box seen from the mover, written.
+     */
+    void toSeen(int entry, boolean atEnd, Box mover, Box seen)
+    {
+        final Box bounds = atEnd ? end[entry] : previous[entry];
+        if (hasOutline(entry))
+        {
+            outlines.toBox(bodyIndexes[entry], atEnd, mover, bounds, seen);
+        }
+        else
+        {
+            seen.set(bounds);
+        }
+    }
+
+    /**
      * Tells whether an entry and a mover collide by their layers: each mask includes the other's layer.
      *
      * @param entry The entry.
@@ -324,6 +383,7 @@ final class SolidObjects
             positions[count] = NONE;
             bodyIndexes[count] = i;
             bodies.getSolidBoxes(i, previous[count], end[count]);
+            outlines.read(bodies, i);
             displacementsX[count] = end[count].getX() - previous[count].getX();
             displacementsY[count] = end[count].getY() - previous[count].getY();
             count++;
