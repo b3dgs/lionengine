@@ -1,6 +1,6 @@
 # ADR-0333 — Engine-native level format, Tiled and LDtk as importers
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-10
 - Decision makers: project owner (choice of 2026-12-10: an engine-native level format, Tiled and LDtk kept as importers); agent, for the content of the format and its module, reviewed in the pull request and reversible by a superseding ADR
 - Related requirements: `REQ-DEF-001`, `REQ-DEF-002`, `REQ-RT-007`, `REQ-MAP-*`
@@ -58,6 +58,6 @@ Files still open in Tiled. Rejected: engine data hidden in text properties, and 
 
 ## Validation
 
-Format chosen by the owner on 2026-12-10; the content of decision 1 and the module of decision 2 are proposed and not yet approved. Points left to the batch that specifies the format:
+Accepted by the owner on 2026-12-10 (answers 2ok 3ok 7ok 8ok 9ok to the packet of PR #1317, after the choices of 2026-12-08 and 2026-12-10). Points left to the batch that specifies the format:
 - the encoding of large tile layers (an array of numbers, or a compact text that keeps diffs readable);
 - the size limits.

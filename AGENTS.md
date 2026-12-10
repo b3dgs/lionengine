@@ -38,6 +38,7 @@ Before writing Java, read [`docs/implementation-guide.md`](docs/implementation-g
 - Do not treat a successful compilation as a functional validation.
 - Do not assume that a Java 25 feature, a Java API or a dependency works on Android/DEX. Verify it first with [`docs/android-compatibility.md`](docs/android-compatibility.md), including when the *core library desugaring* is required (its support and configuration must be verified and documented).
 - Do not add a dependency (library, plugin, codec) without recording its purpose, its license and its Android compatibility in [`docs/dependencies.md`](docs/dependencies.md) (ADR-0032).
+- Do not break the engine-editor compatibility rule ([ADR-0330](docs/decisions/0330-engine-editor-scope-and-organization.md) decision 9): an engine change that breaks the editor fails `mvn -B verify`; the editor modules use only public engine APIs and no engine module depends on them (`scripts/check-modules.py`); a factory of a definition file declares every parameter it reads in its schema, and reads none it does not declare (the completeness suite); every data file of `examples` and `showcase` round trips through the editor and an editor view draws the same as the game; every feature page states its "Editor impact". When the editor needs what the engine lacks, raise an engine change request; never work around the engine in the editor.
 - Do not modify the body of an `ACCEPTED` ADR. Only editorial fixes (typos, broken links) are allowed; anything else requires a new ADR that supersedes it.
 
 ## 3. Procedure before implementation

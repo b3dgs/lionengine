@@ -1,6 +1,6 @@
 # ADR-0334 — Desktop editor on Swing and FlatLaf, extended by explicit registration
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-10
 - Decision makers: project owner (choice of 2026-12-10: Swing with FlatLaf rather than JavaFX, given the editor ships with a minimal Java runtime; no web application; Eclipse RCP not wanted); agent, for the integration and the extension model, reviewed in the pull request and reversible by a superseding ADR
 - Related requirements: `REQ-RT-007`, `REQ-RT-008`, `REQ-CORE-005`
@@ -98,4 +98,4 @@ A complete workbench. Rejected: OSGi and Tycho, SWT, heavy (see [ADR-0330](0330-
 
 ## Validation
 
-Toolkit chosen by the owner on 2026-12-10; the rest is not yet approved.
+Accepted by the owner on 2026-12-10 (answers 2ok 3ok 7ok 8ok 9ok to the packet of PR #1317, after the choices of 2026-12-08 and 2026-12-10).

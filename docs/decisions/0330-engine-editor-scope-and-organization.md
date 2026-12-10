@@ -1,6 +1,6 @@
 # ADR-0330 — Engine editor: scope, organization and the compatibility rule between engine and editor
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-10
 - Decision makers: project owner (request of 2026-12-08: a full editor of every engine feature and an in-game editor, usable as is and extensible per game, any engine change checked against the editor and any editor proposal compatible with the engine; refactoring the engine and updating older specifications allowed); agent, for the points marked "agent", reviewed in the pull request and reversible by a superseding ADR
 - Related requirements: `REQ-RT-007`, `REQ-DEF-001`, `REQ-DEF-002`, `REQ-CORE-005`, `REQ-DOC-001`; new `REQ-EDIT-*` requirements to be written when this ADR is applied
@@ -110,4 +110,4 @@ A complete workbench. Rejected: OSGi and Tycho in the build ([ADR-0234](0234-par
 
 ## Validation
 
-Not yet approved. The owner's choices of 2026-12-10 are recorded in the decision packet of the pull request that adds this ADR.
+Accepted by the owner on 2026-12-10 (answers 2ok 3ok 7ok 8ok 9ok to the packet of PR #1317, after the choices of 2026-12-08 and 2026-12-10).

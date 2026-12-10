@@ -1,0 +1,12 @@
+| REQ-EDIT-001 | Must | VALIDATED | ADR-0330, ADR-0332 | — | round-trip tests of `REQ-EDIT-003`; the `validate` command on `examples` and `showcase` in CI (planned) | no test yet (phases E1 to E5) |
+| REQ-EDIT-002 | Must | VALIDATED | ADR-0331 | — | completeness contract suite of the `core` test JAR, run on the registry of each module; unit tests of `Schema` and `Parameter` (planned, [`features/parameter-schemas.md`](features/parameter-schemas.md)) | no test yet (phase E1) |
+| REQ-EDIT-003 | Must | VALIDATED | ADR-0330, ADR-0332 | — | round trip of every data file of `examples` and `showcase` (planned) | no test yet (phases E2 to E5) |
+| REQ-EDIT-004 | Must | VALIDATED | ADR-0335 | — | headless tests of the application between steps and of each live reloader (planned) | no test yet (phase E2) |
+| REQ-EDIT-005 | Must | VALIDATED | ADR-0335 | OQ-273 | tests of the scope of the player profile and of the replay of a patch after a changed base; the packaging check of a release build (planned) | no test yet (phases E2, E6, E7) |
+| REQ-EDIT-006 | Should | VALIDATED | ADR-0330, ADR-0334 | OQ-270 | render-parity tests through the recording backend of `test-support` (planned) | no test yet (phase E3) |
+| REQ-EDIT-007 | Must | VALIDATED | ADR-0332 | — | unit tests of every operation, undo and redo, validation, journal replay with a changed base (planned) | no test yet (phase E2) |
+| REQ-EDIT-008 | Must | VALIDATED | ADR-0333 | OQ-272 | loader and writer tests, every error with file, line and field; a showcase level converted and played the same (planned) | no test yet (phase E5) |
+| REQ-EDIT-009 | Must | VALIDATED | ADR-0330 | — | `scripts/check-modules.py`; the Android verification job (planned, once the modules are declared) | no test yet (from the first declared editor module) |
+| REQ-EDIT-010 | Must | VALIDATED | ADR-0331, ADR-0337 | — | tests of each command and of the agent server over a fake standard input and output; the `validate` step of CI (planned) | no test yet (phases E1, E5, E7) |
+| REQ-EDIT-011 | Must | VALIDATED | ADR-0336 | — | a manual run of the packaging workflow per system (planned) | no test yet (non-automatable in CI: a manual run per system) |
+| REQ-EDIT-012 | Must | VALIDATED | ADR-0334 | OQ-270, OQ-271 | JUnit tests of `editor`; platform tests of `editor-swing` under `xvfb-run -a`; a compiled example of a per-game launcher (planned) | no test yet (phases E3, E4) |
