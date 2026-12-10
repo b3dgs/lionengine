@@ -131,7 +131,7 @@ final class Steer implements GameSystem
     /**
      * Turns the push of a unit at rest by {@value #YIELD} degrees counter-clockwise, so that it steps aside: a unit
      * pushed straight ahead by another one walking through it would be pushed along the walker's way, slowing it down
-     * (ADR-0284).
+     * (ADR-0284), except a unit that strikes from its attack post (ADR-0305).
      *
      * @param movable The motion of the unit at rest.
      */

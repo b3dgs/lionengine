@@ -32,8 +32,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * Each hunt takes place where the {@link Settings} say: in the hollow drawn for the game, or in a random one made for
  * that hunt. The weather runs beside the rules; what it tells to hear and the crackle of a fire are the ambience,
- * played one sound a frame beside the sound of the hunt (ADR-0188). The rain is heard at the volume of the drops
- * drawn, and falls silent with them, even in the middle of its sound, and when the hunt is left.
+ * played one sound a frame beside the sound of the hunt (ADR-0188, ADR-0305). The rain is heard at the volume of the
+ * drops drawn, and falls silent with them, even in the middle of its sound, and when the hunt is left.
  * </p>
  */
 final class PlayScene implements Scene
