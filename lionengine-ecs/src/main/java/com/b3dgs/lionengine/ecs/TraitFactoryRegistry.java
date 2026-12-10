@@ -16,9 +16,12 @@
  */
 package com.b3dgs.lionengine.ecs;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Registry;
+import com.b3dgs.lionengine.Schema;
 
 /**
  * The trait factories of one world, by registry id: what an object definition file may name (REQ-RT-007,
@@ -38,7 +41,8 @@ import com.b3dgs.lionengine.Registry;
  * one trait type, but one definition file names a trait type once. The registry is used by
  * {@link ObjectDefinition#read(com.b3dgs.lionengine.JsonValue, TraitFactoryRegistry)}; it delegates the id rules, the
  * unknown and duplicate checks and the check of the unread parameters to the {@link Registry} of {@code core}, so its
- * errors are {@link DefinitionException}s naming the id.
+ * errors are {@link DefinitionException}s naming the id. It gives the {@link Schema} each factory declares
+ * ({@link TraitFactory#getSchema()}) by id, and its ids in registration order (ADR-0331, REQ-EDIT-002).
  * </p>
  *
  * <p>
@@ -90,7 +94,38 @@ public final class TraitFactoryRegistry
         {
             throw new IllegalArgumentException("Trait factory must not be null");
         }
-        registry.register(id, parameters -> createEntry(id, storage, factory, parameters));
+        final Schema schema = factory.getSchema();
+        if (schema == null)
+        {
+            registry.register(id, parameters -> createEntry(id, storage, factory, parameters));
+        }
+        else
+        {
+            registry.register(id, schema, parameters -> createEntry(id, storage, factory, parameters));
+        }
+    }
+
+    /**
+     * Returns the schema of the parameters of a trait registry id.
+     *
+     * @param id The registry id.
+     * @return The schema its factory declares ({@link TraitFactory#getSchema()}), closed; {@code null} if it declares
+     *         none.
+     * @throws DefinitionException If the id is invalid or not registered.
+     */
+    public Schema getSchema(String id)
+    {
+        return registry.getSchema(id);
+    }
+
+    /**
+     * Returns the registered trait registry ids.
+     *
+     * @return The ids, in registration order; an unmodifiable view that follows the registrations.
+     */
+    public List<String> getIds()
+    {
+        return registry.getIds();
     }
 
     /**

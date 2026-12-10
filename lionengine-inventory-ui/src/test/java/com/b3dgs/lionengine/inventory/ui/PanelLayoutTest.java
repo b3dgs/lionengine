@@ -53,7 +53,9 @@ final class PanelLayoutTest
     /** Message of an unknown member. */
     private static final String UNKNOWN = "Unknown field";
     /** Message of a size below 1. */
-    private static final String BELOW_ONE = "Below 1: ";
+    private static final String BELOW_ONE = "Below the minimum 1: ";
+    /** Error of an empty text. */
+    private static final String SHORTER = "Shorter than the minimum length 1: 0";
     /** Message of an area outside the panel. */
     private static final String OUTSIDE = "Area outside the panel: ";
     /** Message of an id given twice. */
@@ -125,16 +127,16 @@ final class PanelLayoutTest
     {
         final String weapon = "\"id\": \"weapon\", \"x\": 8, \"y\": 8, \"width\": 32";
         final String close = "\"x\": 136, \"y\": 132, \"width\": 32, \"height\": 16}";
-        return Stream.of(Arguments.of("\"version\": 1", "\"version\": 2", 3, "version", "Unsupported version 2"),
-                         Arguments.of("\"lionengine.panel\"", "\"lionengine.items\"", 2, "format", "Unknown format"),
+        return Stream.of(Arguments.of("\"version\": 1", "\"version\": 2", 3, "version", "Above the maximum 1: 2"),
+                         Arguments.of("\"lionengine.panel\"", "\"lionengine.items\"", 2, "format", "Unknown value lionengine.items"),
                          Arguments.of("\"width\": 176,", "", 1, WIDTH, MISSING),
                          Arguments.of("\"width\": 176,", "\"width\": 0,", 5, WIDTH, BELOW_ONE + 0),
                          Arguments.of("\"height\": 152,", "\"height\": -2,", 6, "height", BELOW_ONE + -2),
                          Arguments.of("\"height\": 152,", "\"height\": 152, \"depth\": 3,", 6, "depth", UNKNOWN),
-                         Arguments.of("\"inventory/backpack_panel.png\"", "\"\"", 7, "background", "Empty text"),
+                         Arguments.of("\"inventory/backpack_panel.png\"", "\"\"", 7, "background", SHORTER),
                          Arguments.of("\"cellWidth\": 16", "\"cellWidth\": 0", 9, "cellWidth", BELOW_ONE),
                          Arguments.of("\"cellHeight\": 16", "\"cellHeight\": 0", 9, "cellHeight", BELOW_ONE),
-                         Arguments.of("\"inventory/cell.png\"", "\"\"", 9, "cell", "Empty text: cell"),
+                         Arguments.of("\"inventory/cell.png\"", "\"\"", 9, "cell", SHORTER),
                          Arguments.of("\"inventory/cell.png\"}", "\"inventory/cell.png\", \"columns\": 10}", 9,
                                       "columns", UNKNOWN),
                          Arguments.of("\"id\": \"backpack\", \"x\": 8", "\"id\": \"backpack\", \"x\": 161", 9, "x",
@@ -149,7 +151,7 @@ final class PanelLayoutTest
                                       "\"id\": \"shield\", \"x\": 136, \"y\": 105", 14, "y", OUTSIDE + "shield"),
                          Arguments.of("\"id\": \"close\"", "\"id\": \"weapon\"", 18, ID, TWICE + "weapon"),
                          Arguments.of("\"id\": \"sort\"", "\"id\": \"backpack\"", 17, ID, TWICE + "backpack"),
-                         Arguments.of("\"id\": \"sort\"", "\"id\": \"\"", 17, ID, "Empty text: id"),
+                         Arguments.of("\"id\": \"sort\"", "\"id\": \"\"", 17, ID, SHORTER),
                          Arguments.of("{\"id\": \"sort\", ", "{", 17, ID, MISSING),
                          Arguments.of("\"id\": \"close\", ", "\"id\": \"close\", \"key\": \"c\", ", 18, "key", UNKNOWN),
                          Arguments.of(close, close.replace("16}", "0}"), 18, "height", BELOW_ONE));

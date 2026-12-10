@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Typed, read-only view of one JSON object of a definition file (ADR-0020, ADR-0032, REQ-DEF-002, REQ-DEF-003).
  *
@@ -24,13 +27,22 @@ package com.b3dgs.lionengine;
  * the wrong type or an integer outside the {@code int} range throws a {@link DefinitionException} located at the
  * value (or at the object for a missing member) and naming the parameter and, when the configuration is used by a
  * {@link Registry}, the registry id. Factory-specific checks, such as a range, throw the error built by
- * {@link #createError(String, String)}.
+ * {@link #createError(String, String)}. A factory that declares a {@link Schema} reads each member through its
+ * {@link Parameter} instead, which checks the type, the range and the list of values with the same errors (ADR-0331).
  * </p>
  *
  * <p>
  * Strict fields: the configuration remembers which members were read. {@link #checkAllRead()}, called by the
  * registry after the factory returns, or by a loader when it has read a file, fails on the first member that was not
- * read, except {@link #COMMENT}. Objects obtained with {@link #getObject(String)} are checked with their parent.
+ * read, except {@link #COMMENT}. Objects obtained with {@link #getObject(String)}, and the objects of a list or a map
+ * read through a {@link Parameter}, are checked with their parent. Every member of a map is an entry, a member named
+ * {@link #COMMENT} included: its keys are data (ADR-0338), unless the map declares its comment
+ * ({@link ParameterBuilder#skipComment()}, ADR-0339).
+ * </p>
+ *
+ * <p>
+ * An error names the member alone, or with its path ({@code size.start}) inside a nested object declared with
+ * {@link ParameterBuilder#dottedNames()} (ADR-0339).
  * </p>
  *
  * <p>
@@ -73,8 +85,14 @@ public final class Configuration
     private final boolean[] read;
     /** Configuration of each object member obtained, by index, {@code null} if none. */
     private final Configuration[] children;
+    /** Configurations of the objects of lists read through a parameter, {@code null} until the first one. */
+    private List<Configuration> elements;
+    /** Observer of the names asked for, {@code null} if none (the completeness suite only). */
+    private ReadObserver observer;
     /** Registry id named in errors, {@code null} if none. */
     private String id;
+    /** Prefix of the member names in errors, such as {@code size.}, {@code null} if none (ADR-0339). */
+    private String prefix;
     /** Whether a registry has used this configuration for a creation. */
     private boolean bound;
 
@@ -358,7 +376,7 @@ public final class Configuration
 
     /**
      * Checks that every member was read, except {@link #COMMENT}, here and in the objects obtained with
-     * {@link #getObject(String)}.
+     * {@link #getObject(String)} or read in a list through a {@link Parameter}.
      *
      * @throws DefinitionException On the first member not read, in document order, located at its value.
      */
@@ -370,7 +388,7 @@ public final class Configuration
             final String name = object.getKey(i);
             if (!read[i] && !COMMENT.equals(name))
             {
-                throw new DefinitionException(ERROR_UNREAD, object.getValue(i), id, name);
+                throw new DefinitionException(ERROR_UNREAD, object.getValue(i), id, qualify(name));
             }
         }
         for (int i = 0; i < count; i++)
@@ -378,6 +396,14 @@ public final class Configuration
             if (children[i] != null)
             {
                 children[i].checkAllRead();
+            }
+        }
+        if (elements != null)
+        {
+            final int size = elements.size();
+            for (int i = 0; i < size; i++)
+            {
+                elements.get(i).checkAllRead();
             }
         }
     }
@@ -397,7 +423,33 @@ public final class Configuration
         {
             location = object;
         }
-        return new DefinitionException(message, location, id, name);
+        return new DefinitionException(message, location, id, qualify(name));
+    }
+
+    /**
+     * Creates an error about a value of a parameter: a member, or an element of a list.
+     *
+     * @param value The faulty value (never {@code null}).
+     * @param name The parameter name.
+     * @param message The error description.
+     * @return The error, located at the value and naming the parameter and the registry id; to throw.
+     */
+    DefinitionException createError(JsonValue value, String name, String message)
+    {
+        return new DefinitionException(message, value, id, qualify(name));
+    }
+
+    /**
+     * Names the members of this object, in its errors, with the name of the object holding them and a dot, such as
+     * {@code size.start}: the object is the value of a nested object parameter declared with
+     * {@link ParameterBuilder#dottedNames()} (ADR-0339).
+     *
+     * @param parent The configuration of the object holding this one.
+     * @param name The name of the member of this object in its parent.
+     */
+    void prefixMembers(Configuration parent, String name)
+    {
+        prefix = parent.qualify(name) + '.';
     }
 
     /**
@@ -408,6 +460,84 @@ public final class Configuration
     JsonObject getJson()
     {
         return object;
+    }
+
+    /**
+     * Sets the observer of the names asked for, inherited by the objects obtained afterwards.
+     *
+     * @param readObserver The observer, {@code null} for none.
+     */
+    void observe(ReadObserver readObserver)
+    {
+        observer = readObserver;
+    }
+
+    /**
+     * Finds a member for a parameter and marks it as read.
+     *
+     * @param name The member name.
+     * @param mandatory {@code true} if a missing member is an error.
+     * @return The value, {@code null} if missing and not mandatory.
+     * @throws DefinitionException If the member is missing and mandatory.
+     */
+    JsonValue member(String name, boolean mandatory)
+    {
+        final JsonValue value;
+        if (mandatory)
+        {
+            value = required(name);
+        }
+        else
+        {
+            value = optional(name);
+        }
+        return value;
+    }
+
+    /**
+     * Returns a member by index and marks it as read, for an entry of a map: its key is data, not a declared name, so
+     * the observer is not notified.
+     *
+     * @param index The member index, in {@code [0, size)}.
+     * @return The value.
+     */
+    JsonValue entry(int index)
+    {
+        read[index] = true;
+        return object.getValue(index);
+    }
+
+    /**
+     * Returns the configuration of an object value: a member of this object, the same instance as
+     * {@link #getObject(String)}, or an element of a list member, checked with this configuration by
+     * {@link #checkAllRead()}.
+     *
+     * @param value The value, a member or an element of a member of this object.
+     * @param name The parameter name, for the errors.
+     * @return The configuration of the object, the same instance for the same value.
+     * @throws DefinitionException If the value is not an object.
+     */
+    Configuration nested(JsonValue value, String name)
+    {
+        final int count = object.size();
+        int index = -1;
+        for (int i = 0; index < 0 && i < count; i++)
+        {
+            if (object.getValue(i) == value)
+            {
+                index = i;
+            }
+        }
+        final Configuration result;
+        if (index >= 0)
+        {
+            result = child(index, name);
+        }
+        else
+        {
+            result = element(value, name);
+        }
+        return result;
     }
 
     /**
@@ -467,7 +597,7 @@ public final class Configuration
         final int index = readIndex(name);
         if (index < 0)
         {
-            throw new DefinitionException(ERROR_MISSING, object, id, name);
+            throw new DefinitionException(ERROR_MISSING, object, id, qualify(name));
         }
         return index;
     }
@@ -480,6 +610,10 @@ public final class Configuration
      */
     private int readIndex(String name)
     {
+        if (observer != null)
+        {
+            observer.notifyRead(object, name);
+        }
         final int index = object.indexOf(name);
         if (index >= 0)
         {
@@ -501,10 +635,56 @@ public final class Configuration
         if (children[index] == null)
         {
             final JsonValue value = object.getValue(index);
-            check(value, name, value.getKind() == JsonValue.Kind.OBJECT, JsonValue.Kind.OBJECT);
-            children[index] = new Configuration(value.asObject(), id);
+            children[index] = create(value, name);
         }
         return children[index];
+    }
+
+    /**
+     * Returns the configuration of an object element of a list member, created on the first call.
+     *
+     * @param value The element.
+     * @param name The parameter name, for the errors.
+     * @return The configuration of the element.
+     * @throws DefinitionException If the element is not an object.
+     */
+    private Configuration element(JsonValue value, String name)
+    {
+        if (elements == null)
+        {
+            elements = new ArrayList<>();
+        }
+        Configuration result = null;
+        final int size = elements.size();
+        for (int i = 0; result == null && i < size; i++)
+        {
+            if (elements.get(i).object == value)
+            {
+                result = elements.get(i);
+            }
+        }
+        if (result == null)
+        {
+            result = create(value, name);
+            elements.add(result);
+        }
+        return result;
+    }
+
+    /**
+     * Creates the configuration of an object value, for the same registry id and observer.
+     *
+     * @param value The value.
+     * @param name The parameter name, for the errors.
+     * @return The configuration.
+     * @throws DefinitionException If the value is not an object.
+     */
+    private Configuration create(JsonValue value, String name)
+    {
+        check(value, name, value.getKind() == JsonValue.Kind.OBJECT, JsonValue.Kind.OBJECT);
+        final Configuration configuration = new Configuration(value.asObject(), id);
+        configuration.observer = observer;
+        return configuration;
     }
 
     /**
@@ -515,12 +695,12 @@ public final class Configuration
      * @return The integer.
      * @throws DefinitionException If the value is not an integer or is outside the {@code int} range.
      */
-    private int toInt(JsonValue value, String name)
+    int toInt(JsonValue value, String name)
     {
         final long integer = toLong(value, name);
         if (integer < Integer.MIN_VALUE || integer > Integer.MAX_VALUE)
         {
-            throw new DefinitionException(JsonNumber.ERROR_INT_RANGE, value, id, name);
+            throw new DefinitionException(JsonNumber.ERROR_INT_RANGE, value, id, qualify(name));
         }
         return (int) integer;
     }
@@ -533,7 +713,7 @@ public final class Configuration
      * @return The integer.
      * @throws DefinitionException If the value is not an integer.
      */
-    private long toLong(JsonValue value, String name)
+    long toLong(JsonValue value, String name)
     {
         check(value, name, value.getKind() == JsonValue.Kind.LONG, JsonValue.Kind.LONG);
         return value.asLong();
@@ -547,12 +727,12 @@ public final class Configuration
      * @return The number.
      * @throws DefinitionException If the value is not a number.
      */
-    private double toDouble(JsonValue value, String name)
+    double toDouble(JsonValue value, String name)
     {
         final JsonValue.Kind kind = value.getKind();
         if (kind != JsonValue.Kind.LONG && kind != JsonValue.Kind.DOUBLE)
         {
-            throw new DefinitionException(value.typeMessage(JsonValue.NUMBER), value, id, name);
+            throw new DefinitionException(value.typeMessage(JsonValue.NUMBER), value, id, qualify(name));
         }
         return value.asDouble();
     }
@@ -565,7 +745,7 @@ public final class Configuration
      * @return The boolean.
      * @throws DefinitionException If the value is not a boolean.
      */
-    private boolean toBoolean(JsonValue value, String name)
+    boolean toBoolean(JsonValue value, String name)
     {
         check(value, name, value.getKind() == JsonValue.Kind.BOOLEAN, JsonValue.Kind.BOOLEAN);
         return value.asBoolean();
@@ -579,7 +759,7 @@ public final class Configuration
      * @return The string.
      * @throws DefinitionException If the value is not a string.
      */
-    private String toText(JsonValue value, String name)
+    String toText(JsonValue value, String name)
     {
         check(value, name, value.getKind() == JsonValue.Kind.STRING, JsonValue.Kind.STRING);
         return value.asString();
@@ -593,7 +773,7 @@ public final class Configuration
      * @return The array.
      * @throws DefinitionException If the value is not an array.
      */
-    private JsonArray toArray(JsonValue value, String name)
+    JsonArray toArray(JsonValue value, String name)
     {
         check(value, name, value.getKind() == JsonValue.Kind.ARRAY, JsonValue.Kind.ARRAY);
         return value.asArray();
@@ -612,7 +792,27 @@ public final class Configuration
     {
         if (!valid)
         {
-            throw new DefinitionException(value.typeMessage(expected), value, id, name);
+            throw new DefinitionException(value.typeMessage(expected), value, id, qualify(name));
         }
+    }
+
+    /**
+     * Returns the name of a member as the errors give it: with the prefix of this object, if any.
+     *
+     * @param name The member name.
+     * @return The name, prefixed if the members of this object are named with their path.
+     */
+    private String qualify(String name)
+    {
+        final String qualified;
+        if (prefix == null)
+        {
+            qualified = name;
+        }
+        else
+        {
+            qualified = prefix + name;
+        }
+        return qualified;
     }
 }

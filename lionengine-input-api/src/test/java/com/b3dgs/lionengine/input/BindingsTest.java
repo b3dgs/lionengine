@@ -114,21 +114,25 @@ final class BindingsTest
         "KEY_W"|"KEY_Q_"|Unknown input code name: KEY_Q_|6:27, $.actions.jump[1], jump
         "KEY_W"|"key_w"|Unknown input code name: key_w|6:27, $.actions.jump[1], jump
         "KEY_W"|"KEY_SPACE"|Code bound twice to the action: KEY_SPACE|6:27, $.actions.jump[1], jump
-        "KEY_W"|12|Expected a string, found an integer|6:27, $.actions.jump[1]
+        "KEY_W"|12|Expected a string or an object, found an integer|6:27, $.actions.jump[1], jump
         "KEY_W"|"-KEY_W"|A digital action takes the sign 1 only: jump|6:27, $.actions.jump[1], jump
         "KEY_W"|"GAMEPAD_AXIS_LEFT_X"|Axes can be bound to analog actions only: jump|6:27, $.actions.jump[1], jump
         "move": []|"move": ["-KEY_Q_"]|Unknown input code name: KEY_Q_|8:14, $.actions.move[0], move
         "move": []|"move": ["KEY_A", "-KEY_A"]|Code bound twice to the action: KEY_A|8:23, $.actions.move[1], move
         "move": []|"move": [{"code": "KEY_A", "deadZone": 0.1}]|Dead zone applies to axes only: KEY_A|8:14, $.actions.move[0], move
         "move": []|"move": [{"code": "GAMEPAD_AXIS_LEFT_X", "deadZone": 1}]|Dead zone must be in [0, 1): 1.0|8:14, $.actions.move[0], move
+        "move": []|"move": [{"code": "GAMEPAD_AXIS_LEFT_X", "deadZone": -0.1}]|Below the minimum 0.0: -0.1|8:58, $.actions.move[0].deadZone, deadZone
+        "move": []|"move": [{"code": "GAMEPAD_AXIS_LEFT_X", "deadZone": 1.5}]|Above the maximum 1.0: 1.5|8:58, $.actions.move[0].deadZone, deadZone
+        "move": []|"move": [{"code": "", "deadZone": 0.2}]|Shorter than the minimum length 1: 0|8:23, $.actions.move[0].code, code
+        "KEY_W"|""|Shorter than the minimum length 1: 0|6:27, $.actions.jump[1], jump
         "move": []|"move": [{"code": "GAMEPAD_AXIS_LEFT_X"}]|Missing value|8:14, $.actions.move[0], deadZone
         "move": []|"move": [{"deadZone": 0.2}]|Missing value|8:14, $.actions.move[0], code
         "move": []|"move": [{"code": 3, "deadZone": 0.2}]|Expected a string, found an integer|8:23, $.actions.move[0].code, code
         "move": []|"move": [{"code": "GAMEPAD_AXIS_LEFT_X", "deadZone": 0.2, "x": 1}]|Unknown field|8:68, $.actions.move[0].x, x
         "jump":|"jmup":|Missing value|5:14, $.actions, jump
-        "move": []|"move": [], "dash": []|Unknown field|8:25, $.actions.dash, dash
-        "lionengine.bindings"|"x.y"|Unknown format x.y, expected lionengine.bindings|2:13, $.format, format
-        "version": 1|"version": 2|Unsupported version 2, supported from 1 to 1|3:14, $.version, version
+        "move": []|"move": [], "dash": []|Action not declared by the game|8:25, $.actions.dash, dash
+        "lionengine.bindings"|"x.y"|Unknown value x.y, expected one of lionengine.bindings|2:13, $.format, format
+        "version": 1|"version": 2|Above the maximum 1: 2|3:14, $.version, version
         "comment"|"commentary"|Unknown field|4:17, $.commentary, commentary
         "actions"|"action"|Missing value|1:1, $, actions
         """)

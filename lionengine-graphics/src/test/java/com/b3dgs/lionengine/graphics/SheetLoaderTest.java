@@ -503,17 +503,13 @@ final class SheetLoaderTest
     }
 
     /**
-     * Colors are {@code #RRGGBB} or {@code #AARRGGBB}, with hexadecimal digits in any case.
+     * Colors are {@code #RRGGBB} or {@code #AARRGGBB}, with hexadecimal digits in any case (checked by the color key of the
+     * templates map).
      */
     @Test
     void testColors()
     {
-        assertTrue(SheetTemplates.isColor("#a0B1c2"));
-        assertTrue(SheetTemplates.isColor("#80FFFFFF"));
-        assertFalse(SheetTemplates.isColor("FF00FF"));
-        assertFalse(SheetTemplates.isColor("#FF00F"));
-        assertFalse(SheetTemplates.isColor("#FF00FFF"));
-        assertFalse(SheetTemplates.isColor("#FF00FG"));
-        assertFalse(SheetTemplates.isColor(""));
+        assertEquals(0xFFA0B1C2, SheetTemplates.parseColor("#a0B1c2"));
+        assertEquals(0x80FFFFFF, SheetTemplates.parseColor("#80FFFFFF"));
     }
 }

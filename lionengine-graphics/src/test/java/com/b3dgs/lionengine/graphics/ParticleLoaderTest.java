@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.graphics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -86,9 +85,9 @@ final class ParticleLoaderTest
                          Arguments.of("\"area\": {\"shape\": \"SQUARE\"}", "$.area.shape", "area.shape"),
                          Arguments.of("\"area\": {\"shape\": 3}", "$.area.shape", "area.shape"),
                          Arguments.of("\"area\": {\"width\": \"wide\"}", "$.area.width", "area.width"),
-                         Arguments.of("\"area\": {\"width\": -1}", "$.area", "area"),
+                         Arguments.of("\"area\": {\"width\": -1}", "$.area.width", "area.width"),
                          Arguments.of("\"area\": {\"depth\": 1}", "$.area.depth", "area.depth"),
-                         Arguments.of("\"direction\": {\"spread\": 361}", "$.direction", "direction"),
+                         Arguments.of("\"direction\": {\"spread\": 361}", "$.direction.spread", "direction.spread"),
                          Arguments.of("\"direction\": {\"angle\": \"up\"}", "$.direction.angle", "direction.angle"),
                          Arguments.of("\"direction\": []", "$.direction", "direction"),
                          Arguments.of("\"speed\": [2, 1]", "$.speed", "speed"),
@@ -102,7 +101,7 @@ final class ParticleLoaderTest
                          Arguments.of("\"gravity\": 9.8", "$.gravity", "gravity"),
                          Arguments.of("\"gravity\": [0, null]", "$.gravity[1]", "gravity"),
                          Arguments.of("\"drag\": -0.5", "$.drag", "drag"),
-                         Arguments.of("\"size\": {\"start\": -1}", "$.size", "size"),
+                         Arguments.of("\"size\": {\"start\": -1}", "$.size.start", "size.start"),
                          Arguments.of("\"size\": {\"end\": [1, 0]}", "$.size.end", "size.end"),
                          Arguments.of("\"size\": {\"middle\": 1}", "$.size.middle", "size.middle"),
                          Arguments.of("\"color\": {\"start\": \"red\"}", "$.color.start", "color.start"),
@@ -110,14 +109,14 @@ final class ParticleLoaderTest
                          Arguments.of("\"color\": {\"end\": \"#GG0000\"}", "$.color.end", "color.end"),
                          Arguments.of("\"color\": {\"end\": \"#80FF0000\"}", "$.color.end", "color.end"),
                          Arguments.of("\"color\": {\"end\": 16711680}", "$.color.end", "color.end"),
-                         Arguments.of("\"opacity\": {\"start\": 1.5}", "$.opacity", "opacity"),
-                         Arguments.of("\"opacity\": {\"end\": -0.1}", "$.opacity", "opacity"),
+                         Arguments.of("\"opacity\": {\"start\": 1.5}", "$.opacity.start", "opacity.start"),
+                         Arguments.of("\"opacity\": {\"end\": -0.1}", "$.opacity.end", "opacity.end"),
                          Arguments.of("\"easing\": \"linear\"", "$.easing", "easing"),
                          Arguments.of("\"easing\": 1", "$.easing", "easing"),
                          Arguments.of("\"rotation\": {\"spin\": [3, 1]}", "$.rotation.spin", "rotation.spin"),
                          Arguments.of("\"rotation\": {\"start\": \"a\"}", "$.rotation.start", "rotation.start"),
-                         Arguments.of("\"frames\": {\"first\": 2, \"last\": 1}", "$.frames", "frames"),
-                         Arguments.of("\"frames\": {\"first\": -1}", "$.frames", "frames"),
+                         Arguments.of("\"frames\": {\"first\": 2, \"last\": 1}", "$.frames.last", "frames.last"),
+                         Arguments.of("\"frames\": {\"first\": -1}", "$.frames.first", "frames.first"),
                          Arguments.of("\"frames\": {\"first\": 1.5}", "$.frames.first", "frames.first"),
                          Arguments.of("\"frames\": {\"choice\": \"ONCE\"}", "$.frames.choice", "frames.choice"),
                          Arguments.of("\"blend\": \"SCREEN\"", "$.blend", "blend"),
@@ -311,15 +310,17 @@ final class ParticleLoaderTest
     }
 
     /**
-     * A value the builder refuses keeps the refusal as the cause; a wrong kind has none.
+     * A value out of range is refused by its parameter, located at the member and its path, with no cause; a wrong
+     * kind too.
      */
     @Test
-    void testCause()
+    void testRefusedAtMember()
     {
         define(definition("\"drag\": -0.5"));
         final DefinitionException refused = assertDefinitionError();
-        assertTrue(refused.getCause() instanceof IllegalArgumentException);
-        assertNotNull(refused.getCause().getMessage());
+        assertEquals("$.drag", refused.getPath());
+        assertEquals("drag", refused.getParameter());
+        assertNull(refused.getCause());
 
         define(definition("\"drag\": \"none\""));
         assertNull(assertDefinitionError().getCause());

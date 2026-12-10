@@ -143,9 +143,6 @@ final class AutoTileRulesLoaderTest
     @ParameterizedTest
     @CsvSource(delimiter = '|', value =
     {
-        "\"format\": \"lionengine.sheet\", \"version\": 1|Unknown format lionengine.sheet",
-        "\"format\": \"lionengine.autotile\", \"version\": 3|Unsupported version 3",
-        "\"format\": \"lionengine.autotile\", \"version\": 0|Unsupported version 0",
         "\"version\": 1|Missing",
         "\"format\": \"lionengine.autotile\"|Missing"
     })
@@ -155,7 +152,57 @@ final class AutoTileRulesLoaderTest
     }
 
     /**
-     * Masks outside {@code [0, 255]}, tiles outside the tileset and values of the wrong type are refused.
+     * Another kind, an unsupported version, a mask outside {@code [0, 255]} and a negative tile are refused by their
+     * parameters, located at the member, with its path and parameter.
+     *
+     * @param json The text.
+     * @param message The start of the message.
+     * @param path The JSON path of the error.
+     * @param parameter The parameter of the error.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value =
+    {
+        "{\"format\": \"lionengine.sheet\", \"version\": 1, \"rules\": []}|Unknown value lionengine.sheet|$.format"
+        + "|format",
+        "{\"format\": \"lionengine.autotile\", \"version\": 3, \"rules\": []}|Above the maximum 2: 3|$.version"
+        + "|version",
+        "{\"format\": \"lionengine.autotile\", \"version\": 0, \"rules\": []}|Below the minimum 1: 0|$.version"
+        + "|version",
+        "RULE{\"neighbors\": 256, \"care\": 0, \"tile\": 0}|Above the maximum 255: 256|$.rules[1].neighbors"
+        + "|neighbors",
+        "RULE{\"neighbors\": -1, \"care\": 0, \"tile\": 0}|Below the minimum 0: -1|$.rules[1].neighbors|neighbors",
+        "RULE{\"neighbors\": 0, \"care\": 256, \"tile\": 0}|Above the maximum 255: 256|$.rules[1].care|care",
+        "RULE{\"neighbors\": 0, \"care\": -1, \"tile\": 0}|Below the minimum 0: -1|$.rules[1].care|care",
+        "RULE{\"neighbors\": 0, \"care\": 0, \"tile\": -1}|Below the minimum 0: -1|$.rules[1].tile|tile"
+    })
+    void testEnforcedByParameters(String json, String message, String path, String parameter)
+    {
+        final String text;
+        if (json.startsWith("RULE"))
+        {
+            text = HEADER + "\"rules\": [{\"neighbors\": 0, \"care\": 0, \"tile\": 0}, " + json.substring(4) + "]}";
+        }
+        else
+        {
+            text = json;
+        }
+        provider.put(KEY, TiledJson.utf8(text));
+
+        final DefinitionException exception = assertThrows(DefinitionException.class,
+                                                           () -> loader.load(KEY, TILE_COUNT));
+
+        assertTrue(exception.getMessage().startsWith(message), exception.getMessage());
+        assertEquals(path, exception.getPath(), exception.getMessage());
+        assertEquals(parameter, exception.getParameter(), exception.getMessage());
+        assertEquals(1, exception.getLine());
+        assertTrue(exception.getColumn() > 1, exception.getMessage());
+        assertTrue(exception.getMessage().contains(KEY.path()), exception.getMessage());
+        assertEquals(0, provider.getUnclosed());
+    }
+
+    /**
+     * Tiles outside the tileset and values of the wrong type are refused.
      *
      * @param rule The rule.
      * @param message The start of the message.
@@ -163,12 +210,7 @@ final class AutoTileRulesLoaderTest
     @ParameterizedTest
     @CsvSource(delimiter = '|', value =
     {
-        "{\"neighbors\": 256, \"care\": 0, \"tile\": 0}|Mask outside [0, 255]: 256",
-        "{\"neighbors\": -1, \"care\": 0, \"tile\": 0}|Mask outside [0, 255]: -1",
-        "{\"neighbors\": 0, \"care\": 256, \"tile\": 0}|Mask outside [0, 255]: 256",
-        "{\"neighbors\": 0, \"care\": -1, \"tile\": 0}|Mask outside [0, 255]: -1",
         "{\"neighbors\": 0, \"care\": 0, \"tile\": 6}|Tile outside the tileset: 6 (tiles: 6)",
-        "{\"neighbors\": 0, \"care\": 0, \"tile\": -1}|Tile outside the tileset: -1",
         "{\"neighbors\": 1.5, \"care\": 0, \"tile\": 0}|Expected",
         "{\"care\": 0, \"tile\": 0}|Missing",
         "{\"neighbors\": 0, \"tile\": 0}|Missing",

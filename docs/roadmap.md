@@ -114,6 +114,22 @@ State (2026-11-25): done are the `core` foundation, the loop, the controllable c
 
 **Expected output:** a playable game built only on the public engine API, plus the list of API gaps and documentation fixes it revealed.
 
+## Editor phases E0 to E7
+
+The engine editor ([ADR-0330](decisions/0330-engine-editor-scope-and-organization.md) decision 10, accepted by the owner on 2026-12-10): a desktop editor and an in-game editor of the data the engine reads, built on the engine and checked against every engine change by the build. Each phase can be used on its own; the overview, the planned feature pages and the compatibility checks are in [`features/editor.md`](features/editor.md), the planned modules in [`architecture/modules.md`](architecture/modules.md), "Planned modules of the editor".
+
+- **E0** (done on 2026-12-10): the decisions [ADR-0330](decisions/0330-engine-editor-scope-and-organization.md) to [ADR-0337](decisions/0337-agent-surface-of-the-editor.md), accepted, and their propagation: the area "Editor" of [`engine-features.md`](engine-features.md), `REQ-EDIT-001` to `REQ-EDIT-012`, `OQ-270` to `OQ-274`, the runtime row of [`dependencies.md`](dependencies.md);
+- **E1**: the parameter schemas in `core`, the migration of the engine factories ([`features/parameter-schemas.md`](features/parameter-schemas.md)), then the JSON Schema export and the `validate` command (the first batch of `editor`, on a later page);
+- **E2**: the in-game editor in development builds, on a showcase game, on the desktop and Android (module `edit`, then `edit-live`; `OQ-274`);
+- **E3**: the Swing shell, the views of the engine and the particle editor (`editor`, `editor-swing`; `OQ-270`, `OQ-271`);
+- **E4**: object definitions, sprite sheets and animations, collision preview;
+- **E5**: the level format and the level editor, with the Tiled and LDtk importers (module `level`; `OQ-272`);
+- **E6**: the desktop editor attached to a running game (`OQ-273`);
+- **E7**: the player editor and the agent server;
+- **later**: playtest bots (a later ADR, [ADR-0337](decisions/0337-agent-surface-of-the-editor.md) decision 3).
+
+**Expected output:** an editor that writes only files the engine loads, round trips every data file of `examples` and `showcase`, and fails the build when the engine and the editor disagree.
+
 ## Release gate
 
 Questions whose deadline is "before a release" instead of a phase, collected so that they do not pile up unseen at the end. Nothing here blocks a phase; each must be answered (or its assumption accepted by the owner) before the release it names. The live state of each is in [`open-questions.md`](open-questions.md), "Open now".
@@ -264,4 +280,4 @@ The ADR of the run holds:
 
 ## Progression rule
 
-Each phase is split into small, verifiable batches. A batch defines its scope, requirements, APIs, tests, dependencies and acceptance criteria before implementation (see [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md)). The open questions needed by a phase are resolved before that phase starts (the questions still open are listed in [`open-questions.md`](open-questions.md), "Open now": `OQ-170`, `OQ-174`, `OQ-189`, `OQ-190`, all postponed by the owner, none of which blocks a phase). A batch that adds or changes a public API is not complete without its example and its API-index entry.
+Each phase is split into small, verifiable batches. A batch defines its scope, requirements, APIs, tests, dependencies and acceptance criteria before implementation (see [`templates/FEATURE-TEMPLATE.md`](templates/FEATURE-TEMPLATE.md)). The open questions needed by a phase are resolved before that phase starts (the questions still open are listed in [`open-questions.md`](open-questions.md), "Open now": `OQ-170`, `OQ-174`, `OQ-189`, `OQ-190`, all postponed by the owner, none of which blocks a phase; and `OQ-270` to `OQ-274`, each answered by the first batch of the editor phase it names). A batch that adds or changes a public API is not complete without its example and its API-index entry.

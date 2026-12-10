@@ -28,11 +28,11 @@ LionEngine is a 2D game engine written in Java. It provides a reusable foundatio
 - game objects (ECS) and reusable standard traits (movement, gravity, jump, collision, lifetime);
 - camera: zoom, follow, smoothing, shake;
 - keyboard, mouse, touch and gamepad input through actions;
-- several local views and players; network play with a server as the reference, client prediction, player list and chat (optional modules `network` and `multiplayer`, Phase 5).
+- several local views and players; network play with a server as the reference, client prediction, player list and chat (optional modules `network` and `multiplayer`, Phase 5);
+- a desktop editor and an in-game editor of the data the engine reads, built on the public contracts of the engine: the editor runs the engine's own rendering, collision and particles, writes only files the engine loads, and is checked against every engine change by the build (ADR-0330, phases E1 to E7).
 
 ## Non-goals
 
-- providing a complete game editor (maps are made with Tiled);
 - imposing a scripting language;
 - providing a full physics engine in the core modules: collision is kinematic, detection, push-out from tiles and solid objects, rays and sweeps (ADR-0210); rigid bodies (mass, rotation, friction, bounce, joints) are the optional module `dynamics` (ADR-0221), and soft bodies, cloth and fluids are not provided;
 - imposing networking on games that do not use it, or providing online services (matchmaking, server lists, relays, NAT traversal);

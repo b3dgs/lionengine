@@ -81,11 +81,7 @@ public final class Lifetime
      * </p>
      *
      */
-    public static final TraitFactory<Lifetime> FACTORY = parameters ->
-    {
-        final double readDuration = Parameters.positive(parameters, "duration");
-        return trait -> trait.setDuration(readDuration);
-    };
+    public static final TraitFactory<Lifetime> FACTORY = new LifetimeFactory();
 
     /** Remaining duration, in seconds. */
     private double duration = Double.POSITIVE_INFINITY;

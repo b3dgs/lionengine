@@ -1,6 +1,6 @@
 # ADR-0331 — Parameter schemas declared by the factories of definition files
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-10
 - Decision makers: project owner (refactoring of the engine allowed, 2026-12-08); agent, for the design, reviewed in the pull request and reversible by a superseding ADR
 - Related requirements: `REQ-RT-007`, `REQ-DEF-001`, `REQ-DEF-002`, `REQ-DEF-003`
@@ -73,4 +73,4 @@ Rejected by [ADR-0020](0020-no-reflection-factory-registry-and-capability-lookup
 
 ## Validation
 
-Not yet approved. Exact class and method names are proposed by the first batch and reviewed in its pull request.
+Accepted by the owner on 2026-12-10 (answers 2ok 3ok 7ok 8ok 9ok to the packet of PR #1317, after the choices of 2026-12-08 and 2026-12-10). Exact class and method names are proposed by the first batch and reviewed in its pull request.

@@ -1,6 +1,6 @@
 # ADR-0335 — In-game editor: live editing in development builds, player changes in user storage
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-10
 - Decision makers: project owner (choices of 2026-12-10: live editing wished on Android too, with a simplified touch front-end; changes made on a phone stay in user storage, for players, not developers; only the desktop editor updates the project); agent, for the design, reviewed in the pull request and reversible by a superseding ADR
 - Related requirements: `REQ-DEF-002`, `REQ-RT-007`, the save data requirements (`REQ-SAVE-*`)
@@ -80,7 +80,7 @@ Rejected by the owner: only the desktop editor updates the project tree.
 
 ## Validation
 
-Owner choices of 2026-12-10 recorded in the context; the design is not yet approved. Points left to the batches:
+Accepted by the owner on 2026-12-10 (answers 2ok 3ok 7ok 8ok 9ok to the packet of PR #1317, after the choices of 2026-12-08 and 2026-12-10). Points left to the batches:
 - the format of the session messages;
 - the pairing details;
 - the list of widgets `ui` lacks.

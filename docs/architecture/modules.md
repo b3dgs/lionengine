@@ -105,7 +105,37 @@ Test scope follows the same direction (ADR-0045): a module depends in test scope
 
 The diagram shows the direct dependencies between the domain modules of the table; for readability it leaves out the edges to `core` that another arrow already implies, `render-libretro` → `resources`, and `composition` → `physics` and `render-api`. Producers on other threads (platform, input, audio, loaders, workers) reach the runtime thread through the `core` inbox and loop contracts, never through `runtime` (ADR-0040).
 
-Arrows always point from the dependent module to its dependency. A cycle, or an arrow from `core` or an `*-api` module to an implementation module, is a violation (REQ-CORE-005). No module depends on `examples` or `showcase`, only `examples` and `showcase` depend on `composition` (ADR-0153), only `examples` and `showcase` (the network play of Bog and Bone, [ADR-0272](../decisions/0272-bog-and-bone-the-real-time-strategy-showcase-and-its-engine-changes.md)) depend on `multiplayer`, and only `multiplayer` and `showcase` (besides `examples`, which may use every module) depend on `network`.
+Arrows always point from the dependent module to its dependency. A cycle, or an arrow from `core` or an `*-api` module to an implementation module, is a violation (REQ-CORE-005). No module depends on `examples` or `showcase`, only `examples` and `showcase` depend on `composition` (ADR-0153), only `examples` and `showcase` (the network play of Bog and Bone, [ADR-0272](../decisions/0272-bog-and-bone-the-real-time-strategy-showcase-and-its-engine-changes.md)) depend on `multiplayer`, and only `multiplayer`, `showcase` and, once declared, the planned `edit-live` ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 7) (besides `examples`, which may use every module) depend on `network`. No engine module depends on the planned `edit-live`, `editor` or `editor-swing`, and only `edit-live` and the editor modules depend on the planned `edit` (see "Planned modules of the editor" below).
+
+## Planned modules of the editor
+
+Accepted by [ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 7 (owner, 2026-12-10) and not declared yet: no POM, no folder, no row in the table above. Each is declared by its first batch through flow B of [`../change-process.md`](../change-process.md), which moves its row into the table above (so that `scripts/check-modules.py` checks it) and adds it to the diagram. Phases: [`../roadmap.md`](../roadmap.md), "Editor phases E0 to E7"; feature pages: [`../features/editor.md`](../features/editor.md).
+
+| Planned module | Kind | Responsibility | Allowed dependencies |
+|---|---|---|---|
+| `level` | shared, optional | The engine-native level format `lionengine.level`: its model, loader and writer; gives tile maps and data records of its objects, creates no object ([ADR-0333](../decisions/0333-engine-native-level-format.md)) | `core`, `resources`, `tilemap` |
+| `edit` | shared, optional, headless | Edit documents over definition files and levels, JSON Patch operations, undo and redo, validation against the parameter schemas, the operation journal; no object model, no rendering ([ADR-0332](../decisions/0332-edit-documents-operations-and-journal.md)) | `core`, `resources` |
+| `edit-live` | shared, optional | Applies operations to a running game between two steps, selection and picking, the in-game editor drawn with `ui` (development and player profiles), the session through which the desktop editor attaches to a game in a development build ([ADR-0335](../decisions/0335-in-game-editor-for-developers-and-players.md)) | `edit`, `runtime`, `ecs`, `traits`, `camera`, `graphics`, `render-api`, `ui`, `level`, `network`, `core`, `resources` |
+| `editor` | desktop only, headless | Workspace, extension registry, document types, the command line and the agent server ([ADR-0334](../decisions/0334-desktop-editor-on-swing-and-flatlaf.md), [ADR-0337](../decisions/0337-agent-surface-of-the-editor.md)) | every public engine API; no user interface toolkit |
+| `editor-swing` | desktop only | The Swing and FlatLaf application: panels, views of the engine, inspectors generated from the schemas, the specialized editors ([ADR-0334](../decisions/0334-desktop-editor-on-swing-and-flatlaf.md)) | `editor`, `platform-awt`, `render-awt`, `input-awt`, `audio-javasound`, FlatLaf |
+
+Rules that hold once they are declared (ADR-0330 decisions 7 and 9): no engine module depends on `edit-live`, `editor` or `editor-swing`; only `edit-live` and the editor modules depend on `edit`; `edit-live` joins `multiplayer` as a dependent of `network`; the editor modules use only public engine APIs, which `scripts/check-modules.py` checks. `level`, `edit` and `edit-live` are shared code at the Java 21 level and pass the Android verification job; `editor` and `editor-swing` may use Java 25 and are excluded from the Android build ([ADR-0044](../decisions/0044-java-21-shared-level-and-api-21-constraints.md)). The diagram above shows only declared modules; planned edges:
+
+```mermaid
+flowchart BT
+  level["level (planned)"] --> tilemap[tilemap]
+  edit["edit (planned)"] --> res[resources]
+  editlive["edit-live (planned)"] --> edit
+  editlive --> level
+  editlive --> ui[ui]
+  editlive --> traits[traits]
+  editlive --> network[network]
+  editor["editor (planned, desktop)"] --> editlive
+  editorswing["editor-swing (planned, desktop)"] --> editor
+  editorswing --> renderawt[render-awt]
+```
+
+The `editor` → `edit-live` edge stands for "every public engine API" of its row; the other edges of `edit-live` (`runtime`, `ecs`, `camera`, `graphics`, `render-api`, `core`, `resources`) and of `editor-swing` (`platform-awt`, `input-awt`, `audio-javasound`, FlatLaf) are left out for readability.
 
 ## Splitting principles
 

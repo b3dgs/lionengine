@@ -23,51 +23,20 @@ import java.util.Set;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonArray;
-import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Parameter;
 
 /**
  * Reading of an item catalog definition file into an {@link ItemCatalog}: the header, the qualities, the attribute
  * declarations, the description color and the items, every mistake located (REQ-INV-001, REQ-DEF-001, REQ-DEF-002,
- * ADR-0170 decision 3, ADR-0174).
+ * REQ-EDIT-002, ADR-0170 decision 3, ADR-0174, ADR-0331, ADR-0340). Each value is read through its parameter of
+ * {@link CatalogSchema}; what stays in code is listed there.
  */
 final class CatalogReader
 {
-    /** Member of the qualities. */
-    static final String QUALITIES = "qualities";
-    /** Member of the attribute declarations, and of the attribute values of an item. */
-    static final String ATTRIBUTES = "attributes";
-    /** Member of the description color. */
-    static final String DESCRIPTION_COLOR = "descriptionColor";
-    /** Member of the items. */
-    static final String ITEMS = "items";
-    /** Member of an id. */
-    static final String ID = "id";
-    /** Member of the name of a quality or an item. */
-    static final String NAME = "name";
-    /** Member of the label of an attribute. */
-    static final String LABEL = "label";
-    /** Member of a color. */
-    static final String COLOR = "color";
-
-    /** Error start: a text is empty. */
-    static final String ERROR_EMPTY = "Empty text: ";
-    /** Error start: a malformed color. */
-    static final String ERROR_COLOR = "Invalid color, expected #RRGGBB or #AARRGGBB: ";
     /** Error middle: an id given twice. */
     static final String ERROR_DUPLICATE = " id given twice: ";
 
-    /** Length of a color without alpha, {@code #RRGGBB}. */
-    private static final int RGB_LENGTH = 7;
-    /** Length of a color with alpha, {@code #AARRGGBB}. */
-    private static final int ARGB_LENGTH = 9;
-    /** Radix of the color digits. */
-    private static final int HEXADECIMAL = 16;
-    /** Alpha of a color written without alpha: opaque. */
-    private static final int OPAQUE = 0xFF000000;
-    /** First character of a color. */
-    private static final char HASH = '#';
     /** Kind of a quality, for the messages. */
     private static final String QUALITY = "Quality";
     /** Kind of an attribute, for the messages. */
@@ -89,108 +58,51 @@ final class CatalogReader
         {
             throw new IllegalArgumentException("Root must not be null");
         }
-        final Configuration file = new Configuration(root.asObject());
-        file.checkFormat(ItemCatalog.FORMAT, ItemCatalog.VERSION);
+        return read(new Configuration(root.asObject()));
+    }
+
+    /**
+     * Reads a catalog definition file.
+     *
+     * @param file The configuration of the file.
+     * @return The catalog.
+     * @throws DefinitionException If the file is not a valid item catalog.
+     */
+    static ItemCatalog read(Configuration file)
+    {
+        CatalogSchema.KIND.read(file);
+        CatalogSchema.FILE_VERSION.readInt(file);
         final Set<String> qualityIds = new HashSet<>();
         final List<ItemQuality> qualities = readQualities(file, qualityIds);
         final Set<String> attributeIds = new HashSet<>();
         final List<ItemAttribute> attributes = readAttributes(file, attributeIds);
-        final int descriptionColor = readColor(file, DESCRIPTION_COLOR);
+        final int descriptionColor = CatalogSchema.DESCRIPTION_COLOR.readInt(file);
         final List<ItemDefinition> definitions = readItems(file, qualityIds, attributeIds);
         file.checkAllRead();
         return new ItemCatalog(qualities, attributes, descriptionColor, definitions);
     }
 
     /**
-     * Reads a required text that is not empty.
-     *
-     * @param configuration The configuration of the object.
-     * @param name The member.
-     * @return The text, not empty.
-     * @throws DefinitionException If the member is missing, not a string or empty.
-     */
-    static String readText(Configuration configuration, String name)
-    {
-        final String text = configuration.getString(name);
-        if (text.isEmpty())
-        {
-            throw configuration.createError(name, ERROR_EMPTY + name);
-        }
-        return text;
-    }
-
-    /**
-     * Reads a required color, {@code #RRGGBB} (opaque) or {@code #AARRGGBB}.
-     *
-     * @param configuration The configuration of the object.
-     * @param name The member.
-     * @return The color, packed {@code 0xAARRGGBB}.
-     * @throws DefinitionException If the member is missing, not a string or not a color.
-     */
-    static int readColor(Configuration configuration, String name)
-    {
-        final String text = configuration.getString(name);
-        if (!isColor(text))
-        {
-            throw configuration.createError(name, ERROR_COLOR + text);
-        }
-        final int value = (int) Long.parseLong(text.substring(1), HEXADECIMAL);
-        final int color;
-        if (text.length() == RGB_LENGTH)
-        {
-            color = OPAQUE | value;
-        }
-        else
-        {
-            color = value;
-        }
-        return color;
-    }
-
-    /**
-     * Tells whether a text is a color, {@code #RRGGBB} or {@code #AARRGGBB}.
-     *
-     * @param text The text.
-     * @return {@code true} if it is a color.
-     */
-    private static boolean isColor(String text)
-    {
-        final int length = text.length();
-        boolean color = (length == RGB_LENGTH || length == ARGB_LENGTH) && text.charAt(0) == HASH;
-        for (int i = 1; color && i < length; i++)
-        {
-            color = Character.digit(text.charAt(i), HEXADECIMAL) >= 0;
-        }
-        return color;
-    }
-
-    /**
      * Reads the objects of an array member, each with an id not given before.
      *
-     * @param file The configuration of the file.
-     * @param member The array member.
+     * @param entries The configurations of the objects, as read by their list parameter.
+     * @param id The parameter of the id.
      * @param kind The kind of the objects, for the messages.
      * @param ids The ids read, receiving those of the array.
-     * @return The configurations of the objects, their id read, in the order of the file.
-     * @throws DefinitionException If the member is missing or not an array, an element is not an object, or an id is
-     *             missing, empty or given twice.
+     * @throws DefinitionException If an id is missing, empty or given twice.
      */
-    private static List<Configuration> readEntries(Configuration file, String member, String kind, Set<String> ids)
+    private static void readIds(List<Configuration> entries, Parameter<String> id, String kind, Set<String> ids)
     {
-        final JsonArray array = file.getArray(member);
-        final int count = array.size();
-        final List<Configuration> entries = new ArrayList<>(count);
+        final int count = entries.size();
         for (int i = 0; i < count; i++)
         {
-            final Configuration entry = new Configuration(array.get(i).asObject());
-            final String id = readText(entry, ID);
-            if (!ids.add(id))
+            final Configuration entry = entries.get(i);
+            final String value = id.read(entry);
+            if (!ids.add(value))
             {
-                throw entry.createError(ID, kind + ERROR_DUPLICATE + id);
+                throw entry.createError(id.getName(), kind + ERROR_DUPLICATE + value);
             }
-            entries.add(entry);
         }
-        return entries;
     }
 
     /**
@@ -203,14 +115,16 @@ final class CatalogReader
      */
     private static List<ItemQuality> readQualities(Configuration file, Set<String> ids)
     {
-        final List<Configuration> entries = readEntries(file, QUALITIES, QUALITY, ids);
+        final List<Configuration> entries = CatalogSchema.QUALITIES.read(file);
+        readIds(entries, CatalogSchema.QUALITY_ID, QUALITY, ids);
         final int count = entries.size();
         final List<ItemQuality> qualities = new ArrayList<>(count);
         for (int i = 0; i < count; i++)
         {
             final Configuration entry = entries.get(i);
-            qualities.add(new ItemQuality(entry.getString(ID), readText(entry, NAME), readColor(entry, COLOR)));
-            entry.checkAllRead();
+            qualities.add(new ItemQuality(CatalogSchema.QUALITY_ID.read(entry),
+                                          CatalogSchema.QUALITY_NAME.read(entry),
+                                          CatalogSchema.QUALITY_COLOR.readInt(entry)));
         }
         return qualities;
     }
@@ -225,14 +139,16 @@ final class CatalogReader
      */
     private static List<ItemAttribute> readAttributes(Configuration file, Set<String> ids)
     {
-        final List<Configuration> entries = readEntries(file, ATTRIBUTES, ATTRIBUTE, ids);
+        final List<Configuration> entries = CatalogSchema.ATTRIBUTES.read(file);
+        readIds(entries, CatalogSchema.ATTRIBUTE_ID, ATTRIBUTE, ids);
         final int count = entries.size();
         final List<ItemAttribute> attributes = new ArrayList<>(count);
         for (int i = 0; i < count; i++)
         {
             final Configuration entry = entries.get(i);
-            attributes.add(new ItemAttribute(entry.getString(ID), readText(entry, LABEL), readColor(entry, COLOR)));
-            entry.checkAllRead();
+            attributes.add(new ItemAttribute(CatalogSchema.ATTRIBUTE_ID.read(entry),
+                                             CatalogSchema.ATTRIBUTE_LABEL.read(entry),
+                                             CatalogSchema.ATTRIBUTE_COLOR.readInt(entry)));
         }
         return attributes;
     }
@@ -248,15 +164,14 @@ final class CatalogReader
      */
     private static List<ItemDefinition> readItems(Configuration file, Set<String> qualities, Set<String> attributes)
     {
-        final List<Configuration> entries = readEntries(file, ITEMS, ITEM, new HashSet<>());
-        final JsonArray array = file.getArray(ITEMS);
+        final List<Configuration> entries = CatalogSchema.ITEMS.read(file);
+        readIds(entries, CatalogSchema.ITEM_ID, ITEM, new HashSet<>());
         final int count = entries.size();
         final List<ItemDefinition> definitions = new ArrayList<>(count);
         final DefinitionReader reader = new DefinitionReader(qualities, attributes);
         for (int i = 0; i < count; i++)
         {
-            final JsonObject object = array.get(i).asObject();
-            definitions.add(reader.read(entries.get(i), object));
+            definitions.add(reader.read(entries.get(i)));
         }
         return definitions;
     }

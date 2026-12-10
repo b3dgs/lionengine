@@ -96,16 +96,7 @@ public final class TrackRider
      * parameters: a created rider rides nothing.
      * </p>
      */
-    public static final TraitFactory<TrackRider> FACTORY = parameters ->
-    {
-        final double readGravity = Parameters.finite(parameters, "gravity", 0.0);
-        final double readGripSpeed = Parameters.positive(parameters, "gripSpeed", 0.0);
-        return trait ->
-        {
-            trait.setGravity(readGravity);
-            trait.setGripSpeed(readGripSpeed);
-        };
-    };
+    public static final TraitFactory<TrackRider> FACTORY = new TrackRiderFactory();
 
     /** Vertical acceleration along the track, in meters per second squared. */
     private double gravity;

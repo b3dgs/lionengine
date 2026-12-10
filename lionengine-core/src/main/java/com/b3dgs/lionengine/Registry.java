@@ -16,7 +16,10 @@
  */
 package com.b3dgs.lionengine;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -31,8 +34,15 @@ import java.util.Map;
  *
  * <p>
  * An instance, passed explicitly; several registries may coexist. The game fills it at startup, before any loading,
- * with {@link #register(String, RegistryFactory)}. Not thread-safe while being filled; once filled, it may be used by
- * the threads started after the registration, such as loading workers (ADR-0019).
+ * with {@link #register(String, Schema, RegistryFactory)}, or {@link #register(String, RegistryFactory)} for a factory
+ * that declares no schema yet. Not thread-safe while being filled; once filled, it may be used by the threads started
+ * after the registration, such as loading workers (ADR-0019).
+ * </p>
+ *
+ * <p>
+ * The registry gives the schema of each id ({@link #getSchema(String)}): the parameters its factory reads, declared
+ * once and read through their {@link Parameter} (ADR-0331, REQ-EDIT-002), from which an editor builds its fields and
+ * the completeness suite of the {@code core} test JAR checks the factory.
  * </p>
  *
  * @param <T> The common type of the created instances.
@@ -102,6 +112,12 @@ public final class Registry<T>
 
     /** Factories by id. */
     private final Map<String, RegistryFactory<? extends T>> factories = new HashMap<>();
+    /** Schemas by id, for the factories registered with one. */
+    private final Map<String, Schema> schemas = new HashMap<>();
+    /** Ids in registration order. */
+    private final List<String> order = new ArrayList<>();
+    /** Unmodifiable view of the ids in registration order. */
+    private final List<String> ids = Collections.unmodifiableList(order);
 
     /**
      * Creates an empty registry.
@@ -112,7 +128,7 @@ public final class Registry<T>
     }
 
     /**
-     * Registers the factory of an id.
+     * Registers the factory of an id, without schema: for a factory that does not declare its parameters yet.
      *
      * @param id The registry id, {@code namespace:name}.
      * @param factory The factory creating the instances of this id (never {@code null}).
@@ -125,15 +141,61 @@ public final class Registry<T>
         {
             throw new IllegalArgumentException("Factory must not be null");
         }
+        checkNew(id);
+        factories.put(id, factory);
+        order.add(id);
+    }
+
+    /**
+     * Registers the factory of an id with the schema of the parameters it reads (ADR-0331). Registering closes the
+     * schema and the schemas of its nested objects: no parameter may be declared in them afterwards.
+     *
+     * @param id The registry id, {@code namespace:name}.
+     * @param schema The schema of the parameters the factory reads, each through its {@link Parameter} (never
+     *            {@code null}); several ids may share it.
+     * @param factory The factory creating the instances of this id (never {@code null}).
+     * @throws IllegalArgumentException If {@code schema} or {@code factory} is {@code null}.
+     * @throws DefinitionException If the id is invalid or already registered.
+     */
+    public void register(String id, Schema schema, RegistryFactory<? extends T> factory)
+    {
+        if (schema == null)
+        {
+            throw new IllegalArgumentException("Schema must not be null");
+        }
+        register(id, factory);
+        schema.close();
+        schemas.put(id, schema);
+    }
+
+    /**
+     * Returns the schema of an id.
+     *
+     * @param id The registry id.
+     * @return The schema registered with the factory of the id, {@code null} if it was registered without one.
+     * @throws DefinitionException If the id is invalid or not registered.
+     */
+    public Schema getSchema(String id)
+    {
         if (!isValidId(id))
         {
             throw new DefinitionException(ERROR_INVALID_ID, id, null);
         }
-        if (factories.containsKey(id))
+        if (!factories.containsKey(id))
         {
-            throw new DefinitionException(ERROR_DUPLICATE_ID, id, null);
+            throw new DefinitionException(ERROR_UNKNOWN_ID, id, null);
         }
-        factories.put(id, factory);
+        return schemas.get(id);
+    }
+
+    /**
+     * Returns the registered ids.
+     *
+     * @return The ids, in registration order; an unmodifiable view that follows the registrations.
+     */
+    public List<String> getIds()
+    {
+        return ids;
     }
 
     /**
@@ -172,5 +234,23 @@ public final class Registry<T>
         }
         configuration.checkAllRead();
         return instance;
+    }
+
+    /**
+     * Checks that an id may be registered.
+     *
+     * @param id The registry id.
+     * @throws DefinitionException If the id is invalid or already registered.
+     */
+    private void checkNew(String id)
+    {
+        if (!isValidId(id))
+        {
+            throw new DefinitionException(ERROR_INVALID_ID, id, null);
+        }
+        if (factories.containsKey(id))
+        {
+            throw new DefinitionException(ERROR_DUPLICATE_ID, id, null);
+        }
     }
 }

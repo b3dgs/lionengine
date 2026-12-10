@@ -7,6 +7,7 @@
 - Requirements: `REQ-...`
 - Applicable ADRs: `ADR-...`
 - Open questions involved: `OQ-...` (must be resolved or explicitly assumed)
+- Editor impact: the parameter schemas this feature adds or changes, the editor tool it needs, or none ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 9)
 
 ## Objective
 

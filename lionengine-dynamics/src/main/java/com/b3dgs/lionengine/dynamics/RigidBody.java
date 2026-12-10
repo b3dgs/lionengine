@@ -137,7 +137,7 @@ public final class RigidBody
      *
      * @since 11.0.0
      */
-    public static final TraitFactory<RigidBody> FACTORY = RigidBodyDefinition::new;
+    public static final TraitFactory<RigidBody> FACTORY = new RigidBodyFactory();
 
     /** Name of a horizontal force. */
     private static final String FORCE_X = "Force X";
