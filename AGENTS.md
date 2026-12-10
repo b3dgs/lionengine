@@ -5,6 +5,7 @@
 - All repository content is written in English: documentation, Javadoc, code comments, identifiers, file and branch names, commit messages, pull request titles and descriptions, issue and review comments, test names and data, exception and log messages, decision packets and templates.
 - The language of the user's message does not change this. A request in French (or any other language) may be answered in that language, but what is written into the repository is English: translate the request before writing it. Keep non-English text only when it is literal data that must stay as is (for example a quoted string under test), and explain it in English around it.
 - Never mix languages in one file, one sentence or one label, and never leave a French label in a template or a workflow prompt.
+- One exception ([ADR-0350](docs/decisions/0350-tutorial-website.md)): the translated pages and interface labels of the tutorial website (`website/src/fr/`, `website/.vitepress/locales/fr.json`, and any later language) are written in their language, translated from the English page of the same path; their code, file names and front-matter keys stay English.
 - Before committing documentation, run `python3 -I scripts/check-docs.py`: it rejects French accented characters in the Markdown files it checks. It does not catch unaccented French, so review the diff too.
 
 ## 1. Source of truth
@@ -24,6 +25,7 @@ Before writing Java, read [`docs/implementation-guide.md`](docs/implementation-g
 ### Scope of reading and searching
 
 - `lionengine-showcase/` holds full games (about 900 files, mostly assets and game code). No engine module depends on it. Do not read or search it, and exclude it from repository-wide searches (for example `--glob '!lionengine-showcase/**'`), unless the task names the showcase, one of its games, or a change that must keep it compiling (an API change that a showcase game uses).
+- `website/` holds the tutorial website for people ([ADR-0350](docs/decisions/0350-tutorial-website.md)); it is not a contract. Do not read or search it unless the task is about the website: then read [`website/AGENTS.md`](website/AGENTS.md) first. Its code snippets are the `// #region <name>` blocks of `lionengine-examples`: an engine change that renames or removes such a region, or an example a page names, runs `python3 -I scripts/check-website.py` (a few seconds, no Node.js) and fixes the pages it reports; any other engine change leaves the website alone.
 - When an engine API changes, the compiled example in `lionengine-examples/` is the reference, not the showcase. Build it with `mvn -B -pl lionengine-<module> -am verify`, which never builds the showcase; the full `mvn -B verify` still does, in CI.
 - The documents that describe individual showcase games (ADRs about a game, `docs/features/` pages of a game) are read only for a task on that game.
 
@@ -106,10 +108,12 @@ Never claim a test was run if it was not. Report each command run and its result
 | With the tests that need a sound device (a desktop only, never CI, ADR-0070) | `mvn -B verify -Paudio-device-tests` |
 | With the tests that need a physical gamepad (a desktop only, never CI, ADR-0121) | `mvn -B verify -Pgamepad-device-tests` |
 | Only the benchmarks, with their time budgets (the non-blocking trend job, ADR-0079) | `mvn -B -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics -am verify -Pbenchmark` |
-| Structural checks | `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py`, `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py` |
+| Structural checks | `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py`, `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py`, `python3 -I scripts/check-website.py` |
+| Build the tutorial website (Node.js 22; only for a website change, never for an engine change) | `npm ci` then `npm run build` in `website/` |
 | Regenerate the generated regions of the shared documents from their sources (ADR-0218; `check-docs.py` fails while one is stale) | `python3 -I scripts/generate-docs.py` |
 | Merge `rewrite/v11` into a branch that is behind or conflicts, regenerate, re-run the structural checks (exit code 2: a real conflict) | `python3 -I scripts/update-branch.py` |
 | Check the declared files and reserved IDs of batches before running them in parallel; check a branch against its prompt before the push | `python3 -I scripts/dispatch-check.py <prompt files>`, `python3 -I scripts/dispatch-check.py --changed <prompt file>` |
+| Look at a showcase game after a visual change: run it on a virtual display, play keys, save screenshots, then read the images (needs `xvfb-run`, `xdotool`, ImageMagick; a check, not a test, [`docs/testing.md`](docs/testing.md), "Looking at a game") | `scripts/screenshot-game.sh <game> <out.png> [key:Return wait:4 down:Right ...]` |
 | Sonar check before the first push of a pull request (needs a token, [`docs/implementation-guide.md`](docs/implementation-guide.md) section 5) | `python3 -I scripts/check-sonar.py` |
 | Android/DEX verification (ADR-0044, ADR-0114, Android SDK needed) | `mvn -B install`, then the Gradle tasks, the API index check `--android` and the emulator run of [`docs/android-compatibility.md`](docs/android-compatibility.md), "Android verification job", line "Commands": the one place that lists them |
 

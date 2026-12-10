@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Loads the tile maps of the Tiled map editor, in its JSON format ({@code .tmj} map, {@code .tsj} tileset), within
- * the subset of the engine (REQ-MAP-004, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013, REQ-MAP-014, REQ-DEF-001, ADR-0028,
- * ADR-0032, ADR-0088, ADR-0090, ADR-0229, ADR-0236, ADR-0240, ADR-0291, ADR-0295).
+ * the subset of the engine (REQ-MAP-004, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013, REQ-MAP-014, REQ-MAP-019, REQ-DEF-001,
+ * ADR-0028, ADR-0032, ADR-0088, ADR-0090, ADR-0229, ADR-0236, ADR-0240, ADR-0291, ADR-0295, ADR-0319).
  *
  * <p>
  * Accepted: an {@code orthogonal}, finite map with one tile layer and one or more tilesets; several tile layers through
@@ -49,8 +49,9 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@code zstd} and any other compression or encoding, a global tile id outside the tileset whose range holds it or
  * below every range, a number of cells other than {@code width * height}, invalid base64 or compressed data. Ignored:
  * object, image and group layers, with the layers inside a group, the properties of the map, the properties of the
- * tileset but {@code autotile}, the properties of the tiles but {@code collision} and the slope heights of a slope
- * tile, and every field this list does not name, so that files of newer Tiled versions still load.
+ * tileset but {@code autotile} and {@code autotile.wangset}, the properties of the tiles but {@code collision} and the
+ * slope heights of a slope tile, the wang sets that are not read, and every field this list does not name, so that
+ * files of newer Tiled versions still load.
  * </p>
  *
  * <p>
@@ -81,9 +82,33 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@code file}, names a {@code lionengine.autotile} file, resolved relative to the file that holds the tileset like the
  * image; it is read by an {@link AutoTileRulesLoader} with the same JSON reader, its tiles checked against the
  * {@code tilecount} of the tileset, and set on the tileset of the map
- * ({@link Tileset#setAutoTileRules(AutoTileRules)}). Without the property, the tileset has
- * {@link AutoTileRules#NONE}. A missing rules file raises its {@link com.b3dgs.lionengine.resources.ResourceException},
- * an invalid one its {@link DefinitionException}; both before the sheet enters the group.
+ * ({@link Tileset#setAutoTileRules(AutoTileRules)}). A missing rules file raises its
+ * {@link com.b3dgs.lionengine.resources.ResourceException}, an invalid one its {@link DefinitionException}; both before
+ * the sheet enters the group.
+ * </p>
+ *
+ * <p>
+ * Wang sets (REQ-MAP-019, ADR-0319): without the property {@code autotile}, the terrain rules of the tileset
+ * ({@link AutoTileRules#hasTerrains()}, ADR-0318) come from the first wang set of the tileset array {@code wangsets}
+ * (Tiled 1.5 and later), or from the set whose {@code name} is the value of the tileset property
+ * {@code autotile.wangset}, of type {@code string}; the other sets are not read. Each color of the set is a terrain,
+ * the color {@code c} the terrain {@code c - 1}: a tile of one color, with or without positions of no color
+ * ({@code 0}), is of that terrain; a tile of two colors shows their border and is of the terrain whose cells draw it,
+ * the later color of the set, unless the tiles of the pair can only be shown by the cells of the earlier one (a mixed
+ * set drawn that way), the other color joining it one way. A cell of a terrain shows its color at an edge whose
+ * neighbor it joins, and at a corner whose two sides and diagonal neighbor it joins; elsewhere, the one color its
+ * terrain draws its borders over, or no color. The rules of a terrain are one per shape (the 47 shapes of the 8
+ * neighbors for a corner or a mixed set, the 16 sets of sides for an edge set) for which a tile of the terrain has the
+ * colors of the shape, with the care mask of the shape; tiles of one wang id are a tile, the first one, and its
+ * variants. Refused with a {@link DefinitionException}, before the sheet enters the group: the property
+ * {@code autotile.wangset} of another type, given with {@code autotile}, or naming no set; a set of another
+ * {@code type} than {@code "corner"}, {@code "edge"} and {@code "mixed"}, of more than
+ * {@link AutoTileRules#MAX_TERRAINS} colors, a {@code tileid} outside the tileset or given twice, a {@code wangid} of
+ * another length than 8, a color outside the set or on a position its type does not use; a tile of more than two
+ * colors, no color counted as one, and a terrain drawing its borders over two colors, which the auto-tiling cannot
+ * tell apart. Without the property {@code autotile} and without a wang set, the tileset has
+ * {@link AutoTileRules#NONE}. The transformations of a tileset (Tiled's flipped and rotated wang tiles) are not
+ * used: the rules give upright tiles.
  * </p>
  *
  * <p>
@@ -313,7 +338,7 @@ public final class TiledMapLoader implements TileMapLoader
         for (final TiledTileset tileset : tilesets)
         {
             final ResourceKey rulesKey = tileset.getRulesKey();
-            rules.add(rulesKey == null ? AutoTileRules.NONE : rulesLoader.load(rulesKey, tileset.getTileCount()));
+            rules.add(rulesKey == null ? tileset.getWangRules() : rulesLoader.load(rulesKey, tileset.getTileCount()));
         }
         final List<TiledTileset> used = used(key, map, tilesets, layers, ranges);
         for (final TiledTileset tileset : used)

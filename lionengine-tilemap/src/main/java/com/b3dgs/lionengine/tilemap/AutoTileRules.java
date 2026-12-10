@@ -56,7 +56,8 @@ package com.b3dgs.lionengine.tilemap;
  *
  * <p>
  * The rules come from a {@code lionengine.autotile} file ({@link AutoTileRulesLoader}), named by the Tiled tileset
- * property {@code autotile} ({@link TiledMapLoader}), or are built in code with a {@link Builder}; they are attached to
+ * property {@code autotile} ({@link TiledMapLoader}), from the wang set of a Tiled tileset without that property, its
+ * colors as terrains (REQ-MAP-019, ADR-0319), or are built in code with a {@link Builder}; they are attached to
  * a tileset with {@link Tileset#setAutoTileRules(AutoTileRules)} and used by {@link TileMap#destroy(int, int)},
  * {@link TileMap#autoTile()}, {@link TileMap#autoTile(int, int, int, int)} and {@link TileMap#place(int, int, int)}. A
  * rule list is immutable, so any thread may read it once published, and one list may serve several tilesets; its

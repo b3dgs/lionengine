@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-10",
+  "comment": "Test files of the Tiled wang sets (ADR-0319): terrains.tsj, a tileset of 40 tiles in the JSON layout of Tiled 1.11 with a corner set of grass and water (tiles 0 to 17) and an edge set of grass and path (tiles 20 to 35), and paths.autotile.json, the lionengine.autotile file of version 2 equivalent to the edge set; written by hand, not saved by Tiled. Its image is built in memory by the tests."
+}

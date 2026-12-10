@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "copy of docs/logo/lionengine-icon.svg, made from logo.png and a painting of the lion head with scripts (docs/logo/README.md)",
+  "model": "Claude Code (AI agent), 2026-12-02 and 2026-12-06",
+  "date": "2026-12-10",
+  "comment": "logo.svg: the compact mark of the engine logo, used as the logo and favicon of the website (ADR-0350); same license as the repository."
+}

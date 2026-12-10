@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3, standard library only: lionengine-examples/src/assets/generate-wang-assets.py, deterministic",
+  "model": "none: drawn and written by the script, no AI model, no third-party material",
+  "date": "2026-12-10",
+  "comment": "Lake of the example TiledWangSetExample (ADR-0319): the tileset image shore.png, 18 tiles of 16x16 pixels in a grid of 6x3 (the 16 corner tiles of grass and water, open water with waves and grass with flowers), the tileset shore.tsj with its corner wang set shore of two colors, grass and water, and the map shore.tmj of 20x12 cells painted vertex by vertex as the terrain brush of Tiled paints, written by the script in the JSON layout of Tiled 1.11, not saved by Tiled; served under the keys wang/shore.png, wang/shore.tsj and wang/shore.tmj."
+}

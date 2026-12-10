@@ -129,6 +129,7 @@ public final class GameLoopExample
         }
     }
 
+    // #region loop-callbacks
     /**
      * The game: a simulation that counts its steps and a presentation that counts its frames.
      */
@@ -159,4 +160,5 @@ public final class GameLoopExample
             frames++;
         }
     }
+    // #endregion loop-callbacks
 }

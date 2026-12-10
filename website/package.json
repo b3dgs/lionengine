@@ -1,0 +1,24 @@
+{
+  "name": "lionengine-website",
+  "private": true,
+  "description": "Tutorial website of LionEngine (ADR-0350), built apart from the engine.",
+  "license": "CC-BY-SA-4.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview",
+    "test:smoke": "node tests/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "vitepress": "1.6.4"
+  },
+  "overrides": {
+    "vite": "7.3.8",
+    "esbuild": "0.28.2"
+  }
+}

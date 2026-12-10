@@ -6,8 +6,9 @@ Usage (from the repository root):
 
 Standard library only. Exit code 0 when every asset has a valid provenance entry, 1 otherwise.
 
-Asset folders: src/main/resources and src/test/resources of every lionengine-* module, and every folder
-named "assets" outside target directories. Asset files: images, sounds, maps, tilesets, definition files and shader sources
+Asset folders: src/main/resources and src/test/resources of every lionengine-* module, website/src/public (the
+images of the tutorial website, ADR-0350), and every folder named "assets" outside target and node_modules
+directories. Asset files: images, sounds, maps, tilesets, definition files and shader sources
 (see ASSET_EXTENSIONS; a batch adding another asset kind extends the list).
 
 A "provenance.json" in a folder applies to every file of that folder (not of its sub-folders); a
@@ -22,7 +23,8 @@ import re
 import sys
 
 ASSET_EXTENSIONS = {
-    # images
+    # images (SVG: the icons of the website, ADR-0350)
+    ".svg",
     ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp",
     # sounds
     ".wav", ".ogg", ".mp3", ".flac",
@@ -105,8 +107,11 @@ def asset_folders(root):
                 folder = os.path.join(root, name, "src", kind, "resources")
                 if os.path.isdir(folder):
                     yield folder
+    website = os.path.join(root, "website", "src", "public")
+    if os.path.isdir(website):
+        yield website
     for directory, dirnames, _ in os.walk(root):
-        dirnames[:] = [d for d in dirnames if not d.startswith(".") and d != "target"]
+        dirnames[:] = [d for d in dirnames if not d.startswith(".") and d not in ("target", "node_modules")]
         if os.path.basename(directory) == "assets":
             yield directory
 

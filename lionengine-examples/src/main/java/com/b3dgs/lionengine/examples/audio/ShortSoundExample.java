@@ -64,6 +64,7 @@ public final class ShortSoundExample
         throw new UnsupportedOperationException();
     }
 
+    // #region short-sound-audio
     /**
      * Creates the audio system of the example: {@link #VOICES} voices, oldest lowest priority stolen first.
      *
@@ -74,6 +75,7 @@ public final class ShortSoundExample
     {
         return new Audio(backend, VOICES, VoicePolicy.STEAL);
     }
+    // #endregion short-sound-audio
 
     /**
      * Preloads the two sounds, plays two footsteps, an explosion and a distant footstep, then releases the sounds.
@@ -84,6 +86,7 @@ public final class ShortSoundExample
      */
     public static Result run(ShortSoundCache cache, Audio audio)
     {
+        // #region short-sound-play
         final ShortSound step = cache.load(STEP);
         final ShortSound explosion = cache.load(EXPLOSION);
 
@@ -91,11 +94,14 @@ public final class ShortSoundExample
         final int secondStep = audio.play(step, STEP_PRIORITY);
         final int blast = audio.play(explosion, EXPLOSION_PRIORITY);
         final int distantStep = audio.play(step, DISTANT_STEP_PRIORITY);
+        // #endregion short-sound-play
         final boolean firstStepPlaying = audio.isPlaying(firstStep);
         final int cachedInUse = cache.size();
 
+        // #region short-sound-release
         step.release();
         explosion.release();
+        // #endregion short-sound-release
         return new Result(secondStep, blast, firstStepPlaying, distantStep, cachedInUse, cache.size());
     }
 
