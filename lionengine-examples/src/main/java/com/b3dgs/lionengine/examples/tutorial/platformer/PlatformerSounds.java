@@ -47,13 +47,13 @@ public final class PlatformerSounds
     public static final ResourceKey CLEAR = new ResourceKey("sounds/clear.wav");
 
     /** The sound of a jump. */
-    private final ShortSound jump;
+    private final ShortSound jumpSound;
     /** The sound of a coin taken. */
-    private final ShortSound coin;
+    private final ShortSound coinSound;
     /** The sound of the fox hurt. */
-    private final ShortSound hurt;
+    private final ShortSound hurtSound;
     /** The sound of the level cleared. */
-    private final ShortSound clear;
+    private final ShortSound clearSound;
     /** The audio system, {@code null} until attached. */
     private Audio audio;
 
@@ -68,10 +68,10 @@ public final class PlatformerSounds
         super();
 
         final ShortSoundCache cache = new ShortSoundCache(resources);
-        jump = cache.load(JUMP);
-        coin = cache.load(COIN);
-        hurt = cache.load(HURT);
-        clear = cache.load(CLEAR);
+        jumpSound = cache.load(JUMP);
+        coinSound = cache.load(COIN);
+        hurtSound = cache.load(HURT);
+        clearSound = cache.load(CLEAR);
     }
 
     /**
@@ -93,7 +93,7 @@ public final class PlatformerSounds
      */
     public void playJump()
     {
-        play(jump);
+        play(jumpSound);
     }
 
     /**
@@ -101,7 +101,7 @@ public final class PlatformerSounds
      */
     public void playCoin()
     {
-        play(coin);
+        play(coinSound);
     }
 
     /**
@@ -109,7 +109,7 @@ public final class PlatformerSounds
      */
     public void playHurt()
     {
-        play(hurt);
+        play(hurtSound);
     }
 
     /**
@@ -117,7 +117,7 @@ public final class PlatformerSounds
      */
     public void playClear()
     {
-        play(clear);
+        play(clearSound);
     }
 
     /**
@@ -139,9 +139,9 @@ public final class PlatformerSounds
      */
     public void release()
     {
-        jump.release();
-        coin.release();
-        hurt.release();
-        clear.release();
+        jumpSound.release();
+        coinSound.release();
+        hurtSound.release();
+        clearSound.release();
     }
 }

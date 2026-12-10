@@ -26,39 +26,27 @@ package com.b3dgs.lionengine.examples.tutorial.platformer;
  * step and the standard movement system moves the hedgehog.
  * </p>
  *
+ * @param left The left end of the walk: the leftmost center of the hedgehog, in meters.
+ * @param right The right end of the walk: the rightmost center of the hedgehog, in meters, not left of {@code left}.
+ * @param speed The walking speed, in meters per second, positive.
  * @since 11.0.0
  */
-public final class Patrol
+public record Patrol(double left, double right, double speed)
 {
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
 
-    /** The left end of the walk: the leftmost center of the hedgehog, in meters. */
-    private final double left;
-    /** The right end of the walk: the rightmost center of the hedgehog, in meters. */
-    private final double right;
-    /** The walking speed, in meters per second. */
-    private final double speed;
-
     /**
      * Creates a patrol.
      *
-     * @param left The left end of the walk, in meters.
-     * @param right The right end of the walk, in meters, not left of {@code left}.
-     * @param speed The walking speed, in meters per second, positive.
      * @throws IllegalArgumentException If the ends are swapped or the speed is not positive.
      */
-    public Patrol(double left, double right, double speed)
+    public Patrol
     {
-        super();
-
         if (right < left || speed <= 0.0)
         {
             throw new IllegalArgumentException("Invalid patrol: " + left + SEPARATOR + right + SEPARATOR + speed);
         }
-        this.left = left;
-        this.right = right;
-        this.speed = speed;
     }
 
     // #region patrol

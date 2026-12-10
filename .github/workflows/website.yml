@@ -56,12 +56,12 @@ jobs:
       - name: Build the site
         working-directory: website
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run build
 
       - name: Browser for the smoke test
         working-directory: website
-        run: npx playwright install --with-deps chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
 
       - name: Smoke test of the built site
         working-directory: website

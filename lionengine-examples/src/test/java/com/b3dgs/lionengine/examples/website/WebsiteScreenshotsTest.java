@@ -81,8 +81,8 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
  * the folder is missing or an image cannot be written.
  * </p>
  */
-@Tag(WebsiteScreenshots.TAG)
-final class WebsiteScreenshots
+@Tag(WebsiteScreenshotsTest.TAG)
+final class WebsiteScreenshotsTest
 {
     /** The tag of the class, run only by the profile {@code website-screenshots}. */
     static final String TAG = "website-screenshots";
@@ -213,32 +213,32 @@ final class WebsiteScreenshots
                                                              SpriteExample.WIDTH,
                                                              SpriteExample.HEIGHT,
                                                              SPRITE_FRAMES,
-                                                             WebsiteScreenshots::sprite),
+                                                             WebsiteScreenshotsTest::sprite),
                                                        new Shot("animation",
                                                                 AnimatedSpriteExample.WIDTH,
                                                                 AnimatedSpriteExample.HEIGHT,
                                                                 1,
-                                                                WebsiteScreenshots::animation),
+                                                                WebsiteScreenshotsTest::animation),
                                                        new Shot("tile-map",
                                                                 TileMapRenderExample.VIEW_WIDTH,
                                                                 TileMapRenderExample.VIEW_HEIGHT,
                                                                 1,
-                                                                WebsiteScreenshots::tileMap),
+                                                                WebsiteScreenshotsTest::tileMap),
                                                        new Shot("particles",
                                                                 ParticleExample.WIDTH,
                                                                 ParticleExample.HEIGHT,
                                                                 1,
-                                                                WebsiteScreenshots::particles),
+                                                                WebsiteScreenshotsTest::particles),
                                                        new Shot("tic-tac-toe",
                                                                 BoardView.WIDTH,
                                                                 BoardView.HEIGHT,
                                                                 TIC_TAC_TOE_KEYS.length,
-                                                                WebsiteScreenshots::ticTacToe),
+                                                                WebsiteScreenshotsTest::ticTacToe),
                                                        new Shot("platformer",
                                                                 Platformer.WIDTH,
                                                                 Platformer.HEIGHT,
                                                                 PLATFORMER_FRAMES,
-                                                                WebsiteScreenshots::platformer));
+                                                                WebsiteScreenshotsTest::platformer));
 
     /**
      * Runs {@link SpriteExample} on a hero sheet and a sign drawn here: the example data holds no image of its own.
@@ -489,7 +489,7 @@ final class WebsiteScreenshots
     /**
      * Creates the harness.
      */
-    WebsiteScreenshots()
+    WebsiteScreenshotsTest()
     {
         // Created by JUnit.
     }

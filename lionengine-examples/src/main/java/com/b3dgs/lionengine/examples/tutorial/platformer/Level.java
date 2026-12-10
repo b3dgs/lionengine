@@ -59,7 +59,7 @@ public final class Level
     /** The coins. */
     private final Coins coins;
     /** The den. */
-    private final Area goal;
+    private final Area goalArea;
     /** The camera. */
     private final PlatformerCamera camera;
     /** The time since the start, in seconds, for the animations. */
@@ -90,7 +90,7 @@ public final class Level
         hedgehogs = new Hedgehogs(world, level.getObjects(Hedgehogs.TYPE));
         world.getWorld().addSystem(hedgehogs, Hedgehogs.SLOT);
         coins = new Coins(level.getObjects(Coins.TYPE));
-        goal = Area.of(level.getObjects(GOAL).get(0));
+        goalArea = Area.of(level.getObjects(GOAL).get(0));
         world.getWorld().flush();
         camera = new PlatformerCamera(world, fox.getId(), level.map());
     }
@@ -127,7 +127,7 @@ public final class Level
         {
             sounds.playCoin();
         }
-        if (goal.contains(fox.getX(), bottom + Fox.HEIGHT / 2.0))
+        if (goalArea.contains(fox.getX(), bottom + Fox.HEIGHT / 2.0))
         {
             clear();
         }
@@ -210,7 +210,7 @@ public final class Level
      */
     public Area getGoal()
     {
-        return goal;
+        return goalArea;
     }
 
     /**

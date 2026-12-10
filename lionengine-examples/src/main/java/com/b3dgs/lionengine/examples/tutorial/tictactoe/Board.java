@@ -123,7 +123,7 @@ public final class Board
 
     // #region board-state
     /** The mark of each cell, {@link Mark#NONE} where free. */
-    private final Mark[] cells = new Mark[CELLS];
+    private final Mark[] marks = new Mark[CELLS];
     /** The player who places the next mark. */
     private Mark turn;
     /** The winner of the round, {@link Mark#NONE} while nobody has won. */
@@ -150,7 +150,7 @@ public final class Board
      */
     public void reset()
     {
-        Arrays.fill(cells, Mark.NONE);
+        Arrays.fill(marks, Mark.NONE);
         turn = Mark.X;
         winner = Mark.NONE;
         line = NO_LINE;
@@ -170,10 +170,10 @@ public final class Board
     public boolean place(int cell)
     {
         checkCell(cell);
-        final boolean allowed = !isOver() && cells[cell] == Mark.NONE;
+        final boolean allowed = !isOver() && marks[cell] == Mark.NONE;
         if (allowed)
         {
-            cells[cell] = turn;
+            marks[cell] = turn;
             placed++;
             checkLines();
             turn = turn.other();
@@ -192,7 +192,7 @@ public final class Board
     public Mark get(int cell)
     {
         checkCell(cell);
-        return cells[cell];
+        return marks[cell];
     }
 
     /**
@@ -286,8 +286,8 @@ public final class Board
         for (int i = 0; i < LINES.length && line == NO_LINE; i++)
         {
             final int[] cellsOfLine = LINES[i];
-            final Mark first = cells[cellsOfLine[0]];
-            if (first != Mark.NONE && first == cells[cellsOfLine[1]] && first == cells[cellsOfLine[2]])
+            final Mark first = marks[cellsOfLine[0]];
+            if (first != Mark.NONE && first == marks[cellsOfLine[1]] && first == marks[cellsOfLine[2]])
             {
                 winner = first;
                 line = i;

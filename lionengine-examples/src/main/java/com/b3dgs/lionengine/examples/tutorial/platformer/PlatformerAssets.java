@@ -85,17 +85,17 @@ public final class PlatformerAssets
     /** The sheets, the tiles and the font included. */
     private final SheetGroup sheets;
     /** The level: its tile map and its objects. */
-    private final TiledLevel level;
+    private final TiledLevel levelMap;
     /** The fox, its pivot at its feet. */
-    private final SpriteSheet fox;
+    private final SpriteSheet foxSheet;
     /** The items, their pivot at their center. */
-    private final SpriteSheet items;
+    private final SpriteSheet itemSheet;
     /** The monsters, their pivot at their feet. */
-    private final SpriteSheet monsters;
+    private final SpriteSheet monsterSheet;
     /** The den, its pivot at its bottom center. */
-    private final SpriteSheet den;
+    private final SpriteSheet denSheet;
     /** The font. */
-    private final BitmapFont font;
+    private final BitmapFont fontAtlas;
     /** The sky. */
     private final Image sky;
     /** The hills. */
@@ -114,16 +114,16 @@ public final class PlatformerAssets
         final ImageCache images = new ImageCache(resources, textures);
         sheets = new SheetGroup(images);
         // #region assets-level
-        level = new TiledMapLoader(resources).loadLevel(sheets, LEVEL);
-        level.map().setPlacement(0.0, 0.0, 1.0);
+        levelMap = new TiledMapLoader(resources).loadLevel(sheets, LEVEL);
+        levelMap.map().setPlacement(0.0, 0.0, 1.0);
         // #endregion assets-level
         // #region assets-sheets
         final SheetGrid grid = new SheetGrid(CELL, CELL);
-        fox = sheets.add(FOX, FOX_IMAGE, grid, CELL / 2.0, CELL);
-        items = sheets.add(ITEMS, ITEMS_IMAGE, grid);
-        monsters = sheets.add(MONSTERS, MONSTERS_IMAGE, grid, CELL / 2.0, CELL);
-        den = sheets.add(DEN, DEN_IMAGE, new SheetGrid(DEN_WIDTH, DEN_HEIGHT), DEN_WIDTH / 2.0, DEN_HEIGHT);
-        font = new FontLoader(resources).load(sheets, FONT);
+        foxSheet = sheets.add(FOX, FOX_IMAGE, grid, CELL / 2.0, CELL);
+        itemSheet = sheets.add(ITEMS, ITEMS_IMAGE, grid);
+        monsterSheet = sheets.add(MONSTERS, MONSTERS_IMAGE, grid, CELL / 2.0, CELL);
+        denSheet = sheets.add(DEN, DEN_IMAGE, new SheetGrid(DEN_WIDTH, DEN_HEIGHT), DEN_WIDTH / 2.0, DEN_HEIGHT);
+        fontAtlas = new FontLoader(resources).load(sheets, FONT);
         // #endregion assets-sheets
         sky = images.load(SKY_IMAGE);
         hills = images.load(HILLS_IMAGE);
@@ -165,7 +165,7 @@ public final class PlatformerAssets
      */
     public TiledLevel getLevel()
     {
-        return level;
+        return levelMap;
     }
 
     /**
@@ -175,7 +175,7 @@ public final class PlatformerAssets
      */
     public SpriteSheet getFox()
     {
-        return fox;
+        return foxSheet;
     }
 
     /**
@@ -185,7 +185,7 @@ public final class PlatformerAssets
      */
     public SpriteSheet getItems()
     {
-        return items;
+        return itemSheet;
     }
 
     /**
@@ -195,7 +195,7 @@ public final class PlatformerAssets
      */
     public SpriteSheet getMonsters()
     {
-        return monsters;
+        return monsterSheet;
     }
 
     /**
@@ -205,7 +205,7 @@ public final class PlatformerAssets
      */
     public SpriteSheet getDen()
     {
-        return den;
+        return denSheet;
     }
 
     /**
@@ -215,7 +215,7 @@ public final class PlatformerAssets
      */
     public BitmapFont getFont()
     {
-        return font;
+        return fontAtlas;
     }
 
     /**
@@ -223,7 +223,7 @@ public final class PlatformerAssets
      */
     public void release()
     {
-        level.map().close();
+        levelMap.map().close();
         sheets.release();
         hills.release();
         sky.release();

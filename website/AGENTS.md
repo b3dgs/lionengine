@@ -57,7 +57,7 @@ Name the types the reader uses (in code spans, checked against the sources) and 
 
 - Screenshot: `![What the reader sees](/shots/<name>.png)`, with an alternative text that describes the picture. The page shows it small; a click enlarges it with square pixels.
 - Remake screenshots only when an example changes its picture, from the frame capture of the engine; record them in `src/public/shots/provenance.json`.
-- The screenshots are written by the test class `WebsiteScreenshots` of `lionengine-examples` (tag `website-screenshots`, left out of every other build): it runs each example of its table for a fixed number of frames on the AWT renderer, captures the logical frame and writes `src/public/shots/<name>.png` at the logical size. A new screenshot is one more line in that table. From the root of the repository (`xvfb-run -a` gives the display on Linux):
+- The screenshots are written by the test class `WebsiteScreenshotsTest` of `lionengine-examples` (tag `website-screenshots`, left out of every other build): it runs each example of its table for a fixed number of frames on the AWT renderer, captures the logical frame and writes `src/public/shots/<name>.png` at the logical size. A new screenshot is one more line in that table. From the root of the repository (`xvfb-run -a` gives the display on Linux):
 
   ```bash
   xvfb-run -a mvn -B -pl lionengine-examples -am verify -Pwebsite-screenshots

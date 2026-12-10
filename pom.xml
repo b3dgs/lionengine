@@ -295,7 +295,7 @@
             </build>
         </profile>
         <!-- Runs only the class that writes the screenshots of the tutorial website (tag "website-screenshots",
-             WebsiteScreenshots of lionengine-examples, ADR-0350 decision 6) into website/src/public/shots, on demand:
+             WebsiteScreenshotsTest of lionengine-examples, ADR-0350 decision 6) into website/src/public/shots, on demand:
              xvfb-run -a mvn -B -pl lionengine-examples -am verify -Pwebsite-screenshots (website/AGENTS.md). -->
         <profile>
             <id>website-screenshots</id>
@@ -310,10 +310,12 @@
                             <artifactId>maven-surefire-plugin</artifactId>
                             <configuration>
                                 <includes>
-                                    <include>**/WebsiteScreenshots.java</include>
+                                    <include>**/WebsiteScreenshotsTest.java</include>
                                 </includes>
                                 <systemPropertyVariables>
-                                    <lionengine.website.shots>${project.basedir}/../website/src/public/shots</lionengine.website.shots>
+                                    <lionengine.website.shots>
+                                        ${project.basedir}/../website/src/public/shots
+                                    </lionengine.website.shots>
                                 </systemPropertyVariables>
                             </configuration>
                         </plugin>

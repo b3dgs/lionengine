@@ -163,11 +163,11 @@ public final class BoardView
     /** The sheets of the view, loaded by {@link #load()}. */
     private SheetGroup sheets;
     /** The background, its pivot at its top-left corner. */
-    private Sprite background;
+    private Sprite backgroundSprite;
     /** The pieces, drawn once per mark with the frame of the mark, the pivot at the top-left corner of a cell. */
     private Sprite piece;
     /** The font. */
-    private BitmapFont font;
+    private BitmapFont bitmapFont;
 
     /**
      * Creates the view. Nothing is loaded before {@link #load()}.
@@ -192,11 +192,11 @@ public final class BoardView
     public void load()
     {
         sheets = new SheetGroup(cache);
-        background = new Sprite(sheets.add(BACKGROUND, BACKGROUND_IMAGE, new SheetGrid(WIDTH, HEIGHT), 0.0, 0.0));
+        backgroundSprite = new Sprite(sheets.add(BACKGROUND, BACKGROUND_IMAGE, new SheetGrid(WIDTH, HEIGHT), 0.0, 0.0));
         piece = new Sprite(sheets.add(PIECES, PIECES_IMAGE, new SheetGrid(CELL, CELL), 0.0, 0.0));
-        font = new BitmapFont(sheets.add(FONT, FONT_IMAGE, new SheetGrid(GLYPH_WIDTH, GLYPH_HEIGHT)),
-                              CHARACTERS,
-                              GLYPH_WIDTH);
+        bitmapFont = new BitmapFont(sheets.add(FONT, FONT_IMAGE, new SheetGrid(GLYPH_WIDTH, GLYPH_HEIGHT)),
+                                 CHARACTERS,
+                                 GLYPH_WIDTH);
     }
     // #endregion view-load
 
@@ -209,7 +209,7 @@ public final class BoardView
      */
     public void render(Board board, int cursor)
     {
-        background.render(commands);
+        backgroundSprite.render(commands);
         for (int cell = 0; cell < Board.CELLS; cell++)
         {
             if (board.isOnWinningLine(cell))
@@ -226,7 +226,7 @@ public final class BoardView
         {
             drawPiece(FRAME_CURSOR, cursor);
         }
-        font.draw(commands, TITLE, CENTER_X, TITLE_Y, TextAlign.CENTER, 1, GOLD);
+        bitmapFont.draw(commands, TITLE, CENTER_X, TITLE_Y, TextAlign.CENTER, 1, GOLD);
         drawMessage(board);
     }
     // #endregion view-render
@@ -281,7 +281,7 @@ public final class BoardView
             message.append(board.getTurn().name()).append(PLAYING);
             color = colorOf(board.getTurn());
         }
-        font.draw(commands, message, CENTER_X, MESSAGE_Y, TextAlign.CENTER, 1, color);
+        bitmapFont.draw(commands, message, CENTER_X, MESSAGE_Y, TextAlign.CENTER, 1, color);
     }
     // #endregion view-message
 }

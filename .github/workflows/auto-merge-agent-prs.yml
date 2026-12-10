@@ -125,7 +125,7 @@ jobs:
         if: steps.changes.outputs.website == 'true'
         working-directory: website
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run build
 
       - name: Cache
