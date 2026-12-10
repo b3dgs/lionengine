@@ -16,5 +16,9 @@
   "devDependencies": {
     "playwright": "1.63.0",
     "vitepress": "1.6.4"
+  },
+  "overrides": {
+    "vite": "7.3.8",
+    "esbuild": "0.28.2"
   }
 }
