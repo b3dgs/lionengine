@@ -86,7 +86,7 @@ final class LoopRide
      * @param distance The distance along the loop before the step, in meters.
      * @param landings The landing puffs alive after the step.
      */
-    void record(boolean before, double distance, int landings)
+    void step(boolean before, double distance, int landings)
     {
         final long fox = actors.getHero();
         final TrackRider rider = actors.getRider();

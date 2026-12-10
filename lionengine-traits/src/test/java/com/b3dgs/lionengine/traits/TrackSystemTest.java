@@ -128,7 +128,7 @@ final class TrackSystemTest
         {
             final boolean before = rider.isRiding();
             world.update(step);
-            ride.record(before, rider, transformable, step);
+            ride.step(before, rider, transformable, step);
         }
         return ride;
     }
@@ -385,7 +385,8 @@ final class TrackSystemTest
         assertFalse(riders.get(id).isRiding());
         assertThrows(IllegalArgumentException.class,
                      () -> new TrackSystem(world, transformables, movables, collidables, null));
+        final World other = new World();
         assertThrows(IllegalArgumentException.class,
-                     () -> new TrackSystem(new World(), transformables, movables, collidables, riders));
+                     () -> new TrackSystem(other, transformables, movables, collidables, riders));
     }
 }

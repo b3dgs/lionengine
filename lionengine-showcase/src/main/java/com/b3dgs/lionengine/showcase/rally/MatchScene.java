@@ -130,7 +130,7 @@ final class MatchScene implements Scene
         }
         else
         {
-            trail.record(ball.getX(), ball.getY());
+            trail.add(ball.getX(), ball.getY());
         }
     }
 

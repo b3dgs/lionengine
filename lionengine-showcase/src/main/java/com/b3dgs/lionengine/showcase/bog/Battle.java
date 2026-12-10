@@ -305,7 +305,8 @@ final class Battle
         int count = 0;
         for (int i = 0; i < army.length; i++)
         {
-            final double depth = (double) (i / ROW) * SPACE;
+            final int row = i / ROW;
+            final double depth = row * SPACE;
             final double across = (i % ROW - (ROW - 1) / 2.0) * SPACE;
             final double x = fronts[at] + dirX * depth - dirY * across;
             final double y = fronts[at + 1] + dirY * depth + dirX * across;
@@ -314,7 +315,8 @@ final class Battle
             {
                 taken[cell] = true;
                 final double unitX = cell % SIZE + HALF + shake();
-                final double unitY = cell / SIZE + HALF + shake();
+                final int line = cell / SIZE;
+                final double unitY = line + HALF + shake();
                 ids[count] = match.addUnit(army[i], side, unitX, unitY);
                 count++;
             }

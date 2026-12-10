@@ -69,7 +69,7 @@ final class Trail
      * @param x The position along the court.
      * @param y The position across the court.
      */
-    void record(double x, double y)
+    void add(double x, double y)
     {
         head = (head + 1) % CAPACITY;
         xs[head] = x;
@@ -86,8 +86,12 @@ final class Trail
      */
     int getLength(double speed)
     {
+        if (count < 2)
+        {
+            return 0;
+        }
         final double ratio = Math.clamp(speed / Tuning.MAX_SPEED, 0.0, 1.0);
-        return Math.min((int) Math.ceil(ratio * CAPACITY), Math.max(0, count - 1));
+        return Math.clamp((long) Math.ceil(ratio * CAPACITY), 0, count - 1);
     }
 
     /**

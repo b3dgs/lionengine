@@ -353,7 +353,7 @@ final class TilesTest
         final Tileset tileset = things.getTileset();
 
         assertEquals(TILE_COUNT, tileset.getTileCount());
-        assertEquals(WATER_FRAMES + (SHIMMER_FRAMES - 1) * Tiles.MASKS, Tiles.GRASS_DETAILS);
+        assertEquals(Tiles.GRASS_DETAILS, WATER_FRAMES + (SHIMMER_FRAMES - 1) * Tiles.MASKS);
         for (int tile = 0; tile < tileset.getTileCount(); tile++)
         {
             final Animation shimmer = tileset.getAnimation(tile);

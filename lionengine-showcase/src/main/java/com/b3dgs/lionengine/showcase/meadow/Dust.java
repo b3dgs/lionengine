@@ -82,7 +82,7 @@ final class Dust
     /** The puffs of a run. */
     private final ParticleEmitter run;
     /** The puffs of a landing. */
-    private final ParticleEmitter landing;
+    private final ParticleEmitter puffs;
     /** Fraction of a puff carried to the next step. */
     private double carry;
     /** {@code true} if the fox stood on the ground at the previous step. */
@@ -97,7 +97,7 @@ final class Dust
     private Dust(ParticleEmitter run, ParticleEmitter landing)
     {
         this.run = run;
-        this.landing = landing;
+        this.puffs = landing;
     }
 
     /**
@@ -106,7 +106,7 @@ final class Dust
     void reset()
     {
         run.clear();
-        landing.clear();
+        puffs.clear();
         carry = 0.0;
         wasGrounded = true;
     }
@@ -125,7 +125,7 @@ final class Dust
     void update(Transformable fox, boolean grounded, boolean playing, double seconds)
     {
         run.update(seconds);
-        landing.update(seconds);
+        puffs.update(seconds);
         final double feet = fox.getY() - fox.getHeight() / 2.0;
         final boolean dry = feet >= Tuning.WATER_HEIGHT;
         if (playing && grounded && dry)
@@ -161,8 +161,8 @@ final class Dust
         }
         else
         {
-            landing.setPosition(fox.getX(), feet);
-            landing.burst(LANDING);
+            puffs.setPosition(fox.getX(), feet);
+            puffs.burst(LANDING);
         }
     }
 
@@ -176,7 +176,7 @@ final class Dust
     void render(CommandBuffer commands, ViewTransform view, double alpha)
     {
         run.render(commands, view.scale(), view.offsetX(), view.offsetY(), alpha);
-        landing.render(commands, view.scale(), view.offsetX(), view.offsetY(), alpha);
+        puffs.render(commands, view.scale(), view.offsetX(), view.offsetY(), alpha);
     }
 
     /**
@@ -196,7 +196,7 @@ final class Dust
      */
     int getLandingCount()
     {
-        return landing.getCount();
+        return puffs.getCount();
     }
 
     /**
@@ -205,6 +205,6 @@ final class Dust
     void release()
     {
         run.close();
-        landing.close();
+        puffs.close();
     }
 }

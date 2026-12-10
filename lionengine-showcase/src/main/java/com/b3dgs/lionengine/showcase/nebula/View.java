@@ -206,20 +206,17 @@ final class View
             final long id = query.getId(i);
             final int layer = sky.getLayer(id);
             final Movable motion = sky.getMotion(id);
-            final int cell;
+            final int cell = switch (layer)
+            {
+                case Sky.BOLT_LAYER -> sky.getWeapon(id).getBulletCell();
+                case Sky.PICKUP_LAYER -> sky.getWeapon(id).getIconCell();
+                case Sky.ORB_LAYER -> pulse.getFrame();
+                default -> twinkle.getFrame();
+            };
             double angle = 0.0;
             if (layer == Sky.BOLT_LAYER)
             {
-                cell = sky.getWeapon(id).getBulletCell();
                 angle = Math.atan2(motion.getVelocityY(), motion.getVelocityX()) * DEGREES;
-            }
-            else if (layer == Sky.PICKUP_LAYER)
-            {
-                cell = sky.getWeapon(id).getIconCell();
-            }
-            else
-            {
-                cell = layer == Sky.ORB_LAYER ? pulse.getFrame() : twinkle.getFrame();
             }
             draw(sheet, sheet.getImage(), cell, sky.getPosition(id), alpha).rotation((float) angle)
                                                                          .scale(scale, scale)

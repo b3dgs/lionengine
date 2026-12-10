@@ -172,7 +172,7 @@ public final class TrackSystem implements GameSystem
      */
     private static double clamp(double speed, double limit)
     {
-        return Math.max(-limit, Math.min(limit, speed));
+        return Math.clamp(speed, -limit, limit);
     }
 
     /**

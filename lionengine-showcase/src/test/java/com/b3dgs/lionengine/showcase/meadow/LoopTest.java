@@ -156,7 +156,7 @@ final class LoopTest
             final double distance = actors.getRider().getDistance();
             stage.update(move, false, step);
             particles.update(stage, step);
-            ride.record(before, distance, particles.getDust().getLandingCount());
+            ride.step(before, distance, particles.getDust().getLandingCount());
             if (ride.getEntries() > 0)
             {
                 move = actors.getRider().isRiding() ? held : 0;

@@ -104,7 +104,7 @@ public final class Track
     /** Angle of the end, in degrees in {@code [0, 360)}. */
     private double endAngle;
     /** Length, in meters. */
-    private double length;
+    private double total;
 
     /**
      * Creates a track without piece.
@@ -219,15 +219,15 @@ public final class Track
      */
     public Track line(double length)
     {
-        if (!(length > 0.0) || !Double.isFinite(this.length + length))
+        if (Double.isNaN(length) || length <= 0.0 || !Double.isFinite(total + length))
         {
             throw new IllegalArgumentException("Track line length is not positive and finite: " + length);
         }
         final int piece = add(endX, endY, length, 0.0, 0.0);
         endX += length * cos(endAngle);
         endY += length * sin(endAngle);
-        this.length += length;
-        pieces[piece + START] = this.length - length;
+        total += length;
+        pieces[piece + START] = total - length;
         return this;
     }
 
@@ -244,18 +244,18 @@ public final class Track
      */
     public Track arc(double radius, double sweep)
     {
-        final double turn = Math.signum(sweep);
         final double size = Math.abs(sweep);
         final double arcLength = radius * size * RADIANS;
-        if (!(radius > 0.0) || !(size > 0.0 && size <= FULL_TURN) || !Double.isFinite(this.length + arcLength))
+        if (Double.isNaN(radius) || radius <= 0.0 || invalidSweep(size) || !Double.isFinite(total + arcLength))
         {
             throw new IllegalArgumentException("Track arc is not valid: " + radius + SEPARATOR + sweep);
         }
+        final double turn = Math.signum(sweep);
         final double centerX = endX - turn * radius * sin(endAngle);
         final double centerY = endY + turn * radius * cos(endAngle);
         final int piece = add(centerX, centerY, arcLength, radius, turn);
-        this.length += arcLength;
-        pieces[piece + START] = this.length - arcLength;
+        total += arcLength;
+        pieces[piece + START] = total - arcLength;
         endAngle = normalize(endAngle + sweep);
         endX = centerX + turn * radius * sin(endAngle);
         endY = centerY - turn * radius * cos(endAngle);
@@ -292,13 +292,24 @@ public final class Track
     }
 
     /**
+     * Checks a sweep size.
+     *
+     * @param size The absolute sweep, in degrees.
+     * @return {@code true} if it is not over {@code 0} or beyond a full turn, or not a number.
+     */
+    private static boolean invalidSweep(double size)
+    {
+        return Double.isNaN(size) || size <= 0.0 || size > FULL_TURN;
+    }
+
+    /**
      * Returns the length of the track.
      *
      * @return The length, in meters, positive or zero.
      */
     public double getLength()
     {
-        return length;
+        return total;
     }
 
     /**
@@ -494,7 +505,7 @@ public final class Track
             final double b = relativeX * moveX + relativeY * moveY;
             final double c = relativeX * relativeX + relativeY * relativeY - squared;
             final double root = Math.sqrt(Math.max(0.0, b * b - a * c));
-            final double fraction = Math.max(0.0, Math.min(1.0, (-b + turn * root) / a));
+            final double fraction = Math.clamp((-b + turn * root) / a, 0.0, 1.0);
             final double x = relativeX + moveX * fraction;
             final double y = relativeY + moveY * fraction;
             final double reached = normalize(turn * (heading(turn, x, y) - pieces[piece + ANGLE]));
@@ -543,7 +554,7 @@ public final class Track
         {
             along = (x - pieces[piece + X]) * cos(angle) + (y - pieces[piece + Y]) * sin(angle);
         }
-        return pieces[piece + START] + Math.max(0.0, Math.min(pieces[piece + LENGTH], along));
+        return pieces[piece + START] + Math.clamp(along, 0.0, pieces[piece + LENGTH]);
     }
 
     /**
@@ -571,7 +582,7 @@ public final class Track
      */
     private double along(int piece, double distance)
     {
-        return Math.max(0.0, Math.min(pieces[piece + LENGTH], distance - pieces[piece + START]));
+        return Math.clamp(distance - pieces[piece + START], 0.0, pieces[piece + LENGTH]);
     }
 
     /**

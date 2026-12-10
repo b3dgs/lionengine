@@ -111,8 +111,8 @@ final class SpeedTest
     @Test
     void testWork()
     {
-        assertEquals(0.6 * TIME, Labor.STROKE, EPSILON);
-        assertEquals(2.0 * TIME, Labor.MINE_TIME, EPSILON);
+        assertEquals(Labor.STROKE, 0.6 * TIME, EPSILON);
+        assertEquals(Labor.MINE_TIME, 2.0 * TIME, EPSILON);
         assertEquals(0.8, Labor.HAMMER, EPSILON);
     }
 }

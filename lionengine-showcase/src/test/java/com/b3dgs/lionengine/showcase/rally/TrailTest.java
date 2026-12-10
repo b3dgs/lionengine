@@ -36,11 +36,11 @@ final class TrailTest
      * @param trail The trail.
      * @param steps The steps to record, the position of a step being its number.
      */
-    private static void record(Trail trail, int steps)
+    private static void addSteps(Trail trail, int steps)
     {
         for (int i = 1; i <= steps; i++)
         {
-            trail.record(i, i * 2.0);
+            trail.add(i, i * 2.0);
         }
     }
 
@@ -51,7 +51,7 @@ final class TrailTest
     void testPositions()
     {
         final Trail trail = new Trail();
-        record(trail, 4);
+        addSteps(trail, 4);
 
         assertEquals(4.0, trail.getX(0), DELTA);
         assertEquals(8.0, trail.getY(0), DELTA);
@@ -69,8 +69,8 @@ final class TrailTest
     {
         final Trail trail = new Trail();
         final Trail same = new Trail();
-        record(trail, Trail.CAPACITY + 3);
-        record(same, Trail.CAPACITY + 3);
+        addSteps(trail, Trail.CAPACITY + 3);
+        addSteps(same, Trail.CAPACITY + 3);
 
         assertEquals(Trail.CAPACITY + 3.0, trail.getX(0), DELTA);
         assertEquals(4.0, trail.getX(Trail.CAPACITY - 1), DELTA);
@@ -90,7 +90,7 @@ final class TrailTest
     {
         final Trail trail = new Trail();
         assertEquals(0, trail.getLength(Tuning.MAX_SPEED));
-        record(trail, Trail.CAPACITY);
+        addSteps(trail, Trail.CAPACITY);
 
         assertEquals(0, trail.getLength(0.0));
         assertTrue(trail.getLength(Tuning.SERVE_SPEED) < trail.getLength(Tuning.MAX_SPEED));
@@ -106,7 +106,7 @@ final class TrailTest
     void testLengthBeforeTheRingIsFull()
     {
         final Trail trail = new Trail();
-        record(trail, 3);
+        addSteps(trail, 3);
 
         assertEquals(2, trail.getLength(Tuning.MAX_SPEED));
     }
@@ -118,7 +118,7 @@ final class TrailTest
     void testClear()
     {
         final Trail trail = new Trail();
-        record(trail, 5);
+        addSteps(trail, 5);
         trail.clear();
 
         assertEquals(0, trail.getLength(Tuning.MAX_SPEED));

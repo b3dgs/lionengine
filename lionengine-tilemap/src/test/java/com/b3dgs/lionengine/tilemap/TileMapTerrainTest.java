@@ -175,7 +175,7 @@ final class TileMapTerrainTest
             {
                 final int x = 1 + BlobTiles.DX[bit];
                 final int y = 1 + BlobTiles.DY[bit];
-                map.set(x, y, (mask & 1 << bit) != 0 ? MUD_VARIANT : apart[(mask + bit) % apart.length]);
+                map.set(x, y, (mask & 1 << bit) == 0 ? apart[(mask + bit) % apart.length] : MUD_VARIANT);
             }
             map.set(1, 1, TerrainTiles.MUD_FIRST + mask % BlobTiles.SHAPES);
 

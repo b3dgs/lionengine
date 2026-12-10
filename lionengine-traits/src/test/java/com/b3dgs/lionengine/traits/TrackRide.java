@@ -71,7 +71,7 @@ final class TrackRide
      * @param transformable Its position.
      * @param step The step, in seconds.
      */
-    void record(boolean before, TrackRider rider, Transformable transformable, double step)
+    void step(boolean before, TrackRider rider, Transformable transformable, double step)
     {
         if (rider.isRiding())
         {
