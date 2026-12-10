@@ -38,34 +38,13 @@ final class SheetTemplates
 {
     /** Length of a color without alpha, {@code #RRGGBB}. */
     private static final int RGB_LENGTH = 7;
-    /** Length of a color with alpha, {@code #AARRGGBB}. */
-    private static final int ARGB_LENGTH = 9;
     /** Radix of the color digits. */
     private static final int HEXADECIMAL = 16;
     /** Alpha of a color written without alpha: opaque. */
     private static final int OPAQUE = 0xFF000000;
-    /** First character of a color. */
-    private static final char HASH = '#';
 
     /**
-     * Tells whether a text is a color, {@code #RRGGBB} or {@code #AARRGGBB}.
-     *
-     * @param text The text.
-     * @return {@code true} if it is a color.
-     */
-    static boolean isColor(String text)
-    {
-        final int length = text.length();
-        boolean color = (length == RGB_LENGTH || length == ARGB_LENGTH) && text.charAt(0) == HASH;
-        for (int i = 1; color && i < length; i++)
-        {
-            color = Character.digit(text.charAt(i), HEXADECIMAL) >= 0;
-        }
-        return color;
-    }
-
-    /**
-     * Returns the color of a text already checked by {@link #isColor(String)}.
+     * Returns the color of a text already checked by the color key of its map.
      *
      * @param text The text, {@code #RRGGBB} or {@code #AARRGGBB}.
      * @return The color, packed {@code 0xAARRGGBB}; opaque for {@code #RRGGBB}.

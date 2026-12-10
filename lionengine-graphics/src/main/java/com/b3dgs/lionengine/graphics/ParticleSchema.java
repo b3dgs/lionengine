@@ -33,10 +33,8 @@ import com.b3dgs.lionengine.render.BlendMode;
  * The defaults are those of {@link ParticleDefinitionBuilder} and the ranges its checks. A speed, a life, a size, a
  * rotation and a spin are a number or a range; the members of a group are named with their path in the errors
  * ({@code size.start}); a color is opaque ({@code #RRGGBB}); the gravity holds two numbers; the last frame is not
- * before the first. The values the builder checks across the members of a group (the area, the direction, the opacity,
- * the frames) and the drag are refused by the builder, located at the group or the drag and keeping the refusal as its
- * cause, as the file did before its schema: their ranges are declared for an editor and the file reads them by the name
- * of their parameter. The minimum of a size, {@code 0}, is checked by the builder only, its description saying it.
+ * before the first. Every range, the minimum of a size and the not-below rule of the frames are enforced by the
+ * parameters, and a refusal is located at the member that holds the value.
  * </p>
  *
  * @since 11.0.0
@@ -87,6 +85,7 @@ final class ParticleSchema
     /** The size at birth. */
     static final Parameter<List<Double>> SIZE_START = SIZE.real(START)
                                                           .unit(Unit.METERS)
+                                                          .min(0.0)
                                                           .orRange()
                                                           .description("Size at birth, or a range of two sizes, zero"
                                                                        + " or positive.")
@@ -94,6 +93,7 @@ final class ParticleSchema
     /** The size at death. */
     static final Parameter<List<Double>> SIZE_END = SIZE.real(END)
                                                         .unit(Unit.METERS)
+                                                        .min(0.0)
                                                         .orRange()
                                                         .description("Size at death, or a range of two sizes, zero or"
                                                                      + " positive.")

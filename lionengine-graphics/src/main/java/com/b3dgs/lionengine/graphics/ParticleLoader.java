@@ -56,8 +56,9 @@ import com.b3dgs.lionengine.resources.Resources;
  * <p>
  * A member missing from a group keeps its default too. Any other field is an error. Every error is a
  * {@link DefinitionException} giving the key of the file, the line, the column and the JSON path of the faulty value
- * and the field; a value the builder refuses (a negative size, an opacity above one) is reported at its member, the
- * refusal being the cause. Threads: any thread; the loader keeps no state and returns an immutable definition.
+ * and the field; a value out of range (a negative size, an opacity above one) is refused by the parameter of its
+ * member, which locates the error there. Threads: any thread; the loader keeps no state and returns an immutable
+ * definition.
  * </p>
  *
  * @since 11.0.0

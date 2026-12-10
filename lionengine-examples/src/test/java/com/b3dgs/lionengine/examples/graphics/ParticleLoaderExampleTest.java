@@ -112,7 +112,7 @@ final class ParticleLoaderExampleTest
         assertEquals(expected.getOpacityStart(), sparks.getOpacityStart());
         assertEquals(expected.getOpacityEnd(), sparks.getOpacityEnd());
         assertEquals(expected.getBlend(), sparks.getBlend());
-        assertEquals("Start opacity not in [0, 1]: 1.5 (particles/broken.json:4:14, $.opacity, opacity)",
+        assertEquals("Above the maximum 1.0: 1.5 (particles/broken.json:4:24, $.opacity.start, opacity.start)",
                      result.error().getMessage());
     }
 }

@@ -28,12 +28,11 @@ import com.b3dgs.lionengine.Schema;
  *
  * <p>
  * A tile is a tile number of the tileset, not a length, so no parameter has a unit. The upper bound of a tile is the
- * number of tiles of the tileset the rules are loaded for, which no schema knows: it is checked by the loader, as the
- * count of terrains, the terrain without tiles, the masks, the tiles below zero and the last tile of a range are. The
- * bounds that the loader also checks are declared here for an editor, and read by the name of their parameter so that
- * the errors keep the messages the loader had before its schema. The members of version {@code 2} ({@code terrains},
- * {@code variants} and the {@code terrain} of a rule) are optional here; they are refused in a file of version
- * {@code 1} by the loader, which reads them for version {@code 2} only.
+ * number of tiles of the tileset the rules are loaded for, which no schema knows: it is checked by the loader, with
+ * the last tile of a range. The masks, the tiles from zero, the last tile not before the first, the count of terrains
+ * and the one range at least of a terrain, the format and the version are enforced by the parameters. The members of
+ * version {@code 2} ({@code terrains}, {@code variants} and the {@code terrain} of a rule) are optional here; they
+ * are refused in a file of version {@code 1} by the loader, which reads them for version {@code 2} only.
  * </p>
  *
  * @since 11.0.0
@@ -96,6 +95,7 @@ final class AutoTileSchema
     /** The ranges of tiles of a terrain. */
     static final Parameter<List<Configuration>> TILES = TERRAIN_SCHEMA.object("tiles", RANGE)
                                                                       .list()
+                                                                      .minCount(1)
                                                                       .description("Ranges of tiles of the terrain, at"
                                                                                    + " least one, no tile in two"
                                                                                    + " terrains.")
@@ -137,6 +137,7 @@ final class AutoTileSchema
     /** The terrains, version 2. */
     static final Parameter<List<Configuration>> TERRAINS = SCHEMA.object("terrains", TERRAIN_SCHEMA)
                                                                  .list()
+                                                                 .maxCount(AutoTileRules.MAX_TERRAINS)
                                                                  .description("Terrains, at most "
                                                                               + AutoTileRules.MAX_TERRAINS
                                                                               + ", version 2 only.")
