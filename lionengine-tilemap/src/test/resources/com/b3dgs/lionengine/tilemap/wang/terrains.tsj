@@ -1,0 +1,75 @@
+{
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.11.0",
+  "name": "terrains",
+  "image": "terrains.png",
+  "imagewidth": 128,
+  "imageheight": 80,
+  "tilewidth": 16,
+  "tileheight": 16,
+  "columns": 8,
+  "tilecount": 40,
+  "margin": 0,
+  "spacing": 0,
+  "wangsets": [
+    {
+      "name": "shore",
+      "class": "",
+      "type": "corner",
+      "tile": 15,
+      "colors": [
+        {"name": "grass", "class": "", "color": "#55aa33", "tile": 0, "probability": 1},
+        {"name": "water", "class": "", "color": "#3366cc", "tile": 15, "probability": 1}
+      ],
+      "wangtiles": [
+        {"tileid": 0, "wangid": [0, 1, 0, 1, 0, 1, 0, 1]},
+        {"tileid": 1, "wangid": [0, 2, 0, 1, 0, 1, 0, 1]},
+        {"tileid": 2, "wangid": [0, 1, 0, 2, 0, 1, 0, 1]},
+        {"tileid": 3, "wangid": [0, 2, 0, 2, 0, 1, 0, 1]},
+        {"tileid": 4, "wangid": [0, 1, 0, 1, 0, 2, 0, 1]},
+        {"tileid": 5, "wangid": [0, 2, 0, 1, 0, 2, 0, 1]},
+        {"tileid": 6, "wangid": [0, 1, 0, 2, 0, 2, 0, 1]},
+        {"tileid": 7, "wangid": [0, 2, 0, 2, 0, 2, 0, 1]},
+        {"tileid": 8, "wangid": [0, 1, 0, 1, 0, 1, 0, 2]},
+        {"tileid": 9, "wangid": [0, 2, 0, 1, 0, 1, 0, 2]},
+        {"tileid": 10, "wangid": [0, 1, 0, 2, 0, 1, 0, 2]},
+        {"tileid": 11, "wangid": [0, 2, 0, 2, 0, 1, 0, 2]},
+        {"tileid": 12, "wangid": [0, 1, 0, 1, 0, 2, 0, 2]},
+        {"tileid": 13, "wangid": [0, 2, 0, 1, 0, 2, 0, 2]},
+        {"tileid": 14, "wangid": [0, 1, 0, 2, 0, 2, 0, 2]},
+        {"tileid": 15, "wangid": [0, 2, 0, 2, 0, 2, 0, 2]},
+        {"tileid": 16, "wangid": [0, 2, 0, 2, 0, 2, 0, 2]},
+        {"tileid": 17, "wangid": [0, 1, 0, 1, 0, 1, 0, 1]}
+      ]
+    },
+    {
+      "name": "paths",
+      "class": "",
+      "type": "edge",
+      "tile": 35,
+      "colors": [
+        {"name": "grass", "class": "", "color": "#55aa33", "tile": 20, "probability": 1},
+        {"name": "path", "class": "", "color": "#aa8855", "tile": 35, "probability": 1}
+      ],
+      "wangtiles": [
+        {"tileid": 20, "wangid": [1, 0, 1, 0, 1, 0, 1, 0]},
+        {"tileid": 21, "wangid": [2, 0, 1, 0, 1, 0, 1, 0]},
+        {"tileid": 22, "wangid": [1, 0, 2, 0, 1, 0, 1, 0]},
+        {"tileid": 23, "wangid": [2, 0, 2, 0, 1, 0, 1, 0]},
+        {"tileid": 24, "wangid": [1, 0, 1, 0, 2, 0, 1, 0]},
+        {"tileid": 25, "wangid": [2, 0, 1, 0, 2, 0, 1, 0]},
+        {"tileid": 26, "wangid": [1, 0, 2, 0, 2, 0, 1, 0]},
+        {"tileid": 27, "wangid": [2, 0, 2, 0, 2, 0, 1, 0]},
+        {"tileid": 28, "wangid": [1, 0, 1, 0, 1, 0, 2, 0]},
+        {"tileid": 29, "wangid": [2, 0, 1, 0, 1, 0, 2, 0]},
+        {"tileid": 30, "wangid": [1, 0, 2, 0, 1, 0, 2, 0]},
+        {"tileid": 31, "wangid": [2, 0, 2, 0, 1, 0, 2, 0]},
+        {"tileid": 32, "wangid": [1, 0, 1, 0, 2, 0, 2, 0]},
+        {"tileid": 33, "wangid": [2, 0, 1, 0, 2, 0, 2, 0]},
+        {"tileid": 34, "wangid": [1, 0, 2, 0, 2, 0, 2, 0]},
+        {"tileid": 35, "wangid": [2, 0, 2, 0, 2, 0, 2, 0]}
+      ]
+    }
+  ]
+}
