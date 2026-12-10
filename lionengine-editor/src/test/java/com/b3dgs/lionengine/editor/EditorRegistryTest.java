@@ -74,7 +74,8 @@ final class EditorRegistryTest
         assertSame(schema, registry.getSchema("game.items-2_b"));
         assertNull(registry.getReader("game.other"));
         assertNull(registry.getReader(null));
-        assertThrows(UnsupportedOperationException.class, () -> registry.getFormats().clear());
+        final List<String> formats = registry.getFormats();
+        assertThrows(UnsupportedOperationException.class, formats::clear);
         assertThrows(IllegalArgumentException.class, () -> registry.addFormat("game.level", ACCEPT));
         assertThrows(IllegalArgumentException.class, () -> registry.addFormat("game.null", null));
         assertThrows(IllegalArgumentException.class, () -> registry.addFormat("game.none", null, ACCEPT));
@@ -184,7 +185,8 @@ final class EditorRegistryTest
         assertThrows(IllegalArgumentException.class, () -> registry.addRoot("/com"));
         assertThrows(IllegalArgumentException.class, () -> registry.addRoot("com/../game"));
         assertThrows(IllegalArgumentException.class, () -> registry.addRoot(null));
-        assertThrows(UnsupportedOperationException.class, () -> registry.getRoots().clear());
+        final List<String> roots = registry.getRoots();
+        assertThrows(UnsupportedOperationException.class, roots::clear);
     }
 
     /**
@@ -205,7 +207,8 @@ final class EditorRegistryTest
         assertThrows(IllegalArgumentException.class, () -> registry.addAction(sameId));
         assertThrows(IllegalArgumentException.class, () -> registry.addAction(sameName));
         assertThrows(IllegalArgumentException.class, () -> registry.addAction(null));
-        assertThrows(UnsupportedOperationException.class, () -> registry.getActions().clear());
+        final List<Action> actions = registry.getActions();
+        assertThrows(UnsupportedOperationException.class, actions::clear);
     }
 
     /**
@@ -222,7 +225,8 @@ final class EditorRegistryTest
         assertEquals(1, registry.getTileCount(ground));
         assertEquals(0, registry.getTileCount(new ResourceKey("levels/water.autotile")));
         assertThrows(IllegalArgumentException.class, () -> registry.addTileCount(ground, 1));
-        assertThrows(IllegalArgumentException.class, () -> registry.addTileCount(new ResourceKey("a"), 0));
+        final ResourceKey other = new ResourceKey("a");
+        assertThrows(IllegalArgumentException.class, () -> registry.addTileCount(other, 0));
         assertThrows(IllegalArgumentException.class, () -> registry.addTileCount(null, 1));
     }
 }

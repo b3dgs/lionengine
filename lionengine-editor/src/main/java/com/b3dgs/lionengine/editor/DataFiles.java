@@ -73,11 +73,16 @@ final class DataFiles
      * @param root The root value of the file, read with this source.
      * @param roots The resource roots, paths with {@code /} separators.
      * @return The data file, with the resources of its root.
+     * @throws IllegalArgumentException If the file has no folder.
      */
     static DataFile open(File file, String source, JsonValue root, List<String> roots)
     {
         final File absolute = file.getAbsoluteFile();
         final File parent = absolute.getParentFile();
+        if (parent == null)
+        {
+            throw new IllegalArgumentException("File has no folder: " + file);
+        }
         File folder = parent;
         while (folder != null && !isRoot(folder, roots))
         {

@@ -19,8 +19,10 @@ package com.b3dgs.lionengine.editor;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
@@ -130,6 +132,8 @@ public final class EditorRegistry
     private final Map<String, Schema> schemas = new HashMap<>();
     /** The resource roots, in registration order. */
     private final List<String> rootList = new ArrayList<>();
+    /** The resource roots, for the check of duplicates. */
+    private final Set<String> rootSet = new HashSet<>();
     /** The view of the resource roots. */
     private final List<String> roots = Collections.unmodifiableList(rootList);
     /** The actions of the game, in registration order. */
@@ -197,7 +201,7 @@ public final class EditorRegistry
     public void addRoot(String folder)
     {
         final String path = new ResourceKey(folder).path();
-        if (rootList.contains(path))
+        if (!rootSet.add(path))
         {
             throw new IllegalArgumentException("Root already registered: " + path);
         }

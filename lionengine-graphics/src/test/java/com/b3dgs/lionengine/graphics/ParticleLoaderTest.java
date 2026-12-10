@@ -33,6 +33,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.ParameterBuilder;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -422,6 +423,8 @@ final class ParticleLoaderTest
     @Test
     void testSchemaClosed()
     {
-        assertThrows(IllegalStateException.class, () -> ParticleLoader.getSchema().text("extra").defaultValue("x"));
+        final ParameterBuilder<String> builder = ParticleLoader.getSchema().text("extra");
+
+        assertThrows(IllegalStateException.class, () -> builder.defaultValue("x"));
     }
 }

@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.ParameterBuilder;
 
 /**
  * Tests of {@link ObjectDefinition}: valid files, the pending-object semantics and every refusal (REQ-RT-007,
@@ -391,6 +392,8 @@ final class ObjectDefinitionTest
     @Test
     void testSchemaClosed()
     {
-        assertThrows(IllegalStateException.class, () -> ObjectDefinition.getSchema().text("extra").defaultValue("x"));
+        final ParameterBuilder<String> builder = ObjectDefinition.getSchema().text("extra");
+
+        assertThrows(IllegalStateException.class, () -> builder.defaultValue("x"));
     }
 }

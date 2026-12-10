@@ -139,9 +139,21 @@ final class ValidateCommand
         }
         catch (final IOException exception)
         {
-            err.println("Cannot read " + source + ": " + exception.getMessage());
+            err.println("Cannot read " + source + ": " + describe(exception));
             failed = true;
         }
+    }
+
+    /**
+     * Describes an input error for the report.
+     *
+     * @param exception The error.
+     * @return Its message, its class name if it has none.
+     */
+    private static String describe(IOException exception)
+    {
+        final String message = exception.getMessage();
+        return message == null ? exception.getClass().getName() : message;
     }
 
     /**

@@ -84,7 +84,7 @@ final class SchemaCommand
                 final Schema schema = registry.getSchema(format);
                 if (schema != null)
                 {
-                    write(new File(folder, format + SUFFIX), mapping.write(format, schema));
+                    write(folder, format + SUFFIX, mapping.write(format, schema));
                 }
             }
             final File traitsFolder = new File(folder, TRAITS);
@@ -96,28 +96,42 @@ final class SchemaCommand
                 final Schema schema = traits.getSchema(id);
                 if (schema != null)
                 {
-                    write(new File(traitsFolder, id.replace(':', '.') + SUFFIX), mapping.write(id, schema));
+                    write(traitsFolder, id.replace(':', '.') + SUFFIX, mapping.write(id, schema));
                 }
             }
         }
         catch (final IOException exception)
         {
-            err.println("Cannot write the schemas to " + folder.getPath() + ": " + exception.getMessage());
+            err.println("Cannot write the schemas to " + folder.getPath() + ": " + describe(exception));
             code = CommandLine.USAGE;
         }
         return code;
     }
 
     /**
+     * Describes an output error for the report.
+     *
+     * @param exception The error.
+     * @return Its message, its class name if it has none.
+     */
+    private static String describe(IOException exception)
+    {
+        final String message = exception.getMessage();
+        return message == null ? exception.getClass().getName() : message;
+    }
+
+    /**
      * Writes a schema file, creating its folder.
      *
-     * @param file The file.
+     * @param folder The folder of the file.
+     * @param name The name of the file.
      * @param bytes The document.
      * @throws IOException If the folder or the file cannot be written.
      */
-    private void write(File file, byte[] bytes) throws IOException
+    private void write(File folder, String name, byte[] bytes) throws IOException
     {
-        Files.createDirectories(file.getAbsoluteFile().getParentFile().toPath());
+        final File file = new File(folder, name);
+        Files.createDirectories(folder.toPath());
         Files.write(file.toPath(), bytes);
         out.println(file.getPath());
     }

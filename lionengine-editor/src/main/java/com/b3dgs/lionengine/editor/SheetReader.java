@@ -41,10 +41,7 @@ final class SheetReader implements FormatReader
     /** The member of the image. */
     static final String IMAGE = "image";
     /** The extensions the ImageIO decoder reads, which the decoders of the engine do not. */
-    private static final String[] IMAGE_IO = new String[]
-    {
-        "jpg", "jpeg", "bmp"
-    };
+    private static final String[] IMAGE_IO = {"jpg", "jpeg", "bmp"};
 
     /**
      * Creates the reader.
@@ -70,7 +67,12 @@ final class SheetReader implements FormatReader
         }
         catch (final ResourceException | ImageDecodingException exception)
         {
-            throw new DefinitionException(exception.getMessage(), image(file.root()), null, IMAGE);
+            final DefinitionException error = new DefinitionException(exception.getMessage(),
+                                                                      image(file.root()),
+                                                                      null,
+                                                                      IMAGE);
+            error.initCause(exception);
+            throw error;
         }
         finally
         {

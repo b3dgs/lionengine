@@ -37,6 +37,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.ParameterBuilder;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -519,6 +520,8 @@ final class SheetLoaderTest
     @Test
     void testSchemaClosed()
     {
-        assertThrows(IllegalStateException.class, () -> SheetLoader.getSchema().text("extra").defaultValue("x"));
+        final ParameterBuilder<String> builder = SheetLoader.getSchema().text("extra");
+
+        assertThrows(IllegalStateException.class, () -> builder.defaultValue("x"));
     }
 }

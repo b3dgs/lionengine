@@ -79,6 +79,7 @@ public final class EditorLauncher
      * @throws IllegalArgumentException If an argument or an extension is {@code null}.
      * @since 11.0.0
      */
+    @SuppressWarnings("java:S1147")
     public static void run(String[] args, EditorExtension... extensions)
     {
         final PrintStream out = open(FileDescriptor.out);
@@ -86,6 +87,7 @@ public final class EditorLauncher
         final int code = launch(args, out, err, extensions);
         out.flush();
         err.flush();
+        // The exit code is the contract of the command line (CI), so the process must exit
         System.exit(code);
     }
 

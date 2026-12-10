@@ -30,6 +30,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.ParameterBuilder;
 
 /**
  * Test the bindings definition file, {@link Bindings#read(JsonValue, List)} (REQ-IN-001, ADR-0032, ADR-0096).
@@ -227,6 +228,8 @@ final class BindingsTest
     @Test
     void testSchemaClosed()
     {
-        assertThrows(IllegalStateException.class, () -> Bindings.getSchema().text("extra").defaultValue("x"));
+        final ParameterBuilder<String> builder = Bindings.getSchema().text("extra");
+
+        assertThrows(IllegalStateException.class, () -> builder.defaultValue("x"));
     }
 }
