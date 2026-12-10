@@ -31,7 +31,8 @@
 #   workflow_dispatch, the one event the workflow token may trigger, with after_merge true: rewrite/v11 is then
 #   built and analyzed by Sonar (linux job); desktop and android, which ran on the merge result of the pull request,
 #   are skipped. It starts benchmark.yml on the target branch the same way, the benchmark trend job, which no pull
-#   request runs (ADR-0269).
+#   request runs (ADR-0269). After a merge that changes the tutorial website or the examples it includes, it starts
+#   website.yml on the target branch the same way, which builds and deploys the site (ADR-0350).
 # - Pull requests that accept an ADR or validate a requirement are merged too (owner decision of 2026-11-22): an
 #   agent opens such a pull request only on the owner's explicit request. They are flagged with a notice in the run
 #   log, so they stay easy to find and revert.
@@ -180,6 +181,20 @@ jobs:
         run: >
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/benchmark.yml/dispatches"
           -f ref="$BASE"
+
+      # The tutorial website (ADR-0350): website.yml builds and deploys it on a push to rewrite/v11 that changes it or
+      # the examples it includes, and a merge made with the workflow token starts no push workflow: it is started here
+      # for a pull request that changes one of the paths of its push trigger.
+      - name: Start the website deployment of the merged branch
+        if: steps.state.outputs.open == 'true'
+        run: |
+          paths='^(website/|lionengine-examples/src/main/java/'
+          paths="$paths|scripts/check-website\\.py\$|\\.github/workflows/website\\.yml\$)"
+          if gh pr diff "$URL" --name-only | grep -qE "$paths"; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/website.yml/dispatches" -f ref="$BASE"
+          else
+            echo "The pull request changes neither the website nor the examples: no website deployment."
+          fi
 
       # The merge may leave other agent pull requests in conflict with the base: update-agent-branches.yml merges the
       # base into them (ADR-0219). A merge made with the workflow token starts no push event, so it is dispatched.
