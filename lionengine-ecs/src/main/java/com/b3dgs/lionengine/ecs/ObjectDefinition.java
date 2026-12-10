@@ -21,6 +21,8 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Schema;
 
 /**
  * An object definition file, read once, creating any number of objects (REQ-RT-007, REQ-DEF-001, REQ-DEF-002,
@@ -60,6 +62,13 @@ import com.b3dgs.lionengine.JsonValue;
  * </p>
  *
  * <p>
+ * <b>Schema</b> (ADR-0331). The members of the root are read through the {@link Parameter}s of a {@link Schema};
+ * each trait is read by its factory, through the schema it declares ({@link TraitFactoryRegistry#getSchema(String)}).
+ * The keys of {@value #TRAITS} are data, registry ids, which a schema does not describe: the root schema stays private
+ * until the schemas can describe such a map.
+ * </p>
+ *
+ * <p>
  * <b>Creation.</b> {@link #create()} creates a pending object and adds its traits, in file order, through the
  * {@link TraitStorage}s of the registry: the object and its traits appear together at the next {@link World#flush()}
  * (or at the flush ending the current {@link World#update(double)}), like any other create and add. The returned ID is
@@ -86,6 +95,24 @@ public final class ObjectDefinition
     /** Error: one trait type named twice in a file. */
     static final String ERROR_REPEATED_TYPE = "Trait type already given by ";
 
+    /** The members of the root of the file. */
+    private static final Schema SCHEMA = new Schema();
+    /** The kind of the file. */
+    private static final Parameter<String> KIND = SCHEMA.choice(Configuration.FORMAT, FORMAT)
+                                                        .description("Kind of the file.")
+                                                        .required();
+    /** The version of the file. */
+    private static final Parameter<Integer> FILE_VERSION = SCHEMA.integer(Configuration.VERSION)
+                                                                 .description("Version of the file format.")
+                                                                 .min(1)
+                                                                 .max(VERSION)
+                                                                 .required();
+    /** The traits: their keys are registry ids, read by name; the schema of each value is that of its factory. */
+    private static final Parameter<Configuration> TRAIT_OBJECTS = SCHEMA.object(TRAITS, new Schema())
+                                                                        .description("Trait registry id to parameter "
+                                                                                     + "object of its factory.")
+                                                                        .required();
+
     /**
      * Reads an object definition file.
      *
@@ -109,8 +136,9 @@ public final class ObjectDefinition
         }
         final JsonObject object = root.asObject();
         final Configuration file = new Configuration(object);
-        file.checkFormat(FORMAT, VERSION);
-        final Configuration traits = file.getObject(TRAITS);
+        KIND.read(file);
+        FILE_VERSION.readInt(file);
+        final Configuration traits = TRAIT_OBJECTS.read(file);
         final JsonObject members = object.get(TRAITS).asObject();
         final int count = members.size();
         final DefinedTrait[] entries = new DefinedTrait[count];

@@ -97,7 +97,17 @@ No new module and no third-party library. Each migrated module already depends o
 
 ## State
 
-No batch done yet. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+Batch 1 done on 2026-12-10 (ADR-0331, no new ADR): in `core`, `Schema`, `Parameter<T>` with its nested enumeration `Parameter.Type`, the builder `ParameterBuilder<T>` and `Unit`; `Registry.register(id, schema, factory)`, `getSchema(id)` and `getIds()`; the unit tests `ParameterTest`, `SchemaTest` and `RegistrySchemaTest`; the completeness suite `SchemaContract` of the `core` test JAR with `SchemaContractTest`. In `ecs`, `TraitFactory.getSchema()` (`null` by default, so a factory not migrated, a lambda included, still registers), `TraitFactoryRegistry.getSchema(id)` and `getIds()`, the suite bound to a trait registry by `TraitSchemaContract` of the `ecs` test JAR (`HealthSchemaContractTest`), `TraitFactoryRegistrySchemaTest`; `ObjectDefinition` reads `format`, `version` and `traits` through a private schema, and the test factory `HealthFactory` declares its schema. The headless example `SchemaExample` with `SchemaExampleTest`. `ecs` has no other factory: its standard trait factories live in `traits` (batch 2). The details proposed by the batch (AGENTS.md section 3), reviewed in its pull request:
+
+- the builder: a method per type on `Schema` (`integer`, `longInteger`, `real`, `bool`, `text`, `choice`, `resourceKey`, `registryId`, `color`, `object`) returns a `ParameterBuilder`; `list()` turns it into a list of that type; `defaultValue(v)` or `required()` ends the declaration and adds the parameter; a description is required; a declaration after the registration of its schema, or a name declared twice, is refused;
+- a schema is closed, with its nested schemas, when a registry registers it; a format reader that is not a registry keeps its schema private for now (`ObjectDefinition`);
+- the reads `read`, and `readInt`, `readLong`, `readDouble` and `readBoolean`, which avoid boxing; a color is read as an `int` `0xAARRGGBB` (`#RRGGBB` is opaque); a registry id is checked with `Registry.isValidId`, a resource key is not checked (its rules belong to `resources`);
+- a `null` default is allowed for the types read as objects (text, choice, resource key, registry id, a list), and is the only default of a nested object; the default of a number is not checked against its range at declaration: check 3 of the suite does it;
+- the suite writes each optional parameter with its default and each required one, or one with a `null` or non-finite default, with a value made from its type (a number its minimum, else its maximum, else 0; a boolean `false`; a fixed text, resource key, registry id and color; the first value of a choice; a nested object by the same rules; a list of one element); a binding whose factory checks more than its schema replaces values with `getValues(id)`; the names a factory asks for are observed on the `Configuration` and its nested objects (check 2).
+
+Gaps found, for the next batches: the schemas of ADR-0331 decision 2 have no map, an object whose keys are data (the `traits` of an object definition, keyed by registry ids; animations by name; bindings by action), so the root of `lionengine.object` cannot be described yet and its schema stays private; members that exclude each other (a radius or a width and a height) cannot be declared as such; the open point below stays.
 
 ## Open points
 
@@ -119,6 +129,6 @@ phase: E1
 modules: `core`, `ecs`, `traits`, `graphics`, `tilemap`, `ui`, `inventory`, `inventory-ui`, `input-api`, `dynamics`, `examples`
 requirements: REQ-EDIT-002
 batches: 9
-done: none
-remaining: 1 to 9; next: batch 1 (the schema types, the contract suite and the factories of `ecs`)
+done: 1 (2026-12-10, ADR-0331)
+remaining: 2 to 9; next: batch 2 (the factories of `traits`)
 -->

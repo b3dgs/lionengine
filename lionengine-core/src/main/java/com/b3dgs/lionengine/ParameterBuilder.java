@@ -1,0 +1,522 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine;
+
+import java.util.List;
+
+/**
+ * Declaration of a {@link Parameter} in progress, started by a method of {@link Schema} named after its type
+ * (ADR-0331, REQ-EDIT-002).
+ *
+ * <p>
+ * The optional calls describe the parameter, in any order: {@link #description(String)} (required), the
+ * {@link #unit(Unit)}, the range ({@link #min(Object)}, {@link #max(Object)}, inclusive) and the {@link #step(Object)}
+ * of a number, and the flags {@link #basic()} and {@link #playerEditable(String)}. {@link #list()} turns the
+ * declaration into the one of a list of values of this type. Then {@link #defaultValue(Object)} declares an optional
+ * parameter, or {@link #required()} a required one: either adds the parameter to its schema and ends the declaration.
+ * </p>
+ *
+ * <p>
+ * Only the declarations the documents state are checked here: the arguments and a range whose bounds are crossed. That
+ * a range holds the default is checked by the completeness suite of the {@code core} test JAR (ADR-0331 decision 6).
+ * Used at startup, on one thread.
+ * </p>
+ *
+ * @param <T> The value type: {@link Integer} for {@link Parameter.Type#INTEGER} and {@link Parameter.Type#COLOR},
+ *            {@link Long}, {@link Double}, {@link Boolean}, {@link String} for the texts, {@link Configuration} for a
+ *            nested object, a {@link List} of the element type for a list.
+ * @since 11.0.0
+ */
+public final class ParameterBuilder<T>
+{
+    /** Error start: a call after the end of the declaration. */
+    static final String ERROR_DECLARED = "Parameter already declared: ";
+    /** Error start: a unit, range or step for a type that is not a number. */
+    static final String ERROR_NOT_NUMBER = "Unit, range and step are for a number, not ";
+    /** Error start: a declaration without description. */
+    static final String ERROR_DESCRIPTION = "Parameter without description: ";
+    /** Error start: a minimum above the maximum. */
+    static final String ERROR_RANGE = "Minimum above the maximum: ";
+    /** Error start: an invalid default. */
+    static final String ERROR_DEFAULT = "Invalid default of ";
+
+    /** Separator of the parts of an error. */
+    private static final String SEPARATOR = ": ";
+
+    /**
+     * Checks and copies the values of a choice.
+     *
+     * @param values The values.
+     * @return The values, immutable.
+     * @throws IllegalArgumentException If the values are {@code null}, empty, contain {@code null} or a value twice.
+     */
+    static List<String> choices(String... values)
+    {
+        if (values == null || values.length == 0)
+        {
+            throw new IllegalArgumentException("A choice needs at least one value");
+        }
+        for (int i = 0; i < values.length; i++)
+        {
+            if (values[i] == null || indexOf(values, values[i]) < i)
+            {
+                throw new IllegalArgumentException("Null or repeated value of a choice: " + values[i]);
+            }
+        }
+        return List.of(values);
+    }
+
+    /**
+     * Returns the first index of a value.
+     *
+     * @param values The values.
+     * @param value The value.
+     * @return The first index of the value.
+     */
+    private static int indexOf(String[] values, String value)
+    {
+        int index = 0;
+        while (!value.equals(values[index]))
+        {
+            index++;
+        }
+        return index;
+    }
+
+    /**
+     * Compares two numbers of a type.
+     *
+     * @param type The type of the numbers.
+     * @param first The first number.
+     * @param second The second number.
+     * @return A negative value, zero or a positive value as the first is below, equal to or above the second.
+     */
+    private static int compare(Parameter.Type type, Number first, Number second)
+    {
+        final int comparison;
+        if (type == Parameter.Type.REAL)
+        {
+            comparison = Double.compare(first.doubleValue(), second.doubleValue());
+        }
+        else
+        {
+            comparison = Long.compare(first.longValue(), second.longValue());
+        }
+        return comparison;
+    }
+
+    /** The parameter name. */
+    final String name;
+    /** The type. */
+    final Parameter.Type type;
+    /** The value reader of the type. */
+    final ValueReader<T> reader;
+    /** The values of a choice, empty for another type. */
+    final List<String> values;
+    /** The schema of a nested object, {@code null} for another type. */
+    final Schema nested;
+    /** The element of a list, {@code null} for another type. */
+    final Parameter<?> element;
+    /** The unit. */
+    Unit unit = Unit.NONE;
+    /** The minimum, {@code null} if none. */
+    Number min;
+    /** The maximum, {@code null} if none. */
+    Number max;
+    /** The step, {@code null} if none. */
+    Number step;
+    /** The description, {@code null} until given. */
+    String description;
+    /** The basic flag. */
+    boolean basic;
+    /** The key of the label of a player-editable parameter, {@code null} if not player-editable. */
+    String labelKey;
+    /** The schema receiving the parameter. */
+    private final Schema schema;
+    /** Whether the declaration ended. */
+    private boolean declared;
+
+    /**
+     * Starts the declaration of a parameter of a type without values, schema or element.
+     *
+     * @param schema The schema receiving the parameter.
+     * @param name The parameter name.
+     * @param type The type.
+     * @param reader The value reader of the type.
+     * @throws IllegalArgumentException If the name is {@code null} or empty.
+     */
+    ParameterBuilder(Schema schema, String name, Parameter.Type type, ValueReader<T> reader)
+    {
+        this(schema, name, type, reader, List.of(), null, null);
+    }
+
+    /**
+     * Starts the declaration of a parameter.
+     *
+     * @param schema The schema receiving the parameter.
+     * @param name The parameter name.
+     * @param type The type.
+     * @param reader The value reader of the type.
+     * @param values The values of a choice, empty for another type.
+     * @param nested The schema of a nested object, {@code null} for another type.
+     * @param element The element of a list, {@code null} for another type.
+     * @throws IllegalArgumentException If the name is {@code null} or empty.
+     */
+    ParameterBuilder(Schema schema,
+                     String name,
+                     Parameter.Type type,
+                     ValueReader<T> reader,
+                     List<String> values,
+                     Schema nested,
+                     Parameter<?> element)
+    {
+        if (name == null || name.isEmpty())
+        {
+            throw new IllegalArgumentException("Parameter name must not be null or empty");
+        }
+        this.schema = schema;
+        this.name = name;
+        this.type = type;
+        this.reader = reader;
+        this.values = values;
+        this.nested = nested;
+        this.element = element;
+    }
+
+    /**
+     * Gives the short English description of the parameter, shown by an editor; required before the end of the
+     * declaration.
+     *
+     * @param text The description (never {@code null} or blank).
+     * @return This builder.
+     * @throws IllegalArgumentException If the description is {@code null} or blank.
+     * @throws IllegalStateException If the declaration ended.
+     */
+    public ParameterBuilder<T> description(String text)
+    {
+        checkOpen();
+        if (text == null || text.isBlank())
+        {
+            throw new IllegalArgumentException(ERROR_DESCRIPTION + name);
+        }
+        description = text;
+        return this;
+    }
+
+    /**
+     * Gives the unit of a number, {@link Unit#NONE} by default. The value is read in this unit, never converted.
+     *
+     * @param numberUnit The unit (never {@code null}).
+     * @return This builder.
+     * @throws IllegalArgumentException If the unit is {@code null}.
+     * @throws IllegalStateException If the declaration ended, or the type is not a number.
+     */
+    public ParameterBuilder<T> unit(Unit numberUnit)
+    {
+        checkNumber();
+        if (numberUnit == null)
+        {
+            throw new IllegalArgumentException("Unit must not be null");
+        }
+        unit = numberUnit;
+        return this;
+    }
+
+    /**
+     * Gives the inclusive minimum of a number: a smaller value is refused when read.
+     *
+     * @param value The minimum (never {@code null}).
+     * @return This builder.
+     * @throws IllegalArgumentException If the minimum is {@code null} or above the maximum.
+     * @throws IllegalStateException If the declaration ended, or the type is not a number.
+     */
+    public ParameterBuilder<T> min(T value)
+    {
+        final Number number = checkBound(value);
+        checkRange(number, max);
+        min = number;
+        return this;
+    }
+
+    /**
+     * Gives the inclusive maximum of a number: a larger value is refused when read.
+     *
+     * @param value The maximum (never {@code null}).
+     * @return This builder.
+     * @throws IllegalArgumentException If the maximum is {@code null} or below the minimum.
+     * @throws IllegalStateException If the declaration ended, or the type is not a number.
+     */
+    public ParameterBuilder<T> max(T value)
+    {
+        final Number number = checkBound(value);
+        checkRange(min, number);
+        max = number;
+        return this;
+    }
+
+    /**
+     * Gives the step of a number: the increment an inspector, a slider or a stepper offers. A value between two steps
+     * is not refused.
+     *
+     * @param value The step, positive (never {@code null}).
+     * @return This builder.
+     * @throws IllegalArgumentException If the step is {@code null}, zero or negative.
+     * @throws IllegalStateException If the declaration ended, or the type is not a number.
+     */
+    public ParameterBuilder<T> step(T value)
+    {
+        checkNumber();
+        final Number number = (Number) value;
+        if (number == null || compare(type, number, Integer.valueOf(0)) <= 0)
+        {
+            throw new IllegalArgumentException("Step must be positive: " + value);
+        }
+        step = number;
+        return this;
+    }
+
+    /**
+     * Flags the parameter as basic: shown first, and alone on a small screen, by an editor.
+     *
+     * @return This builder.
+     * @throws IllegalStateException If the declaration ended.
+     */
+    public ParameterBuilder<T> basic()
+    {
+        checkOpen();
+        basic = true;
+        return this;
+    }
+
+    /**
+     * Flags the parameter as player-editable: a value a game may let its players change (ADR-0335), shown with the
+     * label of the strings files under a key (ADR-0200).
+     *
+     * @param key The key of the label in the strings files (never {@code null} or empty).
+     * @return This builder.
+     * @throws IllegalArgumentException If the key is {@code null} or empty.
+     * @throws IllegalStateException If the declaration ended.
+     */
+    public ParameterBuilder<T> playerEditable(String key)
+    {
+        checkOpen();
+        if (key == null || key.isEmpty())
+        {
+            throw new IllegalArgumentException("Label key of " + name + " must not be null or empty");
+        }
+        labelKey = key;
+        return this;
+    }
+
+    /**
+     * Turns the declaration into the one of a list of values of this type: a JSON array, read as an unmodifiable
+     * {@link List}. The type, unit, range, step, values and schema declared so far become those of each element; the
+     * description and the flags, given before or after, those of the list. Each element is checked when read, an error
+     * located at the element.
+     *
+     * @return The builder of the list, of the same name and schema; this builder ends.
+     * @throws IllegalStateException If the declaration ended.
+     */
+    public ParameterBuilder<List<T>> list()
+    {
+        checkOpen();
+        declared = true;
+        final String text = description;
+        final boolean flag = basic;
+        final String key = labelKey;
+        description = null;
+        basic = false;
+        labelKey = null;
+        final Parameter<T> item = new Parameter<>(this, true, null);
+        final ParameterBuilder<List<T>> builder = new ParameterBuilder<>(schema,
+                                                                         name,
+                                                                         Parameter.Type.LIST,
+                                                                         item::readList,
+                                                                         List.of(),
+                                                                         null,
+                                                                         item);
+        builder.description = text;
+        builder.basic = flag;
+        builder.labelKey = key;
+        return builder;
+    }
+
+    /**
+     * Ends the declaration of an optional parameter: a missing member gives the default.
+     *
+     * <p>
+     * A number, a boolean and a color have a default; a text, a choice, a resource key, a registry id and a list may
+     * have none ({@code null}): a missing member then gives {@code null}. A nested object has none. A list default is
+     * kept as given: give an immutable list, such as {@code List.of()}; the default of a list of objects is empty or
+     * {@code null}.
+     * </p>
+     *
+     * @param value The default, in the unit of the parameter.
+     * @return The parameter, added to its schema.
+     * @throws IllegalArgumentException If the default is invalid for the type, or the name is already declared in the
+     *             schema.
+     * @throws IllegalStateException If the declaration ended, has no description, or the schema is closed.
+     */
+    public Parameter<T> defaultValue(T value)
+    {
+        checkDefault(value);
+        return declare(false, value);
+    }
+
+    /**
+     * Ends the declaration of a required parameter: a missing member is refused when read.
+     *
+     * @return The parameter, added to its schema.
+     * @throws IllegalArgumentException If the name is already declared in the schema.
+     * @throws IllegalStateException If the declaration ended, has no description, or the schema is closed.
+     */
+    public Parameter<T> required()
+    {
+        return declare(true, null);
+    }
+
+    /**
+     * Ends the declaration.
+     *
+     * @param mandatory {@code true} for a required parameter.
+     * @param value The default, {@code null} for none.
+     * @return The parameter, added to its schema.
+     * @throws IllegalArgumentException If the name is already declared in the schema.
+     * @throws IllegalStateException If the declaration ended, has no description, or the schema is closed.
+     */
+    private Parameter<T> declare(boolean mandatory, T value)
+    {
+        checkOpen();
+        if (description == null)
+        {
+            throw new IllegalStateException(ERROR_DESCRIPTION + name);
+        }
+        final Parameter<T> parameter = new Parameter<>(this, mandatory, value);
+        schema.add(parameter);
+        declared = true;
+        return parameter;
+    }
+
+    /**
+     * Checks a default for the type.
+     *
+     * @param value The default.
+     * @throws IllegalArgumentException If the default is invalid for the type.
+     */
+    private void checkDefault(T value)
+    {
+        final boolean valid;
+        if (value == null)
+        {
+            valid = type.isNullable();
+        }
+        else if (type == Parameter.Type.OBJECT)
+        {
+            valid = false;
+        }
+        else if (value instanceof final List<?> list)
+        {
+            valid = isValidList(list);
+        }
+        else
+        {
+            valid = true;
+        }
+        if (!valid)
+        {
+            throw new IllegalArgumentException(ERROR_DEFAULT + name + SEPARATOR + value);
+        }
+    }
+
+    /**
+     * Tells whether a list is a valid default of this list: no {@code null} element, and empty for a list of objects.
+     *
+     * @param list The list.
+     * @return {@code true} if valid.
+     */
+    private boolean isValidList(List<?> list)
+    {
+        boolean valid = list.isEmpty() || element.getType() != Parameter.Type.OBJECT;
+        final int count = list.size();
+        for (int i = 0; valid && i < count; i++)
+        {
+            valid = list.get(i) != null;
+        }
+        return valid;
+    }
+
+    /**
+     * Checks a bound of a number.
+     *
+     * @param value The bound.
+     * @return The bound, as a number.
+     * @throws IllegalArgumentException If the bound is {@code null}.
+     * @throws IllegalStateException If the declaration ended, or the type is not a number.
+     */
+    private Number checkBound(T value)
+    {
+        checkNumber();
+        final Number number = (Number) value;
+        if (number == null)
+        {
+            throw new IllegalArgumentException("Bound of " + name + " must not be null");
+        }
+        return number;
+    }
+
+    /**
+     * Checks that a minimum is not above a maximum.
+     *
+     * @param low The minimum, {@code null} if none.
+     * @param high The maximum, {@code null} if none.
+     * @throws IllegalArgumentException If the minimum is above the maximum.
+     */
+    private void checkRange(Number low, Number high)
+    {
+        if (low != null && high != null && compare(type, low, high) > 0)
+        {
+            throw new IllegalArgumentException(ERROR_RANGE + name);
+        }
+    }
+
+    /**
+     * Checks that the type is a number and the declaration open.
+     *
+     * @throws IllegalStateException If the declaration ended, or the type is not a number.
+     */
+    private void checkNumber()
+    {
+        checkOpen();
+        if (!type.isNumber())
+        {
+            throw new IllegalStateException(ERROR_NOT_NUMBER + type + SEPARATOR + name);
+        }
+    }
+
+    /**
+     * Checks that the declaration did not end.
+     *
+     * @throws IllegalStateException If the declaration ended.
+     */
+    private void checkOpen()
+    {
+        if (declared)
+        {
+            throw new IllegalStateException(ERROR_DECLARED + name);
+        }
+    }
+}

@@ -20,10 +20,10 @@ package com.b3dgs.lionengine;
  * Creates an instance of a data-driven type from its parameters (ADR-0020, ADR-0032, REQ-RT-007).
  *
  * <p>
- * Registered in a {@link Registry} under a registry id, for example a constructor reference
- * {@code registry.register("lionengine:movable", Movable::new)} with a constructor taking a {@link Configuration}.
- * The factory reads its parameters by name and type; every member it does not read, except
- * {@link Configuration#COMMENT}, makes the creation fail.
+ * Registered in a {@link Registry} under a registry id with the {@link Schema} of its parameters, for example a
+ * constructor reference {@code registry.register("lionengine:movable", Movable.SCHEMA, Movable::new)} with a
+ * constructor taking a {@link Configuration}. The factory reads each parameter through its {@link Parameter}
+ * (ADR-0331); every member it does not read, except {@link Configuration#COMMENT}, makes the creation fail.
  * </p>
  *
  * <p>

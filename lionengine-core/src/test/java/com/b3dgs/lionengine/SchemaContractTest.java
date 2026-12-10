@@ -1,0 +1,422 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+import org.opentest4j.AssertionFailedError;
+
+/**
+ * Binds the {@link SchemaContract} to a registry whose factories declare a parameter of each type, and shows that it
+ * fails on a factory that reads an undeclared value, declares a parameter it does not read, or declares a default its
+ * range refuses (REQ-EDIT-002, ADR-0331, ADR-0045).
+ */
+final class SchemaContractTest extends SchemaContract
+{
+    /** Registry id of the factory of every type. */
+    private static final String ALL = "test:all";
+    /** Registry id of the factory of a recursive schema. */
+    private static final String NODE = "test:node";
+    /** Registry id of a faulty factory. */
+    private static final String FAULTY = "test:faulty";
+    /** Description of the test parameters. */
+    private static final String DESCRIPTION = "A test parameter.";
+    /** Name of an undeclared value. */
+    private static final String EXTRA = "extra";
+
+    /** Schema of a point. */
+    private static final Schema POINT = new Schema();
+    /** Abscissa of a point. */
+    private static final Parameter<Double> X = POINT.real("x")
+                                                    .description(DESCRIPTION)
+                                                    .unit(Unit.METERS)
+                                                    .defaultValue(0.0);
+    /** Ordinate of a point. */
+    private static final Parameter<Double> Y = POINT.real("y").description(DESCRIPTION).unit(Unit.METERS).required();
+
+    /** Schema of a node of a tree. */
+    private static final Schema TREE = new Schema();
+    /** Name of a node. */
+    private static final Parameter<String> NAME = TREE.text("name").description(DESCRIPTION).required();
+    /** Children of a node. */
+    private static final Parameter<List<Configuration>> CHILDREN = TREE.object("children", TREE)
+                                                                       .list()
+                                                                       .description(DESCRIPTION)
+                                                                       .defaultValue(null);
+    /** Parent of a node. */
+    private static final Parameter<Configuration> PARENT = TREE.object("parent", TREE)
+                                                               .description(DESCRIPTION)
+                                                               .defaultValue(null);
+
+    /** Schema of every type. */
+    private static final Schema TYPES = new Schema();
+    /** An integer. */
+    private static final Parameter<Integer> COUNT = TYPES.integer("count")
+                                                         .description(DESCRIPTION)
+                                                         .min(1)
+                                                         .max(9)
+                                                         .required();
+    /** A long. */
+    private static final Parameter<Long> SEED = TYPES.longInteger("seed").description(DESCRIPTION).defaultValue(7L);
+    /** A real number. */
+    private static final Parameter<Double> SPEED = TYPES.real("speed")
+                                                        .description(DESCRIPTION)
+                                                        .unit(Unit.METERS_PER_SECOND)
+                                                        .max(8.0)
+                                                        .defaultValue(Double.NaN);
+    /** A boolean. */
+    private static final Parameter<Boolean> TRIGGER = TYPES.bool("trigger").description(DESCRIPTION).defaultValue(true);
+    /** A text without default. */
+    private static final Parameter<String> LABEL = TYPES.text("label").description(DESCRIPTION).defaultValue(null);
+    /** A choice. */
+    private static final Parameter<String> ROLE = TYPES.choice("role", "none", "pusher")
+                                                       .description(DESCRIPTION)
+                                                       .defaultValue("pusher");
+    /** A resource key. */
+    private static final Parameter<String> IMAGE = TYPES.resourceKey("image").description(DESCRIPTION).required();
+    /** A registry id. */
+    private static final Parameter<String> TARGET = TYPES.registryId("target").description(DESCRIPTION).required();
+    /** A color. */
+    private static final Parameter<Integer> TINT = TYPES.color("tint").description(DESCRIPTION).defaultValue(0x80FF0000);
+    /** A nested object. */
+    private static final Parameter<Configuration> ORIGIN = TYPES.object("origin", POINT).description(DESCRIPTION).required();
+    /** An optional nested object. */
+    private static final Parameter<Configuration> SPOT = TYPES.object("spot", POINT)
+                                                              .description(DESCRIPTION)
+                                                              .defaultValue(null);
+    /** A list of integers. */
+    private static final Parameter<List<Integer>> FRAMES = TYPES.integer("frames")
+                                                                .min(0)
+                                                                .list()
+                                                                .description(DESCRIPTION)
+                                                                .defaultValue(List.of(1, 2));
+    /** A list of objects. */
+    private static final Parameter<List<Configuration>> POINTS = TYPES.object("points", POINT)
+                                                                      .list()
+                                                                      .description(DESCRIPTION)
+                                                                      .required();
+    /** A list of lists of colors without default. */
+    private static final Parameter<List<List<Integer>>> PALETTES = TYPES.color("palettes")
+                                                                        .list()
+                                                                        .list()
+                                                                        .description(DESCRIPTION)
+                                                                        .defaultValue(null);
+
+    /**
+     * Reads a point.
+     *
+     * @param point The point.
+     */
+    private static void readPoint(Configuration point)
+    {
+        X.readDouble(point);
+        Y.readDouble(point);
+    }
+
+    /**
+     * Reads every type.
+     *
+     * @param parameters The parameters.
+     * @return The parameters.
+     */
+    private static Object readTypes(Configuration parameters)
+    {
+        COUNT.readInt(parameters);
+        SEED.readLong(parameters);
+        SPEED.readDouble(parameters);
+        TRIGGER.readBoolean(parameters);
+        LABEL.read(parameters);
+        ROLE.read(parameters);
+        IMAGE.read(parameters);
+        TARGET.read(parameters);
+        TINT.readInt(parameters);
+        readPoint(ORIGIN.read(parameters));
+        final Configuration spot = SPOT.read(parameters);
+        if (spot != null)
+        {
+            readPoint(spot);
+        }
+        FRAMES.read(parameters);
+        for (final Configuration point : POINTS.read(parameters))
+        {
+            readPoint(point);
+        }
+        PALETTES.read(parameters);
+        return parameters;
+    }
+
+    /**
+     * Reads a node and its children.
+     *
+     * @param node The node.
+     * @return The node.
+     */
+    private static Object readNode(Configuration node)
+    {
+        NAME.read(node);
+        final List<Configuration> children = CHILDREN.read(node);
+        if (children != null)
+        {
+            for (final Configuration child : children)
+            {
+                readNode(child);
+            }
+        }
+        final Configuration parent = PARENT.read(node);
+        if (parent != null)
+        {
+            readNode(parent);
+        }
+        return node;
+    }
+
+    /**
+     * Creates a registry with one faulty factory.
+     *
+     * @param schema The schema of the factory.
+     * @param factory The factory.
+     * @return The registry.
+     */
+    private static Registry<Object> faulty(Schema schema, RegistryFactory<Object> factory)
+    {
+        final Registry<Object> registry = new Registry<>();
+        registry.register(FAULTY, schema, factory);
+        return registry;
+    }
+
+    /** The registry under test. */
+    private final Registry<Object> registry = new Registry<>();
+
+    /**
+     * Creates the binding.
+     */
+    SchemaContractTest()
+    {
+        super();
+
+        registry.register(ALL, TYPES, SchemaContractTest::readTypes);
+        registry.register(NODE, TREE, SchemaContractTest::readNode);
+    }
+
+    @Override
+    protected List<String> getIds()
+    {
+        return registry.getIds();
+    }
+
+    @Override
+    protected Schema getSchema(String id)
+    {
+        return registry.getSchema(id);
+    }
+
+    @Override
+    protected void create(String id, Configuration parameters)
+    {
+        registry.create(id, parameters);
+    }
+
+    /**
+     * The suite fails on a factory that reads a value its schema does not declare.
+     */
+    @Test
+    void testUndeclaredReadFails()
+    {
+        final Schema schema = new Schema();
+        final Parameter<Integer> count = schema.integer("count").description(DESCRIPTION).defaultValue(1);
+        final Binding binding = new Binding(faulty(schema, parameters ->
+        {
+            count.readInt(parameters);
+            return Integer.valueOf(parameters.getInt(EXTRA, 0));
+        }), Map.of());
+
+        binding.testParametersRead();
+        final AssertionFailedError error = assertThrows(AssertionFailedError.class, binding::testReadsDeclared);
+
+        assertTrue(error.getMessage().contains("$.extra"), error.getMessage());
+    }
+
+    /**
+     * The suite fails on a factory that reads a value a nested schema does not declare.
+     */
+    @Test
+    void testUndeclaredNestedReadFails()
+    {
+        final Schema schema = new Schema();
+        final Parameter<Configuration> origin = schema.object("origin", POINT).description(DESCRIPTION).required();
+        final Binding binding = new Binding(faulty(schema, parameters ->
+        {
+            final Configuration point = origin.read(parameters);
+            readPoint(point);
+            return Double.valueOf(point.getDouble("z", 0.0));
+        }), Map.of());
+
+        final AssertionFailedError error = assertThrows(AssertionFailedError.class, binding::testReadsDeclared);
+
+        assertTrue(error.getMessage().contains("$.origin.z"), error.getMessage());
+    }
+
+    /**
+     * The suite fails on a factory that declares a parameter it does not read.
+     */
+    @Test
+    void testUnreadDeclarationFails()
+    {
+        final Schema schema = new Schema();
+        final Parameter<Integer> count = schema.integer("count").description(DESCRIPTION).defaultValue(1);
+        schema.integer("unused").description(DESCRIPTION).defaultValue(2);
+        final Binding binding = new Binding(faulty(schema, count::read), Map.of());
+
+        final AssertionFailedError error = assertThrows(AssertionFailedError.class, binding::testParametersRead);
+
+        assertTrue(error.getMessage().contains("unused"), error.getMessage());
+    }
+
+    /**
+     * The suite fails on a factory that declares a parameter without default it does not read.
+     */
+    @Test
+    void testUnreadOptionalFails()
+    {
+        final Schema schema = new Schema();
+        schema.text("unused").description(DESCRIPTION).defaultValue(null);
+        final Binding binding = new Binding(faulty(schema, parameters -> parameters), Map.of());
+
+        assertThrows(AssertionFailedError.class, binding::testParametersRead);
+    }
+
+    /**
+     * The suite fails on a default its range or its values refuse, in a nested schema and a list too.
+     */
+    @Test
+    void testDefaultOutsideFails()
+    {
+        final Schema below = new Schema();
+        below.integer("count").description(DESCRIPTION).min(1).defaultValue(0);
+        final Schema choice = new Schema();
+        choice.choice("role", "a").description(DESCRIPTION).defaultValue("b");
+        final Schema nested = new Schema();
+        nested.object("inner", below).description(DESCRIPTION).defaultValue(null);
+        final Schema list = new Schema();
+        list.real("values").max(1.0).list().description(DESCRIPTION).defaultValue(List.of(0.5, 2.0));
+
+        for (final Schema schema : List.of(below, choice, nested, list))
+        {
+            final Binding binding = new Binding(faulty(schema, parameters -> parameters), Map.of());
+
+            assertThrows(AssertionFailedError.class, binding::testRangesHoldDefaults);
+        }
+    }
+
+    /**
+     * The suite fails on an id registered without schema, and on a registry without id.
+     */
+    @Test
+    void testNoSchemaFails()
+    {
+        final Registry<Object> without = new Registry<>();
+        without.register(FAULTY, parameters -> parameters);
+
+        assertThrows(AssertionFailedError.class, new Binding(without, Map.of())::testSchemas);
+        assertThrows(AssertionFailedError.class, new Binding(without, Map.of())::testParametersRead);
+        assertThrows(AssertionFailedError.class, new Binding(new Registry<>(), Map.of())::testSchemas);
+    }
+
+    /**
+     * The values of the binding replace those the suite writes, a {@code null} leaves a member out, and a value for an
+     * undeclared name fails.
+     */
+    @Test
+    void testValues()
+    {
+        final Schema schema = new Schema();
+        final Parameter<String> image = schema.resourceKey("image").description(DESCRIPTION).required();
+        final Parameter<Configuration> origin = schema.object("origin", POINT).description(DESCRIPTION).required();
+        schema.text("left").description(DESCRIPTION).defaultValue("out");
+        final Registry<Object> checking = faulty(schema, parameters ->
+        {
+            assertEquals("hero.png", image.read(parameters));
+            assertEquals(2.0, Y.readDouble(origin.read(parameters)));
+            return parameters;
+        });
+        final Binding binding = new Binding(checking,
+                                            Map.of(FAULTY,
+                                                   "{\"image\": \"hero.png\", \"origin\": {\"y\": 2.0}, "
+                                                           + "\"left\": null}"));
+
+        binding.testSchemas();
+        binding.testParametersRead();
+        binding.testReadsDeclared();
+        final Binding undeclared = new Binding(checking, Map.of(FAULTY, "{\"" + EXTRA + "\": 1}"));
+        assertThrows(AssertionFailedError.class, undeclared::testSchemas);
+    }
+
+    /**
+     * A binding of the suite on a registry, for the failure tests.
+     */
+    private static final class Binding extends SchemaContract
+    {
+        /** The registry. */
+        private final Registry<Object> registry;
+        /** The values by id. */
+        private final Map<String, String> values;
+
+        /**
+         * Creates the binding.
+         *
+         * @param registry The registry.
+         * @param values The values by id.
+         */
+        Binding(Registry<Object> registry, Map<String, String> values)
+        {
+            super();
+
+            this.registry = registry;
+            this.values = values;
+        }
+
+        @Override
+        protected List<String> getIds()
+        {
+            return registry.getIds();
+        }
+
+        @Override
+        protected Schema getSchema(String id)
+        {
+            return registry.getSchema(id);
+        }
+
+        @Override
+        protected void create(String id, Configuration parameters)
+        {
+            registry.create(id, parameters);
+        }
+
+        @Override
+        protected String getValues(String id)
+        {
+            return values.getOrDefault(id, super.getValues(id));
+        }
+    }
+}

@@ -17,10 +17,12 @@
 package com.b3dgs.lionengine.ecs;
 
 import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Schema;
 
 /**
  * Factory of the test trait {@link Health}: {@code points}, an {@code int} from 0, {@value #DEFAULT_POINTS} by
- * default.
+ * default, declared in its schema.
  */
 final class HealthFactory implements TraitFactory<Health>
 {
@@ -28,6 +30,13 @@ final class HealthFactory implements TraitFactory<Health>
     static final String POINTS = "points";
     /** Default points. */
     static final int DEFAULT_POINTS = 10;
+    /** The parameters. */
+    static final Schema SCHEMA = new Schema();
+    /** The points. */
+    static final Parameter<Integer> POINTS_VALUE = SCHEMA.integer(POINTS)
+                                                         .description("Health points.")
+                                                         .min(0)
+                                                         .defaultValue(DEFAULT_POINTS);
 
     /** Number of reads. */
     private int reads;
@@ -44,12 +53,14 @@ final class HealthFactory implements TraitFactory<Health>
     public TraitInitializer<Health> read(Configuration parameters)
     {
         reads++;
-        final int points = parameters.getInt(POINTS, DEFAULT_POINTS);
-        if (points < 0)
-        {
-            throw parameters.createError(POINTS, "Negative points: " + points);
-        }
+        final int points = POINTS_VALUE.readInt(parameters);
         return trait -> trait.points = points;
+    }
+
+    @Override
+    public Schema getSchema()
+    {
+        return SCHEMA;
     }
 
     /**
