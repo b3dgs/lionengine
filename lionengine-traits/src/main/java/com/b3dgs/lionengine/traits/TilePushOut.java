@@ -621,13 +621,15 @@ final class TilePushOut
     private int findX(int position, long id, double x, double previousX, double y, Collidable collidable)
     {
         box.set(x + collidable.getOffsetX(), y, collidable.getWidth(), collidable.getHeight());
-        int objects = solidPass.findSolids(box, collidable, position, true);
+        solidPass.findSolids(box, collidable, position, true);
+        int objects = solidPass.keepAhead(position, false, x > previousX);
         int pushable = SolidObjects.NONE;
         if (objects > 0 && collidable.getRole() == CollisionRole.NONE)
         {
             pushable = shove(position, previousX, collidable, x > previousX);
             box.set(x + collidable.getOffsetX(), y, collidable.getWidth(), collidable.getHeight());
-            objects = solidPass.findSolids(box, collidable, position, true);
+            solidPass.findSolids(box, collidable, position, true);
+            objects = solidPass.keepAhead(position, false, x > previousX);
         }
         tileCount = tiles == null ? 0 : find(tiles, false);
         if (tileCount > 0)
@@ -912,6 +914,7 @@ final class TilePushOut
         }
         final int count = tiles == null ? 0 : find(tiles, false);
         solidPass.findSolids(box, collidable, position, false);
+        solidPass.keepAhead(position, true, false);
         final double under = solidPass.isPushed(position) ? bottom + SolidPass.TOLERANCE : Double.POSITIVE_INFINITY;
         final double center = box.getX();
         solidPass.addPlatforms(box, collidable, position, bottom);
@@ -960,6 +963,7 @@ final class TilePushOut
         final double surface = slopes.floor(box, bottom, Math.abs(transformable.getX() - referenceX), false);
         final int count = tiles == null ? 0 : find(tiles, false);
         solidPass.findSolids(box, collidable, position, false);
+        solidPass.keepAhead(position, true, true);
         final boolean moved = solidPass.isPushed(position);
         final double center = box.getX();
         final double over = moved ? referenceY + offsetY + half - SolidPass.TOLERANCE : Double.NEGATIVE_INFINITY;

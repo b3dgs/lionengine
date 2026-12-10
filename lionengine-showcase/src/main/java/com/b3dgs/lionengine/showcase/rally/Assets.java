@@ -45,6 +45,8 @@ final class Assets
     static final ResourceKey BACKGROUND = new ResourceKey("images/background.png");
     /** Court of the horizontal view. */
     static final ResourceKey COURT = new ResourceKey("images/court.png");
+    /** White pixels, tinted for the frame of the menu. */
+    static final ResourceKey WHITE = new ResourceKey("images/white.png");
     /** Paddle of the horizontal view, white, tinted with the color of its player: frames of a breathing glow. */
     static final ResourceKey PADDLE_IMAGE = new ResourceKey("images/paddle.png");
     /** Paddle sheet. */
@@ -102,6 +104,8 @@ final class Assets
     private final Image backgroundImage;
     /** Court. */
     private final Image courtImage;
+    /** White pixels, tinted for the frame of the menu. */
+    private final Image whiteImage;
     /** Font. */
     private final BitmapFont bitmapFont;
     /** Paddle frames. */
@@ -128,6 +132,7 @@ final class Assets
         gridSheet = sheets.add(GRID, GRID_IMAGE, new SheetGrid(Game.WIDTH, GRID_HEIGHT));
         backgroundImage = cache.load(BACKGROUND);
         courtImage = cache.load(COURT);
+        whiteImage = cache.load(WHITE);
         flash = new ScreenFlash(textures);
     }
 
@@ -139,6 +144,7 @@ final class Assets
         sheets.release();
         backgroundImage.release();
         courtImage.release();
+        whiteImage.release();
         flash.close();
     }
 
@@ -160,6 +166,16 @@ final class Assets
     Image getCourt()
     {
         return courtImage;
+    }
+
+    /**
+     * Returns the white image, tinted for the frame of the menu.
+     *
+     * @return The image.
+     */
+    Image getWhite()
+    {
+        return whiteImage;
     }
 
     /**

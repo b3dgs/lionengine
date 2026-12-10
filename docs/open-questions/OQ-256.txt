@@ -1,1 +1,0 @@
-open: | `OQ-256` | A mover squeezed under a falling rigid body in Fox Hop can still be lifted | Open: unattended assumption, none taken | Before the next change of the crate column of Fox Hop or of the push-out of movers |

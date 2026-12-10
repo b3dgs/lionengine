@@ -25,6 +25,8 @@ import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.platform.PointerCapture;
+import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.Rumbles;
 
@@ -38,7 +40,9 @@ import com.b3dgs.lionengine.showcase.Rumbles;
  * follows its moves while it is over the frame, as far, catching up at its fastest, without a button held; only the
  * button fires. The menu keys are fixed: arrows or the pad,
  * {@code ENTER} or {@code A}, {@code ESCAPE}, {@code B} or the back key of Android; {@code P} or {@code START} pauses
- * a flight; the pointer chooses and clicks in the menu, and leaves the end of a flight.
+ * a flight; the pointer chooses and clicks in the menu, and leaves the end of a flight. Where the platform captures the
+ * mouse ({@link PointerCapture}, ADR-0306), a flight captures it and the moth follows its relative motion, which
+ * no edge of the window stops.
  * </p>
  */
 final class Controls
@@ -138,12 +142,34 @@ final class Controls
     }
 
     /**
-     * Advances the input state and adds the move of the pointer to the drag the moth follows, once per update step;
-     * a pointer outside the frame, or just come back in, adds nothing.
+     * Advances the input state and adds the move of the pointer to the drag the moth follows, once per update step:
+     * the relative motion of the mouse while captured, else the move of the pointer, which adds nothing outside the
+     * frame or just come back in.
+     *
+     * @param capture The capture of the mouse, {@code null} where the platform has none.
+     * @param geometry The presented frame, which converts the motion of the mouse to pixels of the frame.
      */
-    void advance()
+    void advance(PointerCapture capture, PresentationGeometry geometry)
     {
         input.advance();
+        if (capture != null && capture.isCaptured())
+        {
+            wasInside = false;
+            dragX += capture.takeMotionX() / geometry.scaleX() / PIXELS_PER_METER;
+            dragY -= capture.takeMotionY() / geometry.scaleY() / PIXELS_PER_METER;
+        }
+        else
+        {
+            follow();
+        }
+    }
+
+    /**
+     * Adds the move of the pointer to the drag the moth follows; a pointer outside the frame, or just come back in,
+     * adds nothing.
+     */
+    private void follow()
+    {
         final InputState state = input.getState();
         final double x = state.getPointerX(POINTER);
         final double y = state.getPointerY(POINTER);

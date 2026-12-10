@@ -17,12 +17,15 @@
 package com.b3dgs.lionengine.showcase.nebula;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.PointerCapture;
+import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -138,7 +141,7 @@ public final class Game extends ShowcaseGame
                               long seed)
     {
         final Game game = new Game(platform, renderer, resources, clock, log);
-        final Runnable input = game.controls::advance;
+        final Runnable input = game::advanceInput;
         game.open(input, new MenuScene(game), new PlayScene(game, seed));
         return game;
     }
@@ -157,6 +160,10 @@ public final class Game extends ShowcaseGame
     private final Backdrop backdrop;
     /** The system cursor, {@code null} where the platform has none. */
     private final SystemCursor cursor;
+    /** The capture of the mouse, {@code null} where the platform has none. */
+    private final PointerCapture capture;
+    /** The presented frame of the platform. */
+    private final Supplier<PresentationGeometry> geometry;
     /** Best score of the session. */
     private int best;
 
@@ -178,6 +185,31 @@ public final class Game extends ShowcaseGame
         setFont(assets.getFont());
         backdrop = new Backdrop(assets, getCommands());
         cursor = platform.getCapability(SystemCursor.class);
+        capture = platform.getCapability(PointerCapture.class);
+        geometry = platform::getPresentationGeometry;
+    }
+
+    /**
+     * Advances the input, once per update step, with the motion of the mouse while it is captured.
+     */
+    private void advanceInput()
+    {
+        controls.advance(capture, geometry.get());
+    }
+
+    /**
+     * Captures or releases the mouse, where the platform captures it (ADR-0306): captured during a flight, which it
+     * steers without the window edges stopping it, released on the pause, in the menu and at the end, so that
+     * {@code ESCAPE} always gives the pointer back. A platform without the capture (a touch screen) changes nothing.
+     *
+     * @param captured {@code true} to capture the mouse.
+     */
+    void setPointerCaptured(boolean captured)
+    {
+        if (capture != null)
+        {
+            capture.setCaptured(captured);
+        }
     }
 
     /**
@@ -239,6 +271,7 @@ public final class Game extends ShowcaseGame
     @Override
     protected void release()
     {
+        setPointerCaptured(false);
         sounds.release();
         particles.release();
         assets.release();

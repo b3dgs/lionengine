@@ -21,6 +21,8 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.MenuActions;
+import com.b3dgs.lionengine.showcase.MenuFrame;
+import com.b3dgs.lionengine.showcase.MenuLayout;
 import com.b3dgs.lionengine.showcase.MenuUi;
 import com.b3dgs.lionengine.ui.Page;
 import com.b3dgs.lionengine.ui.UiListener;
@@ -90,6 +92,23 @@ final class MenuScene implements Scene, UiListener
     private static final int MOTH_LAYER = 6;
     /** Layer of the fills of the options, under their texts on the text layer. */
     private static final int MENU_LAYER = Assets.TEXT_LAYER - 1;
+    /** Color of the frame behind the heading and the options. */
+    private static final int FRAME_COLOR = 0xFF1A1038;
+    /** Opacity of the frame. */
+    private static final float FRAME_ALPHA = 0.6F;
+    /** Layer of the frame, over the background and the moth and under the fills of the options. */
+    private static final int FRAME_LAYER = Assets.TEXT_LAYER - 2;
+    /** The frame behind the heading and the options. */
+    private static final MenuFrame FRAME = MenuFrame.create(new MenuLayout(MenuPage.SCALE,
+                                                                           MenuPage.FIRST_Y,
+                                                                           MenuPage.ROW,
+                                                                           MenuPage.LABEL_X,
+                                                                           MenuPage.VALUE_X),
+                                                            HEADING_Y,
+                                                            HELP_Y,
+                                                            FRAME_COLOR,
+                                                            FRAME_ALPHA,
+                                                            FRAME_LAYER);
     /** Capacity of the buffer of the best score. */
     private static final int CAPACITY = 32;
 
@@ -233,6 +252,7 @@ final class MenuScene implements Scene, UiListener
         text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, GOLD, PINK);
         final boolean main = options.isMain();
         text.drawCentered(game.getStrings().get(main ? HEADING : HEADING_OPTIONS), center, HEADING_Y, 1, WHITE);
+        FRAME.draw(game.getCommands(), game.getAssets().getWhite(), options.getBottom());
         screen.render(game.getCommands(), MENU_LAYER);
         text.drawCentered(bestLine, center, BEST_Y, 1, GOLD);
         text.drawCentered(game.getStrings().get(main ? HELP : HELP_OPTIONS), center, HELP_Y, 1, LILAC);
@@ -339,6 +359,34 @@ final class MenuScene implements Scene, UiListener
         {
             options.get(MenuEntry.SHIELDS).getY(),
             options.get(MenuEntry.QUIT).getY() + options.get(MenuEntry.QUIT).getHeight()
+        };
+    }
+
+    /**
+     * Returns the vertical bounds of an option shown, for the tests.
+     *
+     * @param index The rank of the option on screen.
+     * @return The top and the bottom of its widget, in pixels.
+     */
+    int[] getBounds(int index)
+    {
+        final Widget widget = options.get(index);
+        return new int[]
+        {
+            widget.getY(), widget.getY() + widget.getHeight()
+        };
+    }
+
+    /**
+     * Returns the edges of the frame of the page shown, for the tests.
+     *
+     * @return The left, top, right and bottom edges, in pixels.
+     */
+    int[] getFrame()
+    {
+        return new int[]
+        {
+            FRAME.getLeft(), FRAME.getTop(), FRAME.getRight(), FRAME.getBottom(options.getBottom())
         };
     }
 

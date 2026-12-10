@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
+import java.util.Arrays;
+
 import com.b3dgs.lionengine.pathfinding.CostGrid;
 import com.b3dgs.lionengine.pathfinding.GoalArea;
 import com.b3dgs.lionengine.pathfinding.GoalReach;
@@ -24,7 +26,9 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * The passability of a map (ADR-0272, "Passability"): a cell is blocked by water, a crag or a tree, or by the
- * footprint of a building or a mine. Every free cell costs {@code 1}, so a path is the shortest one.
+ * footprint of a building or a mine. Every free cell costs {@value #FREE}, so a path is the shortest one, but a cell
+ * holding the post a unit took around a building ({@link Posts}) costs {@value #POST}, so that a path to a post walks
+ * round the posts of the others instead of through the units standing there (ADR-0308).
  *
  * <p>
  * It is the grid of the paths ({@link CostGrid}) and the shapes the collision pushes the units out of
@@ -34,6 +38,10 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  */
 final class Ground implements CostGrid, ShapeQuery
 {
+    /** Cost of a free cell. */
+    static final double FREE = 1.0;
+    /** Cost of a free cell holding the post of a unit around a building. */
+    static final double POST = 2.0;
     /** Half of a cell, in meters. */
     private static final double HALF = 0.5;
 
@@ -43,6 +51,8 @@ final class Ground implements CostGrid, ShapeQuery
     private final int height;
     /** The cells filled by water, a crag or a tree, row by row from the bottom. */
     private final boolean[] terrain;
+    /** The number of the posts taken around the buildings in each cell. */
+    private final int[] posts;
     /** The number of footprints over each cell. */
     private final int[] footprints;
     /** The goal area of each cell, reached inside, made once so that a path request allocates nothing. */
@@ -64,6 +74,7 @@ final class Ground implements CostGrid, ShapeQuery
         this.height = height;
         terrain = new boolean[width * height];
         footprints = new int[width * height];
+        posts = new int[width * height];
         areas = new GoalArea[width * height];
         besides = new GoalArea[width * height];
         for (int y = 0; y < height; y++)
@@ -207,6 +218,36 @@ final class Ground implements CostGrid, ShapeQuery
     public int getHeight()
     {
         return height;
+    }
+
+    /**
+     * Forgets the cells of the posts taken around the buildings.
+     */
+    void clearPosts()
+    {
+        Arrays.fill(posts, 0);
+    }
+
+    /**
+     * Notes the cell of a post taken around a building.
+     *
+     * @param x The horizontal coordinate of the post, in meters.
+     * @param y The vertical coordinate of the post, in meters.
+     */
+    void takePost(double x, double y)
+    {
+        final int column = (int) Math.floor(x);
+        final int row = (int) Math.floor(y);
+        if (isInside(column, row))
+        {
+            posts[row * width + column]++;
+        }
+    }
+
+    @Override
+    public double getCost(int x, int y)
+    {
+        return posts[y * width + x] > 0 ? POST : FREE;
     }
 
     @Override

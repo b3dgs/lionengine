@@ -95,6 +95,10 @@ final class Tuning
     static final double FIRE_RADIUS = 0.7;
     /** Distance from a fire under which it is heard, in meters. */
     static final double FIRE_HEARD = 4.5;
+    /** Distance across from the soldier under which the sound of a place is heard: half the view and a meter. */
+    static final double HEARD_X = VIEW_WIDTH / 2.0 + 1.0;
+    /** Distance up or down from the soldier under which the sound of a place is heard: half the view and a meter. */
+    static final double HEARD_Y = VIEW_WIDTH * 9.0 / 16.0 / 2.0 + 1.0;
     /** Time between two crackles of a fire heard, in seconds. */
     static final double FIRE_PERIOD = 1.5;
     /** Health a burn takes, whatever the armor. */

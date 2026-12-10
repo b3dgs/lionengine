@@ -24,12 +24,15 @@ import com.b3dgs.lionengine.physics.Box;
  *
  * <p>
  * Set on a system created with the tile storages ({@link CollisionSystem#setSolidBodies(SolidBodies)}). At each step,
- * its push-out reads the bodies once, before carrying and pushing the movers, and adds each one to its solid objects
- * as an object of role {@link CollisionRole#SOLID} at its boxes: the movers whose layers and masks accept it are
- * carried and pushed by it when it moves, stand on it, are stopped by it and crushed against it (ADR-0210); its
- * contacts and crushes go to the {@link SolidContactListener}s with its ID. A body is read at its index of the step, in
- * {@code [0, getSolidCount())}, valid until the next step of the system that provides the bodies. An object that is
- * already a solid, platform or pushable object of the collision system is not given again.
+ * its push-out reads the bodies once, before carrying and pushing the movers, and adds each one to its solid objects as
+ * an object of role {@link CollisionRole#SOLID} at its boxes: the movers whose layers and masks accept it are carried
+ * and pushed by it when it moves, stand on it, are stopped by it and crushed against it (ADR-0210); its contacts and
+ * crushes go to the {@link SolidContactListener}s with its ID. A body with an outline ({@link #getSolidOutline(int,
+ * double[], double[])}) meets the movers by that outline, a turned crate by its tilted sides, not by its bounding box;
+ * a body stops a mover only when it is, at the start of the step, on the side the mover moves toward, and leaves free a
+ * mover that starts a step inside it by more than 1 cm (ADR-0307). A body is read at its index of the step, in {@code
+ * [0, getSolidCount())}, valid until the next step of the system that provides the bodies. An object that is already a
+ * solid, platform or pushable object of the collision system is not given again.
  * </p>
  *
  * <p>
@@ -48,6 +51,9 @@ import com.b3dgs.lionengine.physics.Box;
  */
 public interface SolidBodies
 {
+    /** The most corners of the outline of a body ({@link #getSolidOutline(int, double[], double[])}). */
+    int MAX_CORNERS = 8;
+
     /**
      * Returns the number of bodies of the step.
      *
@@ -88,6 +94,20 @@ public interface SolidBodies
      * @param end The box at the end of the step, written, in meters.
      */
     void getSolidBoxes(int index, Box previous, Box end);
+
+    /**
+     * Writes the outline of a body at the start and at the end of the step: the corners of its convex shape turned
+     * with the body, counterclockwise, in the same order at both times (ADR-0307). The movers collide with this outline
+     * instead of the boxes of {@link #getSolidBoxes(int, Box, Box)}, which must hold it; a body without an outline (a
+     * circle, whose box is its extent along both axes) collides by its boxes.
+     *
+     * @param index The body index, in {@code [0, getSolidCount())}.
+     * @param previous The corners at the start of the step, written as {@code x0, y0, x1, y1, ...}, in meters, at least
+     *            {@code 2 * MAX_CORNERS} long.
+     * @param end The corners at the end of the step, written the same way.
+     * @return The number of corners, in {@code [3, MAX_CORNERS]}, or {@code 0} for a body without an outline.
+     */
+    int getSolidOutline(int index, double[] previous, double[] end);
 
     /**
      * Tells a body that a mover walking into it on X was put against it.

@@ -18,6 +18,13 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 /**
  * What happened in a step, as flags: the sounds and the screen effects react to them.
+ *
+ * <p>
+ * What happens at a place away from the soldier (a monster struck, slain or seeing the soldier, a barrel broken, loot
+ * falling) is told only if it is heard: on the screen or near it ({@link #isHeard(double, double)}), so that an arrow
+ * striking far away or a monster dying out of sight makes no sound. What the soldier does, and the ambience, are
+ * always told.
+ * </p>
  */
 final class Events
 {
@@ -73,6 +80,19 @@ final class Events
     static final int PARRY = 1 << 24;
     /** The events of the ambience, which sound beside the events of the hunt. */
     static final int AMBIENCE = RAIN | THUNDER | WIND | FIRE;
+
+    /**
+     * Tells whether what happens at a place is heard: within {@value Tuning#HEARD_X} m across and
+     * {@value Tuning#HEARD_Y} m up or down from the soldier, which the camera keeps near the middle of the screen.
+     *
+     * @param dx The horizontal distance from the soldier to the place, in meters.
+     * @param dy The vertical distance from the soldier to the place, in meters.
+     * @return {@code true} if heard.
+     */
+    static boolean isHeard(double dx, double dy)
+    {
+        return Math.abs(dx) <= Tuning.HEARD_X && Math.abs(dy) <= Tuning.HEARD_Y;
+    }
 
     /**
      * Private constructor.

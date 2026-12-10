@@ -550,6 +550,47 @@ final class BattleTest
     }
 
     /**
+     * A place is heard on the screen or a meter around it, not beyond.
+     */
+    @Test
+    void testHeard()
+    {
+        assertTrue(Events.isHeard(0.0, 0.0));
+        assertTrue(Events.isHeard(-Tuning.HEARD_X, Tuning.HEARD_Y));
+        assertFalse(Events.isHeard(Tuning.HEARD_X + 0.1, 0.0));
+        assertFalse(Events.isHeard(0.0, -Tuning.HEARD_Y - 0.1));
+        assertTrue(Tuning.HEARD_X > Tuning.VIEW_WIDTH / 2.0);
+        assertTrue(Tuning.HEARD_Y > Tuning.VIEW_WIDTH * Game.HEIGHT / Game.WIDTH / 2.0);
+    }
+
+    /**
+     * An arrow striking a monster out of the screen wounds it without a sound, and the loot of a monster dying there
+     * falls without a sound.
+     */
+    @Test
+    void testFarUnheard()
+    {
+        wield("short_bow");
+        load(Bag.ARROW, 5);
+        final double far = Tuning.HEARD_Y + 1.0;
+        final long knight = add(Kind.KNIGHT, position().getX(), position().getY() + far);
+
+        fire(0.0, 1.0);
+
+        assertEquals(Kind.KNIGHT.getHealth() - 13, health(knight));
+        assertEquals(0, seen & (Events.HIT | Events.SLAIN));
+        assertEquals(Events.SHOOT, seen & Events.SHOOT);
+
+        final Query loot = realm.getLootQuery();
+        realm.getMonster(knight).die(true);
+        seen = 0;
+        steps(SECOND);
+
+        assertTrue(loot.getCount() > 0);
+        assertEquals(0, seen & Events.DROP);
+    }
+
+    /**
      * What falls where a wall is lies at the feet of the body instead of in the wall.
      */
     @Test

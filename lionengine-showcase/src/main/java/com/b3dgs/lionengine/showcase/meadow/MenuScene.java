@@ -19,11 +19,11 @@ package com.b3dgs.lionengine.showcase.meadow;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.MenuActions;
+import com.b3dgs.lionengine.showcase.MenuFrame;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.MenuLayout;
 import com.b3dgs.lionengine.showcase.MenuSteps;
@@ -113,10 +113,13 @@ final class MenuScene implements Scene, UiListener
     static final int PANEL_LAYER = MENU_LAYER - 1;
     /** Opacity of the panel, of the color of the band of the display. */
     static final float PANEL_ALPHA = 0.6F;
-    /** Margin of the panel above the heading and under the last option, in pixels. */
-    static final int PANEL_MARGIN = 8;
-    /** Margin of the panel left of the labels and right of the values, in pixels: the marks of a choice fit in. */
-    static final int PANEL_SIDE = 24;
+    /** The panel behind the heading and the options, a dark veil of the color of the band of the display. */
+    private static final MenuFrame FRAME = MenuFrame.create(LAYOUT,
+                                                                          HEADING_Y,
+                                                                      HELP_Y,
+                                                                      Hud.BAND_COLOR,
+                                                                      PANEL_ALPHA,
+                                                                      PANEL_LAYER);
 
     /** The game. */
     private final Game game;
@@ -160,7 +163,7 @@ final class MenuScene implements Scene, UiListener
      */
     private Option[][] buildPages()
     {
-        final Option back = Option.action("option.back", MenuScene::back);
+        final Option back = Option.action("option.back", MenuScene::back).withGap();
         final List<Option> list = new ArrayList<>(List.of(
             Option.value("option.display", g -> g.getDisplay().getScreenLabel(g.getStrings()),
                          (g, step) -> g.getDisplay().cycleScreen(step)),
@@ -416,18 +419,7 @@ final class MenuScene implements Scene, UiListener
      */
     private void renderPanel()
     {
-        final Image white = game.getAssets().getWhite();
-        final int left = LAYOUT.labelX() - PANEL_SIDE;
-        final int top = HEADING_Y - PANEL_MARGIN;
-        final int width = LAYOUT.valueX() + PANEL_SIDE - left;
-        final int bottom = Math.min(LAYOUT.firstY() + pages.getHeight(page) + PANEL_MARGIN, HELP_Y - PANEL_MARGIN);
-        game.getCommands()
-            .add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
-            .position((float) left, (float) top)
-            .scale((float) ((double) width / white.getWidth()), (float) ((double) (bottom - top) / white.getHeight()))
-            .tint(Hud.BAND_COLOR)
-            .alpha(PANEL_ALPHA)
-            .layer(PANEL_LAYER);
+        FRAME.draw(game.getCommands(), game.getAssets().getWhite(), pages.getBottom(page));
     }
 
     @Override
@@ -497,6 +489,19 @@ final class MenuScene implements Scene, UiListener
         return new int[]
         {
             widget.getY(), widget.getY() + widget.getHeight()
+        };
+    }
+
+    /**
+     * Returns the edges of the frame of the page shown, for the tests.
+     *
+     * @return The left, top, right and bottom edges, in pixels.
+     */
+    int[] getFrame()
+    {
+        return new int[]
+        {
+            FRAME.getLeft(), FRAME.getTop(), FRAME.getRight(), FRAME.getBottom(pages.getBottom(page))
         };
     }
 

@@ -33,9 +33,9 @@ import com.b3dgs.lionengine.physics.Box;
 
 /**
  * Tests of the bodies of another system seen as solid objects by the push-out of {@link CollisionSystem}
- * ({@link SolidBodies}, REQ-DYN-005, ADR-0257): movers standing on a body, carried by it, stopped by it or let through
- * when it gives way, filtered by layers and masks, the contacts reported with its ID, and the refusal of a system
- * without the tile storages.
+ * ({@link SolidBodies}, REQ-DYN-005, ADR-0257, ADR-0307): movers standing on a body, carried by it, stopped by it or
+ * let through when it gives way, filtered by layers and masks, the contacts reported with its ID, a mover inside the
+ * box of a body left in it, a turned body met by its outline, and the refusal of a system without the tile storages.
  */
 final class SolidBodiesTest
 {
@@ -47,6 +47,12 @@ final class SolidBodiesTest
     private static final double SIZE = 0.5;
     /** Tolerance of the positions, in meters. */
     private static final double TOLERANCE = 1e-9;
+    /** Tolerance of the positions against a turned outline, in meters. */
+    private static final double OUTLINE_TOLERANCE = 1e-6;
+    /** A quarter of a half turn, in radians. */
+    private static final double QUARTER = Math.PI / 4.0;
+    /** Half the diagonal of a square of 1 m, in meters. */
+    private static final double HALF_DIAGONAL = Math.sqrt(0.5);
 
     /** The world. */
     private final World world = new World();
@@ -105,21 +111,7 @@ final class SolidBodiesTest
     void testStandOnBody()
     {
         body.set(0.0, 0.0, 2.0, 1.0);
-        final List<String> contacts = new ArrayList<>();
-        collision.addSolidContactListener(new SolidContactListener()
-        {
-            @Override
-            public void onSolidContact(long object, long solid, TileSide side)
-            {
-                contacts.add(object + " " + solid + " " + side);
-            }
-
-            @Override
-            public void onCrushed(long object, long solid)
-            {
-                contacts.add(object + " " + solid);
-            }
-        });
+        final List<String> contacts = listen();
         final long mover = mover(0.0, 2.0, CollisionRole.NONE, true);
 
         run(60);
@@ -254,6 +246,146 @@ final class SolidBodiesTest
     }
 
     /**
+     * A mover that starts a step deep inside the box of a body (the bounding box of a turning body, larger than its
+     * shape) is left where it is while the body rises around it: neither thrown out to its top nor reported crushed
+     * (ADR-0307; regression: the fox of Fox Hop, squeezed under a falling crate, was lifted by up to 1.9 m).
+     */
+    @Test
+    void testInsideBodyNotThrownOut()
+    {
+        final List<String> contacts = listen();
+        final long mover = mover(0.0, 0.0, CollisionRole.NONE, false);
+        body.set(0.0, 0.2, 2.0, 2.0);
+        run(1);
+
+        for (int i = 0; i < 10; i++)
+        {
+            body.move(0.0, 0.05);
+            run(1);
+            assertEquals(0.0, transformables.get(mover).getY(), TOLERANCE);
+        }
+        assertTrue(contacts.isEmpty(), contacts::toString);
+    }
+
+    /**
+     * A body that comes down onto a mover walking left pushes it down, and the mover then walks on: it is not thrown
+     * through the body to its far side (ADR-0307; regression: the fox of Fox Hop was thrown 1.9 m to the right through
+     * a crate falling into a pit).
+     */
+    @Test
+    void testNotThroughBodyAbove()
+    {
+        final long mover = mover(0.0, 0.0, CollisionRole.NONE, false);
+        movables.get(mover).setVelocity(-1.0, 0.0);
+        body.set(0.6, 0.76, 1.0, 1.0);
+        body.move(0.0, -0.1);
+
+        run(1);
+
+        assertEquals(-STEP, transformables.get(mover).getX(), TOLERANCE);
+        assertEquals(0.16 - SIZE / 2.0, transformables.get(mover).getY(), TOLERANCE);
+    }
+
+    /**
+     * A mover that starts a step overlapping a still body by less than the slop of the bodies (the jitter of a body
+     * that settles) is beside it, not inside it: walking into it, it is stopped against its side.
+     */
+    @Test
+    void testOverlapUnderSlopStops()
+    {
+        body.set(2.0, 0.0, 1.0, 1.0);
+        final long mover = mover(1.5 - SIZE / 2.0 + SolidPass.BODY_SLOP / 2.0, 0.0, CollisionRole.NONE, false);
+        movables.get(mover).setVelocity(3.0, 0.0);
+
+        run(1);
+
+        assertEquals(1.5 - SIZE / 2.0, transformables.get(mover).getX(), TOLERANCE);
+        assertEquals(0.0, movables.get(mover).getVelocityX());
+    }
+
+    /**
+     * A mover falling beside the top corner of a body turned by 45 degrees lands on its tilted side, not on the top of
+     * its bounding box (ADR-0307).
+     */
+    @Test
+    void testStandOnTiltedOutline()
+    {
+        body.tilt(0.0, 0.0, 1.0, QUARTER);
+        final long mover = mover(0.5, 2.0, CollisionRole.NONE, true);
+
+        run(90);
+
+        assertEquals(HALF_DIAGONAL, transformables.get(mover).getY(), OUTLINE_TOLERANCE);
+        assertEquals(0.5, transformables.get(mover).getX(), TOLERANCE);
+        assertTrue(jumpables.get(mover).isGrounded());
+    }
+
+    /**
+     * A mover walking toward a body turned by 45 degrees, under its right corner, is stopped against its lower tilted
+     * side, not against its bounding box (ADR-0307).
+     */
+    @Test
+    void testStoppedByTiltedSide()
+    {
+        body.tilt(0.0, 1.0, 1.0, QUARTER);
+        final long mover = mover(1.5, SIZE / 2.0, CollisionRole.NONE, false);
+        movables.get(mover).setVelocity(-3.0, 0.0);
+
+        run(30);
+
+        assertEquals(HALF_DIAGONAL - SIZE / 2.0, transformables.get(mover).getX(), OUTLINE_TOLERANCE);
+        assertEquals(SIZE / 2.0, transformables.get(mover).getY(), TOLERANCE);
+    }
+
+    /**
+     * A body turned by 45 degrees coming down beside a mover, its bounding box over the mover but its outline clear of
+     * it, leaves the mover where it is, untouched (ADR-0307; regression of OQ-256: the bounding box of a turned crate
+     * pushed or lifted the fox of Fox Hop where the crate itself was not).
+     */
+    @Test
+    void testTiltedBoxOverMoverLeavesIt()
+    {
+        final List<String> contacts = listen();
+        final long mover = mover(0.7, SIZE / 2.0, CollisionRole.NONE, false);
+        body.tilt(0.0, 1.25, 1.0, QUARTER);
+        run(1);
+
+        for (int i = 0; i < 4; i++)
+        {
+            body.move(0.0, -0.05);
+            run(1);
+            assertEquals(0.7, transformables.get(mover).getX(), TOLERANCE);
+            assertEquals(SIZE / 2.0, transformables.get(mover).getY(), TOLERANCE);
+        }
+        assertTrue(contacts.isEmpty(), contacts::toString);
+    }
+
+    /**
+     * Records the contacts and the crushes reported.
+     *
+     * @return The reports, as {@code "object solid side"} and {@code "object solid"}.
+     */
+    private List<String> listen()
+    {
+        final List<String> contacts = new ArrayList<>();
+        collision.addSolidContactListener(new SolidContactListener()
+        {
+            @Override
+            public void onSolidContact(long object, long solid, TileSide side)
+            {
+                contacts.add(object + " " + solid + " " + side);
+            }
+
+            @Override
+            public void onCrushed(long object, long solid)
+            {
+                contacts.add(object + " " + solid);
+            }
+        });
+        return contacts;
+    }
+
+    /**
      * Creates a mover of {@link #SIZE}, flushed.
      *
      * @param x The center X, in meters.
@@ -309,6 +441,10 @@ final class SolidBodiesTest
         private final List<String> pushes = new ArrayList<>();
         /** {@code true} if the body gives way. */
         private boolean yields;
+        /** The side of the square outline, in meters, {@code 0} for a body seen by its box. */
+        private double side;
+        /** The angle of the square outline, in radians. */
+        private double angle;
 
         /**
          * Creates the body.
@@ -332,6 +468,42 @@ final class SolidBodiesTest
         {
             previous.set(x, y, width, height);
             current.set(x, y, width, height);
+        }
+
+        /**
+         * Places the body as a turned square, still: its outline, and its bounding box as its box.
+         *
+         * @param x The center X, in meters.
+         * @param y The center Y, in meters.
+         * @param size The side of the square, in meters.
+         * @param turn The angle, in radians.
+         */
+        private void tilt(double x, double y, double size, double turn)
+        {
+            side = size;
+            angle = turn;
+            final double extent = size * (Math.abs(Math.cos(turn)) + Math.abs(Math.sin(turn)));
+            set(x, y, extent, extent);
+        }
+
+        /**
+         * Writes the corners of the square outline around a center, counterclockwise.
+         *
+         * @param center The box whose center is the center of the square.
+         * @param corners The corners, written as {@code x0, y0, x1, y1, ...}.
+         */
+        private void corners(Box center, double[] corners)
+        {
+            final double cos = Math.cos(angle) * side / 2.0;
+            final double sin = Math.sin(angle) * side / 2.0;
+            final double[] signs = {-1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, 1.0};
+            for (int i = 0; i < 4; i++)
+            {
+                final double u = signs[2 * i];
+                final double v = signs[2 * i + 1];
+                corners[2 * i] = center.getX() + u * cos - v * sin;
+                corners[2 * i + 1] = center.getY() + u * sin + v * cos;
+            }
         }
 
         /**
@@ -393,6 +565,18 @@ final class SolidBodiesTest
         {
             start.set(previous.getX(), previous.getY(), previous.getWidth(), previous.getHeight());
             end.set(current.getX(), current.getY(), current.getWidth(), current.getHeight());
+        }
+
+        @Override
+        public int getSolidOutline(int index, double[] start, double[] end)
+        {
+            if (side > 0.0)
+            {
+                corners(previous, start);
+                corners(current, end);
+                return 4;
+            }
+            return 0;
         }
 
         @Override

@@ -204,7 +204,7 @@ final class CrtMenuTest
         assertEquals(146.0F, panel.getX());
         assertEquals(74.0F, panel.getY());
         assertEquals(348.0F, panel.getScaleX() * panel.getSourceWidth());
-        assertEquals(236.0F, panel.getScaleY() * panel.getSourceHeight());
+        assertEquals(257.0F, panel.getScaleY() * panel.getSourceHeight());
     }
 
     /**

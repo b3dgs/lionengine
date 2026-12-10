@@ -18,13 +18,14 @@ package com.b3dgs.lionengine.platform.awt;
 
 import java.awt.EventQueue;
 
+import com.b3dgs.lionengine.platform.PointerCapture;
 import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 
 /**
  * Capabilities of the AWT platform (ADR-0020): its surface ({@link AwtSurface}), the title and the icon of its window
- * ({@link WindowAppearance}, ADR-0139) and the system cursor over its canvas ({@link SystemCursor}, ADR-0277), all
- * usable from the creation of the platform.
+ * ({@link WindowAppearance}, ADR-0139), the system cursor over its canvas ({@link SystemCursor}, ADR-0277) and the
+ * capture of the pointer to it ({@link PointerCapture}, ADR-0306), all usable from the creation of the platform.
  */
 final class AwtCapabilities
 {
@@ -34,6 +35,8 @@ final class AwtCapabilities
     private final WindowAppearance appearance;
     /** System cursor over the canvas. */
     private final AwtCursor cursor;
+    /** Capture of the pointer to the canvas. */
+    private final AwtPointerCapture capture;
 
     /**
      * Creates the capabilities of a window.
@@ -45,6 +48,7 @@ final class AwtCapabilities
         surface = window::getCanvas;
         appearance = window.getAppearance();
         cursor = new AwtCursor(window.getCanvas(), EventQueue::invokeLater);
+        capture = new AwtPointerCapture(new AwtPointerScreen(window.getCanvas()), cursor);
     }
 
     /**
@@ -68,6 +72,10 @@ final class AwtCapabilities
         else if (SystemCursor.class.equals(type))
         {
             capability = type.cast(cursor);
+        }
+        else if (PointerCapture.class.equals(type))
+        {
+            capability = type.cast(capture);
         }
         else
         {

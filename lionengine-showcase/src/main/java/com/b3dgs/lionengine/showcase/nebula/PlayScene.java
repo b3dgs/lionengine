@@ -89,6 +89,7 @@ final class PlayScene implements Scene
     public void enter()
     {
         game.setCursorVisible(false);
+        game.setPointerCaptured(true);
         stage.start(game.getSettings().getShields());
         view.reset();
         paused = false;
@@ -112,6 +113,7 @@ final class PlayScene implements Scene
         if (input.wasPressed(Controls.PAUSE) && (phase == Phase.READY || phase == Phase.FLYING))
         {
             paused = !paused;
+            game.setPointerCaptured(!paused);
             game.getRumbles().stop();
         }
         camera.capture();
@@ -198,6 +200,7 @@ final class PlayScene implements Scene
     @Override
     public void exit()
     {
+        game.setPointerCaptured(false);
         game.setCursorVisible(true);
         game.getRumbles().stop();
         slow = 0.0;

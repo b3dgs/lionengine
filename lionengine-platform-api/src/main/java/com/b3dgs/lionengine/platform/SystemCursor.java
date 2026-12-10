@@ -31,8 +31,9 @@ package com.b3dgs.lionengine.platform;
  * <p>
  * Hidden, the system cursor is not drawn while it is over the content of the window, in every screen mode; over the
  * title bar, the borders and outside the window it shows as usual. The pointer is reported as before: absolute
- * positions, flagged outside beyond the presented frame; the cursor is never captured and gives no relative motion
- * (ADR-0129 decision 4, as superseded in part by ADR-0272).
+ * positions, flagged outside beyond the presented frame; the cursor is not captured and gives no relative motion
+ * (ADR-0129 decision 4, as superseded in part by ADR-0272), unless the game captures it with {@link PointerCapture}
+ * (ADR-0306).
  * </p>
  *
  * <p>

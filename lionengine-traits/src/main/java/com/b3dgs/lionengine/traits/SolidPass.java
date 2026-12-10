@@ -52,6 +52,19 @@ import com.b3dgs.lionengine.physics.BroadPhase;
  * </ul>
  *
  * <p>
+ * A body of the {@link SolidBodies} meets a mover by its real shape (ADR-0307): a body with an outline (a polygon) is
+ * seen from each mover as the box of its outline within the rows and the columns of the mover box ({@link
+ * BodyOutlines}), not as the bounding box of the turned shape, and the side of the body a mover is on is decided by the
+ * separating axes of the outline and the mover box; in the solids step, a mover is pushed only along the axis of the
+ * largest component of that direction. A body without an outline (a circle) is seen by its box. A mover that starts
+ * the step inside a body (deeper than {@value #BODY_SLOP} m on every separating axis, or on both axes for a box) is
+ * neither carried, pushed, blocked nor crushed by it during the step; in the resolution of the mover, a body blocks a
+ * move on an axis only if the mover was on the side of the body the move comes from at the start of the step ({@link
+ * #keepAhead(int, boolean, boolean)}), so a mover is never thrown through or out of a body. The other solid objects
+ * keep the rules above.
+ * </p>
+ *
+ * <p>
  * A carried or pushed mover keeps its velocity; each push is reported with the side of the mover that touches the
  * object. A mover the object moves away from, or that overlapped it already at the previous positions, is not pushed
  * and is left to its own resolution. Two uniform grids of the cell size of the system ({@link BroadPhase}) find the
@@ -67,9 +80,9 @@ final class SolidPass
 {
     /** The tolerance of the rider and side tests, in meters. */
     static final double TOLERANCE = 1.0E-6;
+    /** The overlap of a mover and a body under which the mover is beside the body, in meters (ADR-0307). */
+    static final double BODY_SLOP = MoverStarts.SLOP;
 
-    /** No listener. */
-    private static final SolidContactListener[] NO_LISTENERS = new SolidContactListener[0];
     /** Half of a size. */
     private static final double HALF = 0.5;
 
@@ -79,18 +92,16 @@ final class SolidPass
     private final SolidShift shifts = new SolidShift(solids);
     /** The grid of the solid, platform and pushable objects at their end positions, mapped to their entries. */
     private final MappedGrid solidGrid;
-    /** The pushable entry of each mover, by query position, {@link SolidObjects#NONE} if not a pushable. */
-    private int[] pushableOf = new int[0];
-    /** The query positions of the movers in the order of their resolution: the pushables, then the others. */
-    private int[] resolution = new int[0];
     /** The pushable entries a mover walks into. */
     private int[] shoved = new int[0];
     /** The grid of the movers, mapped to their query positions. */
     private final MappedGrid moverGrid;
+    /** The state of the movers, by query position. */
+    private final MoverSlots slots = new MoverSlots();
+    /** The listeners, in registration order. */
+    private final SolidListeners listeners = new SolidListeners();
     /** The area of a grid query. */
     private final Box area = new Box();
-    /** The rank of each mover in ascending ID, by query position. */
-    private int[] ranks = new int[0];
     /** The boxes found by a query of a grid. */
     private int[] candidates = new int[0];
     /** The box of a mover. */
@@ -99,20 +110,25 @@ final class SolidPass
     private final Box start = new Box();
     /** The box of an object at its end X and previous Y. */
     private final Box probe = new Box();
-    /** The query positions of the movers, in ascending ID. */
-    private int[] order = new int[0];
-    /** The IDs of the movers, sorted with their positions. */
-    private long[] keys = new long[0];
-    /** The entry that carried each mover, by query position, {@link SolidObjects#NONE} if none. */
-    private int[] carriers = new int[0];
-    /** The last entry that pushed or carried each mover, by query position, {@link SolidObjects#NONE} if none. */
-    private int[] pushers = new int[0];
-    /** The vertical displacement of the carrier of each mover, by query position, in meters. */
-    private double[] carriedY = new double[0];
-    /** The movers lifted by an object, by query position. */
-    private boolean[] lifted = new boolean[0];
-    /** The movers resolved in the step, by query position. */
-    private boolean[] resolved = new boolean[0];
+    /** The boxes of the found objects, as seen from the area of the last query (ADR-0307). */
+    private Box[] seen = new Box[0];
+    /** The box of the object moving the mover at the start of the step, as seen from the mover. */
+    private final Box seenBefore = new Box();
+    /** The box of the object moving the mover at the end of the step, as seen from the mover. */
+    private final Box seenAfter = new Box();
+    /** The box of the object moving the mover at the start of the step, as seen from the mover at its position. */
+    private final Box seenNow = new Box();
+    /**
+     * The side of the outline of the object moving the mover the mover is on at the start of the step: the side of the
+     * largest component of the separating direction only.
+     */
+    private int startSide;
+    /** The box of a mover at its previous position. */
+    private final Box moverStart = new Box();
+    /** The box of an object at the start of the step as seen from {@link #moverStart}. */
+    private final Box seenStart = new Box();
+    /** The box of the object moving the mover at the start of the step: its box, or {@link #seenBefore}. */
+    private Box before = seenBefore;
     /** The entries found by the last query. */
     private int[] found = new int[0];
     /** The number of entries found by the last query. */
@@ -121,8 +137,6 @@ final class SolidPass
     private boolean active;
     /** The bodies of the step seen as solid objects, {@code null} for none. */
     private SolidBodies bodies;
-    /** The listeners, in registration order, replaced on each change. */
-    private SolidContactListener[] listeners = NO_LISTENERS;
 
     /**
      * Creates the pass.
@@ -169,28 +183,29 @@ final class SolidPass
                                 bodies);
         if (active)
         {
-            addEntries();
             final int count = pushed.getCount();
-            resetMovers(pushed, count);
-            HeapSort.sort(keys, order, count);
+            slots.reset(pushed, count);
+            addEntries();
+            slots.sort(count);
             moverGrid.clear();
             for (int rank = 0; rank < count; rank++)
             {
-                final int position = order[rank];
-                ranks[position] = rank;
+                final int position = slots.getOrdered(rank);
                 final Collidable collidable = pushedCollidables.get(position);
                 if (isMover(collidable))
                 {
-                    addMover(position, pushedTransformables.get(position), collidable, true);
+                    final Transformable transformable = pushedTransformables.get(position);
+                    addMover(position, transformable, collidable, true);
+                    slots.setStart(position, start);
                 }
             }
-            orderResolution(count);
+            slots.orderResolution(count);
         }
         return active;
     }
 
     /**
-     * Fills the solid grid with the end boxes of the objects of the step.
+     * Fills the solid grid with the end boxes of the objects of the step and maps the pushables to their entries.
      */
     private void addEntries()
     {
@@ -199,43 +214,21 @@ final class SolidPass
         {
             found = new int[Math.max(entries, found.length * 2)];
             shoved = new int[found.length];
+            final Box[] grown = new Box[found.length];
+            System.arraycopy(seen, 0, grown, 0, seen.length);
+            for (int i = seen.length; i < grown.length; i++)
+            {
+                grown[i] = new Box();
+            }
+            seen = grown;
         }
         solidGrid.clear();
         for (int entry = 0; entry < entries; entry++)
         {
             solidGrid.add(solids.getEnd(entry), entry);
-        }
-    }
-
-    /**
-     * Resets the state of the movers of the step, in query order, and maps the pushables to their entries.
-     *
-     * @param pushed The movers and the other objects of the push-out.
-     * @param count The number of objects of the push-out query.
-     */
-    private void resetMovers(Query pushed, int count)
-    {
-        if (order.length < count)
-        {
-            grow(Math.max(count, order.length * 2));
-        }
-        for (int i = 0; i < count; i++)
-        {
-            order[i] = i;
-            keys[i] = pushed.getId(i);
-            carriers[i] = SolidObjects.NONE;
-            pushers[i] = SolidObjects.NONE;
-            pushableOf[i] = SolidObjects.NONE;
-            carriedY[i] = 0.0;
-            lifted[i] = false;
-            resolved[i] = false;
-        }
-        final int entries = solids.getCount();
-        for (int entry = 0; entry < entries; entry++)
-        {
             if (solids.isPushable(entry))
             {
-                pushableOf[solids.getPosition(entry)] = entry;
+                slots.setPushable(solids.getPosition(entry), entry);
             }
         }
     }
@@ -249,7 +242,7 @@ final class SolidPass
      */
     int getPosition(int rank)
     {
-        return active ? resolution[rank] : rank;
+        return active ? slots.getResolved(rank) : rank;
     }
 
     /**
@@ -277,7 +270,7 @@ final class SolidPass
         for (int entry = 0; entry < entries; entry++)
         {
             final int position = solids.getPosition(entry);
-            if (position != SolidObjects.NONE && pushers[position] != SolidObjects.NONE)
+            if (position != SolidObjects.NONE && slots.getPusher(position) != SolidObjects.NONE)
             {
                 update(position, transformables.get(position), collidables.get(position));
             }
@@ -319,15 +312,15 @@ final class SolidPass
      */
     void update(int position, Transformable transformable, Collidable collidable)
     {
-        if (active && pushableOf[position] != SolidObjects.NONE)
+        if (active && slots.getPushable(position) != SolidObjects.NONE)
         {
-            final int entry = pushableOf[position];
+            final int entry = slots.getPushable(position);
             solids.update(entry, transformable, collidable);
             solidGrid.add(solids.getEnd(entry), entry);
         }
         else if (active)
         {
-            resolved[position] = true;
+            slots.setResolved(position);
             addMover(position, transformable, collidable, false);
         }
     }
@@ -353,7 +346,7 @@ final class SolidPass
      */
     boolean isResolved(int position)
     {
-        return resolved[position];
+        return slots.isResolved(position);
     }
 
     /**
@@ -377,7 +370,7 @@ final class SolidPass
      */
     double getCarriedY(int position)
     {
-        return active ? carriedY[position] : 0.0;
+        return active ? slots.getCarriedY(position) : 0.0;
     }
 
     /**
@@ -388,7 +381,7 @@ final class SolidPass
      */
     boolean isCarried(int position)
     {
-        return active && carriers[position] != SolidObjects.NONE;
+        return active && slots.getCarrier(position) != SolidObjects.NONE;
     }
 
     /**
@@ -399,7 +392,7 @@ final class SolidPass
      */
     boolean isLifted(int position)
     {
-        return active && lifted[position];
+        return active && slots.isLifted(position);
     }
 
     /**
@@ -418,14 +411,14 @@ final class SolidPass
         foundCount = 0;
         if (active)
         {
-            final int excluded = excludeCarrier ? carriers[position] : SolidObjects.NONE;
-            final int self = pushableOf[position];
+            final int excluded = excludeCarrier ? slots.getCarrier(position) : SolidObjects.NONE;
+            final int self = slots.getPushable(position);
             final int count = queryEntries(area);
             for (int i = 0; i < count; i++)
             {
                 final int entry = candidates[i];
-                final boolean other = entry != excluded && entry != self;
-                if (other && !solids.isPlatform(entry) && solids.accepts(entry, mover))
+                final boolean other = entry != excluded && entry != self && !isInside(entry, position);
+                if (other && !solids.isPlatform(entry) && solids.accepts(entry, mover) && isSeen(entry, area))
                 {
                     found[foundCount] = entry;
                     foundCount++;
@@ -433,6 +426,38 @@ final class SolidPass
             }
         }
         return foundCount;
+    }
+
+    /**
+     * Keeps, among the objects of the last {@link #findSolids(Box, Collidable, int, boolean)}, the objects that block a
+     * mover moving on an axis (ADR-0307): every object that is not a body, and the bodies on the side the mover moves
+     * toward at the start of the step: the body beyond the side of the mover box at its previous position (its box
+     * within {@value #BODY_SLOP} m, or its outline by the separating axes of {@link BodyOutlines}). A body on another
+     * side, or that held the mover, does not block it on that axis: the solids step pushed the mover if the body moved
+     * into it, so its own resolution never moves it through a body.
+     *
+     * @param position The query position of the mover.
+     * @param vertical {@code true} for a move on Y, {@code false} on X.
+     * @param positive {@code true} for a move right or up, {@code false} left or down.
+     * @return The number of objects kept.
+     */
+    int keepAhead(int position, boolean vertical, boolean positive)
+    {
+        int kept = 0;
+        for (int i = 0; i < foundCount; i++)
+        {
+            final int entry = found[i];
+            if (isBeyond(entry, position, vertical, positive))
+            {
+                final Box keep = seen[i];
+                seen[i] = seen[kept];
+                seen[kept] = keep;
+                found[kept] = entry;
+                kept++;
+            }
+        }
+        foundCount = kept;
+        return kept;
     }
 
     /**
@@ -457,6 +482,7 @@ final class SolidPass
                 final int entry = candidates[i];
                 if (solids.isPlatform(entry) && solids.accepts(entry, mover) && isUnder(entry, position, bottom))
                 {
+                    seen[foundCount].set(solids.getEnd(entry));
                     found[foundCount] = entry;
                     foundCount++;
                 }
@@ -546,7 +572,7 @@ final class SolidPass
         double limit = Double.POSITIVE_INFINITY;
         for (int i = 0; i < foundCount; i++)
         {
-            final Box shape = solids.getEnd(found[i]);
+            final Box shape = seen[i];
             final double bound = vertical ? shape.getMinY() : shape.getMinX();
             if (bound >= over)
             {
@@ -569,7 +595,7 @@ final class SolidPass
         double limit = Double.NEGATIVE_INFINITY;
         for (int i = 0; i < foundCount; i++)
         {
-            final Box shape = solids.getEnd(found[i]);
+            final Box shape = seen[i];
             final double bound = vertical ? shape.getMaxY() : shape.getMaxX();
             if (bound <= under)
             {
@@ -590,14 +616,14 @@ final class SolidPass
      */
     void report(long id, TileSide side, double limit, double center)
     {
-        if (listeners.length == 0)
+        if (listeners.isEmpty())
         {
             return;
         }
         final int nearest = nearest(side == TileSide.FLOOR || side == TileSide.CEILING, limit, center);
         if (nearest != SolidObjects.NONE)
         {
-            report(id, nearest, side);
+            report(id, found[nearest], side);
         }
     }
 
@@ -615,14 +641,14 @@ final class SolidPass
     boolean push(long id, double velocityX, double limit, Box mover)
     {
         final int nearest = nearest(false, limit, mover.getY());
-        if (nearest == SolidObjects.NONE || solids.getBodyIndex(nearest) == SolidObjects.NONE)
+        if (nearest == SolidObjects.NONE || solids.getBodyIndex(found[nearest]) == SolidObjects.NONE)
         {
             return false;
         }
-        final Box shape = solids.getEnd(nearest);
+        final Box shape = seen[nearest];
         final double bottom = Math.max(mover.getMinY(), shape.getMinY());
         final double top = Math.min(mover.getMaxY(), shape.getMaxY());
-        return bodies.push(solids.getBodyIndex(nearest), id, velocityX, limit, (bottom + top) * HALF);
+        return bodies.push(solids.getBodyIndex(found[nearest]), id, velocityX, limit, (bottom + top) * HALF);
     }
 
     /**
@@ -632,7 +658,7 @@ final class SolidPass
      * @param vertical {@code true} for a bound on Y, {@code false} on X.
      * @param limit The bound, in meters.
      * @param center The center on the other axis, in meters.
-     * @return The entry, {@link SolidObjects#NONE} if none.
+     * @return The index among the found objects, {@link SolidObjects#NONE} if none.
      */
     private int nearest(boolean vertical, double limit, double center)
     {
@@ -640,12 +666,12 @@ final class SolidPass
         double distance = Double.POSITIVE_INFINITY;
         for (int i = 0; i < foundCount; i++)
         {
-            final Box shape = solids.getEnd(found[i]);
+            final Box shape = seen[i];
             final double gap = Math.abs((vertical ? shape.getX() : shape.getY()) - center);
-            if (isAt(shape, vertical, limit) && gap < distance)
+            if (SolidShift.isAt(shape, vertical, limit) && gap < distance)
             {
                 distance = gap;
-                nearest = found[i];
+                nearest = i;
             }
         }
         return nearest;
@@ -660,11 +686,7 @@ final class SolidPass
      */
     void report(long id, int entry, TileSide side)
     {
-        final long solid = solids.getId(entry);
-        for (final SolidContactListener listener : listeners)
-        {
-            listener.onSolidContact(id, solid, side);
-        }
+        listeners.contact(id, solids.getId(entry), side);
     }
 
     /**
@@ -675,7 +697,7 @@ final class SolidPass
      */
     boolean isPushed(int position)
     {
-        return active && pushers[position] != SolidObjects.NONE;
+        return active && slots.getPusher(position) != SolidObjects.NONE;
     }
 
     /**
@@ -687,11 +709,7 @@ final class SolidPass
      */
     void crushed(long id, int position)
     {
-        final long solid = solids.getId(pushers[position]);
-        for (final SolidContactListener listener : listeners)
-        {
-            listener.onCrushed(id, solid);
-        }
+        listeners.crushed(id, solids.getId(slots.getPusher(position)));
     }
 
     /**
@@ -710,7 +728,8 @@ final class SolidPass
             for (int i = 0; i < count; i++)
             {
                 final int entry = candidates[i];
-                if (entry != pushableOf[position] && solids.accepts(entry, mover))
+                final boolean other = entry != slots.getPushable(position) && !isInside(entry, position);
+                if (other && solids.accepts(entry, mover))
                 {
                     sweep.meet(solids.getEnd(entry), solids.isPlatform(entry), entry);
                 }
@@ -726,14 +745,7 @@ final class SolidPass
      */
     void addListener(SolidContactListener listener)
     {
-        if (listener == null || indexOf(listener) >= 0)
-        {
-            throw new IllegalArgumentException("Solid contact listener is null or already registered");
-        }
-        final SolidContactListener[] grown = new SolidContactListener[listeners.length + 1];
-        System.arraycopy(listeners, 0, grown, 0, listeners.length);
-        grown[listeners.length] = listener;
-        listeners = grown;
+        listeners.add(listener);
     }
 
     /**
@@ -744,15 +756,7 @@ final class SolidPass
      */
     void removeListener(SolidContactListener listener)
     {
-        final int index = indexOf(listener);
-        if (index < 0)
-        {
-            throw new IllegalArgumentException("Solid contact listener not registered");
-        }
-        final SolidContactListener[] shrunk = new SolidContactListener[listeners.length - 1];
-        System.arraycopy(listeners, 0, shrunk, 0, index);
-        System.arraycopy(listeners, index + 1, shrunk, index, shrunk.length - index);
-        listeners = shrunk;
+        listeners.remove(listener);
     }
 
     /**
@@ -767,24 +771,43 @@ final class SolidPass
     private void move(int entry, long id, int position, Transformable transformable, Collidable collidable)
     {
         start.set(transformable.getPreviousX() + collidable.getOffsetX(),
-                  transformable.getPreviousY() + carriedY[position] + collidable.getOffsetY(),
+                  transformable.getPreviousY() + slots.getCarriedY(position) + collidable.getOffsetY(),
                   collidable.getWidth(),
                   collidable.getHeight());
-        if (carriers[position] == SolidObjects.NONE && isRider(entry))
+        final boolean outline = solids.hasOutline(entry);
+        if (outline)
         {
-            final double displacementY = shifts.getShift(entry, true, true);
+            solids.toSeen(entry, false, start, seenBefore);
+            startSide = solids.getSide(entry, false, start, true);
+            before = seenBefore;
+        }
+        else
+        {
+            before = solids.getPrevious(entry);
+        }
+        if (slots.getCarrier(position) == SolidObjects.NONE && isRider(outline))
+        {
+            if (outline)
+            {
+                box.set(transformable.getX() + solids.getDisplacementX(entry) + collidable.getOffsetX(),
+                        start.getY(),
+                        collidable.getWidth(),
+                        collidable.getHeight());
+                solids.toSeen(entry, true, box, seenAfter);
+            }
+            final double displacementY = shift(entry, before, true, true);
             transformable.setPosition(transformable.getX() + solids.getDisplacementX(entry),
                                       transformable.getY() + displacementY);
-            carriers[position] = entry;
-            pushers[position] = entry;
-            carriedY[position] = displacementY;
+            slots.setCarrier(position, entry);
+            slots.setPusher(position, entry);
+            slots.setCarriedY(position, displacementY);
             addMover(position, transformable, collidable, true);
         }
-        else if (carriers[position] != entry)
+        else if (slots.getCarrier(position) != entry && !isInside(entry, position))
         {
             pushX(entry, id, position, transformable, collidable);
             pushY(entry, id, position, transformable, collidable);
-            if (pushers[position] == entry)
+            if (slots.getPusher(position) == entry)
             {
                 addMover(position, transformable, collidable, true);
             }
@@ -792,14 +815,19 @@ final class SolidPass
     }
 
     /**
-     * Tells whether the mover box at its previous position stood on the box of an object at its previous position.
+     * Tells whether the mover box at its previous position stood on the box of the moving object at its previous
+     * position ({@link #before}).
      *
-     * @param entry The object.
+     * @param outline {@code true} for a body with an outline: the mover must also be above it ({@link #startSide}).
      * @return {@code true} if its bottom is at the top within {@value #TOLERANCE} m and the two overlap strictly on X.
      */
-    private boolean isRider(int entry)
+    private boolean isRider(boolean outline)
     {
-        final Box solid = solids.getPrevious(entry);
+        if (outline && (startSide & BodyOutlines.ABOVE) == 0)
+        {
+            return false;
+        }
+        final Box solid = before;
         return Math.abs(start.getMinY() - solid.getMaxY()) <= TOLERANCE
                && start.getMinX() < solid.getMaxX()
                && solid.getMinX() < start.getMaxX();
@@ -816,16 +844,24 @@ final class SolidPass
      */
     private void pushX(int entry, long id, int position, Transformable transformable, Collidable collidable)
     {
-        final Box solid = solids.getEnd(entry);
-        final Box before = solids.getPrevious(entry);
-        probe.set(solid.getX(), before.getY(), solid.getWidth(), solid.getHeight());
         collidable.toBox(transformable, box);
+        if (solids.hasOutline(entry))
+        {
+            solids.toSeen(entry, true, box, seenAfter);
+            solids.toSeen(entry, false, box, seenNow);
+            probe.set(seenAfter);
+        }
+        else
+        {
+            final Box solid = solids.getEnd(entry);
+            probe.set(solid.getX(), before.getY(), solid.getWidth(), solid.getHeight());
+        }
         if (solids.isPlatform(entry) || !probe.overlaps(box))
         {
             return;
         }
-        final boolean right = shifts.getShift(entry, false, true) > 0.0 && isAhead(entry, false, true);
-        final boolean left = shifts.getShift(entry, false, false) < 0.0 && isAhead(entry, false, false);
+        final boolean right = shift(entry, seenNow, false, true) > 0.0 && isAhead(entry, false, true);
+        final boolean left = shift(entry, seenNow, false, false) < 0.0 && isAhead(entry, false, false);
         final double offset = collidable.getOffsetX();
         final double half = collidable.getWidth() * HALF;
         if (SolidShift.isFirst(right, left, solids.getDisplacementX(entry)))
@@ -851,10 +887,20 @@ final class SolidPass
      */
     private void pushY(int entry, long id, int position, Transformable transformable, Collidable collidable)
     {
-        final double upward = shifts.getShift(entry, true, true);
-        final double downward = shifts.getShift(entry, true, false);
-        final Box solid = solids.getEnd(entry);
         collidable.toBox(transformable, box);
+        final Box solid;
+        if (solids.hasOutline(entry))
+        {
+            solids.toSeen(entry, true, box, seenAfter);
+            solids.toSeen(entry, false, box, seenNow);
+            solid = seenAfter;
+        }
+        else
+        {
+            solid = solids.getEnd(entry);
+        }
+        final double upward = shift(entry, seenNow, true, true);
+        final double downward = shift(entry, seenNow, true, false);
         if (upward <= 0.0 && downward >= 0.0 || !solid.overlaps(box))
         {
             return;
@@ -866,7 +912,7 @@ final class SolidPass
         if (SolidShift.isFirst(up, down, solids.getDisplacementY(entry)))
         {
             transformable.setPosition(transformable.getX(), TilePushOut.above(solid.getMaxY(), offset, half));
-            lifted[position] = true;
+            slots.setLifted(position);
             pushed(id, position, entry, TileSide.FLOOR);
         }
         else if (down)
@@ -887,7 +933,10 @@ final class SolidPass
      */
     private boolean isAhead(int entry, boolean vertical, boolean positive)
     {
-        final Box before = solids.getPrevious(entry);
+        if (solids.hasOutline(entry))
+        {
+            return (startSide & BodyOutlines.toSide(vertical, positive)) != 0;
+        }
         final boolean ahead;
         if (vertical)
         {
@@ -899,7 +948,112 @@ final class SolidPass
             ahead = positive ? start.getMinX() >= before.getMaxX() - TOLERANCE
                              : start.getMaxX() <= before.getMinX() + TOLERANCE;
         }
-        return ahead || !solids.isPlatform(entry) && start.overlaps(before);
+        final boolean game = solids.getBodyIndex(entry) == SolidObjects.NONE;
+        return ahead || !solids.isPlatform(entry) && game && start.overlaps(before);
+    }
+
+    /**
+     * Tells whether a mover started the step inside a body (ADR-0307): the object is a body of the {@link SolidBodies},
+     * and the box of the mover at its previous position and the box of the body at the start of the step overlap by
+     * more than {@value #BODY_SLOP} m on both axes. The body then neither pushes, carries, blocks nor crushes the mover
+     * during the step, which leaves it freely; it meets the body again once out of its box.
+     *
+     * @param entry The object.
+     * @param position The query position of the mover.
+     * @return {@code true} if the object is a body whose box held the mover at the start of the step.
+     */
+    private boolean isInside(int entry, int position)
+    {
+        final boolean inside;
+        if (solids.getBodyIndex(entry) == SolidObjects.NONE)
+        {
+            inside = false;
+        }
+        else if (solids.hasOutline(entry))
+        {
+            slots.getStarts().toBox(position, moverStart);
+            inside = solids.getSide(entry, false, moverStart, false) == BodyOutlines.INSIDE;
+        }
+        else
+        {
+            inside = slots.getStarts().isInside(position, startSeen(entry, position));
+        }
+        return inside;
+    }
+
+    /**
+     * Tells whether an object blocks a mover moving on an axis in its own resolution (ADR-0307): an object that is not
+     * a body, or a body on the side the mover moves toward at the start of the step.
+     *
+     * @param entry The object.
+     * @param position The query position of the mover.
+     * @param vertical {@code true} for a move on Y, {@code false} on X.
+     * @param positive {@code true} for a move right or up, {@code false} left or down.
+     * @return {@code true} if the object blocks the mover on that axis.
+     */
+    private boolean isBeyond(int entry, int position, boolean vertical, boolean positive)
+    {
+        final boolean beyond;
+        if (solids.getBodyIndex(entry) == SolidObjects.NONE)
+        {
+            beyond = true;
+        }
+        else if (solids.hasOutline(entry))
+        {
+            slots.getStarts().toBox(position, moverStart);
+            beyond = (solids.getSide(entry, false, moverStart, false) & BodyOutlines.toSide(vertical, !positive)) != 0;
+        }
+        else
+        {
+            beyond = slots.getStarts().isBeyond(position, startSeen(entry, position), vertical, positive);
+        }
+        return beyond;
+    }
+
+    /**
+     * Returns the box of an object at the start of the step as seen from the box of a mover at its previous position.
+     *
+     * @param entry The object.
+     * @param position The query position of the mover.
+     * @return The box, {@link #seenStart} reused.
+     */
+    private Box startSeen(int entry, int position)
+    {
+        slots.getStarts().toBox(position, moverStart);
+        solids.toSeen(entry, false, moverStart, seenStart);
+        return seenStart;
+    }
+
+    /**
+     * Tells whether an object found by a query overlaps its area, and writes the box it is seen as from the area.
+     *
+     * @param entry The object.
+     * @param area The area.
+     * @return {@code true} if its box, or its outline, overlaps the area.
+     */
+    private boolean isSeen(int entry, Box area)
+    {
+        solids.toSeen(entry, true, area, seen[foundCount]);
+        return !solids.hasOutline(entry) || seen[foundCount].overlaps(area);
+    }
+
+    /**
+     * Returns the displacement of a side of the moving object: by {@link SolidShift} for an object seen by its box,
+     * from a box to {@link #seenAfter} for a body with an outline.
+     *
+     * @param entry The object.
+     * @param from The box of a body with an outline at the start of the step, as seen from the mover.
+     * @param vertical {@code true} for a side on Y, {@code false} on X.
+     * @param positive {@code true} for the right or top side, {@code false} for the left or bottom side.
+     * @return The displacement of the side, in meters, positive right or up.
+     */
+    private double shift(int entry, Box from, boolean vertical, boolean positive)
+    {
+        if (solids.hasOutline(entry))
+        {
+            return SolidShift.getSide(from, seenAfter, vertical, positive);
+        }
+        return shifts.getShift(entry, vertical, positive);
     }
 
     /**
@@ -912,7 +1066,7 @@ final class SolidPass
      */
     private void pushed(long id, int position, int entry, TileSide side)
     {
-        pushers[position] = entry;
+        slots.setPusher(position, entry);
         report(id, entry, side);
     }
 
@@ -924,7 +1078,9 @@ final class SolidPass
      */
     private boolean isMoving(int entry)
     {
-        return Math.abs(solids.getDisplacementX(entry)) > 0.0
+        final boolean turned = solids.hasOutline(entry) && solids.isOutlineMoved(entry);
+        return turned
+               || Math.abs(solids.getDisplacementX(entry)) > 0.0
                || Math.abs(solids.getDisplacementY(entry)) > 0.0
                || !shifts.isSameSize(entry);
     }
@@ -950,34 +1106,8 @@ final class SolidPass
                 entries++;
             }
         }
-        sort(candidates, entries);
+        HeapSort.sort(candidates, entries);
         return entries;
-    }
-
-    /**
-     * Orders the resolution of the movers: the pushables in ascending ID, then the other objects in ascending ID.
-     *
-     * @param count The number of objects of the push-out query.
-     */
-    private void orderResolution(int count)
-    {
-        int rank = 0;
-        for (int i = 0; i < count; i++)
-        {
-            if (pushableOf[order[i]] != SolidObjects.NONE)
-            {
-                resolution[rank] = order[i];
-                rank++;
-            }
-        }
-        for (int i = 0; i < count; i++)
-        {
-            if (pushableOf[order[i]] == SolidObjects.NONE)
-            {
-                resolution[rank] = order[i];
-                rank++;
-            }
-        }
     }
 
     /**
@@ -994,12 +1124,12 @@ final class SolidPass
         reserve(movers);
         for (int i = 0; i < movers; i++)
         {
-            candidates[i] = ranks[moverGrid.get(i)];
+            candidates[i] = slots.getRank(moverGrid.get(i));
         }
-        sort(candidates, movers);
+        HeapSort.sort(candidates, movers);
         for (int i = 0; i < movers; i++)
         {
-            candidates[i] = order[candidates[i]];
+            candidates[i] = slots.getOrdered(candidates[i]);
         }
         return movers;
     }
@@ -1020,7 +1150,7 @@ final class SolidPass
         if (withStart)
         {
             start.set(transformable.getPreviousX() + collidable.getOffsetX(),
-                      transformable.getPreviousY() + carriedY[position] + collidable.getOffsetY(),
+                      transformable.getPreviousY() + slots.getCarriedY(position) + collidable.getOffsetY(),
                       collidable.getWidth(),
                       collidable.getHeight());
             union(start, box);
@@ -1061,27 +1191,6 @@ final class SolidPass
     }
 
     /**
-     * Sorts the first values of an array in ascending order, in place (insertion sort, the lists being short).
-     *
-     * @param values The values.
-     * @param length The number of values sorted.
-     */
-    private static void sort(int[] values, int length)
-    {
-        for (int i = 1; i < length; i++)
-        {
-            final int value = values[i];
-            int j = i - 1;
-            while (j >= 0 && values[j] > value)
-            {
-                values[j + 1] = values[j];
-                j--;
-            }
-            values[j + 1] = value;
-        }
-    }
-
-    /**
      * Tells whether a platform object is under a mover moving down.
      *
      * @param entry The platform object.
@@ -1092,58 +1201,6 @@ final class SolidPass
      */
     private boolean isUnder(int entry, int position, double bottom)
     {
-        return carriers[position] == entry || bottom >= solids.getPrevious(entry).getMaxY() - TOLERANCE;
-    }
-
-    /**
-     * Tells whether a bound of a shape is a limit.
-     *
-     * @param shape The shape.
-     * @param vertical {@code true} for the bounds on Y, {@code false} on X.
-     * @param limit The limit.
-     * @return {@code true} if its lower or its upper bound on the axis is the limit.
-     */
-    private static boolean isAt(Box shape, boolean vertical, double limit)
-    {
-        final double min = vertical ? shape.getMinY() : shape.getMinX();
-        final double max = vertical ? shape.getMaxY() : shape.getMaxX();
-        return Double.compare(min, limit) == 0 || Double.compare(max, limit) == 0;
-    }
-
-    /**
-     * Returns the position of a listener, by identity.
-     *
-     * @param listener The listener looked for, possibly {@code null}.
-     * @return The position, {@code -1} if absent.
-     */
-    private int indexOf(SolidContactListener listener)
-    {
-        for (int i = 0; i < listeners.length; i++)
-        {
-            if (listeners[i] == listener)
-            {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    /**
-     * Grows the arrays of the movers.
-     *
-     * @param capacity The new capacity.
-     */
-    private void grow(int capacity)
-    {
-        order = new int[capacity];
-        keys = new long[capacity];
-        ranks = new int[capacity];
-        carriers = new int[capacity];
-        pushers = new int[capacity];
-        pushableOf = new int[capacity];
-        resolution = new int[capacity];
-        carriedY = new double[capacity];
-        lifted = new boolean[capacity];
-        resolved = new boolean[capacity];
+        return slots.getCarrier(position) == entry || bottom >= solids.getPrevious(entry).getMaxY() - TOLERANCE;
     }
 }

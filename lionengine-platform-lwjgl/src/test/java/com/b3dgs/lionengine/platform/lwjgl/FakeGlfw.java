@@ -102,6 +102,8 @@ final class FakeGlfw implements Glfw
     private boolean cursorVisible = true;
     /** Times the cursor visibility was set. */
     private int cursorCalls;
+    /** {@code true} while the cursor is captured ({@code GLFW_CURSOR_DISABLED}). */
+    private boolean cursorCaptured;
     /** Whether the window is shown. */
     private boolean shown;
     /** Whether the window is decorated. */
@@ -373,6 +375,16 @@ final class FakeGlfw implements Glfw
     }
 
     /**
+     * Tells whether the cursor is captured to the window, as last set.
+     *
+     * @return {@code true} from a capture until the visibility is set again.
+     */
+    boolean isCursorCaptured()
+    {
+        return cursorCaptured;
+    }
+
+    /**
      * Returns how many times the cursor visibility was set.
      *
      * @return The count.
@@ -510,6 +522,7 @@ final class FakeGlfw implements Glfw
         height = windowHeight;
         receiver = windowReceiver;
         cursorVisible = true;
+        cursorCaptured = false;
         open = true;
         windowThread = Thread.currentThread();
         return WINDOW;
@@ -539,7 +552,14 @@ final class FakeGlfw implements Glfw
     public void setCursorVisible(long window, boolean visible)
     {
         cursorVisible = visible;
+        cursorCaptured = false;
         cursorCalls++;
+    }
+
+    @Override
+    public void setCursorCaptured(long window)
+    {
+        cursorCaptured = true;
     }
 
     @Override

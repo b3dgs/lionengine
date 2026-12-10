@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitListener;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.ConvexShape;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionRole;
 import com.b3dgs.lionengine.traits.CollisionSystem;
@@ -30,15 +31,16 @@ import com.b3dgs.lionengine.traits.SolidBodies;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The coupling of a {@link DynamicsSystem} with a {@link CollisionSystem} (REQ-DYN-005,
- * ADR-0221, ADR-0257): the rigid bodies as solid objects for the movers, their push by the movers, and the refusal of
- * an object that is both a rigid body and a mover.
+ * The coupling of a {@link DynamicsSystem} with a {@link CollisionSystem} (REQ-DYN-005, ADR-0221, ADR-0257, ADR-0307):
+ * the rigid bodies as solid objects for the movers, their push by the movers, and the refusal of an object that is both
+ * a rigid body and a mover.
  *
  * <p>
  * After each step of the dynamics, the bodies of the step that are not sensors and whose object is not already a solid,
  * platform or pushable object of the collision (a non-trigger {@link Collidable} of another role than {@link
- * CollisionRole#NONE}) are given to the push-out of the collision system, in ascending ID, with their layer, mask and
- * bounding boxes at the start and at the end of the step. A mover walking into a dynamic body applies to it, at the
+ * CollisionRole#NONE}) are given to the push-out of the collision system, in ascending ID, with their layer, mask,
+ * bounding boxes and outlines (the corners of a box or polygon turned with the body, none for a circle, ADR-0307) at
+ * the start and at the end of the step. A mover walking into a dynamic body applies to it, at the
  * contact, the impulse that brings the speed of the body at that point, along the push, to the speed of the mover,
  * bounded by the push force of the settings times the step, applied at the start of the next step ({@link
  * RigidBody#applyImpulseAt(double, double, double, double)}); the body gives way when its point of contact moves away
@@ -64,6 +66,8 @@ final class Coupling implements SolidBodies, TraitListener
     private static final int MAX_X = 2;
     /** Offset of the max Y of a box. */
     private static final int MAX_Y = 3;
+    /** Values of an outline: two per corner. */
+    private static final int OUTLINE = 2 * SolidBodies.MAX_CORNERS;
 
     /** The transformables. */
     private final TraitStorage<Transformable> transformables;
@@ -85,6 +89,12 @@ final class Coupling implements SolidBodies, TraitListener
     private double[] start = new double[0];
     /** Their bounding boxes at the end of the step: min X, min Y, max X, max Y. */
     private double[] end = new double[0];
+    /** Their outlines at the start of the step: the corners, x then y, {@link #OUTLINE} values per body. */
+    private double[] startOutline = new double[0];
+    /** Their outlines at the end of the step. */
+    private double[] endOutline = new double[0];
+    /** The number of corners of their outlines, {@code 0} for a circle. */
+    private int[] corners = new int[0];
     /** The number of bodies given to the push-out. */
     private int count;
     /** The last step, in seconds. */
@@ -169,7 +179,8 @@ final class Coupling implements SolidBodies, TraitListener
     }
 
     /**
-     * Records the bodies given to the push-out and their boxes at the start of the step, their shapes placed there.
+     * Records the bodies given to the push-out and their boxes and outlines at the start of the step, their shapes
+     * placed there.
      *
      * @param state The bodies of the step.
      */
@@ -187,24 +198,27 @@ final class Coupling implements SolidBodies, TraitListener
                 ids[count] = state.ids[i];
                 traits[count] = state.traits[i];
                 bounds(state.traits[i], start, count);
+                corners[count] = outline(state.traits[i], startOutline, count);
                 count++;
             }
         }
     }
 
     /**
-     * Records the boxes of the bodies at the end of the step, their shapes placed there; a body still for the sleep
-     * speeds of the settings at the end of the step is still for the movers too: its box at the start is its box at
-     * the end, so that the jitter of a resting body neither carries nor pushes them.
+     * Records the boxes and outlines of the bodies at the end of the step, their shapes placed there; a body still for
+     * the sleep speeds of the settings at the end of the step is still for the movers too: its box and outline at the
+     * start are those at the end, so that the jitter of a resting body neither carries nor pushes them.
      */
     void end()
     {
         for (int k = 0; k < count; k++)
         {
             bounds(traits[k], end, k);
+            outline(traits[k], endOutline, k);
             if (isStill(traits[k]))
             {
                 System.arraycopy(end, k * BOX, start, k * BOX, BOX);
+                System.arraycopy(endOutline, k * OUTLINE, startOutline, k * OUTLINE, OUTLINE);
             }
         }
     }
@@ -271,6 +285,15 @@ final class Coupling implements SolidBodies, TraitListener
     {
         set(start, index, previous);
         set(end, index, current);
+    }
+
+    @Override
+    public int getSolidOutline(int index, double[] previous, double[] current)
+    {
+        final int cornerCount = corners[index];
+        System.arraycopy(startOutline, index * OUTLINE, previous, 0, cornerCount * 2);
+        System.arraycopy(endOutline, index * OUTLINE, current, 0, cornerCount * 2);
+        return cornerCount;
     }
 
     @Override
@@ -369,6 +392,31 @@ final class Coupling implements SolidBodies, TraitListener
     }
 
     /**
+     * Writes the outline of a body: the corners of its placed convex shape, none for a circle.
+     *
+     * @param body The body, its shape placed.
+     * @param outlines The outlines, {@link #OUTLINE} values each.
+     * @param index The outline index.
+     * @return The number of corners, {@code 0} for a circle.
+     */
+    private static int outline(RigidBody body, double[] outlines, int index)
+    {
+        if (body.isCircle())
+        {
+            return 0;
+        }
+        final ConvexShape shape = body.getConvexShape();
+        final int count = shape.getVertexCount();
+        final int at = index * OUTLINE;
+        for (int i = 0; i < count; i++)
+        {
+            outlines[at + 2 * i] = shape.getVertexX(i);
+            outlines[at + 2 * i + 1] = shape.getVertexY(i);
+        }
+        return count;
+    }
+
+    /**
      * Sets a box from its bounds.
      *
      * @param boxes The boxes, four values each.
@@ -395,5 +443,8 @@ final class Coupling implements SolidBodies, TraitListener
         traits = Arrays.copyOf(traits, capacity);
         start = Arrays.copyOf(start, capacity * BOX);
         end = Arrays.copyOf(end, capacity * BOX);
+        startOutline = Arrays.copyOf(startOutline, capacity * OUTLINE);
+        endOutline = Arrays.copyOf(endOutline, capacity * OUTLINE);
+        corners = Arrays.copyOf(corners, capacity);
     }
 }

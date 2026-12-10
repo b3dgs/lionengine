@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.platform.lwjgl;
 
 import com.b3dgs.lionengine.platform.DisplayMode;
+import com.b3dgs.lionengine.platform.PointerCapture;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.platform.WindowAppearance;
@@ -116,6 +117,8 @@ final class LwjglWindow
     private final LwjglAppearance appearance = new LwjglAppearance();
     /** Cursor of the window. */
     private final LwjglCursor cursor = new LwjglCursor();
+    /** Capture of the pointer to the window. */
+    private final LwjglPointerCapture capture = new LwjglPointerCapture();
     /** Monitor position and work area, in screen coordinates. */
     private final int[] area;
     /** Video mode of the primary monitor when the platform was created, its size in screen coordinates. */
@@ -127,7 +130,7 @@ final class LwjglWindow
     /** Context of the window. */
     private final LwjglContext context;
     /** Input of the window, given its scale when it opens. */
-    private final LwjglInput input = new LwjglInput();
+    private final LwjglInput input = new LwjglInput(capture);
     /** Thread that created the window, the only one that may open it: GLFW is used on one thread. */
     private final Thread owner = Thread.currentThread();
     /** Window, {@link #NONE} until opened and once closed. */
@@ -205,7 +208,8 @@ final class LwjglWindow
     }
 
     /**
-     * Applies the title, the icon and the cursor visibility that changed, on the thread that runs the loop; nothing if
+     * Applies the title, the icon, the capture of the pointer and the cursor visibility that changed (the latter once
+     * the pointer is released), on the thread that runs the loop; nothing if
      * the window is not open.
      */
     void applyAppearance()
@@ -213,7 +217,10 @@ final class LwjglWindow
         if (handle != NONE)
         {
             appearance.apply(glfw, handle);
-            cursor.apply(glfw, handle);
+            if (!capture.apply(glfw, handle, cursor.isVisible()))
+            {
+                cursor.apply(glfw, handle);
+            }
         }
     }
 
@@ -403,8 +410,8 @@ final class LwjglWindow
     }
 
     /**
-     * Returns a capability of the window: its {@link GlContext}, its {@link WindowAppearance} or its
-     * {@link SystemCursor}.
+     * Returns a capability of the window: its {@link GlContext}, its {@link WindowAppearance}, its
+     * {@link SystemCursor} or its {@link PointerCapture}.
      *
      * @param <T> The capability type.
      * @param type The capability type.
@@ -424,6 +431,10 @@ final class LwjglWindow
         else if (SystemCursor.class.equals(type))
         {
             capability = type.cast(cursor);
+        }
+        else if (PointerCapture.class.equals(type))
+        {
+            capability = type.cast(capture);
         }
         else
         {
