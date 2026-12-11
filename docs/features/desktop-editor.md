@@ -173,6 +173,8 @@ Decided on 2026-12-11: the owner took every recommended option. For each: the op
 
 Validated on 2026-12-11 (every recommended option); no batch done. Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
+- Batch 2, the rule of a field in `edit` (2026-12-11, [ADR-0360](../decisions/0360-the-rule-of-a-field-in-edit.md)): the public `FieldPath` of `edit` (`new FieldPath(prefix, parameter)`, `member`, `item`, `element`, `getName`, `getPointer`, `getParameter`, `getDefault`, `read`, `write`, `change` giving the `OperationGroup` of one operation labeled by the name, `round` of a real to the decimals of a step, `escape`, `isNumber`); `edit-live` moved onto it (`MemberPath` kept package-private as the row over a `FieldPath`, `ParameterWidget.change` giving its group, `Inspector` posting it), its behavior and its tests unchanged. Decided (owner decision of 2026-12-11): the name `FieldPath`; `member`, `item` and `element` on a value of the wrong type refused with `IllegalStateException`, a negative index or an index above `1` in a range with `IllegalArgumentException`; the step stays the inspector's choice (`write` writes the value as given, `round` is the shared rounding). Tests `FieldPathTest` (the table of the rule). Gaps: no example of `edit` uses `FieldPath` directly before batch 3: its api-index row names `LiveEditExample`, which goes through it.
+
 ## Acceptance criteria
 
 - [ ] `REQ-EDIT-012` covered (batches 1 to 8); `REQ-EDIT-006` covered for the particle preview (batch 7), the level views left to phase E5.
@@ -190,6 +192,6 @@ phase: E3
 modules: `editor`, `editor-swing` (new, batch 4); batch 2 `edit`, `edit-live`; batch 7 `examples`; batch 8 `showcase-editor`
 requirements: REQ-EDIT-006, REQ-EDIT-012
 batches: 8
-done: none
+done: 2 (2026-12-11, ADR-0360)
 remaining: 1 to 8 (validated on 2026-12-11); next: batches 1 and 2, which may run in parallel
 -->
