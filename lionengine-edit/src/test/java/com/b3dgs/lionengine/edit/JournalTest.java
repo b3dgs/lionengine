@@ -39,6 +39,8 @@ import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
@@ -113,6 +115,9 @@ final class JournalTest
                                       HEAD + GROUP.replace("'op': 'test'", "'op': 'test', 'oops': 1") + "]}",
                                       "operations.oops"),
                          Arguments.of("an unknown operation", HEAD + GROUP.replace("'test'", "'twist'") + "]}", "op"),
+                         Arguments.of("a from of the wrong kind",
+                                      HEAD + GROUP.replace("'op': 'test'", "'op': 'test', 'from': 5") + "]}",
+                                      "operations.from"),
                          Arguments.of("an invalid pointer", HEAD + GROUP.replace("'/a'", "'a'") + "]}", "path"),
                          Arguments.of("a missing value", HEAD + GROUP.replace(", 'value': 1", "") + "]}", "value"));
     }
@@ -409,6 +414,42 @@ final class JournalTest
         assertEquals(3, Journal.getSchema().getCount());
         assertEquals("format", Journal.getSchema().get(0).getName());
         assertEquals("groups", Journal.getSchema().get(2).getName());
+    }
+
+    /**
+     * Tests that the {@code value} of an operation is declared as a free JSON value (ADR-0346), as the reader reads it.
+     */
+    @Test
+    void testSchemaValue()
+    {
+        final Schema group = Journal.getSchema().get(2).getElement().getSchema();
+        final Schema operation = group.get(group.getCount() - 1).getElement().getSchema();
+        final Parameter<?> value = operation.get(operation.getCount() - 1);
+
+        assertEquals(Operation.VALUE, value.getName());
+        assertEquals(Parameter.Type.VALUE, value.getType());
+        assertFalse(value.isRequired());
+        assertTrue(value.getForms().isEmpty());
+    }
+
+    /**
+     * Tests that a member of an operation the schema does not declare is refused at its value, with its file, line,
+     * column, JSON path and the name of the operations, after the values of every JSON kind were read.
+     */
+    @Test
+    void testUnknownOperationMemberLocated()
+    {
+        final String operations = "[{'op': 'add', 'path': '/o', 'value': {'k': [1, null]}},"
+                                  + " {'op': 'add', 'path': '/n', 'value': null, 'oops': 7}]";
+        final String text = HEAD + GROUP.replace("[{'op': 'test', 'path': '/a', 'value': 1}]", operations) + "]}";
+
+        final DefinitionException error = assertThrows(DefinitionException.class, () -> read(text));
+
+        assertEquals(SOURCE, error.getSource());
+        assertEquals(1, error.getLine());
+        assertEquals(text.indexOf('7') + 1, error.getColumn());
+        assertEquals("$.groups[0].operations[1].oops", error.getPath());
+        assertEquals("operations.oops", error.getParameter());
     }
 
     /**

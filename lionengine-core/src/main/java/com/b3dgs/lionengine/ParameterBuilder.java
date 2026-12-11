@@ -56,7 +56,8 @@ import java.util.Map;
  * @param <T> The value type: {@link Integer} for {@link Parameter.Type#INTEGER} and {@link Parameter.Type#COLOR},
  *            {@link Long}, {@link Double}, {@link Boolean}, {@link String} for the texts, {@link Configuration} for a
  *            nested object, a {@link List} of the element type for a list, a {@link Map} of {@link String} keys to
- *            the value type for a map, {@link Object} for a union (the value type of its form).
+ *            the value type for a map, {@link Object} for a union (the value type of its form), {@link JsonValue} for
+ *            a free value.
  * @since 11.0.0
  */
 public final class ParameterBuilder<T>
@@ -648,10 +649,10 @@ public final class ParameterBuilder<T>
      *
      * <p>
      * A number, a boolean and a color have a default; a text, a choice, a resource key, a registry id, a list and a
-     * map may have none ({@code null}): a missing member then gives {@code null}. A nested object has none. A union may
-     * have none, or a value of one of its forms other than an object (ADR-0340). A list or
-     * map default is kept as given: give an immutable one, such as {@code List.of()} or {@code Map.of()}; the default
-     * of a list or a map of objects is empty or {@code null}.
+     * map may have none ({@code null}): a missing member then gives {@code null}. A nested object and a free value
+     * (ADR-0346) have none. A union may have none, or a value of one of its forms other than an object (ADR-0340). A
+     * list or map default is kept as given: give an immutable one, such as {@code List.of()} or {@code Map.of()}; the
+     * default of a list or a map of objects or of free values is empty or {@code null}.
      * </p>
      *
      * @param value The default, in the unit of the parameter.
@@ -736,7 +737,7 @@ public final class ParameterBuilder<T>
         {
             valid = type.isNullable();
         }
-        else if (type == Parameter.Type.OBJECT)
+        else if (!hasDefault(type))
         {
             valid = false;
         }
@@ -767,14 +768,26 @@ public final class ParameterBuilder<T>
     }
 
     /**
-     * Tells whether a list is a valid default of this list: no {@code null} element, and empty for a list of objects.
+     * Tells whether a type has a default other than {@code null}: a nested object and a free value have none.
+     *
+     * @param valueType The type.
+     * @return {@code true} if a value of the type may be a default.
+     */
+    private static boolean hasDefault(Parameter.Type valueType)
+    {
+        return valueType != Parameter.Type.OBJECT && valueType != Parameter.Type.VALUE;
+    }
+
+    /**
+     * Tells whether a list is a valid default of this list: no {@code null} element, and empty for a list of objects
+     * or of free values.
      *
      * @param list The list.
      * @return {@code true} if valid.
      */
     private boolean isValidList(List<?> list)
     {
-        boolean valid = list.isEmpty() || element.getType() != Parameter.Type.OBJECT;
+        boolean valid = list.isEmpty() || hasDefault(element.getType());
         final int count = list.size();
         for (int i = 0; valid && i < count; i++)
         {
@@ -799,14 +812,14 @@ public final class ParameterBuilder<T>
 
     /**
      * Tells whether a map is a valid default of this map: no {@code null} key or value, and empty for a map of
-     * objects.
+     * objects or of free values.
      *
      * @param map The map.
      * @return {@code true} if valid.
      */
     private boolean isValidMap(Map<?, ?> map)
     {
-        boolean valid = map.isEmpty() || element.getType() != Parameter.Type.OBJECT;
+        boolean valid = map.isEmpty() || hasDefault(element.getType());
         for (final Map.Entry<?, ?> entry : map.entrySet())
         {
             valid = valid && entry.getKey() != null && entry.getValue() != null;

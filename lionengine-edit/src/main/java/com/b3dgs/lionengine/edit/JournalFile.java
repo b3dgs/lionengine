@@ -22,7 +22,6 @@ import java.util.List;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
-import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 
 /**
@@ -31,26 +30,16 @@ import com.b3dgs.lionengine.JsonValue;
  *
  * <p>
  * The format and the version are checked, each group is read through its parameters, and every member not read is an
- * error, as in every engine file; {@code comment} is allowed at the root, in a group and in an operation. The
- * operations are read by {@link Operation#read(JsonValue)}, whose {@code value} is any JSON value: the reader checks
- * their member names itself, since a parameter cannot declare such a value.
+ * error, as in every engine file; {@code comment} is allowed at the root, in a group and in an operation. Each
+ * operation is read by {@link Operation#read(JsonValue)}, then its members through their parameters, its
+ * {@code value} being a free JSON value (ADR-0346), so that a member the schema does not declare is refused as in
+ * every engine file, named with the path of the operations ({@code operations.<member>}).
  * </p>
  *
  * @since 11.0.0
  */
 final class JournalFile
 {
-    /** Error: an operation member that no operation has. */
-    private static final String ERROR_UNKNOWN = "Unknown field";
-    /** The members of an operation: the ones of its schema, and {@code comment}. */
-    private static final List<String> MEMBERS = List.of(Operation.OP,
-                                                        Operation.PATH,
-                                                        Operation.FROM,
-                                                        Operation.VALUE,
-                                                        Configuration.COMMENT);
-    /** Error: a group without operation. */
-    private static final String ERROR_EMPTY = "A group needs at least one operation";
-
     /**
      * Reads the journal of a root.
      *
@@ -90,48 +79,30 @@ final class JournalFile
     }
 
     /**
-     * Reads the operations of a group.
+     * Reads the operations of a group: each by {@link Operation#read(JsonValue)}, then its members through their
+     * parameters, so that the members the schema does not declare stay unread and are refused by
+     * {@link Configuration#checkAllRead()}.
      *
      * @param group The configuration of the group.
      * @return The operations, at least one.
-     * @throws DefinitionException If the member is missing, not an array, empty, or an operation is not valid.
+     * @throws DefinitionException If the member is missing, not an array, empty, an operation is not valid, or a member
+     *             of an operation is of the wrong type.
      */
     private static List<Operation> readOperations(Configuration group)
     {
+        final List<Configuration> members = JournalSchema.OPERATIONS.read(group);
         final JsonArray array = group.getArray(JournalSchema.OPERATIONS_NAME);
-        if (array.size() == 0)
-        {
-            throw group.createError(JournalSchema.OPERATIONS_NAME, ERROR_EMPTY);
-        }
         final List<Operation> operations = new ArrayList<>(array.size());
         for (int i = 0; i < array.size(); i++)
         {
-            final JsonValue element = array.get(i);
-            checkMembers(element.asObject());
-            operations.add(Operation.read(element));
+            operations.add(Operation.read(array.get(i)));
+            final Configuration operation = members.get(i);
+            JournalSchema.OP.read(operation);
+            JournalSchema.PATH.read(operation);
+            JournalSchema.FROM.read(operation);
+            JournalSchema.VALUE.read(operation);
         }
         return operations;
-    }
-
-    /**
-     * Checks that an operation has no member but the ones of its schema and {@code comment}.
-     *
-     * @param operation The JSON object of the operation.
-     * @throws DefinitionException On the first member that no operation has, located at its value.
-     */
-    private static void checkMembers(JsonObject operation)
-    {
-        for (int i = 0; i < operation.size(); i++)
-        {
-            final String name = operation.getKey(i);
-            if (!MEMBERS.contains(name))
-            {
-                throw new DefinitionException(ERROR_UNKNOWN,
-                                              operation.getValue(i),
-                                              null,
-                                              JournalSchema.OPERATIONS_NAME + '.' + name);
-            }
-        }
     }
 
     /**

@@ -81,6 +81,11 @@ import java.util.Set;
  * </p>
  *
  * <p>
+ * A free value ({@link Type#VALUE}, ADR-0346) is any JSON value, read as the {@link JsonValue} written, with no
+ * constraint on its content; it counts as read, its own members, if any, being data of the value.
+ * </p>
+ *
+ * <p>
  * Immutable: built at startup, never per frame; any thread may read it and read through it, each configuration on the
  * thread that reads the definition. It keeps no reference to the configurations it reads.
  * </p>
@@ -260,7 +265,8 @@ public final class Parameter<T>
      * @return The value, or the default when the member is missing ({@code null} for an optional parameter without
      *         default); a {@link Configuration} for a nested object, the same instance as
      *         {@link Configuration#getObject(String)}; an unmodifiable {@link List} for a list; an unmodifiable
-     *         {@link Map} in file order for a map.
+     *         {@link Map} in file order for a map; the {@link JsonValue} written for a free value, {@link JsonNull} for
+     *         a written {@code null}.
      * @throws IllegalArgumentException If the configuration is {@code null}.
      * @throws DefinitionException If the member is required and missing, of the wrong type or invalid.
      */
@@ -1043,7 +1049,14 @@ public final class Parameter<T>
          * type told apart by the JSON kind of the value, read by its form; {@link Parameter#formOf(Object)} tells the
          * form of a value read (ADR-0340).
          */
-        UNION(false, true);
+        UNION(false, true),
+        /**
+         * Any JSON value (an object, an array, a number, a boolean, a text or {@code null}), read as the
+         * {@link JsonValue} written, with no constraint on its content; the members of an object or an array value are
+         * not checked by {@link Configuration#checkAllRead()}, the parameter reading the value whole. No default
+         * (ADR-0346).
+         */
+        VALUE(false, true);
 
         /** Whether the type is a number with a unit, a range and a step. */
         private final boolean number;

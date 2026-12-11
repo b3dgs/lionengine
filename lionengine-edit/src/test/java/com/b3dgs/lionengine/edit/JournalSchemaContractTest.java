@@ -25,11 +25,12 @@ import com.b3dgs.lionengine.SchemaContract;
 /**
  * Binds the {@link SchemaContract} to the journal format: a format read by a reader is not a registry, so the binding
  * names the file ({@code journal}) and creates it as the reader does (REQ-EDIT-002, REQ-EDIT-007, ADR-0331,
- * ADR-0345).
+ * ADR-0345, ADR-0346).
  *
  * <p>
  * The pointers of the operations are valid pointers only if given, so the binding gives the groups: one group of an
- * operation of each form of the value (a number, a boolean, a text) and of a {@code move}.
+ * operation whose value is of each JSON kind (a number, a boolean, a text, an object, an array, {@code null}), the
+ * value being a free JSON value (ADR-0346), and of a {@code move}.
  * </p>
  */
 final class JournalSchemaContractTest extends SchemaContract
@@ -64,6 +65,9 @@ final class JournalSchemaContractTest extends SchemaContract
                + " \"label\": \"text\", \"operations\": [{\"op\": \"test\", \"path\": \"/a\", \"value\": 1},"
                + " {\"op\": \"replace\", \"path\": \"/a\", \"value\": true},"
                + " {\"op\": \"add\", \"path\": \"/b\", \"value\": \"text\"},"
+               + " {\"op\": \"add\", \"path\": \"/d\", \"value\": {\"k\": [1, null]}},"
+               + " {\"op\": \"test\", \"path\": \"/d/k\", \"value\": [1, null]},"
+               + " {\"op\": \"replace\", \"path\": \"/d/k\", \"value\": null},"
                + " {\"op\": \"move\", \"from\": \"/b\", \"path\": \"/c\"}]}]}";
     }
 

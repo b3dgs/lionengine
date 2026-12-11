@@ -89,9 +89,8 @@ public final class Journal
      *
      * <p>
      * The schema is shared with the reader: no parameter may be declared on it. Used by tools that describe the format
-     * (the editor), never by the game. The {@code value} of an operation is any JSON value, which no parameter can
-     * declare: the schema declares its number, boolean and text forms, and the reader accepts an object, an array and
-     * {@code null} too.
+     * (the editor), never by the game. The {@code value} of an operation is declared as a free JSON value, any JSON
+     * value an object, an array and {@code null} included (ADR-0346), as the reader accepts it.
      * </p>
      *
      * @return The schema, the same instance at every call.

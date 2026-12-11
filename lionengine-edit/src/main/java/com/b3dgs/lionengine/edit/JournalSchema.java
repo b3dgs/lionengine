@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.edit;
 import java.util.List;
 
 import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 
@@ -29,11 +30,10 @@ import com.b3dgs.lionengine.Schema;
  * <p>
  * The root holds the {@code groups}; a group holds the {@code document} key, the {@code revision} and the {@code base}
  * hash it applied to, an optional {@code label}, and its {@code operations}, at least one; an operation holds its
- * {@code op}, {@code path}, and {@code from} or {@code value} as its kind needs. What the schema cannot say, because no
- * parameter states it: the {@code value} of an operation is any JSON value, an object, an array or {@code null}
- * included, while a parameter declares a number, a boolean or a text (the three forms below); a path that is a valid
- * JSON Pointer; the members an operation of a given kind needs. They stay in {@link Operation#read} and in the
- * reader of the journal.
+ * {@code op}, {@code path}, and {@code from} or {@code value} as its kind needs; the {@code value} is a free JSON
+ * value, any JSON value an object, an array and {@code null} included (ADR-0346). What the schema cannot say, because
+ * no parameter states it: a path that is a valid JSON Pointer; the members an operation of a given kind needs. They
+ * stay in {@link Operation#read}.
  * </p>
  *
  * @since 11.0.0
@@ -59,17 +59,10 @@ final class JournalSchema
     static final Parameter<String> FROM = OPERATION.text(Operation.FROM)
                                                    .description("JSON Pointer of the source, for move and copy.")
                                                    .optional();
-    /** The number form of the value of an operation. */
-    static final Parameter<Double> VALUE_NUMBER = OPERATION.real(Operation.VALUE).form();
-    /** The boolean form of the value of an operation. */
-    static final Parameter<Boolean> VALUE_BOOLEAN = OPERATION.bool(Operation.VALUE).form();
-    /** The text form of the value of an operation. */
-    static final Parameter<String> VALUE_TEXT = OPERATION.text(Operation.VALUE).form();
     /** The value of an operation. */
-    static final Parameter<Object> VALUE = OPERATION.union(Operation.VALUE, VALUE_NUMBER, VALUE_BOOLEAN, VALUE_TEXT)
-                                                    .description("Value of add, replace and test: any JSON value;"
-                                                                 + " only its scalar forms are declared here.")
-                                                    .optional();
+    static final Parameter<JsonValue> VALUE = OPERATION.value(Operation.VALUE)
+                                                       .description("Value of add, replace and test: any JSON value.")
+                                                       .optional();
 
     /** The members of a group. */
     static final Schema GROUP = new Schema();
@@ -96,6 +89,7 @@ final class JournalSchema
                                                 .optional();
     /** The operations of a group. */
     static final Parameter<List<Configuration>> OPERATIONS = GROUP.object(OPERATIONS_NAME, OPERATION)
+                                                                  .dottedNames()
                                                                   .list()
                                                                   .minCount(1)
                                                                   .description("The recorded group, in order.")

@@ -56,7 +56,8 @@ import java.util.List;
  * ({@link #alternatives(String)}); an object whose keys are data is a map ({@link ParameterBuilder#map(Parameter.Type,
  * String...)}), whose values may be registered objects ({@link #registeredObject(String)}) (ADR-0338). A member of
  * one of several forms told apart by the JSON kind of its value, such as a number or a text, is a union
- * ({@link #union(String, Parameter...)}, ADR-0340).
+ * ({@link #union(String, Parameter...)}, ADR-0340). A member whose value is any JSON value, whose content no parameter
+ * constrains, is a free value ({@link #value(String)}, ADR-0346).
  * </p>
  *
  * <p>
@@ -264,11 +265,12 @@ public final class Schema
      * @param name The member name, unique in this schema (never {@code null} or empty).
      * @param forms The forms, two at least, each of the same name, ended by {@link ParameterBuilder#form()}, of
      *            distinct JSON kinds and value types (a color and an integer, both read as an {@link Integer}, exclude
-     *            each other); none a union or a registered object.
+     *            each other); none a union, a registered object or a free value ({@link #value(String)}), which
+     *            has every JSON kind.
      * @return The builder of the union.
      * @throws IllegalArgumentException If the name is {@code null} or empty, there are fewer than two forms, a form is
-     *             {@code null}, of another name, a member of this schema, a union or a registered object, or two forms
-     *             are of the same JSON kind or value type.
+     *             {@code null}, of another name, a member of this schema, a union, a registered object or a free
+     *             value, or two forms are of the same JSON kind or value type.
      */
     public ParameterBuilder<Object> union(String name, Parameter<?>... forms)
     {
@@ -277,6 +279,25 @@ public final class Schema
         builder.forms = checked;
         builder.reader = (configuration, value, member) -> UnionForms.read(checked, configuration, value, member);
         return builder;
+    }
+
+    /**
+     * Starts the declaration of a free JSON value (ADR-0346): a member whose value is any JSON value, an object, an
+     * array, a number, a boolean, a text or {@code null}, with no constraint on its content, such as the {@code value}
+     * of an operation of an edit journal. The value read is the {@link JsonValue} as written ({@link JsonNull} for a
+     * written {@code null}); the member counts as read for {@link Configuration#checkAllRead()}, and the members of an
+     * object or an array value are not checked: they are data of the value, read by the caller. A free value is
+     * required, or optional without default ({@link ParameterBuilder#optional()}, its absence told by
+     * {@link Parameter#isPresent(Configuration)} or a {@code null} read); it has no default value. Like any
+     * declaration, it may become a list or the value of a map; it is not a form of a union.
+     *
+     * @param name The member name, unique in this schema (never {@code null} or empty).
+     * @return The builder of the parameter.
+     * @throws IllegalArgumentException If the name is {@code null} or empty.
+     */
+    public ParameterBuilder<JsonValue> value(String name)
+    {
+        return new ParameterBuilder<>(this, name, Parameter.Type.VALUE, (configuration, value, member) -> value);
     }
 
     /**

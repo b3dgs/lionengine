@@ -154,7 +154,8 @@ final class JsonSchemaTypes
     }
 
     /**
-     * Writes the type and the constraints of a parameter that holds no other schema.
+     * Writes the type and the constraints of a parameter that holds no other schema; nothing for a free JSON value,
+     * which accepts any JSON value (ADR-0346): its schema holds its description and annotations only.
      *
      * @param parameter The parameter, of a type other than an object, a list, a map, a range or a union.
      */
@@ -178,6 +179,10 @@ final class JsonSchemaTypes
             }
             case REGISTRY_ID -> writeString(parameter, REGISTRY_ID);
             case COLOR -> writeString(parameter, parameter.isOpaque() ? COLOR_OPAQUE : COLOR);
+            case VALUE ->
+            {
+                // A free JSON value (ADR-0346): any JSON value, so no type constraint.
+            }
             default -> writeString(parameter, null);
         }
     }

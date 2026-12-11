@@ -378,6 +378,35 @@ final class JsonSchemaMappingTest
     }
 
     /**
+     * Test a free JSON value (ADR-0346): no type constraint and no default, its description and type annotation only,
+     * required or not, and as the element of a list or the value of a map.
+     */
+    @Test
+    void testFreeValue()
+    {
+        final Schema schema = new Schema();
+        schema.value(VALUE).description(DESCRIPTION).required();
+        schema.value("optional").description(DESCRIPTION).optional();
+        schema.value("list").list().description(DESCRIPTION).required();
+        schema.value("map").map(Parameter.Type.TEXT).description(DESCRIPTION).required();
+
+        final JsonObject root = write(schema);
+
+        final JsonObject value = property(root, VALUE);
+        assertEquals(List.of("description", X_TYPE), List.of(value.getKey(0), value.getKey(1)));
+        assertEquals(2, value.size());
+        assertEquals(VALUE, value.get(X_TYPE).asString());
+        assertEquals(2, property(root, "optional").size());
+        assertEquals(List.of(VALUE, "list", "map"), texts(root.get(REQUIRED)));
+        final JsonObject items = property(root, "list").get("items").asObject();
+        assertEquals(VALUE, items.get(X_TYPE).asString());
+        assertNull(items.get(TYPE));
+        final JsonObject entries = property(root, "map").get(ADDITIONAL).asObject();
+        assertEquals(VALUE, entries.get(X_TYPE).asString());
+        assertNull(entries.get(TYPE));
+    }
+
+    /**
      * Test the groups of alternatives: each alternative present alone with its required members, none for an optional
      * group, the members out of the required members of the object.
      */

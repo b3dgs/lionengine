@@ -68,7 +68,9 @@ import org.junit.jupiter.api.Test;
  * object, whose schema only its registry knows, or an object of a schema being built), after a {@code comment} member
  * when the map skips it; a number or a range is written as an array of two numbers in the even variants and as a number
  * in the odd ones, a default too; a union is written in variant {@code n} with a value made from its form {@code n}
- * (its last one for a union of fewer forms), its default being checked by check 3 only (ADR-0340).
+ * (its last one for a union of fewer forms), its default being checked by check 3 only (ADR-0340); a free value, which has
+ * no default, is written as an object of one member {@value #TEXT} whose value is {@value #TEXT}, its members being
+ * data no parameter reads (ADR-0346).
  * A factory that checks more than its schema says, such as a resource that must exist, gets its values from
  * {@link #getValues(String)}.
  * </p>
@@ -355,8 +357,22 @@ public abstract class SchemaContract
                                      made(parameter.getElement()),
                                      choice);
             case UNION -> writeMade(writer, form(parameter, choice), path, choice);
+            case VALUE -> writeFree(writer);
             default -> writer.value(makeText(parameter));
         }
+    }
+
+    /**
+     * Writes a value made for a free value (ADR-0346): an object of one member {@value #TEXT}, which no parameter reads,
+     * so that a factory that checks its unread members after reading a free value shows that they are not reported.
+     *
+     * @param writer The writer.
+     */
+    private static void writeFree(JsonWriter writer)
+    {
+        writer.beginObject();
+        writer.name(TEXT).value(TEXT);
+        writer.endObject();
     }
 
     /**

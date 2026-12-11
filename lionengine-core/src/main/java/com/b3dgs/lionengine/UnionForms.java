@@ -65,8 +65,8 @@ final class UnionForms
      * @param forms The forms.
      * @return The forms, immutable, in declaration order.
      * @throws IllegalArgumentException If there are fewer than two forms, a form is {@code null}, of another name, a
-     *             member of the schema, a union or a registered object, or two forms are of the same JSON kind or read
-     *             as the same Java type.
+     *             member of the schema, a union, a registered object or a free value, or two forms are of the same JSON
+     *             kind or read as the same Java type.
      */
     static List<Parameter<?>> check(Schema schema, String name, Parameter<?>... forms)
     {
@@ -224,7 +224,8 @@ final class UnionForms
      * Returns the JSON kinds a form accepts.
      *
      * @param form The form.
-     * @return The kind bits, {@code 0} for a parameter that cannot be a form: a union or a registered object.
+     * @return The kind bits, {@code 0} for a parameter that cannot be a form: a union, a registered object or a free
+     *         value, which has every kind (ADR-0346).
      */
     private static int kindsOf(Parameter<?> form)
     {
