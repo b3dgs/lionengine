@@ -59,6 +59,7 @@
         <module>lionengine-edit</module>
         <module>lionengine-edit-live</module>
         <module>lionengine-editor</module>
+        <module>lionengine-editor-swing</module>
         <module>lionengine-examples</module>
         <module>lionengine-showcase</module>
         <module>lionengine-showcase-editor</module>
@@ -81,6 +82,8 @@
         <lwjgl.version>3.4.3</lwjgl.version>
         <!-- ADR-0358: the sc68 decoder (b3dgs/sc68: Java binding, natives JARs, Android AAR) of audio-codec-sc68. -->
         <sc68.version>3.0.0-SNAPSHOT</sc68.version>
+        <!-- ADR-0334 decision 1, ADR-0363: FlatLaf, the look and feel of editor-swing (docs/dependencies.md). -->
+        <flatlaf.version>3.8</flatlaf.version>
         <!-- ADR-0164: the JVM options of the tests that load LWJGL. Both only silence the warnings of JDK 25 about the
              natives of LWJGL (restricted methods) and its sun.misc.Unsafe memory access (ADR-0121). -->
         <lwjgl.jvmArgs>--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow</lwjgl.jvmArgs>
@@ -116,6 +119,15 @@
         <sonar.issue.ignore.multicriteria.e3.ruleKey>java:S1312</sonar.issue.ignore.multicriteria.e3.ruleKey>
         <sonar.issue.ignore.multicriteria.e3.resourceKey>**/*.java</sonar.issue.ignore.multicriteria.e3.resourceKey>
     </properties>
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.formdev</groupId>
+                <artifactId>flatlaf</artifactId>
+                <version>${flatlaf.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
     <!-- Needed to resolve the snapshot parent itself (ADR-0051); the parent declares the same repository for the
          rest of the build. Removed when the parent is a release. Each build looks for a newer parent snapshot
          (ADR-0234): with the daily default, a build kept the parent of its cache while this file followed a

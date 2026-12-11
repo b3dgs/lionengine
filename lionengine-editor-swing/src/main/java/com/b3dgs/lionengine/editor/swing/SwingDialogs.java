@@ -1,0 +1,131 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.editor.swing;
+
+import java.awt.Component;
+import java.io.File;
+import java.util.Arrays;
+import java.util.List;
+
+import javax.swing.JFileChooser;
+import javax.swing.JOptionPane;
+import javax.swing.filechooser.FileNameExtensionFilter;
+
+/**
+ * The questions and messages of the window shown with the dialogs of Swing, modal over the window.
+ */
+final class SwingDialogs implements Dialogs
+{
+    /** The title of the dialogs. */
+    private static final String TITLE = "LionEngine Editor";
+    /** The options of the question before changes are dropped, in the order of {@link Answer}. */
+    private static final String[] SAVE_OPTIONS =
+    {
+        "Save", "Discard", "Cancel"
+    };
+
+    /** The window. */
+    private final Component parent;
+
+    /**
+     * Creates the dialogs of a window.
+     *
+     * @param parent The window (never {@code null}).
+     */
+    SwingDialogs(Component parent)
+    {
+        super();
+        this.parent = parent;
+    }
+
+    @Override
+    public Answer askSave(String name)
+    {
+        final int option = JOptionPane.showOptionDialog(parent,
+                                                        "Save the changes of " + name + "?",
+                                                        TITLE,
+                                                        JOptionPane.YES_NO_CANCEL_OPTION,
+                                                        JOptionPane.WARNING_MESSAGE,
+                                                        null,
+                                                        SAVE_OPTIONS,
+                                                        SAVE_OPTIONS[0]);
+        return switch (option)
+        {
+            case JOptionPane.YES_OPTION -> Answer.SAVE;
+            case JOptionPane.NO_OPTION -> Answer.DISCARD;
+            default -> Answer.CANCEL;
+        };
+    }
+
+    @Override
+    public boolean askReload(String name)
+    {
+        final int option = JOptionPane.showConfirmDialog(parent,
+                                                         "The file " + name + " changed on the disk while its "
+                                                                 + "document is changed. Open it again and drop "
+                                                                 + "the changes?",
+                                                         TITLE,
+                                                         JOptionPane.YES_NO_OPTION,
+                                                         JOptionPane.QUESTION_MESSAGE);
+        return option == JOptionPane.YES_OPTION;
+    }
+
+    @Override
+    public void showError(Exception error)
+    {
+        JOptionPane.showMessageDialog(parent, error.getMessage(), TITLE, JOptionPane.ERROR_MESSAGE);
+    }
+
+    @Override
+    public List<File> chooseFolders()
+    {
+        final JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Open the folders of a project");
+        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        chooser.setMultiSelectionEnabled(true);
+        final List<File> folders;
+        if (chooser.showOpenDialog(parent) == JFileChooser.APPROVE_OPTION)
+        {
+            folders = Arrays.asList(chooser.getSelectedFiles());
+        }
+        else
+        {
+            folders = List.of();
+        }
+        return folders;
+    }
+
+    @Override
+    public File chooseJournal()
+    {
+        final JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Export the journal of the session");
+        chooser.setFileFilter(new FileNameExtensionFilter("Journal (*.json)", "json"));
+        File file = null;
+        if (chooser.showSaveDialog(parent) == JFileChooser.APPROVE_OPTION)
+        {
+            file = chooser.getSelectedFile();
+        }
+        return file;
+    }
+
+    @Override
+    public void showAbout(String text)
+    {
+        JOptionPane.showMessageDialog(parent, text, TITLE, JOptionPane.INFORMATION_MESSAGE);
+    }
+}

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.b3dgs.lionengine</groupId>
+        <artifactId>lionengine</artifactId>
+        <version>11.0.0-SNAPSHOT</version>
+    </parent>
+    <artifactId>lionengine-editor-swing</artifactId>
+    <packaging>jar</packaging>
+    <name>LionEngine Editor Swing</name>
+    <description>Desktop editor on Swing and FlatLaf: the window over the editor workspace</description>
+    <properties>
+        <!-- Desktop-only module: Java 25 class files are allowed (ADR-0044, ADR-0330 decision 7); excluded from Android
+             builds. -->
+        <jdk.version>25</jdk.version>
+        <radial.base-package>com.b3dgs.lionengine.editor.swing</radial.base-package>
+        <!-- ADR-0363 (desktop-editor.md decision 16): the tests that open no window run in the default build with AWT
+             headless; the tests tagged "platform" open the window and run in the platform-tests profile. -->
+        <editor.swing.headless>true</editor.swing.headless>
+    </properties>
+    <dependencies>
+        <!-- ADR-0330 decision 7, ADR-0334 decision 6: the logic of the editor, public engine APIs only; no engine
+             module depends on the editor. platform-awt, render-awt, input-awt and audio-javasound, allowed by the
+             row of the module, come with the views of the engine (desktop-editor.md batch 5). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-editor</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0334 decision 1: the look and feel, its light and dark themes (docs/dependencies.md). -->
+        <dependency>
+            <groupId>com.formdev</groupId>
+            <artifactId>flatlaf</artifactId>
+        </dependency>
+        <!-- ADR-0045: PlatformRequirement of the core test JAR, for the window tests. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <java.awt.headless>${editor.swing.headless}</java.awt.headless>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+    <profiles>
+        <!-- The platform tests open the window: AWT is not headless in this profile (it needs a display). -->
+        <profile>
+            <id>platform-tests</id>
+            <properties>
+                <editor.swing.headless>false</editor.swing.headless>
+            </properties>
+        </profile>
+    </profiles>
+</project>
