@@ -80,8 +80,6 @@ final class LiveEditTest
     private static final double SEA_X = 300.0;
     /** A place under the surface of the water, in pixels of the frame. */
     private static final double SEA_Y = 355.0;
-    /** Rest line of the water of the shipped file. */
-    private static final int REST = 440;
     /** Largest move of the surface of the shipped file, in lines. */
     private static final int TIDE = 2;
     /** Lines of the tide after the change. */
