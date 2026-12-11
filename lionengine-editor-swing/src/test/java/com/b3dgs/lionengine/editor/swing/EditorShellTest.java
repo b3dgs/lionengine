@@ -31,6 +31,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import javax.swing.JLabel;
+import javax.swing.JSpinner;
 import javax.swing.JTextArea;
 import javax.swing.JTree;
 import javax.swing.text.BadLocationException;
@@ -107,6 +108,18 @@ final class EditorShellTest
     private final EditorShell shell = new EditorShell(Projects.engine(), state, dialogs);
 
     /**
+     * Returns the drag shown by the inspector of a particle file.
+     *
+     * @param file The particle file shown.
+     * @return The value of the spinner of its drag.
+     */
+    private double getDrag(File file)
+    {
+        final Component drag = KindsFile.find(shell.getTabs().getContent(file), "/drag");
+        return ((Number) ((JSpinner) drag).getValue()).doubleValue();
+    }
+
+    /**
      * Test the project: its files in the tree with their format and the mark of a problem, the problems with their
      * line, and the recent projects.
      *
@@ -178,13 +191,13 @@ final class EditorShellTest
         assertEquals(List.of(dust), shell.getTabs().getFiles());
         assertEquals(dust, shell.getTabs().getShown());
         assertEquals("dust.json", shell.getTabs().getTitle(dust));
-        assertTrue(getLabels(shell.getTabs().getContent(dust)).contains("drag\n4\n"));
+        assertEquals(4.0, getDrag(dust), PRECISION);
         assertFalse(shell.canUndo());
         assertFalse(shell.canSave());
 
         shell.getWorkspace().apply(dust, Projects.drag(Projects.NEW_DRAG));
         assertEquals("*dust.json", shell.getTabs().getTitle(dust));
-        assertTrue(getLabels(shell.getTabs().getContent(dust)).contains("drag\n6\n"));
+        assertEquals(6.0, getDrag(dust), PRECISION);
         assertTrue(shell.canSave());
         assertTrue(shell.hasChanges());
 
@@ -323,7 +336,7 @@ final class EditorShellTest
 
         Files.writeString(dust.toPath(), text.replace("\"drag\": 4", "\"drag\": 5"), StandardCharsets.UTF_8);
         shell.checkDisk();
-        assertTrue(getLabels(shell.getTabs().getContent(dust)).contains("drag\n5\n"));
+        assertEquals(5.0, getDrag(dust), PRECISION);
 
         shell.getWorkspace().apply(dust, Projects.drag(Projects.NEW_DRAG));
         Files.writeString(dust.toPath(), text.replace("\"drag\": 4", "\"drag\": 3"), StandardCharsets.UTF_8);
@@ -387,5 +400,32 @@ final class EditorShellTest
         assertFalse(shell.getProblems().getComponent().isVisible());
         shell.storeLayout();
         assertEquals(EditorState.DEFAULT_PROBLEMS_DIVIDER, state.getProblemsDivider());
+    }
+
+    /**
+     * Test the inspector of a document in its tab: a change of its spinner posted through the workspace, the tab
+     * marked and the rows shown again after an undo of the shell.
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testInspector(@TempDir Path temp) throws IOException
+    {
+        final File dust = Projects.copyExamples(temp);
+        shell.setInspectorDialogs(component -> new FakeInspectorDialogs());
+        shell.addInspector("unused", (model, row) -> new JLabel());
+        shell.openProject(List.of(temp.toFile()));
+        shell.openFile(dust);
+        final InspectorPanel inspector = InspectorPanel.of(shell.getTabs().getContent(dust));
+
+        ((JSpinner) KindsFile.find(inspector.getComponent(), "/drag")).setValue(Double.valueOf(5.0));
+
+        assertEquals("*dust.json", shell.getTabs().getTitle(dust));
+        assertEquals(5.0, getDrag(dust), PRECISION);
+        assertTrue(shell.canUndo());
+        shell.undo();
+        assertEquals(4.0, getDrag(dust), PRECISION);
+        assertEquals(inspector, InspectorPanel.of(shell.getTabs().getContent(dust)));
     }
 }

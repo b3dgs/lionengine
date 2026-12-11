@@ -26,23 +26,22 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 
 import javax.swing.JComponent;
+import javax.swing.JSpinner;
 import javax.swing.JTextArea;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import com.b3dgs.lionengine.JsonObject;
-import com.b3dgs.lionengine.JsonReader;
-import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.formdev.flatlaf.FlatClientProperties;
 
 /**
- * Test the {@link TabContents}: the labels of the inspector of a document, until the inspector components, and a file
- * shown as text; and the {@link DocumentTabs} closed by their close button.
+ * Test the {@link TabContents}: the inspector of a document and a file shown as text; and the {@link DocumentTabs}
+ * closed by their close button.
  */
 final class TabContentsTest
 {
@@ -50,45 +49,8 @@ final class TabContentsTest
     private static final String CALLBACK = FlatClientProperties.TABBED_PANE_TAB_CLOSE_CALLBACK;
 
     /**
-     * Test the text of each kind of value.
-     */
-    @Test
-    void testText()
-    {
-        final JsonObject root = new JsonReader().read("""
-            {"s": "text", "l": 2, "d": 0.5, "b": true, "o": {"a": 1}, "a": [1, 2, 3], "n": null}""", "test")
-                                                .asObject();
-
-        assertEquals("text", TabContents.getText(root.get("s")));
-        assertEquals("2", TabContents.getText(root.get("l")));
-        assertEquals("0.5", TabContents.getText(root.get("d")));
-        assertEquals("true", TabContents.getText(root.get("b")));
-        assertEquals("{1 members}", TabContents.getText(root.get("o")));
-        assertEquals("[3 elements]", TabContents.getText(root.get("a")));
-        assertEquals("null", TabContents.getText(root.get("n")));
-    }
-
-    /**
-     * Test the value of a parameter written, absent with a default, absent without one.
-     */
-    @Test
-    void testValue()
-    {
-        final Schema schema = new Schema();
-        schema.integer("written").description("Written").defaultValue(Integer.valueOf(1));
-        schema.integer("default").description("Default").defaultValue(Integer.valueOf(3));
-        schema.integer("absent").description("Absent").optional();
-        schema.close();
-        final JsonObject root = new JsonReader().read("{\"written\": 2}", "test").asObject();
-
-        assertEquals("2", TabContents.getValue(root, schema.get(0)));
-        assertEquals(TabContents.DEFAULT + "3", TabContents.getValue(root, schema.get(1)));
-        assertEquals(TabContents.ABSENT, TabContents.getValue(root, schema.get(2)));
-    }
-
-    /**
-     * Test the inspector of a document: its format and version, the names and values of its parameters, the format
-     * and version members left out.
+     * Test the inspector of a document: its format and version, the components of its parameters, the format and
+     * version members left out; shown again at a new revision of the document.
      *
      * @param temp The copy of the project.
      * @throws IOException If a file cannot be copied or read.
@@ -98,14 +60,25 @@ final class TabContentsTest
     {
         final File dust = Projects.copyExamples(temp);
         final Workspace workspace = new Workspace(Projects.engine(), List.of(temp.toFile()));
+        workspace.open(dust);
 
-        final JComponent inspector = TabContents.createInspector(workspace.open(dust));
+        final JComponent inspector = TabContents.createInspector(workspace,
+                                                                 dust,
+                                                                 Map.of(),
+                                                                 component -> new FakeInspectorDialogs());
         final String labels = EditorShellTest.getLabels(inspector);
 
         assertEquals(TabContents.INSPECTOR, inspector.getName());
         assertTrue(labels.startsWith("lionengine.particles, version 1\n"));
-        assertTrue(labels.contains("rate\n8\n"));
-        assertFalse(labels.contains("format\n"));
+        assertEquals(8.0, ((Number) ((JSpinner) KindsFile.find(inspector, "/rate")).getValue()).doubleValue());
+        assertNull(KindsFile.find(inspector, "/format"));
+        assertFalse(TabContents.refreshInspector(inspector));
+
+        workspace.apply(dust, Projects.drag(Projects.NEW_DRAG));
+
+        assertTrue(TabContents.refreshInspector(inspector));
+        assertEquals(6.0, ((Number) ((JSpinner) KindsFile.find(inspector, "/drag")).getValue()).doubleValue());
+        assertFalse(TabContents.refreshInspector(new JTextArea()));
     }
 
     /**

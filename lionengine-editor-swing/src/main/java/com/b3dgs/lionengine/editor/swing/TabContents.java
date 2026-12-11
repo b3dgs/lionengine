@@ -16,94 +16,67 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.BorderLayout;
-import java.awt.GridLayout;
+import java.io.File;
+import java.util.Map;
+import java.util.function.Function;
 
 import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.text.BadLocationException;
 
-import com.b3dgs.lionengine.JsonObject;
-import com.b3dgs.lionengine.JsonValue;
-import com.b3dgs.lionengine.Parameter;
-import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 
 /**
  * The contents of the tabs of the documents: the inspector of a document, and a file shown read-only as text.
  *
  * <p>
- * Until the inspector components (desktop-editor.md batch 6), the inspector of a document shows the parameters of the
- * schema of its format as labels, read-only: the name of each parameter (its description as tooltip) and its value at
- * the current revision of the document, or its default when the member is not written; its {@code format} and
- * {@code version} are left out, as in the in-game editor.
+ * The inspector of a document is an {@link InspectorPanel} over the {@link InspectorModel} of the document
+ * (desktop-editor.md batch 6, ADR-0365): the format and version of the document, the {@code basic} filter, then the
+ * components of the rows of the schema of its format ({@code format} and {@code version} left out, as in the in-game
+ * editor). It stays the content of its tab: a new revision of the document shows its rows again
+ * ({@link #refreshInspector(JComponent)}).
  * </p>
  */
 final class TabContents
 {
     /** The name of the inspector of a document. */
-    static final String INSPECTOR = "inspector";
+    static final String INSPECTOR = InspectorPanel.INSPECTOR;
     /** The name of a file shown as text. */
     static final String TEXT = "text";
-    /** The text of a parameter not written and without default. */
-    static final String ABSENT = "(absent)";
-    /** The prefix of the default of a parameter not written. */
-    static final String DEFAULT = "(default) ";
-    /** The member of the format, left out. */
-    private static final String FORMAT = "format";
-    /** The member of the version, left out. */
-    private static final String VERSION = "version";
-    /** The gap between the labels, in pixels. */
-    private static final int GAP = 4;
 
     /**
-     * Creates the inspector of a document, at its current revision.
+     * Creates the inspector of a document opened in a workspace, at its current revision.
      *
-     * @param document The document.
-     * @return The inspector.
+     * @param workspace The workspace.
+     * @param file The file of an opened document.
+     * @param inspectors The components of the extensions, by inspector name (kept).
+     * @param dialogs The questions of the inspector, created over its component.
+     * @return The inspector, named {@link #INSPECTOR}.
      */
-    static JComponent createInspector(EditDocument document)
+    static JComponent createInspector(Workspace workspace,
+                                      File file,
+                                      Map<String, CustomInspector> inspectors,
+                                      Function<JComponent, InspectorDialogs> dialogs)
     {
-        final JPanel rows = new JPanel(new GridLayout(0, 2, GAP * 2, GAP));
-        final Schema schema = document.getSchema();
-        if (schema != null)
-        {
-            addRows(rows, schema, document.getRoot());
-        }
-        final JPanel top = new JPanel(new BorderLayout(GAP, GAP));
-        top.add(new JLabel(document.getFormat() + ", version " + document.getVersion()), BorderLayout.NORTH);
-        top.add(rows, BorderLayout.CENTER);
-        final JPanel panel = new JPanel(new BorderLayout());
-        panel.add(top, BorderLayout.NORTH);
-        final JScrollPane scroll = new JScrollPane(panel);
-        scroll.setName(INSPECTOR);
-        return scroll;
+        final InspectorModel model = new InspectorModel(workspace, file);
+        final EditDocument document = workspace.getDocument(file);
+        final String title = document.getFormat() + ", version " + document.getVersion();
+        return InspectorPanel.create(model, inspectors, dialogs, title).getComponent();
     }
 
     /**
-     * Adds the labels of the parameters of a schema, but its format and version.
+     * Shows the rows of an inspector again when its document has a new revision.
      *
-     * @param rows The panel of the rows.
-     * @param schema The schema.
-     * @param root The root of the document.
+     * @param content The content of a tab.
+     * @return {@code true} if the content is an inspector whose rows were shown again.
      */
-    private static void addRows(JPanel rows, Schema schema, JsonObject root)
+    static boolean refreshInspector(JComponent content)
     {
-        for (int i = 0; i < schema.getCount(); i++)
-        {
-            final Parameter<?> parameter = schema.get(i);
-            final String name = parameter.getName();
-            if (!FORMAT.equals(name) && !VERSION.equals(name))
-            {
-                final JLabel label = new JLabel(name);
-                label.setToolTipText(parameter.getDescription());
-                rows.add(label);
-                rows.add(new JLabel(getValue(root, parameter)));
-            }
-        }
+        final InspectorPanel inspector = InspectorPanel.of(content);
+        return inspector != null && inspector.refresh();
     }
 
     /**
@@ -127,52 +100,6 @@ final class TabContents
             throw new IllegalStateException(exception);
         }
         return new JScrollPane(area);
-    }
-
-    /**
-     * Returns the text of the value of a parameter in a document.
-     *
-     * @param root The root of the document.
-     * @param parameter The parameter.
-     * @return The value written, else its default marked as such, else {@link #ABSENT}.
-     */
-    static String getValue(JsonObject root, Parameter<?> parameter)
-    {
-        final JsonValue value = root.get(parameter.getName());
-        final String text;
-        if (value != null)
-        {
-            text = getText(value);
-        }
-        else if (parameter.getDefault() != null)
-        {
-            text = DEFAULT + parameter.getDefault();
-        }
-        else
-        {
-            text = ABSENT;
-        }
-        return text;
-    }
-
-    /**
-     * Returns the text of a value.
-     *
-     * @param value The value.
-     * @return The text of a string, a number or a boolean; a short form of an object or an array.
-     */
-    static String getText(JsonValue value)
-    {
-        return switch (value.getKind())
-        {
-            case STRING -> value.asString();
-            case LONG -> Long.toString(value.asLong());
-            case DOUBLE -> Double.toString(value.asDouble());
-            case BOOLEAN -> Boolean.toString(value.asBoolean());
-            case OBJECT -> "{" + value.asObject().size() + " members}";
-            case ARRAY -> "[" + value.asArray().size() + " elements]";
-            default -> "null";
-        };
     }
 
     /**

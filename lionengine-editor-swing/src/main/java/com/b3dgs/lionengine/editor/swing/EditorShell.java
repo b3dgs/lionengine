@@ -20,7 +20,10 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 
 import javax.swing.JComponent;
 import javax.swing.JSplitPane;
@@ -73,6 +76,10 @@ final class EditorShell implements WorkspaceListener
     };
     /** The workspace, {@code null} before a project is opened. */
     private Workspace workspace;
+    /** The components of the inspectors of the extensions, by inspector name (ADR-0365). */
+    private final Map<String, CustomInspector> inspectors = new HashMap<>();
+    /** The questions of the inspectors, created over each inspector. */
+    private Function<JComponent, InspectorDialogs> inspectorDialogs = SwingInspectorDialogs::new;
 
     /**
      * Creates the shell, without a project.
@@ -159,7 +166,10 @@ final class EditorShell implements WorkspaceListener
                 if (workspace.canOpen(file))
                 {
                     workspace.open(file);
-                    final JComponent inspector = TabContents.createInspector(workspace.getDocument(file));
+                    final JComponent inspector = TabContents.createInspector(workspace,
+                                                                             file,
+                                                                             inspectors,
+                                                                             inspectorDialogs);
                     tabs.add(file, getTitle(file), file.getPath(), inspector);
                 }
                 else
@@ -437,6 +447,29 @@ final class EditorShell implements WorkspaceListener
     }
 
     /**
+     * Binds the component of an extension to the name of an inspector it registers in the registry (ADR-0365), for
+     * the documents opened next.
+     *
+     * @param inspector The name given to {@link EditorRegistry#addInspector(com.b3dgs.lionengine.Schema, String)} or
+     *            {@link EditorRegistry#addInspector(com.b3dgs.lionengine.Parameter.Type, String)}.
+     * @param component The component (never {@code null}).
+     */
+    void addInspector(String inspector, CustomInspector component)
+    {
+        inspectors.put(inspector, component);
+    }
+
+    /**
+     * Sets the questions of the inspectors opened next, in place of the dialogs of Swing.
+     *
+     * @param dialogs The questions, created over each inspector (never {@code null}).
+     */
+    void setInspectorDialogs(Function<JComponent, InspectorDialogs> dialogs)
+    {
+        inspectorDialogs = dialogs;
+    }
+
+    /**
      * Returns the workspace.
      *
      * @return The workspace, {@code null} before a project is opened.
@@ -596,7 +629,9 @@ final class EditorShell implements WorkspaceListener
     {
         if (tabs.contains(file))
         {
-            tabs.update(file, getTitle(file), TabContents.createInspector(workspace.getDocument(file)));
+            final JComponent shown = tabs.getContent(file);
+            TabContents.refreshInspector(shown);
+            tabs.update(file, getTitle(file), shown);
         }
     }
 
