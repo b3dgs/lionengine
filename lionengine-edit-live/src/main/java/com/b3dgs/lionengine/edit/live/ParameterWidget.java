@@ -23,7 +23,8 @@ import java.util.List;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
-import com.b3dgs.lionengine.edit.Operation;
+import com.b3dgs.lionengine.edit.FieldPath;
+import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.ui.Choice;
 import com.b3dgs.lionengine.ui.Label;
 import com.b3dgs.lionengine.ui.Slider;
@@ -48,9 +49,10 @@ import com.b3dgs.lionengine.ui.Widget;
  * <p>
  * The value is a member of the object of the file or of a trait, or a member or an item below one ({@link MemberPath}:
  * {@code speed.min}, the parameter being then the member of the group or the element of the range or the list). It is
- * read through its path ({@link #refresh(JsonObject)}, at each new revision of the document) and written by one
- * operation per change ({@link #change(JsonObject)}): a {@code replace} of its pointer when it is written, an
- * {@code add} of the first level not written otherwise. A real is written rounded to the decimals of its step. Runtime
+ * read through its path ({@link #refresh(JsonObject)}, at each new revision of the document) and written by one group
+ * of one operation per change ({@link #change(JsonObject)}), the rule of a field of {@code edit} ({@link FieldPath},
+ * ADR-0360): a {@code replace} of its pointer when it is written, an {@code add} of the first level not written
+ * otherwise, labeled by the name of the row. A real is written rounded to the decimals of its step. Runtime
  * thread only; a refresh and a change allocate (the value text), at the rate of the changes.
  * </p>
  */
@@ -245,8 +247,6 @@ final class ParameterWidget
     private final BigDecimal step;
     /** The minimum of a real slider, {@code null} otherwise. */
     private final BigDecimal min;
-    /** The decimals of the step of a number. */
-    private final int scale;
     /** The widget. */
     private final Widget widget;
 
@@ -274,7 +274,6 @@ final class ParameterWidget
             min = null;
             step = stepOf(parameter, null);
         }
-        scale = Math.max(0, step.stripTrailingZeros().scale());
         widget = createWidget(id, low);
     }
 
@@ -349,15 +348,14 @@ final class ParameterWidget
     }
 
     /**
-     * Returns the operation of the value the widget shows after a change, and writes the value text of a real: a
-     * {@code replace} of its pointer when it is written, else the operation of {@link MemberPath#write(JsonObject,
-     * Object)}.
+     * Returns the group of the value the widget shows after a change, and writes the value text of a real: the group
+     * of {@link FieldPath#change(JsonObject, Object)}, one operation labeled by the name of the row.
      *
      * @param parent The object of the file or of the trait, {@code null} if absent.
-     * @return The operation.
+     * @return The group.
      * @throws IllegalStateException If the widget is a label.
      */
-    Operation change(JsonObject parent)
+    OperationGroup change(JsonObject parent)
     {
         final Object value = switch (kind)
         {
@@ -368,7 +366,7 @@ final class ParameterWidget
             case CHOICE -> parameter.getChoices().get(((Choice) widget).getIndex());
             default -> throw new IllegalStateException("Not editable: " + getName());
         };
-        return path.write(parent, value);
+        return path.getField().change(parent, value);
     }
 
     /**
@@ -509,7 +507,7 @@ final class ParameterWidget
     private Object changeStepper()
     {
         final Stepper stepper = (Stepper) widget;
-        final BigDecimal value = BigDecimal.valueOf(stepper.getValue()).setScale(scale, RoundingMode.HALF_UP);
+        final BigDecimal value = FieldPath.round(BigDecimal.valueOf(stepper.getValue()), step);
         stepper.setValue(value.doubleValue());
         final Object changed;
         if (parameter.getType() == Parameter.Type.REAL)
