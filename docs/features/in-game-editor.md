@@ -75,7 +75,7 @@ What `ui` gives today ([`ui-widgets.md`](ui-widgets.md)): `Button`, `ImageButton
 - a number with one bound or none cannot be a slider: **a stepper is missing**, a value changed by a step with a `-` and a `+` part at its ends, a tap or a held press on a part stepping it with the repeat of a held direction, `LEFT` and `RIGHT` across the axis of its page as a slider, clamped to the bounds it has, its value text given by the game;
 - many parameters on a small screen: one page per trait, opened from a button, keeps each page short; no scrolling page is needed.
 
-Answer decided by the owner on 2026-12-11, recorded by batch 1, which closes `OQ-274` with its ADR: `ui` gains one widget, the stepper (proposed `Stepper`), and nothing else for phase E2. The editor never draws a widget of its own outside `ui`: a missing widget is an engine change of `ui` ([ADR-0335](../decisions/0335-in-game-editor-for-developers-and-players.md), "Impact on modules and APIs").
+Answer decided by the owner on 2026-12-11, recorded by batch 1 (done on 2026-12-11), which closed `OQ-274` with its ADR: `ui` gains one widget, the stepper (`Stepper`, [ADR-0347](../decisions/0347-ui-stepper-widget-for-touch-editing.md), rules on [`ui-widgets.md`](ui-widgets.md), batch 9), and nothing else for phase E2. The editor never draws a widget of its own outside `ui`: a missing widget is an engine change of `ui` ([ADR-0335](../decisions/0335-in-game-editor-for-developers-and-players.md), "Impact on modules and APIs").
 
 ### Saving the changes (VALIDATED, ADR-0335 decision 1, ADR-0332 decision 5)
 
@@ -139,7 +139,9 @@ Positions and boxes in meters, Y up; the pointer in pixels of the frame, convert
 
 ## State
 
-Specified on 2026-12-11 (phase E2, owner acceptance of the recommended options); no batch done yet. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+Specified on 2026-12-11 (phase E2, owner acceptance of the recommended options). Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+- Batch 1, a stepper in `ui` (2026-12-11, [ADR-0347](../decisions/0347-ui-stepper-widget-for-touch-editing.md), written on [`ui-widgets.md`](ui-widgets.md) as its batch 9): `Stepper` with a `-` and a `+` part, a tap or a held press stepping it with the repeat of a held direction, `LEFT` and `RIGHT` across the axis, clamped to the bounds it has (`Stepper.NO_MIN`, `Stepper.NO_MAX`), its value text given by the game, `onChanged` once per change; the analysis of "Touch widgets" checked against the code, no other widget missing; `OQ-274` resolved by the ADR (its file deleted, its row resolved). The batch 5 inspector reads the value of a stepper as a `double` and writes the text it shows itself in `onChanged`. Tests `StepperTest`, `StepperRenderTest`, `StepperExampleTest`; example `StepperExample`. Gaps: none.
 
 ## Acceptance criteria
 
@@ -157,6 +159,6 @@ phase: E2
 modules: `edit-live`; batch 1 `ui`; batch 2 `graphics`; batch 3 `ecs`; batches 4 and 5 `examples`; batch 6 `showcase`, `showcase-editor`; batch 7 `android/showcase`; batch 8 `graphics`, `examples`
 requirements: REQ-EDIT-004, REQ-EDIT-005, REQ-EDIT-007
 batches: 8
-done: none
-remaining: 1 to 8; next: batch 1 (a stepper in `ui`)
+done: 1 (2026-12-11, ADR-0347)
+remaining: 2 to 8; next: batch 2 (a particle emitter given a new definition)
 -->

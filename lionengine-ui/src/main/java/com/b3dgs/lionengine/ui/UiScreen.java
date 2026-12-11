@@ -83,12 +83,14 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * Value widgets (ADR-0207): a direction across the axis of the page, without a link of the focused widget for it, goes
  * to the focused widget instead of moving the focus: {@link Direction#LEFT} and {@link Direction#RIGHT} flip a
  * {@link Toggle} (on the step of their press only), go to the previous or next value of a {@link Choice} (wrapping),
- * and change a {@link Slider} by one step (clamped); the repeat of a held direction stops at the first move that
- * changes nothing. {@code confirm} and a press and release of the pointer flip a toggle and go to the next value of a
- * choice. A press on a slider sets its value at the pointer, and the value follows the pointer while the primary button
- * is held and the pointer inside the frame, the step of the release included. On a page placed in a grid
- * ({@link Page#grid(int, int, int, int, int, int)}) no direction is across the axis: every direction moves the focus in
- * two dimensions, and a value widget changes by {@code confirm} and the pointer only.
+ * and change a {@link Slider} or a {@link Stepper} by one step (clamped); the repeat of a held direction stops at the
+ * first move that changes nothing. {@code confirm} and a press and release of the pointer flip a toggle and go to the
+ * next value of a choice. A press on a slider sets its value at the pointer, and the value follows the pointer while
+ * the primary button is held and the pointer inside the frame, the step of the release included. A press on the
+ * {@code -} or the {@code +} part of a {@link Stepper} steps it down or up at once, and goes on stepping with the
+ * repeat times of the screen while the primary button is held with the pointer over that part. On a page placed in a
+ * grid ({@link Page#grid(int, int, int, int, int, int)}) no direction is across the axis: every direction moves the
+ * focus in two dimensions, and a value widget changes by {@code confirm} and the pointer only.
  * </p>
  *
  * <p>
@@ -885,7 +887,7 @@ public final class UiScreen implements AutoCloseable
         {
             press(over, hover, input);
         }
-        drag(input);
+        drag(input, seconds);
         followTooltip(over, input, seconds);
         if (!closed && input.isPrimaryReleased())
         {
@@ -996,20 +998,56 @@ public final class UiScreen implements AutoCloseable
 
     /**
      * Sets the value of the captured widget at the pointer while the primary button is pressed, held or released in
-     * this step and the pointer inside the frame, and tells the listener of a change.
+     * this step and the pointer inside the frame, makes the moves of its held press, and tells the listener of each
+     * change.
      *
      * @param input The input of the step.
+     * @param seconds The duration of the step.
      */
-    private void drag(UiInput input)
+    private void drag(UiInput input, double seconds)
     {
         final Widget target = captured;
-        if (!closed
-            && target != null
-            && isDragging(input)
-            && target.drag(input.getPointerX(), input.getPointerY(), theme))
+        if (!closed && target != null && isDragging(input))
         {
-            listener.onChanged(target);
+            final double px = input.getPointerX();
+            final double py = input.getPointerY();
+            if (target.drag(px, py, theme))
+            {
+                listener.onChanged(target);
+            }
+            final int moves = countHold(input, seconds);
+            for (int i = 0; i < moves && !closed && target.hold(px, py); i++)
+            {
+                listener.onChanged(target);
+            }
         }
+    }
+
+    /**
+     * Counts the moves of the held press of the captured widget in a step: one at the press, then one at the repeat
+     * delay and at each repeat interval after it, none in the step of the release.
+     *
+     * @param input The input of the step.
+     * @param seconds The duration of the step.
+     * @return The number of moves.
+     */
+    private int countHold(UiInput input, double seconds)
+    {
+        final int moves;
+        if (input.isPrimaryPressed())
+        {
+            repeat.startPress();
+            moves = 1;
+        }
+        else if (input.isPrimaryReleased())
+        {
+            moves = 0;
+        }
+        else
+        {
+            moves = repeat.updatePress(seconds);
+        }
+        return moves;
     }
 
     /**
