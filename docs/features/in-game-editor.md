@@ -164,6 +164,8 @@ Specified on 2026-12-11 (phase E2, owner acceptance of the recommended options).
 
 - Lists of groups in the inspector (2026-12-11, written on [`background-file.md`](background-file.md) as its batch 2, [ADR-0356](../decisions/0356-in-game-editor-lists-of-groups-as-pages.md) amending ADR-0354 decision 9): a list whose element is a group with a schema is no longer one read-only row but one button per element, labeled by its `name` or `list.index`, opening the page of the element whose rows post at their own pointer; on touch the `basic` lists and the `basic` members of their elements. The rule of "Inspector" above that lists "a list of variable count" among the read-only rows now means a list of variable count of other elements than groups.
 
+- Fox Hop's background (2026-12-11, background-file.md batch 4, REQ-EDIT-004, REQ-EDIT-005): the editor of Fox Hop also lists `background.json` first, as a box the size of the view, registers the format `lionengine.background` and a `BackgroundReloader`, so a press on the sky opens the page of the background and a changed parallax or perspective value is drawn at the next frame; the list of what the editor exposes now starts with the background (`LiveEditTest.testSky`, `testPlain`).
+
 ## Acceptance criteria
 
 - [ ] Requirements covered: `REQ-EDIT-004` for particles, object definitions (batches 4 to 7) and sprite sheets (batch 8); `REQ-EDIT-007` through [`edit-documents.md`](edit-documents.md); `REQ-EDIT-005` for the development profile (batches 6 and 7).
