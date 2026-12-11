@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.ui;
 /**
  * The repeat of a held direction: one move on the step where it is first held, then one at the repeat delay and one
  * at each repeat interval after it while it stays held, counted in the seconds given to the updates (REQ-UI-002,
- * ADR-0198 decision 5, ADR-0201).
+ * ADR-0198 decision 5, ADR-0201); the same instants count the held press of the pointer ({@link #startPress()}).
  *
  * <p>
  * The last direction pressed is the active one: a direction first held in a step replaces it (of several first held in
@@ -37,6 +37,25 @@ final class DirectionRepeat
     /** The directions, by ordinal. */
     private static final Direction[] DIRECTIONS = Direction.values();
 
+    /**
+     * Returns the number of repeat instants reached by a time held.
+     *
+     * @param held The seconds held since the press.
+     * @param delay The delay before the first repeat, in seconds.
+     * @param interval The interval between two repeats, in seconds.
+     * @return The instants at the delay and at each interval after it, reached within {@value #EPSILON} seconds.
+     */
+    static long countInstants(double held, double delay, double interval)
+    {
+        final double after = held + EPSILON - delay;
+        long count = 0L;
+        if (after >= 0.0)
+        {
+            count = (long) Math.floor(after / interval) + 1L;
+        }
+        return count;
+    }
+
     /** The held state of each direction at the last step, by ordinal. */
     private final boolean[] held = new boolean[DIRECTIONS.length];
     /** The delay before the first repeat, in seconds. */
@@ -51,6 +70,10 @@ final class DirectionRepeat
     private long repeats;
     /** {@code true} if the active direction was pressed in the last step read. */
     private boolean pressedStep;
+    /** The seconds the press of the pointer has been held, the step of the press excluded. */
+    private double pressSeconds;
+    /** The number of repeats made since the press of the pointer. */
+    private long pressRepeats;
 
     /**
      * Creates the repeat, with no direction active.
@@ -146,6 +169,32 @@ final class DirectionRepeat
     }
 
     /**
+     * Starts the count of the repeats of a press of the pointer, which the screen counts with the times of the held
+     * directions (REQ-UI-005, ADR-0347).
+     */
+    void startPress()
+    {
+        pressSeconds = 0.0;
+        pressRepeats = 0L;
+    }
+
+    /**
+     * Counts a step of the press of the pointer held.
+     *
+     * @param seconds The duration of the step, in seconds (finite, at least {@code 0}).
+     * @return The number of repeat instants reached in this step, {@code 0} for none, even when the times were
+     *         changed to reach fewer than the repeats already made.
+     */
+    int updatePress(double seconds)
+    {
+        pressSeconds += seconds;
+        final long instants = countInstants(pressSeconds, delay, interval);
+        final int moves = (int) Math.clamp(instants - pressRepeats, 0L, Integer.MAX_VALUE);
+        pressRepeats = Math.max(pressRepeats, instants);
+        return moves;
+    }
+
+    /**
      * Returns the active direction.
      *
      * @return The last direction pressed while it stays held, {@code null} for none.
@@ -173,12 +222,6 @@ final class DirectionRepeat
      */
     private long countInstants()
     {
-        final double after = heldSeconds + EPSILON - delay;
-        long count = 0L;
-        if (after >= 0.0)
-        {
-            count = (long) Math.floor(after / interval) + 1L;
-        }
-        return count;
+        return countInstants(heldSeconds, delay, interval);
     }
 }

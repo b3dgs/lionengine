@@ -24,7 +24,8 @@ import com.b3dgs.lionengine.render.Shapes;
 
 /**
  * Draws the widgets of a {@link UiScreen}: the image or the fill of each widget, the icon and the key hint of an
- * {@link ImageButton}, the rows of a {@link ListBox}, the bar and the centered label of a {@link Gauge}, the texts, the
+ * {@link ImageButton}, the rows of a {@link ListBox}, the bar and the centered label of a {@link Gauge}, the parts and
+ * the centered value text of a {@link Stepper}, the texts, the
  * value markers and the slider of another widget, as the class documentation of the screen describes.
  * Holds the images of the icons drawn, released at the close.
  */
@@ -83,6 +84,7 @@ final class WidgetPainter implements AutoCloseable
             case final ImageButton button -> icons.draw(commands, button, state, theme, shapes.getLayer());
             case final ListBox list -> renderList(commands, list, state);
             case final Gauge gauge -> renderGauge(commands, gauge, state);
+            case final Stepper stepper -> renderStepper(commands, stepper, state);
             default -> renderTexts(commands, widget, state);
         }
     }
@@ -137,6 +139,81 @@ final class WidgetPainter implements AutoCloseable
         final int center = gauge.getX() + Math.floorDiv(gauge.getWidth(), 2);
         final int top = gauge.getY() + Math.floorDiv(gauge.getHeight() - font.getLineHeight() * scale, 2);
         font.draw(commands, gauge.getLabel(), center, top, TextAlign.CENTER, scale, theme.getTextColor(state));
+    }
+
+    /**
+     * Adds the label of a stepper, its value text centered between its parts, and its {@code -} and {@code +} parts
+     * on the layer of the fills: each a filled rectangle in the track color with its sign in the knob color, inverted
+     * for the part pressed while the stepper is drawn pressed, the sign in the disabled text color for a disabled
+     * stepper.
+     *
+     * @param commands The command buffer.
+     * @param stepper The stepper.
+     * @param state The state of the stepper.
+     */
+    private void renderStepper(CommandBuffer commands, Stepper stepper, WidgetState state)
+    {
+        final int partWidth = stepper.getPartWidth();
+        final int minusX = stepper.getControlX();
+        final int plusX = stepper.getX() + stepper.getWidth() - partWidth;
+        int pressed = Stepper.NO_PART;
+        if (state == WidgetState.PRESSED)
+        {
+            pressed = stepper.getPressedPart();
+        }
+        renderPart(commands, stepper, minusX, Stepper.MINUS, pressed, state);
+        renderPart(commands, stepper, plusX, Stepper.PLUS, pressed, state);
+        final BitmapFont font = theme.getFont();
+        final int scale = theme.getScale();
+        final int color = theme.getTextColor(state);
+        final int top = stepper.getY() + Math.floorDiv(stepper.getHeight() - font.getLineHeight() * scale, 2);
+        final int center = Math.floorDiv(minusX + partWidth + plusX, 2);
+        font.draw(commands, stepper.getLabel(), stepper.getX() + theme.getPadding(), top, TextAlign.LEFT, scale, color);
+        font.draw(commands, stepper.getValueText(), center, top, TextAlign.CENTER, scale, color);
+    }
+
+    /**
+     * Adds a part of a stepper: its filled rectangle then its sign, a bar of {@code scale} pixels thick, crossed by a
+     * vertical bar for the {@code +}.
+     *
+     * @param commands The command buffer.
+     * @param stepper The stepper.
+     * @param left The left edge of the part.
+     * @param part {@link Stepper#MINUS} or {@link Stepper#PLUS}.
+     * @param pressed The part pressed while the stepper is drawn pressed, {@link Stepper#NO_PART} for none.
+     * @param state The state of the stepper.
+     */
+    private void renderPart(CommandBuffer commands, Stepper stepper, int left, int part, int pressed,
+                            WidgetState state)
+    {
+        int fill = theme.getTrackColor();
+        int sign = theme.getKnobColor();
+        if (part == pressed)
+        {
+            fill = theme.getKnobColor();
+            sign = theme.getTrackColor();
+        }
+        else if (state == WidgetState.DISABLED)
+        {
+            sign = theme.getTextColor(state);
+        }
+        final int width = stepper.getPartWidth();
+        final int top = stepper.getY();
+        final int height = stepper.getHeight();
+        shapes.color(fill).fillRectangle(commands, (float) left, (float) top, (float) width, (float) height);
+        final int side = Math.min(width, height);
+        final int thickness = Math.min(theme.getScale(), side);
+        final int length = Math.min(side, Math.max(thickness, side / 2));
+        final int barLeft = left + Math.floorDiv(width - length, 2);
+        final int barTop = top + Math.floorDiv(height - thickness, 2);
+        shapes.color(sign).fillRectangle(commands, (float) barLeft, (float) barTop, (float) length, (float) thickness);
+        if (part == Stepper.PLUS)
+        {
+            final int crossLeft = left + Math.floorDiv(width - thickness, 2);
+            final int crossTop = top + Math.floorDiv(height - length, 2);
+            shapes.color(sign)
+                  .fillRectangle(commands, (float) crossLeft, (float) crossTop, (float) thickness, (float) length);
+        }
     }
 
     /**
