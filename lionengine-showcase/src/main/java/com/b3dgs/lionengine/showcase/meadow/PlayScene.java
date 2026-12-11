@@ -143,7 +143,7 @@ final class PlayScene implements Scene
         final MenuInput input = game.getControls().getInput();
         final StageState state = stage.getState();
         final boolean over = state == StageState.OVER || state == StageState.CLEARED && stage.getClock() <= 0.0;
-        if (input.wasPressed(Controls.BACK) || over && game.getControls().wasConfirm())
+        if (input.wasPressed(Controls.BACK) && !closeEditor() || over && game.getControls().wasConfirm())
         {
             game.showMenu();
         }
@@ -171,6 +171,17 @@ final class PlayScene implements Scene
             paused = !paused;
             game.getRumbles().stop();
         }
+    }
+
+    /**
+     * Lets the in-game editor of a development build, if any, take the back key to close its interface.
+     *
+     * @return {@code true} if the editor took the key, so that the scene stays.
+     */
+    private boolean closeEditor()
+    {
+        final Editing editing = game.getEditing();
+        return editing != null && editing.back();
     }
 
     /**

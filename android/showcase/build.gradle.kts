@@ -14,6 +14,11 @@
  * one game instead, for the manual workflow showcase-android.yml: its own application id (the suffix of the game) and
  * label, the launcher activity of that game only (the others are disabled in the manifest) and the asset folders of
  * that game and of the common files only. Without the property the application holds the six games, as above.
+ *
+ * In-game editor (in-game-editor.md, batch 7, ADR-0335 decision 3): the Gradle property `showcase.develop=true` makes a
+ * development build, which sets the meta-data `com.b3dgs.lionengine.showcase.develop` of the manifest to true; Fox Hop
+ * reads it and creates its in-game editor (edit-live, touch front-end) for true only. Without the property the
+ * meta-data is false and no game holds an editor; the packaging workflow of ADR-0310 sets none.
  */
 plugins {
     alias(libs.plugins.android.application)
@@ -40,6 +45,8 @@ val singleGame = (findProperty("showcase.game") as String?)?.trim()?.takeIf { it
         throw GradleException("Unknown showcase.game '$it', expected one of ${showcaseGames.keys}")
     }
 }
+/** `true` for a development build with the in-game editor of Fox Hop: the property `showcase.develop` is `true`. */
+val develop = (findProperty("showcase.develop") as String?)?.trim().toBoolean()
 val repositoryRoot = gradle.extra["lionengine.repositoryRoot"] as File
 
 /**
@@ -132,9 +139,6 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             // ADR-0215: the debug overlay of the Fox Hop development build, with its allocation counter of the JDK.
             "com/b3dgs/lionengine/showcase/JdkAllocationCounter.java",
             "com/b3dgs/lionengine/showcase/meadow/DebugProbe.java",
-            // in-game-editor.md batch 6: the in-game editor of the Fox Hop development build, desktop only until batch 7.
-            "com/b3dgs/lionengine/showcase/meadow/LiveEditing.java",
-            "com/b3dgs/lionengine/showcase/meadow/LiveFiles.java",
             "com/b3dgs/lionengine/showcase/rally/NeonRally.java",
             "com/b3dgs/lionengine/showcase/reef/PearlPuff.java",
             "com/b3dgs/lionengine/showcase/meadow/FoxHop.java",
@@ -192,6 +196,8 @@ android {
         for (game in showcaseGames.keys) {
             manifestPlaceholders["${game}Enabled"] = (singleGame == null || singleGame == game).toString()
         }
+        // in-game-editor.md, batch 7: the meta-data of the manifest the activity of Fox Hop reads.
+        manifestPlaceholders["showcaseDevelop"] = develop.toString()
         if (singleGame != null) {
             applicationIdSuffix = ".$singleGame"
         }
@@ -244,6 +250,9 @@ dependencies {
         "composition",
         "network",
         "multiplayer",
+        // in-game-editor.md, batch 7: the in-game editor of Fox Hop, linked in every build, created for a development one.
+        "edit",
+        "edit-live",
     )
     for (module in gameModules) {
         implementation("com.b3dgs.lionengine:lionengine-$module:$engineVersion")

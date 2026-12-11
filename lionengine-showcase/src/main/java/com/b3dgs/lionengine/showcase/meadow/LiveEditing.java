@@ -19,20 +19,26 @@ package com.b3dgs.lionengine.showcase.meadow;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.LiveFrontEnd;
 import com.b3dgs.lionengine.edit.live.LiveObjects;
+import com.b3dgs.lionengine.graphics.ParticleDefinition;
 import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiTheme;
 
 /**
- * The in-game editor of a development build of Fox Hop on the desktop (REQ-EDIT-004, REQ-EDIT-005, REQ-EDIT-007,
- * in-game-editor.md, batch 6): a {@link LiveEditor} of the development profile created with the play scene, whose
- * interface {@code F4} opens and closes over the scene, with the mouse front-end ({@link LiveFrontEnd#MOUSE}). A
- * desktop source, like {@code DebugProbe}: the game creates it from {@link FoxHop} for a development build only, and
- * the Android build leaves it out.
+ * The in-game editor of a development build of Fox Hop (REQ-EDIT-004, REQ-EDIT-005, REQ-EDIT-007, in-game-editor.md,
+ * batches 6 and 7): a {@link LiveEditor} of the development profile created with the play scene, whose interface
+ * {@code F4} opens and closes over the scene. On the desktop it has the mouse front-end ({@link LiveFrontEnd#MOUSE}),
+ * created by {@link FoxHop} for a development build. On Android it has the touch front-end
+ * ({@link LiveFrontEnd#TOUCH}), created by {@link DevelopmentBuild} for a build with the Gradle property
+ * {@code showcase.develop}:
+ * two fingers held for {@value EditGesture#HOLD} second on the frame, neither on a virtual button, open the
+ * interface ({@link EditGesture}), a tap selects, the rows are sized for a finger, and the back key closes it.
  *
  * <p>
  * The editor exposes the rigid bodies of the level (their definition files {@code levels/light-crate.json} and
@@ -67,19 +73,38 @@ final class LiveEditing implements Editing
     private final UiInput input = new UiInput();
     /** The theme of the widgets, over the font of the game. */
     private final UiTheme theme;
+    /** The front-end of the device. */
+    private final LiveFrontEnd frontEnd;
+    /** The gesture opening the interface on touch. */
+    private final EditGesture gesture = new EditGesture();
+    /** The view of the camera at the last step with the interface open, {@code null} before. */
+    private ViewTransform view;
     /** The editor of the play scene, {@code null} outside of it. */
     private LiveEditor editor;
 
     /**
-     * Creates the editing of a game, without editor until the play scene starts.
+     * Creates the editing of a game for a mouse, without editor until the play scene starts.
      *
      * @param game The game.
      * @param log The log of the game, given what the editor refuses.
      */
     LiveEditing(Game game, Log log)
     {
+        this(game, log, LiveFrontEnd.MOUSE);
+    }
+
+    /**
+     * Creates the editing of a game, without editor until the play scene starts.
+     *
+     * @param game The game.
+     * @param log The log of the game, given what the editor refuses.
+     * @param frontEnd The front-end of the device: the mouse, or a finger.
+     */
+    LiveEditing(Game game, Log log, LiveFrontEnd frontEnd)
+    {
         this.game = game;
         this.log = log;
+        this.frontEnd = frontEnd;
         files = new LiveFiles(game.getResources(), log);
         objects = files.createObjects();
         theme = new UiTheme(game.getAssets().getFont());
@@ -116,7 +141,9 @@ final class LiveEditing implements Editing
         {
             final Actors actors = stage.getActors();
             files.bind(editor, actors);
-            if (game.getControls().wasEdit())
+            final boolean held = frontEnd == LiveFrontEnd.TOUCH
+                                 && gesture.update(game.getInput(), game.getControls().getTouch(), seconds);
+            if (game.getControls().wasEdit() || held && !editor.isInterfaceOpen())
             {
                 toggle(actors);
             }
@@ -124,7 +151,8 @@ final class LiveEditing implements Editing
             {
                 files.expose(objects, actors, game.getParticles());
                 fill();
-                editor.update(input, camera.getViewTransform(1.0), seconds);
+                view = camera.getViewTransform(1.0);
+                editor.update(input, view, seconds);
                 actors.getWorld().flush();
             }
             steps = editor.stepsWorld();
@@ -150,13 +178,13 @@ final class LiveEditing implements Editing
                                  game.getAssets().getCache(),
                                  game.getTextures(),
                                  objects,
-                                 LiveFrontEnd.MOUSE);
+                                 frontEnd);
         }
     }
 
     /**
-     * Fills the input of the interface from the mouse: its position in the logical frame and its left button; the keys
-     * of the game keep playing the game.
+     * Fills the input of the interface from the pointer: its position in the logical frame and its primary button (the
+     * left button of a mouse, the first finger); the keys of the game keep playing the game.
      */
     private void fill()
     {
@@ -165,7 +193,7 @@ final class LiveEditing implements Editing
         input.setPointer(state.getPointerX(POINTER),
                          state.getPointerY(POINTER),
                          state.isPointerInside(POINTER) || released,
-                         true);
+                         frontEnd == LiveFrontEnd.MOUSE);
         input.setPrimary(state.wasPressed(Controls.CLICK), state.isDown(Controls.CLICK), released);
     }
 
@@ -179,6 +207,17 @@ final class LiveEditing implements Editing
     }
 
     @Override
+    public boolean back()
+    {
+        final boolean closes = frontEnd == LiveFrontEnd.TOUCH && editor != null && editor.isInterfaceOpen();
+        if (closes)
+        {
+            editor.closeInterface();
+        }
+        return closes;
+    }
+
+    @Override
     public void exit()
     {
         if (editor != null)
@@ -187,6 +226,40 @@ final class LiveEditing implements Editing
             editor = null;
             closing.close();
         }
+    }
+
+    /**
+     * Finds where the last object or effect listed with a file is drawn, for the tests: the place a pointer is put to
+     * select it.
+     *
+     * @param file The file of the object or effect.
+     * @param pixel The position found, in pixels of the frame, {@code [x, y]}; unchanged if none is found.
+     * @return {@code true} if the file is listed at the last step with the interface open.
+     */
+    boolean locate(ResourceKey file, double[] pixel)
+    {
+        boolean found = false;
+        for (int i = objects.getCount() - 1; i >= 0 && !found && view != null; i--)
+        {
+            if (file.equals(objects.getFile(i)))
+            {
+                pixel[0] = view.toScreenX(objects.getX(i));
+                pixel[1] = view.toScreenY(objects.getY(i));
+                found = true;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Returns the definition the emitter of a particle file runs with, for the tests.
+     *
+     * @param file The particle file of the game.
+     * @return The definition, {@code null} for a file no emitter of the game is built from.
+     */
+    ParticleDefinition getDefinition(ResourceKey file)
+    {
+        return files.getDefinition(file, game.getParticles());
     }
 
     /**

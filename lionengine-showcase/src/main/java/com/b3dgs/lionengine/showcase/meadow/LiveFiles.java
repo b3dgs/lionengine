@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.edit.live.LiveObjects;
 import com.b3dgs.lionengine.edit.live.LiveReloader;
 import com.b3dgs.lionengine.edit.live.ObjectReloader;
 import com.b3dgs.lionengine.edit.live.ParticleReloader;
+import com.b3dgs.lionengine.graphics.ParticleDefinition;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -186,6 +187,31 @@ final class LiveFiles implements LiveReloader
         {
             log.log(LogLevel.WARNING, NOT_APPLIED + document.getKey().path(), exception);
         }
+    }
+
+    /**
+     * Returns the definition the living emitter of a particle file runs with.
+     *
+     * @param file The particle file of the game.
+     * @param particles The particles of the game.
+     * @return The definition, {@code null} for a file no emitter of the game is built from.
+     */
+    ParticleDefinition getDefinition(ResourceKey file, Particles particles)
+    {
+        ParticleDefinition definition = null;
+        if (Dust.RUN_FILE.equals(file))
+        {
+            definition = particles.getDust().getRunEmitter().getDefinition();
+        }
+        else if (Dust.LANDING_FILE.equals(file))
+        {
+            definition = particles.getDust().getLandingEmitter().getDefinition();
+        }
+        else if (Sparkles.FILE.equals(file))
+        {
+            definition = particles.getSparkles().getEmitter().getDefinition();
+        }
+        return definition;
     }
 
     /**
