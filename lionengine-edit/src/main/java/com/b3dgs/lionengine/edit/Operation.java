@@ -307,6 +307,20 @@ public final class Operation
     }
 
     /**
+     * Creates an operation from parsed pointers, for the groups a document records and the inverses it computes.
+     *
+     * @param kind The kind.
+     * @param path The pointer of the target.
+     * @param from The pointer of the source of {@code move} and {@code copy}, {@code null} for another kind.
+     * @param value The value of {@code add}, {@code replace} and {@code test}, {@code null} for another kind.
+     * @return The operation.
+     */
+    static Operation of(Kind kind, JsonPointer path, JsonPointer from, JsonValue value)
+    {
+        return new Operation(kind, path, from, value);
+    }
+
+    /**
      * Reads an operation from its JSON object. Members that the operation does not use are ignored (RFC 6902
      * section 4).
      *
@@ -331,18 +345,51 @@ public final class Operation
         {
             throw members.createError(OP, ERROR_OP + name);
         }
-        final JsonPointer path = readPointer(members, PATH);
-        JsonPointer from = null;
+        return new Operation(kind,
+                             readPointer(members, PATH),
+                             readFrom(kind, members),
+                             readValue(kind, members, object));
+    }
+
+    /**
+     * Reads the {@code from} pointer of an operation that has one.
+     *
+     * @param kind The kind of the operation.
+     * @param members The members of the operation.
+     * @return The pointer, {@code null} unless {@code move} or {@code copy}.
+     * @throws DefinitionException If the member is missing, not a text or not a valid pointer.
+     */
+    private static JsonPointer readFrom(Kind kind, Configuration members)
+    {
+        JsonPointer source = null;
         if (kind.hasFrom())
         {
-            from = readPointer(members, FROM);
+            source = readPointer(members, FROM);
         }
-        final JsonValue operand = object.get(VALUE);
-        if (kind.hasValue() && operand == null)
+        return source;
+    }
+
+    /**
+     * Reads the value of an operation that has one.
+     *
+     * @param kind The kind of the operation.
+     * @param members The members of the operation.
+     * @param object The JSON object of the operation.
+     * @return The value, {@code null} unless {@code add}, {@code replace} or {@code test}.
+     * @throws DefinitionException If the value is missing.
+     */
+    private static JsonValue readValue(Kind kind, Configuration members, JsonObject object)
+    {
+        JsonValue operand = null;
+        if (kind.hasValue())
         {
-            throw members.createError(VALUE, ERROR_MISSING);
+            operand = object.get(VALUE);
+            if (operand == null)
+            {
+                throw members.createError(VALUE, ERROR_MISSING);
+            }
         }
-        return new Operation(kind, path, from, kind.hasValue() ? operand : null);
+        return operand;
     }
 
     /**
@@ -421,11 +468,11 @@ public final class Operation
     /** Kind of the operation. */
     private final Kind kind;
     /** Pointer of the target. */
-    private final JsonPointer path;
+    private final JsonPointer target;
     /** Pointer of the source of {@code move} and {@code copy}, {@code null} otherwise. */
-    private final JsonPointer from;
+    private final JsonPointer source;
     /** Value of {@code add}, {@code replace} and {@code test}, {@code null} otherwise. */
-    private final JsonValue value;
+    private final JsonValue operand;
 
     /**
      * Creates an operation.
@@ -438,9 +485,9 @@ public final class Operation
     private Operation(Kind kind, JsonPointer path, JsonPointer from, JsonValue value)
     {
         this.kind = kind;
-        this.path = path;
-        this.from = from;
-        this.value = value;
+        target = path;
+        source = from;
+        operand = value;
     }
 
     /**
@@ -460,7 +507,7 @@ public final class Operation
      */
     public JsonPointer getPath()
     {
-        return path;
+        return target;
     }
 
     /**
@@ -470,7 +517,7 @@ public final class Operation
      */
     public JsonPointer getFrom()
     {
-        return from;
+        return source;
     }
 
     /**
@@ -480,7 +527,7 @@ public final class Operation
      */
     public JsonValue getValue()
     {
-        return value;
+        return operand;
     }
 
     /**
@@ -498,15 +545,15 @@ public final class Operation
         {
             throw new IllegalArgumentException("Writer must not be null");
         }
-        writer.beginObject().name(OP).value(kind.getName()).name(PATH).value(path.getText());
-        if (from != null)
+        writer.beginObject().name(OP).value(kind.getName()).name(PATH).value(target.getText());
+        if (source != null)
         {
-            writer.name(FROM).value(from.getText());
+            writer.name(FROM).value(source.getText());
         }
-        if (value != null)
+        if (operand != null)
         {
             writer.name(VALUE);
-            Node.of(value).write(writer);
+            Node.of(operand).write(writer);
         }
         writer.endObject();
     }

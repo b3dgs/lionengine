@@ -1,0 +1,1 @@
+index: - [`ADR-0344`](0344-edit-formats-checks-recorded-groups-undo-and-redo.md) — Edit formats and their checks (the engine reader over resources that serve the new bytes first), the recorded group with its tests, the inverse of each operation, undo and redo, merging and the history limit (ACCEPTED, 2026-12-11).

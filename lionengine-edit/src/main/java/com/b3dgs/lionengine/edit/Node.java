@@ -157,9 +157,9 @@ final class Node
     private final String text;
     /** Value of a {@link JsonValue.Kind#BOOLEAN}. */
     private final boolean truth;
-    /** Member names of an object, in order, {@code null} for another kind. */
+    /** Member names of an object, in order, empty and immutable for another kind. */
     private final List<String> keys;
-    /** Member values of an object or elements of an array, in order, {@code null} for a scalar. */
+    /** Member values of an object or elements of an array, in order, empty and immutable for a scalar. */
     private final List<Node> values;
 
     /**
@@ -178,8 +178,8 @@ final class Node
         this.real = real;
         this.text = text;
         this.truth = truth;
-        keys = kind == JsonValue.Kind.OBJECT ? new ArrayList<>() : null;
-        values = kind == JsonValue.Kind.OBJECT || kind == JsonValue.Kind.ARRAY ? new ArrayList<>() : null;
+        keys = kind == JsonValue.Kind.OBJECT ? new ArrayList<>() : List.of();
+        values = kind == JsonValue.Kind.OBJECT || kind == JsonValue.Kind.ARRAY ? new ArrayList<>() : List.of();
     }
 
     /**
@@ -199,7 +199,7 @@ final class Node
      */
     boolean isContainer()
     {
-        return values != null;
+        return kind == JsonValue.Kind.OBJECT || kind == JsonValue.Kind.ARRAY;
     }
 
     /**
@@ -224,6 +224,17 @@ final class Node
     }
 
     /**
+     * Returns a member name of an object.
+     *
+     * @param index The index, in {@code [0, size())}.
+     * @return The member name.
+     */
+    String getKey(int index)
+    {
+        return keys.get(index);
+    }
+
+    /**
      * Finds the child named by a token.
      *
      * @param token The token: a member name for an object, an index for an array.
@@ -232,7 +243,7 @@ final class Node
     int find(String token)
     {
         int found = -1;
-        if (keys != null)
+        if (kind == JsonValue.Kind.OBJECT)
         {
             final int size = keys.size();
             for (int i = 0; found < 0 && i < size; i++)
@@ -243,7 +254,7 @@ final class Node
                 }
             }
         }
-        else if (values != null)
+        else if (kind == JsonValue.Kind.ARRAY)
         {
             final int index = JsonPointer.toIndex(token);
             if (index < values.size())
@@ -303,7 +314,7 @@ final class Node
      */
     void remove(int index)
     {
-        if (keys != null)
+        if (kind == JsonValue.Kind.OBJECT)
         {
             keys.remove(index);
         }
@@ -318,16 +329,16 @@ final class Node
     Node copy()
     {
         Node copy = this;
-        if (values != null)
+        if (isContainer())
         {
             copy = new Node(kind, 0L, 0.0, null, false);
+            if (kind == JsonValue.Kind.OBJECT)
+            {
+                copy.keys.addAll(keys);
+            }
             final int size = values.size();
             for (int i = 0; i < size; i++)
             {
-                if (keys != null)
-                {
-                    copy.keys.add(keys.get(i));
-                }
                 copy.values.add(values.get(i).copy());
             }
         }

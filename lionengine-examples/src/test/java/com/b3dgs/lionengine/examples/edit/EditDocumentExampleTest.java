@@ -16,9 +16,12 @@
  */
 package com.b3dgs.lionengine.examples.edit;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
@@ -29,6 +32,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.graphics.ParticleDefinition;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.ParticleRange;
@@ -36,8 +40,9 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
- * Runs {@link EditDocumentExample}: the saved file is the canonical form with the new drag, and the engine reads it
- * (REQ-DOC-001, REQ-EDIT-007, REQ-EDIT-001).
+ * Runs {@link EditDocumentExample}: the saved file is the canonical form with the new drag, and the engine reads it;
+ * the particle reader refuses a drag below zero; undo gives the file opened back (REQ-DOC-001, REQ-EDIT-007,
+ * REQ-EDIT-001).
  */
 final class EditDocumentExampleTest
 {
@@ -94,15 +99,56 @@ final class EditDocumentExampleTest
     void testEdit()
     {
         final EditDocument document = EditDocumentExample.edit(file());
-        final String opened = EditDocument.open(file(), EditDocumentExample.DUST, ParticleLoader.FORMAT).getHash();
+        final String opened = EditDocumentExample.open(file()).getHash();
 
         assertEquals(SAVED, new String(document.toBytes(), StandardCharsets.UTF_8));
         assertEquals(1, document.getRevision());
         assertEquals(1, document.getVersion());
         assertEquals(ParticleLoader.FORMAT, document.getFormat());
         assertNotEquals(opened, document.getHash());
-        assertEquals(document.getHash(),
-                     EditDocument.open(document.toBytes(), EditDocumentExample.DUST, ParticleLoader.FORMAT).getHash());
+        assertEquals(document.getHash(), EditDocumentExample.open(document.toBytes()).getHash());
+        assertSame(ParticleLoader.getSchema(), document.getSchema());
+    }
+
+    /**
+     * A drag below zero is refused by the particle reader, which names the field and the parameter, located in the
+     * new canonical bytes; the document, its revision and its hash do not change.
+     */
+    @Test
+    void testRefusedByParticleReader()
+    {
+        final EditDocument document = EditDocumentExample.edit(file());
+        final String hash = document.getHash();
+        final OperationGroup group = EditDocumentExample.negativeDrag();
+
+        final DefinitionException error = assertThrows(DefinitionException.class, () -> document.apply(group));
+
+        assertEquals("Below the minimum 0.0: -1.0 (particles/dust.json:18:11, $.drag, drag)", error.getMessage());
+        assertEquals("drag", error.getParameter());
+        assertEquals("$.drag", error.getPath());
+        assertEquals(SAVED, new String(document.toBytes(), StandardCharsets.UTF_8));
+        assertEquals(hash, document.getHash());
+        assertEquals(1, document.getRevision());
+    }
+
+    /**
+     * Undoing the gesture gives back the content opened, checked by the particle reader, at revision 2; redo gives
+     * the gesture again.
+     */
+    @Test
+    void testUndo()
+    {
+        final EditDocument document = EditDocumentExample.edit(file());
+        final EditDocument opened = EditDocumentExample.open(file());
+
+        document.undo();
+
+        assertArrayEquals(opened.toBytes(), document.toBytes());
+        assertEquals(opened.getHash(), document.getHash());
+        assertEquals(2, document.getRevision());
+        assertFalse(document.canUndo());
+        document.redo();
+        assertEquals(SAVED, new String(document.toBytes(), StandardCharsets.UTF_8));
     }
 
     /**

@@ -24,7 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -34,10 +33,10 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Test {@link EditDocument} (REQ-EDIT-007, REQ-EDIT-001): each operation and each error of RFC 6902 with the examples
@@ -50,6 +49,13 @@ final class EditDocumentTest
     private static final ResourceKey KEY = new ResourceKey("data/doc.json");
     /** Format of the documents. */
     private static final String FORMAT = "t";
+    /** Edit format of the documents, whose check accepts everything. */
+    private static final EditFormat EDIT_FORMAT = new EditFormat(FORMAT, null, (root, resources, key) ->
+    {
+        // Accepts every content: this test checks the rules of the operations only.
+    });
+    /** Resources of the documents, empty. */
+    private static final Resources RESOURCES = new Resources();
     /** Header of the documents, quotes written as apostrophes. */
     private static final String HEADER = "'format': 't', 'version': 1";
     /** Start of a document without other member, quotes written as apostrophes. */
@@ -75,7 +81,7 @@ final class EditDocumentTest
      */
     private static String quote(String json)
     {
-        return json.replace('\'', '"');
+        return EditTesting.quote(json);
     }
 
     /**
@@ -106,7 +112,7 @@ final class EditDocumentTest
      */
     private static EditDocument open(String json)
     {
-        return EditDocument.open(json.getBytes(StandardCharsets.UTF_8), KEY, FORMAT);
+        return EditDocument.open(json.getBytes(StandardCharsets.UTF_8), KEY, EDIT_FORMAT, RESOURCES);
     }
 
     /**
@@ -117,13 +123,7 @@ final class EditDocumentTest
      */
     private static OperationGroup group(String patch)
     {
-        final JsonArray array = new JsonReader().read(quote(patch), "patch.json").asArray();
-        final List<Operation> operations = new ArrayList<>();
-        for (int i = 0; i < array.size(); i++)
-        {
-            operations.add(Operation.read(array.get(i)));
-        }
-        return new OperationGroup(operations);
+        return EditTesting.group(patch);
     }
 
     /**
@@ -134,7 +134,7 @@ final class EditDocumentTest
      */
     private static String text(EditDocument document)
     {
-        return new String(document.toBytes(), StandardCharsets.UTF_8);
+        return EditTesting.text(document);
     }
 
     /**
@@ -558,7 +558,10 @@ final class EditDocumentTest
         assertEquals(EMPTY_HASH, document.getHash());
 
         final OperationGroup add = new OperationGroup(List.of(Operation.add("/a", 1L)), "add");
-        assertSame(add, document.apply(add));
+        final OperationGroup recorded = document.apply(add);
+        assertEquals(1, recorded.size());
+        assertSame(add.get(0), recorded.get(0));
+        assertEquals("add", recorded.getLabel());
         assertEquals(1, document.getRevision());
         assertNotEquals(EMPTY_HASH, document.getHash());
         assertTrue(document.getHash().matches("sha-256:[0-9a-f]{64}"), document.getHash());
@@ -672,9 +675,10 @@ final class EditDocumentTest
     {
         final byte[] bytes = quote(EMPTY).getBytes(StandardCharsets.UTF_8);
 
-        assertThrows(IllegalArgumentException.class, () -> EditDocument.open(null, KEY, FORMAT));
-        assertThrows(IllegalArgumentException.class, () -> EditDocument.open(bytes, null, FORMAT));
-        assertThrows(IllegalArgumentException.class, () -> EditDocument.open(bytes, KEY, null));
+        assertThrows(IllegalArgumentException.class, () -> EditDocument.open(null, KEY, EDIT_FORMAT, RESOURCES));
+        assertThrows(IllegalArgumentException.class, () -> EditDocument.open(bytes, null, EDIT_FORMAT, RESOURCES));
+        assertThrows(IllegalArgumentException.class, () -> EditDocument.open(bytes, KEY, null, RESOURCES));
+        assertThrows(IllegalArgumentException.class, () -> EditDocument.open(bytes, KEY, EDIT_FORMAT, null));
     }
 
     /**

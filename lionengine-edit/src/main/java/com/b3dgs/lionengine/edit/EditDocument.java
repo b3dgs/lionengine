@@ -24,20 +24,24 @@ import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
-import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.JsonWriter;
+import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * One definition file opened for editing (ADR-0332 decisions 1, 2 and 6, REQ-EDIT-007, REQ-EDIT-001).
+ * One definition file opened for editing (ADR-0332 decisions 1 to 4 and 6, REQ-EDIT-007, REQ-EDIT-001).
  *
  * <p>
  * A document has its resource key, its format (the text of the {@value Configuration#FORMAT} member of its root),
- * its version (the {@value Configuration#VERSION} member, an integer), a revision and the hash of its content. It is
- * opened from the bytes of the file, read by the strict {@link JsonReader} of {@code core} with the key as source: a
- * root that is not an object, a format that is not the one given or a version that is not an integer cannot be
- * opened. Its content is a tree private to this module; a front-end reads it through {@link #getRoot()} and changes
- * it only by groups of {@link Operation}s.
+ * its version (the {@value Configuration#VERSION} member, an integer), the schema of its format, a revision and the
+ * hash of its content. It is opened from the bytes of the file, its key, its {@link EditFormat} and the resources of
+ * the game (or of the folder of the file): the bytes are read by the strict {@link JsonReader} of {@code core} with
+ * the key as source; a root that is not an object, a format that is not the one given, a version that is not an
+ * integer, or a file the check of the format refuses cannot be opened, located in the file as given. Its content is a
+ * tree private to this module; a front-end reads it through {@link #getRoot()} and changes it only by groups of
+ * {@link Operation}s.
  * </p>
  *
  * <p>
@@ -53,22 +57,34 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * <p>
  * Applying a group: its operations apply in order to a copy of the tree, with the rules of RFC 6902 and a subset: no
  * operation but {@code test} uses the root pointer {@code ""}, and no operation changes, removes or moves the
- * {@value Configuration#FORMAT} member of the root. The copy is written by the writer, read again by the reader and
- * its header checked as at the opening. Only when all of this passes does the document take the new content, and
- * its revision grow by one; a refused group changes nothing. A new member is appended to its object, a member set
- * again keeps its place, and the order of the other members never changes. The rules of the format itself are not
- * checked by this document.
+ * {@value Configuration#FORMAT} member of the root. The copy is written by the writer, read again by the reader, its
+ * header checked as at the opening, then given to the check of the format with resources that serve the new bytes
+ * under the key of the document before the resources of the game. Only when all of this passes does the document
+ * take the new content, and its revision grow by one; a refused group changes nothing. A new member is appended to
+ * its object, a member set again keeps its place, and the order of the other members never changes.
  * </p>
  *
  * <p>
- * The revision is {@code 0} at the opening and grows by one at each group applied; it is never reused, so a revision
- * names one content of one opening. After each change the root is read again from the canonical bytes, so that its
- * lines, columns and JSON paths are those of the file as it will be saved.
+ * Recorded group, undo and redo: the document returns each group as recorded, with a {@code test} of the current
+ * value inserted before each {@code replace}, {@code remove} and {@code move} (of the value at its {@code from}) that
+ * the tests right before it do not already make; the recorded group is the one a journal keeps and the one redo
+ * applies again. It keeps the inverse of each group that changed something: {@link #undo()} applies it through the
+ * same path as any group (checked, revision plus one) and moves it to the redo stack, {@link #redo()} applies the
+ * recorded group again, and a new group empties the redo stack; a refused undo or redo changes neither the stacks nor
+ * the document. A group applied with {@code merge} as the continuation of the last one (a slider dragged through many
+ * values) joins it as one undo step when both replace exactly the same pointers. The undo stack holds at most
+ * {@link #DEFAULT_HISTORY_LIMIT} groups by default ({@link #setHistoryLimit(int)}); the oldest is dropped.
  * </p>
  *
  * <p>
- * Holds no stream, file or native resource and needs no closing. Not thread-safe: one thread uses it at a time; the
- * root it gives is immutable and may be read by any thread once published.
+ * The revision is {@code 0} at the opening and grows by one at each group applied, an undo and a redo included; it is
+ * never reused, so a revision names one content of one opening. After each change the root is read again from the
+ * canonical bytes, so that its lines, columns and JSON paths are those of the file as it will be saved.
+ * </p>
+ *
+ * <p>
+ * Holds no stream, file or native resource and needs no closing. Not thread-safe: one thread uses it at a time, and
+ * the check runs on that thread; the root it gives is immutable and may be read by any thread once published.
  * </p>
  *
  * @since 11.0.0
@@ -77,6 +93,8 @@ public final class EditDocument
 {
     /** Start of a hash, before the hexadecimal digits of the digest. */
     public static final String HASH_PREFIX = "sha-256:";
+    /** Default largest number of groups the undo stack holds. */
+    public static final int DEFAULT_HISTORY_LIMIT = 256;
 
     /** Name of the digest algorithm, present on every Java platform and on Android since API 1. */
     private static final String ALGORITHM = "SHA-256";
@@ -86,58 +104,34 @@ public final class EditDocument
     private static final int DIGIT_MASK = 0xF;
     /** Radix of the hexadecimal digits. */
     private static final int HEX_RADIX = 16;
-    /** Error start: the format is not the expected one. */
-    private static final String ERROR_FORMAT = "Unknown format ";
-    /** End of the format error. */
-    private static final String EXPECTED = ", expected ";
-    /** Error start: the writer refused the tree. */
-    private static final String ERROR_WRITE = "Cannot write the document: ";
-    /** Reader of the documents; immutable and thread-safe. */
-    private static final JsonReader READER = new JsonReader();
 
     /**
      * Opens a document.
      *
      * @param bytes The bytes of the file, in UTF-8 (never {@code null}); not kept.
      * @param key The resource key of the file, the source of the errors (never {@code null}).
-     * @param format The format of the file, such as {@code lionengine.particles} (never {@code null}).
+     * @param format The format of the file, with its check (never {@code null}).
+     * @param resources The resources of the game, or of the folder of the file, that its check reads through; they
+     *            serve the content checked under {@code key} first (never {@code null}).
      * @return The document, at revision {@code 0}.
      * @throws IllegalArgumentException If an argument is {@code null}.
      * @throws DefinitionException If the bytes are not a JSON document the reader accepts, the root is not an object,
-     *             the format is missing or not the one given, or the version is missing or not an integer; located in
-     *             the file as given.
+     *             the format is missing or not the one given, the version is missing or not an integer, or the check
+     *             of the format refuses the file; located in the file as given.
+     * @throws ResourceException If the check cannot read a resource it needs.
      */
-    public static EditDocument open(byte[] bytes, ResourceKey key, String format)
+    public static EditDocument open(byte[] bytes, ResourceKey key, EditFormat format, Resources resources)
     {
-        if (bytes == null || key == null || format == null)
+        if (bytes == null || key == null || format == null || resources == null)
         {
-            throw new IllegalArgumentException("Bytes, key and format must not be null");
+            throw new IllegalArgumentException("Bytes, key, format and resources must not be null");
         }
-        final JsonObject root = READER.read(bytes, key.path()).asObject();
-        checkHeader(root, format);
-        final EditDocument document = new EditDocument(key, format);
-        document.commit(Node.of(root));
+        final JsonObject root = Content.read(bytes, key.path());
+        Content.checkHeader(root, format.name());
+        final EditDocument document = new EditDocument(key, format, resources);
+        document.check(bytes, root);
+        document.take(Content.of(Node.of(root), document.writer, key.path(), format.name()));
         return document;
-    }
-
-    /**
-     * Checks the header of a root: its format and its version.
-     *
-     * @param root The root.
-     * @param format The expected format.
-     * @return The version.
-     * @throws DefinitionException If the format is missing or not the expected one, or the version is missing or not
-     *             an {@code int}.
-     */
-    private static int checkHeader(JsonObject root, String format)
-    {
-        final Configuration header = new Configuration(root);
-        final String actual = header.getString(Configuration.FORMAT);
-        if (!format.equals(actual))
-        {
-            throw header.createError(Configuration.FORMAT, ERROR_FORMAT + actual + EXPECTED + format);
-        }
-        return header.getInt(Configuration.VERSION);
     }
 
     /**
@@ -169,10 +163,14 @@ public final class EditDocument
 
     /** Writer of the canonical bytes, reused. */
     private final JsonWriter writer = new JsonWriter();
+    /** Undo and redo stacks. */
+    private final History history = new History(DEFAULT_HISTORY_LIMIT);
     /** Resource key of the file. */
     private final ResourceKey key;
-    /** Format of the file. */
-    private final String format;
+    /** Format of the file, with its check. */
+    private final EditFormat format;
+    /** Resources given to the check. */
+    private final ServedResources served;
     /** Private tree of the content. */
     private Node tree;
     /** Canonical bytes of the tree. */
@@ -187,15 +185,17 @@ public final class EditDocument
     private int revision;
 
     /**
-     * Creates a document; its content is set by {@link #commit(Node)}.
+     * Creates a document; its content is set by {@link #take(Content)}.
      *
      * @param key The resource key of the file.
      * @param format The format of the file.
+     * @param resources The resources of the game.
      */
-    private EditDocument(ResourceKey key, String format)
+    private EditDocument(ResourceKey key, EditFormat format, Resources resources)
     {
         this.key = key;
         this.format = format;
+        served = new ServedResources(resources, key);
     }
 
     /**
@@ -216,7 +216,18 @@ public final class EditDocument
      */
     public String getFormat()
     {
-        return format;
+        return format.name();
+    }
+
+    /**
+     * Returns the schema of the format of the file.
+     *
+     * @return The schema of its {@link EditFormat}, {@code null} if the format has none
+     *         ({@link EditFormat#hasSchema()}).
+     */
+    public Schema getSchema()
+    {
+        return format.schema();
     }
 
     /**
@@ -232,7 +243,7 @@ public final class EditDocument
     /**
      * Returns the revision.
      *
-     * @return The revision: {@code 0} at the opening, one more at each group applied.
+     * @return The revision: {@code 0} at the opening, one more at each group applied, an undo and a redo included.
      */
     public int getRevision()
     {
@@ -272,23 +283,155 @@ public final class EditDocument
     }
 
     /**
-     * Applies a group of operations; a refused group changes nothing.
+     * Applies a group of operations as a new undo step; a refused group changes nothing.
      *
      * @param group The group (never {@code null}).
-     * @return The group as recorded: the group applied.
+     * @return The group as recorded: the group applied, with a {@code test} of the current value inserted before each
+     *         {@code replace}, {@code remove} and {@code move} that the group does not already test.
      * @throws IllegalArgumentException If {@code group} is {@code null}.
      * @throws DefinitionException If an operation breaks a rule of RFC 6902 or of the subset (the source is the key,
      *             the path the JSON path of the pointer that failed, line and column
      *             {@link DefinitionException#UNKNOWN}, the message such as
-     *             {@code Operation 2 (replace): no member maxSped}), the writer refuses the new content, or the new
-     *             header is not valid (located in the new canonical bytes).
+     *             {@code Operation 2 (replace): no member maxSped}), the writer refuses the new content, the new
+     *             header is not valid, or the check of the format refuses the new content (located in the new
+     *             canonical bytes).
+     * @throws ResourceException If the check cannot read a resource it needs.
      */
     public OperationGroup apply(OperationGroup group)
+    {
+        return apply(group, false);
+    }
+
+    /**
+     * Applies a group of operations; a refused group changes nothing.
+     *
+     * <p>
+     * A group that changes something empties the redo stack and becomes a new undo step, or, with {@code merge}, joins
+     * the last step when it was applied right before (no undo or redo in between) and both replace exactly the same
+     * pointers and do nothing but replace and test (a slider dragged through many values): the step then undoes both
+     * at once. A group that changes nothing (only tests) leaves both stacks unchanged.
+     * </p>
+     *
+     * @param group The group (never {@code null}).
+     * @param merge {@code true} to join the last step when the group continues it.
+     * @return The group as recorded: the group applied, with a {@code test} of the current value inserted before each
+     *         {@code replace}, {@code remove} and {@code move} that the group does not already test.
+     * @throws IllegalArgumentException If {@code group} is {@code null}.
+     * @throws DefinitionException If an operation breaks a rule, the writer refuses the new content, the new header is
+     *             not valid, or the check of the format refuses the new content, as {@link #apply(OperationGroup)}.
+     * @throws ResourceException If the check cannot read a resource it needs.
+     */
+    public OperationGroup apply(OperationGroup group, boolean merge)
     {
         if (group == null)
         {
             throw new IllegalArgumentException("Group must not be null");
         }
+        final Patch patch = change(group);
+        final OperationGroup recorded = patch.getRecorded(group.getLabel());
+        history.applied(recorded, patch.getInverse(group.getLabel()), merge);
+        return recorded;
+    }
+
+    /**
+     * Tells whether a group can be undone.
+     *
+     * @return {@code true} if the undo stack is not empty.
+     */
+    public boolean canUndo()
+    {
+        return history.canUndo();
+    }
+
+    /**
+     * Undoes the last group: applies its inverse as any group (checked, revision plus one) and moves it to the redo
+     * stack; a refused undo changes neither the stacks nor the document.
+     *
+     * @return The inverse as recorded, with its tests: the group a journal keeps for the undo.
+     * @throws IllegalStateException If there is nothing to undo.
+     * @throws DefinitionException If the inverse breaks a rule or the check of the format refuses its result (a check
+     *             that changed since the group applied).
+     * @throws ResourceException If the check cannot read a resource it needs.
+     */
+    public OperationGroup undo()
+    {
+        if (!history.canUndo())
+        {
+            throw new IllegalStateException("Nothing to undo");
+        }
+        final OperationGroup inverse = history.getUndo();
+        final Patch patch = change(inverse);
+        history.undone();
+        return patch.getRecorded(inverse.getLabel());
+    }
+
+    /**
+     * Tells whether a group can be redone.
+     *
+     * @return {@code true} if the redo stack is not empty.
+     */
+    public boolean canRedo()
+    {
+        return history.canRedo();
+    }
+
+    /**
+     * Redoes the last group undone: applies its recorded group again as any group (checked, revision plus one) and
+     * moves it back to the undo stack; a refused redo changes neither the stacks nor the document.
+     *
+     * @return The recorded group applied again.
+     * @throws IllegalStateException If there is nothing to redo.
+     * @throws DefinitionException If the group breaks a rule or the check of the format refuses its result (a check
+     *             that changed since the group was undone).
+     * @throws ResourceException If the check cannot read a resource it needs.
+     */
+    public OperationGroup redo()
+    {
+        if (!history.canRedo())
+        {
+            throw new IllegalStateException("Nothing to redo");
+        }
+        final OperationGroup recorded = history.getRedo();
+        final Patch patch = change(recorded);
+        history.redone(patch.getInverse(recorded.getLabel()));
+        return patch.getRecorded(recorded.getLabel());
+    }
+
+    /**
+     * Returns the largest number of groups the undo stack holds.
+     *
+     * @return The limit, {@link #DEFAULT_HISTORY_LIMIT} unless set.
+     */
+    public int getHistoryLimit()
+    {
+        return history.getLimit();
+    }
+
+    /**
+     * Sets the largest number of groups the undo stack holds; its oldest groups beyond it are dropped.
+     *
+     * @param limit The limit, at least {@code 1}.
+     * @throws IllegalArgumentException If {@code limit} is below {@code 1}.
+     */
+    public void setHistoryLimit(int limit)
+    {
+        if (limit < 1)
+        {
+            throw new IllegalArgumentException("History limit must be at least 1: " + limit);
+        }
+        history.setLimit(limit);
+    }
+
+    /**
+     * Applies a group to a copy of the tree, checks the result and takes it; changes nothing on an error.
+     *
+     * @param group The group.
+     * @return The application, which gives the recorded group and the inverse.
+     * @throws DefinitionException If an operation breaks a rule, the writer refuses the new content, the new header is
+     *             not valid, or the check refuses the new content.
+     */
+    private Patch change(OperationGroup group)
+    {
         final Node copy = tree.copy();
         final Patch patch = new Patch(copy, key.path());
         final int size = group.size();
@@ -296,41 +439,36 @@ public final class EditDocument
         {
             patch.apply(group.get(i), i);
         }
-        commit(copy);
+        final Content content = Content.of(copy, writer, key.path(), format.name());
+        check(content.getBytes(), content.getRoot());
+        take(content);
         revision++;
-        return group;
+        return patch;
     }
 
     /**
-     * Takes a new content once it is written, read again and its header checked; changes nothing on an error.
+     * Runs the check of the format on content served under the key of the document first.
      *
-     * @param content The new tree.
-     * @throws DefinitionException If the writer refuses the tree or the header is not valid.
+     * @param content The bytes of the content.
+     * @param object The root read from them.
+     * @throws DefinitionException If the check refuses the content.
      */
-    private void commit(Node content)
+    private void check(byte[] content, JsonObject object)
     {
-        final byte[] canonical;
-        writer.reset();
-        try
-        {
-            content.write(writer);
-            canonical = writer.toBytes();
-        }
-        catch (final IllegalArgumentException | IllegalStateException exception)
-        {
-            throw new DefinitionException(ERROR_WRITE + exception.getMessage(),
-                                          key.path(),
-                                          DefinitionException.UNKNOWN,
-                                          DefinitionException.UNKNOWN,
-                                          null);
-        }
-        final JsonValue read = READER.read(canonical, key.path());
-        final JsonObject object = read.asObject();
-        final int newVersion = checkHeader(object, format);
-        tree = content;
-        bytes = canonical;
-        root = object;
-        hash = hash(canonical);
-        version = newVersion;
+        format.check().check(object, served.serve(content), key);
+    }
+
+    /**
+     * Takes a content checked.
+     *
+     * @param content The content.
+     */
+    private void take(Content content)
+    {
+        tree = content.getTree();
+        bytes = content.getBytes();
+        root = content.getRoot();
+        hash = hash(bytes);
+        version = content.getVersion();
     }
 }

@@ -16,10 +16,12 @@
  */
 package com.b3dgs.lionengine.edit;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonValue;
 
 /**
  * Applies the operations of a group, in order, to the private tree of a document, with the rules of RFC 6902 and the
@@ -31,6 +33,17 @@ import com.b3dgs.lionengine.DefinitionException;
  * {@link DefinitionException} whose source is the key of the document, whose path is the JSON path of the pointer
  * that failed, without line and column, and whose message names the operation by its index in the group and the rule,
  * such as {@code Operation 2 (replace): no member maxSped}.
+ * </p>
+ *
+ * <p>
+ * As it applies, it records the group with its inserted tests and computes its inverse ({@link Recording}, ADR-0344):
+ * {@code add} of a new member or element gives {@code remove} (at the index where the element was inserted),
+ * {@code add} over a member gives {@code replace} with the old value, {@code remove} gives {@code add} of the old
+ * value at the same place, {@code replace} gives {@code replace} with the old value, {@code move} gives {@code move}
+ * back to the place it was taken from ({@code replace} of the old value then {@code add} at {@code from} when it
+ * overwrote a member), {@code copy} gives what its {@code add} gives, {@code test} gives nothing. A member of an object
+ * removed is added again at the end of its object, so the members that followed it are removed and added again after
+ * it, which gives the order back.
  * </p>
  */
 final class Patch
@@ -56,6 +69,8 @@ final class Patch
     /** Rule: a change of the format member. */
     static final String ERROR_FORMAT = "the format member cannot change";
 
+    /** Recording of the group and its inverse. */
+    private final Recording recording = new Recording();
     /** Root of the tree being changed. */
     private final Node root;
     /** Source of the errors: the resource key of the document. */
@@ -86,13 +101,36 @@ final class Patch
         final JsonPointer path = operation.getPath();
         switch (operation.getKind())
         {
-            case ADD -> add(path, Node.of(operation.getValue()), operation, index);
+            case ADD -> recording.undo(add(path, Node.of(operation.getValue()), operation, index));
             case REMOVE -> remove(operation, index);
             case REPLACE -> replace(operation, index);
             case MOVE -> move(operation, index);
-            case COPY -> add(path, target(operation.getFrom(), operation, index).copy(), operation, index);
+            case COPY -> copy(operation, index);
             default -> test(operation, index);
         }
+        recording.done(operation);
+    }
+
+    /**
+     * Returns the group as recorded: the operations applied, with the tests inserted.
+     *
+     * @param label The label of the group applied, {@code null} if none.
+     * @return The recorded group.
+     */
+    OperationGroup getRecorded(String label)
+    {
+        return recording.getRecorded(label);
+    }
+
+    /**
+     * Returns the inverse of the operations applied.
+     *
+     * @param label The label of the group applied, {@code null} if none.
+     * @return The inverse group, {@code null} if the operations change nothing.
+     */
+    OperationGroup getInverse(String label)
+    {
+        return recording.getInverse(label);
     }
 
     /**
@@ -106,11 +144,11 @@ final class Patch
     {
         final Operation.Kind kind = operation.getKind();
         final JsonPointer path = operation.getPath();
-        final JsonPointer from = operation.getFrom();
         if (kind != Operation.Kind.TEST && path.isRoot())
         {
             throw error(operation, index, path, ERROR_ROOT);
         }
+        final JsonPointer from = operation.getFrom();
         if (from != null && from.isRoot())
         {
             throw error(operation, index, from, ERROR_ROOT);
@@ -132,33 +170,104 @@ final class Patch
      * @param value The value, owned by the tree from now on.
      * @param operation The operation, named in errors.
      * @param index The index of the operation.
+     * @return The inverse of the add: {@code remove} of the new member or element, or {@code replace} with the value
+     *         of the member replaced.
      * @throws DefinitionException If the parent does not exist, or the index is not valid.
      */
-    private void add(JsonPointer path, Node value, Operation operation, int index)
+    private Operation add(JsonPointer path, Node value, Operation operation, int index)
     {
         final Node parent = parent(path, operation, index);
         final String token = last(path);
-        if (!parent.isArray())
+        final Operation undo;
+        if (parent.isArray())
         {
-            parent.put(token, value);
-        }
-        else if (JsonPointer.END.equals(token))
-        {
-            parent.insert(parent.size(), value);
+            final int at = position(parent, path, operation, index);
+            parent.insert(at, value);
+            undo = Operation.of(Operation.Kind.REMOVE, path.withLast(Integer.toString(at)), null, null);
         }
         else
         {
-            final int at = JsonPointer.toIndex(token);
+            final int existing = parent.find(token);
+            if (existing < 0)
+            {
+                undo = Operation.of(Operation.Kind.REMOVE, path, null, null);
+            }
+            else
+            {
+                undo = Operation.of(Operation.Kind.REPLACE, path, null, recording.copy(parent.get(existing)));
+            }
+            parent.put(token, value);
+        }
+        return undo;
+    }
+
+    /**
+     * Returns the index where an element is inserted.
+     *
+     * @param array The array.
+     * @param path The pointer of the target.
+     * @param operation The operation, named in errors.
+     * @param index The index of the operation.
+     * @return The index, in {@code [0, size()]}: the size for {@link JsonPointer#END}.
+     * @throws DefinitionException If the token is not an index, or past the end.
+     */
+    private int position(Node array, JsonPointer path, Operation operation, int index)
+    {
+        final String token = last(path);
+        int at = array.size();
+        if (!JsonPointer.END.equals(token))
+        {
+            at = JsonPointer.toIndex(token);
             if (at < 0)
             {
                 throw error(operation, index, path, ERROR_INDEX + token);
             }
-            if (at > parent.size())
+            if (at > array.size())
             {
                 throw error(operation, index, path, ERROR_ELEMENT + token);
             }
-            parent.insert(at, value);
         }
+        return at;
+    }
+
+    /**
+     * Copies the value at {@code from} to the path.
+     *
+     * @param operation The operation.
+     * @param index The index of the operation.
+     * @throws DefinitionException If the value does not exist, or the add fails.
+     */
+    private void copy(Operation operation, int index)
+    {
+        final Node value = target(operation.getFrom(), operation, index).copy();
+        recording.undo(add(operation.getPath(), value, operation, index));
+    }
+
+    /**
+     * Returns the inverse of the removal of a value: {@code add} of the value at the same place; for a member of an
+     * object, followed by {@code remove} and {@code add} of each member after it, which puts them back after it.
+     *
+     * @param parent The container, before the removal.
+     * @param at The index of the value in the container.
+     * @param path The pointer of the value.
+     * @param value The value, copied.
+     * @return The inverse operations, in order.
+     */
+    private List<Operation> undoRemoval(Node parent, int at, JsonPointer path, JsonValue value)
+    {
+        final List<Operation> undo = new ArrayList<>();
+        undo.add(Operation.of(Operation.Kind.ADD, path, null, value));
+        if (!parent.isArray())
+        {
+            final int size = parent.size();
+            for (int i = at + 1; i < size; i++)
+            {
+                final JsonPointer follower = path.withLast(parent.getKey(i));
+                undo.add(Operation.of(Operation.Kind.REMOVE, follower, null, null));
+                undo.add(Operation.of(Operation.Kind.ADD, follower, null, recording.copy(parent.get(i))));
+            }
+        }
+        return undo;
     }
 
     /**
@@ -172,7 +281,16 @@ final class Patch
     {
         final JsonPointer path = operation.getPath();
         final Node parent = parent(path, operation, index);
-        parent.remove(existing(parent, path, operation, index));
+        final int at = existing(parent, path, operation, index);
+        final JsonValue old = recording.copy(parent.get(at));
+        recording.test(path, old);
+        final List<Operation> undo = undoRemoval(parent, at, path, old);
+        final int size = undo.size();
+        for (int i = 0; i < size; i++)
+        {
+            recording.undo(undo.get(i));
+        }
+        parent.remove(at);
     }
 
     /**
@@ -186,7 +304,11 @@ final class Patch
     {
         final JsonPointer path = operation.getPath();
         final Node parent = parent(path, operation, index);
-        parent.set(existing(parent, path, operation, index), Node.of(operation.getValue()));
+        final int at = existing(parent, path, operation, index);
+        final JsonValue old = recording.copy(parent.get(at));
+        recording.test(path, old);
+        recording.undo(Operation.of(Operation.Kind.REPLACE, path, null, old));
+        parent.set(at, Node.of(operation.getValue()));
     }
 
     /**
@@ -203,15 +325,32 @@ final class Patch
         final JsonPointer path = operation.getPath();
         final Node parent = parent(from, operation, index);
         final int at = existing(parent, from, operation, index);
+        final JsonValue old = recording.copy(parent.get(at));
+        recording.test(from, old);
         if (from.isProperPrefixOf(path))
         {
             throw error(operation, index, from, ERROR_MOVE);
         }
         if (!from.equals(path))
         {
+            final List<Operation> removal = undoRemoval(parent, at, from, old);
             final Node value = parent.get(at);
             parent.remove(at);
-            add(path, value, operation, index);
+            final Operation added = add(path, value, operation, index);
+            if (added.getKind() == Operation.Kind.REMOVE)
+            {
+                recording.undo(Operation.of(Operation.Kind.MOVE, from, added.getPath(), null));
+            }
+            else
+            {
+                recording.undo(added);
+                recording.undo(removal.get(0));
+            }
+            final int size = removal.size();
+            for (int i = 1; i < size; i++)
+            {
+                recording.undo(removal.get(i));
+            }
         }
     }
 

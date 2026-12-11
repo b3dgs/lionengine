@@ -1,6 +1,6 @@
 # ADR-0343 — The module `edit`: JSON Pointers, operations, groups and the edit document
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-11
 - Decision makers: agent, for the names and the details that [ADR-0332](0332-edit-documents-operations-and-journal.md) and the page [`../features/edit-documents.md`](../features/edit-documents.md) leave to its batch 1, after the owner accepted the recommended options of phase E2 on 2026-12-11; to be reviewed by the owner in its pull request, reversible by a superseding ADR
 - Related requirements: `REQ-EDIT-007`, `REQ-EDIT-001`, `REQ-EDIT-009`
@@ -51,4 +51,4 @@ A new dependency for some hundred lines, with its own JSON model beside the one 
 
 ## Validation
 
-Proposed on 2026-12-11 by edit-documents batch 1; the module, its dependencies and the rules it applies are those of the accepted [ADR-0330](0330-engine-editor-scope-and-organization.md) and [ADR-0332](0332-edit-documents-operations-and-journal.md) and of the choices of the page the owner accepted on 2026-12-11. The names and details above wait for the owner's review in the pull request.
+Proposed on 2026-12-11 by edit-documents batch 1; the module, its dependencies and the rules it applies are those of the accepted [ADR-0330](0330-engine-editor-scope-and-organization.md) and [ADR-0332](0332-edit-documents-operations-and-journal.md) and of the choices of the page the owner accepted on 2026-12-11. Accepted by the owner on 2026-12-11 (owner decision of that day: every PROPOSED choice is validated).

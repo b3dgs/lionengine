@@ -360,6 +360,37 @@ public final class JsonPointer
         return prefix;
     }
 
+    /**
+     * Returns the pointer of a sibling: this pointer with its last token replaced.
+     *
+     * @param token The new last token, decoded.
+     * @return The pointer, its text encoded ({@code ~} as {@code ~0}, {@code /} as {@code ~1}).
+     */
+    JsonPointer withLast(String token)
+    {
+        final List<String> sibling = new ArrayList<>(tokens);
+        sibling.set(sibling.size() - 1, token);
+        final StringBuilder encoded = new StringBuilder();
+        final int count = sibling.size();
+        for (int i = 0; i < count; i++)
+        {
+            encoded.append(SEPARATOR);
+            final String name = sibling.get(i);
+            final int length = name.length();
+            for (int j = 0; j < length; j++)
+            {
+                final char c = name.charAt(j);
+                switch (c)
+                {
+                    case ESCAPE -> encoded.append(ESCAPE).append(ESCAPED_TILDE);
+                    case SEPARATOR -> encoded.append(ESCAPE).append(ESCAPED_SLASH);
+                    default -> encoded.append(c);
+                }
+            }
+        }
+        return new JsonPointer(encoded.toString(), List.copyOf(sibling));
+    }
+
     @Override
     public boolean equals(Object object)
     {
