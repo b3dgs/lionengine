@@ -25,9 +25,10 @@ import java.util.Arrays;
  * "Syntax").
  *
  * <p>
- * Commands: {@code schema <folder>}, {@code validate <path>...}, {@code help}. Exit codes: {@link #SUCCESS},
- * {@link #INVALID} (a data file is invalid), {@link #USAGE} (no command, an unknown command, missing or extra
- * arguments, a missing path, a file that cannot be read or written). The usage goes to the standard error, except for
+ * Commands: {@code schema <folder>}, {@code validate <path>...}, {@code apply <journal> <folder>...}, {@code help}.
+ * Exit codes: {@link #SUCCESS}, {@link #INVALID} (a data file is invalid, a group of a journal was not applied),
+ * {@link #USAGE} (no command, an unknown command, missing or extra arguments, a missing path, a file that cannot be
+ * read or written). The usage goes to the standard error, except for
  * {@code help}, which writes it to the standard output.
  * </p>
  */
@@ -45,13 +46,17 @@ final class CommandLine
         Commands:
           schema <folder>     Writes the JSON Schema (draft 2020-12) of each format and trait into the folder.
           validate <path>...  Checks each data file (*.json) of the files and folders with its format reader.
+          apply <journal> <folder>...
+                              Applies the groups of an operation journal to the data files under the folders.
           help                Prints this usage.
-        Exit codes: 0 success, 1 an invalid data file, 2 a usage, input or output error.""";
+        Exit codes: 0 success, 1 an invalid data file or a group not applied, 2 a usage, input or output error.""";
 
     /** The schema command. */
     private static final String SCHEMA = "schema";
     /** The validate command. */
     private static final String VALIDATE = "validate";
+    /** The apply command. */
+    private static final String APPLY = "apply";
     /** The help command. */
     private static final String HELP_COMMAND = "help";
 
@@ -75,6 +80,10 @@ final class CommandLine
         else if (VALIDATE.equals(command) && args.length > 1)
         {
             code = new ValidateCommand(registry, out, err).run(Arrays.asList(args).subList(1, args.length));
+        }
+        else if (APPLY.equals(command) && args.length > 2)
+        {
+            code = new ApplyCommand(registry, out, err).run(args[1], Arrays.asList(args).subList(2, args.length));
         }
         else if (HELP_COMMAND.equals(command) && args.length == 1)
         {

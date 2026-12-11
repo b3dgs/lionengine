@@ -38,13 +38,15 @@ import com.b3dgs.lionengine.input.ActionKind;
  * com.b3dgs.lionengine.ecs.TraitStorage, com.b3dgs.lionengine.ecs.TraitStorage)}), with the trait storages of the world
  * of the editor, and gives the actions the game declares ({@link #ACTIONS}). The command line then checks the object
  * definition files of the game, which name its trait ids {@value ObjectDefinitionExample#FUSE_ID} and
- * {@value ObjectDefinitionExample#SPOT_ID}, and its bindings files ({@link #BINDINGS}), which bind its actions; without
- * this launcher, the engine reports their ids and actions as unknown. A game whose files name others (the image of a
+ * {@value ObjectDefinitionExample#SPOT_ID}, and its bindings files ({@link #BINDINGS}), which bind its actions, and
+ * applies an operation journal to them ({@code apply}), each group checked by the same readers; without this
+ * launcher, the engine reports their ids and actions as unknown. A game whose files name others (the image of a
  * sprite sheet) gives its resource root too ({@link EditorRegistry#addRoot(String)}).
  * </p>
  *
  * <pre>
  * java -cp &lt;class path&gt; com.b3dgs.lionengine.examples.ecs.BombEditor validate &lt;folder&gt;
+ * java -cp &lt;class path&gt; com.b3dgs.lionengine.examples.ecs.BombEditor apply &lt;journal&gt; &lt;folder&gt;
  * </pre>
  *
  * @since 11.0.0
@@ -68,7 +70,7 @@ public final class BombEditor implements EditorExtension
     /**
      * Runs a command of the editor with the extension of the game, then exits with its code.
      *
-     * @param args The command ({@code schema}, {@code validate} or {@code help}), then its arguments.
+     * @param args The command ({@code schema}, {@code validate}, {@code apply} or {@code help}), then its arguments.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)

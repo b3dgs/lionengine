@@ -51,7 +51,8 @@ final class SchemaCommandTest
         "lionengine.panel",
         "lionengine.sheet",
         "lionengine.bindings",
-        "lionengine.autotile"
+        "lionengine.autotile",
+        "lionengine.journal"
     };
     /** Trait ids of the engine, as file names. */
     private static final String[] TRAITS =

@@ -1,0 +1,145 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.editor;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.edit.EditFormat;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.file.FileProvider;
+
+/**
+ * Round trip of every data file of the module {@code lionengine-examples} of a registered format: opened as an edit
+ * document with the edit format of the registry, saved, and checked (REQ-EDIT-003, REQ-EDIT-001, ADR-0330 decision 9,
+ * edit-documents.md batch 4). The repository files are only read.
+ */
+final class RoundTripTest
+{
+    /** The sources of the examples, from the folder of this module. */
+    private static final File EXAMPLES = new File("../lionengine-examples/src");
+    /** A file whose format is {@code lionengine.strings}, without schema. */
+    private static final String STRINGS = "{\"format\": \"lionengine.strings\", \"version\": 1,"
+                                          + " \"languages\": [\"en\"], \"strings\": {\"a\": {\"en\": \"A\"}}}";
+
+    /**
+     * Test every data file of the examples of a registered format: the three conditions of the round trip hold, and
+     * the number of files by format is the expected one.
+     *
+     * @throws IOException If a file cannot be read.
+     */
+    @Test
+    void testExamplesRoundTrip() throws IOException
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        final List<File> files = new ArrayList<>();
+        DataFiles.collect(EXAMPLES, files);
+        final Map<String, Integer> counts = new TreeMap<>();
+
+        for (final File file : files)
+        {
+            final JsonValue root = new JsonReader().read(Files.readAllBytes(file.toPath()), file.getPath());
+            final String format = ValidateCommand.formatOf(root);
+            final EditFormat edit = format == null ? null : registry.getEditFormat(format);
+            if (edit != null)
+            {
+                final DataFile data = DataFiles.open(file, file.getPath(), root, registry.getRoots());
+                RoundTrip.check(file, edit, data.resources(), data.key());
+                counts.merge(format, Integer.valueOf(1), Integer::sum);
+            }
+        }
+
+        assertEquals(Map.of("lionengine.items", 1, "lionengine.panel", 3),
+                     counts);
+    }
+
+    /**
+     * Test that a check which refuses the saved bytes makes the round trip fail: the check accepts the file as given
+     * and refuses the next one.
+     *
+     * @param temp The folder of the file.
+     * @throws IOException If the file cannot be written.
+     */
+    @Test
+    void testRefusedSavedBytes(@TempDir Path temp) throws IOException
+    {
+        final File file = Files.writeString(temp.resolve("a.json"), STRINGS, StandardCharsets.UTF_8).toFile();
+        final AtomicInteger calls = new AtomicInteger();
+        final EditFormat once = new EditFormat("lionengine.strings", null, (root, resources, key) ->
+        {
+            if (calls.getAndIncrement() > 0)
+            {
+                throw new DefinitionException("refused", "test", "check");
+            }
+        });
+        final Resources resources = new Resources(new FileProvider(temp.toFile()));
+
+        final ResourceKey key = new ResourceKey("a.json");
+
+        assertThrows(DefinitionException.class, () -> RoundTrip.check(file, once, resources, key));
+        assertEquals(2, calls.get());
+    }
+
+    /**
+     * Reads a JSON text.
+     *
+     * @param text The text.
+     * @return Its root.
+     */
+    private static JsonValue read(String text)
+    {
+        return new JsonReader().read(text.getBytes(StandardCharsets.UTF_8), "text");
+    }
+
+    /**
+     * Test the comparison of two trees: member order, kind, value, and the bits of a real.
+     */
+    @Test
+    void testDifference()
+    {
+        final JsonValue root = read("{\"a\": 1, \"b\": [0.0, \"x\"]}");
+
+        assertNull(RoundTrip.difference(root, read("{\"a\": 1, \"b\": [0.0, \"x\"]}")));
+        assertNotNull(RoundTrip.difference(root, read("{\"b\": [0.0, \"x\"], \"a\": 1}")));
+        assertNotNull(RoundTrip.difference(root, read("{\"a\": 1.0, \"b\": [0.0, \"x\"]}")));
+        assertNotNull(RoundTrip.difference(root, read("{\"a\": 1, \"b\": [-0.0, \"x\"]}")));
+        assertNotNull(RoundTrip.difference(root, read("{\"a\": 1, \"b\": [0.0]}")));
+        assertTrue(RoundTrip.difference(root, read("{\"a\": 1, \"b\": [0.0, \"y\"]}")).contains("value differs"));
+    }
+}

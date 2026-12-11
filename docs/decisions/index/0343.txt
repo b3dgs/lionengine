@@ -1,0 +1,1 @@
+index: - [`ADR-0343`](0343-edit-module-json-pointers-operations-and-the-edit-document.md) — The module `edit`: JSON Pointers, operations, groups and the edit document, the rules and messages of an application, the equality of `test`, the canonical bytes and their SHA-256 hash (ACCEPTED, 2026-12-11).

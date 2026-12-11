@@ -92,6 +92,8 @@ public final class ParticleEmitter implements AutoCloseable
     private static final double HALF = 0.5;
     /** Degrees of a turn. */
     private static final double TURN = 360.0;
+    /** Name of the definition, for a message. */
+    private static final String NAME_DEFINITION = "Definition";
     /** Message of a use after the close. */
     private static final String ERROR_CLOSED = "Particle emitter is closed";
     /** Middle of a message about a value that is not finite. */
@@ -190,7 +192,7 @@ public final class ParticleEmitter implements AutoCloseable
     }
 
     /** Definition of the particles. */
-    private final ParticleDefinition definition;
+    private ParticleDefinition definition;
     /** Random source of the new particles. */
     private final RandomSource random;
     /** Store of the white pixel, {@code null} for a sheet. */
@@ -276,7 +278,7 @@ public final class ParticleEmitter implements AutoCloseable
     {
         super();
 
-        checkNotNull(definition, "Definition");
+        checkNotNull(definition, NAME_DEFINITION);
         if (capacity <= 0)
         {
             throw new IllegalArgumentException("Capacity not positive: " + capacity);
@@ -314,6 +316,40 @@ public final class ParticleEmitter implements AutoCloseable
     public ParticleDefinition getDefinition()
     {
         return definition;
+    }
+
+    /**
+     * Gives the emitter a new definition, used from the next update, for example when the file it was loaded from was
+     * edited (REQ-EDIT-004). The capacity, the position, the layer, the random source, the texture or the sheet, the
+     * fraction of a particle carried and the emitting state are kept, so that an emitter that emits keeps emitting at
+     * the rate of the new definition from the next {@link #update(double)}. The particles alive keep what was drawn
+     * for them when they appeared (position, velocity, age, life, sizes, rotation, spin and frame); what the
+     * definition gives to every particle at each update or drawing (gravity, drag, colors, opacities, curve, blend mode
+     * and the way the frames are chosen) follows the new definition from then on. Nothing is allocated.
+     *
+     * <p>
+     * The emitter built its table of frames from the first and last frames of its first definition: a definition with
+     * other first or last frames is refused, and the emitter is left as it was.
+     * </p>
+     *
+     * @param definition The new definition (never {@code null}); its first and last frames must be those of the
+     *            current definition.
+     * @throws IllegalArgumentException If the definition is {@code null}, or its first or last frame differs from the
+     *             current one.
+     * @throws IllegalStateException If the emitter is closed.
+     */
+    public void setDefinition(ParticleDefinition definition)
+    {
+        checkOpen();
+        checkNotNull(definition, NAME_DEFINITION);
+        if (definition.getFirstFrame() != this.definition.getFirstFrame()
+            || definition.getLastFrame() != this.definition.getLastFrame())
+        {
+            throw new IllegalArgumentException("Frames differ from the emitter: " + definition.getFirstFrame()
+                                               + SEPARATOR
+                                               + definition.getLastFrame());
+        }
+        this.definition = definition;
     }
 
     /**

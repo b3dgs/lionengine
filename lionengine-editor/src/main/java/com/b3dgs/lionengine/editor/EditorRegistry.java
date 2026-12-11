@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.ecs.WorldConfig;
+import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -309,6 +310,38 @@ public final class EditorRegistry
     public FormatReader getReader(String format)
     {
         return readers.get(format);
+    }
+
+    /**
+     * Returns the edit format of a registered format: its name, its schema if it publishes one, and as check its reader
+     * (edit-documents.md batch 4, ADR-0346), so that a document of {@code edit} opens the files of the format.
+     *
+     * <p>
+     * The check gives the reader a {@link DataFile} of the content checked, its source the path of the key, and the
+     * resources and the key the document gives, so a reader that loads the file through them reads the same bytes.
+     * </p>
+     *
+     * @param format The format name.
+     * @return The edit format, {@code null} if the format is not registered.
+     */
+    public EditFormat getEditFormat(String format)
+    {
+        final FormatReader reader = readers.get(format);
+        final EditFormat edit;
+        if (reader == null)
+        {
+            edit = null;
+        }
+        else
+        {
+            edit = new EditFormat(format,
+                                  schemas.get(format),
+                                  (root, resources, key) -> reader.read(new DataFile(key.path(),
+                                                                                     root,
+                                                                                     resources,
+                                                                                     key)));
+        }
+        return edit;
     }
 
     /**

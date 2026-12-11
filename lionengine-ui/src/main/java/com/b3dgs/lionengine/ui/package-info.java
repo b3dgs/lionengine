@@ -19,7 +19,8 @@
  * desktop and on Android. A {@link com.b3dgs.lionengine.ui.UiScreen} holds a stack of
  * {@link com.b3dgs.lionengine.ui.Page}s of widgets ({@link com.b3dgs.lionengine.ui.Label},
  * {@link com.b3dgs.lionengine.ui.Button}, and the value widgets {@link com.b3dgs.lionengine.ui.Toggle},
- * {@link com.b3dgs.lionengine.ui.Choice} and {@link com.b3dgs.lionengine.ui.Slider}); the game fills one
+ * {@link com.b3dgs.lionengine.ui.Choice}, {@link com.b3dgs.lionengine.ui.Slider} and
+ * {@link com.b3dgs.lionengine.ui.Stepper}); the game fills one
  * {@link com.b3dgs.lionengine.ui.UiInput} per update from its own actions (the four
  * {@link com.b3dgs.lionengine.ui.Direction}s held, {@code confirm} and {@code back} pressed, the pointer and its
  * primary button), and the screen moves the focus along the axis of the top page, repeats a held direction, activates

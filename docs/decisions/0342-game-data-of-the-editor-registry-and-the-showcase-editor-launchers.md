@@ -1,6 +1,6 @@
 # ADR-0342 — Game data of the editor registry and the editor launchers of the showcase games
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-10
 - Decision makers: agent, for the points [ADR-0334](0334-desktop-editor-on-swing-and-flatlaf.md) decision 5 and [ADR-0341](0341-command-line-of-the-editor-schema-export-and-validate.md) leave to batch 3 of [`../features/editor-command-line.md`](../features/editor-command-line.md); to be reviewed by the owner in its pull request, reversible by a superseding ADR
 - Related requirements: `REQ-EDIT-010`, `REQ-EDIT-012`, `REQ-EDIT-001`, `REQ-EDIT-009`, `REQ-EDIT-002`
@@ -48,4 +48,4 @@ Rejected: split packages, each needing a second `package-info.java`, against the
 
 ## Validation
 
-To be reviewed by the owner in the pull request of batch 3 of [`../features/editor-command-line.md`](../features/editor-command-line.md); until then the choices stand as PROPOSED and reversible.
+Accepted by the owner on 2026-12-11 ("all recommended", the owner decisions that open phase E2 of the editor): every choice of this ADR is a decision.

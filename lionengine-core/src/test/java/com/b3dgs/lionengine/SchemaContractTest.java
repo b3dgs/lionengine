@@ -32,8 +32,8 @@ import org.opentest4j.AssertionFailedError;
  * alternatives included, and shows that it fails on a factory that reads an undeclared value (in a map entry and in
  * an alternative too), declares a parameter it does not read, ignores its alternatives, or declares a default its range
  * refuses; the constraints of ADR-0339 are written valid by the suite and their defaults checked; the unions and text
- * lengths of ADR-0340 are written in each form and at their minimum length, and their defaults checked
- * (REQ-EDIT-002, ADR-0331, ADR-0338, ADR-0339, ADR-0340, ADR-0045).
+ * lengths of ADR-0340 are written in each form and at their minimum length, and their defaults checked; the free values
+ * of ADR-0346 are written and read whole (REQ-EDIT-002, ADR-0331, ADR-0338, ADR-0339, ADR-0340, ADR-0346, ADR-0045).
  */
 final class SchemaContractTest extends SchemaContract
 {
@@ -47,6 +47,8 @@ final class SchemaContractTest extends SchemaContract
     private static final String CONSTRAINTS_ID = "test:constraints";
     /** Registry id of the factory of the unions and lengths of ADR-0340. */
     private static final String UNIONS_ID = "test:unions";
+    /** Registry id of the factory of the free values of ADR-0346. */
+    private static final String FREE_ID = "test:free";
     /** Registry id of a faulty factory. */
     private static final String FAULTY = "test:faulty";
     /** Description of the test parameters. */
@@ -297,6 +299,25 @@ final class SchemaContractTest extends SchemaContract
     /** A text of at most two characters. */
     private static final Parameter<String> MARK = UNIONS.text("mark").maxLength(2).description(DESCRIPTION).required();
 
+    /** Schema of the free values of ADR-0346. */
+    private static final Schema FREE = new Schema();
+    /** A required free value. */
+    private static final Parameter<JsonValue> PAYLOAD = FREE.value("payload").description(DESCRIPTION).required();
+    /** An optional free value. */
+    private static final Parameter<JsonValue> EXTRA_PAYLOAD = FREE.value("extraPayload")
+                                                                  .description(DESCRIPTION)
+                                                                  .optional();
+    /** A list of free values. */
+    private static final Parameter<List<JsonValue>> PAYLOADS = FREE.value("payloads")
+                                                                   .list()
+                                                                   .description(DESCRIPTION)
+                                                                   .required();
+    /** A map of free values. */
+    private static final Parameter<Map<String, JsonValue>> NAMED = FREE.value("named")
+                                                                       .map(Parameter.Type.TEXT)
+                                                                       .description(DESCRIPTION)
+                                                                       .required();
+
     /**
      * Reads a point.
      *
@@ -447,6 +468,22 @@ final class SchemaContractTest extends SchemaContract
         read.add(CODE.read(parameters));
         read.addAll(TAGS.read(parameters));
         read.add(MARK.read(parameters));
+        return parameters;
+    }
+
+    /**
+     * Reads the free values of ADR-0346, recording the values read.
+     *
+     * @param parameters The parameters.
+     * @param read The values read.
+     * @return The parameters.
+     */
+    private static Object readFree(Configuration parameters, List<JsonValue> read)
+    {
+        read.add(PAYLOAD.read(parameters));
+        read.add(EXTRA_PAYLOAD.read(parameters));
+        read.addAll(PAYLOADS.read(parameters));
+        read.addAll(NAMED.read(parameters).values());
         return parameters;
     }
 
@@ -850,6 +887,37 @@ final class SchemaContractTest extends SchemaContract
 
             assertThrows(AssertionFailedError.class, binding::testRangesHoldDefaults);
         }
+    }
+
+    /**
+     * The suite writes a free value as an object whose members no parameter reads, in a member, an optional member, a
+     * list and a map; a factory reading through its parameters accepts it, its members not reported as unread, and a
+     * factory that reads a member of a free value by name outside the schema fails.
+     */
+    @Test
+    void testFreeValuesWritten()
+    {
+        final List<JsonValue> read = new ArrayList<>();
+        final Registry<Object> free = new Registry<>();
+        free.register(FREE_ID, FREE, parameters -> readFree(parameters, read));
+        final Binding binding = new Binding(free, Map.of());
+
+        binding.testParametersRead();
+        binding.testReadsDeclared();
+        binding.testRangesHoldDefaults();
+        assertEquals(8, read.size());
+        for (final JsonValue value : read)
+        {
+            assertEquals(SchemaContract.TEXT, value.asObject().get(SchemaContract.TEXT).asString());
+        }
+        final Binding faulty = new Binding(faulty(FREE, parameters ->
+        {
+            readFree(parameters, new ArrayList<>());
+            parameters.getObject("payload").getString(SchemaContract.TEXT);
+            return parameters;
+        }), Map.of());
+
+        assertThrows(AssertionFailedError.class, faulty::testReadsDeclared);
     }
 
     /**

@@ -57,7 +57,7 @@ final class EditorLauncherTest
     @ParameterizedTest
     @ValueSource(strings =
     {
-        "", "unknown", "schema", "schema a b", "validate", "help me"
+        "", "unknown", "schema", "schema a b", "validate", "apply", "apply a", "help me"
     })
     void testUsage(String line)
     {

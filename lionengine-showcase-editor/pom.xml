@@ -20,6 +20,12 @@
         <radial.base-package>com.b3dgs.lionengine.showcase.editor</radial.base-package>
     </properties>
     <dependencies>
+        <!-- edit-documents.md batch 4: the round trip test opens the data files as edit documents. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-edit</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-core</artifactId>

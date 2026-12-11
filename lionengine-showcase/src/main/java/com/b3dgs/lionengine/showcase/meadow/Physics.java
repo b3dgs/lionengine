@@ -16,7 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.dynamics.DynamicsSystem;
@@ -27,6 +29,7 @@ import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
 import com.b3dgs.lionengine.traits.Movable;
@@ -89,6 +92,10 @@ final class Physics
     private final TraitFactoryRegistry registry;
     /** The definitions read, by name. */
     private final Map<String, ObjectDefinition> definitions = new HashMap<>();
+    /** The ids of the bodies created from the level, in its order. */
+    private final List<Long> placedIds = new ArrayList<>();
+    /** The names of the definitions of the bodies of {@link #placedIds}, in the same order. */
+    private final List<String> placedNames = new ArrayList<>();
 
     /**
      * Creates the dynamics, in its slot.
@@ -125,6 +132,8 @@ final class Physics
             final Transformable transformable = transformables.add(id);
             transformable.setPosition(place.x(), place.y());
             transformable.setPreviousPosition(place.x(), place.y());
+            placedIds.add(id);
+            placedNames.add(name);
         }
     }
 
@@ -164,6 +173,48 @@ final class Physics
     TraitStorage<RigidBody> getBodies()
     {
         return bodies;
+    }
+
+    /**
+     * Returns the number of bodies created from the level, those fallen into a pit included.
+     *
+     * @return The number of bodies placed by {@link #add(Level)}.
+     */
+    int getPlacedCount()
+    {
+        return placedIds.size();
+    }
+
+    /**
+     * Returns the id of a body created from the level.
+     *
+     * @param index The index, in {@code [0, getPlacedCount())}, in the order of the level.
+     * @return The id of the body in the world.
+     */
+    long getPlacedId(int index)
+    {
+        return placedIds.get(index);
+    }
+
+    /**
+     * Returns the key of the definition file a body of the level was created from.
+     *
+     * @param index The index, in {@code [0, getPlacedCount())}.
+     * @return The key of its file, {@code levels/<name>.json}.
+     */
+    ResourceKey getPlacedFile(int index)
+    {
+        return Level.getDefinitionKey(placedNames.get(index));
+    }
+
+    /**
+     * Returns the factories of the traits of the definition files of the bodies.
+     *
+     * @return The registry of the world, with the rigid body.
+     */
+    TraitFactoryRegistry getRegistry()
+    {
+        return registry;
     }
 
     /**

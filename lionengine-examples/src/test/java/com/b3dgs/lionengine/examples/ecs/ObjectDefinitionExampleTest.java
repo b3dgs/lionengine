@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.ecs;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -72,6 +73,29 @@ final class ObjectDefinitionExampleTest
         assertEquals(3, fuses.get(id).getStepsLeft());
         assertEquals(2.5, spots.get(id).getX(), EPSILON);
         assertEquals(0.0, spots.get(id).getY(), EPSILON);
+    }
+
+    /**
+     * A living bomb is given the fuse of the changed file at the next flush, its spot staying the same instance.
+     */
+    @Test
+    void testReplaceTrait()
+    {
+        final World world = new World();
+        final TraitStorage<Fuse> fuses = world.register(TraitExample.FUSE);
+        final TraitStorage<Spot> spots = world.register(ObjectDefinitionExample.SPOT);
+        final TraitFactoryRegistry registry = ObjectDefinitionExample.createRegistry(world, fuses, spots);
+        final long id = ObjectDefinitionExample.read(registry, ObjectDefinitionExample.BOMB).create();
+        world.flush();
+        final Spot spot = spots.get(id);
+
+        ObjectDefinitionExample.read(registry, ObjectDefinitionExample.LONGER)
+                               .replaceTrait(id, ObjectDefinitionExample.FUSE_ID);
+        assertEquals(3, fuses.get(id).getStepsLeft());
+        world.flush();
+
+        assertEquals(5, fuses.get(id).getStepsLeft());
+        assertSame(spot, spots.get(id));
     }
 
     /**

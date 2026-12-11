@@ -38,7 +38,8 @@ package com.b3dgs.lionengine.ui;
  *
  * <p>
  * The widgets are the module's own: {@link Label}, {@link Button} and {@link ImageButton}, the value widgets
- * {@link Toggle}, {@link Choice} and {@link Slider}, whose value text is the text of their value, and the list
+ * {@link Toggle}, {@link Choice}, {@link Slider} and {@link Stepper}, whose value text is the text of their value
+ * (given by the game for a stepper), and the list
  * {@link ListBox}, which draws its rows in place of its label and value text. A widget belongs to one page once added
  * to it; it owns nothing. Runtime thread only.
  * </p>
@@ -453,6 +454,19 @@ public abstract class Widget
      * @return {@code true} if the value changed: nothing changes for a widget without value.
      */
     boolean drag(double px, double py, UiTheme theme)
+    {
+        return false;
+    }
+
+    /**
+     * Makes one move of the press that captured the widget, at the press and at each repeat of a held press: steps
+     * the value of a {@link Stepper} by the part pressed.
+     *
+     * @param px The horizontal position of the pointer, in pixels of the logical frame.
+     * @param py The vertical position of the pointer, in pixels of the logical frame, Y down.
+     * @return {@code true} if the value changed: nothing changes for a widget without a held press.
+     */
+    boolean hold(double px, double py)
     {
         return false;
     }

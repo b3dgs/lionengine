@@ -628,4 +628,94 @@ final class ParticleEmitterTest
             assertTrue(allocated < 1024L, () -> "Allocated bytes: " + allocated);
         }
     }
+
+    /**
+     * A new definition is used from the next update: the new rate, the carried fraction and the capacity are kept and
+     * the particles alive keep their values.
+     */
+    @Test
+    void testSetDefinitionRate()
+    {
+        final ParticleDefinition slow = still().rate(10.0).build();
+        final ParticleDefinition fast = still().rate(40.0).build();
+        try (ParticleEmitter emitter = create(slow, 16))
+        {
+            emitter.start();
+            emitter.update(0.25);
+            assertEquals(2, emitter.getCount());
+            emitter.setDefinition(fast);
+            emitter.update(0.0625);
+
+            assertSame(fast, emitter.getDefinition());
+            assertEquals(16, emitter.getCapacity());
+            assertEquals(5, emitter.getCount());
+            emitter.render(commands, 1.0, 0.0, 0.0, 1.0);
+            assertEquals(5, commands.size());
+            assertEquals(0.0F, commands.getX(2), FLOAT_EPSILON);
+        }
+    }
+
+    /**
+     * The living particles keep the values drawn for them: a new speed and a new life concern the next ones only.
+     */
+    @Test
+    void testSetDefinitionKeepsLiving()
+    {
+        final ParticleDefinition other = still().speed(ParticleRange.of(10.0)).life(ParticleRange.of(0.1)).build();
+        try (ParticleEmitter emitter = create(still().build(), 4))
+        {
+            emitter.burst(1);
+            emitter.update(0.5);
+            emitter.setDefinition(other);
+            emitter.update(0.5);
+            emitter.burst(1);
+            emitter.update(0.25);
+            emitter.render(commands, 1.0, 0.0, 0.0, 1.0);
+
+            assertEquals(1, emitter.getCount());
+            assertEquals(2.5F, commands.getX(0), FLOAT_EPSILON);
+        }
+    }
+
+    /**
+     * A new definition with other frames is refused and changes nothing, as a null one and a closed emitter.
+     */
+    @Test
+    void testSetDefinitionRefused()
+    {
+        final ParticleDefinition definition = still().build();
+        final ParticleDefinition framed = still().frames(0, 1, ParticleFrames.LIFE).build();
+        final ParticleEmitter emitter = create(definition, 1);
+        assertThrows(IllegalArgumentException.class, () -> emitter.setDefinition(null));
+        assertThrows(IllegalArgumentException.class, () -> emitter.setDefinition(framed));
+        assertSame(definition, emitter.getDefinition());
+        emitter.close();
+        assertThrows(IllegalStateException.class, () -> emitter.setDefinition(definition));
+    }
+
+    /**
+     * Giving a new definition allocates nothing.
+     */
+    @Test
+    void testSetDefinitionNoAllocation()
+    {
+        final ParticleDefinition first = still().rate(30.0).build();
+        final ParticleDefinition second = still().rate(60.0).build();
+        try (ParticleEmitter emitter = create(first, 64))
+        {
+            emitter.start();
+            final long allocated = AllocationMeasure.steadyState(() ->
+            {
+                for (int i = 0; i < 1000; i++)
+                {
+                    commands.clear();
+                    emitter.setDefinition(i % 2 == 0 ? second : first);
+                    emitter.update(1.0 / 60.0);
+                    emitter.render(commands, 16.0, 160.0, 90.0, 0.5);
+                }
+            }, 1024L);
+
+            assertTrue(allocated < 1024L, () -> "Allocated bytes: " + allocated);
+        }
+    }
 }

@@ -77,28 +77,42 @@ final class DataFiles
      */
     static DataFile open(File file, String source, JsonValue root, List<String> roots)
     {
-        final File absolute = file.getAbsoluteFile();
-        final File parent = absolute.getParentFile();
+        final File parent = file.getAbsoluteFile().getParentFile();
         if (parent == null)
         {
             throw new IllegalArgumentException("File has no folder: " + file);
         }
-        File folder = parent;
+        final Location location = locate(file, parent, roots);
+        return new DataFile(source,
+                            root,
+                            new Resources(new FileProvider(location.folder())),
+                            new ResourceKey(location.key()));
+    }
+
+    /**
+     * Finds the resource root of a data file and its key in it.
+     *
+     * @param file The file.
+     * @param fallback The folder serving the file when no folder holding it is a resource root, a parent folder of the
+     *            file.
+     * @param roots The resource roots, paths with {@code /} separators.
+     * @return The nearest folder holding the file whose path ends with a root and the path of the file in it, else the
+     *         fallback folder and the path of the file in it.
+     */
+    static Location locate(File file, File fallback, List<String> roots)
+    {
+        final File absolute = file.getAbsoluteFile();
+        File folder = absolute.getParentFile();
         while (folder != null && !isRoot(folder, roots))
         {
             folder = folder.getParentFile();
         }
-        final String key;
         if (folder == null)
         {
-            folder = parent;
-            key = absolute.getName();
+            folder = fallback.getAbsoluteFile();
         }
-        else
-        {
-            key = absolute.getPath().substring(folder.getPath().length() + 1).replace(File.separatorChar, SLASH);
-        }
-        return new DataFile(source, root, new Resources(new FileProvider(folder)), new ResourceKey(key));
+        final String path = absolute.getPath().substring(folder.getPath().length() + 1);
+        return new Location(absolute, folder, path.replace(File.separatorChar, SLASH));
     }
 
     /**
@@ -168,5 +182,16 @@ final class DataFiles
     private DataFiles()
     {
         throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Where a data file lives: its folder as a resource root and its key in it.
+     *
+     * @param file The absolute file.
+     * @param folder The absolute folder the resources of the file read.
+     * @param key The key of the file in those resources, with {@code /} separators.
+     */
+    record Location(File file, File folder, String key)
+    {
     }
 }

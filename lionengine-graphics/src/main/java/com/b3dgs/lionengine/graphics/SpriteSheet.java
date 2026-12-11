@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.graphics;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -72,7 +73,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
- * The cells never change. Once the group is released, the geometry stays readable but the image is released.
+ * The cells never change, the animations may ({@link #setAnimations(Map)}, the live reload of the definition file of
+ * the editor). Once the group is released, the geometry stays readable but the image is released.
  * Runtime thread only, like its group (ADR-0018).
  * </p>
  *
@@ -238,9 +240,9 @@ public final class SpriteSheet
     /** Vertical pivot in pixels from the top edge of a cell. */
     private final double pivotY;
     /** The animations by name, in the order of the definition, unmodifiable. */
-    private final Map<String, Animation> animations;
+    private Map<String, Animation> animations;
     /** The names of the animations, in the order of the definition, unmodifiable. */
-    private final List<String> animationNames;
+    private List<String> animationNames;
     /** The templates by name, in the order of the definition, unmodifiable. */
     private final Map<String, ColorMapping> templates;
     /** The names of the templates, in the order of the definition, unmodifiable. */
@@ -483,6 +485,48 @@ public final class SpriteSheet
     public double getPivotY()
     {
         return pivotY;
+    }
+
+    /**
+     * Replaces the animations of the sheet, for the live reload of its definition file (REQ-EDIT-004): the cells never
+     * change, the animations do. The new map is copied; the sprites that play an animation of the sheet keep theirs
+     * until they are given the new one ({@link AnimatedSprite#replace(Animation)}).
+     *
+     * @param newAnimations The animations by name, in the order of the file, each frame a cell of the sheet (never
+     *            {@code null}).
+     * @throws IllegalArgumentException If the map is {@code null}, a name or an animation is {@code null}, or a frame
+     *             is not a cell of the sheet; nothing is changed.
+     */
+    public void setAnimations(Map<String, Animation> newAnimations)
+    {
+        ImageCache.checkNotNull(newAnimations, "Animations");
+        final Map<String, Animation> copy = new LinkedHashMap<>();
+        for (final Map.Entry<String, Animation> entry : newAnimations.entrySet())
+        {
+            ImageCache.checkNotNull(entry.getKey(), NAME_ANIMATION);
+            ImageCache.checkNotNull(entry.getValue(), "Animation");
+            checkFrames(entry.getValue());
+            copy.put(entry.getKey(), entry.getValue());
+        }
+        animations = Collections.unmodifiableMap(copy);
+        animationNames = List.copyOf(copy.keySet());
+    }
+
+    /**
+     * Checks that every frame of an animation is a cell of the sheet.
+     *
+     * @param animation The animation.
+     * @throws IllegalArgumentException If a frame is not a cell of the sheet.
+     */
+    private void checkFrames(Animation animation)
+    {
+        for (int i = 0; i < animation.getFrameCount(); i++)
+        {
+            if (animation.getFrame(i) >= cellCount)
+            {
+                throw new IllegalArgumentException(ERROR_CELL + cellCount + COLON + animation.getFrame(i));
+            }
+        }
     }
 
     /**

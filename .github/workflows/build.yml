@@ -260,6 +260,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           working-directory: android
+          # in-game-editor.md batch 7: the showcase tests run without the property showcase.develop (Fox Hop holds no
+          # editor), then Fox Hop with its in-game editor, built with the property, runs its editor test alone.
           # ADR-0145: the showcase games launched on the emulator by their device tests. ADR-0192: the measures the
           # device tests log (a line with "median", tag lionengine) are printed here, from a log buffer large enough
           # to keep them through the run, before the showcase tests.
@@ -268,6 +270,7 @@ jobs:
             ./gradlew --no-daemon :verification:connectedDebugAndroidTest
             adb logcat -d -s lionengine:I | grep median || true
             ./gradlew --no-daemon :showcase:connectedDebugAndroidTest
+            ./gradlew --no-daemon :showcase:connectedDebugAndroidTest -Pshowcase.develop=true -Pandroid.testInstrumentationRunnerArguments.class=com.b3dgs.lionengine.showcase.android.ShowcaseActivityTest#testFoxHopEditor
 
       - name: Upload the lint, DEX and test reports
         if: always()

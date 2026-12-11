@@ -1,0 +1,1 @@
+index: - [`ADR-0345`](0345-edit-journal-and-its-replay.md) — The journal of the edit documents: a group added per applied group (undo and redo included), its closed file `lionengine.journal`, and its replay with the rules of the base hash and the tests (ACCEPTED, 2026-12-11).

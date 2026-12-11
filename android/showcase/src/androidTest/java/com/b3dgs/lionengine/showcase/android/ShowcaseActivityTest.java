@@ -17,9 +17,12 @@
 package com.b3dgs.lionengine.showcase.android;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
 
 import java.util.Arrays;
@@ -27,10 +30,14 @@ import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.PackageManager.NameNotFoundException;
 import android.os.Debug;
 import android.os.SystemClock;
 import android.util.Log;
@@ -39,11 +46,16 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.b3dgs.lionengine.edit.live.LiveEditor;
+import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.FrameTimes;
 import com.b3dgs.lionengine.showcase.Showcase;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
+import com.b3dgs.lionengine.showcase.meadow.DevelopmentBuild;
+import com.b3dgs.lionengine.showcase.meadow.Game;
 
 /**
  * Device tests of the showcase games on Android (ADR-0145): each activity starts its game on the GL thread, shows its
@@ -62,6 +74,15 @@ import com.b3dgs.lionengine.showcase.ShowcaseGame;
  * mixing thread and the system), per frame.
  * The report is in the log (tag {@value #TAG}) and in the message of the assertion, the 99th percentile being asserted
  * within the frame budget of 16.6 ms (REQ-PERF-002); the owner records it in {@code docs/testing.md}.
+ * </p>
+ *
+ * <p>
+ * The in-game editor of Fox Hop (in-game-editor.md, batch 7; REQ-EDIT-004, REQ-EDIT-005) is tested by the two tests
+ * {@link #testFoxHopEditor()} and {@link #testFoxHopWithoutEditor()}: the application is built with the Gradle property
+ * {@code showcase.develop=true} for the first, without it for the second, and the one that does not match the build
+ * is skipped. The Android verification job runs the whole class without the property, then
+ * {@code -Pshowcase.develop=true} with the instrumentation argument {@code class} naming the first test only
+ * ({@code docs/android-compatibility.md}).
  * </p>
  */
 @RunWith(AndroidJUnit4.class)
@@ -95,6 +116,34 @@ public final class ShowcaseActivityTest
     private static final double NANOS = 1_000_000.0;
     /** Percent. */
     private static final int PERCENT = 100;
+    /** Frames of the play scene of Fox Hop before the editor is used. */
+    private static final int PLAY_FRAMES = 60;
+    /** The first finger of the gesture of the editor, in pixels of the frame: clear of the virtual buttons. */
+    private static final double FINGER_X = 300.0;
+    /** The second finger of the gesture of the editor, in pixels of the frame. */
+    private static final double SECOND_FINGER_X = 340.0;
+    /** The height of both fingers, in pixels of the frame. */
+    private static final double FINGER_Y = 150.0;
+    /** Frames the two fingers are held before the interface is looked for: more than the second of the gesture. */
+    private static final int GESTURE_FRAMES = 90;
+    /** The page of the dust of a run: its file. */
+    private static final ResourceKey DUST = new ResourceKey("particles/dust.json");
+    /** Top of the page of an inspector, in pixels of the frame: under the controls bar and its status line. */
+    private static final double PAGE_TOP = 2.0 * (LiveEditor.TOUCH_ROW + LiveEditor.SPACING);
+    /** Distance between two rows of a touch page, in pixels of the frame. */
+    private static final double PITCH = LiveEditor.TOUCH_ROW + LiveEditor.SPACING;
+    /** The middle of the button of the next rows of the dust page, in pixels: after the header and six rows. */
+    private static final double MORE_X = LiveEditor.PANEL_WIDTH / 2.0;
+    /** The middle of the button of the next rows of the dust page, in pixels of the frame. */
+    private static final double MORE_Y = PAGE_TOP + 7.0 * PITCH + LiveEditor.TOUCH_ROW / 2.0;
+    /** The middle of the {@code +} part of the stepper of the drag, in pixels of the frame. */
+    private static final double DRAG_X = LiveEditor.PANEL_WIDTH - LiveEditor.TOUCH_ROW / 2.0;
+    /** The middle of the row of the drag in the second page, in pixels: after its back button and gravity.1. */
+    private static final double DRAG_Y = PAGE_TOP + 2.0 * PITCH + LiveEditor.TOUCH_ROW / 2.0;
+    /** Step of the stepper of the drag. */
+    private static final double DRAG_STEP = 0.1;
+    /** Tolerance on a drag. */
+    private static final double EPSILON = 1.0e-9;
 
     /**
      * Creates the test.
@@ -120,6 +169,22 @@ public final class ShowcaseActivityTest
             done.countDown();
         }));
         assertTrue("The loop runs", done.await(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS));
+    }
+
+    /**
+     * Reads a value on the runtime thread of a game.
+     *
+     * @param <T> The type of the value.
+     * @param game The game.
+     * @param read The reading, run on the GL thread at the next iteration.
+     * @return The value read.
+     * @throws InterruptedException If interrupted.
+     */
+    private static <T> T read(Showcase game, Supplier<T> read) throws InterruptedException
+    {
+        final AtomicReference<T> value = new AtomicReference<>();
+        onRuntime(game, () -> value.set(read.get()));
+        return value.get();
     }
 
     /**
@@ -240,6 +305,182 @@ public final class ShowcaseActivityTest
     public void testFoxHop() throws InterruptedException
     {
         smoke(FoxHopAndroid.class);
+    }
+
+    /**
+     * Reads the meta-data of the manifest that makes the application a development build.
+     *
+     * @return The value of the meta-data, {@code null} if the manifest has none.
+     */
+    @SuppressWarnings("deprecation")
+    private static Object developmentMetaData()
+    {
+        final android.content.Context target = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Object value = null;
+        try
+        {
+            final ApplicationInfo info = target.getPackageManager()
+                                               .getApplicationInfo(target.getPackageName(),
+                                                                   PackageManager.GET_META_DATA);
+            if (info.metaData != null)
+            {
+                value = info.metaData.get(DevelopmentBuild.META_DATA);
+            }
+        }
+        catch (final NameNotFoundException exception)
+        {
+            throw new AssertionError("The application is installed", exception);
+        }
+        return value;
+    }
+
+    /**
+     * Starts the play scene of Fox Hop, with the editor of its development build or without.
+     *
+     * @param scenario The scenario of the activity.
+     * @return The game, in its play scene.
+     * @throws InterruptedException If interrupted.
+     */
+    private static Game play(ActivityScenario<FoxHopAndroid> scenario) throws InterruptedException
+    {
+        final Game game = (Game) game(scenario);
+        waitFrames(game, SMOKE_FRAMES);
+        onRuntime(game, game::showMatch);
+        waitFrames(game, PLAY_FRAMES);
+        return game;
+    }
+
+    /**
+     * Tells whether the interface of the in-game editor of Fox Hop is open.
+     *
+     * @param game The game.
+     * @return {@code true} if the game holds an editor with its interface open.
+     * @throws InterruptedException If interrupted.
+     */
+    private static boolean isEditorOpen(Game game) throws InterruptedException
+    {
+        return read(game, () ->
+        {
+            final LiveEditor editor = DevelopmentBuild.getEditor(game);
+            return editor != null && editor.isInterfaceOpen();
+        });
+    }
+
+    /**
+     * Holds two fingers on the frame, as the touch adapter of the platform sets them, until the interface of the editor
+     * opens, then lifts them.
+     *
+     * @param game The game.
+     * @param x The horizontal position of the first finger, in pixels of the logical frame.
+     * @param y The vertical position of both fingers, in pixels of the logical frame.
+     * @param frames The frames the fingers are held.
+     * @throws InterruptedException If interrupted.
+     */
+    private static void holdTwoFingers(Game game, double x, double y, int frames) throws InterruptedException
+    {
+        onRuntime(game, () ->
+        {
+            game.getInput().setPointer(0, x, y, true);
+            game.getInput().setPointer(1, SECOND_FINGER_X, y, true);
+            game.getInput().press(PointerButton.LEFT);
+        });
+        waitFrames(game, frames);
+        onRuntime(game, () ->
+        {
+            game.getInput().setPointer(0, x, y, false);
+            game.getInput().setPointer(1, SECOND_FINGER_X, y, false);
+            game.getInput().release(PointerButton.LEFT);
+        });
+        waitFrames(game, 2);
+    }
+
+    /**
+     * Presses and releases the back key of the device.
+     *
+     * @param game The game.
+     * @throws InterruptedException If interrupted.
+     */
+    private static void back(Game game) throws InterruptedException
+    {
+        onRuntime(game, () -> game.getInput().press(Key.BACK));
+        waitFrames(game, 2);
+        onRuntime(game, () -> game.getInput().release(Key.BACK));
+        waitFrames(game, 2);
+    }
+
+    /**
+     * The in-game editor of Fox Hop on a device, in an application built with {@code showcase.develop=true} (ADR-0335
+     * decision 3): two fingers held for a second open the interface over the play scene and pause the world, a tap on
+     * the dust at the feet of the fox selects it, a tap on the {@code +} part of the stepper of its drag, in a row of
+     * 32 pixels, raises the drag of the definition of its emitter by one step, and the back key closes the interface
+     * with the journal holding the change. Skipped in an application built without the property.
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    public void testFoxHopEditor() throws InterruptedException
+    {
+        assumeTrue("Built with -Pshowcase.develop=true", DevelopmentBuild.isDevelopment(developmentMetaData()));
+        try (ActivityScenario<FoxHopAndroid> scenario = ActivityScenario.launch(FoxHopAndroid.class))
+        {
+            final Game game = play(scenario);
+            assertNotNull(read(game, () -> DevelopmentBuild.getEditor(game)));
+            assertFalse(isEditorOpen(game));
+
+            final long end = SystemClock.uptimeMillis() + TIMEOUT_MILLIS;
+            while (!isEditorOpen(game))
+            {
+                assertTrue("The two fingers open the editor", SystemClock.uptimeMillis() < end);
+                holdTwoFingers(game, FINGER_X, FINGER_Y, GESTURE_FRAMES);
+            }
+            assertTrue(read(game, () -> DevelopmentBuild.getEditor(game).isPaused()));
+
+            final double[] pixel = new double[2];
+            waitFrames(game, 2);
+            assertTrue(read(game, () -> DevelopmentBuild.locate(game, DUST, pixel)));
+            touch(game, pixel[0], pixel[1], 2);
+            assertEquals(DUST, read(game, () -> DevelopmentBuild.getEditor(game).getShownFile()));
+
+            final double drag = read(game, () -> DevelopmentBuild.getDefinition(game, DUST).getDrag());
+            touch(game, MORE_X, MORE_Y, 2);
+            touch(game, DRAG_X, DRAG_Y, 2);
+            waitFrames(game, 2);
+            final double changed = read(game, () -> DevelopmentBuild.getDefinition(game, DUST).getDrag());
+            assertEquals(drag + DRAG_STEP, changed, EPSILON);
+            assertTrue(read(game, () -> DevelopmentBuild.getEditor(game).getJournalSize()) > 0);
+
+            back(game);
+            assertFalse(isEditorOpen(game));
+            assertNotNull(read(game, () -> DevelopmentBuild.getEditor(game)));
+            assertEquals(changed, read(game, () -> DevelopmentBuild.getDefinition(game, DUST).getDrag()), EPSILON);
+            onRuntime(game, game::showMenu);
+            waitFrames(game, 2);
+        }
+    }
+
+    /**
+     * Fox Hop in an application built without the property {@code showcase.develop} (ADR-0335 decision 3,
+     * REQ-EDIT-005): the manifest holds the meta-data as {@code false}, the game holds no editor and two fingers held
+     * for twice the second of the gesture open nothing. Skipped in an application built with the property.
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    public void testFoxHopWithoutEditor() throws InterruptedException
+    {
+        final Object value = developmentMetaData();
+        assumeFalse("Built without -Pshowcase.develop=true", DevelopmentBuild.isDevelopment(value));
+        assertNotNull("The manifest holds the meta-data", value);
+        try (ActivityScenario<FoxHopAndroid> scenario = ActivityScenario.launch(FoxHopAndroid.class))
+        {
+            final Game game = play(scenario);
+            holdTwoFingers(game, FINGER_X, FINGER_Y, 2 * GESTURE_FRAMES);
+
+            assertNull(read(game, () -> DevelopmentBuild.getEditor(game)));
+            assertFalse(isEditorOpen(game));
+            onRuntime(game, game::showMenu);
+            waitFrames(game, 2);
+        }
     }
 
     /**

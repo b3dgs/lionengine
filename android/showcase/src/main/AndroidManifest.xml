@@ -2,7 +2,9 @@
 <!-- Android showcase (ADR-0145): one activity per game, each a full-window game surface with its own launcher entry and
      its own launcher icon (ADR-0187, drawn by lionengine-showcase/src/assets/generate-icons.py); the application keeps
      the engine icon of platform-android. ADR-0310: the build property showcase.game makes an application of one game,
-     its label in showcaseLabel and only its activity enabled (the placeholders of build.gradle.kts). -->
+     its label in showcaseLabel and only its activity enabled (the placeholders of build.gradle.kts). In-game editor
+     (in-game-editor.md, batch 7): the build property showcase.develop=true sets the meta-data of Fox Hop to true, its
+     placeholder showcaseDevelop is false without it; Fox Hop creates its editor only for true. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Fox Hop and Star Moth vibrate the phone and the gamepads on a hit (ADR-0202); the engine asks nothing itself. -->
@@ -15,6 +17,11 @@
     <application
         android:label="${showcaseLabel}"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+
+        <!-- A development build holds the in-game editor of Fox Hop (DevelopmentBuild.META_DATA). -->
+        <meta-data
+            android:name="com.b3dgs.lionengine.showcase.develop"
+            android:value="${showcaseDevelop}" />
 
         <!-- The platform handles rotation and resizing itself: the activity is not recreated (AndroidPlatform); a frame
              wider than the screen is scaled into it. -->

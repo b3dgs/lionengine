@@ -82,6 +82,14 @@ import com.b3dgs.lionengine.Schema;
  * </p>
  *
  * <p>
+ * <b>Replacement.</b> {@link #replaceTrait(long, String)} applies the trait of one registry id of the definition
+ * again to a living object, for an editor that changed the file between two steps (REQ-EDIT-004, ADR-0335 decision 2):
+ * at the next flush the object gets a new trait instance of that type initialized from the values of the definition, as
+ * at creation, in place of the one it has; its other traits are untouched, the same instances. The flush reports it as
+ * for any replacement: the trait removed, then added ({@link TraitListener}).
+ * </p>
+ *
+ * <p>
  * Immutable once read; bound to the world of its registry. Used on the runtime thread, with its world (ADR-0018).
  * </p>
  *
@@ -244,6 +252,37 @@ public final class ObjectDefinition
     }
 
     /**
+     * Applies the trait of a registry id of this definition again to a living object, at the next flush.
+     *
+     * <p>
+     * Records one {@link TraitStorage#add(long)} of the trait type of the id, its instance initialized by the
+     * {@link TraitInitializer} of this definition, in its reset state first, as {@link #create()} does. At the flush,
+     * the new instance replaces the trait of that type the object has, which is reset and pooled, and the
+     * {@link TraitListener} receives the removal then the addition; an object that has no trait of that type, built
+     * without it, gets it added. Nothing else of the object changes: its other traits are the same instances, its ID
+     * the same, and the new trait starts from the state of a new object, whatever the old one held. Called on a
+     * definition read again from a changed file, this is the application of a changed trait; a trait whose parameters
+     * did not change is simply not replaced by the caller. No allocation while the pool and the capacities fit.
+     * </p>
+     *
+     * @param objectId The ID of an alive object of the world, usually created from an earlier version of this
+     *            definition.
+     * @param registryId The registry id of a trait of this definition, as named in its file.
+     * @throws IllegalArgumentException If {@code registryId} is {@code null} or not a trait of this definition, or the
+     *             ID is stale or never named an object of the world.
+     * @throws IllegalStateException If the object is pending, waiting for its first flush; as
+     *             {@link TraitStorage#add(long)}: too many commands recorded, called during a flush by a listener, or
+     *             the world failed.
+     * @since 11.0.0
+     */
+    public void replaceTrait(long objectId, String registryId)
+    {
+        final DefinedTrait entry = find(registryId);
+        world.checkAlive(objectId);
+        entry.addTo(objectId);
+    }
+
+    /**
      * Returns the number of traits.
      *
      * @return The number of traits each created object receives.
@@ -251,5 +290,24 @@ public final class ObjectDefinition
     public int getTraitCount()
     {
         return entries.length;
+    }
+
+    /**
+     * Finds the trait of a registry id.
+     *
+     * @param registryId The registry id.
+     * @return The trait of that id.
+     * @throws IllegalArgumentException If the id is {@code null} or not a trait of this definition.
+     */
+    private DefinedTrait find(String registryId)
+    {
+        for (final DefinedTrait entry : entries)
+        {
+            if (entry.getId().equals(registryId))
+            {
+                return entry;
+            }
+        }
+        throw new IllegalArgumentException("Trait registry id not in the definition: " + registryId);
     }
 }

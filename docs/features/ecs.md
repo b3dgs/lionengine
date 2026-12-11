@@ -44,6 +44,7 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 6. Benchmark and allocation check at 1,000 objects × 4 traits; primitive arrays for `Transformable` and `Movable` only if the budget is missed (`REQ-ECS-009`).
 7. Object definition files (ADR-0117): a trait factory registry per world (trait registry id to a factory reading its parameter object) and an object factory reading a `lionengine.object` file through the strict JSON reader of `core`, queuing the create and one add per trait for the next flush; unknown id, duplicate registration, invalid parameter and unread field fail as `REQ-RT-007`, `REQ-DEF-001` and `REQ-DEF-002` state (ADR-0032). The signatures are proposed by the batch. The standard factories come with `standard-traits.md` batch 8. Done on 2026-12-01 (ADR-0134).
 8. Trait reader over a query: the access of a system validated once (`REQ-ECS-005`, `REQ-ECS-009`, [ADR-0157](../decisions/0157-trait-reader-over-a-query.md)), done 2026-12-02.
+9. A trait of a definition applied again to a living object (`REQ-EDIT-004`, [ADR-0335](../decisions/0335-in-game-editor-for-developers-and-players.md) decision 2, [`in-game-editor.md`](in-game-editor.md) batch 3): `ObjectDefinition.replaceTrait`, done 2026-12-11.
 
 ## State (2026-12-01)
 
@@ -115,7 +116,16 @@ Batch 8 (2026-12-02), the trait reader, from the owner's answer to `OQ-197` poin
 - Follow-up (2026-12-03): the snapshot capture of `multiplayer` (`SnapshotEncoder`, package-private) reads the `Replicated` mark of each object through a reader too, sorting the positions in the query instead of the IDs; the optional replicated traits keep the checked access, the query not including them. The snapshots are unchanged (`SnapshotPartsTest`, `ReplicationAllocationTest`, `HostAllocationTest`).
 - Tests: `TraitReaderTest` (the same instances as the checked access across flushes, the refusals, a position outside, a listener reading during a flush), `QueryAllocationTest` (reads through a reader), `PatrolExampleTest`.
 
-Batches 1 to 8 are done. Remaining from this page: the contract tests of trait and system conventions (`ecs` test JAR), which come with `traits`; the factories of the standard trait ids were done by `standard-traits.md` batch 8 (2026-12-01, ADR-0137).
+Batch 9 (2026-12-11), a trait of a definition applied again to a living object, an engine change for the in-game editor ([`in-game-editor.md`](in-game-editor.md) batch 3, `REQ-EDIT-004`, [ADR-0335](../decisions/0335-in-game-editor-for-developers-and-players.md) decision 2). The signatures and details this page leaves to the batch were decided by the owner on 2026-12-11 ("all recommended"):
+
+- `ObjectDefinition.replaceTrait(long objectId, String registryId)` records, for an alive object, one addition of the trait type of the registry id of the definition, its instance initialized by the `TraitInitializer` read from the file, as `create()` does. The existing rule of `TraitStorage.add` does the replacement: at the next flush the new instance takes the place of the object's trait of that type, which is reset and pooled, and the object keeps its identity and its other traits, the same instances. The new trait starts from the state of a new object (a velocity, a timer), whatever the old one held. An object built without that trait gets it added.
+- Events (decided): the same as any replacement, `TraitListener.onTraitRemoved` then `onTraitAdded` for the replaced type only, at the flush; an added trait on an object without it fires `onTraitAdded` alone. No query changes for a replacement.
+- Refusals, nothing recorded: `IllegalArgumentException` for a `null` or a registry id the definition does not hold (a registered id the file does not name included), and for a stale ID or one that never named an object; `IllegalStateException` for a pending object (the rule of the accessors) and, as `TraitStorage.add`, during a flush by a listener or after the world failed.
+- The caller decides which traits changed (the in-game editor compares the parameter objects of the document before and after) and calls it once per changed id; applied twice before the flush, the last wins; an object removed by an earlier command of the same flush is not given the trait.
+- No allocation while the pool and the capacities fit (`ObjectDefinitionAllocationTest`, 1,000 objects over 1,000 steps). No new type; a lookup of the id in the entries of the definition, by equality, without allocation.
+- Example: `ObjectDefinitionExample` reads the changed file and gives the fuse of a living bomb its new steps. Tests: `ObjectDefinitionReplaceTest` (the new instance and value at the flush, the other traits the same instances, the state of a new object, the events, an absent trait, the last wins, a removed object, each refusal, a listener), `ObjectDefinitionAllocationTest`, `ObjectDefinitionExampleTest.testReplaceTrait`.
+
+Batches 1 to 9 are done. Remaining from this page: the contract tests of trait and system conventions (`ecs` test JAR), which come with `traits`; the factories of the standard trait ids were done by `standard-traits.md` batch 8 (2026-12-01, ADR-0137).
 
 ## Lifecycle and concurrency
 
@@ -148,7 +158,7 @@ order: 140
 phase: 3
 modules: `ecs`
 requirements: REQ-ECS-*, REQ-WORLD-001
-batches: 8
-done: 1 (2026-11-27, ADR-0074), 2 (2026-11-27, ADR-0075), 3 (2026-11-27, ADR-0076), 4 (2026-11-27, ADR-0077), 5 (2026-11-27, ADR-0078), 6 (2026-11-27, ADR-0079), 7 (2026-12-01, ADR-0134), 8 (2026-12-02, ADR-0157)
+batches: 9
+done: 1 (2026-11-27, ADR-0074), 2 (2026-11-27, ADR-0075), 3 (2026-11-27, ADR-0076), 4 (2026-11-27, ADR-0077), 5 (2026-11-27, ADR-0078), 6 (2026-11-27, ADR-0079), 7 (2026-12-01, ADR-0134), 8 (2026-12-02, ADR-0157), 9 (2026-12-11, ADR-0335)
 remaining: none (the Android benchmark, ADR-0145, is run by the owner on the reference device)
 -->

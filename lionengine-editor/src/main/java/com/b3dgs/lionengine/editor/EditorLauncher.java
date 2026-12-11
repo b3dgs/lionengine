@@ -36,11 +36,15 @@ import java.nio.charset.StandardCharsets;
  * <li>{@code validate <path>...}: checks each data file ({@code *.json}) of the files and folders with the engine's
  * reader of its format, one line per invalid file: {@code file:line:column: message (path P, id I, parameter N)},
  * then a summary line;</li>
+ * <li>{@code apply <journal> <folder>...}: applies the groups of an operation journal to the data files under the
+ * folders, each checked with the engine's reader of its format, writes back the files where a group applied, one line
+ * per group skipped or refused, then a summary line;</li>
  * <li>{@code help}: prints the usage.</li>
  * </ul>
  *
  * <p>
- * Exit code {@code 0} on success, {@code 1} when a data file is invalid, {@code 2} on a usage, input or output error.
+ * Exit code {@code 0} on success, {@code 1} when a data file is invalid or a group of a journal was not applied,
+ * {@code 2} on a usage, input or output error.
  * </p>
  *
  * <p>
@@ -99,8 +103,8 @@ public final class EditorLauncher
      * @param err The standard error: the usage and the input and output errors (never {@code null}).
      * @param extensions The extensions, the {@link EngineExtension} first in a game launcher (never {@code null}, no
      *            {@code null} element).
-     * @return The exit code: {@code 0} on success, {@code 1} when a data file is invalid, {@code 2} on a usage, input
-     *         or output error.
+     * @return The exit code: {@code 0} on success, {@code 1} when a data file is invalid or a group of a journal was
+     *         not applied, {@code 2} on a usage, input or output error.
      * @throws IllegalArgumentException If an argument or an extension is {@code null}.
      */
     public static int launch(String[] args, PrintStream out, PrintStream err, EditorExtension... extensions)

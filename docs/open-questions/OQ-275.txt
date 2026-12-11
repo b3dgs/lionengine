@@ -1,1 +1,0 @@
-open: | `OQ-275` | Which files `validate` walks in a folder (the `*.autotile` rules files) | Open, assumption: `*.json` only, the other files named on the command line | Batch 4 of `editor-command-line` |

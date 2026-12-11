@@ -81,6 +81,8 @@ final class Controls
     static final Action STICK = new Action(Settings.KEY_COUNT + 8, "stick", ActionKind.ANALOG);
     /** Shows and hides the debug overlay of a development build (ADR-0215); bound whatever the build. */
     static final Action DEBUG = new Action(Settings.KEY_COUNT + 9, "debug", ActionKind.DIGITAL);
+    /** Opens and closes the in-game editor of a development build (in-game-editor.md); bound whatever the build. */
+    static final Action EDIT = new Action(Settings.KEY_COUNT + 10, "edit", ActionKind.DIGITAL);
 
     /** Side of a move or jump button, in pixels. */
     private static final int BUTTON = 64;
@@ -128,6 +130,7 @@ final class Controls
                       .bind(PAUSE, Key.P)
                       .bind(PAUSE, GamepadButton.START)
                       .bind(DEBUG, Key.F3)
+                      .bind(EDIT, Key.F4)
                       .bind(CLICK, PointerButton.LEFT)
                       .build();
     }
@@ -267,6 +270,16 @@ final class Controls
     boolean wasDebug()
     {
         return input.wasPressed(DEBUG);
+    }
+
+    /**
+     * Tells whether the editor key was pressed at this step: {@code F4}.
+     *
+     * @return {@code true} if pressed.
+     */
+    boolean wasEdit()
+    {
+        return input.wasPressed(EDIT);
     }
 
     /**

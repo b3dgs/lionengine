@@ -32,7 +32,8 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * The camera shows {@value #VIEW_WIDTH} meters across, 32 pixels a meter, stays inside the level and follows the fox,
  * a little ahead of it, with a dead zone in the middle of the screen; it stops following when the fox loses a life.
  * {@code P} pauses and resumes; {@code ESCAPE} goes back to the menu, as does {@code ENTER} once the game is over or
- * the level cleared.
+ * the level cleared. In a development build with the in-game editor, the editor ({@link Editing}) runs before each
+ * step and may pause the world.
  * </p>
  */
 final class PlayScene implements Scene
@@ -115,6 +116,11 @@ final class PlayScene implements Scene
         game.getAssets().getFlash().clear();
         game.getParticles().reset();
         follow();
+        final Editing editing = game.getEditing();
+        if (editing != null)
+        {
+            editing.enter(stage);
+        }
     }
 
     /**
@@ -137,17 +143,13 @@ final class PlayScene implements Scene
         final MenuInput input = game.getControls().getInput();
         final StageState state = stage.getState();
         final boolean over = state == StageState.OVER || state == StageState.CLEARED && stage.getClock() <= 0.0;
-        if (input.wasPressed(Controls.BACK) || over && game.getControls().wasConfirm())
+        if (input.wasPressed(Controls.BACK) && !closeEditor() || over && game.getControls().wasConfirm())
         {
             game.showMenu();
         }
-        if (game.getControls().wasPause() && (state == StageState.PLAYING || state == StageState.READY))
-        {
-            paused = !paused;
-            game.getRumbles().stop();
-        }
+        togglePause(state);
         camera.capture();
-        if (!paused)
+        if (!paused && runEditor(stepSeconds))
         {
             final Controls controls = game.getControls();
             stage.update(controls.getMove(), controls.isJump(), stepSeconds);
@@ -155,6 +157,43 @@ final class PlayScene implements Scene
             react(stepSeconds);
         }
         camera.update(stepSeconds);
+    }
+
+    /**
+     * Pauses or resumes the game when the pause key was pressed, while the fox is played.
+     *
+     * @param state The state of the stage.
+     */
+    private void togglePause(StageState state)
+    {
+        if (game.getControls().wasPause() && (state == StageState.PLAYING || state == StageState.READY))
+        {
+            paused = !paused;
+            game.getRumbles().stop();
+        }
+    }
+
+    /**
+     * Lets the in-game editor of a development build, if any, take the back key to close its interface.
+     *
+     * @return {@code true} if the editor took the key, so that the scene stays.
+     */
+    private boolean closeEditor()
+    {
+        final Editing editing = game.getEditing();
+        return editing != null && editing.back();
+    }
+
+    /**
+     * Runs the in-game editor of a development build, if any, before the step.
+     *
+     * @param stepSeconds The time of the step, in seconds.
+     * @return {@code true} if the world steps now, {@code false} while the editor pauses it.
+     */
+    private boolean runEditor(double stepSeconds)
+    {
+        final Editing editing = game.getEditing();
+        return editing == null || editing.update(stage, camera, stepSeconds);
     }
 
     /**
@@ -243,12 +282,22 @@ final class PlayScene implements Scene
         {
             probe.render(stage.getActors(), camera, alpha, unscaledDeltaSeconds);
         }
+        final Editing editing = game.getEditing();
+        if (editing != null)
+        {
+            editing.render(camera, alpha);
+        }
     }
 
     @Override
     public void exit()
     {
         game.getRumbles().stop();
+        final Editing editing = game.getEditing();
+        if (editing != null)
+        {
+            editing.exit();
+        }
     }
 
     @Override

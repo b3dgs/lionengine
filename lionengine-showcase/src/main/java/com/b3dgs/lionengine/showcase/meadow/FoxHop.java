@@ -53,6 +53,12 @@ public final class FoxHop
      * Without it the key does nothing and the overlay is never created.
      * </p>
      *
+     * <p>
+     * The same argument, in a game not started from a package, is the development build of the in-game editor
+     * (in-game-editor.md, "Development and release builds"): {@code F4} opens and closes the editor over the play
+     * scene, with the mouse. A packaged game never creates it, even started with the argument ({@link #isDevelopment}).
+     * </p>
+     *
      * @param arguments The launch arguments: {@value DesktopLauncher#AWT_ARGUMENT} (the default) or
      *            {@value DesktopLauncher#LWJGL_ARGUMENT}, and {@value DesktopLauncher#DEBUG_ARGUMENT}.
      * @throws IllegalArgumentException If an argument is none of the three.
@@ -62,12 +68,31 @@ public final class FoxHop
     public static void main(String... arguments)
     {
         final boolean debug = DesktopLauncher.isDebug(arguments);
+        final boolean edit = isDevelopment(debug, DesktopLauncher.isPackaged());
         DesktopLauncher.launch(arguments,
                                Game.WIDTH,
                                Game.HEIGHT,
                                TITLE,
                                GameIcon.load(Game.class),
-                               (platform, renderer, log) -> create(platform, renderer, System::nanoTime, log, debug));
+                               (platform, renderer, log) -> create(platform,
+                                                                   renderer,
+                                                                   System::nanoTime,
+                                                                   log,
+                                                                   debug,
+                                                                   edit));
+    }
+
+    /**
+     * Tells whether the game is a development build, the only one that creates its in-game editor: started with the
+     * debug argument and not from a package (ADR-0310).
+     *
+     * @param debug {@code true} if {@value DesktopLauncher#DEBUG_ARGUMENT} is among the launch arguments.
+     * @param packaged {@code true} if the game runs from a package ({@link DesktopLauncher#isPackaged()}).
+     * @return {@code true} for a development build.
+     */
+    static boolean isDevelopment(boolean debug, boolean packaged)
+    {
+        return debug && !packaged;
     }
 
     /**
@@ -83,10 +108,31 @@ public final class FoxHop
      */
     static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log, boolean debug)
     {
+        return create(platform, renderer, clock, log, debug, false);
+    }
+
+    /**
+     * Creates the game and, for a development build, gives it its debug tools and, if asked, its in-game editor, which
+     * the play scene creates and closes with itself.
+     *
+     * @param platform The platform, not started.
+     * @param renderer The render backend of the platform.
+     * @param clock The clock of the loop.
+     * @param log The log of the game; the editor logs the changes it refuses there.
+     * @param debug {@code true} for the debug tools.
+     * @param edit {@code true} for the in-game editor: {@link #isDevelopment(boolean, boolean)}.
+     * @return The game.
+     */
+    static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log, boolean debug, boolean edit)
+    {
         final Game game = Game.create(platform, renderer, clock, log);
         if (debug)
         {
             game.setProbe(new DebugProbe(game, renderer, log, new JdkAllocationCounter()));
+        }
+        if (edit)
+        {
+            game.setEditing(new LiveEditing(game, log));
         }
         return game;
     }

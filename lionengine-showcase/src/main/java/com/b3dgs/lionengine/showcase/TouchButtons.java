@@ -186,6 +186,23 @@ public final class TouchButtons
     }
 
     /**
+     * Tells whether a position is on a button, such as the place of a finger.
+     *
+     * @param x The horizontal position, in logical-frame pixels.
+     * @param y The vertical position, in logical-frame pixels.
+     * @return {@code true} if a button contains it, edges included.
+     */
+    public boolean isOnButton(double x, double y)
+    {
+        boolean on = false;
+        for (int button = 0; button < count && !on; button++)
+        {
+            on = contains(button, x, y);
+        }
+        return on;
+    }
+
+    /**
      * Tells whether a button is held.
      *
      * @param button The button.
