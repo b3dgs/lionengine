@@ -141,7 +141,7 @@ Positions and boxes in meters, Y up; the pointer in pixels of the frame, convert
 
 Specified on 2026-12-11 (phase E2, owner acceptance of the recommended options). Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
-- **Batch 2 (2026-12-11), a particle emitter given a new definition** (no new ADR): `ParticleEmitter.setDefinition(ParticleDefinition)` in `graphics`, written on [`particles.md`](particles.md). Emits at the new rate from the next update, living particles keep their drawn values, capacity kept, no allocation; refused for a `null` definition and for other first or last frames. PROPOSED: gravity, drag, colors, opacities, easing and blend of the new definition apply to the living particles too (the pool keeps no copy); stated on `particles.md`.
+- **Batch 2 (2026-12-11), a particle emitter given a new definition** (no new ADR): `ParticleEmitter.setDefinition(ParticleDefinition)` in `graphics`, written on [`particles.md`](particles.md). Emits at the new rate from the next update, living particles keep their drawn values, capacity kept, no allocation; refused for a `null` definition and for other first or last frames. Decided (owner decision of 2026-12-11): gravity, drag, colors, opacities, easing and blend of the new definition apply to the living particles too (the pool keeps no copy); stated on `particles.md`.
 
 ## Acceptance criteria
 
