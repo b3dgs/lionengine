@@ -21,16 +21,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
-import com.b3dgs.lionengine.edit.Operation;
-import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.ParticleReloader;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -38,11 +34,8 @@ import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.resources.StreamProvider;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.b3dgs.lionengine.runtime.RenderCallback;
-import com.b3dgs.lionengine.runtime.UpdateCallback;
 
 /**
  * A particle file changed between two steps of a running game by its in-game editor (REQ-EDIT-004, REQ-EDIT-005,
@@ -161,27 +154,27 @@ public final class LiveEditExample
     public static Result run(TextureStore textures, ResourceProvider storage, Log log)
     {
         final Resources resources = resources();
-        final Game game = new Game(resources, textures);
-        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, game.clock, log, game, game);
+        final LiveEditGame game = new LiveEditGame(resources, textures);
+        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, game.getClock(), log, game, game);
         final LiveEditor editor = new LiveEditor(EditProfile.DEVELOPMENT,
                                                  loop.getInbox(),
                                                  resources,
                                                  List.of(PARTICLES),
                                                  new SaveStore(storage),
                                                  log);
-        editor.register(ParticleLoader.FORMAT, game.reloader);
-        game.editor = editor;
+        editor.register(ParticleLoader.FORMAT, game.getReloader());
+        game.setEditor(editor);
         loop.iterate();
-        while (game.steps < STEPS)
+        while (game.getSteps() < STEPS)
         {
-            game.clock.nanos += LoopConfig.DEFAULT.stepNanos();
+            game.getClock().advance(LoopConfig.DEFAULT.stepNanos());
             loop.iterate();
         }
         final EditDocument document = editor.getDocument(DUST);
         editor.close();
         game.close();
-        return new Result(game.changedAt,
-                          game.emitter.getDefinition().getRate(),
+        return new Result(game.getChangedAt(),
+                          game.getRate(),
                           new String(document.toBytes(), StandardCharsets.UTF_8));
     }
 
@@ -252,103 +245,6 @@ public final class LiveEditExample
         private Files()
         {
             throw new UnsupportedOperationException();
-        }
-    }
-
-    /**
-     * Clock moved by the example, in nanoseconds.
-     */
-    private static final class SimulatedClock implements Clock
-    {
-        /** Current time, in nanoseconds. */
-        private long nanos;
-
-        /**
-         * Creates a clock at time {@code 0}.
-         */
-        SimulatedClock()
-        {
-            super();
-        }
-
-        @Override
-        public long nanoTime()
-        {
-            return nanos;
-        }
-    }
-
-    /**
-     * The game: an emitter of dust built from the particle file, stepped when the editor says so; posts the change.
-     */
-    private static final class Game implements UpdateCallback, RenderCallback, AutoCloseable
-    {
-        /** Capacity of the emitter. */
-        private static final int CAPACITY = 64;
-        /** Seed of the random source. */
-        private static final long SEED = 7L;
-
-        /** The clock of the loop. */
-        private final SimulatedClock clock = new SimulatedClock();
-        /** The reloader of the particle files. */
-        private final ParticleReloader reloader;
-        /** The emitter. */
-        private final ParticleEmitter emitter;
-        /** The change the editor posts: the rate replaced. */
-        private final OperationGroup change = new OperationGroup(List.of(Operation.replace("/rate", NEW_RATE)), "rate");
-        /** The editor, set before the first step. */
-        private LiveEditor editor;
-        /** Steps run. */
-        private int steps;
-        /** First step at which the emitter had the new rate. */
-        private int changedAt;
-
-        /**
-         * Creates the game: its emitter and the reloader that knows it.
-         *
-         * @param resources The resources of the game.
-         * @param textures The textures of the render backend.
-         */
-        Game(Resources resources, TextureStore textures)
-        {
-            reloader = new ParticleReloader(resources);
-            emitter = new ParticleEmitter(ParticleLoader.load(resources, DUST),
-                                          CAPACITY,
-                                          new RandomSource(SEED),
-                                          textures);
-            reloader.add(DUST, emitter);
-            emitter.start();
-        }
-
-        @Override
-        public void update(double seconds)
-        {
-            steps++;
-            if (editor.stepsWorld())
-            {
-                emitter.update(seconds);
-            }
-            if (changedAt == 0 && Math.round(emitter.getDefinition().getRate()) == NEW_RATE)
-            {
-                changedAt = steps;
-            }
-            if (steps == CHANGE_STEP)
-            {
-                editor.post(DUST, change);
-            }
-        }
-
-        @Override
-        public void render(double alpha, double elapsedSeconds)
-        {
-            // Headless: nothing drawn.
-        }
-
-        @Override
-        public void close()
-        {
-            reloader.remove(DUST, emitter);
-            emitter.close();
         }
     }
 }

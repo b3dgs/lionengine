@@ -196,7 +196,7 @@ final class LiveFiles implements LiveReloader
      * @param particles The particles of the game.
      * @return The definition, {@code null} for a file no emitter of the game is built from.
      */
-    ParticleDefinition getDefinition(ResourceKey file, Particles particles)
+    static ParticleDefinition getDefinition(ResourceKey file, Particles particles)
     {
         ParticleDefinition definition = null;
         if (Dust.RUN_FILE.equals(file))
@@ -224,7 +224,7 @@ final class LiveFiles implements LiveReloader
      * @param actors The actors of the stage.
      * @param particles The particles of the game.
      */
-    void expose(LiveObjects objects, Actors actors, Particles particles)
+    static void expose(LiveObjects objects, Actors actors, Particles particles)
     {
         objects.clear();
         final Physics physics = actors.getPhysics();

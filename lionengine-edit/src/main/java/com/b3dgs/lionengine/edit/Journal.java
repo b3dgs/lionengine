@@ -242,6 +242,17 @@ public final class Journal
     }
 
     /**
+     * Returns the reason of a refusal.
+     *
+     * @param refusal The refusal.
+     * @return Its message, {@code null} if it has none.
+     */
+    private static String reason(Exception refusal)
+    {
+        return refusal.getMessage();
+    }
+
+    /**
      * Applies a group, as any group.
      *
      * @param document The document.
@@ -257,7 +268,7 @@ public final class Journal
         }
         catch (final DefinitionException | ResourceException exception)
         {
-            outcome = new Outcome(ReplayResult.Status.REFUSED, exception.getMessage());
+            outcome = new Outcome(ReplayResult.Status.REFUSED, reason(exception));
         }
         return outcome;
     }

@@ -16,22 +16,18 @@
  */
 package com.b3dgs.lionengine.examples.ui;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
-import com.b3dgs.lionengine.ui.Button;
 import com.b3dgs.lionengine.ui.Direction;
-import com.b3dgs.lionengine.ui.Page;
 import com.b3dgs.lionengine.ui.Stepper;
 import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiListener;
 import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.UiTheme;
-import com.b3dgs.lionengine.ui.Widget;
 
 /**
  * Plays a page of two {@link Stepper}s, a count with no bound and a speed with a minimum only, with the keys then a
@@ -175,7 +171,7 @@ public final class StepperExample
         final UiTheme theme = TitleMenu.createTheme(sheets);
         try (UiScreen screen = new UiScreen(theme, cache, textures))
         {
-            final Parameters parameters = new Parameters();
+            final StepperParameters parameters = new StepperParameters();
             screen.setListener(parameters);
             screen.open(parameters.createPage(screen));
             final UiInput input = new UiInput();
@@ -198,96 +194,5 @@ public final class StepperExample
         }
         sheets.release();
         return events;
-    }
-
-    /**
-     * The page and the listener: the count and the speed in a column and a return button. The listener writes the text
-     * of the stepper changed from its value, as a game does with the value it shows, and writes down what it did.
-     */
-    private static final class Parameters implements UiListener
-    {
-        /** Characters reserved in the text of a value. */
-        private static final int TEXT_CAPACITY = 16;
-
-        /** What the game did, in order. */
-        private final List<String> events = new ArrayList<>();
-        /** The count, without bounds. */
-        private final Stepper count = new Stepper(COUNT, "COUNT", 1.0);
-        /** The speed, from {@link StepperExample#SPEED_MIN} on. */
-        private final Stepper speed = new Stepper(SPEED, "SPEED", SPEED_MIN, Stepper.NO_MAX, SPEED_STEP);
-        /** The text of the count, changed in place. */
-        private final StringBuilder countText = new StringBuilder(TEXT_CAPACITY);
-        /** The text of the speed, changed in place. */
-        private final StringBuilder speedText = new StringBuilder(TEXT_CAPACITY);
-
-        /**
-         * Creates the listener.
-         */
-        Parameters()
-        {
-            super();
-        }
-
-        /**
-         * Creates the page, with the values shown.
-         *
-         * @param screen The screen of the page.
-         * @return The page, to open.
-         */
-        Page createPage(UiScreen screen)
-        {
-            final Page page = new Page(screen);
-            page.add(count);
-            page.add(speed);
-            page.add(new Button(RETURN, "RETURN"));
-            page.setWrap(false);
-            page.column(LEFT, TOP, WIDTH, HEIGHT, SPACING);
-            show(count, countText);
-            show(speed, speedText);
-            return page;
-        }
-
-        /**
-         * Returns what the game did.
-         *
-         * @return The events, in order.
-         */
-        List<String> getEvents()
-        {
-            return List.copyOf(events);
-        }
-
-        @Override
-        public void onChanged(Widget widget)
-        {
-            if (widget == count)
-            {
-                show(count, countText);
-            }
-            else if (widget == speed)
-            {
-                show(speed, speedText);
-            }
-            events.add(widget.getId() + " " + widget.getValueText());
-        }
-
-        @Override
-        public void onBack(Page page)
-        {
-            events.add("back");
-        }
-
-        /**
-         * Writes the value of a stepper as the whole number it holds, without allocation, as its value text.
-         *
-         * @param stepper The stepper.
-         * @param text The text of the stepper.
-         */
-        private static void show(Stepper stepper, StringBuilder text)
-        {
-            text.setLength(0);
-            text.append((long) stepper.getValue());
-            stepper.setValueText(text);
-        }
     }
 }

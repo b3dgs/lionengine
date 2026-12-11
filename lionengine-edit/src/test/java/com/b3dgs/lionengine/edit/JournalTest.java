@@ -173,7 +173,7 @@ final class JournalTest
      * @param document The document, at its opening.
      * @return The journal.
      */
-    private static Journal record(EditDocument document)
+    private static Journal recordOf(EditDocument document)
     {
         final Journal journal = new Journal();
         journal.apply(document, labeled(REPLACE_A, "drag"));
@@ -273,7 +273,7 @@ final class JournalTest
     @Test
     void testWriteThenRead()
     {
-        final Journal journal = record(open(BASE));
+        final Journal journal = recordOf(open(BASE));
         final byte[] bytes = journal.toBytes();
         final Journal read = Journal.read(bytes, SOURCE);
 
@@ -308,8 +308,8 @@ final class JournalTest
         assertEquals("drag", root.asObject().get("groups").asArray().get(0).asObject().get("label").asString());
         assertFalse(root.asObject().get("groups").asArray().get(1).asObject().has("label"));
         assertEquals(Journal.FORMAT, root.asObject().get("format").asString());
-        assertEquals(new Journal().toText().replace(" ", "").replace("\n", ""),
-                     "{\"format\":\"lionengine.journal\",\"version\":1,\"groups\":[]}");
+        assertEquals("{\"format\":\"lionengine.journal\",\"version\":1,\"groups\":[]}",
+                     new Journal().toText().replace(" ", "").replace("\n", ""));
     }
 
     /**
@@ -376,12 +376,13 @@ final class JournalTest
     void testReadArguments()
     {
         final byte[] bytes = new byte[0];
+        final Journal journal = new Journal();
 
         assertThrows(DefinitionException.class, () -> read("[]"));
         assertThrows(IllegalArgumentException.class, () -> Journal.read((JsonValue) null));
         assertThrows(IllegalArgumentException.class, () -> Journal.read(null, SOURCE));
         assertThrows(IllegalArgumentException.class, () -> Journal.read(bytes, null));
-        assertThrows(IllegalArgumentException.class, () -> new Journal().write(null));
+        assertThrows(IllegalArgumentException.class, () -> journal.write(null));
     }
 
     /**
@@ -459,7 +460,7 @@ final class JournalTest
     void testReplaySameBase()
     {
         final EditDocument recorder = open(BASE);
-        final Journal journal = record(recorder);
+        final Journal journal = recordOf(recorder);
         final EditDocument copy = open(BASE);
 
         final ReplayResult result = Journal.read(journal.toBytes(), SOURCE).replay(List.of(copy));
@@ -688,7 +689,7 @@ final class JournalTest
     void testReplayArguments()
     {
         final EditDocument document = open(BASE);
-        final Journal journal = record(open(BASE));
+        final Journal journal = recordOf(open(BASE));
         final List<EditDocument> twice = List.of(document, document);
         final List<EditDocument> withNull = new ArrayList<>();
         withNull.add(null);

@@ -193,8 +193,9 @@ final class SheetReloadTest
         }, STEP, AnimationLoop.LOOP);
         assertThrows(IllegalArgumentException.class, () -> hero.replace(outside));
         assertEquals(6, hero.getSprite().getFrame());
-        assertThrows(IllegalStateException.class,
-                     () -> new AnimatedSprite(new Sprite(sheet)).replace(sheet.getAnimation("walk")));
+        final AnimatedSprite fresh = new AnimatedSprite(new Sprite(sheet));
+        final Animation walk = sheet.getAnimation("walk");
+        assertThrows(IllegalStateException.class, () -> fresh.replace(walk));
     }
 
     /**

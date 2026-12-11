@@ -157,31 +157,66 @@ final class MemberPath
      */
     private static Operation operation(boolean add, String pointer, Object value)
     {
-        final Operation operation;
-        if (value instanceof final JsonValue json)
+        return switch (value)
         {
-            operation = add ? Operation.add(pointer, json) : Operation.replace(pointer, json);
-        }
-        else if (value instanceof final Double real)
-        {
-            final double number = real.doubleValue();
-            operation = add ? Operation.add(pointer, number) : Operation.replace(pointer, number);
-        }
-        else if (value instanceof final Long integer)
-        {
-            final long number = integer.longValue();
-            operation = add ? Operation.add(pointer, number) : Operation.replace(pointer, number);
-        }
-        else if (value instanceof final Boolean bool)
-        {
-            final boolean flag = bool.booleanValue();
-            operation = add ? Operation.add(pointer, flag) : Operation.replace(pointer, flag);
-        }
-        else
-        {
-            operation = add ? Operation.add(pointer, (String) value) : Operation.replace(pointer, (String) value);
-        }
-        return operation;
+            case final JsonValue json -> add ? Operation.add(pointer, json) : Operation.replace(pointer, json);
+            case final Double real -> operation(add, pointer, real.doubleValue());
+            case final Long integer -> operation(add, pointer, integer.longValue());
+            case final Boolean bool -> operation(add, pointer, bool.booleanValue());
+            case null, default -> operation(add, pointer, (String) value);
+        };
+    }
+
+    /**
+     * Returns the operation of a real.
+     *
+     * @param add {@code true} for an {@code add}, {@code false} for a {@code replace}.
+     * @param pointer The pointer.
+     * @param value The value.
+     * @return The operation.
+     */
+    private static Operation operation(boolean add, String pointer, double value)
+    {
+        return add ? Operation.add(pointer, value) : Operation.replace(pointer, value);
+    }
+
+    /**
+     * Returns the operation of an integer.
+     *
+     * @param add {@code true} for an {@code add}, {@code false} for a {@code replace}.
+     * @param pointer The pointer.
+     * @param value The value.
+     * @return The operation.
+     */
+    private static Operation operation(boolean add, String pointer, long value)
+    {
+        return add ? Operation.add(pointer, value) : Operation.replace(pointer, value);
+    }
+
+    /**
+     * Returns the operation of a boolean.
+     *
+     * @param add {@code true} for an {@code add}, {@code false} for a {@code replace}.
+     * @param pointer The pointer.
+     * @param value The value.
+     * @return The operation.
+     */
+    private static Operation operation(boolean add, String pointer, boolean value)
+    {
+        return add ? Operation.add(pointer, value) : Operation.replace(pointer, value);
+    }
+
+    /**
+     * Returns the operation of a text.
+     *
+     * @param add {@code true} for an {@code add}, {@code false} for a {@code replace}.
+     * @param pointer The pointer.
+     * @param value The value.
+     * @return The operation.
+     */
+    private static Operation operation(boolean add, String pointer, String value)
+    {
+        return add ? Operation.add(pointer, value) : Operation.replace(pointer, value);
     }
 
     /** The parameter of the value of each level: a member, or the element of a range or a list. */

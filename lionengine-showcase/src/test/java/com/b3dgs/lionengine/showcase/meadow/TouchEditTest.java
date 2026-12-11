@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.showcase.TouchButtons;
@@ -66,8 +67,10 @@ final class TouchEditTest
     private static final double DRAG_STEP = 0.1;
     /** Tolerance on the drag. */
     private static final double EPSILON = 1.0e-9;
-    /** Rows of the page of the dust before its drag: the header, the rate, the speed, the life and the gravity. */
-    private static final int ROWS_BEFORE_DRAG = 5;
+    /** Row of the button of the next rows in the first page of the dust: after the header and six rows. */
+    private static final int MORE_ROW = 7;
+    /** Row of the drag in the second page of the dust: after the header and the second member of the gravity. */
+    private static final int ROWS_BEFORE_DRAG = 2;
     /** Top of the page of an inspector, in pixels: under the controls bar and its status line. */
     private static final int PAGE_TOP = 2 * (LiveEditor.TOUCH_ROW + LiveEditor.SPACING);
     /** The time of the clock, in nanoseconds. */
@@ -115,12 +118,15 @@ final class TouchEditTest
                                         saves.getLog().getSink());
         renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = DevelopmentBuild.create(platform,
-                                       renderer,
-                                       Assets.createResources(),
-                                       () -> now[0],
-                                       saves.getLog(),
-                                       edit);
+        final Resources resources = Assets.createResources();
+        if (edit)
+        {
+            game = DevelopmentBuild.createEditing(platform, renderer, resources, () -> now[0], saves.getLog());
+        }
+        else
+        {
+            game = DevelopmentBuild.create(platform, renderer, resources, () -> now[0], saves.getLog());
+        }
         game.keepSettings(saves.getStore());
         game.enableTouch();
         game.start();
@@ -370,9 +376,10 @@ final class TouchEditTest
         assertEquals(Dust.RUN_FILE, editor().getShownFile());
         assertEquals(RUN_DRAG, drag(), EPSILON);
 
+        final double pitch = LiveEditor.TOUCH_ROW + LiveEditor.SPACING;
+        touch(LiveEditor.PANEL_WIDTH / 2.0, PAGE_TOP + MORE_ROW * pitch + LiveEditor.TOUCH_ROW / 2.0);
         final double x = LiveEditor.PANEL_WIDTH - LiveEditor.TOUCH_ROW / 2.0;
-        final double y = PAGE_TOP + ROWS_BEFORE_DRAG * (LiveEditor.TOUCH_ROW + LiveEditor.SPACING)
-                         + LiveEditor.TOUCH_ROW / 2.0;
+        final double y = PAGE_TOP + ROWS_BEFORE_DRAG * pitch + LiveEditor.TOUCH_ROW / 2.0;
         touch(x, y);
         assertEquals(RUN_DRAG + DRAG_STEP, drag(), EPSILON);
         assertTrue(editor().isPaused());

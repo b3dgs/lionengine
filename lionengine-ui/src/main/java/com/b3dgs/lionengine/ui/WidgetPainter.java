@@ -168,7 +168,8 @@ final class WidgetPainter implements AutoCloseable
         final int color = theme.getTextColor(state);
         final int top = stepper.getY() + Math.floorDiv(stepper.getHeight() - font.getLineHeight() * scale, 2);
         final int center = Math.floorDiv(minusX + partWidth + plusX, 2);
-        font.draw(commands, stepper.getLabel(), stepper.getX() + theme.getPadding(), top, TextAlign.LEFT, scale, color);
+        final double labelX = (double) stepper.getX() + theme.getPadding();
+        font.draw(commands, stepper.getLabel(), labelX, top, TextAlign.LEFT, scale, color);
         font.draw(commands, stepper.getValueText(), center, top, TextAlign.CENTER, scale, color);
     }
 
@@ -203,7 +204,7 @@ final class WidgetPainter implements AutoCloseable
         shapes.color(fill).fillRectangle(commands, (float) left, (float) top, (float) width, (float) height);
         final int side = Math.min(width, height);
         final int thickness = Math.min(theme.getScale(), side);
-        final int length = Math.min(side, Math.max(thickness, side / 2));
+        final int length = Math.clamp(side / 2, thickness, side);
         final int barLeft = left + Math.floorDiv(width - length, 2);
         final int barTop = top + Math.floorDiv(height - thickness, 2);
         shapes.color(sign).fillRectangle(commands, (float) barLeft, (float) barTop, (float) length, (float) thickness);

@@ -69,6 +69,8 @@ final class PageBuilder
     static final String TRAIT_SEPARATOR = "#";
     /** Height of the frame the pages fit in, in pixels (a frame of 640 by 360). */
     static final int FRAME_HEIGHT = 360;
+    /** Width of the frame the interface is drawn in, in pixels: the width of the background of the bar. */
+    static final int FRAME_WIDTH = 640;
     /** The fewest rows of a page: its first row, a row and the button of the next rows. */
     private static final int MIN_ROWS = 3;
     /** Suffix of the id of a back button. */

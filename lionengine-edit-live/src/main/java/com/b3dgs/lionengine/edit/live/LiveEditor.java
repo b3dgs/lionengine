@@ -197,11 +197,11 @@ public final class LiveEditor
     /** The documents opened. */
     private final Documents documents;
     /** The journal of the run. */
-    private final Journal journal = new Journal();
+    private final Journal runJournal = new Journal();
     /** The simulation of the game. */
     private final Simulation simulation = new Simulation();
     /** {@code true} once closed; read by the posts of any thread. */
-    private volatile boolean closed;
+    private volatile boolean editorClosed;
     /** The last refusal, {@code null} if none. */
     private RuntimeException lastRefusal;
     /** The number of refusals. */
@@ -278,13 +278,7 @@ public final class LiveEditor
             throw new IllegalArgumentException("Format and reloader must not be null");
         }
         checkOpen();
-        List<LiveReloader> list = reloaders.get(format);
-        if (list == null)
-        {
-            list = new ArrayList<>();
-            reloaders.put(format, list);
-        }
-        list.add(reloader);
+        reloaders.computeIfAbsent(format, name -> new ArrayList<>()).add(reloader);
     }
 
     /**
@@ -346,7 +340,7 @@ public final class LiveEditor
         {
             throw new IllegalArgumentException("Group must not be null");
         }
-        return !closed && inbox.post(() -> deliverApply(key, group, merge));
+        return !editorClosed && inbox.post(() -> deliverApply(key, group, merge));
     }
 
     /**
@@ -359,7 +353,7 @@ public final class LiveEditor
     public boolean postUndo(ResourceKey key)
     {
         checkKey(key);
-        return !closed && inbox.post(() -> deliverHistory(key, true));
+        return !editorClosed && inbox.post(() -> deliverHistory(key, true));
     }
 
     /**
@@ -372,7 +366,7 @@ public final class LiveEditor
     public boolean postRedo(ResourceKey key)
     {
         checkKey(key);
-        return !closed && inbox.post(() -> deliverHistory(key, false));
+        return !editorClosed && inbox.post(() -> deliverHistory(key, false));
     }
 
     /**
@@ -405,7 +399,7 @@ public final class LiveEditor
      */
     public int getJournalSize()
     {
-        return journal.size();
+        return runJournal.size();
     }
 
     /**
@@ -484,7 +478,7 @@ public final class LiveEditor
     public void save()
     {
         checkOpen();
-        store.write(JOURNAL, journal.toBytes());
+        store.write(JOURNAL, runJournal.toBytes());
     }
 
     /**
@@ -634,7 +628,7 @@ public final class LiveEditor
      */
     public void close()
     {
-        if (!closed)
+        if (!editorClosed)
         {
             if (ui != null)
             {
@@ -647,7 +641,7 @@ public final class LiveEditor
             }
             finally
             {
-                closed = true;
+                editorClosed = true;
                 documents.clear();
                 reloaders.clear();
             }
@@ -661,7 +655,7 @@ public final class LiveEditor
      */
     public boolean isClosed()
     {
-        return closed;
+        return editorClosed;
     }
 
     /**
@@ -673,12 +667,12 @@ public final class LiveEditor
      */
     private void deliverApply(ResourceKey key, OperationGroup group, boolean merge)
     {
-        if (!closed)
+        if (!editorClosed)
         {
             try
             {
                 final EditDocument document = getDocument(key);
-                journal.apply(document, group, merge);
+                runJournal.apply(document, group, merge);
                 reload(document);
             }
             catch (final DefinitionException | ResourceException exception)
@@ -696,7 +690,7 @@ public final class LiveEditor
      */
     private void deliverHistory(ResourceKey key, boolean undo)
     {
-        if (!closed)
+        if (!editorClosed)
         {
             try
             {
@@ -728,11 +722,11 @@ public final class LiveEditor
     {
         if (undo)
         {
-            journal.undo(document);
+            runJournal.undo(document);
         }
         else
         {
-            journal.redo(document);
+            runJournal.redo(document);
         }
     }
 
@@ -777,7 +771,7 @@ public final class LiveEditor
      */
     private void checkOpen()
     {
-        if (closed)
+        if (editorClosed)
         {
             throw new IllegalStateException(CLOSED);
         }

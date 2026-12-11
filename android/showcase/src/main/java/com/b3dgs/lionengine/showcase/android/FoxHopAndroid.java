@@ -59,7 +59,16 @@ public final class FoxHopAndroid extends ShowcaseActivity
     @Override
     protected Showcase create(Platform platform, RenderBackend renderer, Resources resources, Log log)
     {
-        return DevelopmentBuild.create(platform, renderer, resources, System::nanoTime, log, isDevelopment(log));
+        final Game game;
+        if (isDevelopment(log))
+        {
+            game = DevelopmentBuild.createEditing(platform, renderer, resources, System::nanoTime, log);
+        }
+        else
+        {
+            game = DevelopmentBuild.create(platform, renderer, resources, System::nanoTime, log);
+        }
+        return game;
     }
 
     /**

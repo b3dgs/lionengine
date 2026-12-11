@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.ui.Page;
 import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.UiTheme;
@@ -52,6 +53,9 @@ import com.b3dgs.lionengine.ui.Widget;
  */
 final class LiveInterface implements AutoCloseable
 {
+    /** The alpha bits of a color: fully opaque. */
+    private static final int OPAQUE = 0xFF000000;
+
     /** The screen of the controls bar. */
     private final UiScreen controls;
     /** The screen of the inspector. */
@@ -158,8 +162,8 @@ final class LiveInterface implements AutoCloseable
         shapes.layer(layer);
         if (back != UiTheme.NO_FILL)
         {
-            background(commands, controls);
-            background(commands, panel);
+            background(commands, controls, PageBuilder.FRAME_WIDTH);
+            background(commands, panel, 0);
         }
         picker.draw(commands, shapes, view);
         panel.render(commands, layer + 1);
@@ -172,10 +176,13 @@ final class LiveInterface implements AutoCloseable
      *
      * @param commands The command buffer of the frame.
      * @param screen The screen.
+     * @param minWidth The least width of the background, in pixels, {@code 0} for none: the frame for the bar, whose
+     *            background is then opaque, so that no text of the game shows through it.
      */
-    private void background(CommandBuffer commands, UiScreen screen)
+    private void background(CommandBuffer commands, UiScreen screen, int minWidth)
     {
-        final List<Widget> widgets = screen.getPage().getWidgets();
+        final Page page = screen.getPage();
+        final List<Widget> widgets = page == null ? List.of() : page.getWidgets();
         int right = 0;
         int top = Integer.MAX_VALUE;
         int bottom = 0;
@@ -192,8 +199,10 @@ final class LiveInterface implements AutoCloseable
         if (right > 0)
         {
             final int y = Math.max(0, top - LiveEditor.SPACING);
-            shapes.color(back);
-            shapes.fillRectangle(commands, 0, y, right + LiveEditor.SPACING, bottom + LiveEditor.SPACING - y);
+            shapes.color(minWidth > 0 ? back | OPAQUE : back);
+            final int width = Math.max(minWidth, right + LiveEditor.SPACING);
+            final int height = bottom + LiveEditor.SPACING - y;
+            shapes.fillRectangle(commands, 0.0F, (float) y, (float) width, (float) height);
         }
     }
 

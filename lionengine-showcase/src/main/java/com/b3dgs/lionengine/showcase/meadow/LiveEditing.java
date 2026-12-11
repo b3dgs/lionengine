@@ -149,7 +149,7 @@ final class LiveEditing implements Editing
             }
             if (editor.isInterfaceOpen())
             {
-                files.expose(objects, actors, game.getParticles());
+                LiveFiles.expose(objects, actors, game.getParticles());
                 fill();
                 view = camera.getViewTransform(1.0);
                 editor.update(input, view, seconds);
@@ -173,7 +173,7 @@ final class LiveEditing implements Editing
         }
         else
         {
-            files.expose(objects, actors, game.getParticles());
+            LiveFiles.expose(objects, actors, game.getParticles());
             editor.openInterface(theme,
                                  game.getAssets().getCache(),
                                  game.getTextures(),
@@ -259,7 +259,7 @@ final class LiveEditing implements Editing
      */
     ParticleDefinition getDefinition(ResourceKey file)
     {
-        return files.getDefinition(file, game.getParticles());
+        return LiveFiles.getDefinition(file, game.getParticles());
     }
 
     /**

@@ -204,7 +204,7 @@ final class ApplyDocuments
         }
         catch (final DefinitionException | ResourceException exception)
         {
-            failures.put(key, exception.getMessage());
+            failures.put(key, ValidateCommand.describe(exception));
         }
         catch (final IOException exception)
         {

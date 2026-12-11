@@ -50,11 +50,11 @@ import com.b3dgs.lionengine.resources.Resources;
  * </p>
  *
  * <p>
- * The journal ({@link Journal}, ADR-0345): {@link #record(byte[])} applies the gesture through a journal, which adds
- * the group as recorded, with the key of the file and the revision and hash it applied to; the journal is a file of
- * its own ({@code lionengine.journal}) that {@link #replay(Journal, byte[])} replays on another copy of the file: the
- * group applies when that copy has the same hash, or when its {@code test} passes, and is skipped, with its reason,
- * when the drag has changed meanwhile.
+ * The journal ({@link Journal}, ADR-0345): {@link #recordGesture(byte[])} applies the gesture through a journal,
+ * which adds the group as recorded, with the key of the file and the revision and hash it applied to; the journal is
+ * a file of its own ({@code lionengine.journal}) that {@link #replay(Journal, byte[])} replays on another copy of the
+ * file: the group applies when that copy has the same hash, or when its {@code test} passes, and is skipped, with its
+ * reason, when the drag has changed meanwhile.
  * </p>
  *
  * @since 11.0.0
@@ -156,7 +156,7 @@ public final class EditDocumentExample
      * @return The journal, with the one group of the gesture, as recorded.
      * @throws DefinitionException If the file is not a particle file, or the drag is not {@link #OLD_DRAG}.
      */
-    public static Journal record(byte[] file)
+    public static Journal recordGesture(byte[] file)
     {
         final EditDocument document = open(file);
         final Journal journal = new Journal();
@@ -167,7 +167,7 @@ public final class EditDocumentExample
     /**
      * Opens another copy of the particle file and replays a journal on it.
      *
-     * @param journal The journal, such as the one {@link #record(byte[])} gave, or read from its file.
+     * @param journal The journal, such as the one {@link #recordGesture(byte[])} gave, or read from its file.
      * @param file The bytes of the copy of the particle file, in UTF-8.
      * @return What became of each group: applied, skipped with its reason, or refused.
      * @throws DefinitionException If the copy is not a particle file the engine reads.
@@ -206,7 +206,7 @@ public final class EditDocumentExample
         log.log(LogLevel.INFO, "Hash after the undo: " + document.getHash());
         log.log(LogLevel.INFO, REVISION, document.getRevision());
 
-        final Journal journal = record(file);
+        final Journal journal = recordGesture(file);
         log.log(LogLevel.INFO, journal.toText());
         final byte[] changed = DUST_FILE.replace("\"drag\": 4", "\"drag\": 5").getBytes(StandardCharsets.UTF_8);
         log.log(LogLevel.INFO, "Replay on the same file: " + replay(journal, file).getEntries());

@@ -80,15 +80,25 @@ final class InspectorTest
     }
 
     /**
-     * With a mouse, the page of the file holds its key and one widget per parameter by its type, the header left out,
-     * each showing the value of the file or the default of an absent member.
+     * Opens the file with every type of parameter, with a mouse.
+     *
+     * @return The widgets of its page.
      */
-    @Test
-    void testWidgetPerType()
+    private List<Widget> openAll()
     {
         fixture.open(LiveFrontEnd.MOUSE);
         selectAll();
-        final List<Widget> widgets = fixture.widgets();
+        return fixture.widgets();
+    }
+
+    /**
+     * With a mouse, the page of the file holds its key and one widget per parameter by its type, the header left out:
+     * the label and the sliders, each showing the value of the file or the default of an absent member.
+     */
+    @Test
+    void testWidgetPerTypeSliders()
+    {
+        final List<Widget> widgets = openAll();
 
         assertEquals(10, widgets.size());
         assertEquals(EditorFixture.ALL.path(), assertInstanceOf(Label.class, widgets.get(0)).getLabel().toString());
@@ -102,6 +112,17 @@ final class InspectorTest
         assertEquals(ParameterWidget.REAL_DIVISIONS, ratio.getMax());
         assertEquals(25, ratio.getValue());
         assertEquals("0.25", ratio.getValueText().toString());
+    }
+
+    /**
+     * With a mouse, the steppers, the toggle, the choice and the label of the page show the value of the file or the
+     * default of an absent member.
+     */
+    @Test
+    void testWidgetPerTypeOthers()
+    {
+        final List<Widget> widgets = openAll();
+
         final Stepper score = assertInstanceOf(Stepper.class, widgets.get(4));
         assertEquals(Stepper.NO_MIN, score.getMin());
         assertEquals(1.0, score.getStep());

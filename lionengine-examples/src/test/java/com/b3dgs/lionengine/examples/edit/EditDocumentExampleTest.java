@@ -196,7 +196,7 @@ final class EditDocumentExampleTest
     @Test
     void testJournalSameBase()
     {
-        final Journal journal = EditDocumentExample.record(file());
+        final Journal journal = EditDocumentExample.recordGesture(file());
         final Journal read = Journal.read(journal.toBytes(), "journal.json");
 
         final ReplayResult result = EditDocumentExample.replay(read, file());
@@ -216,7 +216,7 @@ final class EditDocumentExampleTest
     @Test
     void testJournalChangedBase()
     {
-        final Journal journal = EditDocumentExample.record(file());
+        final Journal journal = EditDocumentExample.recordGesture(file());
         final byte[] drag = EditDocumentExample.DUST_FILE.replace("\"drag\": 4", "\"drag\": 5")
                                                          .getBytes(StandardCharsets.UTF_8);
         final byte[] rate = EditDocumentExample.DUST_FILE.replace("\"rate\": 8", "\"rate\": 9")

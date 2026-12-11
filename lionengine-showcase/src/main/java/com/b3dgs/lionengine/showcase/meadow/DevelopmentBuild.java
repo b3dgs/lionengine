@@ -61,31 +61,41 @@ public final class DevelopmentBuild
     }
 
     /**
-     * Creates the game on a platform with its files read from given resources and, for a development build, its
-     * in-game editor with the touch front-end: two fingers held on the frame open it, a tap selects, the back key
-     * closes it.
+     * Creates the game on a platform with its files read from given resources, without an in-game editor: a game that
+     * is not a development build.
+     *
+     * @param platform The platform, not started; the game attaches the render backend to it.
+     * @param renderer The render backend.
+     * @param resources The resources serving the game files under their keys.
+     * @param clock The clock of the loop.
+     * @param log The log of the game.
+     * @return The game.
+     */
+    public static Game create(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
+    {
+        return Game.create(platform, renderer, resources, clock, log);
+    }
+
+    /**
+     * Creates the game on a platform with its files read from given resources and its in-game editor with the touch
+     * front-end, for a development build ({@link #isDevelopment(Object)}): two fingers held on the frame open it, a
+     * tap selects, the back key closes it.
      *
      * @param platform The platform, not started; the game attaches the render backend to it.
      * @param renderer The render backend.
      * @param resources The resources serving the game files under their keys.
      * @param clock The clock of the loop.
      * @param log The log of the game; the editor logs the changes it refuses there.
-     * @param edit {@code true} for a development build ({@link #isDevelopment(Object)}), {@code false} for a game that
-     *            holds no editor.
      * @return The game.
      */
-    public static Game create(Platform platform,
-                              RenderBackend renderer,
-                              Resources resources,
-                              Clock clock,
-                              Log log,
-                              boolean edit)
+    public static Game createEditing(Platform platform,
+                                     RenderBackend renderer,
+                                     Resources resources,
+                                     Clock clock,
+                                     Log log)
     {
         final Game game = Game.create(platform, renderer, resources, clock, log);
-        if (edit)
-        {
-            game.setEditing(new LiveEditing(game, log, LiveFrontEnd.TOUCH));
-        }
+        game.setEditing(new LiveEditing(game, log, LiveFrontEnd.TOUCH));
         return game;
     }
 

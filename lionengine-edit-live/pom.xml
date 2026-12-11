@@ -11,12 +11,14 @@
     <artifactId>lionengine-edit-live</artifactId>
     <packaging>jar</packaging>
     <name>LionEngine Edit Live</name>
-    <description>In-game editor: edit documents changed between two steps of a running game, live reloaders</description>
+    <description>In-game editor: edit documents changed between two steps of a running game,
+        live reloaders</description>
     <properties>
         <radial.base-package>com.b3dgs.lionengine.edit.live</radial.base-package>
     </properties>
     <dependencies>
-        <!-- ADR-0330 decision 7, ADR-0349: the dependencies of phase E2; level comes with phase E5, network with E6. -->
+        <!-- ADR-0330 decision 7, ADR-0349: the dependencies of phase E2;
+             level comes with phase E5, network with E6. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-core</artifactId>

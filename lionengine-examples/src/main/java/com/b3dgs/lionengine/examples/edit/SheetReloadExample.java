@@ -20,8 +20,6 @@ import java.util.List;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditFormat;
-import com.b3dgs.lionengine.edit.Operation;
-import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.SheetReloader;
@@ -29,18 +27,13 @@ import com.b3dgs.lionengine.graphics.AnimatedSprite;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
-import com.b3dgs.lionengine.graphics.Sprite;
-import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.b3dgs.lionengine.runtime.RenderCallback;
-import com.b3dgs.lionengine.runtime.UpdateCallback;
 
 /**
  * A sprite sheet file changed between two steps of a running game by its in-game editor (REQ-EDIT-004, ADR-0335,
@@ -87,9 +80,9 @@ public final class SheetReloadExample
     /** Steps run. */
     public static final int STEPS = 40;
     /** Name of the walk animation. */
-    private static final String WALK = "walk";
+    static final String WALK = "walk";
     /** Pointer of the duration of a frame of the walk. */
-    private static final String DURATION = "/animations/walk/frameDuration";
+    static final String DURATION = "/animations/walk/frameDuration";
 
     /**
      * Private constructor.
@@ -112,8 +105,8 @@ public final class SheetReloadExample
      */
     public static Result run(Resources resources, TextureStore textures, ResourceProvider storage, Log log)
     {
-        final Game game = new Game(resources, textures);
-        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, game.clock, log, game, game);
+        final SheetReloadGame game = new SheetReloadGame(resources, textures);
+        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, game.getClock(), log, game, game);
         final EditFormat format = new EditFormat(SheetLoader.FORMAT,
                                                  SheetLoader.getSchema(),
                                                  (root, res, key) -> Sheets.check(res, key, textures));
@@ -123,26 +116,26 @@ public final class SheetReloadExample
                                                  List.of(format),
                                                  new SaveStore(storage),
                                                  log);
-        editor.register(SheetLoader.FORMAT, game.reloader);
-        game.editor = editor;
+        editor.register(SheetLoader.FORMAT, game.getReloader());
+        game.setEditor(editor);
         loop.iterate();
-        while (game.steps < STEPS)
+        while (game.getSteps() < STEPS)
         {
-            game.clock.nanos += LoopConfig.DEFAULT.stepNanos();
+            game.getClock().advance(LoopConfig.DEFAULT.stepNanos());
             loop.iterate();
         }
         editor.close();
         game.close();
-        return new Result(game.switchesBefore,
-                          game.switchesAfter,
-                          game.hero.getAnimation().getFrameDuration(0),
-                          game.sheet.getAnimation(WALK).getFrameDuration(0));
+        return new Result(game.getSwitchesBefore(),
+                          game.getSwitchesAfter(),
+                          game.getSpriteDuration(),
+                          game.getSheetDuration());
     }
 
     /**
      * Sheet groups of the example.
      */
-    private static final class Sheets
+    static final class Sheets
     {
         /**
          * Creates a group over the resources of the game.
@@ -197,110 +190,5 @@ public final class SheetReloadExample
     public record Result(int switchesBefore, int switchesAfter, double spriteDuration, double sheetDuration)
     {
         // Value type of the example.
-    }
-
-    /**
-     * Clock moved by the example, in nanoseconds.
-     */
-    private static final class SimulatedClock implements Clock
-    {
-        /** Current time, in nanoseconds. */
-        private long nanos;
-
-        /**
-         * Creates a clock at time {@code 0}.
-         */
-        SimulatedClock()
-        {
-            super();
-        }
-
-        @Override
-        public long nanoTime()
-        {
-            return nanos;
-        }
-    }
-
-    /**
-     * The game: a hero walking, its animation advanced at each step; posts the change.
-     */
-    private static final class Game implements UpdateCallback, RenderCallback, AutoCloseable
-    {
-        /** The clock of the loop. */
-        private final SimulatedClock clock = new SimulatedClock();
-        /** The group of the sheet. */
-        private final SheetGroup group;
-        /** The sheet. */
-        private final SpriteSheet sheet;
-        /** The hero. */
-        private final AnimatedSprite hero;
-        /** The reloader of the sheet files. */
-        private final SheetReloader reloader;
-        /** The change the editor posts: the duration of a frame of the walk. */
-        private final OperationGroup change = new OperationGroup(List.of(Operation.replace(DURATION, SLOW)), WALK);
-        /** The editor, set before the first step. */
-        private LiveEditor editor;
-        /** Steps run. */
-        private int steps;
-        /** Changes of frame up to the change. */
-        private int switchesBefore;
-        /** Changes of frame after it. */
-        private int switchesAfter;
-
-        /**
-         * Creates the game: its sheet, its hero walking and the reloader that knows them.
-         *
-         * @param resources The resources of the game.
-         * @param textures The textures of the render backend.
-         */
-        Game(Resources resources, TextureStore textures)
-        {
-            group = Sheets.create(resources, textures);
-            sheet = new SheetLoader(resources).load(group, HERO);
-            hero = new AnimatedSprite(new Sprite(sheet));
-            hero.play(sheet.getAnimation(WALK));
-            reloader = new SheetReloader(resources);
-            reloader.add(HERO, sheet, hero);
-        }
-
-        @Override
-        public void update(double seconds)
-        {
-            steps++;
-            final int before = hero.getSprite().getFrame();
-            if (editor.stepsWorld())
-            {
-                hero.update(seconds);
-            }
-            if (hero.getSprite().getFrame() != before)
-            {
-                if (steps <= CHANGE_STEP)
-                {
-                    switchesBefore++;
-                }
-                else
-                {
-                    switchesAfter++;
-                }
-            }
-            if (steps == CHANGE_STEP)
-            {
-                editor.post(HERO, change);
-            }
-        }
-
-        @Override
-        public void render(double alpha, double elapsedSeconds)
-        {
-            // Headless: nothing drawn.
-        }
-
-        @Override
-        public void close()
-        {
-            reloader.remove(HERO, hero);
-            group.release();
-        }
     }
 }

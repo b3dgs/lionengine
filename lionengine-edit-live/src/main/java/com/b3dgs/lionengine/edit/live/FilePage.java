@@ -72,13 +72,10 @@ final class FilePage
     private static JsonObject child(JsonObject object, String name)
     {
         JsonObject child = null;
-        if (object.has(name))
+        final JsonValue value = object.get(name);
+        if (value != null && value.getKind() == JsonValue.Kind.OBJECT)
         {
-            final JsonValue value = object.get(name);
-            if (value.getKind() == JsonValue.Kind.OBJECT)
-            {
-                child = value.asObject();
-            }
+            child = value.asObject();
         }
         return child;
     }

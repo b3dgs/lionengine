@@ -79,23 +79,23 @@ final class ControlsBar implements UiListener
     /** The inspector, which tells the file shown. */
     private final Inspector inspector;
     /** The pause and resume button. */
-    private final Button pause;
+    private final Button pauseButton;
     /** The step button. */
-    private final Button step;
+    private final Button stepButton;
     /** The button of the normal speed. */
-    private final Button normal;
+    private final Button normalButton;
     /** The button of half the speed. */
-    private final Button half;
+    private final Button halfButton;
     /** The button of a quarter of the speed. */
-    private final Button quarter;
+    private final Button quarterButton;
     /** The undo button. */
-    private final Button undo;
+    private final Button undoButton;
     /** The redo button. */
-    private final Button redo;
+    private final Button redoButton;
     /** The save button. */
-    private final Button save;
+    private final Button saveButton;
     /** The line of the last refusal. */
-    private final Label status = new Label(STATUS, "");
+    private final Label statusLabel = new Label(STATUS, "");
     /** The refusals shown. */
     private int refusals;
 
@@ -111,28 +111,28 @@ final class ControlsBar implements UiListener
     {
         this.editor = editor;
         this.inspector = inspector;
-        pause = new Button(PAUSE, PAUSE_TEXT);
-        step = new Button(STEP, "STEP");
-        normal = new Button(NORMAL, "1X");
-        half = new Button(HALF, "HALF");
-        quarter = new Button(QUARTER, "QUARTER");
-        undo = new Button(UNDO, "UNDO");
-        redo = new Button(REDO, "REDO");
-        save = new Button(SAVE, "SAVE");
+        pauseButton = new Button(PAUSE, PAUSE_TEXT);
+        stepButton = new Button(STEP, "STEP");
+        normalButton = new Button(NORMAL, "1X");
+        halfButton = new Button(HALF, "HALF");
+        quarterButton = new Button(QUARTER, "QUARTER");
+        undoButton = new Button(UNDO, "UNDO");
+        redoButton = new Button(REDO, "REDO");
+        saveButton = new Button(SAVE, "SAVE");
         final Page page = new Page(screen);
         page.setAxis(Page.Axis.HORIZONTAL);
-        page.add(pause);
-        page.add(step);
-        page.add(normal);
-        page.add(half);
-        page.add(quarter);
-        page.add(undo);
-        page.add(redo);
-        page.add(save);
+        page.add(pauseButton);
+        page.add(stepButton);
+        page.add(normalButton);
+        page.add(halfButton);
+        page.add(quarterButton);
+        page.add(undoButton);
+        page.add(redoButton);
+        page.add(saveButton);
         page.add(new Button(CLOSE, "CLOSE"));
         page.row(0, 0, LiveEditor.BUTTON_WIDTH, row, LiveEditor.SPACING);
-        status.setBounds(0, row + LiveEditor.SPACING, WIDTH, row);
-        page.add(status);
+        statusLabel.setBounds(0, row + LiveEditor.SPACING, WIDTH, row);
+        page.add(statusLabel);
         screen.open(page);
         refusals = editor.getRefusalCount();
     }
@@ -143,15 +143,15 @@ final class ControlsBar implements UiListener
      */
     void refresh()
     {
-        pause.setLabel(editor.isPaused() ? RESUME_TEXT : PAUSE_TEXT);
+        pauseButton.setLabel(editor.isPaused() ? RESUME_TEXT : PAUSE_TEXT);
         final ResourceKey key = inspector.getShown();
         final EditDocument document = key != null && editor.isOpened(key) ? editor.getDocument(key) : null;
-        undo.setEnabled(document != null && document.canUndo());
-        redo.setEnabled(document != null && document.canRedo());
+        undoButton.setEnabled(document != null && document.canUndo());
+        redoButton.setEnabled(document != null && document.canRedo());
         if (editor.getRefusalCount() != refusals)
         {
             refusals = editor.getRefusalCount();
-            status.setLabel(message(editor.getLastRefusal()));
+            statusLabel.setLabel(message(editor.getLastRefusal()));
         }
     }
 
@@ -173,23 +173,23 @@ final class ControlsBar implements UiListener
     private boolean simulate(Widget widget)
     {
         boolean done = true;
-        if (widget == pause)
+        if (widget == pauseButton)
         {
             togglePause();
         }
-        else if (widget == step)
+        else if (widget == stepButton)
         {
             editor.step();
         }
-        else if (widget == normal)
+        else if (widget == normalButton)
         {
             editor.setSlowdown(LiveEditor.NORMAL);
         }
-        else if (widget == half)
+        else if (widget == halfButton)
         {
             editor.setSlowdown(LiveEditor.HALF);
         }
-        else if (widget == quarter)
+        else if (widget == quarterButton)
         {
             editor.setSlowdown(LiveEditor.QUARTER);
         }
@@ -208,11 +208,11 @@ final class ControlsBar implements UiListener
      */
     private void edit(Widget widget)
     {
-        if (widget == undo || widget == redo)
+        if (widget == undoButton || widget == redoButton)
         {
-            history(widget == undo);
+            history(widget == undoButton);
         }
-        else if (widget == save)
+        else if (widget == saveButton)
         {
             saveJournal();
         }

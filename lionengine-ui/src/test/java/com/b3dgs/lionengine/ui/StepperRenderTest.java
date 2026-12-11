@@ -57,8 +57,6 @@ final class StepperRenderTest
     private static final int ROW = 12;
     /** Spacing of the rows. */
     private static final int SPACING = 2;
-    /** Top of the texts of the first row. */
-    private static final int TEXT_TOP = TOP + (ROW - UiFixture.GLYPH) / 2;
     /** Left edge of the {@code -} part. */
     private static final int MINUS_X = LEFT + WIDTH / 2;
     /** Left edge of the {@code +} part. */

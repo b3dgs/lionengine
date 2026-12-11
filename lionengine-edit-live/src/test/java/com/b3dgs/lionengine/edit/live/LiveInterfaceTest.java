@@ -26,6 +26,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.ui.UiTheme;
 import com.b3dgs.lionengine.ui.Widget;
@@ -37,6 +38,8 @@ import com.b3dgs.lionengine.ui.Widget;
  */
 final class LiveInterfaceTest
 {
+    /** The alpha bits of a fully opaque color. */
+    private static final int OPAQUE = 0xFF000000;
     /** Index of the pause button. */
     private static final int PAUSE = 0;
     /** Index of the step button. */
@@ -167,9 +170,10 @@ final class LiveInterfaceTest
         assertTrue(fixture.update());
         fixture.input.setPointer(500.0, 300.0, false, true);
         assertFalse(fixture.update());
-        assertThrows(IllegalArgumentException.class, () -> fixture.editor.update(null, fixture.getView(), 0.0));
+        final ViewTransform view = fixture.getView();
+        assertThrows(IllegalArgumentException.class, () -> fixture.editor.update(null, view, 0.0));
         assertThrows(IllegalArgumentException.class, () -> fixture.editor.update(fixture.input, null, 0.0));
-        assertThrows(IllegalArgumentException.class, () -> fixture.editor.render(null, fixture.getView(), 0));
+        assertThrows(IllegalArgumentException.class, () -> fixture.editor.render(null, view, 0));
         assertThrows(IllegalArgumentException.class, () -> fixture.editor.render(fixture.commands, null, 0));
         assertThrows(IllegalArgumentException.class,
                      () -> fixture.editor.openInterface(null, null, null, fixture.objects, LiveFrontEnd.MOUSE));
@@ -186,7 +190,7 @@ final class LiveInterfaceTest
         fixture.open(LiveFrontEnd.MOUSE);
         fixture.editor.render(fixture.commands, fixture.getView(), LAYER);
         final CommandBuffer commands = fixture.commands;
-        assertBack(0, 0.0, ControlsBar.WIDTH + LiveEditor.SPACING, 2.0 * LiveEditor.MOUSE_ROW + 2 * LiveEditor.SPACING);
+        assertBack(0, 0.0, PageBuilder.FRAME_WIDTH, 2.0 * LiveEditor.MOUSE_ROW + 2 * LiveEditor.SPACING);
         assertTrue(commands.getLayer(1) > LAYER);
 
         fixture.click(fixture.screenX(2.75), fixture.screenY(1.75));
@@ -217,7 +221,8 @@ final class LiveInterfaceTest
     private void assertBack(int index, double y, double width, double height)
     {
         final CommandBuffer commands = fixture.commands;
-        assertEquals(UiTheme.DEFAULT_TOOLTIP_COLOR, commands.getTint(index));
+        assertEquals(index == 0 ? UiTheme.DEFAULT_TOOLTIP_COLOR | OPAQUE : UiTheme.DEFAULT_TOOLTIP_COLOR,
+                     commands.getTint(index));
         assertEquals(LAYER, commands.getLayer(index));
         assertEquals(0.0, commands.getX(index), DELTA);
         assertEquals(y, commands.getY(index), DELTA);
