@@ -56,6 +56,9 @@ package com.b3dgs.lionengine.graphics;
  */
 public final class Animator
 {
+    /** Name of the animation argument, for the messages. */
+    private static final String NAME_ANIMATION = "Animation";
+
     /** Error message of a call that is not valid in the current state. */
     private static final String ERROR_STATE = "Animator ";
 
@@ -86,10 +89,39 @@ public final class Animator
      */
     public void play(Animation played)
     {
-        ImageCache.checkNotNull(played, "Animation");
+        ImageCache.checkNotNull(played, NAME_ANIMATION);
         animation = played;
         rewind();
         state = AnimatorState.PLAYING;
+    }
+
+    /**
+     * Replaces the animation in place, keeping the state, the index of the frame, the time spent in it and the
+     * direction of a ping-pong (REQ-EDIT-004): the live reload of a sheet gives a playing animation its new frames and
+     * durations without restarting it. A new animation with fewer frames puts the animator on its last frame, with no
+     * time spent; one that is not a ping-pong plays forward. A finished animation stays finished. Allocates nothing.
+     *
+     * @param replaced The new animation (never {@code null}).
+     * @throws IllegalArgumentException If the animation is {@code null}.
+     * @throws IllegalStateException If no animation was played yet.
+     */
+    public void replace(Animation replaced)
+    {
+        ImageCache.checkNotNull(replaced, NAME_ANIMATION);
+        if (animation == null)
+        {
+            throw new IllegalStateException(ERROR_STATE + "without animation, cannot replace");
+        }
+        animation = replaced;
+        if (index >= replaced.getFrameCount())
+        {
+            index = replaced.getFrameCount() - 1;
+            time = 0.0;
+        }
+        if (replaced.getLoop() != AnimationLoop.PING_PONG)
+        {
+            backward = false;
+        }
     }
 
     /**

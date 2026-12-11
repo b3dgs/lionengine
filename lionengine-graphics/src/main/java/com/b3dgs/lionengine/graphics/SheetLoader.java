@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import java.util.Map;
+
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
@@ -71,6 +73,8 @@ public final class SheetLoader
 {
     /** Format of a sprite sheet definition. */
     public static final String FORMAT = "lionengine.sheet";
+    /** Name of the key argument, for the messages. */
+    private static final String NAME_KEY = "Key";
     /** Newest version of the format this loader reads. */
     public static final int VERSION = 1;
 
@@ -143,7 +147,7 @@ public final class SheetLoader
     public SpriteSheet load(SheetGroup group, ResourceKey key)
     {
         ImageCache.checkNotNull(group, "Group");
-        ImageCache.checkNotNull(key, "Key");
+        ImageCache.checkNotNull(key, NAME_KEY);
         group.checkUsable();
         final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
         final JsonObject root = reader.read(bytes, key.path()).asObject();
@@ -154,5 +158,69 @@ public final class SheetLoader
                          definition.getPivotX(),
                          definition.getPivotY(),
                          definition);
+    }
+
+    /**
+     * Reads the animations of the definition file of a sheet again, for the live reload of the editor (REQ-EDIT-004),
+     * checked against the sheet: the file must still describe the same cells (cell size, columns, rows, margin,
+     * spacing and pivot) and every frame must be one of them. Read only: the sheet is not changed; give the result to
+     * {@link SpriteSheet#setAnimations(java.util.Map)}. The image named by the file is not read: a sheet cannot take
+     * another image.
+     *
+     * @param sheet The sheet loaded from the file, a grid sheet (never {@code null}).
+     * @param key The resource key of the definition file (never {@code null}).
+     * @return The animations by name, in the order of the file, unmodifiable; empty if none.
+     * @throws IllegalArgumentException If an argument is {@code null}, the sheet is not a grid sheet, or the file
+     *             describes other cells than the sheet.
+     * @throws ResourceException If the definition is missing ({@code MISSING}) or cannot be read
+     *             ({@code INACCESSIBLE}).
+     * @throws DefinitionException If the definition is not valid, or a frame is outside the cells of the sheet.
+     */
+    public Map<String, Animation> loadAnimations(SpriteSheet sheet, ResourceKey key)
+    {
+        ImageCache.checkNotNull(sheet, "Sheet");
+        ImageCache.checkNotNull(key, NAME_KEY);
+        if (!sheet.isGrid())
+        {
+            throw new IllegalArgumentException("Sheet is not a grid sheet: " + sheet.getId());
+        }
+        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
+        final SheetDefinition definition = new SheetDefinition(reader.read(bytes, key.path()).asObject());
+        final Image image = sheet.getImage();
+        definition.check(image.getWidth(), image.getHeight());
+        if (!isSameCells(sheet, definition, image))
+        {
+            throw new IllegalArgumentException("Cells differ from the sheet " + sheet.getId() + ", load a new sheet");
+        }
+        return definition.getAnimations();
+    }
+
+    /**
+     * Tells whether a definition describes the cells of a sheet.
+     *
+     * @param sheet The sheet.
+     * @param definition The definition, checked against the image.
+     * @param image The image of the sheet.
+     * @return {@code true} if the cells and the pivot are the same.
+     */
+    private static boolean isSameCells(SpriteSheet sheet, SheetDefinition definition, Image image)
+    {
+        final SheetGrid grid = definition.getGrid();
+        final int columns = SpriteSheet.count(image.getWidth(),
+                                              grid.cellWidth(),
+                                              grid.columns(),
+                                              grid.margin(),
+                                              grid.spacing());
+        final int rows = SpriteSheet.count(image.getHeight(),
+                                           grid.cellHeight(),
+                                           grid.rows(),
+                                           grid.margin(),
+                                           grid.spacing());
+        final boolean size = grid.cellWidth() == sheet.getCellWidth() && grid.cellHeight() == sheet.getCellHeight();
+        final boolean count = columns == sheet.getColumns() && rows == sheet.getRows();
+        final boolean gap = grid.margin() == sheet.getMargin() && grid.spacing() == sheet.getSpacing();
+        final boolean pivot = Double.compare(definition.getPivotX(), sheet.getPivotX()) == 0
+                              && Double.compare(definition.getPivotY(), sheet.getPivotY()) == 0;
+        return size && count && gap && pivot;
     }
 }
