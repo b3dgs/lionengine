@@ -255,6 +255,7 @@ public final class Game extends ShowcaseGame
         sounds.release();
         particles.release();
         raster.close();
+        backdrop.close();
         assets.release();
     }
 

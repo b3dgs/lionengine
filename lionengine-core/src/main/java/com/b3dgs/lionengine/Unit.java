@@ -43,6 +43,8 @@ public enum Unit
     DEGREES,
     /** Pixels: a position or a size in an image or on the screen. */
     PIXELS,
+    /** Pixels per second: a speed on the screen, such as the drift of a background layer. */
+    PIXELS_PER_SECOND,
     /** Tiles: a whole number of tiles of a map, counted from the bottom-left. */
     TILES
 }

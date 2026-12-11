@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.water",
+  "version": 1,
+  "line": 440,
+  "band": 7,
+  "tide": { "lines": 2, "seconds": 6.0 },
+  "ripple": { "amplitude": 2.0, "length": 14.0, "speed": 20.0, "strip": 2 },
+  "tint": { "color": "#3896E6", "opacity": 0.15 },
+  "surface": { "color": "#ECFAFF", "opacity": 0.75 },
+  "layer": 9
+}

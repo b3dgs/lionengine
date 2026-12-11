@@ -71,7 +71,11 @@ final class Tuning
     static final double STOMP_MARGIN = 0.25;
     /** Vertical speed of the fox leaving the level when it loses a life. */
     static final double DEATH_LIFT = 13.0;
-    /** Height of the surface of the water at rest, in meters from the bottom of the level: the line 440 of 480. */
+    /**
+     * Height of the surface of the water at rest of the shipped {@code water.json}, in meters from the bottom of the
+     * level: the line 440 of 480. The game derives it from the file ({@link Raster#getWaterHeight()}); this is the
+     * default of the stage and of the dust before it does, and the value a test checks the file against.
+     */
     static final double WATER_HEIGHT = 1.25;
     /** Height under which the fox fell into a pit. */
     static final double PIT_DEPTH = -1.5;

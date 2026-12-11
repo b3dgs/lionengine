@@ -41,13 +41,16 @@ import com.b3dgs.lionengine.ui.UiTheme;
  * interface ({@link EditGesture}), a tap selects, the rows are sized for a finger, and the back key closes it.
  *
  * <p>
- * The editor exposes the rigid bodies of the level (their definition files {@code levels/light-crate.json} and
- * {@code levels/post.json}) and the three emitters (the dust of a run and of a landing, the sparkles), which the
- * reloaders of {@link LiveFiles} follow when a document changes. Opening the interface pauses the world: the stage and
- * the particles do not step until the controls bar lets them ({@link LiveEditor#stepsWorld()}), and the world is
- * flushed at each step so that a body changed while paused is seen at once. The interface closes with the scene,
- * which saves the journal of the run to the writable storage of the game under {@link LiveEditor#JOURNAL}; nothing is
- * written in the project. The texts of the interface are the engine's own, in English (ADR-0354).
+ * The editor exposes the background ({@code background.json}, listed first as a box the size of the view, so a press on
+ * the sky selects it), the water ({@code water.json}, listed second as a box from its surface to the bottom of the
+ * view, so a press in the water selects it and any object wins over it), the rigid bodies of the level (their
+ * definition files {@code levels/light-crate.json} and {@code levels/post.json}) and the three emitters (the dust of a
+ * run and of a landing, the sparkles), which the reloaders of {@link LiveFiles} follow when a document changes. Opening
+ * the interface pauses the world: the stage and the particles do not step until the controls bar lets them
+ * ({@link LiveEditor#stepsWorld()}), and the world is flushed at each step so that a body changed while paused is seen
+ * at once. The interface closes with the scene, which saves the journal of the run to the writable storage of the game
+ * under {@link LiveEditor#JOURNAL}; nothing is written in the project. The texts of the interface are the engine's
+ * own, in English (ADR-0354).
  * </p>
  *
  * @since 11.0.0
@@ -127,7 +130,10 @@ final class LiveEditing implements Editing
                                         files.getFormats(),
                                         game.getStore(),
                                         log);
-                files.register(editor, game.getParticles());
+                files.register(editor,
+                               game.getParticles(),
+                               game.getBackdrop().getBackground(),
+                               game.getRaster().getWater());
                 files.bind(editor, stage.getActors());
             }
         }
@@ -145,13 +151,13 @@ final class LiveEditing implements Editing
                                  && gesture.update(game.getInput(), game.getControls().getTouch(), seconds);
             if (game.getControls().wasEdit() || held && !editor.isInterfaceOpen())
             {
-                toggle(actors);
+                toggle(actors, camera);
             }
             if (editor.isInterfaceOpen())
             {
-                LiveFiles.expose(objects, actors, game.getParticles());
-                fill();
                 view = camera.getViewTransform(1.0);
+                LiveFiles.expose(objects, actors, game.getParticles(), game.getRaster(), view);
+                fill();
                 editor.update(input, view, seconds);
                 actors.getWorld().flush();
             }
@@ -164,8 +170,9 @@ final class LiveEditing implements Editing
      * Opens the interface, or closes it, which saves the journal.
      *
      * @param actors The actors of the stage.
+     * @param camera The camera, whose view gives the box of the background.
      */
-    private void toggle(Actors actors)
+    private void toggle(Actors actors, Camera camera)
     {
         if (editor.isInterfaceOpen())
         {
@@ -173,7 +180,11 @@ final class LiveEditing implements Editing
         }
         else
         {
-            LiveFiles.expose(objects, actors, game.getParticles());
+            LiveFiles.expose(objects,
+                             actors,
+                             game.getParticles(),
+                             game.getRaster(),
+                             camera.getViewTransform(1.0));
             editor.openInterface(theme,
                                  game.getAssets().getCache(),
                                  game.getTextures(),

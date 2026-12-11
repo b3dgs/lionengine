@@ -22,6 +22,7 @@ import java.util.List;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
@@ -50,7 +51,18 @@ import com.b3dgs.lionengine.ui.Widget;
  * list of fixed count (its minimum count equal to its maximum) whose element is a number, a boolean or a choice gives
  * one row per item, {@code name.0}, {@code name.1}; every other parameter is one row of the widget of its type. So the
  * rows that stay read-only labels are the texts, resource keys, registry ids, colors, maps, unions, free values,
- * registered objects, lists of variable count and lists of other elements.
+ * registered objects, lists of variable count whose element is not a group, and lists of fixed count of other
+ * elements than numbers, booleans, choices and groups.
+ * </p>
+ *
+ * <p>
+ * A list whose element is a group with a schema, of any count, gives one button per element written in the document
+ * when its pages are built, labeled by the text of the element's {@value #NAME} member when the schema of the element
+ * has a text member of that name and the element holds it, otherwise by {@code list.index}; the button opens the page
+ * of the element, a back button first, then the rows of its members as for a group, named from the member
+ * ({@code scale.near}) and written at their pointer ({@code /perspective/1/scale/near}); on touch, the {@code basic}
+ * members of the element only. Adding, removing or moving an element is not done here (ADR-0356, amending ADR-0354
+ * decision 9).
  * </p>
  *
  * <p>
@@ -65,6 +77,8 @@ final class PageBuilder
     static final String BACK = "BACK";
     /** Label of the button opening the page of the next rows. */
     static final String MORE = "MORE";
+    /** Name of the text member that labels the button of an element of a list of groups. */
+    static final String NAME = "name";
     /** Separator of a trait in the ids of the widgets. */
     static final String TRAIT_SEPARATOR = "#";
     /** Height of the frame the pages fit in, in pixels (a frame of 640 by 360). */
@@ -79,6 +93,8 @@ final class PageBuilder
     private static final String MORE_ID = "#more";
     /** Separator of the tokens of a pointer and of the ids. */
     private static final String SLASH = "/";
+    /** Separator of the name of a list and the index of an element. */
+    private static final String DOT = ".";
 
     /**
      * Tells whether a type is edited by a widget.
@@ -100,6 +116,55 @@ final class PageBuilder
     private static boolean isFixed(Parameter<?> list)
     {
         return list.getMinCount() == list.getMaxCount() && isScalar(list.getElement().getType());
+    }
+
+    /**
+     * Tells whether a parameter is a list of groups, whose elements have pages.
+     *
+     * @param parameter The parameter.
+     * @return {@code true} for a list whose element is a group with a schema.
+     */
+    static boolean isGroupList(Parameter<?> parameter)
+    {
+        final Parameter<?> element = parameter.getType() == Parameter.Type.LIST ? parameter.getElement() : null;
+        return element != null && element.getType() == Parameter.Type.OBJECT && element.getSchema() != null;
+    }
+
+    /**
+     * Returns the label of the button of an element of a list of groups.
+     *
+     * @param list The path of the list.
+     * @param index The index of the element.
+     * @param parent The object of the file or of the trait, {@code null} if absent.
+     * @return The text of the {@value #NAME} member of the element, or {@code list.index}.
+     */
+    static String labelOf(MemberPath list, int index, JsonObject parent)
+    {
+        final Schema schema = list.getParameter().getElement().getSchema();
+        String label = null;
+        for (int i = 0; i < schema.getCount() && label == null; i++)
+        {
+            final Parameter<?> member = schema.get(i);
+            if (NAME.equals(member.getName()) && member.getType() == Parameter.Type.TEXT)
+            {
+                final JsonValue value = list.element(index).member(member).read(parent);
+                label = value != null && value.getKind() == JsonValue.Kind.STRING ? value.asString() : null;
+            }
+        }
+        return label == null ? list.getName() + DOT + index : label;
+    }
+
+    /**
+     * Returns the number of elements of a list written in a document.
+     *
+     * @param list The path of the list.
+     * @param parent The object of the file or of the trait, {@code null} if absent.
+     * @return The number of elements, {@code 0} if the list is not written as an array.
+     */
+    static int countOf(MemberPath list, JsonObject parent)
+    {
+        final JsonValue value = list.read(parent);
+        return value != null && value.getKind() == JsonValue.Kind.ARRAY ? value.asArray().size() : 0;
     }
 
     /**
@@ -191,18 +256,21 @@ final class PageBuilder
         final FilePage file = new FilePage(key, page);
         page.add(new Label(key.path(), key.path()));
         final List<Widget> rows = new ArrayList<>();
+        final JsonObject root = document.getRoot();
         if (ObjectDefinition.FORMAT.equals(document.getFormat()))
         {
-            final JsonObject list = FilePage.traits(document.getRoot());
+            final JsonObject list = FilePage.traits(root);
             for (int i = 0; list != null && i < list.size(); i++)
             {
                 final String trait = list.getKey(i);
-                rows.add(new Button(key.path() + TRAIT_SEPARATOR + trait, trait, buildTrait(file, trait)));
+                rows.add(new Button(key.path() + TRAIT_SEPARATOR + trait,
+                                    trait,
+                                    buildTrait(file, trait, FilePage.parent(root, trait))));
             }
         }
         else
         {
-            addParameters(file, rows, document.getSchema(), null);
+            addParameters(file, rows, document.getSchema(), null, root);
         }
         fill(file, page, rows, key.path());
         return file;
@@ -213,9 +281,10 @@ final class PageBuilder
      *
      * @param file The pages of the file.
      * @param trait The registry id of the trait.
+     * @param parent The object of the trait in the document, {@code null} if absent.
      * @return The page.
      */
-    private Page buildTrait(FilePage file, String trait)
+    private Page buildTrait(FilePage file, String trait, JsonObject parent)
     {
         final String id = file.getKey().path() + TRAIT_SEPARATOR + trait;
         final Page page = new Page(screen);
@@ -223,7 +292,40 @@ final class PageBuilder
         page.add(back);
         file.addBack(back);
         final List<Widget> rows = new ArrayList<>();
-        addParameters(file, rows, schemaOf(file.getKey(), trait), trait);
+        addParameters(file, rows, schemaOf(file.getKey(), trait), trait, parent);
+        fill(file, page, rows, id);
+        return page;
+    }
+
+    /**
+     * Builds the page of an element of a list of groups: a back button, then the rows of its members, the
+     * {@code basic} ones on touch (ADR-0356).
+     *
+     * @param file The pages of the file.
+     * @param element The path of the element.
+     * @param id The id of the page, prefix of the ids of its widgets.
+     * @param trait The registry id of the trait, {@code null} for an element of the file.
+     * @param parent The object of the file or of the trait in the document, {@code null} if absent.
+     * @return The page.
+     */
+    private Page buildElement(FilePage file, MemberPath element, String id, String trait, JsonObject parent)
+    {
+        final Page page = new Page(screen);
+        final Button back = new Button(id + BACK_ID, BACK);
+        page.add(back);
+        file.addBack(back);
+        final Schema schema = element.getParameter().getSchema();
+        final List<MemberPath> paths = new ArrayList<>();
+        for (int i = 0; i < schema.getCount(); i++)
+        {
+            final Parameter<?> member = schema.get(i);
+            if (!touch || member.isBasic())
+            {
+                expand(paths, element.member(member));
+            }
+        }
+        final List<Widget> rows = new ArrayList<>();
+        addRows(file, rows, paths, id, trait, parent);
         fill(file, page, rows, id);
         return page;
     }
@@ -235,8 +337,9 @@ final class PageBuilder
      * @param rows The rows of the page.
      * @param schema The schema, {@code null} if none.
      * @param trait The registry id of the trait, {@code null} for the parameters of the file.
+     * @param parent The object of the file or of the trait in the document, {@code null} if absent.
      */
-    private void addParameters(FilePage file, List<Widget> rows, Schema schema, String trait)
+    private void addParameters(FilePage file, List<Widget> rows, Schema schema, String trait, JsonObject parent)
     {
         final String path = file.getKey().path();
         final String id = trait == null ? path : path + TRAIT_SEPARATOR + trait;
@@ -251,12 +354,46 @@ final class PageBuilder
                 expand(paths, new MemberPath(prefix, parameter));
             }
         }
+        addRows(file, rows, paths, id, trait, parent);
+    }
+
+    /**
+     * Adds the widgets of rows: one button per element of a list of groups, the widget of its value otherwise.
+     *
+     * @param file The pages of the file.
+     * @param rows The rows of the page.
+     * @param paths The paths of the rows.
+     * @param id The id of the page, prefix of the ids of the widgets.
+     * @param trait The registry id of the trait, {@code null} for the parameters of the file.
+     * @param parent The object of the file or of the trait in the document, {@code null} if absent.
+     */
+    private void addRows(FilePage file,
+                         List<Widget> rows,
+                         List<MemberPath> paths,
+                         String id,
+                         String trait,
+                         JsonObject parent)
+    {
         for (int i = 0; i < paths.size(); i++)
         {
             final MemberPath member = paths.get(i);
-            final ParameterWidget widget = new ParameterWidget(id + SLASH + member.getName(), member, trait);
-            rows.add(widget.getWidget());
-            file.add(widget);
+            final String widgetId = id + SLASH + member.getName();
+            if (isGroupList(member.getParameter()))
+            {
+                final int count = countOf(member, parent);
+                for (int index = 0; index < count; index++)
+                {
+                    final String elementId = widgetId + DOT + index;
+                    final Page page = buildElement(file, member.element(index), elementId, trait, parent);
+                    rows.add(new Button(elementId, labelOf(member, index, parent), page));
+                }
+            }
+            else
+            {
+                final ParameterWidget widget = new ParameterWidget(widgetId, member, trait);
+                rows.add(widget.getWidget());
+                file.add(widget);
+            }
         }
     }
 

@@ -33,16 +33,19 @@ import com.b3dgs.lionengine.edit.Operation;
  * <p>
  * Level {@code 0} is a member of the object of the file or of the trait; each next level is a member of a group
  * ({@code OBJECT} with a schema) or an item of a range ({@code 0} its minimum, {@code 1} its maximum) or of a list of
- * fixed count. The name of the row joins the names of the levels with a {@code .}: {@code speed.min},
- * {@code size.start.max}, {@code gravity.1}.
+ * fixed count, or an element of a list of groups. The name of the row joins the names of the levels with a {@code .}:
+ * {@code speed.min}, {@code size.start.max}, {@code gravity.1}; below an element of a list of groups
+ * ({@link #element(int)}), the names start again from its members: {@code scale.near} for
+ * {@code /perspective/1/scale/near} (ADR-0356).
  * </p>
  *
  * <p>
  * {@link #read(JsonObject)} gives the value written in the document, a range written as one number giving it for
  * both items. {@link #write(JsonObject, Object)} gives the operation of a new value: a {@code replace} of its pointer
  * when the value is written; otherwise, at the first level not written, an {@code add} of that member holding the
- * levels below (a group with the one member, a range or a list of the new item and the other items at their
- * defaults); a range written as one number is replaced by the array of its two items, the other item keeping that
+ * levels below (a group with the one member, a range or a list of fixed count of the new item and the other items
+ * at their defaults, an element of a list of groups missing at the end of its list with the one member); a range
+ * written as one number is replaced by the array of its two items, the other item keeping that
  * number. Built once with its page; a read allocates nothing, a write allocates its operation.
  * </p>
  */
@@ -91,6 +94,20 @@ final class MemberPath
     private static boolean isNumber(JsonValue value)
     {
         return value != null && (value.getKind() == JsonValue.Kind.LONG || value.getKind() == JsonValue.Kind.DOUBLE);
+    }
+
+    /**
+     * Tells whether a container is written whole when an item is missing.
+     *
+     * @param container The parameter of the container.
+     * @return {@code true} for a range and a list of fixed count; {@code false} for a group and a list of variable
+     *         count, whose missing member or element is added alone.
+     */
+    private static boolean isWhole(Parameter<?> container)
+    {
+        final Parameter.Type type = container.getType();
+        return type == Parameter.Type.RANGE
+               || type == Parameter.Type.LIST && container.getMinCount() == container.getMaxCount();
     }
 
     /**
@@ -297,6 +314,20 @@ final class MemberPath
     }
 
     /**
+     * Returns the path of an element of the list of groups of this path, the names of its rows starting from its
+     * members (ADR-0356).
+     *
+     * @param index The index of the element.
+     * @return The path one level down, with an empty name: its members are named {@code member}, not
+     *         {@code list.index.member}.
+     */
+    MemberPath element(int index)
+    {
+        final MemberPath item = item(index);
+        return new MemberPath(item.parameters, item.tokens, item.pointers, item.defaults, "");
+    }
+
+    /**
      * Returns the parameter of the value of the path.
      *
      * @return The parameter, an element for an item.
@@ -384,11 +415,12 @@ final class MemberPath
      * @param level The level.
      * @param value The new value.
      * @return The {@code replace} of the range or the list above holding a missing item or written as one number,
-     *         the {@code add} of a missing member, {@code null} if the level is written.
+     *         the {@code add} of a missing member or element of a list of groups, {@code null} if the level is
+     *         written.
      */
     private Operation missing(JsonValue node, JsonValue next, int level, Object value)
     {
-        final boolean item = level > 0 && parameters[level - 1].getType() != Parameter.Type.OBJECT;
+        final boolean item = level > 0 && isWhole(parameters[level - 1]);
         Operation operation = null;
         if (item && (next == null || next == node))
         {
@@ -422,7 +454,8 @@ final class MemberPath
         nextPointers[count - 1] = getPointer() + SLASH + escape(token);
         final Object[] nextDefaults = Arrays.copyOf(defaults, count);
         nextDefaults[count - 1] = fallback;
-        return new MemberPath(nextParameters, nextTokens, nextPointers, nextDefaults, name + DOT + label);
+        final String nextName = name.isEmpty() ? label : name + DOT + label;
+        return new MemberPath(nextParameters, nextTokens, nextPointers, nextDefaults, nextName);
     }
 
     /**

@@ -186,4 +186,48 @@ final class MemberPathTest
                         "\"CIRCLE\"",
                         rows("area").get(0).write(json("{\"area\": {}}"), "CIRCLE"));
     }
+
+    /**
+     * An element of a list of groups names its rows from its members and points them in the list; a member written
+     * is replaced, a member absent from a group of the element added in its group, a group absent added with the
+     * one member, an element absent at the end of the list added with the one member (ADR-0356).
+     */
+    @Test
+    void testElement()
+    {
+        final MemberPath layers = new MemberPath("", GroupLists.LAYERS);
+        final MemberPath plain = layers.element(1);
+        assertEquals("", plain.getName());
+        assertEquals("/layers/1", plain.getPointer());
+        final List<MemberPath> rows = new ArrayList<>();
+        PageBuilder.expand(rows, plain.member(GroupLists.LAYER.get(1)));
+        assertEquals(2, rows.size());
+        assertEquals("factor.x", rows.get(0).getName());
+        assertEquals("/layers/1/factor/x", rows.get(0).getPointer());
+
+        final JsonObject root = json(GroupLists.FILE);
+        assertEquals(0.5, rows.get(0).read(root).asDouble(), DELTA);
+        assertOperation(Operation.Kind.REPLACE,
+                        "/layers/1/factor/x",
+                        "0.7",
+                        rows.get(0).write(root, Double.valueOf(0.7)));
+
+        final MemberPath skyY = layers.element(0).member(GroupLists.LAYER.get(1)).member(GroupLists.FACTOR.get(1));
+        assertEquals("factor.y", skyY.getName());
+        assertNull(skyY.read(root));
+        assertOperation(Operation.Kind.ADD, "/layers/0/factor/y", "0.3", skyY.write(root, Double.valueOf(0.3)));
+
+        final JsonObject bare = json("""
+            {"layers": [{"name": "sky"}]}
+            """);
+        assertOperation(Operation.Kind.ADD,
+                        "/layers/0/factor",
+                        "{\"y\": 0.3}",
+                        skyY.write(bare, Double.valueOf(0.3)));
+        final MemberPath nextY = layers.element(1).member(GroupLists.LAYER.get(1)).member(GroupLists.FACTOR.get(1));
+        assertOperation(Operation.Kind.ADD,
+                        "/layers/1",
+                        "{\"factor\": {\"y\": 0.3}}",
+                        nextY.write(bare, Double.valueOf(0.3)));
+    }
 }

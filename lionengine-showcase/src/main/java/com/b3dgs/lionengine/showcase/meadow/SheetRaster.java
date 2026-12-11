@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.LineProgram;
 import com.b3dgs.lionengine.graphics.RasterPalette;
 import com.b3dgs.lionengine.graphics.RasterPaletteLoader;
+import com.b3dgs.lionengine.graphics.Water;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -33,12 +34,12 @@ import com.b3dgs.lionengine.resources.Resources;
  * <p>
  * The palette image of a sheet, written with it by the script of the assets, holds the colors of the sheet in its
  * first row and, in each of the {@value Raster#WATER_BANDS} next rows, the colors that replace them in a band of
- * {@value Raster#WATER_BAND} lines under the surface of the water: the same bands, and the same function of the colors,
- * as the tiles take, so that an actor and the tiles beside it change together. Its line program has one split at the
- * surface, in world lines like that of the tiles: the lines above keep the colors of the art, the lines under take
- * the bands, the last one kept down to the bottom of the frame. A cell drawn from the sheet is drawn once, with one
- * image: where the surface crosses it, the pixels above the line keep their colors and the pixels under it take the
- * others, exactly at the line, whatever its position.
+ * lines (the {@code band} of the water file) under the surface of the water: the same bands, and the same function
+ * of the colors, as the tiles take, so that an actor and the tiles beside it change together. Its line program has one
+ * split at the surface, in world lines like that of the tiles: the lines above keep the colors of the art, the lines
+ * under take the bands, the last one kept down to the bottom of the frame. A cell drawn from the sheet is drawn once,
+ * with one image: where the surface crosses it, the pixels above the line keep their colors and the pixels under it
+ * take the others, exactly at the line, whatever its position.
  * </p>
  *
  * <p>
@@ -78,14 +79,13 @@ final class SheetRaster
      * frame, before the sheet is drawn.
      *
      * @param cameraLine The world line shown by the top line of the frame, from the top of the level.
-     * @param surface The world line of the surface of the water.
+     * @param water The water, resolved for this frame.
      */
-    void resolve(int cameraLine, int surface)
+    void resolve(int cameraLine, Water water)
     {
         program.clear();
         program.setCameraY(cameraLine);
-        program.split(surface, Raster.WATER_BANDS);
-        program.bands(surface, Raster.WATER_BAND, 1, Raster.WATER_BANDS);
+        water.apply(program, Raster.WATER_BANDS, 1, Raster.WATER_BANDS);
         palette.resolve(program);
     }
 
@@ -100,7 +100,7 @@ final class SheetRaster
     }
 
     /**
-     * Returns the row of the palette a line of the frame takes, as the last {@link #resolve(int, int)} wrote it.
+     * Returns the row of the palette a line of the frame takes, as the last {@link #resolve(int, Water)} wrote it.
      *
      * @param line The frame line.
      * @return The row: {@link LineProgram#NO_ROW} for the colors of the art, {@code 1} to

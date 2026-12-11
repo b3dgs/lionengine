@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-11",
+  "comment": "Background definition files of the example BackgroundExample (features/background-file.md, ADR-0355): the valley over the images of the perspective floor example, and the same valley with a deeper floor, written for the project."
+}

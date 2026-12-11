@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-11",
+  "comment": "Water definition files of the example WaterExample (features/background-file.md, ADR-0357): a pond, and the same pond with a higher surface, written for the project."
+}

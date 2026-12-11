@@ -85,7 +85,14 @@ final class RoundTripTest
             }
         }
 
-        assertEquals(Map.of("lionengine.items", 1, "lionengine.panel", 3),
+        assertEquals(Map.of("lionengine.background",
+                            2,
+                            "lionengine.items",
+                            1,
+                            "lionengine.panel",
+                            3,
+                            "lionengine.water",
+                            2),
                      counts);
     }
 
