@@ -47,7 +47,7 @@
 | Easing | A curve from `0` to `1` that shapes a change over time (`Easing`: 11 curves, linear, slow start, slow end, overshoot, bounce), used by tweens, the camera zoom and particles (ADR-0194). |
 | ECS | Entity-Component-System: model that stores entities as sets of components processed by systems; the single object model of the engine (ADR-0021). |
 | Edge (input) | `pressed` or `released` transition of a digital action, seen by exactly one update step (ADR-0035). |
-| Edit document | A definition file or a level opened for editing in the planned module `edit`, with its resource key, format and version, schema, revision number and content hash; every change to it is a group of operations (ADR-0332). |
+| Edit document | A definition file or a level opened for editing in the module `edit` (`EditDocument`), with its resource key, format and version, schema, revision number and content hash (the SHA-256 of its canonical bytes, those the `JsonWriter` of `core` writes); every change to it is a group of operations (ADR-0332, ADR-0343). |
 | Effective result | Immutable value reporting, per field, the requested and the actually applied value of a display or filter request, with a `degraded` flag and a reason (ADR-0006). |
 | Engine change request | A need raised by a game that the engine does not cover; filed as a GitHub issue instead of being worked around inside the game (ADR-0023). |
 | Entity | In ECS, an identifier grouping components. Called "object" in this engine. |

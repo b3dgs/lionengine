@@ -6,7 +6,7 @@
 - Roadmap phase: E2 of the editor ([`../roadmap.md`](../roadmap.md), "Editor phases E0 to E7"); the area and its phases are in [`editor.md`](editor.md); the in-game editor of the same phase is [`in-game-editor.md`](in-game-editor.md)
 - Affected modules: new shared module `edit` (declared by batch 1); `editor` (batches 4 and 5: the round trip of `examples` and the command `apply`); `showcase-editor` (batch 4: the round trip of `showcase`)
 - Requirements: `REQ-EDIT-007` (operations, validation, undo and redo, the journal), `REQ-EDIT-003` (the round trip of the definition files; the levels follow in phase E5), `REQ-EDIT-001` (only files the engine loads), `REQ-EDIT-010` (the command `apply`, batch 5); kept unchanged: `REQ-DEF-001`, `REQ-DEF-002`, `REQ-EDIT-002`
-- Applicable ADRs: [ADR-0332](../decisions/0332-edit-documents-operations-and-journal.md) (the whole page), [ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decisions 2, 3, 7, 8 and 9 (the editor a client of the engine, the module `edit` and its dependencies, the round-trip check), [ADR-0331](../decisions/0331-parameter-schemas-of-definition-factories.md) (the schemas), [ADR-0341](../decisions/0341-command-line-of-the-editor-schema-export-and-validate.md) decisions 2 and 3 (the format of a file and its engine reader, reused as the check of a document), [ADR-0342](../decisions/0342-game-data-of-the-editor-registry-and-the-showcase-editor-launchers.md) decisions 1 and 2 (the game data and resource roots of an editor registry), [ADR-0337](../decisions/0337-agent-surface-of-the-editor.md) decision 1 (the command `apply`), [ADR-0190](../decisions/0190-save-data-batch-1-json-writer.md) (the `JsonWriter` of `core`), [ADR-0044](../decisions/0044-java-21-shared-level-and-api-21-constraints.md) (shared code at the Java 21 level)
+- Applicable ADRs: [ADR-0332](../decisions/0332-edit-documents-operations-and-journal.md) (the whole page), [ADR-0343](../decisions/0343-edit-module-json-pointers-operations-and-the-edit-document.md) (the names and details of batch 1), [ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decisions 2, 3, 7, 8 and 9 (the editor a client of the engine, the module `edit` and its dependencies, the round-trip check), [ADR-0331](../decisions/0331-parameter-schemas-of-definition-factories.md) (the schemas), [ADR-0341](../decisions/0341-command-line-of-the-editor-schema-export-and-validate.md) decisions 2 and 3 (the format of a file and its engine reader, reused as the check of a document), [ADR-0342](../decisions/0342-game-data-of-the-editor-registry-and-the-showcase-editor-launchers.md) decisions 1 and 2 (the game data and resource roots of an editor registry), [ADR-0337](../decisions/0337-agent-surface-of-the-editor.md) decision 1 (the command `apply`), [ADR-0190](../decisions/0190-save-data-batch-1-json-writer.md) (the `JsonWriter` of `core`), [ADR-0044](../decisions/0044-java-21-shared-level-and-api-21-constraints.md) (shared code at the Java 21 level)
 - Open questions involved: none
 - Editor impact: this is the editor; it adds no parameter and changes no schema; it reads the schemas of every format and runs the engine readers as its checks
 
@@ -120,13 +120,13 @@ editor apply <journal> <folder>...   applies the groups of the journal to the da
 
 ## Envisaged APIs / contracts
 
-Module `edit`, root package `com.b3dgs.lionengine.edit` ([`../architecture/interfaces.md`](../architecture/interfaces.md) section 3). PROPOSED names, reviewed in the pull request of the batch that adds them and recorded in its ADR:
+Module `edit`, root package `com.b3dgs.lionengine.edit` ([`../architecture/interfaces.md`](../architecture/interfaces.md) section 3). PROPOSED names, reviewed in the pull request of the batch that adds them and recorded in its ADR; the names of batch 1 are fixed by [ADR-0343](../decisions/0343-edit-module-json-pointers-operations-and-the-edit-document.md):
 
-- `JsonPointer` (batch 1): a parsed pointer of RFC 6901, `parse(String)`, its tokens, its text and its JSON path (for the errors).
-- `Operation` (batch 1): one operation, immutable, its `Kind` (`ADD`, `REMOVE`, `REPLACE`, `MOVE`, `COPY`, `TEST`), its path, its `from`, its value; factories per kind, with values given as `JsonValue`, `long`, `double`, `boolean` or `String` (the only way outside `core` to make a value is the reader, so the factories make it); read from and written as its JSON object.
-- `OperationGroup` (batch 1): the operations of a gesture, in order, and an optional label; immutable; at least one operation.
+- `JsonPointer` (batch 1, done): a parsed pointer of RFC 6901, `parse(String)`, `ROOT`, `END`, `getTokens()`, `getText()`, `isRoot()` and `getPath()` (for the errors).
+- `Operation` (batch 1, done): one operation, immutable, its `Kind` (`ADD`, `REMOVE`, `REPLACE`, `MOVE`, `COPY`, `TEST`, `getName()`), `getPath()`, `getFrom()`, `getValue()`; factories `add`, `replace` and `test` with values given as `JsonValue`, `long`, `double`, `boolean` or `String` (the only way outside `core` to make a value is the reader, so the factories make it), `remove(path)`, `move(from, path)`, `copy(from, path)`; `read(JsonValue)` and `write(JsonWriter)` as its JSON object.
+- `OperationGroup` (batch 1, done): the operations of a gesture, in order, and an optional label; immutable; at least one operation; `size()`, `get(int)`, `getOperations()`, `getLabel()`.
 - `EditFormat` and `DocumentCheck` (batch 2): a format name, its schema or none, and its check (`void check(JsonValue root, Resources resources, ResourceKey key)`, throwing `DefinitionException`).
-- `EditDocument` (batches 1 and 2): `open` from bytes, a key, an edit format and resources; `getKey()`, `getFormat()`, `getVersion()`, `getSchema()`, `getRevision()`, `getHash()`, `getRoot()`; `apply(OperationGroup)` returning the recorded group, `apply(OperationGroup, boolean merge)`; `canUndo()`, `undo()`, `canRedo()`, `redo()`, `setHistoryLimit(int)`; `toBytes()`.
+- `EditDocument` (batches 1 and 2): `open` from bytes, a key, an edit format and resources (batch 1: `open(byte[], ResourceKey, String format)`, without check); `getKey()`, `getFormat()`, `getVersion()`, `getSchema()`, `getRevision()`, `getHash()`, `getRoot()`; `apply(OperationGroup)` returning the recorded group, `apply(OperationGroup, boolean merge)`; `canUndo()`, `undo()`, `canRedo()`, `redo()`, `setHistoryLimit(int)`; `toBytes()`.
 - `Journal` and its groups (batch 3): read from and written as `lionengine.journal`, its schema (`getSchema()`), a group added per applied group of a document, and `replay`, whose result lists the applied, skipped and refused groups with their reasons.
 - In `editor` (batch 4): the edit formats of an `EditorRegistry` (its formats with their readers as checks); (batch 5) the command `apply`, package-private as the other commands.
 
@@ -161,7 +161,9 @@ No unit of its own: the values are those of the files, declared by their schemas
 
 ## State
 
-Specified on 2026-12-11 (phase E2, owner acceptance of the recommended options); no batch done yet. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+Specified on 2026-12-11 (phase E2, owner acceptance of the recommended options). Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+- Batch 1 (2026-12-11, [ADR-0343](../decisions/0343-edit-module-json-pointers-operations-and-the-edit-document.md)): the module `edit` declared (`core`, `resources`, Java 21; its row in [`../architecture/modules.md`](../architecture/modules.md)); `JsonPointer`, `Operation`, `OperationGroup` and `EditDocument` opened from bytes, a key and a format, with its revision, its hash and its canonical bytes, applying the six operations with the rules and the subset above; example `EditDocumentExample` (a particle file changed by one group, saved, read again by `ParticleLoader`). Details fixed by the ADR: an operation is named by its index counted from `0`; the members an operation does not use are ignored (RFC 6902 appendix A.11); a `move` to its own path changes nothing; the root pointer is refused as `from` too; after the operations the new content is written, read again and its header (`format`, an integer `version`) checked as at the opening, so a group cannot remove the version. Android: `edit` is taken by the Android build from the aggregator `pom.xml` like every shared module, so the verification job lints it (`NewApi`) and dexes it with D8 and R8; it uses only APIs of API 1 or verified on API 26 ([`../android-compatibility.md`](../android-compatibility.md), "Pending checks of the accepted decisions"). Gap: no device test runs `edit` on the API 26 emulator yet (the device tests live in `android/verification`, outside this batch), so its run time on Android is not verified; a later batch adds an `EditTest` there. No check of a format yet (batch 2): a group is refused only by the rules above.
 
 ## Acceptance criteria
 
@@ -170,7 +172,7 @@ Specified on 2026-12-11 (phase E2, owner acceptance of the recommended options);
 - [ ] Automated tests added and passing.
 - [ ] Complete Javadoc.
 - [ ] Headless example (`EditDocumentExample`), its rows in the sources of the API index (`docs/api-index/`) and of the traceability matrix (`docs/traceability/`), the `batch-status` block of this page and the area of `docs/engine-features.md` (capability sentence and `area-state` line) updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
-- [ ] No forbidden coupling (`scripts/check-modules.py`).
+- [x] No forbidden coupling (`scripts/check-modules.py`).
 - [ ] Android/DEX compatibility verified: `edit` built and run by the Android verification job.
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
@@ -179,6 +181,6 @@ phase: E2
 modules: `edit`; batch 4 `editor`, `showcase-editor`; batch 5 `editor`
 requirements: REQ-EDIT-007, REQ-EDIT-003, REQ-EDIT-001, REQ-EDIT-010
 batches: 5
-done: none
-remaining: 1 to 5; next: batch 1 (the module, pointers, operations and the document)
+done: 1 (2026-12-11, ADR-0343)
+remaining: 2 to 5; next: batch 2 (validation, the recorded group, undo and redo)
 -->

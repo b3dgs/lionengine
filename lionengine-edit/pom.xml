@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.b3dgs.lionengine</groupId>
+        <artifactId>lionengine</artifactId>
+        <version>11.0.0-SNAPSHOT</version>
+    </parent>
+    <artifactId>lionengine-edit</artifactId>
+    <packaging>jar</packaging>
+    <name>LionEngine Edit</name>
+    <description>Headless edit documents: JSON Pointers, JSON Patch operations, canonical bytes</description>
+    <properties>
+        <radial.base-package>com.b3dgs.lionengine.edit</radial.base-package>
+    </properties>
+    <dependencies>
+        <!-- ADR-0330 decision 7, ADR-0332 decision 7: core and resources only; shared code at the Java 21 level. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-resources</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
+</project>

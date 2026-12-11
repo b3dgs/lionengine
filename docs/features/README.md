@@ -131,7 +131,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | E0–E7 | [`editor.md`](editor.md) | phases E0 to E7 (one feature page each) | E0 (2026-12-10, ADR-0330 to ADR-0337 accepted), E1 (2026-12-10; ADR-0341 and ADR-0342 accepted on 2026-12-11) | E2 to E7 (E2 specified on 2026-12-11: [`edit-documents.md`](edit-documents.md), [`in-game-editor.md`](in-game-editor.md)); next: phase E2, batch 1 of each of its pages |
 | E1 | [`parameter-schemas.md`](parameter-schemas.md) | 9 | 1 (2026-12-10, ADR-0331); maps and alternatives added before batch 2 (2026-12-10, ADR-0338); 2 (2026-12-10, ADR-0331, ADR-0338); 3 (2026-12-10, ADR-0331, ADR-0338); schema constraints (2026-12-10, ADR-0339); 5 (2026-12-10, ADR-0331, nothing to migrate); 4 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 6 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 7 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); unions and text lengths (2026-12-10, ADR-0340); 8 (2026-12-10, ADR-0331, ADR-0338, ADR-0340); 9 (2026-12-10, ADR-0331, ADR-0338, ADR-0339) | none; next: none (the migration is complete; a game factory may register without a schema, owner decision of 2026-12-10) |
 | E1 | [`editor-command-line.md`](editor-command-line.md) | 4 | 1 (2026-12-10, ADR-0341), 2 (2026-12-10, ADR-0341), 3 (2026-12-10, ADR-0342), 4 (2026-12-10) | none |
-| E2 | [`edit-documents.md`](edit-documents.md) | 5 | none | 1 to 5; next: batch 1 (the module, pointers, operations and the document) |
+| E2 | [`edit-documents.md`](edit-documents.md) | 5 | 1 (2026-12-11, ADR-0343) | 2 to 5; next: batch 2 (validation, the recorded group, undo and redo) |
 | E2 | [`in-game-editor.md`](in-game-editor.md) | 8 | none | 1 to 8; next: batch 1 (a stepper in `ui`) |
 
 <!-- generated:end batch-status -->

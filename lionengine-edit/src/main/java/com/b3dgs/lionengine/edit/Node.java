@@ -1,0 +1,476 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.edit;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.b3dgs.lionengine.JsonArray;
+import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.JsonWriter;
+
+/**
+ * Value of the private tree of an edit document: an object with its members in order, an array, or a scalar
+ * (ADR-0332 decision 1).
+ *
+ * <p>
+ * Objects and arrays are changed in place by the operations; a scalar is immutable, so a copy of a tree shares its
+ * scalars. Numbers keep their kind: an integer stays a {@code long}, any other number a {@code double}.
+ * </p>
+ */
+final class Node
+{
+    /** Largest {@code double} below which an integral {@code double} fits a {@code long}: 2 to the power 63. */
+    private static final double LONG_LIMIT = 0x1p63;
+
+    /**
+     * Creates the tree of a value.
+     *
+     * @param value The value (never {@code null}).
+     * @return The tree, a new node.
+     */
+    static Node of(JsonValue value)
+    {
+        return switch (value.getKind())
+        {
+            case OBJECT -> ofObject(value.asObject());
+            case ARRAY -> ofArray(value.asArray());
+            case LONG -> new Node(JsonValue.Kind.LONG, value.asLong(), 0.0, null, false);
+            case DOUBLE -> new Node(JsonValue.Kind.DOUBLE, 0L, value.asDouble(), null, false);
+            case STRING -> new Node(JsonValue.Kind.STRING, 0L, 0.0, value.asString(), false);
+            case BOOLEAN -> new Node(JsonValue.Kind.BOOLEAN, 0L, 0.0, null, value.asBoolean());
+            default -> new Node(JsonValue.Kind.NULL, 0L, 0.0, null, false);
+        };
+    }
+
+    /**
+     * Creates the tree of an object.
+     *
+     * @param object The object.
+     * @return The tree.
+     */
+    private static Node ofObject(JsonObject object)
+    {
+        final Node node = new Node(JsonValue.Kind.OBJECT, 0L, 0.0, null, false);
+        final int size = object.size();
+        for (int i = 0; i < size; i++)
+        {
+            node.keys.add(object.getKey(i));
+            node.values.add(of(object.getValue(i)));
+        }
+        return node;
+    }
+
+    /**
+     * Creates the tree of an array.
+     *
+     * @param array The array.
+     * @return The tree.
+     */
+    private static Node ofArray(JsonArray array)
+    {
+        final Node node = new Node(JsonValue.Kind.ARRAY, 0L, 0.0, null, false);
+        final int size = array.size();
+        for (int i = 0; i < size; i++)
+        {
+            node.values.add(of(array.get(i)));
+        }
+        return node;
+    }
+
+    /**
+     * Tells whether two numbers are equal by value, whatever their kind: {@code 1} equals {@code 1.0} and {@code 0.0}
+     * equals {@code -0.0} (RFC 6902 section 4.6).
+     *
+     * @param a The first number.
+     * @param b The second number.
+     * @return {@code true} if the numbers are equal.
+     */
+    private static boolean sameNumber(Node a, Node b)
+    {
+        final boolean same;
+        if (a.kind == JsonValue.Kind.LONG && b.kind == JsonValue.Kind.LONG)
+        {
+            same = a.integer == b.integer;
+        }
+        else if (a.kind == JsonValue.Kind.DOUBLE && b.kind == JsonValue.Kind.DOUBLE)
+        {
+            same = Double.compare(a.real, b.real) == 0 || isZero(a.real) && isZero(b.real);
+        }
+        else if (a.kind == JsonValue.Kind.LONG)
+        {
+            same = isInteger(b.real, a.integer);
+        }
+        else
+        {
+            same = isInteger(a.real, b.integer);
+        }
+        return same;
+    }
+
+    /**
+     * Tells whether a real number is zero.
+     *
+     * @param real The number.
+     * @return {@code true} for {@code 0.0} and {@code -0.0}.
+     */
+    private static boolean isZero(double real)
+    {
+        return Double.compare(Math.abs(real), 0.0) == 0;
+    }
+
+    /**
+     * Tells whether a real number equals an integer exactly.
+     *
+     * @param real The real number.
+     * @param integer The integer.
+     * @return {@code true} if the real number is integral, within the {@code long} range and equal to the integer.
+     */
+    private static boolean isInteger(double real, long integer)
+    {
+        final boolean inRange = real >= -LONG_LIMIT && real < LONG_LIMIT;
+        return inRange && Double.compare(Math.floor(real), real) == 0 && (long) real == integer;
+    }
+
+    /** Kind of the value. */
+    private final JsonValue.Kind kind;
+    /** Value of a {@link JsonValue.Kind#LONG} number. */
+    private final long integer;
+    /** Value of a {@link JsonValue.Kind#DOUBLE} number. */
+    private final double real;
+    /** Value of a {@link JsonValue.Kind#STRING}, {@code null} for another kind. */
+    private final String text;
+    /** Value of a {@link JsonValue.Kind#BOOLEAN}. */
+    private final boolean truth;
+    /** Member names of an object, in order, {@code null} for another kind. */
+    private final List<String> keys;
+    /** Member values of an object or elements of an array, in order, {@code null} for a scalar. */
+    private final List<Node> values;
+
+    /**
+     * Creates a node.
+     *
+     * @param kind The kind.
+     * @param integer The value of an integer.
+     * @param real The value of a real number.
+     * @param text The value of a string.
+     * @param truth The value of a boolean.
+     */
+    private Node(JsonValue.Kind kind, long integer, double real, String text, boolean truth)
+    {
+        this.kind = kind;
+        this.integer = integer;
+        this.real = real;
+        this.text = text;
+        this.truth = truth;
+        keys = kind == JsonValue.Kind.OBJECT ? new ArrayList<>() : null;
+        values = kind == JsonValue.Kind.OBJECT || kind == JsonValue.Kind.ARRAY ? new ArrayList<>() : null;
+    }
+
+    /**
+     * Tells whether this node is an array.
+     *
+     * @return {@code true} for an array.
+     */
+    boolean isArray()
+    {
+        return kind == JsonValue.Kind.ARRAY;
+    }
+
+    /**
+     * Tells whether this node is an object or an array.
+     *
+     * @return {@code true} for an object or an array.
+     */
+    boolean isContainer()
+    {
+        return values != null;
+    }
+
+    /**
+     * Returns the number of members or elements of a container.
+     *
+     * @return The number of members or elements.
+     */
+    int size()
+    {
+        return values.size();
+    }
+
+    /**
+     * Returns a member value or an element.
+     *
+     * @param index The index, in {@code [0, size())}.
+     * @return The value.
+     */
+    Node get(int index)
+    {
+        return values.get(index);
+    }
+
+    /**
+     * Finds the child named by a token.
+     *
+     * @param token The token: a member name for an object, an index for an array.
+     * @return The index of the child, {@code -1} if there is none (a scalar has none).
+     */
+    int find(String token)
+    {
+        int found = -1;
+        if (keys != null)
+        {
+            final int size = keys.size();
+            for (int i = 0; found < 0 && i < size; i++)
+            {
+                if (keys.get(i).equals(token))
+                {
+                    found = i;
+                }
+            }
+        }
+        else if (values != null)
+        {
+            final int index = JsonPointer.toIndex(token);
+            if (index < values.size())
+            {
+                found = index;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Replaces a member value or an element, in place.
+     *
+     * @param index The index, in {@code [0, size())}.
+     * @param value The new value.
+     */
+    void set(int index, Node value)
+    {
+        values.set(index, value);
+    }
+
+    /**
+     * Sets a member of an object: the value of an existing member is replaced in place, a new member is appended.
+     *
+     * @param key The member name.
+     * @param value The value.
+     */
+    void put(String key, Node value)
+    {
+        final int index = find(key);
+        if (index < 0)
+        {
+            keys.add(key);
+            values.add(value);
+        }
+        else
+        {
+            values.set(index, value);
+        }
+    }
+
+    /**
+     * Inserts an element in an array.
+     *
+     * @param index The index, in {@code [0, size()]}.
+     * @param value The element.
+     */
+    void insert(int index, Node value)
+    {
+        values.add(index, value);
+    }
+
+    /**
+     * Removes a member or an element.
+     *
+     * @param index The index, in {@code [0, size())}.
+     */
+    void remove(int index)
+    {
+        if (keys != null)
+        {
+            keys.remove(index);
+        }
+        values.remove(index);
+    }
+
+    /**
+     * Copies the tree of this node; scalars are shared, being immutable.
+     *
+     * @return The copy.
+     */
+    Node copy()
+    {
+        Node copy = this;
+        if (values != null)
+        {
+            copy = new Node(kind, 0L, 0.0, null, false);
+            final int size = values.size();
+            for (int i = 0; i < size; i++)
+            {
+                if (keys != null)
+                {
+                    copy.keys.add(keys.get(i));
+                }
+                copy.values.add(values.get(i).copy());
+            }
+        }
+        return copy;
+    }
+
+    /**
+     * Tells whether this value equals another as RFC 6902 section 4.6 compares them: the same kind, the same members
+     * whatever their order, the same elements in order, the same text, numbers equal by value.
+     *
+     * @param other The other value.
+     * @return {@code true} if the values are equal.
+     */
+    boolean sameAs(Node other)
+    {
+        final boolean same;
+        if (isNumber() && other.isNumber())
+        {
+            same = sameNumber(this, other);
+        }
+        else if (kind != other.kind)
+        {
+            same = false;
+        }
+        else
+        {
+            same = sameContent(other);
+        }
+        return same;
+    }
+
+    /**
+     * Writes this value.
+     *
+     * @param writer The writer, ready for a value.
+     */
+    void write(JsonWriter writer)
+    {
+        switch (kind)
+        {
+            case OBJECT -> writeObject(writer);
+            case ARRAY -> writeArray(writer);
+            case LONG -> writer.value(integer);
+            case DOUBLE -> writer.value(real);
+            case STRING -> writer.value(text);
+            case BOOLEAN -> writer.value(truth);
+            default -> writer.nullValue();
+        }
+    }
+
+    /**
+     * Tells whether this node is a number.
+     *
+     * @return {@code true} for an integer or a real number.
+     */
+    private boolean isNumber()
+    {
+        return kind == JsonValue.Kind.LONG || kind == JsonValue.Kind.DOUBLE;
+    }
+
+    /**
+     * Compares the content of a value of the same kind, not a number.
+     *
+     * @param other The other value, of the same kind.
+     * @return {@code true} if the contents are equal.
+     */
+    private boolean sameContent(Node other)
+    {
+        return switch (kind)
+        {
+            case OBJECT -> sameMembers(other);
+            case ARRAY -> sameElements(other);
+            case STRING -> text.equals(other.text);
+            case BOOLEAN -> truth == other.truth;
+            default -> true;
+        };
+    }
+
+    /**
+     * Compares the members of two objects, whatever their order.
+     *
+     * @param other The other object.
+     * @return {@code true} if both have the same names with equal values.
+     */
+    private boolean sameMembers(Node other)
+    {
+        final int size = keys.size();
+        boolean same = size == other.keys.size();
+        for (int i = 0; same && i < size; i++)
+        {
+            final int index = other.find(keys.get(i));
+            same = index >= 0 && values.get(i).sameAs(other.values.get(index));
+        }
+        return same;
+    }
+
+    /**
+     * Compares the elements of two arrays, in order.
+     *
+     * @param other The other array.
+     * @return {@code true} if both have the same number of elements, equal one by one.
+     */
+    private boolean sameElements(Node other)
+    {
+        final int size = values.size();
+        boolean same = size == other.values.size();
+        for (int i = 0; same && i < size; i++)
+        {
+            same = values.get(i).sameAs(other.values.get(i));
+        }
+        return same;
+    }
+
+    /**
+     * Writes this object, its members in order.
+     *
+     * @param writer The writer.
+     */
+    private void writeObject(JsonWriter writer)
+    {
+        writer.beginObject();
+        final int size = keys.size();
+        for (int i = 0; i < size; i++)
+        {
+            writer.name(keys.get(i));
+            values.get(i).write(writer);
+        }
+        writer.endObject();
+    }
+
+    /**
+     * Writes this array, its elements in order.
+     *
+     * @param writer The writer.
+     */
+    private void writeArray(JsonWriter writer)
+    {
+        writer.beginArray();
+        final int size = values.size();
+        for (int i = 0; i < size; i++)
+        {
+            values.get(i).write(writer);
+        }
+        writer.endArray();
+    }
+}

@@ -194,6 +194,12 @@
             <artifactId>lionengine-multiplayer</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- REQ-EDIT-007, ADR-0343: the edit document example (examples.edit). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-edit</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- REQ-EDIT-012, ADR-0334 decision 5: the editor launcher of a game (examples.editor). -->
         <dependency>
             <groupId>${project.groupId}</groupId>

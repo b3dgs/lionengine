@@ -362,7 +362,7 @@ Statements inside accepted ADRs such as "the requirements stay PROPOSED until va
 
 <!-- generated:begin proposed-decisions (do not edit: the sources are docs/decisions/index/NNNN.txt and the Status line of each ADR; run python3 -I scripts/generate-docs.py) -->
 
-None at the moment.
+- [`ADR-0343`](0343-edit-module-json-pointers-operations-and-the-edit-document.md) — The module `edit`: JSON Pointers, operations, groups and the edit document, the rules and messages of an application, the equality of `test`, the canonical bytes and their SHA-256 hash (PROPOSED, 2026-12-11).
 
 <!-- generated:end proposed-decisions -->
 
