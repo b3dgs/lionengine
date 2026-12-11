@@ -15,7 +15,8 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * Examples of the {@code edit} module: a definition file opened as an edit document, changed by a group of operations
- * and saved in its canonical form.
+ * Examples of the {@code edit} and {@code edit-live} modules: a definition file opened as an edit document, changed
+ * by a group of operations and saved in its canonical form; a particle file changed between two steps of a running
+ * game by its in-game editor.
  */
 package com.b3dgs.lionengine.examples.edit;

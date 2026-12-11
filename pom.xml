@@ -56,6 +56,7 @@
         <module>lionengine-audio-codec-ogg</module>
         <module>lionengine-graphics-imageio</module>
         <module>lionengine-edit</module>
+        <module>lionengine-edit-live</module>
         <module>lionengine-editor</module>
         <module>lionengine-examples</module>
         <module>lionengine-showcase</module>

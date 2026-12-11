@@ -200,6 +200,12 @@
             <artifactId>lionengine-edit</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- REQ-EDIT-004, ADR-0349: the in-game editor (examples.edit.LiveEditExample). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-edit-live</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- REQ-EDIT-012, ADR-0334 decision 5: the editor launcher of a game (examples.editor). -->
         <dependency>
             <groupId>${project.groupId}</groupId>

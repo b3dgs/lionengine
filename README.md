@@ -116,7 +116,7 @@ Where to go next:
 
 ## Modules
 
-Forty-three Maven modules (`lionengine-<name>`), plus the Android library modules built by Gradle in [`android/`](android). A game depends only on what it uses.
+Forty-four Maven modules (`lionengine-<name>`), plus the Android library modules built by Gradle in [`android/`](android). A game depends only on what it uses.
 
 | Group | Modules | Role |
 |---|---|---|
