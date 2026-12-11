@@ -68,7 +68,7 @@
 
 ### Running the editor commands (REQ-EDIT-001, REQ-EDIT-010)
 
-The editor commands `schema` and `validate` ([`features/editor-command-line.md`](features/editor-command-line.md)) run headless, from a class path that Maven writes after the build; the `linux` job of `build.yml` runs them in its step "Data files of examples and showcase" after the build, and fails on exit code `1` (an invalid data file) or `2` (a usage or read error). The engine launcher `com.b3dgs.lionengine.editor.EditorLauncher` checks `examples` and the showcase folders without a game launcher (`common`, `colonnade`); each showcase game launcher of `showcase-editor` checks its folder (`rally`, `reef`, `meadow`, `nebula`, `hollow`, `bog`: `NeonRallyEditor`, `PearlPuffEditor`, `FoxHopEditor`, `StarMothEditor`, `GrimHollowEditor`, `BogAndBoneEditor`), one game per launcher run. A folder is walked for `*.json` only: the `*.autotile` rules files are named on the command line ([`OQ-275`](open-questions.md)). Example, from the root of the repository:
+The editor commands `schema`, `validate` and `apply` ([`features/editor-command-line.md`](features/editor-command-line.md)) run headless, from a class path that Maven writes after the build; the `linux` job of `build.yml` runs them in its step "Data files of examples and showcase" after the build, and fails on exit code `1` (an invalid data file) or `2` (a usage or read error). The engine launcher `com.b3dgs.lionengine.editor.EditorLauncher` checks `examples` and the showcase folders without a game launcher (`common`, `colonnade`); each showcase game launcher of `showcase-editor` checks its folder (`rally`, `reef`, `meadow`, `nebula`, `hollow`, `bog`: `NeonRallyEditor`, `PearlPuffEditor`, `FoxHopEditor`, `StarMothEditor`, `GrimHollowEditor`, `BogAndBoneEditor`), one game per launcher run. A folder is walked for `*.json` only: the `*.autotile` rules files are named on the command line ([`OQ-275`](open-questions.md)). Example, from the root of the repository:
 
 ```bash
 mvn -B -q -pl lionengine-editor,lionengine-showcase-editor -am test-compile dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
@@ -78,6 +78,12 @@ data=lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase
 java -cp "$engine" com.b3dgs.lionengine.editor.EditorLauncher schema target/schemas
 java -cp "$engine" com.b3dgs.lionengine.editor.EditorLauncher validate lionengine-examples/src "$data/common" "$data/colonnade"
 java -cp "$games" com.b3dgs.lionengine.showcase.editor.BogAndBoneEditor validate "$data/bog" "$data"/bog/levels/*.autotile
+```
+
+`apply <journal> <folder>...` applies an operation journal (`lionengine.journal`, [`features/edit-documents.md`](features/edit-documents.md), "Command `apply`", [ADR-0348](decisions/0348-command-apply-of-the-editor-command-line.md)) to the data files under the folders, with the launcher of the game for its own files, as `validate` does; the CI does not run it (the tests `ApplyCommandTest` of `editor` and `BombEditorTest` of `examples` do, over a temporary folder). It prints one line per group skipped or refused and `Applied A of N groups to F files.`, writes back only the files where a group applied, and exits `0` (every group applied), `1` (a group skipped or refused) or `2` (a usage, input or output error): a skipped group is not an error of the command, read its line.
+
+```bash
+java -cp "$engine" com.b3dgs.lionengine.editor.EditorLauncher apply changes.journal.json lionengine-showcase/src/main/resources
 ```
 
 ## Feature acceptance criteria

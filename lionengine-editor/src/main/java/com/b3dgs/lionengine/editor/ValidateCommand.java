@@ -150,7 +150,7 @@ final class ValidateCommand
      * @param exception The error.
      * @return Its message, its class name if it has none.
      */
-    private static String describe(IOException exception)
+    static String describe(IOException exception)
     {
         final String message = exception.getMessage();
         return message == null ? exception.getClass().getName() : message;

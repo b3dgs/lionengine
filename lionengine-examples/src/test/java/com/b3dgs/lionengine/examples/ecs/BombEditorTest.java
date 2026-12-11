@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.ecs;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,22 +26,36 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.edit.Journal;
+import com.b3dgs.lionengine.edit.Operation;
+import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorLauncher;
+import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * Tests of {@link BombEditor}: with the extension of the game, the command {@code validate} checks the object
- * definition and bindings files of the game; without it, the engine does not know their trait ids and actions.
+ * definition and bindings files of the game and the command {@code apply} applies a journal to them; without it, the
+ * engine does not know their trait ids and actions.
  */
 final class BombEditorTest
 {
     /** The validate command. */
     private static final String VALIDATE = "validate";
+    /** The apply command. */
+    private static final String APPLY = "apply";
+    /** The pointer of the steps of the fuse. */
+    private static final String STEPS = "/traits/example:fuse/steps";
 
     /**
      * Writes the data files of the game.
@@ -147,5 +162,102 @@ final class BombEditorTest
         assertTrue(text.contains("Unknown registry id"), text);
         assertTrue(text.contains("2 with errors"), text);
         assertEquals(1, code);
+    }
+
+    /**
+     * Opens the object file of the game as an edit document, with the formats of the engine and of the game.
+     *
+     * @param folder The folder of the game files.
+     * @return The document.
+     * @throws IOException If the file cannot be read.
+     */
+    private static EditDocument open(Path folder) throws IOException
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        new BombEditor().register(registry);
+        return EditDocument.open(Files.readAllBytes(folder.resolve(ObjectDefinitionExample.SOURCE)),
+                                 new ResourceKey(ObjectDefinitionExample.SOURCE),
+                                 registry.getEditFormat("lionengine.object"),
+                                 new Resources(new FileProvider(folder.toFile())));
+    }
+
+    /**
+     * Test a journal applied to the object file of the game: the group is checked by the trait of the game, the file
+     * is written back in place, and the changed file validates.
+     *
+     * @param folder The folder of the game files.
+     * @throws IOException If a file cannot be accessed.
+     */
+    @Test
+    void testApply(@TempDir Path folder) throws IOException
+    {
+        write(folder, ObjectDefinitionExample.BOMB);
+        final Journal journal = new Journal();
+        journal.apply(open(folder), new OperationGroup(List.of(Operation.replace(STEPS, 5L))));
+        final Path file = folder.resolve("journal/bomb.journal.json");
+        Files.createDirectories(file.getParent());
+        Files.write(file, journal.toBytes());
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        final int code = launch(out,
+                                new String[]
+                                {
+                                    APPLY, file.toString(), folder.toString()
+                                },
+                                new EngineExtension(),
+                                new BombEditor());
+
+        assertEquals("Applied 1 of 1 groups to 1 files.", out.toString(StandardCharsets.UTF_8).trim());
+        assertEquals(0, code);
+        assertEquals(5, open(folder).getRoot().get("traits").asObject().get("example:fuse").asObject().get("steps")
+                                    .asInt());
+        final ByteArrayOutputStream check = new ByteArrayOutputStream();
+        assertEquals(0,
+                     launch(check,
+                            new String[]
+                            {
+                                VALIDATE, folder.resolve("objects").toString()
+                            },
+                            new EngineExtension(),
+                            new BombEditor()));
+    }
+
+    /**
+     * Test a group the trait of the game refuses: reported with its field, the file left as it was, exit code 1.
+     *
+     * @param folder The folder of the game files.
+     * @throws IOException If a file cannot be accessed.
+     */
+    @Test
+    void testApplyRefused(@TempDir Path folder) throws IOException
+    {
+        write(folder, ObjectDefinitionExample.BOMB);
+        final byte[] before = Files.readAllBytes(folder.resolve(ObjectDefinitionExample.SOURCE));
+        final String text = """
+            {"format": "lionengine.journal", "version": 1, "groups": [
+              {"document": "%s", "revision": 0, "base": "%s",
+               "operations": [{"op": "replace", "path": "%s", "value": 0}]}
+            ]}
+            """.formatted(ObjectDefinitionExample.SOURCE, open(folder).getHash(), STEPS);
+        final Path file = folder.resolve("journal/bomb.journal.json");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, text, StandardCharsets.UTF_8);
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        final int code = launch(out,
+                                new String[]
+                                {
+                                    APPLY, file.toString(), folder.toString()
+                                },
+                                new EngineExtension(),
+                                new BombEditor());
+
+        final String lines = out.toString(StandardCharsets.UTF_8);
+        assertTrue(lines.contains(":group 0: refused (document " + ObjectDefinitionExample.SOURCE + ", "), lines);
+        assertTrue(lines.contains("steps"), lines);
+        assertTrue(lines.contains("Applied 0 of 1 groups to 0 files."), lines);
+        assertEquals(1, code);
+        assertArrayEquals(before, Files.readAllBytes(folder.resolve(ObjectDefinitionExample.SOURCE)));
     }
 }

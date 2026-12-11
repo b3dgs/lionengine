@@ -16,7 +16,7 @@ A developer, an agent or the CI checks every data file of a project without a wi
 
 ## Out of scope
 
-- The commands `import` (phase E5), `apply` and `render`, and the agent server (phase E7): [`editor.md`](editor.md).
+- The commands `import` (phase E5) and `render`, and the agent server (phase E7): [`editor.md`](editor.md). The command `apply` is specified in [`edit-documents.md`](edit-documents.md), "Command `apply`" (phase E2, [ADR-0348](../decisions/0348-command-apply-of-the-editor-command-line.md)).
 - Edit documents, inspectors and the Swing application (phases E2 and E3).
 - The formats of other tools (Tiled, LDtk, Aseprite) and the provenance files of the assets: they have no engine reader in the editor and are skipped.
 - A JSON Schema validator: `validate` runs the engine readers, not the exported JSON Schemas; no library is added.
@@ -49,13 +49,14 @@ A developer, an agent or the CI checks every data file of a project without a wi
 - Standard output of `validate`: one line per invalid file, `file:line:column: message (path P, id I, parameter N)`, the parts in parentheses given when the error has them, then one summary line: `Checked N files: V validated, E with errors, S skipped (C1 format1, ..., Cn without a format).` The file is the path as the command shows it; the line and the column are `0` when the error has no location (`DefinitionException.UNKNOWN`); the message is the one of the engine without the location the engine appends to it, which the line gives in its own places (the whole message is kept when it does not end with that location).
 - Standard output of `schema`: the path of each file written, one per line.
 - Standard error: the usage on a usage error, a path that does not exist, a file that cannot be read or written.
-- Exit codes: `0` success; `1` a data file is invalid; `2` a usage error (no command, an unknown command, missing or extra arguments), a path that does not exist, a file that cannot be read or written. `help` writes the usage to the standard output with code `0`.
+- Exit codes: `0` success; `1` a data file is invalid; `2` a usage error (no command, an unknown command, missing or extra arguments), a path that does not exist, a file that cannot be read or written. `apply` ([`edit-documents.md`](edit-documents.md), "Command `apply`") uses `1` for a group of the journal that was skipped or refused. `help` writes the usage to the standard output with code `0`.
 
 ### Command-line syntax (VALIDATED, ADR-0341 decisions 4 and 5)
 
 ```text
 editor schema <folder>       writes the JSON Schemas into the folder
 editor validate <path>...    checks the data files of the files and folders
+editor apply <journal> <folder>...   applies the groups of an operation journal to the data files under the folders (edit-documents.md)
 editor help                  prints the usage
 ```
 

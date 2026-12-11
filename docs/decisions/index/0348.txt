@@ -1,0 +1,1 @@
+index: - [`ADR-0348`](0348-command-apply-of-the-editor-command-line.md) — The command `apply` of the editor command line: how the document of a key is found under the folders (the folder given is the resource root when no registry root applies), the report lines and exit codes, and the write of a file through a temporary file of its folder (ACCEPTED, 2026-12-11).
