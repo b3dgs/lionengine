@@ -33,8 +33,10 @@ import com.b3dgs.lionengine.render.BlendMode;
  * The defaults are those of {@link ParticleDefinitionBuilder} and the ranges its checks. A speed, a life, a size, a
  * rotation and a spin are a number or a range; the members of a group are named with their path in the errors
  * ({@code size.start}); a color is opaque ({@code #RRGGBB}); the gravity holds two numbers; the last frame is not
- * before the first. Every range, the minimum of a size and the not-below rule of the frames are enforced by the
- * parameters, and a refusal is located at the member that holds the value.
+ * before the first. The basic parameters, the ones a person tunes first on a small screen, are the top-level numbers
+ * of the feel of an emission: {@code rate}, {@code speed}, {@code life}, {@code gravity} and {@code drag}. Every
+ * range, the minimum of a size and the not-below rule of the frames are enforced by the parameters, and a refusal is
+ * located at the member that holds the value.
  * </p>
  *
  * @since 11.0.0
@@ -177,6 +179,7 @@ final class ParticleSchema
     /** The emission rate. */
     static final Parameter<Double> RATE = SCHEMA.real("rate")
                                                 .description("Particles per second, zero for a burst.")
+                                                .basic()
                                                 .min(0.0)
                                                 .defaultValue(ParticleDefinition.DEFAULT_RATE);
     /** The emission area. */
@@ -195,6 +198,7 @@ final class ParticleSchema
                                                        .min(0.0)
                                                        .orRange()
                                                        .description("Initial speed, or a range of two speeds.")
+                                                       .basic()
                                                        .defaultValue(twice(ParticleDefinition.DEFAULT_SPEED));
     /** The life. */
     static final Parameter<List<Double>> LIFE = SCHEMA.real("life")
@@ -202,6 +206,7 @@ final class ParticleSchema
                                                       .min(Double.MIN_VALUE)
                                                       .orRange()
                                                       .description("Life, or a range of two lives, positive.")
+                                                      .basic()
                                                       .defaultValue(twice(ParticleDefinition.DEFAULT_LIFE));
     /** The gravity. */
     static final Parameter<List<Double>> GRAVITY = SCHEMA.real("gravity")
@@ -210,10 +215,12 @@ final class ParticleSchema
                                                          .minCount(2)
                                                          .maxCount(2)
                                                          .description("Acceleration, two numbers x and y, Y up.")
+                                                         .basic()
                                                          .defaultValue(List.of(0.0, 0.0));
     /** The drag. */
     static final Parameter<Double> DRAG = SCHEMA.real("drag")
                                                 .description("Speed lost per second, as a rate.")
+                                                .basic()
                                                 .min(0.0)
                                                 .defaultValue(0.0);
     /** The size. */
