@@ -25,6 +25,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 
@@ -112,5 +114,31 @@ final class PageBuilderTest
         }
         assertEquals(Double.valueOf(2.0), rows.get(1).getDefault());
         assertEquals("/flags/1", rows.get(4).getPointer());
+    }
+
+    /**
+     * A list whose element is a group with a schema has pages, of any count; its elements are counted in the document
+     * and labeled by their {@code name}, or by {@code list.index} when the schema has no name or the element holds
+     * none (ADR-0356).
+     */
+    @Test
+    void testGroupList()
+    {
+        final Schema schema = new Schema();
+        final Parameter<?> reals = schema.real("reals").list().description("Reals.").optional();
+        schema.close();
+        final JsonObject root = new JsonReader().read(LiveTesting.bytes(GroupLists.FILE), "test").asObject();
+        final MemberPath layers = new MemberPath("", GroupLists.LAYERS);
+        final MemberPath tiles = new MemberPath("", GroupLists.TILES);
+
+        assertTrue(PageBuilder.isGroupList(GroupLists.LAYERS));
+        assertTrue(PageBuilder.isGroupList(GroupLists.TILES));
+        assertFalse(PageBuilder.isGroupList(reals));
+        assertFalse(PageBuilder.isGroupList(GroupLists.LAYER.get(1)));
+        assertEquals(2, PageBuilder.countOf(layers, root));
+        assertEquals(0, PageBuilder.countOf(layers, null));
+        assertEquals("plain", PageBuilder.labelOf(layers, 1, root));
+        assertEquals("layers.2", PageBuilder.labelOf(layers, 2, root));
+        assertEquals("tiles.0", PageBuilder.labelOf(tiles, 0, root));
     }
 }

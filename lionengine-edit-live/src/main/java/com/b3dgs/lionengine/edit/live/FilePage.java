@@ -28,8 +28,9 @@ import com.b3dgs.lionengine.ui.Page;
 import com.b3dgs.lionengine.ui.Widget;
 
 /**
- * The pages of a file in the inspector: its page, the pages of its traits, the widgets of their parameters and the
- * back buttons, and the revision of the document they show (ADR-0354). Runtime thread only.
+ * The pages of a file in the inspector: its page, the pages of its traits and of the elements of its lists of groups
+ * (ADR-0356), the widgets of their parameters and the back buttons, and the revision of the document they show
+ * (ADR-0354). Runtime thread only.
  */
 final class FilePage
 {
@@ -86,7 +87,7 @@ final class FilePage
     private final Page page;
     /** The widgets of the parameters, of every page of the file. */
     private final List<ParameterWidget> widgets = new ArrayList<>();
-    /** The back buttons of the pages of the traits. */
+    /** The back buttons of the pages of the traits, of the elements and of the next rows. */
     private final List<Widget> backs = new ArrayList<>();
     /** The revision shown, {@code -1} before the first refresh. */
     private int revision = -1;
