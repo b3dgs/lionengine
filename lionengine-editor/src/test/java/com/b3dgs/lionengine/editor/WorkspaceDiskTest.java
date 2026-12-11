@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.edit.EditDocument;
 
 /**
  * Test the {@link Workspace} with the files changed on the disk and a save refused by the round trip
- * (desktop-editor.md batch 1, decision 10, ADR-0359).
+ * (desktop-editor.md batch 1, decision 10, ADR-0361).
  */
 final class WorkspaceDiskTest
 {

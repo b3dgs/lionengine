@@ -26,7 +26,8 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Plays Atari ST and Amiga music: the title music from an SC68 file, the level music from a Sonic Arranger module of
- * the game data, streamed and looped (REQ-AUDIO-002, REQ-AUDIO-006, ADR-0358).
+ * the game data, streamed and looped, and a jingle from another subsong of the same module (REQ-AUDIO-002,
+ * REQ-AUDIO-006, ADR-0358, ADR-0359).
  *
  * <p>
  * {@code audio-codec-sc68} emulates the machine the music was written for, through the sc68 native library: the game
@@ -39,6 +40,11 @@ import com.b3dgs.lionengine.resources.Resources;
  * Games store their Sonic Arranger modules without the player routine of the editor, and the engine ships none: the
  * game gives it, read from its own data, here a module saved with its player by the editor, from which the decoder
  * takes the player. Each module of the game then plays with it. A module saved with its player plays as well.
+ * </p>
+ *
+ * <p>
+ * A module holds several subsongs, often a level music and its jingles: the game names the subsong it plays when it
+ * creates the long sound ({@link LongSoundLoader#decode(ResourceKey, int)}), the same decoder serving every subsong.
  * </p>
  *
  * @since 11.0.0
@@ -57,6 +63,8 @@ public final class Sc68Example
     public static final ResourceKey TITLE = new ResourceKey("music/title.sc68");
     /** Key of the music of the level, a module alone, in the game data. */
     public static final ResourceKey LEVEL = new ResourceKey("music/level.sa");
+    /** Subsong of the level module played when the level is completed. */
+    public static final int JINGLE = 2;
 
     /**
      * Private constructor.
@@ -108,6 +116,19 @@ public final class Sc68Example
         music.setLooping(true);
         music.prepare();
         return new Music(music, audio.play(music));
+    }
+
+    /**
+     * Completes the level: plays its jingle once, another subsong of the level module, short and decoded whole.
+     *
+     * @param loader The long-sound loader, with the decoders registered, over the game data holding {@link #LEVEL}.
+     * @param audio The audio system.
+     * @return The jingle, playing on its voice.
+     */
+    public static Music playJingle(LongSoundLoader loader, Audio audio)
+    {
+        final LongSound jingle = loader.decode(LEVEL, JINGLE);
+        return new Music(jingle, audio.play(jingle));
     }
 
     /**

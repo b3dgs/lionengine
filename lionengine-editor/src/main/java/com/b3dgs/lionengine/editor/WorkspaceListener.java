@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.editor;
 import java.io.File;
 
 /**
- * Receives the changes of a {@link Workspace} (ADR-0359).
+ * Receives the changes of a {@link Workspace} (ADR-0361).
  *
  * <p>
  * Called on the thread that drives the workspace, during the call that made the change and after it was made; a

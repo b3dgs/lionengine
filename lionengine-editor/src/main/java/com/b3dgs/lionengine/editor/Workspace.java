@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.resources.ResourceException;
 /**
  * The project of the desktop editor, without a window: its data files by format with their problems, the documents
  * opened, the journal of the session, save and save all, and the files changed on the disk (REQ-EDIT-012,
- * REQ-EDIT-007, REQ-EDIT-001, REQ-EDIT-003, REQ-EDIT-010, desktop-editor.md decisions 8 to 11, ADR-0359).
+ * REQ-EDIT-007, REQ-EDIT-001, REQ-EDIT-003, REQ-EDIT-010, desktop-editor.md decisions 8 to 11, ADR-0361).
  *
  * <p>
  * Project: one or more folders, read with the formats and the resource roots of an {@link EditorRegistry} filled by

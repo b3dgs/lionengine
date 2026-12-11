@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.JsonValue;
  * </p>
  *
  * <p>
- * Each file is checked by the {@link Validator}, the public API of this check (ADR-0359).
+ * Each file is checked by the {@link Validator}, the public API of this check (ADR-0361).
  * </p>
  */
 final class ValidateCommand

@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.editor;
 
 /**
- * What changed in a {@link Workspace}, given to its {@link WorkspaceListener}s with the file concerned (ADR-0359).
+ * What changed in a {@link Workspace}, given to its {@link WorkspaceListener}s with the file concerned (ADR-0361).
  *
  * @since 11.0.0
  */

@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * A data file of a {@link Workspace} opened as a document: its document, the resources its check reads through, the
- * hash of its content when last saved or opened, and the bytes last read from or written to the disk (ADR-0359).
+ * hash of its content when last saved or opened, and the bytes last read from or written to the disk (ADR-0361).
  *
  * <p>
  * The document is opened with the edit format of its format ({@link EditorRegistry#getEditFormat(String)}), its key

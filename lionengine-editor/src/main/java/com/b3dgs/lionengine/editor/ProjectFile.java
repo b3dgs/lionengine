@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.editor;
 import java.io.File;
 
 /**
- * A data file of a project, as the command {@code validate} finds it (REQ-EDIT-010, ADR-0341 decision 3, ADR-0359):
+ * A data file of a project, as the command {@code validate} finds it (REQ-EDIT-010, ADR-0341 decision 3, ADR-0361):
  * its format and, when its engine reader refuses it, its problem.
  *
  * <p>

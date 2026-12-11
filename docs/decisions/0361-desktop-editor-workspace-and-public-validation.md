@@ -1,4 +1,4 @@
-# ADR-0359 — The workspace of the desktop editor and the validation of `validate` as a public API
+# ADR-0361 — The workspace of the desktop editor and the validation of `validate` as a public API
 
 - Status: ACCEPTED
 - Date: 2026-12-11

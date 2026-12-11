@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * Test the {@link Workspace}: the project, the documents, the journal of the session and saving (desktop-editor.md
- * batch 1, ADR-0359).
+ * batch 1, ADR-0361).
  */
 final class WorkspaceTest
 {

@@ -40,8 +40,6 @@ final class Sc68DecoderTest
 {
     /** Half the frames of the tone at 44,100 Hz: track 2, or track 1 at 22,050 Hz. */
     private static final int HALF = Sc68TestMusic.TONE_FRAMES / 2;
-    /** Timeout of the release test, in milliseconds. */
-    private static final long RELEASE_TIMEOUT = 10_000L;
 
     /**
      * The default decoder plays track 1 once at 44,100 Hz, stereo; track 1 is a tone of about 259 Hz on the left.
@@ -52,7 +50,6 @@ final class Sc68DecoderTest
     void testTrack1() throws IOException
     {
         final Sc68Decoder decoder = new Sc68Decoder();
-        assertEquals(1, decoder.getTrack());
         assertEquals(Sc68Decoder.DEFAULT_SAMPLE_RATE, decoder.getSampleRate());
         assertEquals(Sc68Decoder.DEFAULT_MAX_FRAMES, decoder.getMaxFrames());
 
@@ -65,32 +62,38 @@ final class Sc68DecoderTest
     }
 
     /**
-     * Another track and another rate change the frames.
+     * Another track, given to the decoder per sound (ADR-0359), and another rate change the frames.
      *
      * @throws IOException If reading fails.
      */
     @Test
     void testTrackAndRate() throws IOException
     {
-        final PcmBuffer track2 = new Sc68Decoder(2, Sc68TestMusic.RATE, Sc68Decoder.DEFAULT_MAX_FRAMES)
-                                                                                           .decode(Sc68TestMusic.input(Sc68TestMusic.tone()));
-        final PcmBuffer slow = new Sc68Decoder(1, Sc68TestMusic.RATE / 2, Sc68Decoder.DEFAULT_MAX_FRAMES)
-                                                                                        .decode(Sc68TestMusic.input(Sc68TestMusic.tone()));
+        final Sc68Decoder decoder = new Sc68Decoder();
+        final PcmBuffer track2 = decoder.decode(Sc68TestMusic.input(Sc68TestMusic.tone()), 2);
+        final PcmBuffer slow = new Sc68Decoder(Sc68TestMusic.RATE / 2, Sc68Decoder.DEFAULT_MAX_FRAMES)
+                                                                         .decode(Sc68TestMusic.input(Sc68TestMusic.tone()));
+        int frames = 0;
+        try (PcmSource source = decoder.open(Sc68TestMusic.input(Sc68TestMusic.tone()), 2))
+        {
+            final short[] target = new short[Sc68TestMusic.TONE_FRAMES * PcmFormat.STEREO];
+            frames = source.read(target, 0, Sc68TestMusic.TONE_FRAMES);
+        }
 
         assertEquals(HALF, track2.getFrames());
+        assertEquals(HALF, frames);
         assertEquals(Sc68TestMusic.RATE / 2, slow.getFormat().sampleRate());
         assertEquals(HALF, slow.getFrames());
     }
 
     /**
-     * A track the file does not have, a truncated SC68 file, data sc68 does not load, an empty file and a file above
-     * the size limit are refused.
+     * A track the file does not have or below 1, a truncated SC68 file, data sc68 does not load, an empty file and a
+     * file above the size limit are refused.
      */
     @Test
     void testRefusedFiles()
     {
         final byte[] tone = Sc68TestMusic.tone();
-        final Sc68Decoder track3 = new Sc68Decoder(3, Sc68TestMusic.RATE, Sc68Decoder.DEFAULT_MAX_FRAMES);
         final Sc68Decoder decoder = new Sc68Decoder();
         final ByteArrayInputStream toneInput = Sc68TestMusic.input(tone);
         final ByteArrayInputStream header = Sc68TestMusic.input(Arrays.copyOf(tone, 60));
@@ -99,7 +102,11 @@ final class Sc68DecoderTest
         final ByteArrayInputStream empty = Sc68TestMusic.input(new byte[0]);
         final ByteArrayInputStream big = Sc68TestMusic.input(new byte[Sc68Decoder.MAX_FILE_BYTES + 1]);
 
-        assertThrows(AudioDecodingException.class, () -> track3.open(toneInput));
+        assertThrows(AudioDecodingException.class, () -> decoder.open(toneInput, 3));
+        final ByteArrayInputStream toneAgain = Sc68TestMusic.input(tone);
+        assertThrows(AudioDecodingException.class, () -> decoder.decode(toneAgain, 3));
+        assertThrows(IllegalArgumentException.class, () -> decoder.open(toneInput, 0));
+        assertThrows(IllegalArgumentException.class, () -> decoder.decode(toneInput, 0));
         assertThrows(AudioDecodingException.class, () -> decoder.open(header));
         assertThrows(AudioDecodingException.class, () -> decoder.open(truncated));
         assertThrows(AudioDecodingException.class, () -> decoder.open(garbage));
@@ -109,7 +116,7 @@ final class Sc68DecoderTest
     }
 
     /**
-     * A track below 1, a rate outside 8,000 to 96,000 Hz and a frame limit that is not positive are refused.
+     * A rate outside 8,000 to 96,000 Hz and a frame limit that is not positive are refused.
      */
     @Test
     void testRefusedSettings()
@@ -117,12 +124,11 @@ final class Sc68DecoderTest
         final int rate = Sc68TestMusic.RATE;
         final int limit = Sc68Decoder.DEFAULT_MAX_FRAMES;
 
-        assertThrows(IllegalArgumentException.class, () -> new Sc68Decoder(0, rate, limit));
-        assertThrows(IllegalArgumentException.class, () -> new Sc68Decoder(1, 7_999, limit));
-        assertThrows(IllegalArgumentException.class, () -> new Sc68Decoder(1, 96_001, limit));
-        assertThrows(IllegalArgumentException.class, () -> new Sc68Decoder(1, rate, 0));
-        assertEquals(8_000, new Sc68Decoder(1, 8_000, 1).getSampleRate());
-        assertEquals(96_000, new Sc68Decoder(1, 96_000, 1).getSampleRate());
+        assertThrows(IllegalArgumentException.class, () -> new Sc68Decoder(7_999, limit));
+        assertThrows(IllegalArgumentException.class, () -> new Sc68Decoder(96_001, limit));
+        assertThrows(IllegalArgumentException.class, () -> new Sc68Decoder(rate, 0));
+        assertEquals(8_000, new Sc68Decoder(8_000, 1).getSampleRate());
+        assertEquals(96_000, new Sc68Decoder(96_000, 1).getSampleRate());
     }
 
     /**
@@ -154,8 +160,8 @@ final class Sc68DecoderTest
     }
 
     /**
-     * A source refuses a {@code null} target, negative values and a range past its target; a closed source reads
-     * nothing.
+     * A source refuses a {@code null} target, negative values and a range past its target; closing twice does
+     * nothing, and a closed source refuses to be read.
      *
      * @throws IOException If reading fails.
      */
@@ -172,33 +178,33 @@ final class Sc68DecoderTest
         assertEquals(10, source.read(target, 0, 10));
         source.close();
         source.close();
-        assertEquals(0, source.read(target, 0, 10));
+        assertThrows(IllegalStateException.class, () -> source.read(target, 0, 10));
     }
 
     /**
-     * The native decoder of a source dropped before its end is released at a later opening, once the source is
-     * unreachable.
+     * A source closed before the end of its track releases its native decoder at once: many sources opened and closed
+     * one after the other play from their first frame, and a closed source refuses to be read (ADR-0359).
      *
      * @throws IOException If reading fails.
      */
     @Test
-    void testDroppedSourceReleased() throws IOException
+    void testClosedBeforeEnd() throws IOException
     {
         final Sc68Decoder decoder = new Sc68Decoder();
         final byte[] tone = Sc68TestMusic.tone();
-        for (int i = 0; i < 10; i++)
+        final short[] first = new short[20];
+        final short[] target = new short[20];
+        try (PcmSource source = decoder.open(Sc68TestMusic.input(tone)))
         {
-            decoder.open(Sc68TestMusic.input(tone)).read(new short[2], 0, 1);
+            assertEquals(10, source.read(first, 0, 10));
         }
-        final int opened = NativeReaper.getWatched();
-        final long end = System.currentTimeMillis() + RELEASE_TIMEOUT;
-        int watched = opened;
-        while (watched >= opened && System.currentTimeMillis() < end)
+        for (int i = 0; i < 100; i++)
         {
-            System.gc();
-            ((Sc68Source) decoder.open(Sc68TestMusic.input(tone))).close();
-            watched = NativeReaper.getWatched();
+            final PcmSource source = decoder.open(Sc68TestMusic.input(tone));
+            assertEquals(10, source.read(target, 0, 10));
+            assertArrayEquals(first, target);
+            source.close();
+            assertThrows(IllegalStateException.class, () -> source.read(target, 0, 10));
         }
-        assertTrue(watched < opened, watched + " of " + opened);
     }
 }

@@ -17,10 +17,12 @@
 package com.b3dgs.lionengine.audio;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -174,6 +176,70 @@ public abstract class AudioDecoderContract
         };
         createDecoder().decode(input);
 
+        assertFalse(closed[0]);
+    }
+
+    /**
+     * A streaming decoder plays track 1 when given it: streamed and fully decoded, the expected samples; a track below
+     * 1 is refused before reading (ADR-0359).
+     *
+     * @throws IOException If reading fails.
+     */
+    @Test
+    void testTrack1() throws IOException
+    {
+        final AudioDecoder decoder = createDecoder();
+        assumeTrue(decoder instanceof AudioStreamDecoder, "Not a streaming decoder");
+        final AudioStreamDecoder stream = (AudioStreamDecoder) decoder;
+        final PcmBuffer expected = getExpected();
+        final short[] target = new short[(expected.getFrames() + 1) * expected.getFormat().channels()];
+        int frames = 0;
+        try (PcmSource source = stream.open(new ByteArrayInputStream(getSound()), 1))
+        {
+            assertEquals(expected.getFormat(), source.getFormat());
+            int read = source.read(target, 0, expected.getFrames() + 1);
+            while (read > 0)
+            {
+                frames += read;
+                read = source.read(target, frames * expected.getFormat().channels(), expected.getFrames() + 1 - frames);
+            }
+        }
+        final ByteArrayInputStream below = new ByteArrayInputStream(getSound());
+
+        assertEquals(expected.getFrames(), frames);
+        assertArrayEquals(samples(expected), Arrays.copyOf(target, frames * expected.getFormat().channels()));
+        assertExpected(stream.decode(new ByteArrayInputStream(getSound()), 1));
+        assertThrows(IllegalArgumentException.class, () -> stream.open(below, 0));
+        assertThrows(IllegalArgumentException.class, () -> stream.decode(below, 0));
+    }
+
+    /**
+     * Closing a source of a streaming decoder never closes its stream, never throws, and closing again does nothing
+     * (ADR-0359).
+     *
+     * @throws IOException If reading fails.
+     */
+    @Test
+    void testSourceClose() throws IOException
+    {
+        final AudioDecoder decoder = createDecoder();
+        assumeTrue(decoder instanceof AudioStreamDecoder, "Not a streaming decoder");
+        final boolean[] closed = new boolean[1];
+        final InputStream input = new ByteArrayInputStream(getSound())
+        {
+            @Override
+            public void close() throws IOException
+            {
+                closed[0] = true;
+                super.close();
+            }
+        };
+        final PcmSource source = ((AudioStreamDecoder) decoder).open(input);
+        final short[] target = new short[source.getFormat().channels()];
+
+        assertEquals(1, source.read(target, 0, 1));
+        assertDoesNotThrow(source::close);
+        assertDoesNotThrow(source::close);
         assertFalse(closed[0]);
     }
 

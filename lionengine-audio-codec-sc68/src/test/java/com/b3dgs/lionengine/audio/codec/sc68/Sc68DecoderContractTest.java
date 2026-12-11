@@ -61,7 +61,7 @@ final class Sc68DecoderContractTest extends AudioDecoderContract
     @Override
     protected AudioDecoder createDecoder(int maxFrames)
     {
-        return new Sc68Decoder(1, Sc68Decoder.DEFAULT_SAMPLE_RATE, maxFrames);
+        return new Sc68Decoder(Sc68Decoder.DEFAULT_SAMPLE_RATE, maxFrames);
     }
 
     @Override

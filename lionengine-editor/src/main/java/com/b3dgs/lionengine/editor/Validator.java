@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.JsonValue;
 
 /**
  * The check of the command {@code validate} as an API: reads a data file with the engine's reader of its format and
- * gives its format and its problem (REQ-EDIT-010, ADR-0341 decisions 3 and 4, ADR-0359). The command and the
+ * gives its format and its problem (REQ-EDIT-010, ADR-0341 decisions 3 and 4, ADR-0361). The command and the
  * {@link Workspace} run this same code.
  *
  * <p>

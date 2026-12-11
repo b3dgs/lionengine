@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.DefinitionException;
 
 /**
  * A problem of a data file, as the command {@code validate} reports it (REQ-EDIT-010, ADR-0341 decisions 3 and 4,
- * ADR-0359): the file, the line and the column of the faulty value, its JSON path, the id and the parameter the engine
+ * ADR-0361): the file, the line and the column of the faulty value, its JSON path, the id and the parameter the engine
  * reader names, and the message without that location.
  *
  * <p>
