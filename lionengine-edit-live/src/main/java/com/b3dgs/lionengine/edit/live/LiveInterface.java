@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.edit.live;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -26,10 +28,20 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.UiTheme;
+import com.b3dgs.lionengine.ui.Widget;
 
 /**
  * The interface of the in-game editor while it is open: the screen of the controls bar, the screen of the inspector,
  * the selection and its outline (ADR-0335 decision 3, ADR-0354).
+ *
+ * <p>
+ * The bar and the page of the inspector shown are drawn over a background filled in the tooltip color of the theme
+ * ({@link UiTheme#getTooltipColor()}, none for {@link UiTheme#NO_FILL}), so that their texts stay readable over the
+ * game: a rectangle from the left edge of the frame around the widgets of the top page of each screen, {@value
+ * LiveEditor#SPACING} pixels wider and taller on each side but the left and the top edge of the frame. The
+ * backgrounds are drawn on the layer of the outline, before it, so that the outline of a selection under the panel
+ * stays visible.
+ * </p>
  *
  * <p>
  * Only the top page of a screen is updated and drawn, so the bar and the inspector have a screen each. The bar reads
@@ -52,6 +64,8 @@ final class LiveInterface implements AutoCloseable
     private final Inspector inspector;
     /** The controls bar. */
     private final ControlsBar bar;
+    /** The color of the backgrounds, {@link UiTheme#NO_FILL} for none. */
+    private final int back;
     /** The input of the bar: the pointer only. */
     private final UiInput pointer = new UiInput();
     /** {@code true} once closed. */
@@ -81,6 +95,7 @@ final class LiveInterface implements AutoCloseable
         panel = new UiScreen(theme, cache, textures);
         shapes = new Shapes(textures);
         picker = new ObjectPicker(objects);
+        back = theme.getTooltipColor();
         inspector = new Inspector(editor, panel, objects.getTraits(), touch, row);
         bar = new ControlsBar(editor, inspector, controls, row);
         controls.setListener(bar);
@@ -131,18 +146,55 @@ final class LiveInterface implements AutoCloseable
     }
 
     /**
-     * Draws the outline of the selection, then the inspector and the bar.
+     * Draws the backgrounds of the bar and of the inspector, the outline of the selection, then the inspector and the
+     * bar. Allocates nothing.
      *
      * @param commands The command buffer of the frame.
      * @param view The view of the camera.
-     * @param layer The layer of the outline; the widgets from the layer above.
+     * @param layer The layer of the backgrounds and the outline; the widgets from the layer above.
      */
     void render(CommandBuffer commands, ViewTransform view, int layer)
     {
         shapes.layer(layer);
+        if (back != UiTheme.NO_FILL)
+        {
+            background(commands, controls);
+            background(commands, panel);
+        }
         picker.draw(commands, shapes, view);
         panel.render(commands, layer + 1);
         controls.render(commands, layer + 1);
+    }
+
+    /**
+     * Fills the background of the top page of a screen: from the left edge of the frame around its visible widgets,
+     * nothing for a page without one.
+     *
+     * @param commands The command buffer of the frame.
+     * @param screen The screen.
+     */
+    private void background(CommandBuffer commands, UiScreen screen)
+    {
+        final List<Widget> widgets = screen.getPage().getWidgets();
+        int right = 0;
+        int top = Integer.MAX_VALUE;
+        int bottom = 0;
+        for (int i = 0; i < widgets.size(); i++)
+        {
+            final Widget widget = widgets.get(i);
+            if (widget.isVisible())
+            {
+                right = Math.max(right, widget.getX() + widget.getWidth());
+                top = Math.min(top, widget.getY());
+                bottom = Math.max(bottom, widget.getY() + widget.getHeight());
+            }
+        }
+        if (right > 0)
+        {
+            final int y = Math.max(0, top - LiveEditor.SPACING);
+            shapes.color(back);
+            shapes.fillRectangle(commands, 0, y, right + LiveEditor.SPACING, bottom + LiveEditor.SPACING - y);
+        }
     }
 
     /**

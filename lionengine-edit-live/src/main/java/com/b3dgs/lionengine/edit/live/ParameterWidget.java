@@ -32,8 +32,8 @@ import com.b3dgs.lionengine.ui.Toggle;
 import com.b3dgs.lionengine.ui.Widget;
 
 /**
- * The widget of a parameter of a page of the inspector, built from its schema, and the operation of its change
- * (ADR-0335 decision 3, ADR-0354).
+ * The widget of a value of a page of the inspector, built from the schema of its parameter, and the operation of its
+ * change (ADR-0335 decision 3, ADR-0354).
  *
  * <p>
  * The widget by the type of the parameter: an {@code INTEGER} or a {@code LONG} with a minimum and a maximum in the
@@ -46,10 +46,12 @@ import com.b3dgs.lionengine.ui.Widget;
  * </p>
  *
  * <p>
- * The values are read from the object that holds the member ({@link #refresh(JsonObject)}, at each new revision of
- * the document) and written by one operation per change ({@link #change(boolean)}): a {@code replace} of the pointer
- * when the member is written, an {@code add} when the default applies. A real is written rounded to the decimals of
- * its step. Runtime thread only; a refresh and a change allocate (the value text), at the rate of the changes.
+ * The value is a member of the object of the file or of a trait, or a member or an item below one ({@link MemberPath}:
+ * {@code speed.min}, the parameter being then the member of the group or the element of the range or the list). It is
+ * read through its path ({@link #refresh(JsonObject)}, at each new revision of the document) and written by one
+ * operation per change ({@link #change(JsonObject)}): a {@code replace} of its pointer when it is written, an
+ * {@code add} of the first level not written otherwise. A real is written rounded to the decimals of its step. Runtime
+ * thread only; a refresh and a change allocate (the value text), at the rate of the changes.
  * </p>
  */
 final class ParameterWidget
@@ -167,17 +169,6 @@ final class ParameterWidget
     }
 
     /**
-     * Tells whether a type is a number.
-     *
-     * @param type The type.
-     * @return {@code true} for an integer, a long or a real.
-     */
-    private static boolean isNumber(Parameter.Type type)
-    {
-        return type == Parameter.Type.INTEGER || type == Parameter.Type.LONG || type == Parameter.Type.REAL;
-    }
-
-    /**
      * Returns the kind of the widget of a parameter.
      *
      * @param parameter The parameter.
@@ -187,7 +178,7 @@ final class ParameterWidget
     {
         final Parameter.Type type = parameter.getType();
         final int kind;
-        if (isNumber(type))
+        if (MemberPath.isNumber(type))
         {
             final BigDecimal min = decimal(parameter.getMin());
             final BigDecimal max = decimal(parameter.getMax());
@@ -242,12 +233,12 @@ final class ParameterWidget
         return value.stripTrailingZeros().toPlainString();
     }
 
-    /** The parameter. */
+    /** The parameter of the value. */
     private final Parameter<?> parameter;
+    /** The place of the value in the document. */
+    private final MemberPath path;
     /** The registry id of the trait of the parameter, {@code null} for a parameter of the file. */
     private final String trait;
-    /** The pointer of the member. */
-    private final String pointer;
     /** The kind of the widget. */
     private final int kind;
     /** The step of a number. */
@@ -260,18 +251,17 @@ final class ParameterWidget
     private final Widget widget;
 
     /**
-     * Creates the widget of a parameter.
+     * Creates the widget of a value.
      *
      * @param id The id of the widget, unique in the screen.
-     * @param parameter The parameter.
-     * @param trait The registry id of its trait, {@code null} for a parameter of the file.
-     * @param pointer The pointer of its member in the document.
+     * @param path The place of the value: a member, or a member or an item below a member.
+     * @param trait The registry id of its trait, {@code null} for a value of the file.
      */
-    ParameterWidget(String id, Parameter<?> parameter, String trait, String pointer)
+    ParameterWidget(String id, MemberPath path, String trait)
     {
-        this.parameter = parameter;
+        this.path = path;
         this.trait = trait;
-        this.pointer = pointer;
+        parameter = path.getParameter();
         kind = kindOf(parameter);
         final BigDecimal low = decimal(parameter.getMin());
         if (kind == REAL_SLIDER)
@@ -309,13 +299,23 @@ final class ParameterWidget
     }
 
     /**
-     * Returns the name of the member.
+     * Returns the name of the row.
      *
-     * @return The name of the parameter.
+     * @return The name of the member, followed by the names of the levels below it, joined by {@code .}.
      */
     String getName()
     {
-        return parameter.getName();
+        return path.getName();
+    }
+
+    /**
+     * Returns the pointer of the value.
+     *
+     * @return The pointer.
+     */
+    String getPointer()
+    {
+        return path.getPointer();
     }
 
     /**
@@ -329,44 +329,46 @@ final class ParameterWidget
     }
 
     /**
-     * Shows the value of the member in the widget; the listener is not told.
+     * Shows the value in the widget; the listener is not told. Allocates nothing but the value text of a number.
      *
-     * @param parent The object holding the member, {@code null} if absent (the default is shown).
+     * @param parent The object of the file or of the trait, {@code null} if absent (the default is shown).
      */
     void refresh(JsonObject parent)
     {
-        final JsonValue value = parent != null && parent.has(getName()) ? parent.get(getName()) : null;
+        final JsonValue value = path.read(parent);
         switch (kind)
         {
             case SLIDER -> ((Slider) widget).setValue(number(value).intValue());
             case REAL_SLIDER -> showReal(number(value));
             case STEPPER -> refreshStepper(value);
-            case TOGGLE -> ((Toggle) widget).setOn(value == null ? Boolean.TRUE.equals(parameter.getDefault())
+            case TOGGLE -> ((Toggle) widget).setOn(value == null ? Boolean.TRUE.equals(path.getDefault())
                                                                 : value.asBoolean());
-            case CHOICE -> showChoice(value == null ? (String) parameter.getDefault() : value.asString());
+            case CHOICE -> showChoice(value == null ? (String) path.getDefault() : value.asString());
             default -> showLabel(value);
         }
     }
 
     /**
-     * Returns the operation of the value the widget shows after a change, and writes the value text of a real.
+     * Returns the operation of the value the widget shows after a change, and writes the value text of a real: a
+     * {@code replace} of its pointer when it is written, else the operation of {@link MemberPath#write(JsonObject,
+     * Object)}.
      *
-     * @param present {@code true} if the member is written in the document ({@code replace}), {@code false} if its
-     *            default applies ({@code add}).
+     * @param parent The object of the file or of the trait, {@code null} if absent.
      * @return The operation.
      * @throws IllegalStateException If the widget is a label.
      */
-    Operation change(boolean present)
+    Operation change(JsonObject parent)
     {
-        return switch (kind)
+        final Object value = switch (kind)
         {
-            case SLIDER -> integer(present, ((Slider) widget).getValue());
-            case REAL_SLIDER -> real(present, min.add(step.multiply(BigDecimal.valueOf(((Slider) widget).getValue()))));
-            case STEPPER -> changeStepper(present);
-            case TOGGLE -> toggle(present, ((Toggle) widget).isOn());
-            case CHOICE -> choice(present, parameter.getChoices().get(((Choice) widget).getIndex()));
+            case SLIDER -> Long.valueOf(((Slider) widget).getValue());
+            case REAL_SLIDER -> real(min.add(step.multiply(BigDecimal.valueOf(((Slider) widget).getValue()))));
+            case STEPPER -> changeStepper();
+            case TOGGLE -> Boolean.valueOf(((Toggle) widget).isOn());
+            case CHOICE -> parameter.getChoices().get(((Choice) widget).getIndex());
             default -> throw new IllegalStateException("Not editable: " + getName());
         };
+        return path.write(parent, value);
     }
 
     /**
@@ -407,7 +409,7 @@ final class ParameterWidget
         final BigDecimal number;
         if (value == null)
         {
-            final BigDecimal fallback = decimal(parameter.getDefault());
+            final BigDecimal fallback = decimal(path.getDefault());
             number = fallback == null ? BigDecimal.ZERO : fallback;
         }
         else if (parameter.getType() == Parameter.Type.REAL)
@@ -441,7 +443,7 @@ final class ParameterWidget
      */
     private void refreshStepper(JsonValue value)
     {
-        final Object fallback = parameter.getDefault();
+        final Object fallback = path.getDefault();
         if (value == null && fallback instanceof Double real && Double.isInfinite(real.doubleValue()))
         {
             widget.setValueText(String.valueOf(real));
@@ -489,7 +491,7 @@ final class ParameterWidget
         final String text;
         if (value == null)
         {
-            final Object fallback = parameter.getDefault();
+            final Object fallback = path.getDefault();
             text = fallback == null ? "" : String.valueOf(fallback);
         }
         else
@@ -500,76 +502,37 @@ final class ParameterWidget
     }
 
     /**
-     * Returns the operation of a changed stepper, its value rounded to the decimals of its step and shown.
+     * Returns the value of a changed stepper, rounded to the decimals of its step and shown.
      *
-     * @param present {@code true} if the member is written.
-     * @return The operation.
+     * @return The value, a {@link Double} for a real, a {@link Long} otherwise.
      */
-    private Operation changeStepper(boolean present)
+    private Object changeStepper()
     {
         final Stepper stepper = (Stepper) widget;
         final BigDecimal value = BigDecimal.valueOf(stepper.getValue()).setScale(scale, RoundingMode.HALF_UP);
         stepper.setValue(value.doubleValue());
-        final Operation operation;
+        final Object changed;
         if (parameter.getType() == Parameter.Type.REAL)
         {
-            operation = real(present, value);
+            changed = real(value);
         }
         else
         {
             widget.setValueText(text(value));
-            operation = integer(present, value.longValue());
+            changed = Long.valueOf(value.longValue());
         }
-        return operation;
+        return changed;
     }
 
     /**
-     * Returns the operation of an integer.
+     * Returns a real and writes its value text.
      *
-     * @param present {@code true} if the member is written.
      * @param value The value.
-     * @return The operation.
+     * @return The real.
      */
-    private Operation integer(boolean present, long value)
-    {
-        return present ? Operation.replace(pointer, value) : Operation.add(pointer, value);
-    }
-
-    /**
-     * Returns the operation of a real and writes its value text.
-     *
-     * @param present {@code true} if the member is written.
-     * @param value The value.
-     * @return The operation.
-     */
-    private Operation real(boolean present, BigDecimal value)
+    private Double real(BigDecimal value)
     {
         widget.setValueText(text(value));
-        final double real = value.doubleValue();
-        return present ? Operation.replace(pointer, real) : Operation.add(pointer, real);
-    }
-
-    /**
-     * Returns the operation of a boolean.
-     *
-     * @param present {@code true} if the member is written.
-     * @param value The value.
-     * @return The operation.
-     */
-    private Operation toggle(boolean present, boolean value)
-    {
-        return present ? Operation.replace(pointer, value) : Operation.add(pointer, value);
-    }
-
-    /**
-     * Returns the operation of a choice.
-     *
-     * @param present {@code true} if the member is written.
-     * @param value The value.
-     * @return The operation.
-     */
-    private Operation choice(boolean present, String value)
-    {
-        return present ? Operation.replace(pointer, value) : Operation.add(pointer, value);
+        return Double.valueOf(value.doubleValue());
     }
 }

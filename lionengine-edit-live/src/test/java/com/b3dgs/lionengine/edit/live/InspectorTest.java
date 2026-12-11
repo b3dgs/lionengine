@@ -269,7 +269,7 @@ final class InspectorTest
 
         fixture.click(LEFT_HALF, EditorFixture.row(1));
         final List<Widget> speed = fixture.widgets();
-        assertEquals(Inspector.BACK, speed.get(0).getLabel().toString());
+        assertEquals(PageBuilder.BACK, speed.get(0).getLabel().toString());
         final Stepper value = assertInstanceOf(Stepper.class, speed.get(1));
         assertEquals(2.0, value.getValue());
         fixture.click(PLUS, EditorFixture.row(1));
