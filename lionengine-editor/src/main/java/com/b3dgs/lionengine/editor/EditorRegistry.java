@@ -18,12 +18,14 @@ package com.b3dgs.lionengine.editor;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
@@ -60,6 +62,12 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
+ * An extension may register its own inspector for a schema or a parameter type ({@link #addInspector(Schema, String)},
+ * {@link #addInspector(Parameter.Type, String)}, ADR-0334 decision 5, ADR-0362): the inspector model of the editor
+ * then gives that value as one row naming the inspector, in place of the rows generated from the schema.
+ * </p>
+ *
+ * <p>
  * Not thread-safe: filled, then used, on the thread that launches the editor.
  * </p>
  *
@@ -73,6 +81,8 @@ public final class EditorRegistry
     private static final int TRAIT_CAPACITY = 1;
     /** Seed of the world, unused: validation creates no object. */
     private static final long SEED = 0L;
+    /** Error of an inspector registered twice. */
+    private static final String ERROR_INSPECTOR = "Inspector already registered: ";
 
     /**
      * Tells whether a format name is valid.
@@ -119,6 +129,20 @@ public final class EditorRegistry
         return isLower(c) || digit || punctuation;
     }
 
+    /**
+     * Checks the name of an inspector.
+     *
+     * @param inspector The name.
+     * @throws IllegalArgumentException If the name is {@code null} or empty.
+     */
+    private static void checkInspector(String inspector)
+    {
+        if (inspector == null || inspector.isEmpty())
+        {
+            throw new IllegalArgumentException("Inspector name must not be empty");
+        }
+    }
+
     /** The world of the trait storages. */
     private final World world = new World(new WorldConfig(OBJECT_CAPACITY, TRAIT_CAPACITY, SEED));
     /** The trait factories. */
@@ -143,6 +167,10 @@ public final class EditorRegistry
     private final List<Action> actions = Collections.unmodifiableList(actionList);
     /** The tile count of the tileset of each auto-tiling rules file, by the key of the file. */
     private final Map<ResourceKey, Integer> tileCounts = new HashMap<>();
+    /** The inspector registered for each schema, by identity: a schema keeps the equality of its instance. */
+    private final Map<Schema, String> schemaInspectors = new HashMap<>();
+    /** The inspector registered for each parameter type (ADR-0362). */
+    private final Map<Parameter.Type, String> typeInspectors = new EnumMap<>(Parameter.Type.class);
 
     /**
      * Creates an empty registry, with an empty world and trait factory registry.
@@ -353,6 +381,81 @@ public final class EditorRegistry
     public Schema getSchema(String format)
     {
         return schemas.get(format);
+    }
+
+    /**
+     * Registers the inspector of an extension for a schema (ADR-0334 decision 5, ADR-0362): the inspector model gives
+     * the value of a parameter of this schema (a group, a registered object such as a trait) as one row of kind
+     * {@code CUSTOM} naming the inspector, in place of the rows generated from the schema, and the component the
+     * extension registers under that name in the desktop editor shows it.
+     *
+     * @param schema The schema, compared by identity (never {@code null}).
+     * @param inspector The name of the inspector, such as {@code game:patrol} (never {@code null} or empty).
+     * @throws IllegalArgumentException If an argument is {@code null}, the name is empty, or an inspector is already
+     *             registered for the schema.
+     * @since 11.0.0
+     */
+    public void addInspector(Schema schema, String inspector)
+    {
+        if (schema == null)
+        {
+            throw new IllegalArgumentException("Schema must not be null");
+        }
+        checkInspector(inspector);
+        if (schemaInspectors.containsKey(schema))
+        {
+            throw new IllegalArgumentException(ERROR_INSPECTOR + inspector);
+        }
+        schemaInspectors.put(schema, inspector);
+    }
+
+    /**
+     * Registers the inspector of an extension for a parameter type (ADR-0334 decision 5, ADR-0362): the inspector
+     * model gives every value of this type as one row of kind {@code CUSTOM} naming the inspector, in place of the
+     * generated row; an inspector registered for the schema of a group or a registered object comes first.
+     *
+     * @param type The parameter type (never {@code null}).
+     * @param inspector The name of the inspector, such as {@code game:color-wheel} (never {@code null} or empty).
+     * @throws IllegalArgumentException If an argument is {@code null}, the name is empty, or an inspector is already
+     *             registered for the type.
+     * @since 11.0.0
+     */
+    public void addInspector(Parameter.Type type, String inspector)
+    {
+        if (type == null)
+        {
+            throw new IllegalArgumentException("Type must not be null");
+        }
+        checkInspector(inspector);
+        if (typeInspectors.containsKey(type))
+        {
+            throw new IllegalArgumentException(ERROR_INSPECTOR + inspector);
+        }
+        typeInspectors.put(type, inspector);
+    }
+
+    /**
+     * Returns the inspector registered for a schema.
+     *
+     * @param schema The schema, may be {@code null}.
+     * @return The name of the inspector, {@code null} if none.
+     * @since 11.0.0
+     */
+    public String getInspector(Schema schema)
+    {
+        return schema == null ? null : schemaInspectors.get(schema);
+    }
+
+    /**
+     * Returns the inspector registered for a parameter type.
+     *
+     * @param type The parameter type, may be {@code null}.
+     * @return The name of the inspector, {@code null} if none.
+     * @since 11.0.0
+     */
+    public String getInspector(Parameter.Type type)
+    {
+        return typeInspectors.get(type);
     }
 
     /**

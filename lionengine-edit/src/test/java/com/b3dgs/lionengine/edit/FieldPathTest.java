@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -65,6 +66,16 @@ final class FieldPathTest
     private static final Parameter<Configuration> GROUP;
     /** A list of groups. */
     private static final Parameter<List<Configuration>> LAYERS;
+    /** A map of groups. */
+    private static final Parameter<Map<String, Configuration>> FACTORS;
+    /** A map of integers. */
+    private static final Parameter<Map<String, Integer>> SCORES;
+    /** The text form of a union. */
+    private static final Parameter<String> ICON_KEY;
+    /** The object form of a union. */
+    private static final Parameter<Configuration> ICON_OBJECT;
+    /** A union of a text and a group. */
+    private static final Parameter<Object> ICON;
 
     static
     {
@@ -89,6 +100,11 @@ final class FieldPathTest
                         .defaultValue(List.of(Double.valueOf(0.0), Double.valueOf(-9.8)));
         GROUP = SCHEMA.object("factor", FACTOR).description("Factor.").defaultValue(null);
         LAYERS = SCHEMA.object("layers", LAYER).list().description("Layers.").defaultValue(List.of());
+        FACTORS = SCHEMA.object("factors", FACTOR).map(Parameter.Type.TEXT).description("Factors.").defaultValue(null);
+        SCORES = SCHEMA.integer("scores").map(Parameter.Type.TEXT).description("Scores.").defaultValue(null);
+        ICON_KEY = SCHEMA.text("icon").form();
+        ICON_OBJECT = SCHEMA.object("icon", FACTOR).form();
+        ICON = SCHEMA.union("icon", ICON_KEY, ICON_OBJECT).description("Icon.").defaultValue(null);
         SCHEMA.close();
     }
 
@@ -234,6 +250,45 @@ final class FieldPathTest
     }
 
     /**
+     * The entry of a map and the form of a union (ADR-0362): read, written and added, the names below an entry
+     * starting again from its members.
+     */
+    @Test
+    void testEntryAndForm()
+    {
+        final JsonObject root = json("{'factors': {'a/b': {'x': 0.5}}, 'scores': {'one': 1}, 'icon': {'x': 0.2}}");
+        final FieldPath entry = new FieldPath("", FACTORS).entry("a/b");
+        final FieldPath x = entry.member(FACTOR.get(0));
+        final FieldPath y = entry.member(FACTOR.get(1));
+        final FieldPath one = new FieldPath("", SCORES).entry("one");
+        final FieldPath iconX = new FieldPath("", ICON).form(1).member(FACTOR.get(0));
+
+        assertEquals("", entry.getName());
+        assertEquals("/factors/a~1b", entry.getPointer());
+        assertEquals("x", x.getName());
+        assertEquals(0.5, x.read(root).asDouble());
+        assertNull(y.read(root));
+        assertEquals(1L, one.read(root).asLong());
+        assertNull(new FieldPath("", SCORES).entry("two").read(root));
+        assertEquals("icon", new FieldPath("", ICON).form(0).getName());
+        assertEquals(Parameter.Type.OBJECT, new FieldPath("", ICON).form(1).getParameter().getType());
+        assertEquals("icon.x", iconX.getName());
+        assertEquals(0.2, iconX.read(root).asDouble());
+
+        assertEquals(EditTesting.text(EditTesting.group("[{'op': 'add', 'path': '/factors/a~1b/y', 'value': 0.3}]")),
+                     EditTesting.text(y.change(root, Double.valueOf(0.3))));
+        assertEquals(EditTesting.text(EditTesting.group("[{'op': 'replace', 'path': '/scores/one', 'value': 4}]")),
+                     EditTesting.text(one.change(root, Long.valueOf(4))));
+        assertEquals(EditTesting.text(EditTesting.group("[{'op': 'add', 'path': '/factors', "
+                                                        + "'value': {'c': {'y': 0.3}}}]")),
+                     EditTesting.text(new FieldPath("", FACTORS).entry("c")
+                                                                 .member(FACTOR.get(1))
+                                                                 .change(json("{}"), Double.valueOf(0.3))));
+        assertEquals(EditTesting.text(EditTesting.group("[{'op': 'replace', 'path': '/icon/x', 'value': 0.4}]")),
+                     EditTesting.text(iconX.change(root, Double.valueOf(0.4))));
+    }
+
+    /**
      * A change in no object adds the member.
      */
     @Test
@@ -278,5 +333,13 @@ final class FieldPathTest
         assertEquals("Invalid index: 2", assertThrows(IllegalArgumentException.class, () -> speed.item(2)).getMessage());
         assertEquals("Invalid index: -1",
                      assertThrows(IllegalArgumentException.class, () -> speed.item(-1)).getMessage());
+        assertEquals("Not a MAP: factor",
+                     assertThrows(IllegalStateException.class, () -> group.entry("a")).getMessage());
+        assertEquals("Not a UNION: factor",
+                     assertThrows(IllegalStateException.class, () -> group.form(0)).getMessage());
+        final FieldPath icon = new FieldPath("", ICON);
+        assertEquals("Invalid index: 2", assertThrows(IllegalArgumentException.class, () -> icon.form(2)).getMessage());
+        assertEquals("Invalid index: -1",
+                     assertThrows(IllegalArgumentException.class, () -> icon.form(-1)).getMessage());
     }
 }
