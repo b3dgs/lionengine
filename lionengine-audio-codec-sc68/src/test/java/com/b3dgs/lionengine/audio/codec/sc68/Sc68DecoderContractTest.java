@@ -1,0 +1,78 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.audio.codec.sc68;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+
+import com.b3dgs.lionengine.audio.AudioDecoder;
+import com.b3dgs.lionengine.audio.AudioDecoderContract;
+import com.b3dgs.lionengine.audio.PcmBuffer;
+
+/**
+ * The decoder contract on {@link Sc68Decoder} (ADR-0045, ADR-0358): track 1 of the tone, its expected samples read
+ * through a streaming source of another decoder.
+ */
+final class Sc68DecoderContractTest extends AudioDecoderContract
+{
+    /** The sound. */
+    private static final byte[] SOUND = Sc68TestMusic.tone();
+    /** The expected samples. */
+    private static final PcmBuffer EXPECTED = stream(SOUND);
+
+    /**
+     * Decodes a sound through its streaming source.
+     *
+     * @param sound The sound.
+     * @return Its samples.
+     */
+    private static PcmBuffer stream(byte[] sound)
+    {
+        try
+        {
+            return Sc68TestMusic.stream(new Sc68Decoder().open(Sc68TestMusic.input(sound)));
+        }
+        catch (final IOException exception)
+        {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    @Override
+    protected AudioDecoder createDecoder()
+    {
+        return new Sc68Decoder();
+    }
+
+    @Override
+    protected AudioDecoder createDecoder(int maxFrames)
+    {
+        return new Sc68Decoder(1, Sc68Decoder.DEFAULT_SAMPLE_RATE, maxFrames);
+    }
+
+    @Override
+    protected byte[] getSound()
+    {
+        return SOUND.clone();
+    }
+
+    @Override
+    protected PcmBuffer getExpected()
+    {
+        return EXPECTED;
+    }
+}
