@@ -7,3 +7,4 @@
 + REQ-PART-004 | Tests | `EffectsTest.testParticles` (Bog and Bone: the files `chips`, `leaves`, `glint` and `dust` loaded and their bursts set off by the events of the economy, real-time-strategy batch 2, ADR-0284)
 + REQ-PART-004 | Tests | `EffectsTest.testBattleParticles` (Bog and Bone: the files `ichor`, `bones`, `debris` and `pebble` set off by the events of a fight, `fire` and `smoke` over a building damaged that the side knows; real-time-strategy batch 4, ADR-0286)
 + REQ-EDIT-004 | Tests | in-game-editor batch 2 (2026-12-11): `ParticleEmitterTest` (`testSetDefinitionRate`, `testSetDefinitionKeepsLiving`, `testSetDefinitionRefused`, `testSetDefinitionNoAllocation`) for `ParticleEmitter.setDefinition`
++ REQ-EDIT-004 | Tests | `ParticleSchemaTest.testBasic` (the basic parameters of the particle schema: `rate`, `speed`, `life`, `gravity` and `drag`, and no other; in-game-editor, 2026-12-11)

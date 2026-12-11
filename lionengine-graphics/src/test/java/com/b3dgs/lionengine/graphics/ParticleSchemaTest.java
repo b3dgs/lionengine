@@ -258,6 +258,27 @@ final class ParticleSchemaTest
     }
 
     /**
+     * The basic parameters are the top-level numbers of the feel of an emission, and no other member of the schema,
+     * nested members included.
+     */
+    @Test
+    void testBasic()
+    {
+        final Map<String, Parameter<?>> paths = new LinkedHashMap<>();
+        collect(ParticleSchema.SCHEMA, "", paths);
+        final List<String> basic = new java.util.ArrayList<>();
+        for (final Map.Entry<String, Parameter<?>> entry : paths.entrySet())
+        {
+            if (entry.getValue().isBasic())
+            {
+                basic.add(entry.getKey());
+            }
+        }
+
+        assertEquals(List.of("rate", "speed", "life", "gravity", "drag"), basic);
+    }
+
+    /**
      * The members of a group are those of the schema: a member outside it is refused.
      */
     @Test
