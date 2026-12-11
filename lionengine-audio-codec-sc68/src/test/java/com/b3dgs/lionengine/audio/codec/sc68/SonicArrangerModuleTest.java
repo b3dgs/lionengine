@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 
 /**
- * Tests of {@link SonicArrangerModule}: the location of a module, its subsongs and their length (ADR-0355). Pure Java,
+ * Tests of {@link SonicArrangerModule}: the location of a module, its subsongs and their length (ADR-0358). Pure Java,
  * no native library.
  */
 final class SonicArrangerModuleTest

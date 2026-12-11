@@ -50,6 +50,8 @@ final class SchemaCommandTest
         "lionengine.items",
         "lionengine.panel",
         "lionengine.sheet",
+        "lionengine.background",
+        "lionengine.water",
         "lionengine.bindings",
         "lionengine.autotile",
         "lionengine.journal"
@@ -127,6 +129,47 @@ final class SchemaCommandTest
             final JsonObject kind = document.get("properties").asObject().get("format").asObject();
             assertEquals(format, kind.get("enum").asArray().get(0).asString());
         }
+    }
+
+    /**
+     * Test the background format: the drift of a plane, an element of its {@code perspective} list, is exported in
+     * pixels per second (ADR-0355).
+     *
+     * @param folder The output folder.
+     * @throws IOException If a file cannot be read.
+     */
+    @Test
+    void testBackground(@TempDir Path folder) throws IOException
+    {
+        Launch.engine(SCHEMA, folder.toString());
+
+        final JsonObject document = read(new File(folder.toFile(), "lionengine.background" + SchemaCommand.SUFFIX));
+        final JsonObject list = document.get("properties").asObject().get("perspective").asObject();
+        final JsonObject plane = list.get("items").asObject().get("properties").asObject();
+        assertEquals("pixels-per-second", plane.get("drift").asObject().get("x-lionengine-unit").asString());
+        assertEquals("pixels", plane.get("width").asObject().get("x-lionengine-unit").asString());
+    }
+
+    /**
+     * Test the water format: the period of its tide is exported in seconds, its rest line in pixels and basic, the
+     * speed of its ripple without unit (ADR-0357).
+     *
+     * @param folder The output folder.
+     * @throws IOException If a file cannot be read.
+     */
+    @Test
+    void testWater(@TempDir Path folder) throws IOException
+    {
+        Launch.engine(SCHEMA, folder.toString());
+
+        final JsonObject document = read(new File(folder.toFile(), "lionengine.water" + SchemaCommand.SUFFIX));
+        final JsonObject properties = document.get("properties").asObject();
+        final JsonObject tide = properties.get("tide").asObject().get("properties").asObject();
+        final JsonObject ripple = properties.get("ripple").asObject().get("properties").asObject();
+        assertEquals("seconds", tide.get("seconds").asObject().get("x-lionengine-unit").asString());
+        assertEquals("pixels", properties.get("line").asObject().get("x-lionengine-unit").asString());
+        assertTrue(properties.get("line").asObject().get("x-lionengine-basic").asBoolean());
+        assertFalse(ripple.get("speed").asObject().has("x-lionengine-unit"));
     }
 
     /**

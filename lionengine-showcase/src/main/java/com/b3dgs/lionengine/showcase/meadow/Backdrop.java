@@ -16,10 +16,15 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.graphics.Background;
+import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.graphics.PerspectiveLayer;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The sunny background of every scene: the sky, far mountains, green hills and a line of far trees in parallax, and
@@ -28,12 +33,15 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * hedgehog along the bank.
  *
  * <p>
- * The mountains, the hills and the far trees are {@link ParallaxLayer}s of images the width of the frame, repeated
- * side by side (ADR-0136): the plain cuts the first two at the horizon, and the trees stand on its far edge and follow
- * the scroll as it does. The clouds and the plain are {@link PerspectiveLayer}s of images drawn
- * in perspective, one image row per screen row: each row scrolls at its own speed, from {@value #PLAIN_FAR} times the
- * scroll of the view at the horizon to {@value #PLAIN_NEAR} times at the bottom of the frame for the plain, so that it
- * moves as a ground seen from above its far edge, slower than the level in front of it.
+ * Every number of the picture is data: the layers, their images, speeds, scales, offsets and render layers are read
+ * from {@code background.json} ({@code lionengine.background}, ADR-0355) into a {@link Background}, which the in-game
+ * editor of a development build changes while the game runs (background-file.md). The mountains, the hills and the far
+ * trees are {@link ParallaxLayer}s of images the width of the frame, repeated side by side (ADR-0136): the plain cuts
+ * the first two at the horizon, and the trees stand on its far edge and follow the scroll as it does. The clouds and
+ * the plain are {@link PerspectiveLayer}s of images drawn in perspective, one image row per screen row: each row
+ * scrolls at its own speed, from 0.2 times the scroll of the view at the horizon to 0.8 times at the bottom of the
+ * frame for the plain, so that it moves as a ground seen from above its far edge, slower than the level in front of
+ * it.
  * </p>
  *
  * <p>
@@ -41,48 +49,17 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * clouds keep drifting while a game is paused, and it changes nothing of the game.
  * </p>
  */
-final class Backdrop
+final class Backdrop implements AutoCloseable
 {
-    /** Screen row of the horizon: the far edge of the plain. */
+    /** Screen row of the horizon: the far edge of the plain, the {@code horizon} of {@code background.json}. */
     static final int HORIZON = 216;
-    /** Part of the scroll of the view followed by the near edge of the plain, at the bottom of the frame. */
-    static final double PLAIN_NEAR = 0.8;
-    /** Part of the scroll of the view followed by the far edge of the plain, at the horizon. */
-    static final double PLAIN_FAR = 0.2;
-    /** Part of the scroll of the view followed by the near edge of the clouds, at the top of the frame. */
-    static final double CLOUDS_NEAR = 0.3;
-    /** Frame pixels per texel of the far edge of a plane. */
-    private static final double SCALE_FAR = 0.5;
-    /** Frame pixels per texel of the near edge of a plane: the depth of the view is this scale over the far one. */
-    private static final double SCALE_NEAR = SCALE_FAR * PLAIN_NEAR / PLAIN_FAR;
-    /** Render layer of the sky. */
-    private static final int SKY_LAYER = 0;
-    /** Render layer of the mountains, the hills, the far trees and the clouds. */
-    private static final int FAR_LAYER = 1;
-    /** Render layer of the plain. */
-    private static final int NEAR_LAYER = 2;
-    /** Index of the sky in the images of the background. */
-    private static final int SKY_IMAGE = 0;
-    /** Index of the mountains. */
-    private static final int MOUNTAINS_IMAGE = 1;
-    /** Index of the hills. */
-    private static final int HILLS_IMAGE = 2;
-    /** Index of the far trees. */
-    private static final int GROVE_IMAGE = 3;
-    /** Index of the clouds. */
-    private static final int CLOUDS_IMAGE = 4;
-    /** Index of the plain. */
-    private static final int PLAIN_IMAGE = 5;
-    /** Top of the mountains, in pixels: their foot under the horizon. */
-    private static final double MOUNTAINS_TOP = HORIZON - 150.0;
-    /** Part of the scroll of the view followed by the mountains. */
-    private static final double MOUNTAINS_FACTOR = 0.06;
-    /** Top of the hills, in pixels: their foot under the horizon. */
-    private static final double HILLS_TOP = HORIZON - 100.0;
-    /** Part of the scroll of the view followed by the hills. */
-    private static final double HILLS_FACTOR = 0.12;
-    /** Drift of the near edge of the clouds, in pixels per second, to the left. */
-    private static final double CLOUD_DRIFT = -7.0;
+    /** The background file of the game, in the folder of the resources of the game. */
+    static final ResourceKey FILE = new ResourceKey("background.json");
+    /** Name of the clouds in the background file. */
+    private static final String CLOUDS = "clouds";
+    /** Name of the plain in the background file. */
+    private static final String PLAIN = "plain";
+
     /** Frames per second of the animations. */
     private static final double FRAMES = 10.0;
     /** Frames of an animation. */
@@ -104,65 +81,25 @@ final class Backdrop
     private final Assets assets;
     /** The render commands of the frame. */
     private final CommandBuffer commands;
-    /** The sky. */
-    private final ParallaxLayer sky;
-    /** The mountains. */
-    private final ParallaxLayer mountains;
-    /** The hills. */
-    private final ParallaxLayer hills;
-    /** The far trees. */
-    private final ParallaxLayer grove;
-    /** The clouds, a ceiling in perspective. */
-    private final PerspectiveLayer clouds;
-    /** The plain, a floor in perspective. */
-    private final PerspectiveLayer plain;
+    /** The background built from {@link #FILE}. */
+    private final Background background;
     /** Time, in seconds. */
     private double time;
 
     /**
-     * Creates the background.
+     * Creates the background: reads {@link #FILE} and loads its images through the cache of the assets, which stay
+     * shared with the other users of the same images.
      *
-     * @param assets The images.
+     * @param assets The images and the resources of the game.
      * @param commands The render commands of the frame.
+     * @throws DefinitionException If the background file is invalid.
+     * @throws ResourceException If the file or an image of the background is missing.
      */
     Backdrop(Assets assets, CommandBuffer commands)
     {
         this.assets = assets;
         this.commands = commands;
-        sky = layer(SKY_IMAGE, 0.0, 0.0, SKY_LAYER);
-        sky.setRepeat(false, false);
-        mountains = layer(MOUNTAINS_IMAGE, MOUNTAINS_FACTOR, MOUNTAINS_TOP, FAR_LAYER);
-        hills = layer(HILLS_IMAGE, HILLS_FACTOR, HILLS_TOP, FAR_LAYER);
-        grove = layer(GROVE_IMAGE, PLAIN_FAR, (double) HORIZON - assets.getLayer(GROVE_IMAGE).getHeight(), FAR_LAYER);
-        clouds = new PerspectiveLayer(assets.getLayer(CLOUDS_IMAGE));
-        clouds.setOrientation(PerspectiveLayer.Orientation.CEILING);
-        clouds.setScale(SCALE_FAR, SCALE_NEAR);
-        clouds.setFactor(CLOUDS_NEAR, 0.0);
-        clouds.setDrift(CLOUD_DRIFT);
-        clouds.setLayer(FAR_LAYER);
-        plain = new PerspectiveLayer(assets.getLayer(PLAIN_IMAGE));
-        plain.setScale(SCALE_FAR, SCALE_NEAR);
-        plain.setFactor(PLAIN_NEAR, 0.0);
-        plain.setOffset(0.0, HORIZON);
-        plain.setLayer(NEAR_LAYER);
-    }
-
-    /**
-     * Creates a layer in parallax.
-     *
-     * @param index The index of its image.
-     * @param factor The part of the scroll of the view it follows.
-     * @param top Its top, in pixels.
-     * @param layer Its render layer.
-     * @return The layer.
-     */
-    private ParallaxLayer layer(int index, double factor, double top, int layer)
-    {
-        final ParallaxLayer parallax = new ParallaxLayer(assets.getLayer(index));
-        parallax.setFactor(factor, 0.0);
-        parallax.setOffset(0.0, top);
-        parallax.setLayer(layer);
-        return parallax;
+        background = new Background(BackgroundLoader.load(assets.getResources(), FILE), assets.getCache());
     }
 
     /**
@@ -173,7 +110,7 @@ final class Backdrop
     void advance(double seconds)
     {
         time += seconds;
-        clouds.advance(seconds);
+        background.advance(seconds);
     }
 
     /**
@@ -204,12 +141,7 @@ final class Backdrop
      */
     void render(double scroll)
     {
-        sky.render(commands, scroll, 0.0, Game.WIDTH, Game.HEIGHT);
-        mountains.render(commands, scroll, 0.0, Game.WIDTH, Game.HEIGHT);
-        hills.render(commands, scroll, 0.0, Game.WIDTH, Game.HEIGHT);
-        grove.render(commands, scroll, 0.0, Game.WIDTH, Game.HEIGHT);
-        clouds.render(commands, scroll, 0.0, Game.WIDTH, Game.HEIGHT);
-        plain.render(commands, scroll, 0.0, Game.WIDTH, Game.HEIGHT);
+        background.render(commands, scroll, 0.0, Game.WIDTH, Game.HEIGHT);
     }
 
     /**
@@ -241,7 +173,7 @@ final class Backdrop
      */
     PerspectiveLayer getPlain()
     {
-        return plain;
+        return background.getPerspective(PLAIN);
     }
 
     /**
@@ -251,7 +183,26 @@ final class Backdrop
      */
     PerspectiveLayer getClouds()
     {
-        return clouds;
+        return background.getPerspective(CLOUDS);
+    }
+
+    /**
+     * Returns the background, which the in-game editor of a development build gives to its reloader.
+     *
+     * @return The background built from {@link #FILE}, closed with this object.
+     */
+    Background getBackground()
+    {
+        return background;
+    }
+
+    /**
+     * Releases the images of the background; the game releases the assets after it.
+     */
+    @Override
+    public void close()
+    {
+        background.close();
     }
 
     /**

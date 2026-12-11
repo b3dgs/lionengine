@@ -79,7 +79,7 @@
             <artifactId>lionengine-audio-codec-sc68</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- ADR-0355: the sc68 natives of the desktop systems, at runtime: the decoder loads the one of the running
+        <!-- ADR-0358: the sc68 natives of the desktop systems, at runtime: the decoder loads the one of the running
              system, as a desktop game does. -->
         <dependency>
             <groupId>com.b3dgs</groupId>
@@ -287,7 +287,7 @@
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
-        <!-- ADR-0355: the test music of audio-codec-sc68 (68000 code of this project) for Sc68ExampleTest. -->
+        <!-- ADR-0358: the test music of audio-codec-sc68 (68000 code of this project) for Sc68ExampleTest. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-audio-codec-sc68</artifactId>

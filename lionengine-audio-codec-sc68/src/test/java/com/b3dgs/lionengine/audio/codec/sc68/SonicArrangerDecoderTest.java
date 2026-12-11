@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.audio.AudioDecodingException;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 
 /**
- * Tests of {@link SonicArrangerDecoder} (ADR-0355): modules with and without their player, the player given alone or
+ * Tests of {@link SonicArrangerDecoder} (ADR-0358): modules with and without their player, the player given alone or
  * taken from a module file, subsongs, tempo, and refused files and arguments.
  */
 final class SonicArrangerDecoderTest

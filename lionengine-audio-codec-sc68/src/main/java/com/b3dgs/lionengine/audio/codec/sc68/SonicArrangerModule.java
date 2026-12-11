@@ -23,7 +23,7 @@ import java.util.List;
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 
 /**
- * A Sonic Arranger module: its location in a file, its subsongs and their length (ADR-0355).
+ * A Sonic Arranger module: its location in a file, its subsongs and their length (ADR-0358).
  *
  * <p>
  * A module starts with eight offsets, 4 bytes big endian from its start, of its parts in order: subsongs, positions,

@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Plays Atari ST and Amiga music: the title music from an SC68 file, the level music from a Sonic Arranger module of
- * the game data, streamed and looped (REQ-AUDIO-002, REQ-AUDIO-006, ADR-0355).
+ * the game data, streamed and looped (REQ-AUDIO-002, REQ-AUDIO-006, ADR-0358).
  *
  * <p>
  * {@code audio-codec-sc68} emulates the machine the music was written for, through the sc68 native library: the game

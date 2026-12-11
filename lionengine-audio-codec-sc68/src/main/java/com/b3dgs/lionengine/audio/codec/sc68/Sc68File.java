@@ -23,7 +23,7 @@ import java.util.List;
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 
 /**
- * The SC68 file format, as far as the decoders need it (ADR-0355): the completeness check of an SC68 file, and the
+ * The SC68 file format, as far as the decoders need it (ADR-0358): the completeness check of an SC68 file, and the
  * writing of an SC68 file around 68000 code and data, used to play Sonic Arranger modules.
  *
  * <p>

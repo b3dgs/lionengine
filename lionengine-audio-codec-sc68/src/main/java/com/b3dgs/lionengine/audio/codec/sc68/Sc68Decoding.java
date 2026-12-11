@@ -29,7 +29,7 @@ import com.b3dgs.sc68.Sc68;
 
 /**
  * The steps both decoders share: reading the file within its byte limit, checking the arguments, and decoding a track
- * entirely in blocks within the frame limit (ADR-0355).
+ * entirely in blocks within the frame limit (ADR-0358).
  */
 final class Sc68Decoding
 {

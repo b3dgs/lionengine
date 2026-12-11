@@ -1,12 +1,12 @@
 # Feature: Atari ST and Amiga music (`audio-codec-sc68`)
 
-**Status: VALIDATED** (written on 2026-12-11 from the owner request of the same day: play the SC68 files and the original Sonic Arranger modules of the Lionheart remake, on the desktop and on Android; [ADR-0355](../decisions/0355-audio-codec-sc68-atari-st-and-amiga-music.md) ACCEPTED).
+**Status: VALIDATED** (written on 2026-12-11 from the owner request of the same day: play the SC68 files and the original Sonic Arranger modules of the Lionheart remake, on the desktop and on Android; [ADR-0358](../decisions/0358-audio-codec-sc68-atari-st-and-amiga-music.md) ACCEPTED).
 
 - Owner: project owner
 - Roadmap phase: none of [`../roadmap.md`](../roadmap.md): an owner request beside the audio area, done in one batch
 - Affected modules: `audio-codec-sc68` (new, shared), `examples`; `android/api-lint` (the binding JAR for the lint of the shared sources); the native part in the repository `b3dgs/sc68`
 - Requirements: `REQ-AUDIO-002`, `REQ-AUDIO-006`, `REQ-AUDIO-009`
-- Applicable ADRs: [`ADR-0020`](../decisions/0020-no-reflection-factory-registry-and-capability-lookup.md) (decoders registered by the game), [`ADR-0068`](../decisions/0068-long-sounds-streaming-backend-pull-and-playlists.md) (`AudioStreamDecoder`, `PcmSource`), [`ADR-0069`](../decisions/0069-audio-controls-gain-looping-pause.md) (a looping long sound opens its resource again), [`ADR-0072`](../decisions/0072-unchecked-decoder-and-stream-failures.md) (unchecked `AudioDecodingException`), [`ADR-0073`](../decisions/0073-audio-codec-ogg-desktop-ogg-vorbis-decoder.md) (the frame limit and the blocks of `decode`), [`ADR-0355`](../decisions/0355-audio-codec-sc68-atari-st-and-amiga-music.md) (ACCEPTED)
+- Applicable ADRs: [`ADR-0020`](../decisions/0020-no-reflection-factory-registry-and-capability-lookup.md) (decoders registered by the game), [`ADR-0068`](../decisions/0068-long-sounds-streaming-backend-pull-and-playlists.md) (`AudioStreamDecoder`, `PcmSource`), [`ADR-0069`](../decisions/0069-audio-controls-gain-looping-pause.md) (a looping long sound opens its resource again), [`ADR-0072`](../decisions/0072-unchecked-decoder-and-stream-failures.md) (unchecked `AudioDecodingException`), [`ADR-0073`](../decisions/0073-audio-codec-ogg-desktop-ogg-vorbis-decoder.md) (the frame limit and the blocks of `decode`), [`ADR-0358`](../decisions/0358-audio-codec-sc68-atari-st-and-amiga-music.md) (ACCEPTED)
 - Open questions involved: `OQ-276` (no `close` on `PcmSource`) and `OQ-277` (the track of a resource), open, their assumptions in place
 - Editor impact: none; a music is a resource the editor lists by key like any sound, no parameter schema is added ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 9)
 
@@ -18,13 +18,13 @@ A game plays the music of the Atari ST and the Amiga as written for those machin
 
 - The editor format of Sonic Arranger (`SOARV1.0`) and raw Amiga samples (owner, 2026-12-11).
 - The player routine of Sonic Arranger: the engine ships none; the game gives it.
-- Native builds in the engine: the library and its binding come from `com.b3dgs:sc68` ([ADR-0355](../decisions/0355-audio-codec-sc68-atari-st-and-amiga-music.md) decision 1).
+- Native builds in the engine: the library and its binding come from `com.b3dgs:sc68` ([ADR-0358](../decisions/0358-audio-codec-sc68-atari-st-and-amiga-music.md) decision 1).
 - The replay routines of the sc68 data (SC68 files with an `RE` chunk), left out of the minimal build.
 - Choosing a track per resource (`OQ-277`); the release of a dropped source at once (`OQ-276`).
 
 ## Expected behavior
 
-Values from [ADR-0355](../decisions/0355-audio-codec-sc68-atari-st-and-amiga-music.md):
+Values from [ADR-0358](../decisions/0358-audio-codec-sc68-atari-st-and-amiga-music.md):
 
 - Registration: the game creates the decoders once and registers them by extension on its `LongSoundLoader` (or `ShortSoundCache`): `Sc68Decoder` for `sc68` and `sndh`, `SonicArrangerDecoder` for `sa`. Creating a decoder loads the natives; missing natives throw `UnsatisfiedLinkError` (decision 2).
 - Output: 16-bit stereo at 44,100 Hz (`DEFAULT_SAMPLE_RATE`) or the rate given, 8,000 to 96,000 Hz; the mixer resamples (decision 3).
@@ -36,7 +36,7 @@ Values from [ADR-0355](../decisions/0355-audio-codec-sc68-atari-st-and-amiga-mus
 
 ## Envisaged APIs / contracts
 
-`Sc68Decoder` and `SonicArrangerDecoder`, both final and implementing `AudioStreamDecoder`, are the only public types (signatures in [ADR-0355](../decisions/0355-audio-codec-sc68-atari-st-and-amiga-music.md), "Impact on modules and APIs"). No sc68 type is public. The test JAR publishes `Sc68TestMusic`, the test music written for the engine.
+`Sc68Decoder` and `SonicArrangerDecoder`, both final and implementing `AudioStreamDecoder`, are the only public types (signatures in [ADR-0358](../decisions/0358-audio-codec-sc68-atari-st-and-amiga-music.md), "Impact on modules and APIs"). No sc68 type is public. The test JAR publishes `Sc68TestMusic`, the test music written for the engine.
 
 ## Batches (order)
 
@@ -63,7 +63,7 @@ Rates in Hz, lengths in frames (one sample per channel), ticks of a subsong at i
 
 ## State
 
-Batch 1 done on 2026-12-11 ([ADR-0355](../decisions/0355-audio-codec-sc68-atari-st-and-amiga-music.md)). Checked by the agent outside the repository on the owner's Lionheart files (not committed: no provenance record): the swamp module played with the player taken from a module saved with it decodes to the same samples as its hand-converted SC68 file (20 s), and its computed length, 284.52 s, is the period of its decoded samples. Gaps: `OQ-276`, `OQ-277`; the effects `B` and `9` unverified on real modules; no device run on Android.
+Batch 1 done on 2026-12-11 ([ADR-0358](../decisions/0358-audio-codec-sc68-atari-st-and-amiga-music.md)). Checked by the agent outside the repository on the owner's Lionheart files (not committed: no provenance record): the swamp module played with the player taken from a module saved with it decodes to the same samples as its hand-converted SC68 file (20 s), and its computed length, 284.52 s, is the period of its decoded samples. Gaps: `OQ-276`, `OQ-277`; the effects `B` and `9` unverified on real modules; no device run on Android.
 
 ## Acceptance criteria
 
@@ -81,6 +81,6 @@ phase: 5–6
 modules: `audio-codec-sc68`, `examples`
 requirements: REQ-AUDIO-002, REQ-AUDIO-006
 batches: 1
-done: 1 (2026-12-11, ADR-0355)
+done: 1 (2026-12-11, ADR-0358)
 remaining: none
 -->

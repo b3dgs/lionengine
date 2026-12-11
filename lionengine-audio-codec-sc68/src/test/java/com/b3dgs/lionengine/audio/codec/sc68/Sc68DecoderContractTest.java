@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.audio.AudioDecoderContract;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 
 /**
- * The decoder contract on {@link Sc68Decoder} (ADR-0045, ADR-0355): track 1 of the tone, its expected samples read
+ * The decoder contract on {@link Sc68Decoder} (ADR-0045, ADR-0358): track 1 of the tone, its expected samples read
  * through a streaming source of another decoder.
  */
 final class Sc68DecoderContractTest extends AudioDecoderContract

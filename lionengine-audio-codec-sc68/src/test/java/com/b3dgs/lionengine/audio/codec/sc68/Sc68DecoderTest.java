@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
- * Tests of {@link Sc68Decoder} and of its sources (ADR-0355): tracks, rates, refused files and arguments, reading in
+ * Tests of {@link Sc68Decoder} and of its sources (ADR-0358): tracks, rates, refused files and arguments, reading in
  * pieces, the end of a track and the release of the native decoders.
  */
 final class Sc68DecoderTest

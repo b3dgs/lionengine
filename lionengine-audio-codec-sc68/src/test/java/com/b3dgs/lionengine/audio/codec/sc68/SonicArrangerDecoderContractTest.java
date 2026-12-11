@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.audio.AudioDecoderContract;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 
 /**
- * The decoder contract on {@link SonicArrangerDecoder} (ADR-0045, ADR-0355): a module with the stand-in player, whose
+ * The decoder contract on {@link SonicArrangerDecoder} (ADR-0045, ADR-0358): a module with the stand-in player, whose
  * subsong 1 plays the square wave of the tone as long as track 1 of the tone, so it decodes to the samples of the tone
  * decoded by {@link Sc68Decoder}.
  */

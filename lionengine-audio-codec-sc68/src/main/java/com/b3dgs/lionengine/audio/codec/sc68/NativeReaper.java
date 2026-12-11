@@ -25,7 +25,7 @@ import java.util.Set;
 import com.b3dgs.sc68.Sc68;
 
 /**
- * Releases the native decoder of a source dropped before the end of its track (ADR-0355).
+ * Releases the native decoder of a source dropped before the end of its track (ADR-0358).
  *
  * <p>
  * {@code PcmSource} has no close: the engine drops a source when its sound is stopped or released. Each source is

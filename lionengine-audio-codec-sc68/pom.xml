@@ -14,7 +14,7 @@
     <description>SC68 and Sonic Arranger music decoder on sc68, desktop and Android</description>
     <properties>
         <!-- Shared module (Java 21, dexed on Android, ADR-0044):
-             the decoder of Atari ST and Amiga music (ADR-0355). -->
+             the decoder of Atari ST and Amiga music (ADR-0358). -->
         <radial.base-package>com.b3dgs.lionengine.audio.codec.sc68</radial.base-package>
     </properties>
     <dependencies>
@@ -23,7 +23,7 @@
             <artifactId>lionengine-audio-api</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- ADR-0032, ADR-0355: the sc68 68000 and Paula/YM emulator behind a JNI binding, GPL-3.0-or-later, recorded
+        <!-- ADR-0032, ADR-0358: the sc68 68000 and Paula/YM emulator behind a JNI binding, GPL-3.0-or-later, recorded
              in docs/dependencies.md. Only this module may use it. The game adds the natives of its platforms: the
              natives-<platform> JARs on the desktop, the android AAR on Android. -->
         <dependency>
@@ -31,7 +31,7 @@
             <artifactId>sc68</artifactId>
             <version>${sc68.version}</version>
         </dependency>
-        <!-- ADR-0355: the natives of the desktop systems of CI, for the tests only (never shipped by this module). -->
+        <!-- ADR-0358: the natives of the desktop systems of CI, for the tests only (never shipped by this module). -->
         <dependency>
             <groupId>com.b3dgs</groupId>
             <artifactId>sc68</artifactId>
@@ -91,7 +91,7 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- ADR-0355: the sc68 natives load through JNI, a restricted method of JDK 25. -->
+                    <!-- ADR-0358: the sc68 natives load through JNI, a restricted method of JDK 25. -->
                     <argLine>@{argLine} --enable-native-access=ALL-UNNAMED</argLine>
                 </configuration>
             </plugin>

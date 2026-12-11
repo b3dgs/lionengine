@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
  * Decoder of Atari ST and Amiga music files, SC68 and SNDH, entirely or by streaming, on the sc68 emulator, on the
- * desktop and on Android (ADR-0355, REQ-AUDIO-002, REQ-AUDIO-006).
+ * desktop and on Android (ADR-0358, REQ-AUDIO-002, REQ-AUDIO-006).
  *
  * <p>
  * Registered by the game for the extensions it uses, never discovered (ADR-0020), most often for the long sounds only:

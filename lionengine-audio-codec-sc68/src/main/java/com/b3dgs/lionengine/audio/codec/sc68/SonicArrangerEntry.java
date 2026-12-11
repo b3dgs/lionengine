@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.audio.codec.sc68;
 
 /**
- * The 68000 entry code that sc68 calls, written for this module, the Sonic Arranger player following it (ADR-0355).
+ * The 68000 entry code that sc68 calls, written for this module, the Sonic Arranger player following it (ADR-0358).
  *
  * <p>
  * sc68 calls the code at +0 to start a track ({@code d0} = track, from 1), +4 to stop, +8 once per tick. Each entry

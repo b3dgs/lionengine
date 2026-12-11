@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "written by hand",
+  "model": "none: a definition file of numbers, no generative image or audio model, no third-party material; the file was written with an AI coding agent",
+  "date": "2026-12-11",
+  "comment": "Water of the Fox Hop showcase game (ADR-0301, ADR-0357): the rest line, the bands, the tide, the ripple, the tint and the surface line with the values that were constants of Raster, proved identical by RasterFingerprintTest. The in-game editor of a development build changes them while the game runs."
+}

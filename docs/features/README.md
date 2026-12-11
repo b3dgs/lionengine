@@ -62,6 +62,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | E1 | [`editor-command-line.md`](editor-command-line.md) | `editor`; batch 2 `ecs`, `graphics`, `tilemap`, `inventory`, `inventory-ui`, `input-api`; batch 3 `core`, `examples`, `showcase`, `showcase-editor`; batch 4 the `linux` job of `build.yml` | REQ-EDIT-010, REQ-EDIT-001, REQ-EDIT-012 |
 | E2 | [`edit-documents.md`](edit-documents.md) | `edit`; batch 4 `editor`, `showcase-editor`; batch 5 `editor` | REQ-EDIT-007, REQ-EDIT-003, REQ-EDIT-001, REQ-EDIT-010 |
 | E2 | [`in-game-editor.md`](in-game-editor.md) | `edit-live`; batch 1 `ui`; batch 2 `graphics`; batch 3 `ecs`; batches 4 and 5 `examples`; batch 6 `showcase`, `showcase-editor`; batch 7 `android/showcase`; batch 8 `graphics`, `examples` | REQ-EDIT-004, REQ-EDIT-005, REQ-EDIT-007 |
+| E2 | [`background-file.md`](background-file.md) | batch 1 `graphics`, `core`, `editor`, `examples`; batch 2 `edit-live`; batch 3 `edit-live`, `examples`; batch 4 `showcase`; batch 5 `graphics`, `editor`, `examples`; batch 6 `edit-live`, `showcase` | REQ-EDIT-002, REQ-EDIT-003, REQ-EDIT-004, REQ-DEF-002 |
 
 <!-- generated:end feature-pages -->
 
@@ -121,7 +122,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214), 3 (2026-12-07, Star Moth and Grim Hollow) | none |
 | 5–6 | [`texture-atlas.md`](texture-atlas.md) | 4 | 1 (2026-12-07, ADR-0228), 2 (2026-12-07, ADR-0237), 3 (2026-12-07, ADR-0241), 4 (2026-12-07, Grim Hollow) | none |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
-| 5–6 | [`audio-codec-sc68.md`](audio-codec-sc68.md) | 1 | 1 (2026-12-11, ADR-0355) | none |
+| 5–6 | [`audio-codec-sc68.md`](audio-codec-sc68.md) | 1 | 1 (2026-12-11, ADR-0358) | none |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 1 (2026-12-06, ADR-0215), 2 (2026-12-07, ADR-0215) | none |
 | 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 12 | 1 (2026-12-07, ADR-0231), 2 (2026-12-07, ADR-0236), 3 (2026-12-07, ADR-0240), 4 (2026-12-07, ADR-0263), 5 (2026-12-08, ADR-0264), 6 (2026-12-08, ADR-0267), 7 (2026-12-08, ADR-0268), 8 (2026-12-08, ADR-0275), 9 (2026-12-08, ADR-0282), 10 (2026-12-09, ADR-0295), 11 (2026-12-10, ADR-0318), 12 (2026-12-10, ADR-0319) | none |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 12 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped), 11 (2026-12-08), 12 (2026-12-08); 9 dropped (already covered) | none (the device measure of batch 2 is the owner's) |
@@ -135,6 +136,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | E1 | [`editor-command-line.md`](editor-command-line.md) | 4 | 1 (2026-12-10, ADR-0341), 2 (2026-12-10, ADR-0341), 3 (2026-12-10, ADR-0342), 4 (2026-12-10) | none |
 | E2 | [`edit-documents.md`](edit-documents.md) | 5 | 1 (2026-12-11, ADR-0343), 2 (2026-12-11, ADR-0344), 3 (2026-12-11, ADR-0345), 4 (2026-12-11), 5 (2026-12-11, ADR-0348) | none |
 | E2 | [`in-game-editor.md`](in-game-editor.md) | 8 | 1 (2026-12-11, ADR-0347), 2 (2026-12-11, a particle emitter given a new definition), 3 (2026-12-11, ADR-0335), 4 (2026-12-11, ADR-0349), 5 (2026-12-11, ADR-0354), 6 (2026-12-11, Fox Hop on the desktop), 7 (2026-12-11, Fox Hop on Android), 8 (2026-12-11, the live reloader of sprite sheets) | none; the device test of batch 7 runs in the CI Android job |
+| E2 | [`background-file.md`](background-file.md) | 6 | 1 (2026-12-11, ADR-0355), 2 (2026-12-11, ADR-0356), 3 (2026-12-11), 4 (2026-12-11), 5 (2026-12-11, ADR-0357), 6 (2026-12-11) | none |
 
 <!-- generated:end batch-status -->
 

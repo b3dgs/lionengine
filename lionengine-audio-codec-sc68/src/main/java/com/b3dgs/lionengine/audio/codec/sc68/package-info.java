@@ -18,7 +18,7 @@
  * Atari ST and Amiga music decoding on the sc68 emulator, on the desktop and on Android:
  * {@link com.b3dgs.lionengine.audio.codec.sc68.Sc68Decoder} decodes SC68 and SNDH files,
  * {@link com.b3dgs.lionengine.audio.codec.sc68.SonicArrangerDecoder} Sonic Arranger modules, entirely or by streaming,
- * for the long sounds and the short sounds of {@code audio-api} (ADR-0355, REQ-AUDIO-002).
+ * for the long sounds and the short sounds of {@code audio-api} (ADR-0358, REQ-AUDIO-002).
  *
  * <p>
  * The only module allowed to use the sc68 binding ({@code com.b3dgs.sc68}); no sc68 type appears in its public API.

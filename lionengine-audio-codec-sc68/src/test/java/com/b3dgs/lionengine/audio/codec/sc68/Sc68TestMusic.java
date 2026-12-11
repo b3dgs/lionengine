@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
- * The test music, written here: 68000 code of this project, no third-party file (ADR-0355).
+ * The test music, written here: 68000 code of this project, no third-party file (ADR-0358).
  *
  * <p>
  * The SC68 tone starts Paula channel 0 (left) on a 32-byte square wave at period 428 (a tone of about 259 Hz) and does

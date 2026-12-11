@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * The dust at the feet of the fox (ADR-0311), as the dust of Grim Hollow: small puffs while it runs on the ground, by
  * the distance it covers, and a bigger puff where it lands; none in the air or under the water, whose line at rest is
- * {@link Tuning#WATER_HEIGHT}. Drawn only: the dust never changes the play.
+ * the one of the water file ({@link #setWaterHeight(double)}). Drawn only: the dust never changes the play.
  *
  * <p>
  * Two emitters drawing squares of one white pixel, built from {@code particles/dust.json} and
@@ -87,6 +87,8 @@ final class Dust
     private double carry;
     /** {@code true} if the fox stood on the ground at the previous step. */
     private boolean wasGrounded = true;
+    /** Height of the surface of the water at rest, in meters from the bottom of the level. */
+    private double waterHeight = Tuning.WATER_HEIGHT;
 
     /**
      * Creates the dust.
@@ -98,6 +100,17 @@ final class Dust
     {
         this.run = run;
         this.puffs = landing;
+    }
+
+    /**
+     * Sets the height of the surface of the water at rest, above which the fox kicks up dust: derived from the
+     * {@code line} of the water file ({@link Raster#getWaterHeight()}).
+     *
+     * @param height The height, in meters from the bottom of the level.
+     */
+    void setWaterHeight(double height)
+    {
+        waterHeight = height;
     }
 
     /**
@@ -127,7 +140,7 @@ final class Dust
         run.update(seconds);
         puffs.update(seconds);
         final double feet = fox.getY() - fox.getHeight() / 2.0;
-        final boolean dry = feet >= Tuning.WATER_HEIGHT;
+        final boolean dry = feet >= waterHeight;
         if (playing && grounded && dry)
         {
             kick(fox, feet);

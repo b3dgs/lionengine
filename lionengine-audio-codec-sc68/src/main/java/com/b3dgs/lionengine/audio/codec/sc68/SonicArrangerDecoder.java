@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
  * Decoder of Amiga Sonic Arranger modules ({@code .sa}), entirely or by streaming, on the sc68 emulator, on the desktop
- * and on Android (ADR-0355, REQ-AUDIO-002, REQ-AUDIO-006).
+ * and on Android (ADR-0358, REQ-AUDIO-002, REQ-AUDIO-006).
  *
  * <p>
  * A Sonic Arranger module is data played by the 68000 player routine of the Sonic Arranger editor. Two kinds of files

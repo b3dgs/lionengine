@@ -1,0 +1,16 @@
+{
+  "format": "lionengine.background",
+  "version": 1,
+  "comment": "The valley of BackgroundExample, over the images of the perspective floor example: a ceiling of clouds, mountains standing on the horizon that follow the far edge of the floor, and the floor.",
+  "horizon": 264,
+  "parallax": [
+    { "name": "mountains", "image": "floor/mountains.png", "follow": "floor", "factor": { "y": 0.0 },
+      "anchor": "HORIZON", "align": "BOTTOM", "layer": 1 }
+  ],
+  "perspective": [
+    { "name": "clouds", "image": "floor/clouds.png", "orientation": "CEILING",
+      "factor": { "near": 1.0, "y": 0.0 }, "scale": { "far": 0.5, "near": 2.0 }, "drift": 16.0, "layer": 0 },
+    { "name": "floor", "image": "floor/floor.png",
+      "factor": { "near": 1.0, "y": 0.0 }, "scale": { "far": 0.5, "near": 2.0 }, "anchor": "HORIZON", "layer": 2 }
+  ]
+}

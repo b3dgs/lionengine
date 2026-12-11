@@ -186,6 +186,7 @@ sequenceDiagram
 | Acceleration, gravity | meters per second² (gravity is negative: down) |
 | Angles | degrees, counter-clockwise, 0° pointing right |
 | Images, screen, tiles on screen | pixels |
+| Speed on the screen (the drift of a background layer) | pixels per second |
 | Tile coordinates in a map | whole numbers, origin at the bottom-left |
 
 ## Where to go next

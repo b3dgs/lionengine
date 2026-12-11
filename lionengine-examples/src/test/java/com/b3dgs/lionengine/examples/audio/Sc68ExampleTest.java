@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Runs {@link Sc68Example} on the test music of {@code audio-codec-sc68} (68000 code of this project: a tone, a
- * stand-in player and a module) and the fake audio backend, headless (REQ-DOC-001, REQ-AUDIO-002, ADR-0355).
+ * stand-in player and a module) and the fake audio backend, headless (REQ-DOC-001, REQ-AUDIO-002, ADR-0358).
  */
 final class Sc68ExampleTest
 {

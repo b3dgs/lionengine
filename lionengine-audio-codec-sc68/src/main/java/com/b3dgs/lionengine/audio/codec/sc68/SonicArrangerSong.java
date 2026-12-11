@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.audio.codec.sc68;
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 
 /**
- * A subsong of a {@link SonicArrangerModule} being followed row by row to compute its length (ADR-0355).
+ * A subsong of a {@link SonicArrangerModule} being followed row by row to compute its length (ADR-0358).
  *
  * <p>
  * Each row adds the speed of the song to its ticks. The effects of the notes that move in the song are applied:

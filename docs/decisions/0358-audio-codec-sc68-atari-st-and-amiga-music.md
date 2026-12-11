@@ -1,4 +1,4 @@
-# ADR-0355 — `audio-codec-sc68`: Atari ST and Amiga music on the sc68 emulator
+# ADR-0358 — `audio-codec-sc68`: Atari ST and Amiga music on the sc68 emulator
 
 - Status: ACCEPTED
 - Date: 2026-12-11

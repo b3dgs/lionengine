@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.audio.PcmSource;
 import com.b3dgs.sc68.Sc68;
 
 /**
- * Frames of one track decoded by the sc68 emulator (ADR-0355).
+ * Frames of one track decoded by the sc68 emulator (ADR-0358).
  *
  * <p>
  * Holds a native decoder, released as soon as the track ends or fails, by {@link #close()}, or, for a source dropped
