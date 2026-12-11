@@ -52,7 +52,46 @@ final class StreamBufferLoopTest
     private static final int CHUNK_FRAMES = 256;
 
     /**
-     * Opener of generated WAV files of a length, recording the streams it opened.
+     * Source over another one, recording its closing (ADR-0359).
+     */
+    private static final class Closing implements PcmSource
+    {
+        /** The source read. */
+        private final PcmSource source;
+        /** {@code true} once closed. */
+        private boolean closed;
+
+        /**
+         * Creates the source.
+         *
+         * @param source The source read.
+         */
+        Closing(PcmSource source)
+        {
+            this.source = source;
+        }
+
+        @Override
+        public PcmFormat getFormat()
+        {
+            return source.getFormat();
+        }
+
+        @Override
+        public int read(short[] target, int offset, int frames) throws IOException
+        {
+            return source.read(target, offset, frames);
+        }
+
+        @Override
+        public void close()
+        {
+            closed = true;
+        }
+    }
+
+    /**
+     * Opener of generated WAV files of a length, recording the streams and the sources it opened.
      */
     private static final class Files implements StreamBuffer.Opener
     {
@@ -60,6 +99,8 @@ final class StreamBufferLoopTest
         private final long frames;
         /** The streams opened, in order. */
         private final List<GeneratedWav> opened = new ArrayList<>();
+        /** The sources opened, in order. */
+        private final List<Closing> sources = new ArrayList<>();
 
         /**
          * Creates the opener.
@@ -89,8 +130,10 @@ final class StreamBufferLoopTest
         public LongSoundLoader.Opened open() throws IOException
         {
             final GeneratedWav wav = new GeneratedWav(RATE, frames);
+            final Closing source = new Closing(new WavDecoder().open(wav));
             opened.add(wav);
-            return new LongSoundLoader.Opened(wav, new WavDecoder().open(wav));
+            sources.add(source);
+            return new LongSoundLoader.Opened(wav, source);
         }
     }
 
@@ -139,10 +182,13 @@ final class StreamBufferLoopTest
         for (int i = 0; i < opened - 1; i++)
         {
             assertTrue(files.opened.get(i).isClosed());
+            assertTrue(files.sources.get(i).closed);
         }
         assertFalse(files.opened.get(opened - 1).isClosed());
+        assertFalse(files.sources.get(opened - 1).closed);
         assertNull(stream.close());
         assertTrue(files.opened.get(opened - 1).isClosed());
+        assertTrue(files.sources.get(opened - 1).closed);
     }
 
     /**
@@ -229,10 +275,13 @@ final class StreamBufferLoopTest
         assertInstanceOf(ResourceException.class, missing.getFailure());
 
         final LongSoundLoader.Opened second = files.open();
+        final List<Closing> others = new ArrayList<>();
         final StreamBuffer changed = new StreamBuffer(second.input(), second.source(), CHUNKS, CHUNK_FRAMES, () ->
         {
             final GeneratedWav other = new GeneratedWav(RATE / 2, 1_500L);
-            return new LongSoundLoader.Opened(other, new WavDecoder().open(other));
+            final Closing source = new Closing(new WavDecoder().open(other));
+            others.add(source);
+            return new LongSoundLoader.Opened(other, source);
         });
         changed.fill();
         changed.setLooping(true);
@@ -240,7 +289,10 @@ final class StreamBufferLoopTest
         assertEquals(1_500L, read(changed));
         assertInstanceOf(AudioDecodingException.class, changed.getFailure());
         assertTrue(changed.getFailure().getMessage().startsWith("Format changed at the loop"));
+        assertEquals(1, others.size());
+        assertTrue(others.get(0).closed);
         changed.close();
+        assertTrue(files.sources.get(1).closed);
     }
 
     /**

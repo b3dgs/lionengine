@@ -368,6 +368,41 @@ final class LongSoundTest
     }
 
     /**
+     * A track is kept by the sound and passed to its decoder: a WAV file has one track, so track 1 plays as the
+     * sound itself, another track is refused at the preparation with its stream closed, and a track below 1 at the
+     * creation (ADR-0359).
+     */
+    @Test
+    void testTrack()
+    {
+        assertEquals(1, loader.stream(MUSIC).getTrack());
+        assertEquals(1, loader.decode(MUSIC).getTrack());
+
+        final LongSound first = loader.stream(MUSIC, 1);
+        first.prepare();
+        assertEquals(1, first.getTrack());
+        assertEquals(FORMAT, first.getFormat());
+        first.release();
+        final LongSound decoded = loader.decode(MUSIC, 1);
+        decoded.prepare();
+        assertEquals(FORMAT, decoded.getFormat());
+        decoded.release();
+
+        final LongSound second = loader.stream(MUSIC, 2, 2, 512);
+        assertEquals(2, second.getTrack());
+        final AudioDecodingException streamed = assertThrows(AudioDecodingException.class, second::prepare);
+        assertTrue(streamed.getMessage().startsWith(MUSIC.toString()), streamed::getMessage);
+        final LongSound secondDecoded = loader.decode(MUSIC, 2);
+        assertThrows(AudioDecodingException.class, secondDecoded::prepare);
+        assertEquals(0, provider.getUnclosed());
+
+        assertThrows(IllegalArgumentException.class, () -> loader.stream(MUSIC, 0));
+        assertThrows(IllegalArgumentException.class, () -> loader.stream(MUSIC, 0, 2, 512));
+        assertThrows(IllegalArgumentException.class, () -> loader.decode(MUSIC, 0));
+        assertThrows(IllegalArgumentException.class, () -> loader.decode(null, 1));
+    }
+
+    /**
      * The loader and its sounds belong to the thread of its first operation.
      *
      * @throws InterruptedException If interrupted.

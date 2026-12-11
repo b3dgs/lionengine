@@ -41,6 +41,13 @@ import com.b3dgs.lionengine.resources.Resources;
  * </p>
  *
  * <p>
+ * Tracks (ADR-0359): {@link #stream(ResourceKey, int)}, {@link #stream(ResourceKey, int, int, int)} and
+ * {@link #decode(ResourceKey, int)} play a track of a file holding several, such as a subsong of a music module,
+ * through {@link AudioStreamDecoder#open(InputStream, int)} and {@link AudioStreamDecoder#decode(InputStream, int)};
+ * the other methods play track 1. Each long sound closes the sources it opens once it no longer reads them.
+ * </p>
+ *
+ * <p>
  * Decoders are chosen by the extension of the last segment of the key, as for the short sounds. The built-in
  * {@link WavDecoder}, with its default limit, is registered for {@code wav};
  * {@link #setDecoder(String, AudioStreamDecoder)} replaces it, for example to raise the frame limit of fully decoded
@@ -128,7 +135,25 @@ public final class LongSoundLoader
      */
     public LongSound stream(ResourceKey key)
     {
-        return stream(key, DEFAULT_CHUNKS, DEFAULT_CHUNK_FRAMES);
+        return stream(key, AudioChecks.FIRST_TRACK, DEFAULT_CHUNKS, DEFAULT_CHUNK_FRAMES);
+    }
+
+    /**
+     * Gives a track of a long sound streamed through the default buffer: {@link #DEFAULT_CHUNKS} chunks of
+     * {@link #DEFAULT_CHUNK_FRAMES} frames.
+     *
+     * @param key The resource key (never {@code null}).
+     * @param track The track, from 1; a file without it is refused when the sound is prepared.
+     * @return A new handle, not prepared, to release once it is no longer needed.
+     * @throws IllegalArgumentException If the key is {@code null} or the track below 1.
+     * @throws AudioDecodingException If no decoder is registered for the extension of the key.
+     * @throws IllegalStateException If called on another thread than the owner of the loader.
+     * @see #stream(ResourceKey, int, int, int)
+     * @since 11.0.0
+     */
+    public LongSound stream(ResourceKey key, int track)
+    {
+        return stream(key, track, DEFAULT_CHUNKS, DEFAULT_CHUNK_FRAMES);
     }
 
     /**
@@ -146,14 +171,35 @@ public final class LongSoundLoader
      */
     public LongSound stream(ResourceKey key, int chunks, int chunkFrames)
     {
+        return stream(key, AudioChecks.FIRST_TRACK, chunks, chunkFrames);
+    }
+
+    /**
+     * Gives a track of a long sound streamed through a buffer of {@code chunks × chunkFrames} frames: the only samples
+     * it holds in memory while it plays.
+     *
+     * @param key The resource key (never {@code null}).
+     * @param track The track, from 1; a file without it is refused when the sound is prepared.
+     * @param chunks The number of chunks of the buffer (positive).
+     * @param chunkFrames The frames of a chunk (positive).
+     * @return A new handle, not prepared, to release once it is no longer needed.
+     * @throws IllegalArgumentException If the key is {@code null}, the track below 1, or a size is not positive or too
+     *             large for an array.
+     * @throws AudioDecodingException If no decoder is registered for the extension of the key.
+     * @throws IllegalStateException If called on another thread than the owner of the loader.
+     * @since 11.0.0
+     */
+    public LongSound stream(ResourceKey key, int track, int chunks, int chunkFrames)
+    {
         thread.check();
         ShortSoundCache.checkNotNull(key, NAME_KEY);
+        AudioChecks.checkTrack(track);
         if (chunks <= 0 || chunkFrames <= 0 || (long) chunks * chunkFrames * PcmFormat.STEREO > Integer.MAX_VALUE)
         {
             throw new IllegalArgumentException("Invalid stream buffer: " + chunks + " chunks of " + chunkFrames
                                                + " frames");
         }
-        return new LongSound(this, key, decoder(key), chunks, chunkFrames);
+        return new LongSound(this, key, decoder(key), track, chunks, chunkFrames);
     }
 
     /**
@@ -169,9 +215,27 @@ public final class LongSoundLoader
      */
     public LongSound decode(ResourceKey key)
     {
+        return decode(key, AudioChecks.FIRST_TRACK);
+    }
+
+    /**
+     * Gives a track of a long sound decoded entirely when it is prepared, on request, for example a jingle of a music
+     * module that must not read its file while it plays. The frame limit of its decoder applies.
+     *
+     * @param key The resource key (never {@code null}).
+     * @param track The track, from 1; a file without it is refused when the sound is prepared.
+     * @return A new handle, not prepared, to release once it is no longer needed.
+     * @throws IllegalArgumentException If the key is {@code null} or the track below 1.
+     * @throws AudioDecodingException If no decoder is registered for the extension of the key.
+     * @throws IllegalStateException If called on another thread than the owner of the loader.
+     * @since 11.0.0
+     */
+    public LongSound decode(ResourceKey key, int track)
+    {
         thread.check();
         ShortSoundCache.checkNotNull(key, NAME_KEY);
-        return new LongSound(this, key, decoder(key), LongSound.NOT_STREAMED, LongSound.NOT_STREAMED);
+        AudioChecks.checkTrack(track);
+        return new LongSound(this, key, decoder(key), track, LongSound.NOT_STREAMED, LongSound.NOT_STREAMED);
     }
 
     /**
@@ -189,17 +253,18 @@ public final class LongSoundLoader
      *
      * @param key The resource key.
      * @param decoder The decoder of the key.
-     * @return The stream, to close once the source is no longer read, and its source.
+     * @param track The track, from 1.
+     * @return The stream, to close once the source is no longer read, and its source, to close then too.
      * @throws ResourceException If the resource is missing or cannot be read.
      * @throws AudioDecodingException If the header is invalid, or the decoder failed with another unchecked exception
      *             (its cause, ADR-0072); the message starts with the key.
      */
-    Opened open(ResourceKey key, AudioStreamDecoder decoder)
+    Opened open(ResourceKey key, AudioStreamDecoder decoder, int track)
     {
         final InputStream input = resources.open(key);
         try
         {
-            return new Opened(input, decoder.open(input));
+            return new Opened(input, decoder.open(input, track));
         }
         catch (final IOException exception)
         {
@@ -223,18 +288,19 @@ public final class LongSoundLoader
      *
      * @param key The resource key.
      * @param decoder The decoder of the key.
-     * @return The stream, to close once the source is no longer read, and its source.
+     * @param track The track, from 1.
+     * @return The stream, to close once the source is no longer read, and its source, to close then too.
      * @throws IOException If the resource cannot be read.
      * @throws AudioDecodingException If the header is invalid.
      * @throws ResourceException If the resource is missing.
      * @throws RuntimeException For another unchecked failure of the decoder, the stream closed first.
      */
-    Opened reopen(ResourceKey key, AudioStreamDecoder decoder) throws IOException
+    Opened reopen(ResourceKey key, AudioStreamDecoder decoder, int track) throws IOException
     {
         final InputStream input = resources.open(key);
         try
         {
-            return new Opened(input, decoder.open(input));
+            return new Opened(input, decoder.open(input, track));
         }
         // CHECKSTYLE IGNORE LINE: IllegalCatch
         catch (final IOException | RuntimeException exception)
@@ -253,16 +319,17 @@ public final class LongSoundLoader
      *
      * @param key The resource key.
      * @param decoder The decoder of the key.
+     * @param track The track, from 1.
      * @return The samples, owned by the caller.
      * @throws ResourceException If the resource is missing or cannot be read.
      * @throws AudioDecodingException If the content is invalid or above the frame limit of the decoder, or the decoder
      *             failed with another unchecked exception (its cause, ADR-0072); the message starts with the key.
      */
-    PcmBuffer read(ResourceKey key, AudioStreamDecoder decoder)
+    PcmBuffer read(ResourceKey key, AudioStreamDecoder decoder, int track)
     {
         try (InputStream input = resources.open(key))
         {
-            return decoder.decode(input);
+            return decoder.decode(input, track);
         }
         catch (final IOException exception)
         {

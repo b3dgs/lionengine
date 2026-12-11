@@ -27,16 +27,16 @@ import com.b3dgs.sc68.Sc68;
  * Frames of one track decoded by the sc68 emulator (ADR-0358).
  *
  * <p>
- * Holds a native decoder, released as soon as the track ends or fails, by {@link #close()}, or, for a source dropped
- * before its end (a music stopped), by {@link NativeReaper} once the source is unreachable. Reading copies the frames
- * decoded by the native library into the target and allocates nothing.
+ * Holds a native decoder, released as soon as the track ends or fails, or by {@link #close()}, which the owner of the
+ * source calls once it no longer reads it, for example when the music is stopped before its end (ADR-0359). Reading
+ * copies the frames decoded by the native library into the target and allocates nothing.
  * </p>
  *
  * <p>
  * Threads: not thread-safe; one thread reads it at a time (ADR-0068).
  * </p>
  */
-final class Sc68Source implements PcmSource, AutoCloseable
+final class Sc68Source implements PcmSource
 {
     /** Start of the messages about a track. */
     private static final String TRACK = "Track ";
@@ -52,7 +52,6 @@ final class Sc68Source implements PcmSource, AutoCloseable
      */
     static Sc68Source open(byte[] data, int track, int sampleRate)
     {
-        NativeReaper.releaseDropped();
         final Sc68 music;
         try
         {
@@ -70,9 +69,7 @@ final class Sc68Source implements PcmSource, AutoCloseable
                 throw new AudioDecodingException(TRACK + track + " not in the music, which has " + tracks);
             }
             music.play(track, 1);
-            final Sc68Source source = new Sc68Source(music, new PcmFormat(music.getRate(), PcmFormat.STEREO));
-            NativeReaper.watch(source, music);
-            return source;
+            return new Sc68Source(music, new PcmFormat(music.getRate(), PcmFormat.STEREO));
         }
         catch (final IOException exception)
         {
@@ -91,8 +88,10 @@ final class Sc68Source implements PcmSource, AutoCloseable
     private final Sc68 music;
     /** The format: stereo at the output rate. */
     private final PcmFormat format;
-    /** {@code true} once the track has ended, failed or the source was closed. */
+    /** {@code true} once the track has ended or failed: the native decoder is released. */
     private boolean ended;
+    /** {@code true} once closed. */
+    private boolean closed;
 
     /**
      * Creates a source.
@@ -120,6 +119,8 @@ final class Sc68Source implements PcmSource, AutoCloseable
      * <p>
      * Fewer frames than asked mark the end of the track, which releases the native decoder.
      * </p>
+     *
+     * @throws IllegalStateException If the source is closed.
      */
     @Override
     public int read(short[] target, int offset, int frames)
@@ -128,6 +129,10 @@ final class Sc68Source implements PcmSource, AutoCloseable
         if (target == null || negative || offset > target.length - (long) frames * Sc68.CHANNELS)
         {
             throw new IllegalArgumentException("Invalid frame range: " + offset + '+' + frames);
+        }
+        if (closed)
+        {
+            throw new IllegalStateException("Source closed");
         }
         if (ended || frames == 0)
         {
@@ -138,27 +143,35 @@ final class Sc68Source implements PcmSource, AutoCloseable
             final int read = music.read(target, offset, frames);
             if (read < frames)
             {
-                close();
+                end();
             }
             return read;
         }
         catch (final IOException exception)
         {
-            close();
+            end();
             throw new AudioDecodingException("Music emulation failed: " + exception.getMessage(), exception);
         }
     }
 
     /**
-     * Releases the native decoder; the source then reads no frame. Closing again does nothing. Synchronized on the
-     * decoder, as {@link NativeReaper}, so that a decoder is never released twice.
+     * Releases the native decoder, if the track has not ended yet; closing again does nothing.
      */
     @Override
     public void close()
     {
-        ended = true;
-        synchronized (music)
+        closed = true;
+        end();
+    }
+
+    /**
+     * Ends the track: releases the native decoder; the source then reads no frame.
+     */
+    private void end()
+    {
+        if (!ended)
         {
+            ended = true;
             music.close();
         }
     }

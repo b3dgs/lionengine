@@ -30,6 +30,8 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 import com.b3dgs.lionengine.audio.PcmBuffer;
+import com.b3dgs.lionengine.audio.PcmFormat;
+import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
  * Tests of {@link SonicArrangerDecoder} (ADR-0358): modules with and without their player, the player given alone or
@@ -80,22 +82,30 @@ final class SonicArrangerDecoderTest
     }
 
     /**
-     * Subsong 2 starts the player with {@code d0} = 1: the stand-in player plays an octave lower, for its 50 ticks.
+     * Subsong 2, given per sound (ADR-0359), starts the player with {@code d0} = 1: the stand-in player plays an octave
+     * lower, for its 50 ticks; streamed, it gives the same frames.
      *
      * @throws IOException If reading fails.
      */
     @Test
     void testSubsong() throws IOException
     {
-        final SonicArrangerDecoder decoder = new SonicArrangerDecoder(PLAYER, 2, Sc68TestMusic.RATE, Integer.MAX_VALUE);
-        assertEquals(2, decoder.getSubsong());
+        final SonicArrangerDecoder decoder = new SonicArrangerDecoder(PLAYER, Sc68TestMusic.RATE, Integer.MAX_VALUE);
         assertEquals(Sc68TestMusic.RATE, decoder.getSampleRate());
         assertEquals(Integer.MAX_VALUE, decoder.getMaxFrames());
 
-        final PcmBuffer subsong2 = decode(decoder, MODULE);
+        final PcmBuffer subsong2 = decoder.decode(Sc68TestMusic.input(MODULE), 2);
         final PcmBuffer subsong1 = decode(new SonicArrangerDecoder(PLAYER), MODULE);
+        final short[] streamed = new short[Sc68TestMusic.TONE_FRAMES * PcmFormat.STEREO];
+        final int frames;
+        try (PcmSource source = decoder.open(Sc68TestMusic.input(MODULE), 2))
+        {
+            frames = source.read(streamed, 0, Sc68TestMusic.TONE_FRAMES);
+        }
 
         assertEquals(Sc68TestMusic.TONE_FRAMES / 2, subsong2.getFrames());
+        assertEquals(subsong2.getFrames(), frames);
+        assertArrayEquals(Sc68TestMusic.samples(subsong2), Arrays.copyOf(streamed, frames * PcmFormat.STEREO));
         final double ratio = (double) Sc68TestMusic.signChanges(Sc68TestMusic.samples(subsong1))
                              / Sc68TestMusic.signChanges(Sc68TestMusic.samples(subsong2));
         assertEquals(4.0, ratio, 0.1);
@@ -121,7 +131,6 @@ final class SonicArrangerDecoderTest
     {
         final SonicArrangerDecoder none = new SonicArrangerDecoder();
         final SonicArrangerDecoder player = new SonicArrangerDecoder(PLAYER);
-        final SonicArrangerDecoder subsong3 = new SonicArrangerDecoder(PLAYER, 3, Sc68TestMusic.RATE, 1);
         final byte[] shifted = new byte[MODULE.length + 2];
         System.arraycopy(MODULE, 0, shifted, 2, MODULE.length);
         final byte[] empty = Sc68TestMusic.module(new int[][]
@@ -146,7 +155,8 @@ final class SonicArrangerDecoderTest
         assertThrows(AudioDecodingException.class, () -> none.open(alone));
         assertThrows(AudioDecodingException.class, () -> player.open(playerOnly));
         assertThrows(AudioDecodingException.class, () -> player.open(shiftedInput));
-        assertThrows(AudioDecodingException.class, () -> subsong3.open(third));
+        assertThrows(AudioDecodingException.class, () -> player.open(third, 3));
+        assertThrows(IllegalArgumentException.class, () -> player.open(third, 0));
         assertThrows(AudioDecodingException.class, () -> player.open(emptyInput));
         assertThrows(AudioDecodingException.class, () -> player.open(nothing));
         assertThrows(AudioDecodingException.class, () -> player.open(big));
@@ -170,9 +180,8 @@ final class SonicArrangerDecoderTest
         assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(MODULE));
         assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(bigPlayer));
         assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(null));
-        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, 0, rate, 1));
-        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, 1, 100, 1));
-        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, 1, rate, 0));
+        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, 100, 1));
+        assertThrows(IllegalArgumentException.class, () -> new SonicArrangerDecoder(PLAYER, rate, 0));
     }
 
     /**

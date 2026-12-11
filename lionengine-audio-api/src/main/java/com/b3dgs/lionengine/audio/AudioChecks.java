@@ -17,10 +17,44 @@
 package com.b3dgs.lionengine.audio;
 
 /**
- * Argument checks shared by {@link Audio}, the sound handles and {@link MixerGroup} (ADR-0066, ADR-0069, ADR-0071).
+ * Argument checks shared by {@link Audio}, the sound handles, {@link MixerGroup} and the tracks of the decoders
+ * (ADR-0066, ADR-0069, ADR-0071, ADR-0359).
  */
 final class AudioChecks
 {
+    /** The only track of a sound of one track. */
+    static final int FIRST_TRACK = 1;
+
+    /**
+     * Checks a track for a sound of one track.
+     *
+     * @param track The track.
+     * @throws IllegalArgumentException If the track is below 1.
+     * @throws AudioDecodingException If the track is above 1.
+     */
+    static void checkSingleTrack(int track)
+    {
+        checkTrack(track);
+        if (track != FIRST_TRACK)
+        {
+            throw new AudioDecodingException("Track " + track + " not in the sound, which has one track");
+        }
+    }
+
+    /**
+     * Checks that a track is a track number.
+     *
+     * @param track The track.
+     * @throws IllegalArgumentException If the track is below 1.
+     */
+    static void checkTrack(int track)
+    {
+        if (track < FIRST_TRACK)
+        {
+            throw new IllegalArgumentException("Track below 1: " + track);
+        }
+    }
+
     /**
      * Checks a gain.
      *

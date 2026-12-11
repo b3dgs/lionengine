@@ -1,1 +1,0 @@
-open: | `OQ-276` | Release of a decoder's resources when a `PcmSource` is dropped (no `close` in the contract) | Open, assumption of ADR-0358 in place | Before a decoder holding scarce resources |

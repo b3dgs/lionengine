@@ -57,6 +57,20 @@ final class Sc68Decoding
     }
 
     /**
+     * Checks a track or subsong number.
+     *
+     * @param track The track, from 1.
+     * @throws IllegalArgumentException If the track is below 1.
+     */
+    static void checkTrack(int track)
+    {
+        if (track < 1)
+        {
+            throw new IllegalArgumentException("Track below 1: " + track);
+        }
+    }
+
+    /**
      * Reads a whole file, refusing it above a size.
      *
      * @param input The stream, read to its end and not closed.

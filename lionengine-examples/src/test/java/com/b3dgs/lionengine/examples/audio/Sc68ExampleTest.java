@@ -37,7 +37,8 @@ import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 
 /**
  * Runs {@link Sc68Example} on the test music of {@code audio-codec-sc68} (68000 code of this project: a tone, a
- * stand-in player and a module) and the fake audio backend, headless (REQ-DOC-001, REQ-AUDIO-002, ADR-0358).
+ * stand-in player and a module) and the fake audio backend, headless (REQ-DOC-001, REQ-AUDIO-002, ADR-0358,
+ * ADR-0359).
  */
 final class Sc68ExampleTest
 {
@@ -59,7 +60,8 @@ final class Sc68ExampleTest
 
     /**
      * The title plays once and ends; the level module, without player, plays with the player taken from the module
-     * saved with it, and still loops after three passes; stopping releases it.
+     * saved with it, and still loops after three passes; stopping releases it; the jingle, its second subsong, half
+     * as long, plays once and ends.
      *
      * @throws IOException If the music cannot be written.
      */
@@ -101,5 +103,16 @@ final class Sc68ExampleTest
         Sc68Example.stop(audio, level);
         assertTrue(level.sound().isReleased());
         assertEquals(0, backend.getPlayingCount());
+
+        final Sc68Example.Music jingle = Sc68Example.playJingle(loader, audio);
+        assertEquals(Sc68Example.JINGLE, jingle.sound().getTrack());
+        assertFalse(jingle.sound().isStreamed());
+        backend.advance(frames / 2 - 1);
+        inbox.deliverAll();
+        assertTrue(audio.isPlaying(jingle.voice()));
+        backend.advance(2);
+        inbox.deliverAll();
+        assertFalse(audio.isPlaying(jingle.voice()));
+        jingle.sound().release();
     }
 }
