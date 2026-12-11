@@ -24,7 +24,7 @@ An editor of the data the engine reads, built on the public contracts of the eng
 
 ## Phases and their feature pages
 
-Each phase can be used on its own ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 10). The pages of phases E1 and E2 exist ([`parameter-schemas.md`](parameter-schemas.md), [`editor-command-line.md`](editor-command-line.md), [`edit-documents.md`](edit-documents.md) and [`in-game-editor.md`](in-game-editor.md)), and the page of phase E3 is proposed ([`desktop-editor.md`](desktop-editor.md), pending the validation of the owner); each later page is written, from [`../templates/FEATURE-TEMPLATE.md`](../templates/FEATURE-TEMPLATE.md), before its phase starts, and its batches then start from it.
+Each phase can be used on its own ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 10). The pages of phases E1 and E2 exist ([`parameter-schemas.md`](parameter-schemas.md), [`editor-command-line.md`](editor-command-line.md), [`edit-documents.md`](edit-documents.md) and [`in-game-editor.md`](in-game-editor.md)), and the page of phase E3 is validated ([`desktop-editor.md`](desktop-editor.md)); each later page is written, from [`../templates/FEATURE-TEMPLATE.md`](../templates/FEATURE-TEMPLATE.md), before its phase starts, and its batches then start from it.
 
 | Phase | Content | Feature page | Modules | Requirements | Open questions |
 |---|---|---|---|---|---|
