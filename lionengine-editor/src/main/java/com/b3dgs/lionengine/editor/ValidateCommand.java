@@ -253,7 +253,7 @@ final class ValidateCommand
      * @return The text of its member {@value Configuration#FORMAT}, {@code null} if the root is not an object or has
      *         no such text member.
      */
-    private static String formatOf(JsonValue root)
+    static String formatOf(JsonValue root)
     {
         String format = null;
         if (root.getKind() == JsonValue.Kind.OBJECT)

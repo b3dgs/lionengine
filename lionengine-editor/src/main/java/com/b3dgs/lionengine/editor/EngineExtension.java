@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.input.Bindings;
@@ -54,7 +55,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * resource root of the file, {@link EditorRegistry#addRoot(String)}), {@value Bindings#FORMAT} (for the actions the
  * game gives, {@link EditorRegistry#addAction(com.b3dgs.lionengine.input.Action)}) and
  * {@value AutoTileRulesLoader#FORMAT} (for the tile count the game gives,
- * {@link EditorRegistry#addTileCount(com.b3dgs.lionengine.resources.ResourceKey, int)}).</li>
+ * {@link EditorRegistry#addTileCount(com.b3dgs.lionengine.resources.ResourceKey, int)}), and the operation journal
+ * {@value Journal#FORMAT} of the edit documents (read by {@link Journal#read(com.b3dgs.lionengine.JsonValue)}).</li>
  * </ul>
  *
  * <p>
@@ -109,5 +111,6 @@ public final class EngineExtension implements EditorExtension
                            Bindings.getSchema(),
                            file -> Bindings.read(file.root(), registry.getActions()));
         registry.addFormat(AutoTileRulesLoader.FORMAT, AutoTileRulesLoader.getSchema(), new RulesReader(registry));
+        registry.addFormat(Journal.FORMAT, Journal.getSchema(), file -> Journal.read(file.root()));
     }
 }

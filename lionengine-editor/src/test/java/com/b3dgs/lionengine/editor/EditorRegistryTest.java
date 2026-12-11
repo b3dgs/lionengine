@@ -23,16 +23,22 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.ParameterBuilder;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
+import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.edit.EditFormat;
+import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.input.Action;
@@ -41,6 +47,8 @@ import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ui.PanelLayout;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
 
 /**
@@ -137,7 +145,8 @@ final class EditorRegistryTest
                              "lionengine.strings",
                              SheetLoader.FORMAT,
                              Bindings.FORMAT,
-                             AutoTileRulesLoader.FORMAT),
+                             AutoTileRulesLoader.FORMAT,
+                             Journal.FORMAT),
                      registry.getFormats());
         assertSame(ObjectDefinition.getSchema(), registry.getSchema(ObjectDefinition.FORMAT));
         assertSame(ParticleLoader.getSchema(), registry.getSchema(ParticleLoader.FORMAT));
@@ -147,7 +156,34 @@ final class EditorRegistryTest
         assertSame(SheetLoader.getSchema(), registry.getSchema(SheetLoader.FORMAT));
         assertSame(Bindings.getSchema(), registry.getSchema(Bindings.FORMAT));
         assertSame(AutoTileRulesLoader.getSchema(), registry.getSchema(AutoTileRulesLoader.FORMAT));
+        assertSame(Journal.getSchema(), registry.getSchema(Journal.FORMAT));
         assertEquals(registry.getTraits().getIds().size(), registry.getWorld().getTraitTypeCount());
+    }
+
+    /**
+     * Test the edit format of a registered format: its name, its schema or none, and its check, the reader of the
+     * format; a format not registered gives none.
+     */
+    @Test
+    void testEditFormat()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        final String text = "{\"format\": \"lionengine.journal\", \"version\": 1, \"groups\": []}";
+        final byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+        final ResourceKey key = new ResourceKey("a.json");
+
+        final EditFormat journal = registry.getEditFormat(Journal.FORMAT);
+        final EditFormat strings = registry.getEditFormat(StringTable.FORMAT);
+
+        assertEquals(Journal.FORMAT, journal.name());
+        assertSame(Journal.getSchema(), journal.schema());
+        assertFalse(strings.hasSchema());
+        assertNull(registry.getEditFormat("game.unknown"));
+        assertEquals(0, EditDocument.open(bytes, key, journal, new Resources(new FileProvider(new File(".")))).getRevision());
+        final Resources resources = new Resources(new FileProvider(new File(".")));
+        final byte[] bad = text.replace("[]", "7").getBytes(StandardCharsets.UTF_8);
+        assertThrows(DefinitionException.class, () -> EditDocument.open(bad, key, journal, resources));
     }
 
     /**
