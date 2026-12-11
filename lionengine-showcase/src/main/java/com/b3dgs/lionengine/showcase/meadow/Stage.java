@@ -85,6 +85,8 @@ final class Stage
     private final boolean[] coinGrid;
     /** The effects. */
     private final Effects effects = new Effects();
+    /** Height of the surface of the water at rest, in meters from the bottom of the level. */
+    private double waterHeight = Tuning.WATER_HEIGHT;
     /** Horizontal center of each coin taken in the last step, in meters. */
     private final double[] takenX = new double[MOST_TAKEN];
     /** Vertical center of each coin taken in the last step, in meters. */
@@ -132,6 +134,18 @@ final class Stage
         this.level = level;
         map = level.getMap();
         coinGrid = new boolean[level.getWidth() * level.getHeight()];
+    }
+
+    /**
+     * Sets the height of the surface of the water at rest, where the splash starts: derived from the {@code line} of
+     * the water file ({@link Raster#getWaterHeight()}), so that it follows a surface moved in the editor. Drawn and
+     * heard only.
+     *
+     * @param height The height, in meters from the bottom of the level.
+     */
+    void setWaterHeight(double height)
+    {
+        waterHeight = height;
     }
 
     /**
@@ -239,9 +253,9 @@ final class Stage
     private void splash(Transformable object)
     {
         final double half = object.getHeight() / 2.0;
-        if (object.getPreviousY() - half >= Tuning.WATER_HEIGHT && object.getY() - half < Tuning.WATER_HEIGHT)
+        if (object.getPreviousY() - half >= waterHeight && object.getY() - half < waterHeight)
         {
-            effects.add(Effects.SPLASH, object.getX(), Tuning.WATER_HEIGHT, 0);
+            effects.add(Effects.SPLASH, object.getX(), waterHeight, 0);
             events |= EVENT_SPLASH;
         }
     }

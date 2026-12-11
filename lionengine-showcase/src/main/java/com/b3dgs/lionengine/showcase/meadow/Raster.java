@@ -20,9 +20,10 @@ import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.IndexMap;
 import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.LineProgram;
-import com.b3dgs.lionengine.graphics.LineScroll;
 import com.b3dgs.lionengine.graphics.RasterPalette;
 import com.b3dgs.lionengine.graphics.RasterPaletteLoader;
+import com.b3dgs.lionengine.graphics.Water;
+import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -45,18 +46,19 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * grass of the ground, the higher the warmer in the light of the sun; the lines above keep the first band;</li>
  * <li>the earth: {@value #EARTH_BANDS} bands of {@value #EARTH_BAND} lines from the line {@value #EARTH_LINE}, under
  * the grass, the deeper the darker, down to the lowest line the tide leaves out of the water;</li>
- * <li>the water: {@value #WATER_BANDS} bands of {@value #WATER_BAND} lines from its surface, bluer and darker with
- * the depth, the last one kept down to the bottom of the frame.</li>
+ * <li>the water: {@value #WATER_BANDS} bands from its surface, bluer and darker with the depth, the last one kept
+ * down to the bottom of the frame; their height is the {@code band} of {@code water.json}.</li>
  * </ul>
  *
  * <p>
- * The surface of the water is a world line near the bottom of the level, {@value #WATER_LINE} at rest, that a slow
- * tide moves by {@value #TIDE} lines up and down. Under it the tiles take the colors of the water exactly at the line,
- * a light translucent blue covers everything drawn so far (the plain, the tiles and the actors), a pale line marks the
- * surface, and a {@link LineScroll} run after the layer of the effects shifts the lines as a wave that travels up, two
- * lines sharing each shift. The display, drawn at the layers above, is neither tinted nor shifted. The cells of the
- * tileset the view draws by itself (a bumping block, the planks, the lifts, the crates and the beams) take the same
- * colors ({@link #color(CommandBuffer)}).
+ * The water is the engine {@link Water}, built from {@code water.json} ({@code lionengine.water}, ADR-0357): its
+ * surface is a world line near the bottom of the level, {@code line} at rest, that a slow tide moves up and down. Under
+ * it the tiles take the colors of the water exactly at the line, a light translucent blue covers everything drawn so
+ * far (the plain, the tiles and the actors), a pale line marks the surface, and a line scroll run after the layer of
+ * the effects shifts the lines as a wave that travels up, lines sharing each shift. Every number of the water is data
+ * the in-game editor of a development build changes while the game runs (background-file.md). The display, drawn at
+ * the layers above, is neither tinted nor shifted. The cells of the tileset the view draws by itself (a bumping block,
+ * the planks, the lifts, the crates and the beams) take the same colors ({@link #color(CommandBuffer)}).
  * </p>
  *
  * <p>
@@ -73,6 +75,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  */
 final class Raster
 {
+    /** The water file of the game, in the folder of the resources of the game. */
+    static final ResourceKey WATER_FILE = new ResourceKey("water.json");
     /** Palette image of the tiles: the colors of the tileset, then one row per band. */
     static final ResourceKey PALETTE_IMAGE = new ResourceKey("images/tiles-palette.png");
     /** World line of the first band of the air, from the top of the level. */
@@ -87,38 +91,14 @@ final class Raster
     static final int EARTH_BAND = 4;
     /** Number of bands of the earth: the rows {@code 19} to {@code 22} of the palette. */
     static final int EARTH_BANDS = 4;
-    /** World line of the surface of the water at rest. */
-    static final int WATER_LINE = 440;
-    /** Height of a band of the water, in lines. */
-    static final int WATER_BAND = 7;
     /** Number of bands of the water: the rows {@code 23} to {@code 28} of the palette. */
     static final int WATER_BANDS = 6;
-    /** Largest move of the surface of the water above and under its rest line, in lines. */
-    static final int TIDE = 2;
-    /** Seconds of one tide. */
-    static final double TIDE_SECONDS = 6.0;
-    /** Largest shift of a line of the water, in pixels. */
-    static final double RIPPLE = 2.0;
-    /** Lines of the water that share a shift. */
-    static final int RIPPLE_STRIP = 2;
-    /** Lines of one wave of the water. */
-    static final double RIPPLE_LENGTH = 14.0;
-    /** Moves of the wave of the water per second, one line each. */
-    static final double RIPPLE_SPEED = 20.0;
-    /** Layer of the water: the tint is its last entry, and the lines are shifted after it. */
+    /** Layer of the water, the {@code layer} of {@code water.json}: the tint is its last entry. */
     static final int LAYER = View.EFFECT_LAYER;
-    /** Color of the water over what it covers. */
-    static final int TINT = 0xFF3896E6;
-    /** Opacity of the water over what it covers: light, the actors and the tiles having their own colors. */
-    static final float TINT_ALPHA = 0.15F;
     /** Palette image of the fox: its colors, then one row per band of the water. */
     static final ResourceKey FOX_PALETTE_IMAGE = new ResourceKey("images/fox-palette.png");
     /** Palette image of the monsters: their colors, then one row per band of the water. */
     static final ResourceKey MONSTERS_PALETTE_IMAGE = new ResourceKey("images/monsters-palette.png");
-    /** Color of the line of the surface. */
-    static final int SURFACE = 0xFFECFAFF;
-    /** Opacity of the line of the surface. */
-    static final float SURFACE_ALPHA = 0.75F;
     /** First row of the earth in the palette. */
     private static final int EARTH_ROW = AIR_BANDS + 1;
     /** First row of the water in the palette. */
@@ -149,12 +129,10 @@ final class Raster
     private final SheetRaster monsters;
     /** The row of the palette each line of the frame takes. */
     private final LineProgram program = new LineProgram(Game.HEIGHT);
-    /** The shift of each line of the frame. */
-    private final LineScroll scroll = new LineScroll(Game.HEIGHT);
-    /** Frame line of the surface of the water of the last frame resolved. */
-    private int waterLine = Game.HEIGHT;
-    /** Phase of the wave of the last frame resolved, in lines. */
-    private double phase;
+    /** The water built from {@link #WATER_FILE}. */
+    private final Water water;
+    /** Height of the level, in lines. */
+    private final int levelLines;
 
     /**
      * Creates the effects.
@@ -166,6 +144,8 @@ final class Raster
     private Raster(Resources resources, Assets assets, TextureStore textures)
     {
         map = assets.getMap();
+        levelLines = assets.getLevel().getHeight() * Assets.CELL;
+        water = new Water(WaterLoader.load(resources, WATER_FILE), Game.HEIGHT);
         final RasterPalette colors = RasterPaletteLoader.load(resources, PALETTE_IMAGE);
         indexMap = assets.getCache().bakeIndexMap(assets.getTiles().getImage(), colors);
         palette = new LinePalette(textures, colors, Game.HEIGHT);
@@ -187,9 +167,7 @@ final class Raster
      */
     void resolve(int cameraLine, double time)
     {
-        final int surface = WATER_LINE + (int) Math.round(TIDE * Math.sin(2.0 * Math.PI * time / TIDE_SECONDS));
-        waterLine = Math.clamp((long) surface - cameraLine, 0, Game.HEIGHT);
-        phase = Math.floor(time * RIPPLE_SPEED);
+        water.resolve(cameraLine, time);
         program.clear();
         program.setCameraY(cameraLine);
         // The air: its first band from the top of the frame or of the level, then one row per band down to the grass.
@@ -198,11 +176,10 @@ final class Raster
         // The earth, under the grass, which keeps its own colors.
         program.bands(EARTH_LINE, EARTH_BAND, EARTH_ROW, EARTH_BANDS);
         // The water: its deepest row from the surface down, then its bands over it from the surface.
-        program.split(surface, WATER_ROW + WATER_BANDS - 1);
-        program.bands(surface, WATER_BAND, WATER_ROW, WATER_BANDS);
+        water.apply(program, WATER_ROW + WATER_BANDS - 1, WATER_ROW, WATER_BANDS);
         palette.resolve(program);
-        fox.resolve(cameraLine, surface);
-        monsters.resolve(cameraLine, surface);
+        fox.resolve(cameraLine, water);
+        monsters.resolve(cameraLine, water);
     }
 
     /**
@@ -244,26 +221,7 @@ final class Raster
      */
     void renderWater(CommandBuffer commands, Image white)
     {
-        scroll.clear();
-        if (waterLine < Game.HEIGHT)
-        {
-            final float width = (float) ((double) Game.WIDTH / white.getWidth());
-            final int depth = Game.HEIGHT - waterLine;
-            commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
-                    .position(0.0F, (float) waterLine)
-                    .scale(width, (float) ((double) depth / white.getHeight()))
-                    .tint(TINT)
-                    .alpha(TINT_ALPHA)
-                    .layer(LAYER);
-            commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
-                    .position(0.0F, (float) waterLine)
-                    .scale(width, (float) (1.0 / white.getHeight()))
-                    .tint(SURFACE)
-                    .alpha(SURFACE_ALPHA)
-                    .layer(LAYER);
-            scroll.wave(waterLine, Game.HEIGHT, RIPPLE, RIPPLE_LENGTH, phase, RIPPLE_STRIP);
-            scroll.render(commands, LAYER);
-        }
+        water.render(commands, white, Game.WIDTH);
     }
 
     /**
@@ -273,7 +231,7 @@ final class Raster
      */
     int getWaterLine()
     {
-        return waterLine;
+        return water.getWaterLine();
     }
 
     /**
@@ -296,7 +254,40 @@ final class Raster
      */
     int getShift(int line)
     {
-        return scroll.getOffset(line);
+        return water.getShift(line);
+    }
+
+    /**
+     * Returns the water, which the in-game editor of a development build gives to its reloader.
+     *
+     * @return The water built from {@link #WATER_FILE}, closed with this object.
+     */
+    Water getWater()
+    {
+        return water;
+    }
+
+    /**
+     * Returns the height of the surface of the water at rest, as the splash and the dust read it: derived from the
+     * {@code line} of the water file, so that they follow a surface moved in the editor (no rule of the game reads the
+     * water, ADR-0301).
+     *
+     * @return The height in meters from the bottom of the level.
+     */
+    double getWaterHeight()
+    {
+        return (double) (levelLines - water.getDefinition().getLine()) / Assets.CELL;
+    }
+
+    /**
+     * Returns the height of the surface of the water of the last frame resolved, tide included, for the box of the
+     * water in the in-game editor.
+     *
+     * @return The height in meters from the bottom of the level.
+     */
+    double getSurfaceHeight()
+    {
+        return (double) (levelLines - water.getSurface()) / Assets.CELL;
     }
 
     /**
@@ -350,5 +341,6 @@ final class Raster
         fox.close();
         palette.close();
         indexMap.release();
+        water.close();
     }
 }

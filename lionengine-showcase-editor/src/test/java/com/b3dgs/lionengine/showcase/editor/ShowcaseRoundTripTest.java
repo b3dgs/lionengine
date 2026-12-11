@@ -137,7 +137,8 @@ final class ShowcaseRoundTripTest
                             "lionengine.panel", 3,
                             "lionengine.particles", 26,
                             "lionengine.sheet", 31,
-                            "lionengine.strings", 42),
+                            "lionengine.strings", 42,
+                            "lionengine.water", 1),
                      counts);
     }
 }

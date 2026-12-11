@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.meadow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -48,6 +49,8 @@ import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.traits.Movable;
+import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Headless tests of the in-game editor of the development build of Fox Hop, over the recording backend: created only
@@ -71,6 +74,26 @@ final class LiveEditTest
     private static final double NEW_HALF = 0.6;
     /** The background, listed first. */
     private static final int BACKGROUND = 1;
+    /** The water, listed second. */
+    private static final int WATER = 1;
+    /** A place under the surface of the water, in pixels of the frame, where nothing is listed but the water. */
+    private static final double SEA_X = 300.0;
+    /** A place under the surface of the water, in pixels of the frame. */
+    private static final double SEA_Y = 355.0;
+    /** Rest line of the water of the shipped file. */
+    private static final int REST = 440;
+    /** Largest move of the surface of the shipped file, in lines. */
+    private static final int TIDE = 2;
+    /** Lines of the tide after the change. */
+    private static final int HIGH_TIDE = 8;
+    /** Rest line of the water after the change. */
+    private static final int MOVED = 400;
+    /** The change of the tide of the water. */
+    private static final OperationGroup TIDAL = new OperationGroup(List.of(Operation.replace("/tide/lines", HIGH_TIDE)),
+                                                                   "tide");
+    /** The change of the rest line of the water. */
+    private static final OperationGroup RAISED = new OperationGroup(List.of(Operation.replace("/line", MOVED)),
+                                                                    "line");
     /** Index of the plain in the images of the background. */
     private static final int PLAIN_IMAGE = 5;
     /** Tolerance on the move of the near row of the plain, in pixels: the rows are whole texels. */
@@ -405,7 +428,7 @@ final class LiveEditTest
     }
 
     /**
-     * The interface lists the background first, then the four bodies of the level and the three effects.
+     * The interface lists the background first, then the water, the four bodies of the level and the three effects.
      */
     @Test
     void testExposed()
@@ -417,17 +440,24 @@ final class LiveEditTest
 
         assertTrue(interfaceEntries() > 0L);
         final LiveEditing editing = (LiveEditing) game.getEditing();
-        assertEquals(BACKGROUND + BODIES + EFFECTS, editing.getObjects().getCount());
+        assertEquals(BACKGROUND + WATER + BODIES + EFFECTS, editing.getObjects().getCount());
         assertEquals(Backdrop.FILE, editing.getObjects().getFile(0));
         assertFalse(editing.getObjects().isEffect(0));
         final ViewTransform view = ((PlayScene) game.getScenes().getActive()).getCamera().getViewTransform(1.0);
         assertEquals(Game.WIDTH / view.scale(), editing.getObjects().getWidth(0), EPSILON);
         assertEquals(Game.HEIGHT / view.scale(), editing.getObjects().getHeight(0), EPSILON);
+        assertEquals(Raster.WATER_FILE, editing.getObjects().getFile(BACKGROUND));
         assertFalse(editing.getObjects().isEffect(BACKGROUND));
-        assertTrue(editing.getObjects().isEffect(BACKGROUND + BODIES));
-        assertEquals(Dust.LANDING_FILE, editing.getObjects().getFile(BACKGROUND + BODIES));
-        assertEquals(Sparkles.FILE, editing.getObjects().getFile(BACKGROUND + BODIES + 1));
-        assertEquals(Dust.RUN_FILE, editing.getObjects().getFile(BACKGROUND + BODIES + 2));
+        assertEquals(Game.WIDTH / view.scale(), editing.getObjects().getWidth(BACKGROUND), EPSILON);
+        final double surface = game.getRaster().getSurfaceHeight();
+        final double bottom = view.toWorldY(Game.HEIGHT);
+        assertEquals(surface - bottom, editing.getObjects().getHeight(BACKGROUND), EPSILON);
+        assertEquals((surface + bottom) / 2.0, editing.getObjects().getY(BACKGROUND), EPSILON);
+        assertFalse(editing.getObjects().isEffect(BACKGROUND + WATER));
+        assertTrue(editing.getObjects().isEffect(BACKGROUND + WATER + BODIES));
+        assertEquals(Dust.LANDING_FILE, editing.getObjects().getFile(BACKGROUND + WATER + BODIES));
+        assertEquals(Sparkles.FILE, editing.getObjects().getFile(BACKGROUND + WATER + BODIES + 1));
+        assertEquals(Dust.RUN_FILE, editing.getObjects().getFile(BACKGROUND + WATER + BODIES + 2));
     }
 
     /**
@@ -473,6 +503,115 @@ final class LiveEditTest
 
         assertEquals(Backdrop.FILE, editor().getShownFile());
         assertTrue(editor().isOpened(Backdrop.FILE));
+    }
+
+    /**
+     * Presses and releases the left button of the mouse at a place of the frame.
+     *
+     * @param x The horizontal place, in pixels of the frame.
+     * @param y The vertical place, in pixels of the frame.
+     */
+    private void click(double x, double y)
+    {
+        game.getInput().setPointer(0, x, y, true);
+        game.getInput().press(PointerButton.LEFT);
+        frames(1);
+        game.getInput().release(PointerButton.LEFT);
+        frames(2);
+    }
+
+    /**
+     * Runs frames and returns the largest move of the surface of the water from its rest line.
+     *
+     * @param count The frames.
+     * @return The largest distance, in lines.
+     */
+    private int tide(int count)
+    {
+        final int rest = game.getRaster().getWater().getDefinition().getLine();
+        int largest = 0;
+        for (int i = 0; i < count; i++)
+        {
+            frames(1);
+            largest = Math.max(largest, Math.abs(game.getRaster().getWater().getSurface() - rest));
+        }
+        return largest;
+    }
+
+    /**
+     * A click of the mouse in the water, where no object is, selects the water and shows the page of its file, the
+     * background staying under it.
+     */
+    @Test
+    void testWaterSelected()
+    {
+        play(true, false);
+        tap(Key.F4);
+        frames(2);
+        assertTrue(game.getRaster().getWaterLine() < SEA_Y);
+
+        click(SEA_X, SEA_Y);
+
+        assertEquals(Raster.WATER_FILE, editor().getShownFile());
+        assertTrue(editor().isOpened(Raster.WATER_FILE));
+        assertFalse(editor().isOpened(Backdrop.FILE));
+    }
+
+    /**
+     * The tide changed in the page of the water reaches the water at the next frame, and undo gives the first tide
+     * back.
+     */
+    @Test
+    void testTide()
+    {
+        play(true, false);
+        tap(Key.F4);
+        frames(2);
+        assertEquals(TIDE, tide(SECOND * 4));
+
+        assertTrue(editor().post(Raster.WATER_FILE, TIDAL));
+        frames(1);
+
+        assertEquals(0, editor().getRefusalCount());
+        assertEquals(HIGH_TIDE, tide(SECOND * 4));
+
+        assertTrue(editor().postUndo(Raster.WATER_FILE));
+        frames(1);
+
+        assertEquals(TIDE, tide(SECOND * 4));
+        assertFalse(game.getRaster().getWater().isClosed());
+    }
+
+    /**
+     * The rest line of the water moved in the editor moves the surface the splash and the dust read, once the world
+     * steps again: the fox falling through the new surface splashes there, and not through the old one.
+     */
+    @Test
+    void testSplashFollows()
+    {
+        play(true, false);
+        assertEquals(Tuning.WATER_HEIGHT, game.getRaster().getWaterHeight(), EPSILON);
+        tap(Key.F4);
+        frames(2);
+        assertTrue(editor().post(Raster.WATER_FILE, RAISED));
+        frames(2);
+        tap(Key.F4);
+        frames(2);
+
+        final double height = game.getRaster().getWaterHeight();
+        assertEquals((double) (480 - MOVED) / Assets.CELL, height, EPSILON);
+        final Stage stage = stage();
+        final Actors actors = stage.getActors();
+        final Transformable fox = actors.getTransformables().get(actors.getHero());
+        final Movable movable = actors.getMovables().get(actors.getHero());
+        final double feet = Tuning.HERO_HEIGHT / 2.0;
+        final double x = fox.getX();
+        fox.setPosition(x, height + feet + 0.05);
+        fox.setPreviousPosition(x, height + feet + 0.05);
+        movable.setVelocity(0.0, -10.0);
+        stage.update(0, false, 1.0 / SECOND);
+
+        assertNotEquals(0, stage.getEvents() & Stage.EVENT_SPLASH);
     }
 
     /**

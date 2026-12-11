@@ -17,9 +17,9 @@
 /**
  * The in-game editor (ADR-0330, ADR-0335, ADR-0349, REQ-EDIT-004, REQ-EDIT-005, REQ-EDIT-007): edit documents of a
  * running game changed by groups of operations posted to the inbox of its loop and applied at the start of a turn,
- * never during a step, the live reloaders (particles, object definitions, sprite sheets, backgrounds) that update what
- * the game built from a changed file, the pause, one step and slow time of the simulation, and the journal of the run
- * kept in the writable storage of the game. Created by the game only, in the profile it chooses; no engine module
- * depends on it.
+ * never during a step, the live reloaders (particles, object definitions, sprite sheets, backgrounds, waters) that
+ * update what the game built from a changed file, the pause, one step and slow time of the simulation, and the journal
+ * of the run kept in the writable storage of the game. Created by the game only, in the profile it chooses; no engine
+ * module depends on it.
  */
 package com.b3dgs.lionengine.edit.live;

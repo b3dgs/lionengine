@@ -152,11 +152,22 @@ final class PlayScene implements Scene
         if (!paused && runEditor(stepSeconds))
         {
             final Controls controls = game.getControls();
+            followWater();
             stage.update(controls.getMove(), controls.isJump(), stepSeconds);
             game.getParticles().update(stage, stepSeconds);
             react(stepSeconds);
         }
         camera.update(stepSeconds);
+    }
+
+    /**
+     * Gives the stage and the dust the height of the surface of the water at rest, from the water file.
+     */
+    private void followWater()
+    {
+        final double height = game.getRaster().getWaterHeight();
+        stage.setWaterHeight(height);
+        game.getParticles().getDust().setWaterHeight(height);
     }
 
     /**

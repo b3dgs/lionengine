@@ -28,7 +28,6 @@ import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
-import com.b3dgs.lionengine.edit.live.BackgroundReloader;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.LiveObjects;
 import com.b3dgs.lionengine.edit.live.LiveReloader;
@@ -38,6 +37,8 @@ import com.b3dgs.lionengine.graphics.Background;
 import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ParticleDefinition;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.graphics.Water;
+import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -46,9 +47,9 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * What the in-game editor of Fox Hop edits (in-game-editor.md, "The showcase game"): the three particle files, the
- * background file and the definition files of the rigid bodies of the level, with the formats the editor opens them
- * with, the reloaders that apply a change to the living emitters, background and bodies, and the list of what the
- * player can select.
+ * background file, the water file and the definition files of the rigid bodies of the level, with the formats the
+ * editor opens them with, the reloaders that apply a change to the living emitters, background, water and bodies, and
+ * the list of what the player can select.
  *
  * <p>
  * The three emitters (the dust of a run, the dust of a landing and the sparkles of the coins) belong to the game and
@@ -69,6 +70,8 @@ final class LiveFiles implements LiveReloader
     static final long SPARKLES = 2L;
     /** Id of the background in the list of the objects. */
     static final long BACKGROUND = 3L;
+    /** Id of the water in the list of the objects. */
+    static final long WATER = 4L;
     /** Message of a definition file the reloader could not apply. */
     private static final String NOT_APPLIED = "Body definition not applied: ";
 
@@ -99,8 +102,8 @@ final class LiveFiles implements LiveReloader
     }
 
     /**
-     * Returns the edit formats of the files: the particle files, the background file and the object definition files,
-     * each checked by the engine reader of its format.
+     * Returns the edit formats of the files: the particle files, the background file, the water file and the object
+     * definition files, each checked by the engine reader of its format.
      *
      * @return The formats.
      */
@@ -112,6 +115,9 @@ final class LiveFiles implements LiveReloader
                        new EditFormat(BackgroundLoader.FORMAT,
                                       BackgroundLoader.getSchema(),
                                       (root, files, key) -> BackgroundLoader.load(files, key)),
+                       new EditFormat(WaterLoader.FORMAT,
+                                      WaterLoader.getSchema(),
+                                      (root, files, key) -> WaterLoader.load(files, key)),
                        new EditFormat(ObjectDefinition.FORMAT,
                                       ObjectDefinition.getSchema(),
                                       (root, files, key) -> ObjectDefinition.read(root, registry)));
@@ -128,23 +134,22 @@ final class LiveFiles implements LiveReloader
     }
 
     /**
-     * Registers the reloaders of the three formats: the three emitters of the game, the background of the game, and
-     * this object for the bodies.
+     * Registers the reloaders of the formats: the three emitters of the game, the background and the water of the game,
+     * and this object for the bodies.
      *
      * @param editor The editor.
      * @param particles The particles of the game.
      * @param background The background of the game, built from {@link Backdrop#FILE}, which stays the game's.
+     * @param water The water of the game, built from {@link Raster#WATER_FILE}, which stays the game's.
      */
-    void register(LiveEditor editor, Particles particles, Background background)
+    void register(LiveEditor editor, Particles particles, Background background, Water water)
     {
         final ParticleReloader reloader = new ParticleReloader(resources);
         reloader.add(Dust.RUN_FILE, particles.getDust().getRunEmitter());
         reloader.add(Dust.LANDING_FILE, particles.getDust().getLandingEmitter());
         reloader.add(Sparkles.FILE, particles.getSparkles().getEmitter());
         editor.register(ParticleLoader.FORMAT, reloader);
-        final BackgroundReloader backgrounds = new BackgroundReloader(resources);
-        backgrounds.add(Backdrop.FILE, background);
-        editor.register(BackgroundLoader.FORMAT, backgrounds);
+        FileReloaders.register(editor, resources, background, water);
         editor.register(ObjectDefinition.FORMAT, this);
     }
 
@@ -232,17 +237,20 @@ final class LiveFiles implements LiveReloader
     /**
      * Lists what the player can select, from the last step: the background first, as an object whose box is the whole
      * view (the pointer selects the last listed entry that holds it, so every other entry wins over the background, and
-     * a press on the sky or on any place without an object opens its page), then the living rigid bodies with their
-     * boxes, then the three effects at the place of their emitter, the dust of a run at the feet of the fox and listed
-     * last: the pointer selects the last entry that holds it, so the dust of a run wins over the puff of the landing
-     * that put the fox on the ground. The list is cleared first.
+     * a press on the sky or on any place without an object opens its page), then the water, as an object whose box
+     * goes from its surface to the bottom of the view (a press in the water opens its page, any object listed after it
+     * wins over it), then the living rigid bodies with their boxes, then the three effects at the place of their
+     * emitter, the dust of a run at the feet of the fox and listed last: the pointer selects the last entry that holds
+     * it, so the dust of a run wins over the puff of the landing that put the fox on the ground. The list is cleared
+     * first.
      *
      * @param objects The list.
      * @param actors The actors of the stage.
      * @param particles The particles of the game.
-     * @param view The view of the camera, which gives the box of the background.
+     * @param raster The raster effects, which give the surface of the water.
+     * @param view The view of the camera, which gives the box of the background and of the water.
      */
-    static void expose(LiveObjects objects, Actors actors, Particles particles, ViewTransform view)
+    static void expose(LiveObjects objects, Actors actors, Particles particles, Raster raster, ViewTransform view)
     {
         objects.clear();
         final double left = view.toWorldX(0.0);
@@ -255,6 +263,13 @@ final class LiveFiles implements LiveReloader
                           (top + bottom) / 2.0,
                           Math.abs(right - left),
                           Math.abs(top - bottom));
+        final double surface = Math.max(raster.getSurfaceHeight(), bottom);
+        objects.addObject(Raster.WATER_FILE,
+                          WATER,
+                          (left + right) / 2.0,
+                          (surface + bottom) / 2.0,
+                          Math.abs(right - left),
+                          surface - bottom);
         final Physics physics = actors.getPhysics();
         for (int i = 0; i < physics.getPlacedCount(); i++)
         {
