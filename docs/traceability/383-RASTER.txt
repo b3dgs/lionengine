@@ -13,3 +13,7 @@
 + REQ-RASTER-004 | Tests | Fox Hop `RasterTest` (the raster of the map of the level, every opaque pixel of the tileset in the index map, the camera line given by the scene, no allocation per frame, the release) and its platform test `LaunchTest` (the game drawn with its raster in an AWT window and in an OpenGL window, ADR-0301)
 + REQ-RASTER-004 | ADR | ADR-0303
 + REQ-RASTER-004 | Tests | Fox Hop `RasterTest.testSheets`, `testSheetRows`, `testSplash` and `testClose` (the palette and the index map of the fox and of the monsters given entry by entry and to no other entry, their rows above and under the surface with the tide and the camera, their colors under water those of the tiles, no allocation per frame, the release, ADR-0303)
++ REQ-RASTER-002 | ADR | ADR-0357
++ REQ-RASTER-002 | Tests | `WaterTest` of `graphics` (the line-scroll stage of a water from a file after its layer and before its quads, no shift above the surface or when it is under the frame, a frame higher than the water refused with nothing added, ADR-0357)
++ REQ-RASTER-003 | ADR | ADR-0357
++ REQ-RASTER-003 | Tests | `WaterTest.testSameAsFoxHop` of `graphics` (a `Water` from the default file, and from Fox Hop's values with its layer, writes into a `LineProgram` the rows of the water of `Raster` and of `SheetRaster` and into its `LineScroll` the same shifts, with the same render entries and stage, at nine camera lines and 243 times, ADR-0357), `WaterExampleTest` of `examples`

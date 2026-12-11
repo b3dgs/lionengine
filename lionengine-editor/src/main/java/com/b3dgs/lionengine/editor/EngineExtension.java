@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
+import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ui.PanelLayout;
@@ -54,7 +55,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * factories of the registry, a game adding its own), {@value ParticleLoader#FORMAT}, {@value ItemCatalog#FORMAT},
  * {@value PanelLayout#FORMAT}, {@value StringTable#FORMAT}, {@value SheetLoader#FORMAT} (its image loaded from the
  * resource root of the file, {@link EditorRegistry#addRoot(String)}), {@value BackgroundLoader#FORMAT} (its images
- * not loaded), {@value Bindings#FORMAT} (for the actions the game gives,
+ * not loaded), {@value WaterLoader#FORMAT}, {@value Bindings#FORMAT} (for the actions the game gives,
  * {@link EditorRegistry#addAction(com.b3dgs.lionengine.input.Action)}) and
  * {@value AutoTileRulesLoader#FORMAT} (for the tile count the game gives,
  * {@link EditorRegistry#addTileCount(com.b3dgs.lionengine.resources.ResourceKey, int)}), and the operation journal
@@ -112,6 +113,9 @@ public final class EngineExtension implements EditorExtension
         registry.addFormat(BackgroundLoader.FORMAT,
                            BackgroundLoader.getSchema(),
                            file -> BackgroundLoader.load(file.resources(), file.key()));
+        registry.addFormat(WaterLoader.FORMAT,
+                           WaterLoader.getSchema(),
+                           file -> WaterLoader.load(file.resources(), file.key()));
         registry.addFormat(Bindings.FORMAT,
                            Bindings.getSchema(),
                            file -> Bindings.read(file.root(), registry.getActions()));

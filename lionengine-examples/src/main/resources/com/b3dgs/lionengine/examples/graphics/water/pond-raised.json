@@ -1,0 +1,12 @@
+{
+  "format": "lionengine.water",
+  "version": 1,
+  "comment": "The pond of WaterExample with its surface 40 lines higher, given to the water while it runs.",
+  "line": 360,
+  "band": 6,
+  "tide": { "lines": 3, "seconds": 4.0 },
+  "ripple": { "amplitude": 2.0, "length": 12.0, "speed": 16.0, "strip": 2 },
+  "tint": { "color": "#2C7FD0", "opacity": 0.25 },
+  "surface": { "color": "#E8F6FF", "opacity": 0.8 },
+  "layer": 1
+}
