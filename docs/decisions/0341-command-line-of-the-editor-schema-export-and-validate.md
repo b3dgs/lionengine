@@ -1,6 +1,6 @@
 # ADR-0341 — Command line of the editor: the schema export, `validate` and the editor registry
 
-- Status: PROPOSED
+- Status: ACCEPTED
 - Date: 2026-12-10
 - Decision makers: agent, for the points [ADR-0331](0331-parameter-schemas-of-definition-factories.md) decision 5, [ADR-0334](0334-desktop-editor-on-swing-and-flatlaf.md) decision 5 and [ADR-0337](0337-agent-surface-of-the-editor.md) decision 1 leave to the first batch of `editor`; to be reviewed by the owner in its pull request, reversible by a superseding ADR
 - Related requirements: `REQ-EDIT-010`, `REQ-EDIT-001`, `REQ-EDIT-002`, `REQ-DEF-002`
@@ -44,4 +44,4 @@ Rejected: a dependency to record and review, and JSON Schema cannot state every 
 
 ## Validation
 
-To be reviewed by the owner in the pull request of batch 1 of [`../features/editor-command-line.md`](../features/editor-command-line.md); until then the choices stand as PROPOSED and reversible.
+Accepted by the owner on 2026-12-11 ("all recommended", the owner decisions that open phase E2 of the editor): every choice of this ADR is a decision.
