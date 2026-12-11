@@ -36,19 +36,31 @@ Every step below is a checklist item: do it, do not restate it in the report.
 ## 1. Session setup (cloud container)
 
 1. `export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64`.
-2. If `~/.m2/settings.xml` has no proxy, write one from `HTTPS_PROXY` (its port changes between sessions, even
-   after a restart in one session):
+2. If `~/.mavenrc` is missing, write it and `~/.m2/settings.xml`: the port of the agent proxy changes during a session
+   (three ports in one session, 2026-12-11), and a port fixed in `settings.xml` then fails every download and the
+   Sonar scanner ("Call to URL [https://api.sonarcloud.io/analysis/engine] failed: null"). Maven 3.9 reads `<port>`
+   as a number before it substitutes `${env.*}`, so `~/.mavenrc`, run by `mvn` at each start, copies the port of
+   `HTTPS_PROXY` into the file:
 
    ```bash
-   p=${HTTPS_PROXY##*:}; p=${p%%/*}; mkdir -p ~/.m2; cat > ~/.m2/settings.xml <<EOF
+   mkdir -p ~/.m2; cat > ~/.mavenrc <<'RC'
+   if [ -n "$HTTPS_PROXY" ] && [ -f "$HOME/.m2/settings.xml" ]; then
+     MAVEN_PROXY_PORT=${HTTPS_PROXY##*:}; MAVEN_PROXY_PORT=${MAVEN_PROXY_PORT%%/*}
+     sed -i "s|<port>[^<]*</port>|<port>$MAVEN_PROXY_PORT</port>|g" "$HOME/.m2/settings.xml"
+   fi
+   RC
+   cat > ~/.m2/settings.xml <<'XML'
    <settings><proxies>
-   <proxy><id>https</id><active>true</active><protocol>https</protocol><host>127.0.0.1</host><port>$p</port></proxy>
-   <proxy><id>http</id><active>true</active><protocol>http</protocol><host>127.0.0.1</host><port>$p</port></proxy>
+   <proxy><id>https</id><active>true</active><protocol>https</protocol><host>127.0.0.1</host><port>1</port></proxy>
+   <proxy><id>http</id><active>true</active><protocol>http</protocol><host>127.0.0.1</host><port>1</port></proxy>
    </proxies></settings>
-   EOF
+   XML
    ```
 
-   A 429 from Maven Central is transient: retry after a minute.
+   Gradle needs nothing: it reads the proxy of `JAVA_TOOL_OPTIONS`, kept current. After a run on a stale port, delete
+   the failures Maven cached (`grep -rl "Connection refused" ~/.m2/repository --include=resolver-status.properties
+   --include=*.lastUpdated`), or it does not retry them before their update interval. A 429 from Maven Central is
+   transient: retry after a minute.
 3. Install the reactor once without tests, so that `-pl` builds of one module resolve their siblings:
    `mvn -B -q -T 1C install -DskipTests`. This is a cache warm-up only, never a check (see section 3).
 4. Run step 3 before the first edit: it compiles the working tree, and stops at a module left half-edited, the modules

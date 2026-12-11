@@ -39,7 +39,8 @@ import com.b3dgs.lionengine.audio.PcmSource;
  * </p>
  *
  * <p>
- * Published in the test JAR of the module, for the examples.
+ * Published in the test JAR of the module, for the examples; copied into the instrumentation tests of the Android
+ * verification job, so it uses no API above Android API 26.
  * </p>
  *
  * @since 11.0.0
@@ -57,6 +58,18 @@ public final class Sc68TestMusic
     private static final byte[] SQUARE = square();
     /** Frames read at once by {@link #stream(PcmSource)}. */
     private static final int PIECE = 1_000;
+
+    /**
+     * Appends bytes to a stream, as {@code writeBytes} which Android lacks below API 33: the class runs in the Android
+     * verification job too.
+     *
+     * @param output The stream.
+     * @param bytes The bytes.
+     */
+    static void append(ByteArrayOutputStream output, byte[] bytes)
+    {
+        output.write(bytes, 0, bytes.length);
+    }
 
     /**
      * Returns the SC68 tone of two tracks.
@@ -89,10 +102,10 @@ public final class Sc68TestMusic
         }
         chunk(body, "EF", new byte[0]);
         final ByteArrayOutputStream file = new ByteArrayOutputStream();
-        file.writeBytes(Sc68File.HEADER.getBytes(StandardCharsets.ISO_8859_1));
-        file.writeBytes("SC68".getBytes(StandardCharsets.ISO_8859_1));
-        file.writeBytes(little(body.size()));
-        file.writeBytes(body.toByteArray());
+        append(file, Sc68File.HEADER.getBytes(StandardCharsets.ISO_8859_1));
+        append(file, "SC68".getBytes(StandardCharsets.ISO_8859_1));
+        append(file, little(body.size()));
+        append(file, body.toByteArray());
         return file.toByteArray();
     }
 
@@ -365,9 +378,9 @@ public final class Sc68TestMusic
      */
     private static void chunk(ByteArrayOutputStream output, String id, byte[] data)
     {
-        output.writeBytes(("SC" + id).getBytes(StandardCharsets.ISO_8859_1));
-        output.writeBytes(little(data.length));
-        output.writeBytes(data);
+        append(output, ("SC" + id).getBytes(StandardCharsets.ISO_8859_1));
+        append(output, little(data.length));
+        append(output, data);
     }
 
     /**
@@ -472,10 +485,10 @@ public final class Sc68TestMusic
                 final byte[] current = output.toByteArray();
                 put(current, samplePatch, output.size() - samplePatch);
                 output.reset();
-                output.writeBytes(current);
+                append(output, current);
                 samplePatch = -1;
             }
-            output.writeBytes(bytes);
+            append(output, bytes);
         }
 
         /**
