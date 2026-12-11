@@ -128,12 +128,18 @@ public final class ShowcaseActivityTest
     private static final int GESTURE_FRAMES = 90;
     /** The page of the dust of a run: its file. */
     private static final ResourceKey DUST = new ResourceKey("particles/dust.json");
-    /** The middle of the {@code +} part of the stepper of the drag, in pixels of the frame: the last of six rows. */
+    /** Top of the page of an inspector, in pixels of the frame: under the controls bar and its status line. */
+    private static final double PAGE_TOP = 2.0 * (LiveEditor.TOUCH_ROW + LiveEditor.SPACING);
+    /** Distance between two rows of a touch page, in pixels of the frame. */
+    private static final double PITCH = LiveEditor.TOUCH_ROW + LiveEditor.SPACING;
+    /** The middle of the button of the next rows of the dust page, in pixels: after the header and six rows. */
+    private static final double MORE_X = LiveEditor.PANEL_WIDTH / 2.0;
+    /** The middle of the button of the next rows of the dust page, in pixels of the frame. */
+    private static final double MORE_Y = PAGE_TOP + 7.0 * PITCH + LiveEditor.TOUCH_ROW / 2.0;
+    /** The middle of the {@code +} part of the stepper of the drag, in pixels of the frame. */
     private static final double DRAG_X = LiveEditor.PANEL_WIDTH - LiveEditor.TOUCH_ROW / 2.0;
-    /** The middle of the row of the drag, in pixels of the frame: under the header, rate, speed, life and gravity. */
-    private static final double DRAG_Y = 2.0 * (LiveEditor.TOUCH_ROW + LiveEditor.SPACING)
-                                         + 5.0 * (LiveEditor.TOUCH_ROW + LiveEditor.SPACING)
-                                         + LiveEditor.TOUCH_ROW / 2.0;
+    /** The middle of the row of the drag in the second page, in pixels: after its back button and gravity.1. */
+    private static final double DRAG_Y = PAGE_TOP + 2.0 * PITCH + LiveEditor.TOUCH_ROW / 2.0;
     /** Step of the stepper of the drag. */
     private static final double DRAG_STEP = 0.1;
     /** Tolerance on a drag. */
@@ -436,6 +442,7 @@ public final class ShowcaseActivityTest
             assertEquals(DUST, read(game, () -> DevelopmentBuild.getEditor(game).getShownFile()));
 
             final double drag = read(game, () -> DevelopmentBuild.getDefinition(game, DUST).getDrag());
+            touch(game, MORE_X, MORE_Y, 2);
             touch(game, DRAG_X, DRAG_Y, 2);
             waitFrames(game, 2);
             final double changed = read(game, () -> DevelopmentBuild.getDefinition(game, DUST).getDrag());
