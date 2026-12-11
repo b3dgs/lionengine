@@ -1,1 +1,0 @@
-open: | `OQ-277` | Choosing the track or subsong of a music file per resource | Open, assumption of ADR-0358 in place | A game playing several subsongs of one file |

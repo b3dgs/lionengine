@@ -30,13 +30,20 @@ import java.io.IOException;
  * </p>
  *
  * <p>
+ * Lifecycle (ADR-0359): the owner of the source closes it once it is no longer read, for example when its sound is
+ * stopped, released or ends, or a loop opens the next pass. Closing frees at once what the source holds beyond the
+ * Java heap, such as a native decoder; the default {@link #close()} does nothing, for the sources holding only heap
+ * memory. A closed source is not read again.
+ * </p>
+ *
+ * <p>
  * Threads: not thread-safe; one thread reads it at a time, the backend's while a long sound plays. A source touches
  * nothing but its stream and its own scratch memory, and reading allocates nothing.
  * </p>
  *
  * @since 11.0.0
  */
-public interface PcmSource
+public interface PcmSource extends AutoCloseable
 {
     /**
      * Returns the format of the frames.
@@ -59,4 +66,17 @@ public interface PcmSource
      *             the target.
      */
     int read(short[] target, int offset, int frames) throws IOException;
+
+    /**
+     * Frees what the source holds beyond the Java heap; no effect if already closed. Never closes the stream the source
+     * reads, and never throws. A source holding a resource throws an {@link IllegalStateException} when it is read
+     * after closing; the default does nothing.
+     *
+     * @since 11.0.0
+     */
+    @Override
+    default void close()
+    {
+        // Nothing beyond the heap by default.
+    }
 }

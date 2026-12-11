@@ -131,39 +131,41 @@ public final class OggVorbisDecoder implements AudioStreamDecoder
     @Override
     public PcmBuffer decode(InputStream input) throws IOException
     {
-        final OggVorbisSource source = OggVorbisSource.open(input);
-        final PcmFormat format = source.getFormat();
-        final int channels = format.channels();
-        final List<short[]> blocks = new ArrayList<>();
-        int frames = 0;
-        boolean more = true;
-        while (more)
+        try (OggVorbisSource source = OggVorbisSource.open(input))
         {
-            final int wanted = Math.min(BLOCK_FRAMES, maxFrames - frames);
-            if (wanted == 0)
+            final PcmFormat format = source.getFormat();
+            final int channels = format.channels();
+            final List<short[]> blocks = new ArrayList<>();
+            int frames = 0;
+            boolean more = true;
+            while (more)
             {
-                checkEnded(source, channels);
-                more = false;
+                final int wanted = Math.min(BLOCK_FRAMES, maxFrames - frames);
+                if (wanted == 0)
+                {
+                    checkEnded(source, channels);
+                    more = false;
+                }
+                else
+                {
+                    final short[] block = new short[wanted * channels];
+                    final int read = source.read(block, 0, wanted);
+                    blocks.add(block);
+                    frames += read;
+                    more = read == wanted;
+                }
             }
-            else
-            {
-                final short[] block = new short[wanted * channels];
-                final int read = source.read(block, 0, wanted);
-                blocks.add(block);
-                frames += read;
-                more = read == wanted;
-            }
-        }
 
-        final short[] samples = new short[frames * channels];
-        int copied = 0;
-        for (final short[] block : blocks)
-        {
-            final int length = Math.min(block.length, samples.length - copied);
-            System.arraycopy(block, 0, samples, copied, length);
-            copied += length;
+            final short[] samples = new short[frames * channels];
+            int copied = 0;
+            for (final short[] block : blocks)
+            {
+                final int length = Math.min(block.length, samples.length - copied);
+                System.arraycopy(block, 0, samples, copied, length);
+                copied += length;
+            }
+            return new PcmBuffer(format, samples);
         }
-        return new PcmBuffer(format, samples);
     }
 
     /**

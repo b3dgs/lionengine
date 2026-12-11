@@ -73,6 +73,8 @@ public final class LongSound
     private final ResourceKey key;
     /** The decoder of the key. */
     private final AudioStreamDecoder decoder;
+    /** The track played, from 1. */
+    private final int track;
     /** The number of chunks of the stream buffer, {@link #NOT_STREAMED} if fully decoded. */
     private final int chunks;
     /** The frames of a chunk, {@link #NOT_STREAMED} if fully decoded. */
@@ -102,16 +104,23 @@ public final class LongSound
      * @param loader The loader.
      * @param key The resource key.
      * @param decoder The decoder of the key.
+     * @param track The track played, from 1.
      * @param chunks The number of chunks of the stream buffer, {@link #NOT_STREAMED} if fully decoded.
      * @param chunkFrames The frames of a chunk, {@link #NOT_STREAMED} if fully decoded.
      */
-    LongSound(LongSoundLoader loader, ResourceKey key, AudioStreamDecoder decoder, int chunks, int chunkFrames)
+    LongSound(LongSoundLoader loader,
+              ResourceKey key,
+              AudioStreamDecoder decoder,
+              int track,
+              int chunks,
+              int chunkFrames)
     {
         super();
 
         this.loader = loader;
         this.key = key;
         this.decoder = decoder;
+        this.track = track;
         this.chunks = chunks;
         this.chunkFrames = chunkFrames;
     }
@@ -124,6 +133,17 @@ public final class LongSound
     public ResourceKey getKey()
     {
         return key;
+    }
+
+    /**
+     * Returns the track played (ADR-0359).
+     *
+     * @return The track, from 1: 1 unless the sound was created for another one.
+     * @since 11.0.0
+     */
+    public int getTrack()
+    {
+        return track;
     }
 
     /**
@@ -327,24 +347,41 @@ public final class LongSound
         }
         if (isStreamed())
         {
-            final LongSoundLoader.Opened opened = loader.open(key, decoder);
+            final LongSoundLoader.Opened opened = loader.open(key, decoder, track);
             final StreamBuffer prepared = new StreamBuffer(opened.input(),
                                                            opened.source(),
                                                            chunks,
                                                            chunkFrames,
-                                                           () -> loader.reopen(key, decoder));
+                                                           () -> loader.reopen(key, decoder, track));
             prepared.fill();
             final Exception failure = prepared.getFailure();
             if (failure != null)
             {
-                throw LongSoundLoader.closing(opened.input(), LongSoundLoader.report(key, failure));
+                throw closing(prepared, LongSoundLoader.report(key, failure));
             }
             stream = prepared;
         }
         else
         {
-            buffer = loader.read(key, decoder);
+            buffer = loader.read(key, decoder, track);
         }
+    }
+
+    /**
+     * Closes a buffer that failed to prepare.
+     *
+     * @param prepared The buffer, with its source and its stream.
+     * @param reported The failure reported, to which a failure to close the stream is added.
+     * @return The failure reported.
+     */
+    private static RuntimeException closing(StreamBuffer prepared, RuntimeException reported)
+    {
+        final IOException closeFailure = prepared.close();
+        if (closeFailure != null)
+        {
+            reported.addSuppressed(closeFailure);
+        }
+        return reported;
     }
 
     /**
@@ -457,7 +494,8 @@ public final class LongSound
     }
 
     /**
-     * Closes the stream of a streamed sound, which is no longer prepared; a fully decoded sound keeps its samples.
+     * Closes the source and the stream of a streamed sound, which is no longer prepared; a fully decoded sound keeps
+     * its samples.
      *
      * @return The failure to close the stream, {@code null} if it closed or there was none. The callers that stop a
      *         sound or release it drop it: nothing reads the stream any more.

@@ -61,7 +61,7 @@ final class SonicArrangerDecoderContractTest extends AudioDecoderContract
     @Override
     protected AudioDecoder createDecoder(int maxFrames)
     {
-        return new SonicArrangerDecoder(new byte[0], 1, Sc68Decoder.DEFAULT_SAMPLE_RATE, maxFrames);
+        return new SonicArrangerDecoder(new byte[0], Sc68Decoder.DEFAULT_SAMPLE_RATE, maxFrames);
     }
 
     @Override
