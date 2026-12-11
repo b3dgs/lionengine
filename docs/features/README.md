@@ -138,7 +138,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | E2 | [`edit-documents.md`](edit-documents.md) | 5 | 1 (2026-12-11, ADR-0343), 2 (2026-12-11, ADR-0344), 3 (2026-12-11, ADR-0345), 4 (2026-12-11), 5 (2026-12-11, ADR-0348) | none |
 | E2 | [`in-game-editor.md`](in-game-editor.md) | 8 | 1 (2026-12-11, ADR-0347), 2 (2026-12-11, a particle emitter given a new definition), 3 (2026-12-11, ADR-0335), 4 (2026-12-11, ADR-0349), 5 (2026-12-11, ADR-0354), 6 (2026-12-11, Fox Hop on the desktop), 7 (2026-12-11, Fox Hop on Android), 8 (2026-12-11, the live reloader of sprite sheets) | none; the device test of batch 7 runs in the CI Android job |
 | E2 | [`background-file.md`](background-file.md) | 6 | 1 (2026-12-11, ADR-0355), 2 (2026-12-11, ADR-0356), 3 (2026-12-11), 4 (2026-12-11), 5 (2026-12-11, ADR-0357), 6 (2026-12-11) | none |
-| E3 | [`desktop-editor.md`](desktop-editor.md) | 8 | 1 to 5 (2026-12-11, ADR-0361, ADR-0360, ADR-0362, ADR-0363, ADR-0364) | 6 to 8; next: batch 6 (batch 7 after 5 and 6) |
+| E3 | [`desktop-editor.md`](desktop-editor.md) | 8 | 1 to 6 (2026-12-11, ADR-0361, ADR-0360, ADR-0362, ADR-0363, ADR-0364, ADR-0365) | 7 and 8; next: batch 7, then batch 8 |
 
 <!-- generated:end batch-status -->
 
