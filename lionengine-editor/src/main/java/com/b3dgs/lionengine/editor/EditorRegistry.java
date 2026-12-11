@@ -39,7 +39,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * the formats of the data files, each with the engine's reader that checks a file of it and, when the format publishes
  * it, its {@link Schema}; and what the game gives its readers: the trait factories that the object definition files
  * name, the resource roots of its files, the actions of its bindings files and the tile counts of the tilesets of its
- * auto-tiling rules files.
+ * auto-tiling rules files; and the logical frame size of the game, which the views of the engine draw
+ * ({@link #setLogicalFrame(int, int)}, ADR-0364).
  *
  * <p>
  * A format is identified by the {@code format} member of the header of its files
@@ -75,6 +76,10 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  */
 public final class EditorRegistry
 {
+    /** Logical frame width of a view when the game gives none, in pixels (ADR-0364). */
+    public static final int DEFAULT_LOGICAL_WIDTH = 640;
+    /** Logical frame height of a view when the game gives none, in pixels (ADR-0364). */
+    public static final int DEFAULT_LOGICAL_HEIGHT = 360;
     /** Object capacity of the world of the trait storages: validation creates no object. */
     private static final int OBJECT_CAPACITY = 1;
     /** Trait capacity of each storage of the world. */
@@ -171,6 +176,10 @@ public final class EditorRegistry
     private final Map<Schema, String> schemaInspectors = new HashMap<>();
     /** The inspector registered for each parameter type (ADR-0362). */
     private final Map<Parameter.Type, String> typeInspectors = new EnumMap<>(Parameter.Type.class);
+    /** Logical frame width of the game in pixels. */
+    private int logicalWidth = DEFAULT_LOGICAL_WIDTH;
+    /** Logical frame height of the game in pixels. */
+    private int logicalHeight = DEFAULT_LOGICAL_HEIGHT;
 
     /**
      * Creates an empty registry, with an empty world and trait factory registry.
@@ -456,6 +465,47 @@ public final class EditorRegistry
     public String getInspector(Parameter.Type type)
     {
         return typeInspectors.get(type);
+    }
+
+    /**
+     * Sets the logical frame size of the game, which a view of the engine draws (desktop-editor.md decision 13,
+     * ADR-0364): the size the game gives its platform, so that a preview shows what the game shows.
+     *
+     * @param width The logical frame width in pixels (positive).
+     * @param height The logical frame height in pixels (positive).
+     * @throws IllegalArgumentException If a size is not positive.
+     * @since 11.0.0
+     */
+    public void setLogicalFrame(int width, int height)
+    {
+        if (width < 1 || height < 1)
+        {
+            throw new IllegalArgumentException("Logical frame size not positive: " + width + 'x' + height);
+        }
+        logicalWidth = width;
+        logicalHeight = height;
+    }
+
+    /**
+     * Returns the logical frame width of the game.
+     *
+     * @return The width in pixels, {@link #DEFAULT_LOGICAL_WIDTH} when the game gives none.
+     * @since 11.0.0
+     */
+    public int getLogicalWidth()
+    {
+        return logicalWidth;
+    }
+
+    /**
+     * Returns the logical frame height of the game.
+     *
+     * @return The height in pixels, {@link #DEFAULT_LOGICAL_HEIGHT} when the game gives none.
+     * @since 11.0.0
+     */
+    public int getLogicalHeight()
+    {
+        return logicalHeight;
     }
 
     /**

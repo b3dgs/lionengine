@@ -23,11 +23,23 @@
     </properties>
     <dependencies>
         <!-- ADR-0330 decision 7, ADR-0334 decision 6: the logic of the editor, public engine APIs only; no engine
-             module depends on the editor. platform-awt, render-awt, input-awt and audio-javasound, allowed by the
-             row of the module, come with the views of the engine (desktop-editor.md batch 5). -->
+             module depends on the editor. input-awt and audio-javasound, allowed by the row of the module, come when a
+             view takes game input or plays sounds. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-editor</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0364 (desktop-editor.md decision 1): the editor platform gives the AwtSurface of platform-awt over a
+             canvas never shown, on which AwtRenderBackend draws the logical frame of a view. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-platform-awt</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-render-awt</artifactId>
             <version>${project.version}</version>
         </dependency>
         <!-- ADR-0334 decision 1: the look and feel, its light and dark themes (docs/dependencies.md). -->
