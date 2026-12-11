@@ -1,0 +1,58 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.editor;
+
+import com.b3dgs.lionengine.editor.EditorExtension;
+import com.b3dgs.lionengine.editor.EditorLauncher;
+import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.showcase.nebula.Game;
+
+/**
+ * The editor launcher of Star Moth (ADR-0342, REQ-EDIT-012): the command line of the editor with the extension of the
+ * engine and this one, which gives the resource root of the game, the folder of its {@link Game}, and its actions
+ * ({@link Game#getActions()}).
+ *
+ * @since 11.0.0
+ */
+public final class StarMothEditor implements EditorExtension
+{
+    /**
+     * Runs a command of the editor with the extension of the game, then exits with its code.
+     *
+     * @param args The command ({@code schema}, {@code validate} or {@code help}), then its arguments.
+     */
+    // CHECKSTYLE IGNORE LINE: UncommentedMain
+    public static void main(String[] args)
+    {
+        EditorLauncher.run(args, new EngineExtension(), new StarMothEditor());
+    }
+
+    /**
+     * Creates the extension of the game.
+     */
+    public StarMothEditor()
+    {
+        super();
+    }
+
+    @Override
+    public void register(EditorRegistry registry)
+    {
+        GameRegistration.register(registry, Game.class, Game.getActions());
+    }
+}

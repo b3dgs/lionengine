@@ -22,6 +22,7 @@ import java.util.Set;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Schema;
 
 /**
  * The layout of a panel of the inventory interface: its size, an optional background image and its named areas
@@ -107,6 +108,23 @@ public record PanelLayout(int width,
     private static final String ERROR_SIZE = " below 1: ";
     /** End of the message of a list holding {@code null}. */
     private static final String ERROR_NULL_ELEMENT = " must not hold null";
+
+    /**
+     * Returns the schema of the root of a panel layout definition file, the one its reader reads through.
+     *
+     * <p>
+     * The schema is shared with the reader: no parameter may be declared on it. Used by tools that describe the format
+     * (the editor), never by the game. The checks kept in the code of the reader (an id given twice, an area outside
+     * the panel) are not in it.
+     * </p>
+     *
+     * @return The schema, the same instance at every call.
+     * @since 11.0.0
+     */
+    public static Schema getSchema()
+    {
+        return PanelSchema.SCHEMA;
+    }
 
     /**
      * Reads a panel layout definition file.

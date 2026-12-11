@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.graphics;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -69,6 +70,22 @@ public final class ParticleLoader
     public static final String FORMAT = "lionengine.particles";
     /** Newest version of the format this loader reads. */
     public static final int VERSION = 1;
+
+    /**
+     * Returns the schema of the root of a particle definition file, the one its reader reads through.
+     *
+     * <p>
+     * The schema is shared with the reader: no parameter may be declared on it. Used by tools that describe the format
+     * (the editor), never by the game.
+     * </p>
+     *
+     * @return The schema, the same instance at every call.
+     * @since 11.0.0
+     */
+    public static Schema getSchema()
+    {
+        return ParticleSchema.SCHEMA;
+    }
 
     /**
      * Loads a definition with the default limits of the JSON reader (ADR-0032).

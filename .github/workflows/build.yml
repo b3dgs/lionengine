@@ -115,6 +115,35 @@ jobs:
           fi
           xvfb-run -a mvn -B -ntp verify -P"$profiles" "${sonar[@]}"
 
+      # The data files of examples and showcase are checked by the editor command `validate` (REQ-EDIT-001,
+      # REQ-EDIT-010, ADR-0342): the engine launcher on the examples and on the showcase folders without a game
+      # launcher, each game launcher on its folder. A *.autotile rules file is named, never walked (OQ-275). Exit code 1
+      # (an invalid data file) or 2 (a usage or read error) fails the step. The goal is test-compile, not compile: the
+      # reactor then resolves the test JARs of the modules (lionengine-core tests) from their test classes.
+      - name: Data files of examples and showcase (editor validate, REQ-EDIT-001, REQ-EDIT-010)
+        run: |
+          mvn -B -ntp -q -pl lionengine-editor,lionengine-showcase-editor -am test-compile dependency:build-classpath \
+              -Dmdep.outputFile=target/classpath.txt
+          engine="lionengine-editor/target/classes:$(cat lionengine-editor/target/classpath.txt)"
+          games="lionengine-showcase-editor/target/classes:$(cat lionengine-showcase-editor/target/classpath.txt)"
+          data=lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase
+          launcher=com.b3dgs.lionengine.showcase.editor
+          status=0
+          run() {
+            echo "+ validate $*"
+            java -cp "$classpath" "$main" validate "$@" || status=1
+          }
+          classpath="$engine" main=com.b3dgs.lionengine.editor.EditorLauncher
+          run lionengine-examples/src "$data/common" "$data/colonnade"
+          classpath="$games"
+          main=$launcher.NeonRallyEditor run "$data/rally"
+          main=$launcher.PearlPuffEditor run "$data/reef"
+          main=$launcher.FoxHopEditor run "$data/meadow"
+          main=$launcher.StarMothEditor run "$data/nebula"
+          main=$launcher.GrimHollowEditor run "$data/hollow" "$data/hollow/levels/hollow.autotile"
+          main=$launcher.BogAndBoneEditor run "$data/bog" "$data"/bog/levels/*.autotile
+          exit $status
+
       # Also run by docs-check.yml; here so that the merge job, which needs this job, never merges a pull request
       # whose documentation check fails.
       - name: Documentation consistency

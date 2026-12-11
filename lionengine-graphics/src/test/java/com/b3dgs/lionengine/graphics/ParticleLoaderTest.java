@@ -33,6 +33,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.ParameterBuilder;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -414,5 +415,16 @@ final class ParticleLoaderTest
         assertThrows(IllegalArgumentException.class, () -> ParticleLoader.load(null, KEY));
         assertThrows(IllegalArgumentException.class, () -> ParticleLoader.load(resources, null));
         assertThrows(IllegalArgumentException.class, () -> ParticleLoader.load(resources, KEY, null));
+    }
+
+    /**
+     * Tests that the published schema is closed: no parameter can be declared on it.
+     */
+    @Test
+    void testSchemaClosed()
+    {
+        final ParameterBuilder<String> builder = ParticleLoader.getSchema().text("extra");
+
+        assertThrows(IllegalStateException.class, () -> builder.defaultValue("x"));
     }
 }

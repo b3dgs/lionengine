@@ -35,6 +35,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.ParameterBuilder;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -350,5 +351,16 @@ final class PanelLayoutTest
         assertThrows(IllegalArgumentException.class, () -> new PanelArea("", 0, 0, 1, 1));
         assertThrows(IllegalArgumentException.class, () -> new PanelArea("a", 0, 0, 0, 1));
         assertThrows(IllegalArgumentException.class, () -> new PanelArea("a", 0, 0, 1, 0));
+    }
+
+    /**
+     * Tests that the published schema is closed: no parameter can be declared on it.
+     */
+    @Test
+    void testSchemaClosed()
+    {
+        final ParameterBuilder<String> builder = PanelLayout.getSchema().text("extra");
+
+        assertThrows(IllegalStateException.class, () -> builder.defaultValue("x"));
     }
 }

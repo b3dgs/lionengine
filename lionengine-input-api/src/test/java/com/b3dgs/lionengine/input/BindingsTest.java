@@ -30,6 +30,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.ParameterBuilder;
 
 /**
  * Test the bindings definition file, {@link Bindings#read(JsonValue, List)} (REQ-IN-001, ADR-0032, ADR-0096).
@@ -219,5 +220,16 @@ final class BindingsTest
         assertThrows(IllegalArgumentException.class, () -> Bindings.read(null, ACTIONS));
         assertThrows(IllegalArgumentException.class, () -> Bindings.read(root, null));
         assertThrows(IllegalArgumentException.class, () -> Bindings.read(root, sameName));
+    }
+
+    /**
+     * Tests that the published schema is closed: no parameter can be declared on it.
+     */
+    @Test
+    void testSchemaClosed()
+    {
+        final ParameterBuilder<String> builder = Bindings.getSchema().text("extra");
+
+        assertThrows(IllegalStateException.class, () -> builder.defaultValue("x"));
     }
 }

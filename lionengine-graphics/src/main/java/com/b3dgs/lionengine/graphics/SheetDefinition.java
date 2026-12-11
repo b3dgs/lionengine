@@ -120,6 +120,11 @@ final class SheetDefinition implements SheetContent
                                                                                              + " colors.")
                                                                                 .defaultValue(Map.of());
 
+    static
+    {
+        SCHEMA.close();
+    }
+
     /** Error message of a grid outside its image. */
     private static final String ERROR_GRID = "Sheet grid outside its image of ";
     /** Error message of a frame outside the sheet. */

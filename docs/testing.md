@@ -66,6 +66,20 @@
 | Editor (planned: `core` schemas, `edit`, `edit-live`, `level`, `editor`, `editor-swing`; ADR-0330 to ADR-0337) | schemas and parameters (each type, default, range, unit, flag, refusal with its file, line and field); every JSON Patch operation, undo and redo, validation of a group, the journal replay with a changed base; the level loader and writer with every refusal; each command of the command line and the agent server over a fake standard input and output (REQ-EDIT-002, REQ-EDIT-007, REQ-EDIT-008, REQ-EDIT-010) | **schema completeness**: the suite of the `core` test JAR, bound in every module that registers factories, fails when a factory reads an undeclared parameter, declares one it does not read, or a range does not hold its default (REQ-EDIT-002) | **round trip**: every definition file and level of `examples` and `showcase` loaded as an edit document, saved and loaded again by the engine with the same result (REQ-EDIT-003); **render parity**: an editor view and the game scene give the same commands for the same level through the recording backend of `test-support` (REQ-EDIT-006); operations applied between steps and each live reloader, the scope of the player profile (REQ-EDIT-004, REQ-EDIT-005), headless; `editor-swing` under `xvfb-run -a` with `-Pplatform-tests` (REQ-EDIT-012); the packaging workflow run by hand per system (REQ-EDIT-011) |
 | Architecture rules | — | — | forbidden-dependency and cycle check (REQ-CORE-005) |
 
+### Running the editor commands (REQ-EDIT-001, REQ-EDIT-010)
+
+The editor commands `schema` and `validate` ([`features/editor-command-line.md`](features/editor-command-line.md)) run headless, from a class path that Maven writes after the build; the `linux` job of `build.yml` runs them in its step "Data files of examples and showcase" after the build, and fails on exit code `1` (an invalid data file) or `2` (a usage or read error). The engine launcher `com.b3dgs.lionengine.editor.EditorLauncher` checks `examples` and the showcase folders without a game launcher (`common`, `colonnade`); each showcase game launcher of `showcase-editor` checks its folder (`rally`, `reef`, `meadow`, `nebula`, `hollow`, `bog`: `NeonRallyEditor`, `PearlPuffEditor`, `FoxHopEditor`, `StarMothEditor`, `GrimHollowEditor`, `BogAndBoneEditor`), one game per launcher run. A folder is walked for `*.json` only: the `*.autotile` rules files are named on the command line ([`OQ-275`](open-questions.md)). Example, from the root of the repository:
+
+```bash
+mvn -B -q -pl lionengine-editor,lionengine-showcase-editor -am test-compile dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
+engine="lionengine-editor/target/classes:$(cat lionengine-editor/target/classpath.txt)"
+games="lionengine-showcase-editor/target/classes:$(cat lionengine-showcase-editor/target/classpath.txt)"
+data=lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase
+java -cp "$engine" com.b3dgs.lionengine.editor.EditorLauncher schema target/schemas
+java -cp "$engine" com.b3dgs.lionengine.editor.EditorLauncher validate lionengine-examples/src "$data/common" "$data/colonnade"
+java -cp "$games" com.b3dgs.lionengine.showcase.editor.BogAndBoneEditor validate "$data/bog" "$data"/bog/levels/*.autotile
+```
+
 ## Feature acceptance criteria
 
 - requirements covered;

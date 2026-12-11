@@ -360,7 +360,8 @@ Statements inside accepted ADRs such as "the requirements stay PROPOSED until va
 
 <!-- generated:begin proposed-decisions (do not edit: the sources are docs/decisions/index/NNNN.txt and the Status line of each ADR; run python3 -I scripts/generate-docs.py) -->
 
-None at the moment.
+- [`ADR-0341`](0341-command-line-of-the-editor-schema-export-and-validate.md) — Command line of the editor: the module `editor`, its registry filled by extensions, `validate` running the engine readers of each format, the report lines and exit codes, `schema` and the JSON Schema mapping of every parameter type, and the engine change request for the format schemas (PROPOSED, 2026-12-10).
+- [`ADR-0342`](0342-game-data-of-the-editor-registry-and-the-showcase-editor-launchers.md) — Game data of the editor registry (resource roots, actions, tile counts), the sheet, bindings and auto-tiling formats in `validate`, schemas closed when registered (`Schema.close()` public), and the editor launchers of the showcase games in the desktop module `showcase-editor` (PROPOSED, 2026-12-10).
 
 <!-- generated:end proposed-decisions -->
 

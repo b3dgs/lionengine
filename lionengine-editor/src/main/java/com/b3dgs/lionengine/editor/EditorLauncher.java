@@ -1,0 +1,143 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.editor;
+
+import java.io.BufferedOutputStream;
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * The launcher of the editor: fills an {@link EditorRegistry} with extensions, then runs a command of its command line
+ * (REQ-EDIT-010, ADR-0334 decision 5, ADR-0337 decision 1, editor-command-line.md).
+ *
+ * <p>
+ * Commands, without a window:
+ * </p>
+ * <ul>
+ * <li>{@code schema <folder>}: writes the JSON Schema (draft 2020-12) of each format that publishes its schema, as
+ * {@code <format>.schema.json}, and of each trait id whose factory declares one, as
+ * {@code traits/<namespace>.<name>.schema.json};</li>
+ * <li>{@code validate <path>...}: checks each data file ({@code *.json}) of the files and folders with the engine's
+ * reader of its format, one line per invalid file: {@code file:line:column: message (path P, id I, parameter N)},
+ * then a summary line;</li>
+ * <li>{@code help}: prints the usage.</li>
+ * </ul>
+ *
+ * <p>
+ * Exit code {@code 0} on success, {@code 1} when a data file is invalid, {@code 2} on a usage, input or output error.
+ * </p>
+ *
+ * <p>
+ * {@link #main(String[])} is the default launcher, with the {@link EngineExtension}. A game writes its own launcher:
+ * </p>
+ *
+ * <pre>
+ * public static void main(String[] args)
+ * {
+ *     EditorLauncher.run(args, new EngineExtension(), new GameExtension());
+ * }
+ * </pre>
+ *
+ * @since 11.0.0
+ */
+public final class EditorLauncher
+{
+    /**
+     * Runs a command with the extension of the engine modules, then exits with its code.
+     *
+     * @param args The command, then its arguments.
+     */
+    // CHECKSTYLE IGNORE LINE: UncommentedMain
+    public static void main(String[] args)
+    {
+        run(args, new EngineExtension());
+    }
+
+    /**
+     * Runs a command with extensions on the standard output and error, in UTF-8 whatever the encoding of the platform,
+     * then exits the process with its code: the {@code main} of a game launcher.
+     *
+     * @param args The command, then its arguments (never {@code null}).
+     * @param extensions The extensions, the {@link EngineExtension} first (never {@code null}, no {@code null}
+     *            element).
+     * @throws IllegalArgumentException If an argument or an extension is {@code null}.
+     * @since 11.0.0
+     */
+    @SuppressWarnings("java:S1147")
+    public static void run(String[] args, EditorExtension... extensions)
+    {
+        final PrintStream out = open(FileDescriptor.out);
+        final PrintStream err = open(FileDescriptor.err);
+        final int code = launch(args, out, err, extensions);
+        out.flush();
+        err.flush();
+        // The exit code is the contract of the command line (CI), so the process must exit
+        System.exit(code);
+    }
+
+    /**
+     * Fills a registry with extensions, in order, then runs a command.
+     *
+     * @param args The command, then its arguments (never {@code null}).
+     * @param out The standard output: the results (never {@code null}).
+     * @param err The standard error: the usage and the input and output errors (never {@code null}).
+     * @param extensions The extensions, the {@link EngineExtension} first in a game launcher (never {@code null}, no
+     *            {@code null} element).
+     * @return The exit code: {@code 0} on success, {@code 1} when a data file is invalid, {@code 2} on a usage, input
+     *         or output error.
+     * @throws IllegalArgumentException If an argument or an extension is {@code null}.
+     */
+    public static int launch(String[] args, PrintStream out, PrintStream err, EditorExtension... extensions)
+    {
+        if (args == null || out == null || err == null || extensions == null)
+        {
+            throw new IllegalArgumentException("Arguments, streams and extensions must not be null");
+        }
+        final EditorRegistry registry = new EditorRegistry();
+        for (final EditorExtension extension : extensions)
+        {
+            if (extension == null)
+            {
+                throw new IllegalArgumentException("Extension must not be null");
+            }
+            extension.register(registry);
+        }
+        return CommandLine.run(args, registry, out, err);
+    }
+
+    /**
+     * Opens a standard stream in UTF-8, whatever the encoding of the platform.
+     *
+     * @param descriptor The descriptor of the stream.
+     * @return The stream, flushed at each line.
+     */
+    private static PrintStream open(FileDescriptor descriptor)
+    {
+        final BufferedOutputStream stream = new BufferedOutputStream(new FileOutputStream(descriptor));
+        return new PrintStream(stream, true, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Private constructor.
+     */
+    private EditorLauncher()
+    {
+        throw new UnsupportedOperationException();
+    }
+}

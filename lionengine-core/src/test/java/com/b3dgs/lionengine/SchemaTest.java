@@ -96,6 +96,30 @@ final class SchemaTest
     }
 
     /**
+     * A schema published without a registry is closed by its holder, with its nested objects: a later declaration
+     * fails, a second close does nothing and a registry still registers it.
+     */
+    @Test
+    void testClosedByHolder()
+    {
+        final Schema point = new Schema();
+        final Schema schema = new Schema();
+        schema.object("point", point).description(DESCRIPTION).required();
+        final ParameterBuilder<Integer> late = schema.integer("late").description(DESCRIPTION);
+        final ParameterBuilder<Integer> nested = point.integer("x").description(DESCRIPTION);
+
+        schema.close();
+        schema.close();
+
+        assertTrue(schema.isClosed());
+        assertTrue(point.isClosed());
+        assertThrows(IllegalStateException.class, late::required);
+        assertThrows(IllegalStateException.class, nested::required);
+        new Registry<Object>().register("game:point", schema, configuration -> configuration);
+        assertEquals(1, schema.getCount());
+    }
+
+    /**
      * A schema may hold itself, through a list of its objects.
      */
     @Test

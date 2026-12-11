@@ -37,6 +37,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.ParameterBuilder;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -511,5 +512,16 @@ final class SheetLoaderTest
     {
         assertEquals(0xFFA0B1C2, SheetTemplates.parseColor("#a0B1c2"));
         assertEquals(0x80FFFFFF, SheetTemplates.parseColor("#80FFFFFF"));
+    }
+
+    /**
+     * Tests that the published schema is closed: no parameter can be declared on it.
+     */
+    @Test
+    void testSchemaClosed()
+    {
+        final ParameterBuilder<String> builder = SheetLoader.getSchema().text("extra");
+
+        assertThrows(IllegalStateException.class, () -> builder.defaultValue("x"));
     }
 }

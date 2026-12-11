@@ -27,6 +27,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.ParameterBuilder;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -282,5 +283,16 @@ final class AutoTileRulesLoaderTest
         assertThrows(IllegalArgumentException.class, () -> loader.load(null, TILE_COUNT));
         assertThrows(IllegalArgumentException.class, () -> loader.load(KEY, 0));
         assertEquals(0, provider.getOpened());
+    }
+
+    /**
+     * Tests that the published schema is closed: no parameter can be declared on it.
+     */
+    @Test
+    void testSchemaClosed()
+    {
+        final ParameterBuilder<String> builder = AutoTileRulesLoader.getSchema().text("extra");
+
+        assertThrows(IllegalStateException.class, () -> builder.defaultValue("x"));
     }
 }

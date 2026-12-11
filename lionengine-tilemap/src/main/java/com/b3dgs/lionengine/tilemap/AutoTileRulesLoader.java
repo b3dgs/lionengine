@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
@@ -77,6 +78,23 @@ public final class AutoTileRulesLoader
     private static final String TILES_COUNT = " (tiles: ";
     /** Start of the message of an unknown terrain. */
     private static final String ERROR_TERRAIN = "Unknown terrain: ";
+
+    /**
+     * Returns the schema of the root of an auto-tiling rules file, the one its reader reads through.
+     *
+     * <p>
+     * The schema is shared with the reader: no parameter may be declared on it. Used by tools that describe the format
+     * (the editor), never by the game. Its tile numbers are also checked against the tile count of the tileset, which
+     * the schema cannot state.
+     * </p>
+     *
+     * @return The schema, the same instance at every call.
+     * @since 11.0.0
+     */
+    public static Schema getSchema()
+    {
+        return AutoTileSchema.SCHEMA;
+    }
 
     /** The resources of the files. */
     private final Resources resources;

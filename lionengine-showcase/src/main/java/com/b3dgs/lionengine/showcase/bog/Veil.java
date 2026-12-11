@@ -53,6 +53,8 @@ final class Veil
     private static final int COLUMNS = 16;
     /** Rows of a sheet. */
     private static final int ROWS = 3;
+    /** The tiles of a sheet, the tile count its rules are read with. */
+    static final int TILES = COLUMNS * ROWS;
     /** The tile of a cell whose eight neighbours are filled: the last of the 47 shapes. */
     static final int FULL = Level.SHAPES - 1;
 

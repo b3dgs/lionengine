@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.ParameterBuilder;
 
 /**
  * Tests of {@link ObjectDefinition}: valid files, the pending-object semantics and every refusal (REQ-RT-007,
@@ -383,5 +384,16 @@ final class ObjectDefinitionTest
 
         assertEquals("test:tough", error.getParameter());
         assertTrue(error.getMessage().contains(ObjectDefinition.ERROR_REPEATED_TYPE + HEALTH), error.getMessage());
+    }
+
+    /**
+     * Tests that the published schema is closed: no parameter can be declared on it.
+     */
+    @Test
+    void testSchemaClosed()
+    {
+        final ParameterBuilder<String> builder = ObjectDefinition.getSchema().text("extra");
+
+        assertThrows(IllegalStateException.class, () -> builder.defaultValue("x"));
     }
 }

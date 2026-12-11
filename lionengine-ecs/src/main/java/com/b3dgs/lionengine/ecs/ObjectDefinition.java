@@ -68,8 +68,8 @@ import com.b3dgs.lionengine.Schema;
  * <b>Schema</b> (ADR-0331, ADR-0338). The members of the root are read through the {@link Parameter}s of a
  * {@link Schema}: {@value #TRAITS} is a map keyed by registry ids whose values are registered objects
  * ({@link Schema#registeredObject(String)}), each read by the factory of its id through the schema it declares
- * ({@link TraitFactoryRegistry#getSchema(String)}), or by name for a factory that declares none. The root schema is
- * private: a format reader that is not a registry does not publish its schema yet.
+ * ({@link TraitFactoryRegistry#getSchema(String)}), or by name for a factory that declares none. The schema of the
+ * root is published by {@link #getSchema()}.
  * </p>
  *
  * <p>
@@ -118,6 +118,29 @@ public final class ObjectDefinition
                                                                                      .map(Parameter.Type.REGISTRY_ID)
                                                                                      .description(TRAITS_DESCRIPTION)
                                                                                      .required();
+
+    static
+    {
+        SCHEMA.close();
+    }
+
+    /**
+     * Returns the schema of the root of an object definition file, the one {@link #read} reads through: the
+     * {@code format} and {@code version} members and the {@value #TRAITS} map, whose values are registered objects
+     * described by the schema of each trait factory of the registry.
+     *
+     * <p>
+     * The schema is shared with the reader: no parameter may be declared on it. Used by tools that describe the format
+     * (the editor), never by the game.
+     * </p>
+     *
+     * @return The schema, the same instance at every call.
+     * @since 11.0.0
+     */
+    public static Schema getSchema()
+    {
+        return SCHEMA;
+    }
 
     /**
      * Reads an object definition file.
