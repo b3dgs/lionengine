@@ -26,6 +26,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.ui.UiTheme;
 import com.b3dgs.lionengine.ui.Widget;
 
 /**
@@ -55,6 +57,8 @@ final class LiveInterfaceTest
     private static final double BAR = LiveEditor.MOUSE_ROW / 2.0;
     /** Layer of the interface. */
     private static final int LAYER = 20;
+    /** Tolerance of the positions. */
+    private static final double DELTA = 1.0E-6;
 
     /** The editor and its interface. */
     private final EditorFixture fixture = new EditorFixture();
@@ -169,6 +173,56 @@ final class LiveInterfaceTest
         assertThrows(IllegalArgumentException.class, () -> fixture.editor.render(fixture.commands, null, 0));
         assertThrows(IllegalArgumentException.class,
                      () -> fixture.editor.openInterface(null, null, null, fixture.objects, LiveFrontEnd.MOUSE));
+    }
+
+    /**
+     * The bar and the page of the inspector are drawn over a background in the tooltip color of the theme, on the
+     * layer of the outline and before it, under every text: the bar and its line from the top left corner, the panel
+     * from the line of the refusal down to its last row; the base page of the inspector has none.
+     */
+    @Test
+    void testBackgrounds()
+    {
+        fixture.open(LiveFrontEnd.MOUSE);
+        fixture.editor.render(fixture.commands, fixture.getView(), LAYER);
+        final CommandBuffer commands = fixture.commands;
+        assertBack(0, 0.0, ControlsBar.WIDTH + LiveEditor.SPACING, 2.0 * LiveEditor.MOUSE_ROW + 2 * LiveEditor.SPACING);
+        assertTrue(commands.getLayer(1) > LAYER);
+
+        fixture.click(fixture.screenX(2.75), fixture.screenY(1.75));
+        commands.clear();
+        fixture.editor.render(commands, fixture.getView(), LAYER);
+        final double top = 2.0 * (LiveEditor.MOUSE_ROW + LiveEditor.SPACING) - LiveEditor.SPACING;
+        final int rows = fixture.widgets().size();
+        final double bottom = EditorFixture.row(rows - 1) + LiveEditor.MOUSE_ROW / 2.0 + LiveEditor.SPACING;
+        assertBack(1, top, LiveEditor.PANEL_WIDTH + LiveEditor.SPACING, bottom - top);
+        assertEquals(ObjectPicker.OUTLINE, commands.getTint(2));
+        assertEquals(0, commands.getEntry(0));
+        assertEquals(1, commands.getEntry(1));
+        for (int i = 2; i < commands.size(); i++)
+        {
+            final boolean outline = commands.getLayer(i) == LAYER && commands.getTint(i) == ObjectPicker.OUTLINE;
+            assertTrue(outline || commands.getLayer(i) > LAYER, String.valueOf(i));
+        }
+    }
+
+    /**
+     * Checks a background.
+     *
+     * @param index The submission index.
+     * @param y The expected top edge.
+     * @param width The expected width.
+     * @param height The expected height.
+     */
+    private void assertBack(int index, double y, double width, double height)
+    {
+        final CommandBuffer commands = fixture.commands;
+        assertEquals(UiTheme.DEFAULT_TOOLTIP_COLOR, commands.getTint(index));
+        assertEquals(LAYER, commands.getLayer(index));
+        assertEquals(0.0, commands.getX(index), DELTA);
+        assertEquals(y, commands.getY(index), DELTA);
+        assertEquals(width, commands.getScaleX(index), DELTA);
+        assertEquals(height, commands.getScaleY(index), DELTA);
     }
 
     /**

@@ -100,7 +100,10 @@ import com.b3dgs.lionengine.ui.UiTheme;
  * and {@code version} left out. Each parameter is a widget by its type (a slider, a stepper, a toggle, a choice, or a
  * label showing a value not changed: a bounded integer or real a slider, a number without both bounds a stepper, a
  * boolean a toggle, a choice its values, any other type a label), every parameter with a {@link LiveFrontEnd#MOUSE
- * mouse} and the {@code basic} ones only on {@link LiveFrontEnd#TOUCH touch}; each change of a widget posts a group at
+ * mouse} and the {@code basic} ones only on {@link LiveFrontEnd#TOUCH touch}; a group shows one row per member
+ * ({@code size.start}), a range two ({@code speed.min}, {@code speed.max}), a list of fixed count of numbers, booleans
+ * or choices one per item ({@code gravity.0}), each written at its own pointer; a page longer than the frame ends
+ * with a {@code MORE} button opening the next rows; each change of a widget posts a group at
  * once, and the changes of one widget while the pointer stays held or a direction repeats merge into one undo step
  * ({@link #post(ResourceKey, OperationGroup, boolean)}); the widgets follow the document at each change of its
  * revision, undo and redo included. A back button, or {@code back}, closes the page of a trait, then the page of the
@@ -109,6 +112,11 @@ import com.b3dgs.lionengine.ui.UiTheme;
  * resume, step, the slowdowns 1, 1/2 and 1/4, undo and redo of the file shown, save and close, and below it a line
  * showing the message of the last refusal. It reads the pointer only, the keys going to the inspector.</li>
  * </ul>
+ *
+ * <p>
+ * The bar and the page of the inspector are drawn over a background filled in the tooltip color of the theme
+ * ({@link UiTheme#getTooltipColor()}), which covers the game under them.
+ * </p>
  *
  * <p>
  * Rows are {@value #MOUSE_ROW} pixels high with a mouse and {@value #TOUCH_ROW} on touch, spaced by {@value #SPACING}.
@@ -571,13 +579,14 @@ public final class LiveEditor
     }
 
     /**
-     * Draws the interface: the outline of the selection on {@code layer}, the widgets from {@code layer + 1} (their
-     * texts on {@code layer + 2}, their tooltips up to {@code layer + 4}). Nothing is drawn while the interface is
-     * closed. Allocates nothing.
+     * Draws the interface: the backgrounds of the bar and of the panel (filled in the tooltip color of the theme), then
+     * the outline of the selection, on {@code layer}; the widgets from {@code layer + 1} (their texts on
+     * {@code layer + 2}, their tooltips up to {@code layer + 4}). Nothing is drawn while the interface is closed.
+     * Allocates nothing.
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @param view The view of the camera of the frame (never {@code null}).
-     * @param layer The layer of the outline.
+     * @param layer The layer of the backgrounds and of the outline.
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
     public void render(CommandBuffer commands, ViewTransform view, int layer)

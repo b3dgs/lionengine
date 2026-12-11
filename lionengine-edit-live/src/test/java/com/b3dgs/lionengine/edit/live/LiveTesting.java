@@ -43,12 +43,13 @@ final class LiveTesting
 {
     /** Key of the particle file. */
     static final ResourceKey DUST = new ResourceKey("particles/dust.json");
-    /** The particle file, at a rate of 8 particles a second. */
+    /** The particle file, at a rate of 8 particles a second, a speed from 0.5 to 1.5. */
     static final String DUST_FILE = """
         {
           "format": "lionengine.particles",
           "version": 1,
           "rate": 8,
+          "speed": [0.5, 1.5],
           "life": [0.4, 0.8],
           "drag": 4
         }

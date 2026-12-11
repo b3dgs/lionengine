@@ -20,20 +20,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
-import com.b3dgs.lionengine.Parameter;
-import com.b3dgs.lionengine.Schema;
-import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.ui.Button;
 import com.b3dgs.lionengine.ui.Direction;
-import com.b3dgs.lionengine.ui.Label;
 import com.b3dgs.lionengine.ui.Page;
 import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiListener;
@@ -45,11 +39,8 @@ import com.b3dgs.lionengine.ui.Widget;
  * following the document and posting each change (ADR-0335 decision 3, ADR-0354).
  *
  * <p>
- * Its screen holds an empty base page, under the page of the file shown. The page of a file is built the first time
- * the file is shown, kept for the next times: its header label (the key), then for an object definition one button
- * per trait opening the page of the trait (a back button, then its parameters, read through the schema of the trait in
- * the registry of the game), or for another file the parameters of the schema of its format, its {@code format} and
- * {@code version} left out; on touch, only the {@code basic} parameters. The widgets follow the document at each new
+ * Its screen holds an empty base page, under the page of the file shown. The pages of a file are built the first
+ * time the file is shown ({@link PageBuilder}), kept for the next times. The widgets follow the document at each new
  * revision. Each change of a widget posts a group of one operation at once; the changes of one widget during one
  * gesture (from the press of the pointer or of a direction to the step where nothing is held) are posted to merge into
  * one undo step. After a refusal the widgets show the document again. Runtime thread only.
@@ -57,41 +48,18 @@ import com.b3dgs.lionengine.ui.Widget;
  */
 final class Inspector implements UiListener
 {
-    /** Label of the back button of the page of a trait. */
-    static final String BACK = "BACK";
-    /** Separator of a trait in the ids of the widgets. */
-    static final String TRAIT_SEPARATOR = "#";
-    /** Suffix of the id of a back button. */
-    private static final String BACK_ID = "#back";
-    /** Separator of the tokens of a pointer. */
-    private static final String SLASH = "/";
     /** The directions of the input. */
     private static final Direction[] DIRECTIONS =
     {
         Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT
     };
 
-    /**
-     * Escapes a token of a JSON pointer.
-     *
-     * @param token The token.
-     * @return The token with {@code ~} and {@code /} escaped.
-     */
-    private static String escape(String token)
-    {
-        return token.replace("~", "~0").replace(SLASH, "~1");
-    }
-
     /** The editor. */
     private final LiveEditor editor;
     /** The screen of the pages. */
     private final UiScreen screen;
-    /** The registry of the traits, {@code null} if none. */
-    private final TraitFactoryRegistry traits;
-    /** {@code true} on touch: the {@code basic} parameters only. */
-    private final boolean touch;
-    /** The height of a row. */
-    private final int row;
+    /** The builder of the pages of the files. */
+    private final PageBuilder builder;
     /** The empty page under the page of the file. */
     private final Page base;
     /** The pages of the files built, by key. */
@@ -118,9 +86,7 @@ final class Inspector implements UiListener
     {
         this.editor = editor;
         this.screen = screen;
-        this.traits = traits;
-        this.touch = touch;
-        this.row = row;
+        builder = new PageBuilder(editor, screen, traits, touch, row);
         refusals = editor.getRefusalCount();
         base = new Page(screen);
         screen.open(base);
@@ -206,8 +172,7 @@ final class Inspector implements UiListener
         {
             final ResourceKey key = shown.getKey();
             final JsonObject parent = FilePage.parent(editor.getDocument(key).getRoot(), parameter.getTrait());
-            final boolean present = parent != null && parent.has(parameter.getName());
-            final OperationGroup group = new OperationGroup(List.of(parameter.change(present)), parameter.getName());
+            final OperationGroup group = new OperationGroup(List.of(parameter.change(parent)), parameter.getName());
             editor.post(key, group, widget == gesture);
             gesture = widget;
         }
@@ -246,7 +211,7 @@ final class Inspector implements UiListener
             FilePage file = files.get(key);
             if (file == null)
             {
-                file = build(key, document);
+                file = builder.build(key, document);
                 files.put(key, file);
             }
             file.refresh(document);
@@ -257,131 +222,6 @@ final class Inspector implements UiListener
         {
             editor.report(key, exception);
         }
-    }
-
-    /**
-     * Builds the pages of a file.
-     *
-     * @param key The key of the file.
-     * @param document Its document.
-     * @return The pages.
-     */
-    private FilePage build(ResourceKey key, EditDocument document)
-    {
-        final Page page = new Page(screen);
-        final FilePage file = new FilePage(key, page);
-        page.add(new Label(key.path(), key.path()));
-        if (ObjectDefinition.FORMAT.equals(document.getFormat()))
-        {
-            final JsonObject list = FilePage.traits(document.getRoot());
-            for (int i = 0; list != null && i < list.size(); i++)
-            {
-                final String trait = list.getKey(i);
-                page.add(new Button(key.path() + TRAIT_SEPARATOR + trait, trait, buildTrait(file, trait)));
-            }
-        }
-        else
-        {
-            addParameters(file, page, document.getSchema(), null);
-        }
-        place(page);
-        return file;
-    }
-
-    /**
-     * Builds the page of a trait.
-     *
-     * @param file The pages of the file.
-     * @param trait The registry id of the trait.
-     * @return The page.
-     */
-    private Page buildTrait(FilePage file, String trait)
-    {
-        final Page page = new Page(screen);
-        final Button back = new Button(file.getKey().path() + TRAIT_SEPARATOR + trait + BACK_ID, BACK);
-        page.add(back);
-        file.addBack(back);
-        addParameters(file, page, schemaOf(file.getKey(), trait), trait);
-        place(page);
-        return page;
-    }
-
-    /**
-     * Adds the widgets of the parameters of a schema to a page.
-     *
-     * @param file The pages of the file.
-     * @param page The page.
-     * @param schema The schema, {@code null} if none.
-     * @param trait The registry id of the trait, {@code null} for the parameters of the file.
-     */
-    private void addParameters(FilePage file, Page page, Schema schema, String trait)
-    {
-        final String path = file.getKey().path();
-        final String id = trait == null ? path : path + TRAIT_SEPARATOR + trait;
-        final String prefix = trait == null ? "" : SLASH + ObjectDefinition.TRAITS + SLASH + escape(trait);
-        for (int i = 0; schema != null && i < schema.getCount(); i++)
-        {
-            final Parameter<?> parameter = schema.get(i);
-            if (isShown(parameter, trait))
-            {
-                final String name = parameter.getName();
-                final ParameterWidget widget = new ParameterWidget(id + SLASH + name,
-                                                                   parameter,
-                                                                   trait,
-                                                                   prefix + SLASH + escape(name));
-                page.add(widget.getWidget());
-                file.add(widget);
-            }
-        }
-    }
-
-    /**
-     * Tells whether a parameter is shown.
-     *
-     * @param parameter The parameter.
-     * @param trait The registry id of its trait, {@code null} for a parameter of the file.
-     * @return {@code true} if shown: {@code basic} on touch, not the header of a file.
-     */
-    private boolean isShown(Parameter<?> parameter, String trait)
-    {
-        final String name = parameter.getName();
-        final boolean header = trait == null
-                               && (Configuration.FORMAT.equals(name) || Configuration.VERSION.equals(name));
-        return !header && (!touch || parameter.isBasic());
-    }
-
-    /**
-     * Returns the schema of a trait.
-     *
-     * @param key The key of the file, for a refusal.
-     * @param trait The registry id of the trait.
-     * @return The schema, {@code null} without registry or schema; a registry id not registered is reported.
-     */
-    private Schema schemaOf(ResourceKey key, String trait)
-    {
-        Schema schema = null;
-        if (traits != null)
-        {
-            try
-            {
-                schema = traits.getSchema(trait);
-            }
-            catch (final DefinitionException exception)
-            {
-                editor.report(key, exception);
-            }
-        }
-        return schema;
-    }
-
-    /**
-     * Places the widgets of a page in the column of the panel.
-     *
-     * @param page The page.
-     */
-    private void place(Page page)
-    {
-        page.column(0, 2 * (row + LiveEditor.SPACING), LiveEditor.PANEL_WIDTH, row, LiveEditor.SPACING);
     }
 
     /**
