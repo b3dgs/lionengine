@@ -340,6 +340,7 @@ Specified on 2026-12-06 from rank 3 of the gap analysis and decided the same day
 - Works now: particles live in the world, in meters, follow the scroll and the zoom of the camera, move with the simulation (a pause stops them, a slow motion slows them) and are drawn smoothly between updates.
 - Works now: squares of a color or the frames of a sprite sheet (one at random, or played over the life), glowing with the additive blend mode.
 - Works now: a fixed number of particles per emitter, with no garbage while the game plays; the extra particles are dropped and counted; the same seed gives the same particles on every platform.
+- Works now: an emitter can be given a new definition while the game runs (the editor of a particle file, `ParticleEmitter.setDefinition`): it emits at the new rate from the next step, the particles alive keep the speed, life, size and place drawn for them, the capacity is kept, and a definition with other frames is refused.
 - Works now: particles described in data files (`lionengine.particles`), every value optional with its default, changed without touching the code; a mistake in a file is reported with its file, line and field.
 
 ## Texture atlas

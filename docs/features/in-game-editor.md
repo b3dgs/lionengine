@@ -139,7 +139,9 @@ Positions and boxes in meters, Y up; the pointer in pixels of the frame, convert
 
 ## State
 
-Specified on 2026-12-11 (phase E2, owner acceptance of the recommended options); no batch done yet. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+Specified on 2026-12-11 (phase E2, owner acceptance of the recommended options). Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+- **Batch 2 (2026-12-11), a particle emitter given a new definition** (no new ADR): `ParticleEmitter.setDefinition(ParticleDefinition)` in `graphics`, written on [`particles.md`](particles.md). Emits at the new rate from the next update, living particles keep their drawn values, capacity kept, no allocation; refused for a `null` definition and for other first or last frames. PROPOSED: gravity, drag, colors, opacities, easing and blend of the new definition apply to the living particles too (the pool keeps no copy); stated on `particles.md`.
 
 ## Acceptance criteria
 
@@ -157,6 +159,6 @@ phase: E2
 modules: `edit-live`; batch 1 `ui`; batch 2 `graphics`; batch 3 `ecs`; batches 4 and 5 `examples`; batch 6 `showcase`, `showcase-editor`; batch 7 `android/showcase`; batch 8 `graphics`, `examples`
 requirements: REQ-EDIT-004, REQ-EDIT-005, REQ-EDIT-007
 batches: 8
-done: none
-remaining: 1 to 8; next: batch 1 (a stepper in `ui`)
+done: 2 (2026-12-11, a particle emitter given a new definition)
+remaining: 1, 3 to 8; next: batch 1 (a stepper in `ui`)
 -->
