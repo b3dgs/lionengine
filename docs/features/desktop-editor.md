@@ -106,7 +106,7 @@ A developer opens the data folder of a game in a desktop window, sees its defini
 
 Names proposed, each batch recording its final names in its ADR; Java signatures proposed by the batch and reviewed in its pull request ([`../conventions.md`](../conventions.md)).
 
-- `editor` (batch 1): a workspace (the project folders, the data files by format, the documents opened, the journal of the session, save and save all, the files changed on disk, listeners of its changes on the thread that drives it); the validation of `validate` as a public API giving its problems (file, line, column, path, message), the command line unchanged.
+- `editor` (batch 1, names fixed by [ADR-0359](../decisions/0359-desktop-editor-workspace-and-public-validation.md)): `Workspace` (the project folders, the data files by format as `ProjectFile`s, the documents opened, the journal of the session, save and save all, the files changed on disk with `checkDisk` and `reload`, `WorkspaceListener`s of its `WorkspaceChange`s on the thread that drives it); `Validator`, the validation of `validate` as a public API giving its `Problem`s (file, line, column, path, id, parameter, message), the command line unchanged.
 - `edit` (batch 2): the public rule of a field: a member path, the value it reads in a `JsonObject`, the `OperationGroup` of a change of it; used by `edit-live` (`ParameterWidget`, `MemberPath` moved onto it, package-private there).
 - `editor` (batch 3): the inspector model (rows by kind, their value at a revision, the groups of a change, of a structural edit, of a gesture); its registration point for an inspector of a schema or a parameter type in `EditorRegistry` ([ADR-0334](../decisions/0334-desktop-editor-on-swing-and-flatlaf.md) decision 5).
 - `editor` (batch 5): the scene of a view (update in steps, render into a `CommandBuffer`), the play, pause, step and time scale of a view; the logical frame size of the game in `EditorRegistry` (decision 13).
@@ -171,7 +171,9 @@ Decided on 2026-12-11: the owner took every recommended option. For each: the op
 
 ## State
 
-Validated on 2026-12-11 (every recommended option); no batch done. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+Validated on 2026-12-11 (every recommended option). Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+Batch 1 done on 2026-12-11 ([ADR-0359](../decisions/0359-desktop-editor-workspace-and-public-validation.md), ACCEPTED, decisions 8 to 11 applied): in `editor`, the public `Workspace` (`new Workspace(registry, folders)`; `getFolders`, `getFiles`, `getFile`, `getProblems`, `canOpen`, `open`, `getDocument`, `getOpened`, `apply` with and without merge, `undo`, `redo`, `isChanged`, `hasChanges`, `save`, `saveAll`, `close`, `checkDisk`, `reload`, `getJournal`, `writeJournal`, `addListener`, `removeListener`), `WorkspaceListener` and `WorkspaceChange` (`PROBLEM`, `OPENED`, `CHANGED`, `SAVED`, `RELOADED`, `CONFLICT`, `CLOSED`); the check of `validate` public as `Validator.check(File)` giving a `ProjectFile` (file, format, problem) and a `Problem` (file, line, column, path, id, parameter, message), run by `ValidateCommand` with its output and tests unchanged. A file is named by its `File`, normalized by the workspace; a document's key is its path below its resource root, else below the folder of the project, as `apply` finds it, so the journal written by `writeJournal` applies with `apply` (tested). The workspace lists `*.json` and `*.autotile` files; its list is the one found at the opening. Decided under the owner's delegation (owner decision of 2026-12-11): `id` and `parameter` in `Problem` beside the five members named above, since the report line of `validate` prints them; a file deleted on the disk is written again by the next save; `checkDisk` is called by the window (when it regains the focus, batch 4), no folder watch or thread. Test data: `com/b3dgs/lionengine/examples/editor/particles/dust.json` in the resources of `examples` (the dust of `EditDocumentExample` written by hand), opened by `WorkspaceTest` from a copy; `validate` over `examples` now validates nine files. Tests: `WorkspaceTest`, `WorkspaceDiskTest`, `ValidatorTest`. Gaps: none for the batch; the editor's state folder `<user home>/.lionengine/editor/` is fixed by the ADR and written by batch 4.
 
 ## Acceptance criteria
 
@@ -190,6 +192,6 @@ phase: E3
 modules: `editor`, `editor-swing` (new, batch 4); batch 2 `edit`, `edit-live`; batch 7 `examples`; batch 8 `showcase-editor`
 requirements: REQ-EDIT-006, REQ-EDIT-012
 batches: 8
-done: none
-remaining: 1 to 8 (validated on 2026-12-11); next: batches 1 and 2, which may run in parallel
+done: 1 (2026-12-11, ADR-0359)
+remaining: 2 to 8; next: batch 2, then batches 3 and 4, which may run in parallel
 -->

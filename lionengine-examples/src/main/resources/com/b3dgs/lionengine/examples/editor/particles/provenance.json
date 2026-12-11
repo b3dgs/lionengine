@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-11",
+  "comment": "Particle files of the desktop editor (features/desktop-editor.md, ADR-0359): the dust of EditDocumentExample as a file written by hand, opened by the workspace test of lionengine-editor and later by the particle preview."
+}

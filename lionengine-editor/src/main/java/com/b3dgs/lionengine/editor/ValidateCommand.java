@@ -19,14 +19,12 @@ package com.b3dgs.lionengine.editor;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
 import com.b3dgs.lionengine.Configuration;
-import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 
@@ -42,6 +40,10 @@ import com.b3dgs.lionengine.JsonValue;
  * error, {@link CommandLine#INVALID} when one has, {@link CommandLine#USAGE} when a path is missing or a file cannot be
  * read.
  * </p>
+ *
+ * <p>
+ * Each file is checked by the {@link Validator}, the public API of this check (ADR-0359).
+ * </p>
  */
 final class ValidateCommand
 {
@@ -54,8 +56,8 @@ final class ValidateCommand
     private final PrintStream out;
     /** The standard error. */
     private final PrintStream err;
-    /** The JSON reader. */
-    private final JsonReader reader = new JsonReader();
+    /** The check of each file. */
+    private final Validator validator;
     /** The number of skipped files by format, {@link #NO_FORMAT} for those without one. */
     private final Map<String, Integer> skipped = new TreeMap<>();
     /** The number of files read. */
@@ -79,6 +81,7 @@ final class ValidateCommand
         this.registry = registry;
         this.out = out;
         this.err = err;
+        validator = new Validator(registry);
     }
 
     /**
@@ -133,9 +136,9 @@ final class ValidateCommand
         final String source = file.getPath();
         try
         {
-            final byte[] bytes = Files.readAllBytes(file.toPath());
+            final ProjectFile result = validator.check(file);
             checked++;
-            read(file, source, bytes);
+            report(source, result);
         }
         catch (final IOException exception)
         {
@@ -157,33 +160,25 @@ final class ValidateCommand
     }
 
     /**
-     * Reads a file with the reader of its format, reporting its error.
+     * Counts a file checked and reports its problem.
      *
-     * @param file The file.
      * @param source The name of the file in the reports.
-     * @param bytes The content of the file.
+     * @param result The file checked.
      */
-    private void read(File file, String source, byte[] bytes)
+    private void report(String source, ProjectFile result)
     {
-        try
+        if (result.hasFormat() && registry.getReader(result.format()) != null)
         {
-            final JsonValue root = reader.read(bytes, source);
-            final String format = formatOf(root);
-            final FormatReader formatReader = registry.getReader(format);
-            if (formatReader == null)
-            {
-                skipped.merge(format == null ? NO_FORMAT : format, Integer.valueOf(1), Integer::sum);
-            }
-            else
-            {
-                validated++;
-                formatReader.read(DataFiles.open(file, source, root, registry.getRoots()));
-            }
+            validated++;
         }
-        catch (final DefinitionException exception)
+        else if (!result.hasProblem())
+        {
+            skipped.merge(result.hasFormat() ? result.format() : NO_FORMAT, Integer.valueOf(1), Integer::sum);
+        }
+        if (result.hasProblem())
         {
             errors++;
-            out.println(Diagnostics.line(source, exception));
+            out.println(Diagnostics.line(source, result.problem()));
         }
     }
 

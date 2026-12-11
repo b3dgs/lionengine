@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import java.io.File;
+
 import com.b3dgs.lionengine.DefinitionException;
 
 /**
@@ -41,16 +43,28 @@ final class Diagnostics
      */
     static String line(String file, DefinitionException error)
     {
+        return line(file, Problem.of(new File(file), error));
+    }
+
+    /**
+     * Returns the report line of a problem.
+     *
+     * @param file The file, as given on the command line.
+     * @param problem The problem.
+     * @return The line, without line feed.
+     */
+    static String line(String file, Problem problem)
+    {
         final StringBuilder text = new StringBuilder(file).append(COLON)
-                                                          .append(error.getLine())
+                                                          .append(problem.line())
                                                           .append(COLON)
-                                                          .append(error.getColumn())
+                                                          .append(problem.column())
                                                           .append(": ")
-                                                          .append(description(error));
+                                                          .append(problem.message());
         final StringBuilder parts = new StringBuilder();
-        append(parts, "path ", error.getPath());
-        append(parts, "id ", error.getId());
-        append(parts, "parameter ", error.getParameter());
+        append(parts, "path ", problem.path());
+        append(parts, "id ", problem.id());
+        append(parts, "parameter ", problem.parameter());
         if (!parts.isEmpty())
         {
             text.append(OPEN).append(parts).append(')');
