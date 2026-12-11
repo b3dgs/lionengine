@@ -36,10 +36,12 @@ import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
+import com.b3dgs.lionengine.graphics.PerspectiveLayer;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.physics.OrientedBox;
+import com.b3dgs.lionengine.render.LineTable;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
@@ -67,6 +69,26 @@ final class LiveEditTest
     private static final double CRATE_HALF = 0.5;
     /** Half width of a light crate after the change, in meters. */
     private static final double NEW_HALF = 0.6;
+    /** The background, listed first. */
+    private static final int BACKGROUND = 1;
+    /** Index of the plain in the images of the background. */
+    private static final int PLAIN_IMAGE = 5;
+    /** Tolerance on the move of the near row of the plain, in pixels: the rows are whole texels. */
+    private static final double NEAR_TOLERANCE = 0.25;
+    /** A place of the sky, in pixels of the frame, where nothing is listed but the background. */
+    private static final double SKY_X = 300.0;
+    /** A place of the sky, in pixels of the frame. */
+    private static final double SKY_Y = 60.0;
+    /** Speed of the near edge of the plain in its file, a part of the scroll. */
+    private static final double PLAIN_SPEED = 0.8;
+    /** Speed of the near edge of the plain after the change, a part of the scroll. */
+    private static final double SLOW_SPEED = 0.4;
+    /** Scroll tried on the background, in pixels. */
+    private static final double TRIED = 100.0;
+    /** The change of the speed of the near edge of the plain, the second plane of the file. */
+    private static final OperationGroup PLAIN = new OperationGroup(List.of(Operation.replace("/perspective/1/factor/near",
+                                                                                             SLOW_SPEED)),
+                                                                   "plain");
     /** Bodies of the level: the post and the three light crates. */
     private static final int BODIES = 4;
     /** The light crates of the level. */
@@ -383,7 +405,7 @@ final class LiveEditTest
     }
 
     /**
-     * The interface lists the four bodies of the level and the three effects.
+     * The interface lists the background first, then the four bodies of the level and the three effects.
      */
     @Test
     void testExposed()
@@ -395,12 +417,17 @@ final class LiveEditTest
 
         assertTrue(interfaceEntries() > 0L);
         final LiveEditing editing = (LiveEditing) game.getEditing();
-        assertEquals(BODIES + EFFECTS, editing.getObjects().getCount());
+        assertEquals(BACKGROUND + BODIES + EFFECTS, editing.getObjects().getCount());
+        assertEquals(Backdrop.FILE, editing.getObjects().getFile(0));
         assertFalse(editing.getObjects().isEffect(0));
-        assertTrue(editing.getObjects().isEffect(BODIES));
-        assertEquals(Dust.LANDING_FILE, editing.getObjects().getFile(BODIES));
-        assertEquals(Sparkles.FILE, editing.getObjects().getFile(BODIES + 1));
-        assertEquals(Dust.RUN_FILE, editing.getObjects().getFile(BODIES + 2));
+        final ViewTransform view = ((PlayScene) game.getScenes().getActive()).getCamera().getViewTransform(1.0);
+        assertEquals(Game.WIDTH / view.scale(), editing.getObjects().getWidth(0), EPSILON);
+        assertEquals(Game.HEIGHT / view.scale(), editing.getObjects().getHeight(0), EPSILON);
+        assertFalse(editing.getObjects().isEffect(BACKGROUND));
+        assertTrue(editing.getObjects().isEffect(BACKGROUND + BODIES));
+        assertEquals(Dust.LANDING_FILE, editing.getObjects().getFile(BACKGROUND + BODIES));
+        assertEquals(Sparkles.FILE, editing.getObjects().getFile(BACKGROUND + BODIES + 1));
+        assertEquals(Dust.RUN_FILE, editing.getObjects().getFile(BACKGROUND + BODIES + 2));
     }
 
     /**
@@ -425,6 +452,76 @@ final class LiveEditTest
         frames(2);
 
         assertEquals(Dust.RUN_FILE, editor().getShownFile());
+    }
+
+    /**
+     * A click of the mouse on the sky, where no object is, selects the background and shows the page of its file; a
+     * click on the fox still selects an object, which is listed after the background.
+     */
+    @Test
+    void testSky()
+    {
+        play(true, false);
+        tap(Key.F4);
+        frames(2);
+
+        game.getInput().setPointer(0, SKY_X, SKY_Y, true);
+        game.getInput().press(PointerButton.LEFT);
+        frames(1);
+        game.getInput().release(PointerButton.LEFT);
+        frames(2);
+
+        assertEquals(Backdrop.FILE, editor().getShownFile());
+        assertTrue(editor().isOpened(Backdrop.FILE));
+    }
+
+    /**
+     * Moves the scroll of the background by a distance and returns how far the near row of the plain moved on screen,
+     * the background drawn again at the scroll of the view, so that the plain stays where the game left it.
+     *
+     * @return The move of the near row, in pixels.
+     */
+    private double nearMove()
+    {
+        final Backdrop backdrop = game.getBackdrop();
+        final PerspectiveLayer plain = backdrop.getPlain();
+        final int row = game.getAssets().getLayer(PLAIN_IMAGE).getHeight() - 1;
+        final int range = game.getAssets().getLayer(PLAIN_IMAGE).getWidth() * LineTable.ONE;
+        final double scroll = ((PlayScene) game.getScenes().getActive()).getCamera().getPixelX(1.0);
+        backdrop.render(scroll);
+        final int before = plain.getRowStart(row);
+        backdrop.render(scroll + TRIED);
+        final int after = plain.getRowStart(row);
+        backdrop.render(scroll);
+        return (double) Math.floorMod(after - before, range) / LineTable.ONE * plain.getRowScale(row);
+    }
+
+    /**
+     * The speed of the plain changed in the page of the background reaches it at the next frame, the plain staying in
+     * place, so that the same scroll then moves its near edge by the new part; undo gives the first speed back.
+     */
+    @Test
+    void testPlain()
+    {
+        play(true, false);
+        tap(Key.F4);
+        frames(2);
+        final Backdrop backdrop = game.getBackdrop();
+        final int row = game.getAssets().getLayer(PLAIN_IMAGE).getHeight() - 1;
+        final int start = backdrop.getPlain().getRowStart(row);
+        assertEquals(PLAIN_SPEED * TRIED, nearMove(), NEAR_TOLERANCE);
+
+        assertTrue(editor().post(Backdrop.FILE, PLAIN));
+        frames(2);
+
+        assertEquals(0, editor().getRefusalCount());
+        assertEquals(start, backdrop.getPlain().getRowStart(row));
+        assertEquals(SLOW_SPEED * TRIED, nearMove(), NEAR_TOLERANCE);
+
+        assertTrue(editor().postUndo(Backdrop.FILE));
+        frames(2);
+
+        assertEquals(PLAIN_SPEED * TRIED, nearMove(), NEAR_TOLERANCE);
     }
 
     /**

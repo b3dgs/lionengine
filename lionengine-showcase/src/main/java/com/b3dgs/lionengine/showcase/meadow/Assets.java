@@ -152,6 +152,8 @@ final class Assets
         return PackagedResources.create(Assets.class);
     }
 
+    /** The resources of the game. */
+    private final Resources resources;
     /** The level. */
     private final Level level;
     /** Sheets of the game. */
@@ -191,6 +193,7 @@ final class Assets
      */
     Assets(Resources resources, TextureStore textures)
     {
+        this.resources = resources;
         cache = new ImageCache(resources, textures);
         sheets = new SheetGroup(cache);
         level = Level.load(resources, sheets);
@@ -231,6 +234,16 @@ final class Assets
         }
         whiteImage.release();
         flash.close();
+    }
+
+    /**
+     * Returns the resources of the game, the files of the background and of the particles are read from.
+     *
+     * @return The resources.
+     */
+    Resources getResources()
+    {
+        return resources;
     }
 
     /**

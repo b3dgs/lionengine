@@ -131,6 +131,7 @@ final class ShowcaseRoundTripTest
         }
 
         assertEquals(Map.of("lionengine.autotile", 6,
+                            "lionengine.background", 1,
                             "lionengine.items", 1,
                             "lionengine.object", 2,
                             "lionengine.panel", 3,

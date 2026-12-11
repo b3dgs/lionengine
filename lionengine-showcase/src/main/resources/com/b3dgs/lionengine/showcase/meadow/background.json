@@ -1,0 +1,21 @@
+{
+  "format": "lionengine.background",
+  "version": 1,
+  "horizon": 216,
+  "parallax": [
+    { "name": "sky", "image": "images/sky.png", "factor": { "x": 0.0, "y": 0.0 },
+      "repeat": { "x": false, "y": false }, "layer": 0 },
+    { "name": "mountains", "image": "images/mountains.png", "factor": { "x": 0.06, "y": 0.0 },
+      "anchor": "HORIZON", "y": -150.0, "layer": 1 },
+    { "name": "hills", "image": "images/hills.png", "factor": { "x": 0.12, "y": 0.0 },
+      "anchor": "HORIZON", "y": -100.0, "layer": 1 },
+    { "name": "grove", "image": "images/grove.png", "follow": "plain", "factor": { "y": 0.0 },
+      "anchor": "HORIZON", "align": "BOTTOM", "layer": 1 }
+  ],
+  "perspective": [
+    { "name": "clouds", "image": "images/clouds.png", "orientation": "CEILING",
+      "factor": { "near": 0.3, "y": 0.0 }, "scale": { "far": 0.5, "near": 2.0 }, "drift": -7.0, "layer": 1 },
+    { "name": "plain", "image": "images/plain.png",
+      "factor": { "near": 0.8, "y": 0.0 }, "scale": { "far": 0.5, "near": 2.0 }, "anchor": "HORIZON", "layer": 2 }
+  ]
+}
