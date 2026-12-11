@@ -41,6 +41,8 @@ import com.b3dgs.lionengine.edit.ReplayResult;
 import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.ObjectReloader;
+import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
@@ -52,7 +54,8 @@ import com.b3dgs.lionengine.traits.Movable;
 /**
  * Runs {@link LiveEditExample}: the change posted in a step applies before the next one, the emitter follows the new
  * rate, the journal saved replays on a copy of the file to the same bytes (REQ-DOC-001, REQ-EDIT-004, REQ-EDIT-007);
- * and the object reloader applies a new {@code maxSpeed} of {@code lionengine:movable} to a living object.
+ * the object reloader applies a new {@code maxSpeed} of {@code lionengine:movable} to a living object; and the pointer
+ * selects an object and changes a trait parameter in the interface of the editor (ADR-0354).
  */
 final class LiveEditExampleTest
 {
@@ -101,6 +104,35 @@ final class LiveEditExampleTest
         assertEquals(1, journal.size());
         assertTrue(replay.isComplete());
         assertEquals(result.document(), new String(copy.toBytes(), StandardCharsets.UTF_8));
+    }
+
+    /**
+     * A click selects the crate, its movable page opens, the {@code +} of {@code maxSpeed} changes the document; the
+     * crate keeps its speed while the world is paused and takes the new one after the step button; the interface was
+     * drawn and the journal saved at the close.
+     */
+    @Test
+    void testSelect()
+    {
+        final MemoryProvider files = new MemoryProvider();
+        final int width = LiveEditExample.GLYPH * LiveEditExample.FONT_CHARACTERS.length();
+        new SaveStore(files).write(LiveEditExample.FONT_IMAGE,
+                                   PngWriter.rgba(width, LiveEditExample.GLYPH, new int[width * LiveEditExample.GLYPH])
+                                            .write());
+        final RecordingBackend backend = new RecordingBackend();
+        final ImageCache cache = new ImageCache(new Resources(files), backend);
+        final MemoryProvider storage = new MemoryProvider();
+
+        final LiveEditExample.Selection result = LiveEditExample.select(cache, backend, storage, new Log());
+
+        assertEquals(LiveEditExample.CRATE, result.shown());
+        assertEquals(LiveEditExample.OLD_SPEED, result.pausedSpeed());
+        assertEquals(LiveEditExample.NEW_SPEED, result.speed());
+        assertTrue(result.drawn() > 0);
+        assertTrue(result.document().contains("\"maxSpeed\": 6.1"), result.document());
+        final Journal journal = new SaveStore(storage).read(LiveEditor.JOURNAL,
+                                                            (key, data) -> Journal.read(data, key.path()));
+        assertEquals(1, journal.size());
     }
 
     /**

@@ -1,0 +1,210 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.edit.live;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.ui.Widget;
+
+/**
+ * Tests of the interface of the in-game editor: it pauses when it opens; the controls bar pauses, resumes, steps,
+ * slows, undoes, saves and closes; closing resumes and saves; the pointer is the editor's while it is open; no
+ * allocation per update and frame while nothing changes (ADR-0335 decisions 1 and 3, ADR-0354, REQ-EDIT-004).
+ */
+final class LiveInterfaceTest
+{
+    /** Index of the pause button. */
+    private static final int PAUSE = 0;
+    /** Index of the step button. */
+    private static final int STEP = 1;
+    /** Index of the normal speed button. */
+    private static final int NORMAL = 2;
+    /** Index of the half speed button. */
+    private static final int HALF = 3;
+    /** Index of the quarter speed button. */
+    private static final int QUARTER = 4;
+    /** Index of the redo button. */
+    private static final int REDO = 6;
+    /** Index of the save button. */
+    private static final int SAVE = 7;
+    /** Index of the close button. */
+    private static final int CLOSE = 8;
+    /** Vertical center of the bar. */
+    private static final double BAR = LiveEditor.MOUSE_ROW / 2.0;
+    /** Layer of the interface. */
+    private static final int LAYER = 20;
+
+    /** The editor and its interface. */
+    private final EditorFixture fixture = new EditorFixture();
+
+    /**
+     * Closes the editor.
+     */
+    @AfterEach
+    void tearDown()
+    {
+        fixture.close();
+    }
+
+    /**
+     * Clicks a button of the bar.
+     *
+     * @param index The index of the button.
+     */
+    private void bar(int index)
+    {
+        fixture.click(EditorFixture.button(index), BAR);
+    }
+
+    /**
+     * Opening pauses; the pause button resumes and pauses again, its label following; step lets the world make one
+     * step; the slowdown buttons set the slowdown.
+     */
+    @Test
+    void testSimulationButtons()
+    {
+        assertFalse(fixture.editor.isInterfaceOpen());
+        assertFalse(fixture.update());
+        fixture.open(LiveFrontEnd.MOUSE);
+        assertTrue(fixture.editor.isInterfaceOpen());
+        assertTrue(fixture.editor.isPaused());
+        final Widget pause = fixture.editor.getInterface().getControls().getPage().getWidgets().get(PAUSE);
+
+        bar(PAUSE);
+        assertFalse(fixture.editor.isPaused());
+        assertEquals(ControlsBar.PAUSE_TEXT, pause.getLabel().toString());
+        bar(PAUSE);
+        assertTrue(fixture.editor.isPaused());
+        assertEquals(ControlsBar.RESUME_TEXT, pause.getLabel().toString());
+        bar(STEP);
+        assertTrue(fixture.editor.stepsWorld());
+        assertFalse(fixture.editor.stepsWorld());
+        bar(HALF);
+        assertEquals(LiveEditor.HALF, fixture.editor.getSlowdown());
+        bar(QUARTER);
+        assertEquals(LiveEditor.QUARTER, fixture.editor.getSlowdown());
+        bar(NORMAL);
+        assertEquals(LiveEditor.NORMAL, fixture.editor.getSlowdown());
+        assertThrows(IllegalStateException.class, () -> fixture.open(LiveFrontEnd.MOUSE));
+    }
+
+    /**
+     * Redo applies the change undone again; undo and redo are enabled only when the file shown can; save writes the
+     * journal; close saves it, resumes the world and closes the interface, which then takes no pointer and draws
+     * nothing.
+     */
+    @Test
+    void testFileButtons()
+    {
+        fixture.open(LiveFrontEnd.MOUSE);
+        fixture.click(fixture.screenX(2.75), fixture.screenY(1.75));
+        final Widget redo = fixture.editor.getInterface().getControls().getPage().getWidgets().get(REDO);
+        assertFalse(redo.isEnabled());
+        fixture.click(LiveEditor.PANEL_WIDTH - 1.0, EditorFixture.row(1));
+        fixture.deliver();
+        assertTrue(fixture.editor.postUndo(EditorFixture.ALL));
+        fixture.deliver();
+        assertTrue(redo.isEnabled());
+
+        bar(REDO);
+        fixture.deliver();
+        assertEquals(10L, fixture.member(EditorFixture.ALL, "count").asLong());
+        assertFalse(redo.isEnabled());
+        bar(SAVE);
+        assertTrue(fixture.storage.has(LiveEditor.JOURNAL));
+
+        fixture.storage.delete(LiveEditor.JOURNAL);
+        bar(CLOSE);
+        assertFalse(fixture.editor.isInterfaceOpen());
+        assertFalse(fixture.editor.isPaused());
+        assertTrue(fixture.storage.has(LiveEditor.JOURNAL));
+        assertNull(fixture.editor.getShownFile());
+        assertFalse(fixture.click(EditorFixture.button(CLOSE), BAR));
+        fixture.editor.render(fixture.commands, fixture.getView(), LAYER);
+        assertEquals(0, fixture.commands.size());
+        fixture.editor.closeInterface();
+        assertEquals(3, fixture.editor.getJournalSize());
+    }
+
+    /**
+     * While the interface is open the pointer pressed inside the frame is the editor's, over a widget or not; the
+     * arguments are checked.
+     */
+    @Test
+    void testPointer()
+    {
+        fixture.open(LiveFrontEnd.MOUSE);
+        fixture.input.setPointer(500.0, 300.0, true, true);
+
+        assertFalse(fixture.update());
+        fixture.input.setPrimary(false, true, false);
+        assertTrue(fixture.update());
+        fixture.input.setPointer(500.0, 300.0, false, true);
+        assertFalse(fixture.update());
+        assertThrows(IllegalArgumentException.class, () -> fixture.editor.update(null, fixture.getView(), 0.0));
+        assertThrows(IllegalArgumentException.class, () -> fixture.editor.update(fixture.input, null, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> fixture.editor.render(null, fixture.getView(), 0));
+        assertThrows(IllegalArgumentException.class, () -> fixture.editor.render(fixture.commands, null, 0));
+        assertThrows(IllegalArgumentException.class,
+                     () -> fixture.editor.openInterface(null, null, null, fixture.objects, LiveFrontEnd.MOUSE));
+    }
+
+    /**
+     * Closing the editor closes its interface.
+     */
+    @Test
+    void testCloseEditor()
+    {
+        fixture.open(LiveFrontEnd.TOUCH);
+        fixture.editor.close();
+
+        assertFalse(fixture.editor.isInterfaceOpen());
+        assertThrows(IllegalStateException.class, () -> fixture.open(LiveFrontEnd.MOUSE));
+    }
+
+    /**
+     * An update and a frame of the open interface, a file shown and selected, allocate nothing while nothing changes.
+     */
+    @Test
+    void testNoAllocation()
+    {
+        fixture.open(LiveFrontEnd.MOUSE);
+        fixture.click(fixture.screenX(2.75), fixture.screenY(1.75));
+        fixture.input.setPointer(EditorFixture.button(PAUSE), EditorFixture.row(3), true, true);
+        final int[] drawn = new int[1];
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            fixture.update();
+            fixture.commands.clear();
+            fixture.editor.render(fixture.commands, fixture.getView(), LAYER);
+            drawn[0] = fixture.commands.size();
+        }, 1L);
+
+        assertEquals(0L, allocated);
+        assertTrue(drawn[0] > 0);
+        assertEquals(EditorFixture.ALL, fixture.editor.getShownFile());
+    }
+}

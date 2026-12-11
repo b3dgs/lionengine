@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.ParticleReloader;
+import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -60,6 +61,16 @@ import com.b3dgs.lionengine.runtime.UpdateCallback;
  * the editor writes to the project files; the game's files are never written.
  * </p>
  *
+ * <p>
+ * {@link #select(ImageCache, TextureStore, ResourceProvider, Log)} shows the interface of the editor (ADR-0354): the
+ * game opens it over a crate built from {@link #CRATE}, exposes the crate with its box in a
+ * {@link com.b3dgs.lionengine.edit.live.LiveObjects} and fills the input of the editor as a mouse would; a click on the
+ * crate selects it through the view of the camera, a click on the button of its movable trait opens the page of its
+ * parameters, a click on the {@code +} part of the stepper of {@code maxSpeed} changes it from {@value #OLD_SPEED} to
+ * {@value #NEW_SPEED} m/s; the editor opened in pause, so the crate takes the new speed when the step button of the
+ * controls bar lets the world make one step.
+ * </p>
+ *
  * @since 11.0.0
  */
 public final class LiveEditExample
@@ -86,6 +97,34 @@ public final class LiveEditExample
     public static final int CHANGE_STEP = 10;
     /** Steps run. */
     public static final int STEPS = 20;
+    /** Key of the object definition file of the crate. */
+    public static final ResourceKey CRATE = new ResourceKey("objects/crate.json");
+    /** Registry id of the movable trait. */
+    public static final String MOVABLE = "lionengine:movable";
+    /** The object definition file of the crate: a movable of a maximum speed of 6 m/s. */
+    public static final String CRATE_FILE = """
+        {
+          "format": "lionengine.object",
+          "version": 1,
+          "traits": {
+            "lionengine:movable": {"maxSpeed": 6.0}
+          }
+        }
+        """;
+    /** Maximum speed of the crate file, in m/s. */
+    public static final double OLD_SPEED = 6.0;
+    /** Maximum speed after the click on the {@code +} part of its stepper, in m/s. */
+    public static final double NEW_SPEED = 6.1;
+    /** Key of the font image of the interface, in the image cache given to the example. */
+    public static final ResourceKey FONT_IMAGE = new ResourceKey("fonts/edit.png");
+    /** Id of the font sheet. */
+    public static final ResourceKey FONT = new ResourceKey("sheets/edit");
+    /** Characters of the font, one glyph each from the left of the image. */
+    public static final String FONT_CHARACTERS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    /** Size of a glyph of the font, in pixels. */
+    public static final int GLYPH = 8;
+    /** Advance of a character of the font, in pixels. */
+    public static final int ADVANCE = 6;
     /** Edit format of the particle files: checked by the engine's particle reader, through the resources. */
     public static final EditFormat PARTICLES = new EditFormat(ParticleLoader.FORMAT,
                                                               ParticleLoader.getSchema(),
@@ -147,6 +186,21 @@ public final class LiveEditExample
     }
 
     /**
+     * Runs the game with its editor open over a crate, selected by the pointer, its maximum speed changed in the page
+     * of its movable trait, then one step of the world through the controls bar.
+     *
+     * @param cache The image cache of the game, holding the font image {@link #FONT_IMAGE}.
+     * @param textures The textures of the render backend.
+     * @param storage The writable storage of the game, which receives the journal.
+     * @param log The log of the loop and of the editor.
+     * @return What the game saw.
+     */
+    public static Selection select(ImageCache cache, TextureStore textures, ResourceProvider storage, Log log)
+    {
+        return PointerEdit.run(cache, textures, storage, log);
+    }
+
+    /**
      * What the game saw.
      *
      * @param changedAt The first step at which the emitter had the new rate, {@code 0} if none.
@@ -155,6 +209,21 @@ public final class LiveEditExample
      * @since 11.0.0
      */
     public record Result(int changedAt, double rate, String document)
+    {
+        // Value type of the example.
+    }
+
+    /**
+     * What the game saw of the selection.
+     *
+     * @param shown The file whose page the inspector showed at the end.
+     * @param pausedSpeed The maximum speed of the crate while the world was paused after the change, in m/s.
+     * @param speed The maximum speed of the crate after the step of the world, in m/s.
+     * @param drawn The render commands of the last frame of the editor.
+     * @param document The definition file as the editor holds it, in its canonical form.
+     * @since 11.0.0
+     */
+    public record Selection(ResourceKey shown, double pausedSpeed, double speed, int drawn, String document)
     {
         // Value type of the example.
     }

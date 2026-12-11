@@ -73,6 +73,14 @@
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
+        <!-- PNG writer of the graphics test JAR: the font of the interface tests, built in memory. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-graphics</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
         <!-- Game loop on a controllable clock and recording render backend (ADR-0045). -->
         <dependency>
             <groupId>${project.groupId}</groupId>

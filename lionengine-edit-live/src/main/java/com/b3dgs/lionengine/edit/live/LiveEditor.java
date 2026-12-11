@@ -21,21 +21,24 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Inbox;
-import com.b3dgs.lionengine.JsonObject;
-import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
+import com.b3dgs.lionengine.ui.UiInput;
+import com.b3dgs.lionengine.ui.UiTheme;
 
 /**
  * The in-game editor of a running game: edit documents changed between two steps, live reloaders, the simulation
@@ -76,8 +79,41 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * <b>Simulation.</b> The editor controls the simulation of the game, not the loop: the loop keeps its fixed steps, and
  * the game asks {@link #stepsWorld()} once per step whether to step its world, which then always steps by the fixed
  * step of the loop. Running: always; paused ({@link #pause()}): never; after {@link #step()}: once, then paused; slowed
- * ({@link #setSlowdown(int)} 2 or 4): every second or fourth step. A new editor runs; its interface (batch 5 of the
- * in-game editor) pauses when it opens.
+ * ({@link #setSlowdown(int)} 2 or 4): every second or fourth step. A new editor runs; its interface pauses when it
+ * opens.
+ * </p>
+ *
+ * <p>
+ * <b>Interface</b> (ADR-0335 decision 3, ADR-0354). {@link #openInterface(UiTheme, ImageCache, TextureStore,
+ * LiveObjects, LiveFrontEnd)} opens it over the game, drawn with the {@code ui} module, and pauses the world; the game
+ * then calls {@link #update(UiInput, ViewTransform, double)} once per step with the input it fills and the view of its
+ * camera, and {@link #render(CommandBuffer, ViewTransform, int)} once per frame. It holds three parts:
+ * </p>
+ * <ul>
+ * <li>the <b>selection</b>: a press of the pointer on no widget selects the last listed entry of the
+ * {@link LiveObjects} under it, through the view of the camera (zoom included), or clears the selection; the selected
+ * entry is outlined through the view;</li>
+ * <li>the <b>inspector</b>, a panel at {@code (0, 2 * (row + }{@value #SPACING}{@code ))}, {@value #PANEL_WIDTH}
+ * pixels wide, showing the page of the file of the selection: for an object definition, one button per trait (its
+ * registry id) opening the page of its parameters, read through the schema of its trait in the registry of the
+ * {@link LiveObjects}; for another file, the page of the parameters of the schema of its format, its {@code format}
+ * and {@code version} left out. Each parameter is a widget by its type (a slider, a stepper, a toggle, a choice, or a
+ * label showing a value not changed: a bounded integer or real a slider, a number without both bounds a stepper, a
+ * boolean a toggle, a choice its values, any other type a label), every parameter with a {@link LiveFrontEnd#MOUSE
+ * mouse} and the {@code basic} ones only on {@link LiveFrontEnd#TOUCH touch}; each change of a widget posts a group at
+ * once, and the changes of one widget while the pointer stays held or a direction repeats merge into one undo step
+ * ({@link #post(ResourceKey, OperationGroup, boolean)}); the widgets follow the document at each change of its
+ * revision, undo and redo included. A back button, or {@code back}, closes the page of a trait, then the page of the
+ * file and the selection;</li>
+ * <li>the <b>controls bar</b>, a row at {@code (0, 0)} of buttons {@value #BUTTON_WIDTH} pixels wide: pause and
+ * resume, step, the slowdowns 1, 1/2 and 1/4, undo and redo of the file shown, save and close, and below it a line
+ * showing the message of the last refusal. It reads the pointer only, the keys going to the inspector.</li>
+ * </ul>
+ *
+ * <p>
+ * Rows are {@value #MOUSE_ROW} pixels high with a mouse and {@value #TOUCH_ROW} on touch, spaced by {@value #SPACING}.
+ * The labels are English constants and the member names of the files. {@link #closeInterface()} (or its button) saves
+ * the journal, resumes the world and closes the interface, releasing what its screens acquired.
  * </p>
  *
  * <p>
@@ -89,8 +125,9 @@ import com.b3dgs.lionengine.resources.SaveStore;
  *
  * <p>
  * Threads: the posts from any thread; everything else on the runtime thread, with the loop. No allocation per step
- * while nothing is posted; a change allocates (an event, a group, the document written and read again) at the rate of
- * the gestures.
+ * and frame while nothing changes, the interface open included; a change allocates (an event, a group, the document
+ * written and read again, the value texts) at the rate of the gestures, and a selection builds the pages of its file
+ * the first time.
  * </p>
  *
  * @since 11.0.0
@@ -108,6 +145,17 @@ public final class LiveEditor
     public static final int HALF = Simulation.HALF;
     /** Slowdown of a quarter of the speed: every fourth step. */
     public static final int QUARTER = Simulation.QUARTER;
+
+    /** Height of a row of the interface with a mouse, in pixels of the frame. */
+    public static final int MOUSE_ROW = 16;
+    /** Height of a row of the interface on touch, in pixels of the frame. */
+    public static final int TOUCH_ROW = 32;
+    /** Space between two rows or two buttons of the interface, in pixels of the frame. */
+    public static final int SPACING = 2;
+    /** Width of a button of the controls bar, in pixels of the frame. */
+    public static final int BUTTON_WIDTH = 64;
+    /** Width of the inspector panel, in pixels of the frame. */
+    public static final int PANEL_WIDTH = 256;
 
     /** Message of a refused change, followed by the key. */
     private static final String REFUSED = "Edit refused: ";
@@ -132,30 +180,26 @@ public final class LiveEditor
     private final EditProfile profile;
     /** The inbox of the loop. */
     private final Inbox inbox;
-    /** The resources of the game. */
-    private final Resources resources;
     /** The store of the journal. */
     private final SaveStore store;
     /** The log of the refusals. */
     private final Log log;
-    /** The edit formats, by name. */
-    private final Map<String, EditFormat> formats = new HashMap<>();
     /** The reloaders, by the name of their format. */
     private final Map<String, List<LiveReloader>> reloaders = new HashMap<>();
-    /** The documents opened, by key. */
-    private final Map<ResourceKey, EditDocument> documents = new HashMap<>();
+    /** The documents opened. */
+    private final Documents documents;
     /** The journal of the run. */
     private final Journal journal = new Journal();
     /** The simulation of the game. */
     private final Simulation simulation = new Simulation();
-    /** The reader of the format of a file. */
-    private final JsonReader reader = new JsonReader();
     /** {@code true} once closed; read by the posts of any thread. */
     private volatile boolean closed;
     /** The last refusal, {@code null} if none. */
     private RuntimeException lastRefusal;
     /** The number of refusals. */
     private int refusals;
+    /** The interface, {@code null} while closed. */
+    private LiveInterface ui;
 
     /**
      * Creates an editor, running, with an empty journal.
@@ -192,12 +236,12 @@ public final class LiveEditor
         }
         this.profile = profile;
         this.inbox = inbox;
-        this.resources = resources;
         this.store = store;
         this.log = log;
+        documents = new Documents(resources);
         for (int i = 0; i < formats.size(); i++)
         {
-            addFormat(formats.get(i));
+            documents.addFormat(formats.get(i));
         }
     }
 
@@ -250,13 +294,7 @@ public final class LiveEditor
     {
         checkKey(key);
         checkOpen();
-        EditDocument document = documents.get(key);
-        if (document == null)
-        {
-            document = open(key);
-            documents.put(key, document);
-        }
-        return document;
+        return documents.get(key);
     }
 
     /**
@@ -267,7 +305,7 @@ public final class LiveEditor
      */
     public boolean isOpened(ResourceKey key)
     {
-        return documents.containsKey(key);
+        return documents.isOpened(key);
     }
 
     /**
@@ -442,8 +480,146 @@ public final class LiveEditor
     }
 
     /**
-     * Closes the editor: saves the journal, then drops its documents and reloaders; the changes still in the inbox are
-     * ignored when delivered. A second call does nothing.
+     * Opens the interface over the game and pauses the world, as described in the class documentation. Its screens
+     * acquire the images of the theme; {@link #closeInterface()} and {@link #close()} release them.
+     *
+     * @param theme The theme of the widgets, whose font stays the game's (never {@code null}).
+     * @param cache The image cache of the game (never {@code null}).
+     * @param textures The texture store of the render backend (never {@code null}).
+     * @param objects What the game exposes to the selection, kept current by the game while the interface is open
+     *            (never {@code null}).
+     * @param frontEnd The front-end of the device (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the editor is closed or the interface already open.
+     * @throws ResourceException If an image of the theme cannot be read.
+     */
+    public void openInterface(UiTheme theme,
+                              ImageCache cache,
+                              TextureStore textures,
+                              LiveObjects objects,
+                              LiveFrontEnd frontEnd)
+    {
+        if (theme == null || cache == null || textures == null)
+        {
+            throw new IllegalArgumentException("Theme, cache and textures must not be null");
+        }
+        if (objects == null || frontEnd == null)
+        {
+            throw new IllegalArgumentException("Objects and front-end must not be null");
+        }
+        checkOpen();
+        if (ui != null)
+        {
+            throw new IllegalStateException("Interface already open");
+        }
+        ui = new LiveInterface(this, theme, cache, textures, objects, frontEnd);
+        pause();
+    }
+
+    /**
+     * Tells whether the interface is open.
+     *
+     * @return {@code true} between {@link #openInterface} and {@link #closeInterface()}.
+     */
+    public boolean isInterfaceOpen()
+    {
+        return ui != null;
+    }
+
+    /**
+     * Closes the interface: saves the journal (a failure is reported as a refusal), resumes the world at its slowdown
+     * and closes the screens of the interface, releasing what they acquired. Its selection and pages are dropped; the
+     * documents and the journal are kept. Nothing happens while it is closed.
+     */
+    public void closeInterface()
+    {
+        if (ui != null)
+        {
+            ui.close();
+            ui = null;
+            resume();
+            try
+            {
+                save();
+            }
+            catch (final ResourceException exception)
+            {
+                report(JOURNAL, exception);
+            }
+        }
+    }
+
+    /**
+     * Updates the interface with the input of a step: the controls bar, the inspector, then the selection. The game
+     * calls it once per step, before {@link #stepsWorld()}. Nothing happens while the interface is closed. Allocates
+     * nothing while nothing changes.
+     *
+     * @param input The input of the step, filled by the game (never {@code null}); read, not kept.
+     * @param view The view of the camera of the frame, from meters to pixels of the frame (never {@code null}).
+     * @param seconds The duration of the step, in seconds (finite, at least {@code 0}).
+     * @return {@code true} if the interface is open and the pointer pressed, held or released inside the frame, or over
+     *         a widget: the game ignores the pointer for its world then.
+     * @throws IllegalArgumentException If an argument is {@code null} or the duration invalid.
+     */
+    public boolean update(UiInput input, ViewTransform view, double seconds)
+    {
+        if (input == null || view == null)
+        {
+            throw new IllegalArgumentException("Input and view must not be null");
+        }
+        return ui != null && ui.update(input, view, seconds);
+    }
+
+    /**
+     * Draws the interface: the outline of the selection on {@code layer}, the widgets from {@code layer + 1} (their
+     * texts on {@code layer + 2}, their tooltips up to {@code layer + 4}). Nothing is drawn while the interface is
+     * closed. Allocates nothing.
+     *
+     * @param commands The command buffer of the frame (never {@code null}).
+     * @param view The view of the camera of the frame (never {@code null}).
+     * @param layer The layer of the outline.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public void render(CommandBuffer commands, ViewTransform view, int layer)
+    {
+        if (commands == null || view == null)
+        {
+            throw new IllegalArgumentException("Commands and view must not be null");
+        }
+        if (ui != null)
+        {
+            ui.render(commands, view, layer);
+        }
+    }
+
+    /**
+     * Returns the file whose page the inspector shows.
+     *
+     * @return The key of the file of the selection, {@code null} if nothing is selected or the interface is closed.
+     */
+    public ResourceKey getShownFile()
+    {
+        ResourceKey shown = null;
+        if (ui != null)
+        {
+            shown = ui.getShownFile();
+        }
+        return shown;
+    }
+
+    /**
+     * Returns the interface.
+     *
+     * @return The interface, {@code null} while closed.
+     */
+    LiveInterface getInterface()
+    {
+        return ui;
+    }
+
+    /**
+     * Closes the editor: closes its interface, saves the journal, then drops its documents and reloaders; the changes
+     * still in the inbox are ignored when delivered. A second call does nothing.
      *
      * @throws ResourceException If the store cannot write the journal; the editor is closed all the same.
      */
@@ -451,6 +627,11 @@ public final class LiveEditor
     {
         if (!closed)
         {
+            if (ui != null)
+            {
+                ui.close();
+                ui = null;
+            }
             try
             {
                 save();
@@ -493,7 +674,7 @@ public final class LiveEditor
             }
             catch (final DefinitionException | ResourceException exception)
             {
-                refuse(key, exception);
+                report(key, exception);
             }
         }
     }
@@ -518,12 +699,12 @@ public final class LiveEditor
                 }
                 else
                 {
-                    refuse(key, new IllegalStateException((undo ? "Nothing to undo: " : "Nothing to redo: ") + key));
+                    report(key, new IllegalStateException((undo ? "Nothing to undo: " : "Nothing to redo: ") + key));
                 }
             }
             catch (final DefinitionException | ResourceException exception)
             {
-                refuse(key, exception);
+                report(key, exception);
             }
         }
     }
@@ -562,62 +743,22 @@ public final class LiveEditor
             }
             catch (final DefinitionException | ResourceException | IllegalArgumentException exception)
             {
-                refuse(document.getKey(), exception);
+                report(document.getKey(), exception);
             }
         }
     }
 
     /**
-     * Reports a refusal.
+     * Reports a refusal: kept as the last one, counted and logged.
      *
      * @param key The key of the file.
      * @param exception The refusal.
      */
-    private void refuse(ResourceKey key, RuntimeException exception)
+    void report(ResourceKey key, RuntimeException exception)
     {
         lastRefusal = exception;
         refusals++;
         log.log(LogLevel.WARNING, REFUSED + key.path(), exception);
-    }
-
-    /**
-     * Opens the document of a file in the edit format named by its {@code format} member.
-     *
-     * @param key The key of the file.
-     * @return The document.
-     * @throws DefinitionException If the file is not a JSON object, its format has no edit format, or the edit format
-     *             refuses it.
-     * @throws ResourceException If the file cannot be read.
-     */
-    private EditDocument open(ResourceKey key)
-    {
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        final JsonObject root = reader.read(bytes, key.path()).asObject();
-        final String name = root.has(Configuration.FORMAT) ? root.get(Configuration.FORMAT).asString() : null;
-        final EditFormat format = formats.get(name);
-        if (format == null)
-        {
-            throw new DefinitionException("No edit format for the format " + name,
-                                          key.path(),
-                                          root.getLine(),
-                                          root.getColumn(),
-                                          root.getPath());
-        }
-        return EditDocument.open(bytes, key, format, resources);
-    }
-
-    /**
-     * Adds an edit format.
-     *
-     * @param format The format.
-     * @throws IllegalArgumentException If it is {@code null} or its name is already given.
-     */
-    private void addFormat(EditFormat format)
-    {
-        if (format == null || formats.put(format.name(), format) != null)
-        {
-            throw new IllegalArgumentException("A format is null or named twice");
-        }
     }
 
     /**
