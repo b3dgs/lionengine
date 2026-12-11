@@ -76,6 +76,41 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-audio-codec-sc68</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0355: the sc68 natives of the desktop systems, at runtime: the decoder loads the one of the running
+             system, as a desktop game does. -->
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>sc68</artifactId>
+            <version>${sc68.version}</version>
+            <classifier>natives-linux</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>sc68</artifactId>
+            <version>${sc68.version}</version>
+            <classifier>natives-linux-arm64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>sc68</artifactId>
+            <version>${sc68.version}</version>
+            <classifier>natives-macos</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>sc68</artifactId>
+            <version>${sc68.version}</version>
+            <classifier>natives-windows</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-platform-api</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -248,6 +283,14 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-audio-api</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- ADR-0355: the test music of audio-codec-sc68 (68000 code of this project) for Sc68ExampleTest. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-audio-codec-sc68</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
             <scope>test</scope>

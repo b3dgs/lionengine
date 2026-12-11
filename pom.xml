@@ -54,6 +54,7 @@
         <module>lionengine-input-glfw</module>
         <module>lionengine-audio-javasound</module>
         <module>lionengine-audio-codec-ogg</module>
+        <module>lionengine-audio-codec-sc68</module>
         <module>lionengine-graphics-imageio</module>
         <module>lionengine-edit</module>
         <module>lionengine-edit-live</module>
@@ -78,6 +79,8 @@
         <junit.version>6.1.3</junit.version>
         <!-- ADR-0121: LWJGL 3 (core, SDL3 bindings and their natives) of the desktop modules that use it. -->
         <lwjgl.version>3.4.3</lwjgl.version>
+        <!-- ADR-0355: the sc68 decoder (b3dgs/sc68: Java binding, natives JARs, Android AAR) of audio-codec-sc68. -->
+        <sc68.version>3.0.0-SNAPSHOT</sc68.version>
         <!-- ADR-0164: the JVM options of the tests that load LWJGL. Both only silence the warnings of JDK 25 about the
              natives of LWJGL (restricted methods) and its sun.misc.Unsafe memory access (ADR-0121). -->
         <lwjgl.jvmArgs>--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow</lwjgl.jvmArgs>

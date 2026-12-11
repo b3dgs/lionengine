@@ -1,0 +1,86 @@
+# Feature: Atari ST and Amiga music (`audio-codec-sc68`)
+
+**Status: VALIDATED** (written on 2026-12-11 from the owner request of the same day: play the SC68 files and the original Sonic Arranger modules of the Lionheart remake, on the desktop and on Android; [ADR-0355](../decisions/0355-audio-codec-sc68-atari-st-and-amiga-music.md) ACCEPTED).
+
+- Owner: project owner
+- Roadmap phase: none of [`../roadmap.md`](../roadmap.md): an owner request beside the audio area, done in one batch
+- Affected modules: `audio-codec-sc68` (new, shared), `examples`; `android/api-lint` (the binding JAR for the lint of the shared sources); the native part in the repository `b3dgs/sc68`
+- Requirements: `REQ-AUDIO-002`, `REQ-AUDIO-006`, `REQ-AUDIO-009`
+- Applicable ADRs: [`ADR-0020`](../decisions/0020-no-reflection-factory-registry-and-capability-lookup.md) (decoders registered by the game), [`ADR-0068`](../decisions/0068-long-sounds-streaming-backend-pull-and-playlists.md) (`AudioStreamDecoder`, `PcmSource`), [`ADR-0069`](../decisions/0069-audio-controls-gain-looping-pause.md) (a looping long sound opens its resource again), [`ADR-0072`](../decisions/0072-unchecked-decoder-and-stream-failures.md) (unchecked `AudioDecodingException`), [`ADR-0073`](../decisions/0073-audio-codec-ogg-desktop-ogg-vorbis-decoder.md) (the frame limit and the blocks of `decode`), [`ADR-0355`](../decisions/0355-audio-codec-sc68-atari-st-and-amiga-music.md) (ACCEPTED)
+- Open questions involved: `OQ-276` (no `close` on `PcmSource`) and `OQ-277` (the track of a resource), open, their assumptions in place
+- Editor impact: none; a music is a resource the editor lists by key like any sound, no parameter schema is added ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 9)
+
+## Objective
+
+A game plays the music of the Atari ST and the Amiga as written for those machines: SC68 and SNDH files, and Sonic Arranger modules as the games stored them, without converting them first. The music is emulated (68000, YM-2149, Paula) by sc68 into 16-bit stereo PCM and played as any long sound: streamed, looped, in playlists, or decoded on request.
+
+## Out of scope
+
+- The editor format of Sonic Arranger (`SOARV1.0`) and raw Amiga samples (owner, 2026-12-11).
+- The player routine of Sonic Arranger: the engine ships none; the game gives it.
+- Native builds in the engine: the library and its binding come from `com.b3dgs:sc68` ([ADR-0355](../decisions/0355-audio-codec-sc68-atari-st-and-amiga-music.md) decision 1).
+- The replay routines of the sc68 data (SC68 files with an `RE` chunk), left out of the minimal build.
+- Choosing a track per resource (`OQ-277`); the release of a dropped source at once (`OQ-276`).
+
+## Expected behavior
+
+Values from [ADR-0355](../decisions/0355-audio-codec-sc68-atari-st-and-amiga-music.md):
+
+- Registration: the game creates the decoders once and registers them by extension on its `LongSoundLoader` (or `ShortSoundCache`): `Sc68Decoder` for `sc68` and `sndh`, `SonicArrangerDecoder` for `sa`. Creating a decoder loads the natives; missing natives throw `UnsatisfiedLinkError` (decision 2).
+- Output: 16-bit stereo at 44,100 Hz (`DEFAULT_SAMPLE_RATE`) or the rate given, 8,000 to 96,000 Hz; the mixer resamples (decision 3).
+- `Sc68Decoder`: SC68 files, packed with gzip or ICE or not, and SNDH files; track 1 or the track given (from 1); played once for the length its file states, 3 minutes when it states none (decision 3).
+- `SonicArrangerDecoder`: a module with its player (the file starts with the seven `0x4EFA` entries of the jump table, the module after them at an even offset), or a module alone from its first byte played with the player given at creation (the player alone, or any module file with its player; at most 65,536 bytes of player); subsong 1 or the one given (from 1); its tempo the replay rate (50 for 0); played once for its computed length (decisions 4 and 5).
+- Length of a subsong: positions from the first, rows times the speed of each row; `F` sets the speed from its row, `D` ends the position, `B` jumps, `9` sets the rows of the next positions (1 to 64); the song ends past its last position or on a position already played; longer than one hour is refused (decision 5).
+- Refused with `AudioDecodingException` (decision 6): a file sc68 does not load, a truncated SC68 file, a missing track or subsong, a subsong without length, a file without module, a module alone without player, an empty file, a file above 4 MiB (`MAX_FILE_BYTES`), an emulation failure while reading (after the frames before it; the source then reads 0). Refused with `IllegalArgumentException`: a track or subsong below 1, a rate out of range, a frame limit not positive, a player without jump table or above the limit, a `null` player or stream.
+- `decode`: in blocks of 16,384 frames within the frame limit, 1,920,000 frames by default; `open`: no limit (decision 7).
+
+## Envisaged APIs / contracts
+
+`Sc68Decoder` and `SonicArrangerDecoder`, both final and implementing `AudioStreamDecoder`, are the only public types (signatures in [ADR-0355](../decisions/0355-audio-codec-sc68-atari-st-and-amiga-music.md), "Impact on modules and APIs"). No sc68 type is public. The test JAR publishes `Sc68TestMusic`, the test music written for the engine.
+
+## Batches (order)
+
+1. **The decoders** (done 2026-12-11): the module, both decoders, the contract suite bound on both, unit and integration tests, `Sc68Example`; `REQ-AUDIO-002`, `REQ-AUDIO-006`. Depends on the publication of `com.b3dgs:sc68` (`b3dgs/sc68`). Model Opus, effort high.
+
+## Lifecycle and concurrency
+
+The decoders are immutable and thread-safe; loading workers may open several sources at once. A source is read by one thread at a time. The stream given to `open` is read to its end and never closed. A source holds a native decoder until its track ends or fails, or until it is unreachable and another source is opened (`OQ-276`).
+
+## Units and Android/DEX compatibility
+
+Rates in Hz, lengths in frames (one sample per channel), ticks of a subsong at its tempo in Hz, file sizes in bytes. Shared module (Java 21): no API above 26 (`ByteArrayOutputStream.write` rather than `writeBytes`, no `InputStream.readNBytes`, a `PhantomReference` rather than `Cleaner`); the binding `com.b3dgs.sc68.Sc68` is Java 11 with native methods; the AAR `android` of `com.b3dgs:sc68` brings `libsc68.so` for arm64-v8a, armeabi-v7a and x86_64 (minimum API 26, 16 KB pages). Compiled against `android.jar` by `api-lint`; not run on a device by batch 1.
+
+## Dependencies
+
+`audio-api` and `com.b3dgs:sc68` ([`../dependencies.md`](../dependencies.md)); no other engine module depends on `audio-codec-sc68` but `examples`. Forbidden: any sc68 type in a public API, any use of `com.b3dgs.sc68` outside this module.
+
+## Tests
+
+- Unit tests: `SonicArrangerModuleTest` (lengths and effects, refused tables and subsongs, module search, pure Java).
+- Contract tests: `AudioDecoderContract` by `Sc68DecoderContractTest` and `SonicArrangerDecoderContractTest`.
+- Integration tests: `Sc68DecoderTest`, `SonicArrangerDecoderTest` (natives of the running desktop system), `Sc68AudioTest` (streamed, looping and fully decoded long sounds on the fake backend), `Sc68ExampleTest`.
+- Platform/performance tests: none; the decoders run headless.
+
+## State
+
+Batch 1 done on 2026-12-11 ([ADR-0355](../decisions/0355-audio-codec-sc68-atari-st-and-amiga-music.md)). Checked by the agent outside the repository on the owner's Lionheart files (not committed: no provenance record): the swamp module played with the player taken from a module saved with it decodes to the same samples as its hand-converted SC68 file (20 s), and its computed length, 284.52 s, is the period of its decoded samples. Gaps: `OQ-276`, `OQ-277`; the effects `B` and `9` unverified on real modules; no device run on Android.
+
+## Acceptance criteria
+
+- [x] Requirements covered.
+- [ ] API reviewed in the pull request.
+- [x] Automated tests added and passing.
+- [x] Complete Javadoc.
+- [x] Headless example, its rows in the sources of the API index (`docs/api-index/`) and of the traceability matrix (`docs/traceability/`), the `batch-status` block of this page and the area of `docs/engine-features.md` (capability sentence and `area-state` line) updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
+- [x] No forbidden coupling.
+- [ ] Android/DEX compatibility verified (compiled by `api-lint`; a device run waits for a game).
+
+<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+order: 362
+phase: 5–6
+modules: `audio-codec-sc68`, `examples`
+requirements: REQ-AUDIO-002, REQ-AUDIO-006
+batches: 1
+done: 1 (2026-12-11, ADR-0355)
+remaining: none
+-->

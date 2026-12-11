@@ -47,8 +47,10 @@ android {
 
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
-    // The only library a shared module depends on: JOrbis, for the sources of audio-codec-ogg (ADR-0073, ADR-0126).
+    // The libraries the shared modules depend on: JOrbis, for the sources of audio-codec-ogg (ADR-0073, ADR-0126), and
+    // the sc68 binding, for the sources of audio-codec-sc68 (ADR-0355; its natives are not needed to lint).
     implementation(libs.jorbis)
+    implementation(libs.sc68)
 }
 
 // The Android modules (platform-android, ADR-0110; resources-android and graphics-android, ADR-0116; input-android,
