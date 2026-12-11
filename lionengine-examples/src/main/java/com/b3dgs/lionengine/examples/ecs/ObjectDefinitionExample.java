@@ -40,7 +40,10 @@ import com.b3dgs.lionengine.ecs.World;
  * {@link ObjectDefinition#create()} gives a pending object whose traits, initialized from the file, appear with it at
  * the next flush. Creating from a read definition allocates nothing. A parameter the factory does not read, such as
  * the typo {@code "setps"}, fails with a {@link DefinitionException} giving the file, line, column, JSON path, id and
- * parameter. Headless; {@link #run(Log)} logs the result.
+ * parameter. When the file changes while objects live (an editor between two steps), the file is read again and
+ * {@link ObjectDefinition#replaceTrait(long, String)} gives a living object the trait of one registry id from the new
+ * definition at the next flush, its other traits staying the same instances ({@link #LONGER}). Headless;
+ * {@link #run(Log)} logs the result.
  * </p>
  *
  * @since 11.0.0
@@ -64,6 +67,8 @@ public final class ObjectDefinitionExample
         }""";
     /** The same file with a typo in a parameter name. */
     public static final String TYPO = BOMB.replace("\"steps\"", "\"setps\"");
+    /** The same file after a change of the fuse: it burns for five steps. */
+    public static final String LONGER = BOMB.replace("\"steps\": 3", "\"steps\": 5");
     /** Resource key of the file, reported in errors. */
     public static final String SOURCE = "objects/bomb.json";
     /** Bombs created by {@link #run(Log)}. */
@@ -142,7 +147,8 @@ public final class ObjectDefinitionExample
     }
 
     /**
-     * Runs the example: creates three bombs from the definition, then reads the file with a typo.
+     * Runs the example: creates three bombs from the definition, gives the first the fuse of the changed file, then
+     * reads the file with a typo.
      *
      * @param log The log, at level {@link LogLevel#INFO} or finer to see the steps.
      * @return The bombs alive after the flush.
@@ -164,6 +170,10 @@ public final class ObjectDefinitionExample
         world.flush();
         log.log(LogLevel.INFO, "Bombs alive after the flush:", world.getObjectCount());
         log.log(LogLevel.INFO, "Fuse steps of the first bomb:", fuses.get(bombs[0]).getStepsLeft());
+
+        read(registry, LONGER).replaceTrait(bombs[0], FUSE_ID);
+        world.flush();
+        log.log(LogLevel.INFO, "Fuse steps after the file changed:", fuses.get(bombs[0]).getStepsLeft());
 
         try
         {

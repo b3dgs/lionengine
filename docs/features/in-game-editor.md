@@ -105,7 +105,7 @@ Module `edit-live`, root package `com.b3dgs.lionengine.edit.live` ([`../architec
 - `ParticleReloader` and `ObjectReloader` (batch 4): the two reloaders, fed by the game with the emitters and objects built from each file.
 - `LiveObjects` (batch 5): what the game exposes for the selection: the objects and effects, their boxes or positions in meters, the key of their file.
 - `Inspector` and `ObjectPicker` (batch 5): the pages built from the schemas and the selection by the pointer; possibly package-private.
-- Engine changes: in `ui` the stepper (batch 1); in `graphics` a way to give an emitter a new definition (proposed `ParticleEmitter.setDefinition(ParticleDefinition)`, batch 2); in `ecs` a way to replace, on a living object, the trait of a registry id with the one a definition builds (proposed on `ObjectDefinition`, batch 3). Each with its tests, Javadoc and API-index row, in the feature page of its module ([`ui-widgets.md`](ui-widgets.md), [`particles.md`](particles.md), [`ecs.md`](ecs.md)) as a batch that refers to this page.
+- Engine changes: in `ui` the stepper (batch 1); in `graphics` a way to give an emitter a new definition (proposed `ParticleEmitter.setDefinition(ParticleDefinition)`, batch 2); in `ecs` a way to replace, on a living object, the trait of a registry id with the one a definition builds (`ObjectDefinition.replaceTrait(long objectId, String registryId)`, batch 3, done on 2026-12-11). Each with its tests, Javadoc and API-index row, in the feature page of its module ([`ui-widgets.md`](ui-widgets.md), [`particles.md`](particles.md), [`ecs.md`](ecs.md)) as a batch that refers to this page.
 
 ## Batches (order)
 
@@ -143,6 +143,8 @@ Specified on 2026-12-11 (phase E2, owner acceptance of the recommended options).
 
 - Batch 1, a stepper in `ui` (2026-12-11, [ADR-0347](../decisions/0347-ui-stepper-widget-for-touch-editing.md), written on [`ui-widgets.md`](ui-widgets.md) as its batch 9): `Stepper` with a `-` and a `+` part, a tap or a held press stepping it with the repeat of a held direction, `LEFT` and `RIGHT` across the axis, clamped to the bounds it has (`Stepper.NO_MIN`, `Stepper.NO_MAX`), its value text given by the game, `onChanged` once per change; the analysis of "Touch widgets" checked against the code, no other widget missing; `OQ-274` resolved by the ADR (its file deleted, its row resolved). The batch 5 inspector reads the value of a stepper as a `double` and writes the text it shows itself in `onChanged`. Tests `StepperTest`, `StepperRenderTest`, `StepperExampleTest`; example `StepperExample`. Gaps: none.
 
+- Batch 3, a trait of a definition applied again to a living object (2026-12-11, written on [`ecs.md`](ecs.md) as its batch 9): `ObjectDefinition.replaceTrait(long objectId, String registryId)`, the trait of a registry id of the definition replacing the trait of that type on an alive object at the next flush, initialized from the definition's values as at creation, the other traits the same instances; the events those of a replacement (`onTraitRemoved` then `onTraitAdded`, `onTraitAdded` alone for a trait the object lacked); refused (`IllegalArgumentException`) for an id the definition does not hold and a stale ID, (`IllegalStateException`) for a pending object; no allocation. The engine already replaced a trait added over an existing one, so the change is the entry of the definition, not the storage. Gap: the acceptance names a `maxSpeed` of `Movable`; the tests of `ecs` use the test trait `Health` (the standard traits live in `traits`) and the factories of the standard traits are unchanged, so the reloader of batch 4 proves it on `lionengine:movable`. No ADR: no module boundary, accepted contract or dependency changed.
+
 ## Acceptance criteria
 
 - [ ] Requirements covered: `REQ-EDIT-004` for particles, object definitions (batches 4 to 7) and sprite sheets (batch 8); `REQ-EDIT-007` through [`edit-documents.md`](edit-documents.md); `REQ-EDIT-005` for the development profile (batches 6 and 7).
@@ -159,6 +161,6 @@ phase: E2
 modules: `edit-live`; batch 1 `ui`; batch 2 `graphics`; batch 3 `ecs`; batches 4 and 5 `examples`; batch 6 `showcase`, `showcase-editor`; batch 7 `android/showcase`; batch 8 `graphics`, `examples`
 requirements: REQ-EDIT-004, REQ-EDIT-005, REQ-EDIT-007
 batches: 8
-done: 1 (2026-12-11, ADR-0347)
-remaining: 2 to 8; next: batch 2 (a particle emitter given a new definition)
+done: 1 (2026-12-11, ADR-0347), 3 (2026-12-11, ADR-0335)
+remaining: 2, 4 to 8; next: batch 2 (a particle emitter given a new definition)
 -->
