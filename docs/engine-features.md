@@ -505,7 +505,7 @@ Specified on 2026-12-06 from rank 11 of the gap analysis and decided the same da
 ## Editor
 <!-- area-state: In progress | phase: E1–E7 -->
 
-[`features/editor.md`](features/editor.md) (overview and phases), [`features/parameter-schemas.md`](features/parameter-schemas.md) (phase E1), [`features/editor-command-line.md`](features/editor-command-line.md) (end of phase E1), [`features/edit-documents.md`](features/edit-documents.md) and [`features/in-game-editor.md`](features/in-game-editor.md) (phase E2)
+[`features/editor.md`](features/editor.md) (overview and phases), [`features/parameter-schemas.md`](features/parameter-schemas.md) (phase E1), [`features/editor-command-line.md`](features/editor-command-line.md) (end of phase E1), [`features/edit-documents.md`](features/edit-documents.md) and [`features/in-game-editor.md`](features/in-game-editor.md) (phase E2), [`features/background-file.md`](features/background-file.md) (a background file and its live editing, proposed on 2026-12-11, waiting for the owner's answers)
 
 Specified on 2026-12-10 (owner request of 2026-12-08, every decision of the decision packet of pull request #1317 accepted by the owner on 2026-12-10, [ADR-0330](decisions/0330-engine-editor-scope-and-organization.md) to [ADR-0337](decisions/0337-agent-surface-of-the-editor.md)): an editor of the data the engine reads, built on the engine, in phases E1 to E7 ([`roadmap.md`](roadmap.md), "Editor phases E0 to E7"); phase E1 is built (below), and phase E2 is specified on 2026-12-11 (owner decisions of that day). Once built:
 
