@@ -200,6 +200,26 @@ final class Dust
     }
 
     /**
+     * Returns the emitter of the puffs of a run, for the in-game editor.
+     *
+     * @return The emitter built from {@link #RUN_FILE}.
+     */
+    ParticleEmitter getRunEmitter()
+    {
+        return run;
+    }
+
+    /**
+     * Returns the emitter of the puffs of a landing, for the in-game editor.
+     *
+     * @return The emitter built from {@link #LANDING_FILE}.
+     */
+    ParticleEmitter getLandingEmitter()
+    {
+        return puffs;
+    }
+
+    /**
      * Releases the emitters and their textures.
      */
     void release()

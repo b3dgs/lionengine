@@ -145,6 +145,12 @@ public final class Game extends ShowcaseGame
     private final Controls controls = new Controls(settings);
     /** Debug tools of a development build, {@code null} otherwise. */
     private Probe probe;
+    /** In-game editor of a development build, {@code null} otherwise. */
+    private Editing editing;
+    /** The resources of the files of the game. */
+    private final Resources resources;
+    /** The store of the saves, {@code null} until the game keeps its settings. */
+    private SaveStore store;
     /** Level and images. */
     private final Assets assets;
     /** Sounds. */
@@ -168,6 +174,7 @@ public final class Game extends ShowcaseGame
     private Game(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
     {
         super(platform, renderer, resources, COMMANDS, clock, log);
+        this.resources = resources;
         assets = new Assets(resources, renderer.getTextureStore());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         setFont(assets.getFont());
@@ -185,6 +192,7 @@ public final class Game extends ShowcaseGame
     @Override
     public void keepSettings(SaveStore store)
     {
+        this.store = store;
         keep(store, NAME, settings);
         controls.apply(settings);
         applyRumble();
@@ -236,6 +244,10 @@ public final class Game extends ShowcaseGame
     @Override
     protected void release()
     {
+        if (editing != null)
+        {
+            editing.exit();
+        }
         if (probe != null)
         {
             probe.close();
@@ -282,6 +294,47 @@ public final class Game extends ShowcaseGame
     Probe getProbe()
     {
         return probe;
+    }
+
+    /**
+     * Gives the game its in-game editor: a development build, decided by the launcher (in-game-editor.md). The editor
+     * is created with the play scene and closed with it.
+     *
+     * @param editor The editor, {@code null} for none.
+     */
+    void setEditing(Editing editor)
+    {
+        editing = editor;
+    }
+
+    /**
+     * Returns the in-game editor.
+     *
+     * @return The editor, {@code null} when the game is not a development build with the editor.
+     */
+    Editing getEditing()
+    {
+        return editing;
+    }
+
+    /**
+     * Returns the resources of the files of the game.
+     *
+     * @return The resources.
+     */
+    Resources getResources()
+    {
+        return resources;
+    }
+
+    /**
+     * Returns the store of the saves the game keeps its settings in, the writable storage of the game.
+     *
+     * @return The store, {@code null} until {@link #keepSettings(SaveStore)} gave one.
+     */
+    SaveStore getStore()
+    {
+        return store;
     }
 
     /**

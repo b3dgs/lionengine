@@ -221,8 +221,19 @@ final class Level
      */
     private static JsonValue readDefinition(Resources resources, String name)
     {
-        final ResourceKey key = new ResourceKey(FOLDER + name + EXTENSION);
+        final ResourceKey key = getDefinitionKey(name);
         return new JsonReader().read(resources.readBytes(key, DEFINITION_LIMIT), key.path());
+    }
+
+    /**
+     * Returns the key of the definition file of rigid bodies.
+     *
+     * @param name The name of the definition, as the bodies give it.
+     * @return The key of the file, {@code levels/<name>.json}.
+     */
+    static ResourceKey getDefinitionKey(String name)
+    {
+        return new ResourceKey(FOLDER + name + EXTENSION);
     }
 
     /**

@@ -1,0 +1,523 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.meadow;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.edit.EditFormat;
+import com.b3dgs.lionengine.edit.Journal;
+import com.b3dgs.lionengine.edit.Operation;
+import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.edit.live.LiveEditor;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.physics.OrientedBox;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.showcase.DesktopLauncher;
+import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.SettingsFixture;
+import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
+
+/**
+ * Headless tests of the in-game editor of the development build of Fox Hop, over the recording backend: created only
+ * for a development build that is not a package, opened and closed by {@code F4} over the play scene, the dust and the
+ * light crates changed between two steps and undone, the pointer selecting an effect, and the journal saved to the
+ * writable storage (REQ-EDIT-004, REQ-EDIT-005, REQ-EDIT-007, in-game-editor.md, batch 6).
+ */
+final class LiveEditTest
+{
+    /** One frame at 60 frames per second, in nanoseconds. */
+    private static final long FRAME = 16_666_667L;
+    /** Frames per second. */
+    private static final int SECOND = 60;
+    /** Drag of the dust of a run in its file. */
+    private static final double RUN_DRAG = 4.0;
+    /** Drag of the dust of a run after the change. */
+    private static final double NEW_DRAG = 8.0;
+    /** Half width of a light crate in its file, in meters. */
+    private static final double CRATE_HALF = 0.5;
+    /** Half width of a light crate after the change, in meters. */
+    private static final double NEW_HALF = 0.6;
+    /** Bodies of the level: the post and the three light crates. */
+    private static final int BODIES = 4;
+    /** The light crates of the level. */
+    private static final int CRATES = 3;
+    /** The effects the game lists: the two dusts and the sparkles. */
+    private static final int EFFECTS = 3;
+    /** Layers the interface of the editor draws over its own, above the one of its outline. */
+    private static final int LAYERS = 4;
+    /** Largest data file read, in bytes. */
+    private static final int FILE_LIMIT = 65_536;
+    /** Tolerance on a length, in meters. */
+    private static final double EPSILON = 1.0e-9;
+    /** The file of the light crates. */
+    private static final ResourceKey CRATE = new ResourceKey("levels/light-crate.json");
+    /** The change of the drag of the dust, as the widget of the inspector makes it. */
+    private static final OperationGroup DRAG = new OperationGroup(List.of(Operation.replace("/drag", NEW_DRAG)),
+                                                                  "drag");
+    /** The change of the half width of a light crate. */
+    private static final OperationGroup HALF = new OperationGroup(List.of(Operation.replace("/traits/"
+                                                                                            + Physics.RIGID_BODY
+                                                                                            + "/halfWidth",
+                                                                                            NEW_HALF)),
+                                                                  "crate");
+    /** The time of the clock, in nanoseconds. */
+    private final long[] now = new long[1];
+    /** The saves, the writable storage of the game. */
+    private final SettingsFixture saves = new SettingsFixture();
+    /** The platform. */
+    private HeadlessPlatform platform;
+    /** The renderer. */
+    private RecordingBackend renderer;
+    /** The game. */
+    private Game game;
+
+    /**
+     * Creates the test.
+     */
+    LiveEditTest()
+    {
+        super();
+    }
+
+    /**
+     * Closes the game, once.
+     */
+    @AfterEach
+    void close()
+    {
+        if (game != null)
+        {
+            game.close();
+            game = null;
+        }
+    }
+
+    /**
+     * Creates the game and plays up to the end of the ready pause.
+     *
+     * @param debug {@code true} for the debug argument.
+     * @param packaged {@code true} for a game started from a package.
+     */
+    private void play(boolean debug, boolean packaged)
+    {
+        platform = new HeadlessPlatform(Game.WIDTH,
+                                        Game.HEIGHT,
+                                        DisplayOptions.initialRequest(Game.WIDTH, Game.HEIGHT),
+                                        saves.getLog().getSink());
+        renderer = new RecordingBackend();
+        platform.attach(renderer);
+        game = FoxHop.create(platform,
+                             renderer,
+                             () -> now[0],
+                             saves.getLog(),
+                             debug,
+                             FoxHop.isDevelopment(debug, packaged));
+        game.keepSettings(saves.getStore());
+        game.start();
+        frames(2);
+        tap(Key.ENTER);
+        frames((int) (Tuning.READY_TIME * SECOND) + 2);
+        assertInstanceOf(PlayScene.class, game.getScenes().getActive());
+    }
+
+    /**
+     * Runs frames.
+     *
+     * @param count The frames.
+     */
+    private void frames(int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            now[0] += FRAME;
+            platform.iterate();
+        }
+    }
+
+    /**
+     * Presses and releases a key.
+     *
+     * @param code The code.
+     */
+    private void tap(int code)
+    {
+        final InputState input = game.getInput();
+        input.press(code);
+        frames(1);
+        input.release(code);
+        frames(1);
+    }
+
+    /**
+     * Returns the editor of the play scene.
+     *
+     * @return The editor.
+     */
+    private LiveEditor editor()
+    {
+        final LiveEditing editing = assertInstanceOf(LiveEditing.class, game.getEditing());
+        return editing.getEditor();
+    }
+
+    /**
+     * Returns the stage of the play scene.
+     *
+     * @return The stage.
+     */
+    private Stage stage()
+    {
+        return ((PlayScene) game.getScenes().getActive()).getStage();
+    }
+
+    /**
+     * Returns the half width of the shape of a body.
+     *
+     * @param id The body.
+     * @return The half width, in meters.
+     */
+    private double half(long id)
+    {
+        return ((OrientedBox) stage().getActors().getPhysics().getBodies().get(id).getConvexShape()).getHalfWidth();
+    }
+
+    /**
+     * Counts the light crates alive whose half width is a value.
+     *
+     * @param half The half width, in meters.
+     * @return The crates.
+     */
+    private int crates(double half)
+    {
+        final Physics physics = stage().getActors().getPhysics();
+        int count = 0;
+        for (int i = 0; i < physics.getPlacedCount(); i++)
+        {
+            if (CRATE.equals(physics.getPlacedFile(i)) && Math.abs(half(physics.getPlacedId(i)) - half) < EPSILON)
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Returns the drag of the emitter of the dust of a run.
+     *
+     * @return The drag.
+     */
+    private double drag()
+    {
+        return game.getParticles().getDust().getRunEmitter().getDefinition().getDrag();
+    }
+
+    /**
+     * Counts the entries of the last frame on the layers of the interface of the editor.
+     *
+     * @return The entries of the interface.
+     */
+    private long interfaceEntries()
+    {
+        return renderer.getLastFrame()
+                       .stream()
+                       .filter(command -> command.getLayer() >= LiveEditing.LAYER
+                                          && command.getLayer() <= LiveEditing.LAYER + LAYERS)
+                       .count();
+    }
+
+    /**
+     * Reads the journal the editor saved.
+     *
+     * @return The text of the journal, {@code null} if none was saved.
+     */
+    private String saved()
+    {
+        String text = null;
+        if (!saves.getStore().list("edit").isEmpty())
+        {
+            text = saves.getStore().read(LiveEditor.JOURNAL, (key, data) -> new String(data, StandardCharsets.UTF_8));
+        }
+        return text;
+    }
+
+    /**
+     * Builds the journal the change of the dust must give, with the engine's own journal over a document opened from
+     * the same file: what the desktop editor applies.
+     *
+     * @return The journal of the group {@link #DRAG}.
+     */
+    private Journal expected()
+    {
+        final EditFormat format = new LiveFiles(game.getResources(), saves.getLog()).getFormats().get(0);
+        final byte[] bytes = game.getResources().readBytes(Dust.RUN_FILE, FILE_LIMIT);
+        final EditDocument document = EditDocument.open(bytes, Dust.RUN_FILE, format, game.getResources());
+        final Journal journal = new Journal();
+        journal.apply(document, DRAG);
+        return journal;
+    }
+
+    /**
+     * A development build that is not a package has the editor, closed, with the play scene.
+     */
+    @Test
+    void testDevelopmentBuild()
+    {
+        play(true, false);
+
+        assertNotNull(game.getEditing());
+        assertNotNull(editor());
+        assertFalse(editor().isInterfaceOpen());
+        assertFalse(editor().isPaused());
+    }
+
+    /**
+     * The game decides: the editor needs the debug argument and a game that is not a package, and the key does nothing
+     * without it.
+     */
+    @Test
+    void testDecision()
+    {
+        assertFalse(FoxHop.isDevelopment(false, false));
+        assertTrue(FoxHop.isDevelopment(true, false));
+        assertFalse(FoxHop.isDevelopment(true, true));
+        assertFalse(FoxHop.isDevelopment(false, true));
+        assertTrue(DesktopLauncher.isDebug("--debug"));
+        assertFalse(DesktopLauncher.isDebug());
+        assertFalse(DesktopLauncher.isPackaged());
+        System.setProperty(DesktopLauncher.PACKAGE_PROPERTY, "/opt/fox-hop/bin/Fox Hop");
+        try
+        {
+            assertTrue(DesktopLauncher.isPackaged());
+        }
+        finally
+        {
+            System.clearProperty(DesktopLauncher.PACKAGE_PROPERTY);
+        }
+        assertFalse(DesktopLauncher.isPackaged());
+    }
+
+    /**
+     * Without the debug argument, or in a package, the game holds no editor, {@code F4} does nothing and nothing is
+     * written.
+     */
+    @Test
+    void testNeverCreated()
+    {
+        play(false, false);
+        tap(Key.F4);
+        frames(2);
+
+        assertNull(game.getEditing());
+        assertNull(saved());
+        game.close();
+        game = null;
+
+        play(true, true);
+        tap(Key.F4);
+        frames(2);
+
+        assertNull(game.getEditing());
+        assertNull(saved());
+    }
+
+    /**
+     * {@code F4} opens the interface over the play scene, which pauses the world, and closes it, which saves the
+     * journal and resumes the world.
+     */
+    @Test
+    void testOpenAndClose()
+    {
+        play(true, false);
+
+        tap(Key.F4);
+        frames(2);
+        final double paused = stage().getActors().getTransformables().get(stage().getActors().getHero()).getX();
+        game.getInput().press(Key.RIGHT);
+        frames(SECOND / 2);
+
+        assertTrue(editor().isInterfaceOpen());
+        assertTrue(editor().isPaused());
+        assertEquals(paused,
+                     stage().getActors().getTransformables().get(stage().getActors().getHero()).getX(),
+                     EPSILON);
+        assertNull(saved());
+
+        tap(Key.F4);
+        frames(SECOND / 2);
+        game.getInput().release(Key.RIGHT);
+
+        assertFalse(editor().isInterfaceOpen());
+        assertFalse(editor().isPaused());
+        assertEquals(0L, interfaceEntries());
+        assertTrue(stage().getActors().getTransformables().get(stage().getActors().getHero()).getX() > paused);
+        assertEquals(new Journal().toText(), saved());
+    }
+
+    /**
+     * The interface lists the four bodies of the level and the three effects.
+     */
+    @Test
+    void testExposed()
+    {
+        play(true, false);
+        assertEquals(0L, interfaceEntries());
+        tap(Key.F4);
+        frames(2);
+
+        assertTrue(interfaceEntries() > 0L);
+        final LiveEditing editing = (LiveEditing) game.getEditing();
+        assertEquals(BODIES + EFFECTS, editing.getObjects().getCount());
+        assertFalse(editing.getObjects().isEffect(0));
+        assertTrue(editing.getObjects().isEffect(BODIES));
+        assertEquals(Dust.LANDING_FILE, editing.getObjects().getFile(BODIES));
+        assertEquals(Sparkles.FILE, editing.getObjects().getFile(BODIES + 1));
+        assertEquals(Dust.RUN_FILE, editing.getObjects().getFile(BODIES + 2));
+    }
+
+    /**
+     * A click of the mouse on the dust at the feet of the fox selects it, though the puff of its landing is there too, and shows the page of its file.
+     */
+    @Test
+    void testPointer()
+    {
+        play(true, false);
+        tap(Key.F4);
+        frames(2);
+        final Actors actors = stage().getActors();
+        final ViewTransform view = ((PlayScene) game.getScenes().getActive()).getCamera().getViewTransform(1.0);
+        final double x = view.toScreenX(actors.getTransformables().get(actors.getHero()).getX());
+        final double feet = actors.getTransformables().get(actors.getHero()).getY()
+                            - actors.getTransformables().get(actors.getHero()).getHeight() / 2.0;
+
+        game.getInput().setPointer(0, x, view.toScreenY(feet), true);
+        game.getInput().press(PointerButton.LEFT);
+        frames(1);
+        game.getInput().release(PointerButton.LEFT);
+        frames(2);
+
+        assertEquals(Dust.RUN_FILE, editor().getShownFile());
+    }
+
+    /**
+     * The drag of the dust of a run changed in the editor reaches its emitter at the start of the next step, never
+     * during a step, and undo gives the first drag back.
+     */
+    @Test
+    void testDust()
+    {
+        play(true, false);
+        assertEquals(RUN_DRAG, drag(), EPSILON);
+        final double landing = game.getParticles().getDust().getLandingEmitter().getDefinition().getDrag();
+
+        assertTrue(editor().post(Dust.RUN_FILE, DRAG));
+        assertEquals(RUN_DRAG, drag(), EPSILON);
+        frames(1);
+
+        assertEquals(NEW_DRAG, drag(), EPSILON);
+        assertEquals(landing, game.getParticles().getDust().getLandingEmitter().getDefinition().getDrag(), EPSILON);
+        game.getInput().press(Key.RIGHT);
+        frames(SECOND / 2);
+        assertTrue(game.getParticles().getDust().getRunCount() > 0);
+
+        assertTrue(editor().postUndo(Dust.RUN_FILE));
+        frames(1);
+
+        assertEquals(RUN_DRAG, drag(), EPSILON);
+        game.getInput().release(Key.RIGHT);
+    }
+
+    /**
+     * The half width of the light crate changed in the editor applies to the living crates, not to the post, and undo
+     * gives the first half width back.
+     */
+    @Test
+    void testCrates()
+    {
+        play(true, false);
+        assertEquals(CRATES, crates(CRATE_HALF));
+
+        assertTrue(editor().post(CRATE, HALF));
+        frames(2);
+
+        assertEquals(CRATES, crates(NEW_HALF));
+        assertEquals(0, crates(CRATE_HALF));
+        frames(SECOND);
+        assertEquals(CRATES, crates(NEW_HALF));
+
+        assertTrue(editor().postUndo(CRATE));
+        frames(2);
+
+        assertEquals(CRATES, crates(CRATE_HALF));
+        assertEquals(0, crates(NEW_HALF));
+    }
+
+    /**
+     * While the interface pauses the world a change is seen at once, and the crates of the next life are built with
+     * the document as the editor holds it.
+     */
+    @Test
+    void testNextLife()
+    {
+        play(true, false);
+        tap(Key.F4);
+        assertTrue(editor().post(CRATE, HALF));
+        frames(2);
+        assertEquals(CRATES, crates(NEW_HALF));
+
+        stage().start(Tuning.DEFAULT_LIVES, Tuning.DEFAULT_HEALTH);
+        assertEquals(0, crates(NEW_HALF));
+        frames(2);
+
+        assertEquals(CRATES, crates(NEW_HALF));
+    }
+
+    /**
+     * Leaving the play scene closes the editor and saves the journal of the changes, as the desktop editor applies
+     * it, and the next run starts with an empty one.
+     */
+    @Test
+    void testJournal()
+    {
+        play(true, false);
+        assertTrue(editor().post(Dust.RUN_FILE, DRAG));
+        frames(2);
+        assertEquals(1, editor().getJournalSize());
+
+        game.showMenu();
+        frames(2);
+
+        assertEquals(expected().toText(), saved());
+        game.showMatch();
+        frames(2);
+        assertEquals(0, editor().getJournalSize());
+    }
+}

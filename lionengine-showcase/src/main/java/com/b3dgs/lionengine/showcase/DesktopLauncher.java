@@ -69,6 +69,11 @@ public final class DesktopLauncher
     public static final String LWJGL_ARGUMENT = "--lwjgl";
     /** Launch argument of the development builds: a game that has a debug overlay enables it (ADR-0215). */
     public static final String DEBUG_ARGUMENT = "--debug";
+    /**
+     * System property the native launchers of a packaged game set (ADR-0310: {@code jpackage} gives its launcher the
+     * path of the application), the way a game tells that it runs from a package.
+     */
+    public static final String PACKAGE_PROPERTY = "jpackage.app-path";
 
     /** Game id of the showcase, the name of its folder of per-user data. */
     public static final String GAME_ID = "lionengine-showcase";
@@ -262,6 +267,16 @@ public final class DesktopLauncher
             }
         }
         return false;
+    }
+
+    /**
+     * Tells whether the game runs from a package of ADR-0310, started by a native launcher of {@code jpackage}.
+     *
+     * @return {@code true} if the system property {@value #PACKAGE_PROPERTY} is set.
+     */
+    public static boolean isPackaged()
+    {
+        return System.getProperty(PACKAGE_PROPERTY) != null;
     }
 
     /**

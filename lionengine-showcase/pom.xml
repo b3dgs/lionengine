@@ -97,6 +97,13 @@
             <artifactId>lionengine-debug</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- in-game-editor.md batch 6: the in-game editor of the Fox Hop development build (desktop source, not in the
+             Android build before batch 7). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-edit-live</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-inventory</artifactId>
