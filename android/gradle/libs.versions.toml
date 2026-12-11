@@ -8,7 +8,8 @@ androidx-test-ext-junit = "1.3.0"
 junit4 = "4.13.2"
 # The version of lionengine-audio-codec-ogg/pom.xml, for the lint of the shared sources (ADR-0073, ADR-0126).
 jorbis = "0.0.17"
-# The sc68.version of the aggregator pom.xml, for the lint of the shared sources of audio-codec-sc68 (ADR-0358).
+# The sc68.version of the aggregator pom.xml: the binding for the lint of the shared sources of audio-codec-sc68, and
+# its AAR android with the native library for the verification application (ADR-0358).
 sc68 = "3.0.0-SNAPSHOT"
 
 [libraries]

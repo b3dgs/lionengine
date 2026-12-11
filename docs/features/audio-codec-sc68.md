@@ -3,8 +3,8 @@
 **Status: VALIDATED** (written on 2026-12-11 from the owner request of the same day: play the SC68 files and the original Sonic Arranger modules of the Lionheart remake, on the desktop and on Android; [ADR-0358](../decisions/0358-audio-codec-sc68-atari-st-and-amiga-music.md) ACCEPTED; batch 2 from the owner answers to `OQ-276` and `OQ-277`, [ADR-0359](../decisions/0359-closing-a-pcm-source-and-choosing-the-track-of-a-long-sound.md) ACCEPTED).
 
 - Owner: project owner
-- Roadmap phase: none of [`../roadmap.md`](../roadmap.md): an owner request beside the audio area, done in two batches
-- Affected modules: `audio-codec-sc68` (new, shared), `audio-api` (batch 2), `examples`; `android/api-lint` (the binding JAR for the lint of the shared sources); the native part in the repository `b3dgs/sc68`
+- Roadmap phase: none of [`../roadmap.md`](../roadmap.md): an owner request beside the audio area, done in three batches
+- Affected modules: `audio-codec-sc68` (new, shared), `audio-api` (batch 2), `examples`; `android/api-lint` (the binding JAR for the lint of the shared sources), `android/verification` (batch 3: the AAR and `Sc68Test`); the native part in the repository `b3dgs/sc68`
 - Requirements: `REQ-AUDIO-002`, `REQ-AUDIO-006`, `REQ-AUDIO-009`
 - Applicable ADRs: [`ADR-0020`](../decisions/0020-no-reflection-factory-registry-and-capability-lookup.md) (decoders registered by the game), [`ADR-0068`](../decisions/0068-long-sounds-streaming-backend-pull-and-playlists.md) (`AudioStreamDecoder`, `PcmSource`), [`ADR-0069`](../decisions/0069-audio-controls-gain-looping-pause.md) (a looping long sound opens its resource again), [`ADR-0072`](../decisions/0072-unchecked-decoder-and-stream-failures.md) (unchecked `AudioDecodingException`), [`ADR-0073`](../decisions/0073-audio-codec-ogg-desktop-ogg-vorbis-decoder.md) (the frame limit and the blocks of `decode`), [`ADR-0358`](../decisions/0358-audio-codec-sc68-atari-st-and-amiga-music.md) (ACCEPTED), [`ADR-0359`](../decisions/0359-closing-a-pcm-source-and-choosing-the-track-of-a-long-sound.md) (ACCEPTED, supersedes its decisions 3, 4 and 7 for the track and the release)
 - Open questions involved: `OQ-276` (no `close` on `PcmSource`) and `OQ-277` (the track of a resource), resolved by ADR-0359
@@ -42,6 +42,7 @@ Values from [ADR-0358](../decisions/0358-audio-codec-sc68-atari-st-and-amiga-mus
 
 1. **The decoders** (done 2026-12-11): the module, both decoders, the contract suite bound on both, unit and integration tests, `Sc68Example`; `REQ-AUDIO-002`, `REQ-AUDIO-006`. Depends on the publication of `com.b3dgs:sc68` (`b3dgs/sc68`). Model Opus, effort high.
 2. **Closing sources and tracks** (done 2026-12-11, ADR-0359): `PcmSource` closeable and closed by the engine, the tracks given by the loader, the sc68 decoders without track and without `NativeReaper`, `Sc68Example.playJingle`; `REQ-AUDIO-002`, `REQ-AUDIO-006`. Model Opus, effort high.
+3. **Android verification** (done 2026-12-11): the verification application takes the AAR `android` of `com.b3dgs:sc68` in place of its JAR, `Sc68Test` runs the decoders on the API 26 emulator of the Android job on the test music, copied from `Sc68TestMusic`, which no longer uses `writeBytes` (API 33); `REQ-AUDIO-002`. Model Sonnet, effort medium.
 
 ## Lifecycle and concurrency
 
@@ -49,7 +50,7 @@ The decoders are immutable and thread-safe; loading workers may open several sou
 
 ## Units and Android/DEX compatibility
 
-Rates in Hz, lengths in frames (one sample per channel), ticks of a subsong at its tempo in Hz, file sizes in bytes. Shared module (Java 21): no API above 26 (`ByteArrayOutputStream.write` rather than `writeBytes`, no `InputStream.readNBytes`, no `Cleaner`); the binding `com.b3dgs.sc68.Sc68` is Java 11 with native methods; the AAR `android` of `com.b3dgs:sc68` brings `libsc68.so` for arm64-v8a, armeabi-v7a and x86_64 (minimum API 26, 16 KB pages). Compiled against `android.jar` by `api-lint`; not run on a device by batch 1.
+Rates in Hz, lengths in frames (one sample per channel), ticks of a subsong at its tempo in Hz, file sizes in bytes. Shared module (Java 21): no API above 26 (`ByteArrayOutputStream.write` rather than `writeBytes`, no `InputStream.readNBytes`, no `Cleaner`); the binding `com.b3dgs.sc68.Sc68` is Java 11 with native methods; the AAR `android` of `com.b3dgs:sc68` brings `libsc68.so` for arm64-v8a, armeabi-v7a and x86_64 (minimum API 26, 16 KB pages). Compiled against `android.jar` by `api-lint`; run on the API 26 emulator of the Android verification job by `Sc68Test` (batch 3).
 
 ## Dependencies
 
@@ -60,11 +61,11 @@ Rates in Hz, lengths in frames (one sample per channel), ticks of a subsong at i
 - Unit tests: `SonicArrangerModuleTest` (lengths and effects, refused tables and subsongs, module search, pure Java).
 - Contract tests: `AudioDecoderContract` by `Sc68DecoderContractTest` and `SonicArrangerDecoderContractTest`.
 - Integration tests: `Sc68DecoderTest`, `SonicArrangerDecoderTest` (natives of the running desktop system), `Sc68AudioTest` (streamed, looping and fully decoded long sounds on the fake backend), `Sc68ExampleTest`.
-- Platform/performance tests: none; the decoders run headless.
+- Platform/performance tests: `Sc68Test` of `android/verification` on API 26 (batch 3, [`../android-compatibility.md`](../android-compatibility.md)); the decoders run headless on the desktop.
 
 ## State
 
-Batch 1 done on 2026-12-11 ([ADR-0358](../decisions/0358-audio-codec-sc68-atari-st-and-amiga-music.md)). Checked by the agent outside the repository on the owner's Lionheart files (not committed: no provenance record): the swamp module played with the player taken from a module saved with it decodes to the same samples as its hand-converted SC68 file (20 s), and its computed length, 284.52 s, is the period of its decoded samples. Batch 2 done on 2026-12-11 ([ADR-0359](../decisions/0359-closing-a-pcm-source-and-choosing-the-track-of-a-long-sound.md)): `OQ-276` and `OQ-277` resolved. Gaps: the effects `B` and `9` unverified on real modules; no device run on Android.
+Batch 1 done on 2026-12-11 ([ADR-0358](../decisions/0358-audio-codec-sc68-atari-st-and-amiga-music.md)). Checked by the agent outside the repository on the owner's Lionheart files (not committed: no provenance record): the swamp module played with the player taken from a module saved with it decodes to the same samples as its hand-converted SC68 file (20 s), and its computed length, 284.52 s, is the period of its decoded samples. Batch 2 done on 2026-12-11 ([ADR-0359](../decisions/0359-closing-a-pcm-source-and-choosing-the-track-of-a-long-sound.md)): `OQ-276` and `OQ-277` resolved. Gaps: the effects `B` and `9` unverified on real modules. Batch 3 done on 2026-12-11: the decoders run on the API 26 emulator of the Android job with the AAR, to the samples of the desktop; no run on a physical device.
 
 ## Acceptance criteria
 
@@ -74,14 +75,14 @@ Batch 1 done on 2026-12-11 ([ADR-0358](../decisions/0358-audio-codec-sc68-atari-
 - [x] Complete Javadoc.
 - [x] Headless example, its rows in the sources of the API index (`docs/api-index/`) and of the traceability matrix (`docs/traceability/`), the `batch-status` block of this page and the area of `docs/engine-features.md` (capability sentence and `area-state` line) updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
 - [x] No forbidden coupling.
-- [ ] Android/DEX compatibility verified (compiled by `api-lint`; a device run waits for a game).
+- [x] Android/DEX compatibility verified (compiled by `api-lint`, run on the API 26 emulator by `Sc68Test`; a physical device waits for a game).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 362
 phase: 5–6
-modules: `audio-codec-sc68`, `audio-api`, `examples`
+modules: `audio-codec-sc68`, `audio-api`, `examples`, `android/verification`
 requirements: REQ-AUDIO-002, REQ-AUDIO-006
-batches: 2
-done: 1 (2026-12-11, ADR-0358), 2 (2026-12-11, ADR-0359)
+batches: 3
+done: 1 (2026-12-11, ADR-0358), 2 (2026-12-11, ADR-0359), 3 (2026-12-11, Android verification)
 remaining: none
 -->

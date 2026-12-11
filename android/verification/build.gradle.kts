@@ -11,7 +11,10 @@
  *   (connectedDebugAndroidTest);
  * - the step benchmark of REQ-ECS-009 (AndroidStepBenchmarkTest, ADR-0117, ADR-0145) runs the scene of the JVM
  *   benchmark, whose sources the task sharedBenchmark copies from the test sources of lionengine-ecs and
- *   lionengine-traits into the generated sources of the instrumentation tests; it runs on the reference device only.
+ *   lionengine-traits into the generated sources of the instrumentation tests; it runs on the reference device only;
+ * - the decoders of audio-codec-sc68 run with the native library of the AAR android of com.b3dgs:sc68 (ADR-0358),
+ *   in place of its plain JAR, on the test music that the task sharedSc68Music copies from the test sources of the
+ *   module (Sc68Test).
  */
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
@@ -73,7 +76,10 @@ val sharedJars = configurations.resolvable("sharedJars") {
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     for (module in sharedModules) {
-        implementation("com.b3dgs.lionengine:$module:$engineVersion")
+        implementation("com.b3dgs.lionengine:$module:$engineVersion") {
+            // The AAR below holds the classes of the plain JAR of the binding too, with its native library.
+            exclude(group = "com.b3dgs", module = "sc68")
+        }
         add(sharedLibraries.name, "com.b3dgs.lionengine:$module:$engineVersion")
     }
     implementation(project(":platform-android"))
@@ -81,6 +87,11 @@ dependencies {
     implementation(project(":graphics-android"))
     implementation(project(":input-android"))
     implementation(project(":audio-android"))
+    // The sc68 binding with libsc68.so for each Android ABI, as a game playing sc68 music adds it (ADR-0358).
+    implementation(variantOf(libs.sc68) {
+        classifier("android")
+        artifactType("aar")
+    })
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.junit4)
@@ -216,10 +227,19 @@ val sharedBenchmark = tasks.register<SharedTestSources>("sharedBenchmark") {
     output.set(layout.buildDirectory.dir("generated/sharedBenchmark"))
 }
 
+/** The test music of audio-codec-sc68, 68000 code of the engine (Sc68TestMusic, ADR-0358). */
+val sharedSc68Music = tasks.register<SharedTestSources>("sharedSc68Music") {
+    val path = "com/b3dgs/lionengine/audio/codec/sc68/Sc68TestMusic.java"
+    sources.from(repositoryRoot.resolve("lionengine-audio-codec-sc68/src/test/java/$path"))
+    targets.set(listOf(path))
+    output.set(layout.buildDirectory.dir("generated/sharedSc68Music"))
+}
+
 androidComponents {
     onVariants { variant ->
         (variant as? HasDeviceTests)?.deviceTests?.values?.forEach { test ->
             test.sources.java?.addGeneratedSourceDirectory(sharedBenchmark, SharedTestSources::output)
+            test.sources.java?.addGeneratedSourceDirectory(sharedSc68Music, SharedTestSources::output)
         }
         val name = variant.name.replaceFirstChar { it.uppercase() }
         tasks.register<VerifyDex>("verify${name}Dex") {
