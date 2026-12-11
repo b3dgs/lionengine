@@ -40,7 +40,9 @@ import com.b3dgs.lionengine.Parameter;
  * fixed count, or an element of a list of groups. The name of the row joins the names of the levels with a {@code .}:
  * {@code speed.min}, {@code size.start.max}, {@code gravity.1}; below an element of a list of groups
  * ({@link #element(int)}), the names start again from its members: {@code scale.near} for
- * {@code /perspective/1/scale/near} (ADR-0356).
+ * {@code /perspective/1/scale/near} (ADR-0356). The desktop inspector also reaches the value of an entry of a map
+ * ({@link #entry(String)}, its names starting again from its members as below an element) and the value of a union
+ * read in one of its forms ({@link #form(int)}, the same place) (ADR-0362).
  * </p>
  *
  * <p>
@@ -142,6 +144,17 @@ public final class FieldPath
         final Parameter.Type type = container.getType();
         return type == Parameter.Type.RANGE
                || type == Parameter.Type.LIST && container.getMinCount() == container.getMaxCount();
+    }
+
+    /**
+     * Tells whether a type is written as a JSON object whose members are reached by name.
+     *
+     * @param type The type.
+     * @return {@code true} for a group and a map.
+     */
+    private static boolean isObject(Parameter.Type type)
+    {
+        return type == Parameter.Type.OBJECT || type == Parameter.Type.MAP;
     }
 
     /**
@@ -380,6 +393,47 @@ public final class FieldPath
     }
 
     /**
+     * Returns the path of the value of an entry of the map of this path, the names of its rows starting from its
+     * members, as below an element of a list of groups (ADR-0362: the desktop inspector edits maps, ADR-0338).
+     *
+     * @param key The key of the entry (never {@code null}), escaped in the pointer.
+     * @return The path one level down, of the value parameter of the map ({@link Parameter#getElement()}), with an
+     *         empty name: its members are named {@code member}, not {@code map.key.member}; no default.
+     * @throws IllegalStateException If the value of this path is not a map.
+     * @since 11.0.0
+     */
+    public FieldPath entry(String key)
+    {
+        checkType(Parameter.Type.MAP, Parameter.Type.MAP);
+        final FieldPath entry = child(getParameter().getElement(), key, key, null);
+        return new FieldPath(entry.parameters, entry.tokens, entry.pointers, entry.defaults, "");
+    }
+
+    /**
+     * Returns the path of the value of the union of this path read in one of its forms (ADR-0340), at the same place
+     * and of the same name, so that the members of an object form, the items of a list form or of a range form are
+     * reached below it (ADR-0362).
+     *
+     * @param index The index of the form in {@link Parameter#getForms()}.
+     * @return The path of the same level, its parameter the form.
+     * @throws IllegalArgumentException If the index is not the index of a form.
+     * @throws IllegalStateException If the value of this path is not a union.
+     * @since 11.0.0
+     */
+    public FieldPath form(int index)
+    {
+        checkType(Parameter.Type.UNION, Parameter.Type.UNION);
+        final List<Parameter<?>> forms = getParameter().getForms();
+        if (index < 0 || index >= forms.size())
+        {
+            throw new IllegalArgumentException(ERROR_INDEX + index);
+        }
+        final Parameter<?>[] nextParameters = Arrays.copyOf(parameters, parameters.length);
+        nextParameters[nextParameters.length - 1] = forms.get(index);
+        return new FieldPath(nextParameters, tokens, pointers, defaults, name);
+    }
+
+    /**
      * Returns the parameter of the value of the path.
      *
      * @return The parameter, an element for an item.
@@ -559,7 +613,7 @@ public final class FieldPath
     {
         final Parameter.Type container = level == 0 ? Parameter.Type.OBJECT : parameters[level - 1].getType();
         JsonValue next = null;
-        if (container == Parameter.Type.OBJECT)
+        if (isObject(container))
         {
             if (node.getKind() == JsonValue.Kind.OBJECT && node.asObject().has(tokens[level]))
             {
@@ -616,7 +670,7 @@ public final class FieldPath
         {
             writeValue(writer, value);
         }
-        else if (parameters[level].getType() == Parameter.Type.OBJECT)
+        else if (isObject(parameters[level].getType()))
         {
             writer.beginObject().name(tokens[level + 1]);
             writeLevel(writer, level + 1, null, value);

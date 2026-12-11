@@ -154,6 +154,18 @@ public final class Workspace
     }
 
     /**
+     * Returns the registry the project is read with.
+     *
+     * @return The registry given at the opening: its formats, its trait factories and the inspectors its extensions
+     *         register (ADR-0362).
+     * @since 11.0.0
+     */
+    public EditorRegistry getRegistry()
+    {
+        return registry;
+    }
+
+    /**
      * Returns the folders of the project.
      *
      * @return The folders, absolute and normalized, in the order given; unmodifiable.
