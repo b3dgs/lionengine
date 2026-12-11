@@ -32,7 +32,9 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.edit.ReplayResult;
 import com.b3dgs.lionengine.graphics.ParticleDefinition;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.ParticleRange;
@@ -185,6 +187,47 @@ final class EditDocumentExampleTest
                                                        () -> EditDocumentExample.edit(changed));
 
         assertEquals("Operation 0 (test): the value differs (particles/dust.json:0:0, $.drag)", error.getMessage());
+    }
+
+    /**
+     * The journal keeps the gesture with the key and the hash of the file it applied to; written and read again, it
+     * replays on another copy of the file with the same hash: the copy ends as the file edited.
+     */
+    @Test
+    void testJournalSameBase()
+    {
+        final Journal journal = EditDocumentExample.record(file());
+        final Journal read = Journal.read(journal.toBytes(), "journal.json");
+
+        final ReplayResult result = EditDocumentExample.replay(read, file());
+
+        assertEquals(1, journal.size());
+        assertEquals("particles/dust.json", journal.get(0).getDocument());
+        assertEquals(0, journal.get(0).getRevision());
+        assertEquals(EditDocumentExample.open(file()).getHash(), journal.get(0).getBase());
+        assertEquals(1, result.getApplied());
+        assertEquals("", result.getEntries().get(0).reason());
+    }
+
+    /**
+     * A copy whose drag changed has another hash: the test of the recorded gesture fails and the group is skipped,
+     * with its reason; a copy with another value elsewhere applies it, its test passing.
+     */
+    @Test
+    void testJournalChangedBase()
+    {
+        final Journal journal = EditDocumentExample.record(file());
+        final byte[] drag = EditDocumentExample.DUST_FILE.replace("\"drag\": 4", "\"drag\": 5")
+                                                         .getBytes(StandardCharsets.UTF_8);
+        final byte[] rate = EditDocumentExample.DUST_FILE.replace("\"rate\": 8", "\"rate\": 9")
+                                                         .getBytes(StandardCharsets.UTF_8);
+
+        final ReplayResult skipped = EditDocumentExample.replay(journal, drag);
+        final ReplayResult applied = EditDocumentExample.replay(journal, rate);
+
+        assertEquals(1, skipped.getSkipped());
+        assertEquals("the base differs and a test failed at /drag", skipped.getEntries().get(0).reason());
+        assertEquals(1, applied.getApplied());
     }
 
     /**

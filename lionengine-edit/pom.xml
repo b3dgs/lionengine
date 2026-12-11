@@ -27,5 +27,13 @@
             <artifactId>lionengine-resources</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0331: the completeness suite of the schemas, bound to the journal schema (ADR-0345). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>

@@ -24,8 +24,10 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
+import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.edit.ReplayResult;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -45,6 +47,14 @@ import com.b3dgs.lionengine.resources.Resources;
  * the bytes the {@code JsonWriter} of {@code core} writes: one member or element per line, the members in their order,
  * a real number as {@code 1.5} where the file had {@code 1.50}, an integer kept an integer; the engine reads the same
  * values from it. Headless; {@link #main()} logs the hashes, the revision, the refusal and the saved file.
+ * </p>
+ *
+ * <p>
+ * The journal ({@link Journal}, ADR-0345): {@link #record(byte[])} applies the gesture through a journal, which adds
+ * the group as recorded, with the key of the file and the revision and hash it applied to; the journal is a file of
+ * its own ({@code lionengine.journal}) that {@link #replay(Journal, byte[])} replays on another copy of the file: the
+ * group applies when that copy has the same hash, or when its {@code test} passes, and is skipped, with its reason,
+ * when the drag has changed meanwhile.
  * </p>
  *
  * @since 11.0.0
@@ -140,7 +150,36 @@ public final class EditDocumentExample
     }
 
     /**
-     * Runs the example: opens {@link #DUST_FILE}, applies the gesture and logs the saved file.
+     * Opens the particle file and applies the gesture through a journal.
+     *
+     * @param file The bytes of the particle file, in UTF-8.
+     * @return The journal, with the one group of the gesture, as recorded.
+     * @throws DefinitionException If the file is not a particle file, or the drag is not {@link #OLD_DRAG}.
+     */
+    public static Journal record(byte[] file)
+    {
+        final EditDocument document = open(file);
+        final Journal journal = new Journal();
+        journal.apply(document, dragGesture());
+        return journal;
+    }
+
+    /**
+     * Opens another copy of the particle file and replays a journal on it.
+     *
+     * @param journal The journal, such as the one {@link #record(byte[])} gave, or read from its file.
+     * @param file The bytes of the copy of the particle file, in UTF-8.
+     * @return What became of each group: applied, skipped with its reason, or refused.
+     * @throws DefinitionException If the copy is not a particle file the engine reads.
+     */
+    public static ReplayResult replay(Journal journal, byte[] file)
+    {
+        return journal.replay(List.of(open(file)));
+    }
+
+    /**
+     * Runs the example: opens {@link #DUST_FILE}, applies the gesture and logs the saved file, then records the
+     * gesture in a journal and replays it on the same file and on a file whose drag has changed.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main()
@@ -166,5 +205,11 @@ public final class EditDocumentExample
         document.undo();
         log.log(LogLevel.INFO, "Hash after the undo: " + document.getHash());
         log.log(LogLevel.INFO, REVISION, document.getRevision());
+
+        final Journal journal = record(file);
+        log.log(LogLevel.INFO, journal.toText());
+        final byte[] changed = DUST_FILE.replace("\"drag\": 4", "\"drag\": 5").getBytes(StandardCharsets.UTF_8);
+        log.log(LogLevel.INFO, "Replay on the same file: " + replay(journal, file).getEntries());
+        log.log(LogLevel.INFO, "Replay on a file whose drag changed: " + replay(journal, changed).getEntries());
     }
 }

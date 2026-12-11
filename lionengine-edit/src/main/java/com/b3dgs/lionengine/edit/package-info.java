@@ -17,7 +17,7 @@
 /**
  * Edit documents over the definition files of the engine (ADR-0330, ADR-0332, REQ-EDIT-007): JSON Pointers
  * (RFC 6901), JSON Patch operations (RFC 6902) applied by groups, checked by the engine reader of their format,
- * undone and redone, and the canonical bytes the {@code JsonWriter} of {@code core} writes; headless, with no object
- * model and no rendering.
+ * undone and redone, kept in a journal that replays on other copies of the documents (ADR-0345), and the canonical
+ * bytes the {@code JsonWriter} of {@code core} writes; headless, with no object model and no rendering.
  */
 package com.b3dgs.lionengine.edit;

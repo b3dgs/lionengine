@@ -423,6 +423,41 @@ public final class EditDocument
     }
 
     /**
+     * Finds the test of a group that fails, without changing the document: the operations apply in order to a copy
+     * of the tree, as {@link #apply(OperationGroup)} does, up to the first that breaks a rule.
+     *
+     * @param group The group.
+     * @return The index of the operation that broke a rule if it is a {@code test}, {@code -1} if the operations apply
+     *         up to the end or the first to break a rule is another operation, which {@link #apply(OperationGroup)}
+     *         then refuses with its own message.
+     */
+    int findFailedTest(OperationGroup group)
+    {
+        final Patch patch = new Patch(tree.copy(), key.path());
+        final int size = group.size();
+        int index = 0;
+        DefinitionException error = null;
+        try
+        {
+            while (index < size)
+            {
+                patch.apply(group.get(index), index);
+                index++;
+            }
+        }
+        catch (final DefinitionException exception)
+        {
+            error = exception;
+        }
+        int failed = -1;
+        if (error != null && group.get(index).getKind() == Operation.Kind.TEST)
+        {
+            failed = index;
+        }
+        return failed;
+    }
+
+    /**
      * Applies a group to a copy of the tree, checks the result and takes it; changes nothing on an error.
      *
      * @param group The group.
