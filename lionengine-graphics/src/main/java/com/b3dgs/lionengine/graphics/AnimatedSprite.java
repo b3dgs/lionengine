@@ -45,6 +45,9 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  */
 public final class AnimatedSprite
 {
+    /** Name of the animation argument, for the messages. */
+    private static final String NAME_ANIMATION = "Animation";
+
     /** The sprite. */
     private final Sprite sprite;
     /** The animator. */
@@ -83,7 +86,38 @@ public final class AnimatedSprite
      */
     public void play(Animation animation)
     {
-        ImageCache.checkNotNull(animation, "Animation");
+        ImageCache.checkNotNull(animation, NAME_ANIMATION);
+        checkFrames(animation);
+        animator.play(animation);
+        sprite.setFrame(animator.getFrame());
+    }
+
+    /**
+     * Replaces the animation in place, as {@link Animator#replace(Animation)}: the state, the frame index and the time
+     * spent are kept, and the frame of the new animation is shown (REQ-EDIT-004). Used by the live reload of a sheet.
+     * Allocates nothing.
+     *
+     * @param animation The new animation, every frame a frame of the sprite (never {@code null}).
+     * @throws IllegalArgumentException If the animation is {@code null}, or a frame is not a frame of the sprite;
+     *             nothing changes then.
+     * @throws IllegalStateException If no animation was played yet.
+     */
+    public void replace(Animation animation)
+    {
+        ImageCache.checkNotNull(animation, NAME_ANIMATION);
+        checkFrames(animation);
+        animator.replace(animation);
+        sprite.setFrame(animator.getFrame());
+    }
+
+    /**
+     * Checks that every frame of an animation is a frame of the sprite.
+     *
+     * @param animation The animation.
+     * @throws IllegalArgumentException If a frame is not a frame of the sprite.
+     */
+    private void checkFrames(Animation animation)
+    {
         final int count = sprite.getFrameCount();
         final int frames = animation.getFrameCount();
         for (int i = 0; i < frames; i++)
@@ -96,8 +130,6 @@ public final class AnimatedSprite
                                                    + animation.getFrame(i));
             }
         }
-        animator.play(animation);
-        sprite.setFrame(animator.getFrame());
     }
 
     /**

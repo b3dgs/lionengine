@@ -30,8 +30,8 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * changed a document of that format. It reads the new content with the engine reader of the format, from the root of
  * the document or through resources that serve its bytes first, and updates the objects of the game built from the
  * file of the document; a document of a file it knows nothing of is left alone. A game registers the reloaders of its
- * own formats; {@link ParticleReloader} and {@link ObjectReloader} are those of the particles and of the object
- * definitions.
+ * own formats; {@link ParticleReloader}, {@link ObjectReloader} and {@link SheetReloader} are those of the particles,
+ * of the object definitions and of the sprite sheets.
  * </p>
  *
  * @since 11.0.0
