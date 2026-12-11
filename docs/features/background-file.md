@@ -213,7 +213,9 @@ Decided on 2026-12-11 ("All recommended, but 5B"): every question took its recom
 
 ## State
 
-Validated on 2026-12-11 (owner decision "All recommended, but 5B"); no batch done. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+Validated on 2026-12-11 (owner decision "All recommended, but 5B"). Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+- Batch 1, 2026-12-11 ([ADR-0355](../decisions/0355-background-file-format-loader-and-background.md)): the format `lionengine.background` and its schema (`BackgroundSchema`, package-private), `BackgroundLoader`, the immutable `BackgroundDefinition` (public: the horizon and the counts of layers), `Background` (`advance`, `render`, `checkDefinition`, `setDefinition`, `getDefinition`, `getParallax`, `getPerspective`, `isClosed`, `close`), `Unit.PIXELS_PER_SECOND` with its row in section 10 of [`../how-the-engine-works.md`](../how-the-engine-works.md), the format registered in `EngineExtension`, and `BackgroundExample` with `graphics/background/valley.json` and `valley-deeper.json` (the images of the perspective floor example). Details the page left open, decided (owner decision of 2026-12-11, ADR-0355): `vanishing`, `width` and `layer` by steps of `1`; `follow` a text without length limit; the `basic` flag of `factor` and `scale` on the group; a name given twice reported at its second occurrence, a wrong `follow` at `follow`; `checkDefinition` public, so that the reloader of batch 3 checks every background of a file before it changes any; the width and the vanishing point of a plane given to its layer at each render, so that a new definition that leaves them out gives the defaults back without a change of `PerspectiveLayer`. Gap: the requirement of the format ("The format") is not yet a row of [`../requirements.md`](../requirements.md): no identifier was reserved for the batch, and the file was outside its declared set; ADR-0355 and the traceability use `REQ-EDIT-002`, `REQ-DEF-001` and `REQ-DEF-002` meanwhile.
 
 ## Acceptance criteria
 
@@ -232,6 +234,6 @@ phase: E2
 modules: batch 1 `graphics`, `core`, `editor`, `examples`; batch 2 `edit-live`; batch 3 `edit-live`, `examples`; batch 4 `showcase`; batch 5 `graphics`, `editor`, `examples`; batch 6 `edit-live`, `showcase`
 requirements: REQ-EDIT-002, REQ-EDIT-003, REQ-EDIT-004, REQ-DEF-002
 batches: 6
-done: none
-remaining: 1 to 6; next: batches 1 and 2 (they run in parallel; batch 3 follows batch 1, batch 5 follows batch 1, batch 4 follows 1 to 3, batch 6 follows 4 and 5)
+done: 1
+remaining: 2 to 6; next: batches 2, 3 and 5 (batch 2 runs beside batch 1; batch 3 and batch 5 follow batch 1, batch 4 follows 1 to 3, batch 6 follows 4 and 5)
 -->

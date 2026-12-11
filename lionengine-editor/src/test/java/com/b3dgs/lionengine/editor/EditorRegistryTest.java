@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Journal;
+import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.input.Action;
@@ -144,6 +145,7 @@ final class EditorRegistryTest
                              "lionengine.panel",
                              "lionengine.strings",
                              SheetLoader.FORMAT,
+                             "lionengine.background",
                              Bindings.FORMAT,
                              AutoTileRulesLoader.FORMAT,
                              Journal.FORMAT),
@@ -154,6 +156,7 @@ final class EditorRegistryTest
         assertSame(PanelLayout.getSchema(), registry.getSchema(PanelLayout.FORMAT));
         assertNull(registry.getSchema(StringTable.FORMAT));
         assertSame(SheetLoader.getSchema(), registry.getSchema(SheetLoader.FORMAT));
+        assertSame(BackgroundLoader.getSchema(), registry.getSchema(BackgroundLoader.FORMAT));
         assertSame(Bindings.getSchema(), registry.getSchema(Bindings.FORMAT));
         assertSame(AutoTileRulesLoader.getSchema(), registry.getSchema(AutoTileRulesLoader.FORMAT));
         assertSame(Journal.getSchema(), registry.getSchema(Journal.FORMAT));

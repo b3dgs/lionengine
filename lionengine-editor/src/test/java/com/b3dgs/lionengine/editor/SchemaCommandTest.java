@@ -50,6 +50,7 @@ final class SchemaCommandTest
         "lionengine.items",
         "lionengine.panel",
         "lionengine.sheet",
+        "lionengine.background",
         "lionengine.bindings",
         "lionengine.autotile",
         "lionengine.journal"
@@ -127,6 +128,25 @@ final class SchemaCommandTest
             final JsonObject kind = document.get("properties").asObject().get("format").asObject();
             assertEquals(format, kind.get("enum").asArray().get(0).asString());
         }
+    }
+
+    /**
+     * Test the background format: the drift of a plane, an element of its {@code perspective} list, is exported in
+     * pixels per second (ADR-0355).
+     *
+     * @param folder The output folder.
+     * @throws IOException If a file cannot be read.
+     */
+    @Test
+    void testBackground(@TempDir Path folder) throws IOException
+    {
+        Launch.engine(SCHEMA, folder.toString());
+
+        final JsonObject document = read(new File(folder.toFile(), "lionengine.background" + SchemaCommand.SUFFIX));
+        final JsonObject list = document.get("properties").asObject().get("perspective").asObject();
+        final JsonObject plane = list.get("items").asObject().get("properties").asObject();
+        assertEquals("pixels-per-second", plane.get("drift").asObject().get("x-lionengine-unit").asString());
+        assertEquals("pixels", plane.get("width").asObject().get("x-lionengine-unit").asString());
     }
 
     /**
