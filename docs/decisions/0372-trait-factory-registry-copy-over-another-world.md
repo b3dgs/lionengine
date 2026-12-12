@@ -1,4 +1,4 @@
-# ADR-0368 — A trait factory registry over another world: `TraitFactoryRegistry.copy(World)`
+# ADR-0372 — A trait factory registry over another world: `TraitFactoryRegistry.copy(World)`
 
 - Status: ACCEPTED
 - Date: 2026-12-12

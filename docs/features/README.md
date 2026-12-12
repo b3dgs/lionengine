@@ -49,6 +49,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 5–6 | [`texture-atlas.md`](texture-atlas.md) | `graphics`, `tilemap`, `ui`, `inventory-ui`, `examples`; optional: `showcase` | REQ-ATLAS-001 to REQ-ATLAS-004 |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `examples` | REQ-AUDIO-014 to REQ-AUDIO-016 |
 | 5–6 | [`audio-codec-sc68.md`](audio-codec-sc68.md) | `audio-codec-sc68`, `audio-api`, `examples`, `android/verification` | REQ-AUDIO-002, REQ-AUDIO-006 |
+| 5–6 | [`audio-codec-adplug.md`](audio-codec-adplug.md) | `audio-codec-adplug`, `examples`, `android/verification` | REQ-AUDIO-002, REQ-AUDIO-006 |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | `debug` (new), `render-api`, `render-awt`, `render-opengl`, `test-support`, `examples` | REQ-DEBUG-001 to REQ-DEBUG-004 |
 | 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | `tilemap`, `physics`, `traits`, `examples`; optional: `showcase` | REQ-MAP-012 to REQ-MAP-019, REQ-STD-018; REQ-MAP-004 and REQ-MAP-011 (batch 10) |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | one per batch: `audio-mixer`, `render-opengl`, `render-awt`, `input-api`, the test fixtures, `scripts/`, `docs/`, the tests of the decoders | REQ-PERF-001, REQ-PERF-002, REQ-CORE-005, REQ-TECH-006 (no new requirement) |
@@ -125,6 +126,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`texture-atlas.md`](texture-atlas.md) | 4 | 1 (2026-12-07, ADR-0228), 2 (2026-12-07, ADR-0237), 3 (2026-12-07, ADR-0241), 4 (2026-12-07, Grim Hollow) | none |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
 | 5–6 | [`audio-codec-sc68.md`](audio-codec-sc68.md) | 3 | 1 (2026-12-11, ADR-0358), 2 (2026-12-11, ADR-0359), 3 (2026-12-11, Android verification) | none |
+| 5–6 | [`audio-codec-adplug.md`](audio-codec-adplug.md) | 2 | 1 (2026-12-11, ADR-0368), 2 (2026-12-12, Android verification) | none |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 1 (2026-12-06, ADR-0215), 2 (2026-12-07, ADR-0215) | none |
 | 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 12 | 1 (2026-12-07, ADR-0231), 2 (2026-12-07, ADR-0236), 3 (2026-12-07, ADR-0240), 4 (2026-12-07, ADR-0263), 5 (2026-12-08, ADR-0264), 6 (2026-12-08, ADR-0267), 7 (2026-12-08, ADR-0268), 8 (2026-12-08, ADR-0275), 9 (2026-12-08, ADR-0282), 10 (2026-12-09, ADR-0295), 11 (2026-12-10, ADR-0318), 12 (2026-12-10, ADR-0319) | none |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 12 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped), 11 (2026-12-08), 12 (2026-12-08); 9 dropped (already covered) | none (the device measure of batch 2 is the owner's) |
@@ -140,7 +142,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | E2 | [`in-game-editor.md`](in-game-editor.md) | 8 | 1 (2026-12-11, ADR-0347), 2 (2026-12-11, a particle emitter given a new definition), 3 (2026-12-11, ADR-0335), 4 (2026-12-11, ADR-0349), 5 (2026-12-11, ADR-0354), 6 (2026-12-11, Fox Hop on the desktop), 7 (2026-12-11, Fox Hop on Android), 8 (2026-12-11, the live reloader of sprite sheets) | none; the device test of batch 7 runs in the CI Android job |
 | E2 | [`background-file.md`](background-file.md) | 6 | 1 (2026-12-11, ADR-0355), 2 (2026-12-11, ADR-0356), 3 (2026-12-11), 4 (2026-12-11), 5 (2026-12-11, ADR-0357), 6 (2026-12-11) | none |
 | E3 | [`desktop-editor.md`](desktop-editor.md) | 8 | 1 to 8 (2026-12-11 to 2026-12-12, ADR-0361, ADR-0360, ADR-0362, ADR-0363, ADR-0364, ADR-0365, ADR-0366, ADR-0367) | none; next: the page of phase E4 |
-| E4 | [`object-editors.md`](object-editors.md) | 8 | 1 (2026-12-12, ADR-0368), 2 (2026-12-12, ADR-0369), 3 (2026-12-12, ADR-0370) | 4 to 8 (validated on 2026-12-12); next: batch 4 |
+| E4 | [`object-editors.md`](object-editors.md) | 8 | 1 (2026-12-12, ADR-0372), 2 (2026-12-12, ADR-0369), 3 (2026-12-12, ADR-0370), 4 (2026-12-12, ADR-0371) | 5 to 8 (validated on 2026-12-12); next: batch 5 |
 
 <!-- generated:end batch-status -->
 

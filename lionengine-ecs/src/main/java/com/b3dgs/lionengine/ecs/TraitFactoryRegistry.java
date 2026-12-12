@@ -116,7 +116,7 @@ public final class TraitFactoryRegistry
 
     /**
      * Creates a registry over another world with the same ids, the same factories and the same trait types
-     * (ADR-0368, REQ-EDIT-012).
+     * (ADR-0372, REQ-EDIT-012).
      *
      * <p>
      * Each trait type this registry holds is registered in {@code target} with {@link World#register(TraitType)}, in

@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.JsonValue;
 
 /**
  * Tests of {@link TraitFactoryRegistry#copy(World)}: the same ids, schemas, factories and trait types over another
- * world, the source untouched (REQ-EDIT-012, ADR-0368).
+ * world, the source untouched (REQ-EDIT-012, ADR-0372).
  */
 final class TraitFactoryRegistryCopyTest
 {
