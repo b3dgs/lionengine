@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * an effect whose square of {@value LiveObjects#EFFECT_SIZE} pixels centered on its position holds the pointer. A press
  * on no entry clears the selection. The selection names its entry by file, id and kind, found again in the list at
  * each frame. The outline is the rectangle of the box through the view, as the debug overlay outlines the collision
- * boxes. Runtime thread only; allocates nothing.
+ * boxes, moved by the offset of a drag of the level mode (ADR-0385). Runtime thread only; allocates nothing.
  * </p>
  */
 final class ObjectPicker
@@ -49,6 +49,10 @@ final class ObjectPicker
     private long id;
     /** {@code true} if the selected entry is an effect. */
     private boolean effect;
+    /** The horizontal offset of the outline, in meters. */
+    private double offsetX;
+    /** The vertical offset of the outline, in meters. */
+    private double offsetY;
 
     /**
      * Creates a picker without selection.
@@ -122,6 +126,28 @@ final class ObjectPicker
     }
 
     /**
+     * Returns the id of the selected entry.
+     *
+     * @return The id given by the game, meaningful while {@link #getFile()} is not {@code null}.
+     */
+    long getId()
+    {
+        return id;
+    }
+
+    /**
+     * Moves the outline of the selected entry, while it is dragged. Allocates nothing.
+     *
+     * @param x The horizontal offset, in meters, {@code 0} for none.
+     * @param y The vertical offset, in meters, {@code 0} for none.
+     */
+    void setOffset(double x, double y)
+    {
+        offsetX = x;
+        offsetY = y;
+    }
+
+    /**
      * Returns the index of the selected entry in the list.
      *
      * @return The index, {@code -1} if nothing is selected or the entry is no longer listed.
@@ -149,8 +175,8 @@ final class ObjectPicker
         final int index = getIndex();
         if (index >= 0)
         {
-            final double x = objects.getX(index);
-            final double y = objects.getY(index);
+            final double x = objects.getX(index) + offsetX;
+            final double y = objects.getY(index) + offsetY;
             final double left;
             final double top;
             final double width;
