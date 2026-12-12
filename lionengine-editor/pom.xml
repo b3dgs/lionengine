@@ -117,6 +117,18 @@
             <artifactId>lionengine-debug</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- level-format.md batch 6 (ADR-0384): the level format, read with its tileset files, and the check of the
+             values of its objects over the registries of the launcher (decision 12, the rule of ADR-0153 changed). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-level</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-composition</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- ADR-0045: the controllable clock and the recording backend, for the headless tests of a view. -->
         <dependency>
             <groupId>${project.groupId}</groupId>

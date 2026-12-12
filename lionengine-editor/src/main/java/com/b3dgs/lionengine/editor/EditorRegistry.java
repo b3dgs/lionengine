@@ -26,13 +26,16 @@ import java.util.Map;
 import java.util.Set;
 
 import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.ecs.WorldConfig;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.level.ValuesCheck;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * What the editor knows of a project, filled by the {@link EditorExtension}s of its launcher (ADR-0334 decision 5):
@@ -42,7 +45,10 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * auto-tiling rules files; and the logical frame size of the game, which the views of the engine draw
  * ({@link #setLogicalFrame(int, int)}, ADR-0364), its scale ({@link #setPixelsPerMeter(double)}) and the sprite it
  * draws an object file with ({@link #addObjectSprite(ResourceKey, ResourceKey, String)}, object-editors.md decisions 8
- * and 10, ADR-0370).
+ * and 10, ADR-0370); and the game data of its levels (level-format.md, "The editor: formats, checks and game data",
+ * ADR-0384): the schema of its level properties ({@link #setLevelProperties(Schema)}), the registry of its object kinds
+ * ({@link #setLevelObjects(Registry)}), its import table ({@link #addImport(LevelImport)}) and the sprite it draws an
+ * object kind with ({@link #addKindSprite(String, ResourceKey, String)}).
  *
  * <p>
  * A format is identified by the {@code format} member of the header of its files
@@ -193,6 +199,8 @@ public final class EditorRegistry
     private double pixelsPerMeter = DEFAULT_PIXELS_PER_METER;
     /** The sprite of each object file, by the key of the file. */
     private final Map<ResourceKey, ObjectSprite> objectSprites = new HashMap<>();
+    /** The game data of the levels. */
+    private final LevelGameData levels = LevelGameData.create();
 
     /**
      * Creates an empty registry, with an empty world and trait factory registry.
@@ -587,6 +595,144 @@ public final class EditorRegistry
     public ObjectSprite getObjectSprite(ResourceKey object)
     {
         return objectSprites.get(object);
+    }
+
+    /**
+     * Sets the schema of the level properties of the game (level-format.md, "Level properties", ADR-0384): the values
+     * of the member {@code properties} of its level files, read through its parameters when a level is checked. A game
+     * that gives none has levels without properties: a member of {@code properties} is refused.
+     *
+     * <p>
+     * Setting closes the schema ({@link Schema#close()}), as a registry does; a second call replaces the schema.
+     * </p>
+     *
+     * @param properties The schema of the level properties (never {@code null}).
+     * @throws IllegalArgumentException If the schema is {@code null}.
+     * @since 11.0.0
+     */
+    public void setLevelProperties(Schema properties)
+    {
+        levels.setProperties(properties);
+    }
+
+    /**
+     * Returns the schema of the level properties of the game.
+     *
+     * @return The schema, {@code null} when the game gives none.
+     * @since 11.0.0
+     */
+    public Schema getLevelProperties()
+    {
+        return levels.getProperties();
+    }
+
+    /**
+     * Sets the registry of the object kinds of the game (level-format.md decision 9, ADR-0384): the registry ids its
+     * level files name, each with the schema of the values its factory reads. The editor reads the ids and the schemas,
+     * to check the values of the objects of a level and to edit them; it never calls a factory. A game that gives none
+     * has an empty registry: an object of a registry id is refused. The registry is kept, not copied: the game fills it
+     * before it gives it; a second call replaces it.
+     *
+     * @param kinds The registry of the object kinds, of any element type, such as the
+     *            {@code Registry<LevelObjectKind>} the game builds its levels with (never {@code null}).
+     * @throws IllegalArgumentException If the registry is {@code null}.
+     * @since 11.0.0
+     */
+    public void setLevelObjects(Registry<?> kinds)
+    {
+        levels.setObjects(kinds);
+    }
+
+    /**
+     * Returns the ids of the object kinds of the game.
+     *
+     * @return The registry ids, in registration order; an unmodifiable view of the registry, empty when the game gives
+     *         none.
+     * @since 11.0.0
+     */
+    public List<String> getLevelObjectIds()
+    {
+        return levels.getObjectIds();
+    }
+
+    /**
+     * Returns the schema of the values of an object kind of the game.
+     *
+     * @param id The registry id, may be {@code null}.
+     * @return The schema, {@code null} if the id is not an object kind of the game or its factory declares no schema.
+     * @since 11.0.0
+     */
+    public Schema getLevelObjectSchema(String id)
+    {
+        return levels.getObjectSchema(id);
+    }
+
+    /**
+     * Adds an entry of the import table of the game (level-format.md decision 15, ADR-0384), which the importers of
+     * Tiled maps and LDtk levels read to give an imported object its definition.
+     *
+     * @param entry The entry (never {@code null}).
+     * @throws IllegalArgumentException If the entry is {@code null}, or an entry of the same type, property and value
+     *             is already registered.
+     * @since 11.0.0
+     */
+    public void addImport(LevelImport entry)
+    {
+        levels.addImport(entry);
+    }
+
+    /**
+     * Returns the import table of the game.
+     *
+     * @return The entries, in registration order; an unmodifiable view that follows the registrations.
+     * @since 11.0.0
+     */
+    public List<LevelImport> getImports()
+    {
+        return levels.getImports();
+    }
+
+    /**
+     * Registers the sprite the game draws the objects of an object kind with (level-format.md, "The editor: formats,
+     * checks and game data", ADR-0384), as {@link #addObjectSprite(ResourceKey, ResourceKey, String)} does for an
+     * object file: a sprite sheet file and one of its animations, which the level view draws at the position of an
+     * object of the kind.
+     *
+     * @param id The registry id of the object kind, such as {@code game:monster} (never {@code null} or empty).
+     * @param sheet The key of the sprite sheet file, in the resources of the levels (never {@code null}).
+     * @param animation The name of the animation of the sheet the objects are drawn with (never {@code null} or
+     *            empty).
+     * @throws IllegalArgumentException If the id is {@code null} or empty, the key is {@code null}, the animation is
+     *             {@code null} or empty, or a sprite is already registered for the kind.
+     * @since 11.0.0
+     */
+    public void addKindSprite(String id, ResourceKey sheet, String animation)
+    {
+        levels.addSprite(id, sheet, animation);
+    }
+
+    /**
+     * Returns the sprite the game draws the objects of an object kind with.
+     *
+     * @param id The registry id of the object kind, may be {@code null}.
+     * @return The sprite, {@code null} if the game gives none for this kind.
+     * @since 11.0.0
+     */
+    public ObjectSprite getKindSprite(String id)
+    {
+        return levels.getSprite(id);
+    }
+
+    /**
+     * Returns the check of the values of the objects of a level (level-format.md decision 9): over the trait factories
+     * of this registry and the object kinds of the game, creating nothing.
+     *
+     * @param resources The resources of the level file (never {@code null}).
+     * @return The check.
+     */
+    ValuesCheck getLevelCheck(Resources resources)
+    {
+        return levels.getCheck(resources, traits);
     }
 
     /**

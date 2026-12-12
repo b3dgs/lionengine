@@ -54,6 +54,8 @@ final class SchemaCommandTest
         "lionengine.water",
         "lionengine.bindings",
         "lionengine.autotile",
+        "lionengine.tileset",
+        "lionengine.level",
         "lionengine.journal"
     };
     /** Trait ids of the engine, as file names. */
@@ -170,6 +172,39 @@ final class SchemaCommandTest
         assertEquals("pixels", properties.get("line").asObject().get("x-lionengine-unit").asString());
         assertTrue(properties.get("line").asObject().get("x-lionengine-basic").asBoolean());
         assertFalse(ripple.get("speed").asObject().has("x-lionengine-unit"));
+    }
+
+    /**
+     * Test the tileset and level formats (level-format.md batch 6, ADR-0384): the grid of a tileset and its tiles; the
+     * size of a level, its layers with the members of a tile layer and of an object layer, the values of an object a
+     * free JSON value (ADR-0346), its level properties.
+     *
+     * @param folder The output folder.
+     * @throws IOException If a file cannot be read.
+     */
+    @Test
+    void testLevelAndTileset(@TempDir Path folder) throws IOException
+    {
+        Launch.engine(SCHEMA, folder.toString());
+
+        final JsonObject tileset = read(new File(folder.toFile(), "lionengine.tileset" + SchemaCommand.SUFFIX));
+        final JsonObject tilesetMembers = tileset.get("properties").asObject();
+        final JsonObject level = read(new File(folder.toFile(), "lionengine.level" + SchemaCommand.SUFFIX));
+        final JsonObject levelMembers = level.get("properties").asObject();
+        final JsonObject layer = levelMembers.get("layers").asObject().get("items").asObject();
+        final JsonObject layerMembers = layer.get("properties").asObject();
+        final JsonObject object = layerMembers.get("objects").asObject().get("items").asObject();
+
+        assertEquals("pixels", tilesetMembers.get("cellWidth").asObject().get("x-lionengine-unit").asString());
+        assertTrue(tilesetMembers.has("tiles"), tilesetMembers.toString());
+        assertTrue(tilesetMembers.has("autoTileRules"), tilesetMembers.toString());
+        assertEquals("integer", levelMembers.get("width").asObject().get("type").asString());
+        assertTrue(levelMembers.has("properties"), levelMembers.toString());
+        assertTrue(layerMembers.has("rows"), layerMembers.toString());
+        assertTrue(layerMembers.has("shapes"), layerMembers.toString());
+        assertEquals("registry-id",
+                     object.get("properties").asObject().get("id").asObject().get("x-lionengine-type").asString());
+        assertFalse(object.get("properties").asObject().get("values").asObject().has("type"));
     }
 
     /**

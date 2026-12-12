@@ -47,7 +47,8 @@ import com.b3dgs.lionengine.resources.file.FileProvider;
 /**
  * Round trip of every data file of the module {@code lionengine-examples} of a registered format: opened as an edit
  * document with the edit format of the registry, saved, and checked (REQ-EDIT-003, REQ-EDIT-001, ADR-0330 decision 9,
- * edit-documents.md batch 4). The repository files are only read.
+ * edit-documents.md batch 4), with the game data of the examples for their levels and tilesets ({@link ExamplesGame},
+ * ADR-0384). The repository files are only read.
  */
 final class RoundTripTest
 {
@@ -68,6 +69,7 @@ final class RoundTripTest
     {
         final EditorRegistry registry = new EditorRegistry();
         new EngineExtension().register(registry);
+        new ExamplesGame().register(registry);
         final List<File> files = new ArrayList<>();
         DataFiles.collect(EXAMPLES, files);
         final Map<String, Integer> counts = new TreeMap<>();
@@ -89,6 +91,8 @@ final class RoundTripTest
                             2,
                             "lionengine.items",
                             1,
+                            "lionengine.level",
+                            2,
                             "lionengine.object",
                             5,
                             "lionengine.panel",
@@ -97,6 +101,8 @@ final class RoundTripTest
                             1,
                             "lionengine.sheet",
                             1,
+                            "lionengine.tileset",
+                            2,
                             "lionengine.water",
                             2),
                      counts);

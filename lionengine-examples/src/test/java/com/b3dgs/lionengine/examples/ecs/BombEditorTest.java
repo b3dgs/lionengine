@@ -28,6 +28,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.JLabel;
@@ -35,6 +36,8 @@ import javax.swing.JLabel;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.Operation;
@@ -48,6 +51,7 @@ import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 import com.b3dgs.lionengine.examples.editor.ObjectPreviewExample;
 import com.b3dgs.lionengine.examples.editor.SheetPreviewExample;
+import com.b3dgs.lionengine.examples.level.LevelFileExample;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.file.FileProvider;
@@ -63,6 +67,8 @@ final class BombEditorTest
     private static final String VALIDATE = "validate";
     /** The apply command. */
     private static final String APPLY = "apply";
+    /** The data files of the examples, from the folder of this module. */
+    private static final String EXAMPLES = "src/main/resources/" + BombEditor.ROOT;
     /** The pointer of the steps of the fuse. */
     private static final String STEPS = "/traits/example:fuse/steps";
 
@@ -217,6 +223,82 @@ final class BombEditorTest
         assertEquals(new ResourceKey(SheetPreviewExample.HERO), sprite.sheet());
         assertEquals(ObjectPreviewExample.WALK, sprite.animation());
         assertNull(registry.getObjectSprite(new ResourceKey(ObjectDefinitionExample.SOURCE)));
+    }
+
+    /**
+     * Describes the parameters of a schema, to compare two schemas declared apart.
+     *
+     * @param schema The schema.
+     * @return Per parameter its name, type, unit, bounds and default value.
+     */
+    private static List<String> describe(Schema schema)
+    {
+        final List<String> parameters = new ArrayList<>();
+        for (int i = 0; i < schema.getCount(); i++)
+        {
+            final Parameter<?> parameter = schema.get(i);
+            parameters.add(parameter.getName() + ' ' + parameter.getType() + ' ' + parameter.getUnit() + ' '
+                           + parameter.getMin() + ' ' + parameter.getMax() + ' ' + parameter.getDefault() + ' '
+                           + parameter.getDescription());
+        }
+        return parameters;
+    }
+
+    /**
+     * Test the game data of the levels of the examples (level-format.md batch 6, ADR-0384): the schema of the level
+     * properties and of the coin, those of {@link LevelFileExample}; the object kinds of the coin and the runner; the
+     * resource roots.
+     */
+    @Test
+    void testLevelGameData()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        new BombEditor().register(registry);
+
+        assertEquals(describe(LevelFileExample.PROPERTIES), describe(registry.getLevelProperties()));
+        assertEquals(List.of(LevelFileExample.COIN, BombEditor.RUNNER), registry.getLevelObjectIds());
+        assertEquals(describe(LevelFileExample.COIN_SCHEMA),
+                     describe(registry.getLevelObjectSchema(LevelFileExample.COIN)));
+        assertEquals("speed", registry.getLevelObjectSchema(BombEditor.RUNNER).get(0).getName());
+        assertEquals(LevelFileExample.ROOT, BombEditor.ROOT);
+        assertEquals(List.of(BombEditor.ROOT, BombEditor.EDITOR_ROOT), registry.getRoots());
+    }
+
+    /**
+     * Test every data file of the examples with the launcher: the levels and the tilesets validated with the others,
+     * none with an error; without the launcher, the levels and the tilesets miss the files they name from the
+     * resource root of the examples.
+     */
+    @Test
+    void testExamplesLevels()
+    {
+        final ByteArrayOutputStream game = new ByteArrayOutputStream();
+        final ByteArrayOutputStream engine = new ByteArrayOutputStream();
+
+        final int code = launch(game,
+                                new String[]
+                                {
+                                    VALIDATE, EXAMPLES
+                                },
+                                new EngineExtension(),
+                                new BombEditor());
+        final int without = launch(engine,
+                                   new String[]
+                                   {
+                                       VALIDATE, EXAMPLES
+                                   },
+                                   new EngineExtension());
+
+        final String text = game.toString(StandardCharsets.UTF_8);
+        assertTrue(text.startsWith("Checked "), text);
+        assertTrue(text.contains(": 19 validated, 0 with errors"), text);
+        assertEquals(0, code, text);
+        final String errors = engine.toString(StandardCharsets.UTF_8);
+        assertTrue(errors.contains("level" + File.separator + "meadow.json:9:18: MISSING: tilemap/tileset/meadow.json"),
+                   errors);
+        assertTrue(errors.contains(": 19 validated, 4 with errors"), errors);
+        assertEquals(1, without, errors);
     }
 
     /**
