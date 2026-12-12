@@ -29,12 +29,14 @@ import javax.swing.JComponent;
 import javax.swing.JSplitPane;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.ProjectFile;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.WorkspaceChange;
 import com.b3dgs.lionengine.editor.WorkspaceListener;
 import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * The content of the window over a {@link Workspace} (desktop-editor.md, "The shell", ADR-0363): the file tree on the
@@ -80,6 +82,10 @@ final class EditorShell implements WorkspaceListener
     private final Map<String, CustomInspector> inspectors = new HashMap<>();
     /** The questions of the inspectors, created over each inspector. */
     private Function<JComponent, InspectorDialogs> inspectorDialogs = SwingInspectorDialogs::new;
+    /** The timer of the views of the tabs (ADR-0364, ADR-0366). */
+    private final ViewTimer views = new ViewTimer();
+    /** The clock of the loops of the views. */
+    private Clock clock = System::nanoTime;
 
     /**
      * Creates the shell, without a project.
@@ -131,6 +137,7 @@ final class EditorShell implements WorkspaceListener
                 {
                     workspace.removeListener(this);
                 }
+                closeViews();
                 tabs.clear();
                 workspace = next;
                 workspace.addListener(this);
@@ -170,7 +177,7 @@ final class EditorShell implements WorkspaceListener
                                                                              file,
                                                                              inspectors,
                                                                              inspectorDialogs);
-                    tabs.add(file, getTitle(file), file.getPath(), inspector);
+                    tabs.add(file, getTitle(file), file.getPath(), createContent(file, inspector));
                 }
                 else
                 {
@@ -360,7 +367,7 @@ final class EditorShell implements WorkspaceListener
     {
         if (workspace.getDocument(file) == null)
         {
-            tabs.remove(file);
+            removeTab(file);
         }
         else
         {
@@ -457,6 +464,38 @@ final class EditorShell implements WorkspaceListener
     void addInspector(String inspector, CustomInspector component)
     {
         inspectors.put(inspector, component);
+    }
+
+    /**
+     * Sets the clock of the loops of the views opened next, in place of {@code System::nanoTime}.
+     *
+     * @param clock The clock (never {@code null}).
+     */
+    void setClock(Clock clock)
+    {
+        this.clock = clock;
+    }
+
+    /**
+     * Closes the views of the tabs, as before the window closes; their tabs stay.
+     */
+    void closeViews()
+    {
+        final List<File> files = tabs.getFiles();
+        for (int i = 0; i < files.size(); i++)
+        {
+            TabContents.close(tabs.getContent(files.get(i)), views);
+        }
+    }
+
+    /**
+     * Returns the timer of the views of the tabs.
+     *
+     * @return The timer.
+     */
+    ViewTimer getViews()
+    {
+        return views;
     }
 
     /**
@@ -562,6 +601,40 @@ final class EditorShell implements WorkspaceListener
     }
 
     /**
+     * Returns the content of the tab of an opened document: its inspector, beside the view of its preview for a
+     * particle file (ADR-0366), started by the timer of the views; the inspector alone, the refusal shown, if the
+     * preview cannot be created.
+     *
+     * @param file The opened file.
+     * @param inspector The inspector of its document.
+     * @return The content.
+     */
+    private JComponent createContent(File file, JComponent inspector)
+    {
+        final EditDocument document = workspace.getDocument(file);
+        JComponent shown = inspector;
+        if (TabContents.isParticles(document))
+        {
+            try
+            {
+                final ParticleTab particles = TabContents.createParticles(inspector,
+                                                                          document,
+                                                                          registry,
+                                                                          inspectorDialogs.apply(inspector),
+                                                                          clock);
+                views.add(particles.getView());
+                views.start();
+                shown = particles.getComponent();
+            }
+            catch (final IllegalArgumentException exception)
+            {
+                dialogs.showError(exception);
+            }
+        }
+        return shown;
+    }
+
+    /**
      * Shows the dividers at the positions of the editor's state.
      */
     private void restoreLayout()
@@ -631,7 +704,22 @@ final class EditorShell implements WorkspaceListener
         {
             final JComponent shown = tabs.getContent(file);
             TabContents.refreshInspector(shown);
+            TabContents.reload(shown, workspace.getDocument(file));
             tabs.update(file, getTitle(file), shown);
+        }
+    }
+
+    /**
+     * Removes the tab of a file, if any, after closing what its content holds open.
+     *
+     * @param file The file.
+     */
+    private void removeTab(File file)
+    {
+        if (tabs.contains(file))
+        {
+            TabContents.close(tabs.getContent(file), views);
+            tabs.remove(file);
         }
     }
 
@@ -642,7 +730,7 @@ final class EditorShell implements WorkspaceListener
         {
             case PROBLEM -> refreshProject();
             case CHANGED, SAVED, RELOADED -> updateTab(file);
-            case CLOSED -> tabs.remove(file);
+            case CLOSED -> removeTab(file);
             default ->
             {
                 // OPENED: the tab is added by openFile; CONFLICT: asked by checkDisk

@@ -36,6 +36,7 @@ import javax.swing.JTextArea;
 import javax.swing.JTree;
 import javax.swing.text.BadLocationException;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -106,6 +107,15 @@ final class EditorShellTest
     private final EditorState state = new EditorState();
     /** The shell. */
     private final EditorShell shell = new EditorShell(Projects.engine(), state, dialogs);
+
+    /**
+     * Closes the views of the tabs of a particle file.
+     */
+    @AfterEach
+    void closeViews()
+    {
+        shell.closeViews();
+    }
 
     /**
      * Returns the drag shown by the inspector of a particle file.
@@ -417,7 +427,7 @@ final class EditorShellTest
         shell.addInspector("unused", (model, row) -> new JLabel());
         shell.openProject(List.of(temp.toFile()));
         shell.openFile(dust);
-        final InspectorPanel inspector = InspectorPanel.of(shell.getTabs().getContent(dust));
+        final InspectorPanel inspector = TabContents.getInspector(shell.getTabs().getContent(dust));
 
         ((JSpinner) KindsFile.find(inspector.getComponent(), "/drag")).setValue(Double.valueOf(5.0));
 
@@ -426,6 +436,6 @@ final class EditorShellTest
         assertTrue(shell.canUndo());
         shell.undo();
         assertEquals(4.0, getDrag(dust), PRECISION);
-        assertEquals(inspector, InspectorPanel.of(shell.getTabs().getContent(dust)));
+        assertEquals(inspector, TabContents.getInspector(shell.getTabs().getContent(dust)));
     }
 }

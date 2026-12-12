@@ -150,7 +150,8 @@ final class EditorWindow
     }
 
     /**
-     * Closes the window after the question on the changed documents, then writes the editor's state.
+     * Closes the window after the question on the changed documents, then closes the views, then writes the editor's
+     * state.
      *
      * @return {@code true} if closed, {@code false} if the question was cancelled or a save failed.
      */
@@ -159,6 +160,7 @@ final class EditorWindow
         final boolean close = shell.askClose();
         if (close)
         {
+            shell.closeViews();
             final EditorState state = shell.getState();
             shell.storeLayout();
             state.setSize(frame.getWidth(), frame.getHeight());

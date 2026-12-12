@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.editor.swing.view;
+package com.b3dgs.lionengine.editor.swing;
 
 import java.util.ArrayList;
 import java.util.List;

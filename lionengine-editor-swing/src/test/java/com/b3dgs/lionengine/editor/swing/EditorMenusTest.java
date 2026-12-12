@@ -31,6 +31,7 @@ import java.util.List;
 import javax.swing.JMenuItem;
 import javax.swing.KeyStroke;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -49,6 +50,15 @@ final class EditorMenusTest
     private final EditorState state = new EditorState();
     /** The shell. */
     private final EditorShell shell = new EditorShell(Projects.engine(), state, dialogs);
+
+    /**
+     * Closes the views of the tabs of a particle file.
+     */
+    @AfterEach
+    void closeViews()
+    {
+        shell.closeViews();
+    }
     /** The themes chosen. */
     private final List<String> themes = new ArrayList<>();
     /** The quits asked. */

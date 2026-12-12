@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.editor.swing.view;
+package com.b3dgs.lionengine.editor.swing;
 
 import java.awt.Color;
 import java.awt.Dimension;
@@ -93,7 +93,8 @@ final class ViewPanel extends JComponent
      * @param factory The factory of the scene of the view (never {@code null}).
      * @param clock The clock of the loop, {@code System::nanoTime} in the editor (never {@code null}).
      * @param log The log of the loop and of the platform (never {@code null}).
-     * @throws IllegalArgumentException If an argument is {@code null} or the factory returns {@code null}.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the factory refuses (the platform closed
+     *             then) or returns {@code null}.
      */
     ViewPanel(EditorRegistry registry, ViewSceneFactory factory, Clock clock, Log log)
     {
@@ -106,13 +107,39 @@ final class ViewPanel extends JComponent
         platform = new EditorPlatform(logicalWidth, logicalHeight, log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
         platform.attach(backend);
-        view = new EngineView(backend, logicalWidth, logicalHeight, factory, clock, log);
+        view = createView(backend, factory, clock, log);
         frame = new BufferedImage(logicalWidth, logicalHeight, BufferedImage.TYPE_INT_RGB);
         final int[] pixels = ((DataBufferInt) frame.getRaster().getDataBuffer()).getData();
         view.setFrameListener(presented -> presented.capture(FrameSource.LOGICAL, pixels));
         platform.start(view.getLoop(), view.getLoop().getInbox());
         setOpaque(true);
         setPreferredSize(new Dimension(logicalWidth, logicalHeight));
+    }
+
+    /**
+     * Returns the horizontal position in the logical frame of a point of the component, as painted.
+     *
+     * @param x The horizontal position in the component, in AWT units.
+     * @return The position in pixels of the logical frame, from its left; outside {@code [0, width)} beside it.
+     */
+    double toFrameX(int x)
+    {
+        final int scale = fit(getWidth(), getHeight(), logicalWidth, logicalHeight);
+        final int left = (getWidth() - logicalWidth * scale) / 2;
+        return (x - left) / (double) scale;
+    }
+
+    /**
+     * Returns the vertical position in the logical frame of a point of the component, as painted.
+     *
+     * @param y The vertical position in the component, in AWT units.
+     * @return The position in pixels of the logical frame, from its top; outside {@code [0, height)} beside it.
+     */
+    double toFrameY(int y)
+    {
+        final int scale = fit(getWidth(), getHeight(), logicalWidth, logicalHeight);
+        final int top = (getHeight() - logicalHeight * scale) / 2;
+        return (y - top) / (double) scale;
     }
 
     /**
@@ -157,6 +184,29 @@ final class ViewPanel extends JComponent
             closed = true;
             view.close();
             platform.close();
+        }
+    }
+
+    /**
+     * Creates the loop and the scene of the view, the platform closed if the scene cannot be created.
+     *
+     * @param backend The render backend of the platform.
+     * @param factory The factory of the scene.
+     * @param clock The clock of the loop.
+     * @param log The log of the loop.
+     * @return The view.
+     * @throws IllegalArgumentException If an argument is {@code null} or the factory refuses or returns {@code null}.
+     */
+    private EngineView createView(AwtRenderBackend backend, ViewSceneFactory factory, Clock clock, Log log)
+    {
+        try
+        {
+            return new EngineView(backend, logicalWidth, logicalHeight, factory, clock, log);
+        }
+        catch (final IllegalArgumentException exception)
+        {
+            platform.close();
+            throw exception;
         }
     }
 

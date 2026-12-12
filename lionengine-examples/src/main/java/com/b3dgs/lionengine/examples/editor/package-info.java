@@ -15,9 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * The views of the engine in the desktop editor (desktop-editor.md batch 5, ADR-0364): the editor platform, which
- * gives the {@code AwtSurface} of {@code platform-awt} over a canvas never shown so that {@code AwtRenderBackend}
- * draws the logical frame only; the view component, which copies the logical frame after each present and paints it
- * scaled by a whole factor; the timer that iterates the views shown, on the Swing event thread.
+ * Examples of the desktop editor, headless: the preview of a particle file in a view of the engine, changed by a group
+ * of the inspector and seen by its emitter at the next step (desktop-editor.md, ADR-0366).
  */
-package com.b3dgs.lionengine.editor.swing.view;
+package com.b3dgs.lionengine.examples.editor;

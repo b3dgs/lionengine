@@ -17,8 +17,11 @@
 /**
  * The desktop editor on Swing and FlatLaf (ADR-0334, ADR-0363): the window over the {@code Workspace} of the module
  * {@code editor} (the file tree, the tabs of the documents, the problems, the menus and keys, the themes, the editor's
- * own state) and its launcher, {@link com.b3dgs.lionengine.editor.swing.SwingLauncher}, which runs a command of the
- * command line when given one. Desktop only; holds only the components, the logic staying headless in
- * {@code editor}; no engine module depends on it.
+ * own state), the views of the engine (the editor platform, the view component and the timer of the views, ADR-0364,
+ * moved here from a sub-package by ADR-0366 so that the tabs can compose them), the inspector components (ADR-0365),
+ * the tab of a particle file with its preview and its controls (ADR-0366), and its launcher,
+ * {@link com.b3dgs.lionengine.editor.swing.SwingLauncher}, which runs a command of the command line when given one.
+ * Desktop only; holds only the components, the logic staying headless in {@code editor}; no engine module depends on
+ * it.
  */
 package com.b3dgs.lionengine.editor.swing;

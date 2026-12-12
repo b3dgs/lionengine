@@ -99,6 +99,12 @@
             <artifactId>lionengine-runtime</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- desktop-editor.md batch 7 (ADR-0366, decision 17): the ParticleReloader of the particle preview. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-edit-live</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- ADR-0045: the controllable clock and the recording backend, for the headless tests of a view. -->
         <dependency>
             <groupId>${project.groupId}</groupId>

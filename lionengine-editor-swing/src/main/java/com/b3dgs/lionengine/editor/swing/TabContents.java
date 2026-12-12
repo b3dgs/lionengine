@@ -25,12 +25,18 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.text.BadLocationException;
 
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
+import com.b3dgs.lionengine.editor.view.ParticlePreview;
+import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.runtime.Clock;
 
 /**
- * The contents of the tabs of the documents: the inspector of a document, and a file shown read-only as text.
+ * The contents of the tabs of the documents: the inspector of a document, the tab of a particle file (its inspector
+ * beside the view of its preview, ADR-0366), and a file shown read-only as text.
  *
  * <p>
  * The inspector of a document is an {@link InspectorPanel} over the {@link InspectorModel} of the document
@@ -68,15 +74,101 @@ final class TabContents
     }
 
     /**
+     * Creates the tab of a particle document: its inspector beside the view of its preview, started on a clock.
+     *
+     * @param inspector The inspector of the document.
+     * @param document The document of the particle file, opened.
+     * @param registry The registry, giving the logical frame size of the game.
+     * @param dialogs The questions of the controls.
+     * @param clock The clock of the loop of the view, {@code System::nanoTime} in the editor.
+     * @return The tab, named {@link ParticleTab#NAME_PARTICLES}.
+     * @throws IllegalArgumentException If the preview cannot be created (a definition that asks for a frame beyond the
+     *             first); nothing is left open then.
+     */
+    static ParticleTab createParticles(JComponent inspector,
+                                       EditDocument document,
+                                       EditorRegistry registry,
+                                       InspectorDialogs dialogs,
+                                       Clock clock)
+    {
+        final int width = registry.getLogicalWidth();
+        final int height = registry.getLogicalHeight();
+        final ViewPanel view = new ViewPanel(registry,
+                                             backend -> new ParticlePreview(document,
+                                                                            backend.getTextureStore(),
+                                                                            width,
+                                                                            height),
+                                             clock,
+                                             new Log());
+        return ParticleTab.create(inspector, view, dialogs);
+    }
+
+    /**
+     * Tells whether a document has the tab of a particle file.
+     *
+     * @param document The document, {@code null} for none.
+     * @return {@code true} for the format {@value ParticleLoader#FORMAT}.
+     */
+    static boolean isParticles(EditDocument document)
+    {
+        return document != null && ParticleLoader.FORMAT.equals(document.getFormat());
+    }
+
+    /**
      * Shows the rows of an inspector again when its document has a new revision.
      *
-     * @param content The content of a tab.
-     * @return {@code true} if the content is an inspector whose rows were shown again.
+     * @param content The content of a tab: an inspector, or the tab of a particle file holding one.
+     * @return {@code true} if the content is or holds an inspector whose rows were shown again.
      */
     static boolean refreshInspector(JComponent content)
     {
-        final InspectorPanel inspector = InspectorPanel.of(content);
+        final InspectorPanel inspector = getInspector(content);
         return inspector != null && inspector.refresh();
+    }
+
+    /**
+     * Returns the inspector of the content of a tab.
+     *
+     * @param content The content of a tab: an inspector, or the tab of a particle file holding one.
+     * @return The inspector, {@code null} if the content holds none.
+     */
+    static InspectorPanel getInspector(JComponent content)
+    {
+        final ParticleTab particles = ParticleTab.of(content);
+        return InspectorPanel.of(particles == null ? content : particles.getInspector());
+    }
+
+    /**
+     * Gives the preview of the tab of a particle file the document as it is now; nothing for another content.
+     *
+     * @param content The content of a tab.
+     * @param document The document of the tab.
+     * @return {@code false} if the content is the tab of a particle file whose preview refused the document.
+     */
+    static boolean reload(JComponent content, EditDocument document)
+    {
+        final ParticleTab particles = ParticleTab.of(content);
+        return particles == null || particles.reload(document);
+    }
+
+    /**
+     * Closes what the content of a tab holds open: the view of the tab of a particle file, removed from the timer.
+     *
+     * @param content The content of a tab.
+     * @param timer The timer of the views.
+     */
+    static void close(JComponent content, ViewTimer timer)
+    {
+        final ParticleTab particles = ParticleTab.of(content);
+        if (particles != null)
+        {
+            timer.remove(particles.getView());
+            particles.close();
+            if (timer.size() == 0)
+            {
+                timer.stop();
+            }
+        }
     }
 
     /**
