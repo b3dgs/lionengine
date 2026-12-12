@@ -20,6 +20,7 @@
     "option.p2_right": "G2 DESTRA",
     "side.puffer": "PESCE PALLA",
     "side.jelly": "MEDUSA",
+    "side.spectator": "SPETTATORE",
     "maze.coral": "CORALLO",
     "maze.wreck": "RELITTO",
     "maze.trench": "FOSSA",
@@ -41,6 +42,7 @@
     "hud.resume": "P: RIPRENDI   ESC: MENU",
     "hud.eat": "MANGIA TUTTE LE PERLE!",
     "hud.hunt": "PRENDI PUFF!",
+    "hud.watch": "IL COMPUTER GIOCA ENTRAMBI I RUOLI",
     "board.p1": "G1",
     "board.p2": "G2"
   }

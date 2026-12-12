@@ -57,13 +57,13 @@ final class MenuScene implements Scene, UiListener
     /** Key of the help line while a key is captured, the label of the key option its argument. */
     private static final String CAPTURE = "menu.capture";
     /** Where the options are put. */
-    private static final MenuLayout LAYOUT = new MenuLayout(2, 80, 23, 136, 504);
+    private static final MenuLayout LAYOUT = new MenuLayout(2, 86, 23, 136, 504);
     /** Scale of the title. */
     private static final int TITLE_SCALE = 5;
     /** Top of the title. */
     private static final int TITLE_Y = 12;
     /** Top of the heading. */
-    private static final int HEADING_Y = 58;
+    private static final int HEADING_Y = 66;
     /** Top of the gamepad label. */
     private static final int PADS_Y = 2;
     /** Margin of the gamepad label to the right edge. */

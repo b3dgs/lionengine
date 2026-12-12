@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -173,6 +174,22 @@ public abstract class ShowcaseGame implements Showcase
         if (settings != null)
         {
             settings.save();
+        }
+    }
+
+    /**
+     * Shows or hides the system cursor over the window, where the platform has one (REQ-PLATFORM-004): a game hides it
+     * while it plays and shows it again in its menu, where the mouse chooses the options. A platform without a system
+     * cursor (a touch screen) changes nothing.
+     *
+     * @param visible {@code true} to show the cursor.
+     */
+    public final void setCursorVisible(boolean visible)
+    {
+        final SystemCursor cursor = platform.getCapability(SystemCursor.class);
+        if (cursor != null)
+        {
+            cursor.setVisible(visible);
         }
     }
 

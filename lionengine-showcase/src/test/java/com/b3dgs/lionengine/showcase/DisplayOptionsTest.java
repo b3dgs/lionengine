@@ -20,7 +20,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
@@ -34,7 +37,9 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Tests the scaling of the requests of {@link DisplayOptions}: the start of a phone fills the screen at the largest
  * scale that keeps the aspect, in landscape, held upright and after each change of the surface, and every later request
- * keeps the policy of the start, whole factors on the desktop (regression of the owner report of 2026-12-10, ADR-0317).
+ * keeps the policy of the start, whole factors on the desktop (regression of the owner report of 2026-12-10, ADR-0317);
+ * the first start on the desktop is a full window, and the full screen offers each refresh rate of a size
+ * (ADR-0378).
  */
 final class DisplayOptionsTest
 {
@@ -127,5 +132,65 @@ final class DisplayOptionsTest
         desktop.iterate();
         assertEquals(ScreenMode.FULL_WINDOW, desktop.getEffectiveResult().requested().screenMode());
         assertEquals(ScalingPolicy.INTEGER, desktop.getEffectiveResult().requested().scalingPolicy());
+    }
+
+    /**
+     * The first start on the desktop is a full window over the desktop, scaled by whole factors, with a window twice
+     * the frame for a later choice of a window.
+     */
+    @Test
+    void testDesktopStartsInAFullWindow()
+    {
+        final DisplayRequest request = DisplayOptions.desktopRequest(WIDTH, HEIGHT);
+
+        assertEquals(ScreenMode.FULL_WINDOW, request.screenMode());
+        assertEquals(ScalingPolicy.INTEGER, request.scalingPolicy());
+        assertEquals(WIDTH * DisplayOptions.DEFAULT_SCALE, request.windowSize().width());
+        final HeadlessPlatform platform = start(request);
+        final DisplayOptions options = new DisplayOptions(platform, WIDTH, HEIGHT);
+        assertEquals("DESKTOP", options.getResolutionLabel(TestStrings.create()));
+    }
+
+    /**
+     * The full screen offers one choice per size and refresh rate, whatever the depths: the largest size first, its
+     * fastest rate first, each labeled with its rate; the request carries the rate, so the platform sets that mode.
+     */
+    @Test
+    void testFullScreenOffersTheRefreshRates()
+    {
+        final HeadlessPlatform platform = new HeadlessPlatform(WIDTH,
+                                                               HEIGHT,
+                                                               DisplayOptions.initialRequest(WIDTH, HEIGHT),
+                                                               new Log().getSink());
+        final DisplayMode slow = new DisplayMode(1920, 1080, 60, 32);
+        final DisplayMode fast = new DisplayMode(1920, 1080, 144, 32);
+        final DisplayMode small = new DisplayMode(1280, 720, 60, 32);
+        platform.setDisplayModes(List.of(small, slow, fast, new DisplayMode(1920, 1080, 60, 16)));
+        final RecordingBackend renderer = new RecordingBackend();
+        platform.attach(renderer);
+        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, () -> 0L, new Log(), step ->
+        {
+            // Nothing is updated.
+        }, (alpha, delta) -> renderer.present(new CommandBuffer(WIDTH, HEIGHT, 1)));
+        platform.start(loop, loop.getInbox());
+        final DisplayOptions options = new DisplayOptions(platform, WIDTH, HEIGHT);
+        final GameStrings strings = TestStrings.create();
+        while (!"FULL SCREEN".equals(options.getScreenLabel(strings)))
+        {
+            options.cycleScreen(1);
+        }
+        platform.iterate();
+
+        assertEquals("1920X1080@144", options.getResolutionLabel(strings));
+        assertEquals(fast, platform.getEffectiveResult().effective().displayMode());
+        options.cycleResolution(1);
+        platform.iterate();
+        assertEquals("1920X1080@60", options.getResolutionLabel(strings));
+        assertEquals(60, platform.getEffectiveResult().effective().displayMode().refreshRate());
+        options.cycleResolution(1);
+        assertEquals("1280X720@60", options.getResolutionLabel(strings));
+        options.cycleResolution(1);
+        assertEquals("1920X1080@144", options.getResolutionLabel(strings));
+        assertEquals("800X600", DisplayOptions.label(new DisplayMode(800, 600, DisplayMode.UNKNOWN, 32)));
     }
 }

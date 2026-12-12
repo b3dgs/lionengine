@@ -24,7 +24,8 @@ import com.b3dgs.lionengine.RandomSource;
  * <p>
  * The ball starts held in front of the paddle of the serving player, follows it, and leaves when that player serves
  * (the computer serves after a delay); the paddle motion gives the serve its angle. A ball behind a paddle is a point
- * for the other player, who then lets the loser serve; {@value Tuning#POINTS_TO_WIN} points win. In the solo mode a
+ * for the other player, who then lets the loser serve; {@value Tuning#POINTS_TO_WIN} points win. In the demo the
+ * computer plays both paddles, each with its own aim and serve delay. In the solo mode a
  * wall replaces player 2: the first score counts the returns of the current run, the second the best run, and a miss
  * only ends the run. The clock counts the time of play, the end of the match excluded. Each step reports what
  * happened ({@link #EVENT_HIT}, {@link #EVENT_WALL}, {@link #EVENT_GOAL}, {@link #EVENT_OVER}) for the sounds and the
@@ -79,8 +80,10 @@ final class Match
     private final Paddle firstPaddle = new Paddle(Tuning.PADDLE_INSET, 1);
     /** Paddle of player 2. */
     private final Paddle secondPaddle = new Paddle(Tuning.LENGTH - Tuning.PADDLE_INSET, -1);
-    /** The computer, playing player 2 in {@link Mode#CPU}. */
+    /** The computer, playing player 2 against a player and in the demo. */
     private final Opponent opponent;
+    /** The computer, playing player 1 in the demo. */
+    private final Opponent firstOpponent;
     /** Who plays. */
     private Settings.Mode mode = Settings.Mode.VS_CPU;
     /** Paddle length. */
@@ -110,6 +113,7 @@ final class Match
     Match(RandomSource random)
     {
         opponent = new Opponent(random);
+        firstOpponent = new Opponent(random);
     }
 
     /**
@@ -123,16 +127,21 @@ final class Match
         factor = settings.getSpeed().factor;
         length = settings.getLength();
         opponent.reset(settings.getDifficulty());
+        firstOpponent.reset(settings.getDifficulty());
         firstScore = 0;
         secondScore = 0;
         winner = 0;
         time = 0.0;
         events = 0;
         final Settings.Smoothness smoothness = settings.getSmoothness();
-        firstPaddle.reset(length.size, smoothness);
+        firstPaddle.reset(length.size, mode.isDemo() ? Settings.Smoothness.OFF : smoothness);
         secondPaddle.reset(length.size, mode == Settings.Mode.TWO_PLAYERS ? smoothness : Settings.Smoothness.OFF);
         server = FIRST;
         phase = Phase.SERVE;
+        if (mode.isDemo())
+        {
+            firstOpponent.prepareServe();
+        }
         // Held twice: the previous position too, so the first frame does not draw the ball moving from the last match.
         ball.hold(firstPaddle.getFace() + HOLD, firstPaddle.getY());
         ball.hold(firstPaddle.getFace() + HOLD, firstPaddle.getY());
@@ -154,7 +163,7 @@ final class Match
         else
         {
             time += seconds;
-            firstPaddle.move(seconds);
+            moveFirst(seconds);
             moveSecond(seconds);
             if (phase == Phase.SERVE)
             {
@@ -168,6 +177,23 @@ final class Match
     }
 
     /**
+     * Moves the paddle of player 1: the computer in the demo, the player otherwise.
+     *
+     * @param seconds The step duration, in seconds.
+     */
+    private void moveFirst(double seconds)
+    {
+        if (mode.isDemo())
+        {
+            firstOpponent.play(firstPaddle, ball, factor, seconds);
+        }
+        else
+        {
+            firstPaddle.move(seconds);
+        }
+    }
+
+    /**
      * Moves the paddle of player 2: the computer, the second human, or nothing in solo.
      *
      * @param seconds The step duration, in seconds.
@@ -176,7 +202,7 @@ final class Match
     {
         switch (mode)
         {
-            case VS_CPU -> opponent.play(secondPaddle, ball, factor, seconds);
+            case VS_CPU, CPU_VS_CPU -> opponent.play(secondPaddle, ball, factor, seconds);
             case TWO_PLAYERS -> secondPaddle.move(seconds);
             default -> secondPaddle.stay();
         }
@@ -212,9 +238,9 @@ final class Match
         final boolean asked;
         if (server == FIRST)
         {
-            asked = firstPaddle.isServing();
+            asked = mode.isDemo() ? firstOpponent.isReadyToServe(seconds) : firstPaddle.isServing();
         }
-        else if (mode == Settings.Mode.VS_CPU)
+        else if (mode == Settings.Mode.VS_CPU || mode.isDemo())
         {
             asked = opponent.isReadyToServe(seconds);
         }
@@ -353,6 +379,10 @@ final class Match
             if (server == SECOND)
             {
                 opponent.prepareServe();
+            }
+            else if (mode.isDemo())
+            {
+                firstOpponent.prepareServe();
             }
         }
     }

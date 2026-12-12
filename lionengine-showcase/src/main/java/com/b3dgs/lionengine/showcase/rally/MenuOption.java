@@ -40,10 +40,10 @@ enum MenuOption implements MenuRow<Game>
     QUIT((c, m) -> c.quit()),
     /** Who plays. */
     MODE(c -> c.getStrings().getChoice(c.getSettings().getMode()), (c, s) -> c.getSettings().cycleMode(s)),
-    /** Skill of the computer, only against it. */
+    /** Skill of the computer, only when it plays. */
     DIFFICULTY(c -> c.getStrings().getChoice(c.getSettings().getDifficulty()),
                (c, s) -> c.getSettings().cycleDifficulty(s),
-               c -> c.getSettings().getMode() == Settings.Mode.VS_CPU),
+               c -> c.getSettings().getMode() == Settings.Mode.VS_CPU || c.getSettings().getMode().isDemo()),
     /** Game speed. */
     SPEED(c -> c.getStrings().getChoice(c.getSettings().getSpeed()), (c, s) -> c.getSettings().cycleSpeed(s)),
     /** Smoothness of the paddles of the players. */

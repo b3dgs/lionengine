@@ -96,6 +96,8 @@ final class Tuning
     static final int POINTS_TO_WIN = 7;
     /** Delay before the computer serves, in seconds. */
     static final double CPU_SERVE_DELAY = 0.8;
+    /** Time the end of a match of the demo stays shown before the next match starts, in seconds. */
+    static final double DEMO_RESTART = 4.0;
     /** Speed factor of the fast game speed. */
     static final double FAST_FACTOR = 1.4;
     /** Paddle speed of the easy computer. */

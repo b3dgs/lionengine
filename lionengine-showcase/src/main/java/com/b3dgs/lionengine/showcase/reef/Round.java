@@ -42,6 +42,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * </p>
  *
  * <p>
+ * Spectator: the reverse mode without players, the computer playing the puffer and every jelly, which nobody scores.
+ * </p>
+ *
+ * <p>
  * Each update step runs the world, which runs in order: the standard capture of the positions, {@link PilotSystem},
  * {@link HunterSystem}, {@link EaterSystem}, {@link WalkSystem} and the standard collisions ({@link Cast}), whose
  * contacts this round receives ({@link #onEnter(long, long)}) and resolves after the step. The game time counts only
@@ -96,8 +100,10 @@ final class Round implements CollisionListener
     private Difficulty difficulty = Difficulty.NORMAL;
     /** State. */
     private RoundState state = RoundState.READY;
-    /** {@code true} in the reverse mode. */
+    /** {@code true} in the reverse mode, the spectator included. */
     private boolean reverse;
+    /** {@code true} when the computer plays both sides. */
+    private boolean spectator;
     /** Number of players. */
     private int players;
     /** Lives at the start. */
@@ -143,8 +149,9 @@ final class Round implements CollisionListener
      */
     void start(Settings settings, long seed)
     {
-        players = settings.getPlayers();
-        reverse = settings.isReverse();
+        spectator = settings.getSide() == Side.SPECTATOR;
+        players = spectator ? 0 : settings.getPlayers();
+        reverse = settings.getSide().isReverse();
         difficulty = settings.getDifficulty();
         startLives = settings.getLives();
         mazeChoice = settings.getMaze();
@@ -627,7 +634,7 @@ final class Round implements CollisionListener
     /**
      * Tells whether the game is in the reverse mode.
      *
-     * @return {@code true} if the players are jellies.
+     * @return {@code true} if the computer plays the puffer: the players are jellies, or watch.
      */
     boolean isReverse()
     {
@@ -635,9 +642,19 @@ final class Round implements CollisionListener
     }
 
     /**
+     * Tells whether the computer plays both sides.
+     *
+     * @return {@code true} if the players watch.
+     */
+    boolean isSpectator()
+    {
+        return spectator;
+    }
+
+    /**
      * Returns the number of players.
      *
-     * @return {@code 1} or {@code 2}.
+     * @return {@code 1} or {@code 2}, {@code 0} for a spectator.
      */
     int getPlayers()
     {

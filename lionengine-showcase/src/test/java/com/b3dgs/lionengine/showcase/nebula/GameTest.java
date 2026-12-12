@@ -517,7 +517,7 @@ final class GameTest
         {
             bullets += sky.getLayer(sky.getShotQuery().getId(i)) == Sky.BOLT_LAYER ? 1 : 0;
         }
-        assertEquals(Weapon.SPREAD.getCount(), bullets);
+        assertEquals(Weapon.SPREAD.getCount(stage.getPower()), bullets);
     }
 
     /**

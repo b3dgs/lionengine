@@ -29,8 +29,8 @@
     "value.on": "SÌ",
     "value.off": "NO",
     "display.windowed": "FINESTRA",
-    "display.full_window": "FINESTRA SENZA BORDI",
-    "display.full_screen": "SCHERMO INTERO",
+    "display.full_window": "SENZA BORDI",
+    "display.full_screen": "INTERO",
     "display.desktop": "DESKTOP",
     "gamepad.seat": "PAD {0}: {1}",
     "option.rumble": "VIBRAZIONE"

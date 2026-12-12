@@ -53,7 +53,7 @@ final class RoundTest
         final Settings settings = new Settings();
         if (reverse)
         {
-            settings.switchSide();
+            settings.cycleSide(1);
         }
         if (players == 2)
         {
@@ -389,6 +389,41 @@ final class RoundTest
         steps(round, Tuning.CLEARED_TIME + STEP);
         assertEquals(2, round.getLevel());
         assertEquals(1, round.getLives());
+    }
+
+    /**
+     * As a spectator, the computer plays the puffer and every jelly: no actor belongs to a player, the puffer moves and
+     * eats by itself, a catch scores for nobody and does not hit the screen, whatever the number of players chosen
+     * (ADR-0378).
+     */
+    @Test
+    void testSpectator()
+    {
+        final Settings settings = settings(false, 2, 2);
+        settings.cycleSide(-1);
+        assertEquals(Side.SPECTATOR, settings.getSide());
+        final Round round = play(settings);
+        assertTrue(round.isReverse());
+        assertTrue(round.isSpectator());
+        assertEquals(0, round.getPlayers());
+        final long eater = eater(round);
+        assertEquals(Cast.COMPUTER, round.getCast().getPlayer(eater));
+        for (int i = 0; i < round.getCast().getHunterQuery().getCount(); i++)
+        {
+            assertEquals(Cast.COMPUTER, round.getCast().getPlayer(round.getCast().getHunterQuery().getId(i)));
+        }
+        assertEquals(2, round.getCast().getHunterQuery().getCount());
+        assertTrue((steps(round, 2.0) & Round.EVENT_PEARL) != 0);
+
+        final long jelly = hunter(round, 0);
+        final int tile = round.getCast().getWalkers().get(eater).getOccupied();
+        place(round, eater, tile);
+        place(round, jelly, tile);
+        final int events = steps(round, STEP);
+
+        assertEquals(Round.EVENT_CAUGHT, events & (Round.EVENT_CAUGHT | Round.EVENT_HIT));
+        assertEquals(0, round.getScore(0));
+        assertEquals(0, round.getScore(1));
     }
 
     /**

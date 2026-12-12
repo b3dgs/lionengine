@@ -698,4 +698,40 @@ final class MatchTest
         assertEquals(Match.EVENT_GOAL | Match.EVENT_OVER, match.getEvents() & (Match.EVENT_GOAL | Match.EVENT_OVER));
         assertTrue(match.isOver());
     }
+
+    /**
+     * In the demo the computer plays both paddles: player 1 serves by itself after the delay of the computer, the
+     * input of player 1 is not read, both paddles return the ball, and the match goes to its end with no input at all
+     * (ADR-0378).
+     */
+    @Test
+    void testDemoPlaysAlone()
+    {
+        final Match match = create(Settings.Mode.CPU_VS_CPU, Settings.Speed.STANDARD);
+        final int delay = (int) Math.ceil(Tuning.CPU_SERVE_DELAY / STEP);
+        for (int i = 0; i < delay - 1; i++)
+        {
+            match.update(STEP);
+            assertTrue(match.isServing());
+        }
+        match.update(STEP);
+        match.update(STEP);
+        assertFalse(match.isServing());
+        assertTrue(match.getBall().getVelocityX() > 0.0);
+
+        boolean firstReturned = false;
+        boolean over = false;
+        for (int i = 0; i < LIMIT * 50 && !over; i++)
+        {
+            match.update(STEP);
+            if ((match.getEvents() & Match.EVENT_HIT) != 0 && match.getBall().getVelocityX() > 0.0)
+            {
+                firstReturned = true;
+            }
+            over = match.isOver();
+        }
+        assertTrue(firstReturned, "The computer returns the ball as player 1");
+        assertTrue(over, "The demo plays a whole match");
+        assertEquals(Tuning.POINTS_TO_WIN, Math.max(match.getFirstScore(), match.getSecondScore()));
+    }
 }

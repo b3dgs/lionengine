@@ -20,6 +20,7 @@
     "option.p2_right": "J2 DROITE",
     "side.puffer": "POISSON-GLOBE",
     "side.jelly": "MÉDUSE",
+    "side.spectator": "SPECTATEUR",
     "maze.coral": "CORAIL",
     "maze.wreck": "ÉPAVE",
     "maze.trench": "FOSSE",
@@ -41,6 +42,7 @@
     "hud.resume": "P : REPRENDRE   ÉCHAP : MENU",
     "hud.eat": "MANGEZ TOUTES LES PERLES !",
     "hud.hunt": "ATTRAPEZ PUFF !",
+    "hud.watch": "L'ORDINATEUR JOUE LES DEUX CAMPS",
     "board.p1": "J1",
     "board.p2": "J2"
   }

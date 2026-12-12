@@ -39,8 +39,8 @@ final class SettingsTest
         final Settings settings = new Settings();
 
         assertEquals(1, settings.getPlayers());
-        assertFalse(settings.isReverse());
-        assertEquals("side.puffer", settings.getSideKey());
+        assertEquals(Side.PUFFER, settings.getSide());
+        assertFalse(settings.getSide().isReverse());
         assertEquals(Tuning.DEFAULT_HUNTERS, settings.getHunters());
         assertEquals(0, settings.getMaze());
         assertEquals("maze.coral", settings.getMazeKey());
@@ -60,7 +60,7 @@ final class SettingsTest
     {
         final Settings settings = new Settings();
         settings.cyclePlayers(1);
-        settings.switchSide();
+        settings.cycleSide(-1);
         settings.cycleHunters(Tuning.MAX_HUNTERS - Tuning.DEFAULT_HUNTERS + 1);
         settings.cycleMaze(-1);
         settings.cycleDifficulty(-2);
@@ -69,7 +69,11 @@ final class SettingsTest
         settings.cycleEffects(1);
 
         assertEquals(2, settings.getPlayers());
-        assertEquals("side.jelly", settings.getSideKey());
+        assertEquals(Side.SPECTATOR, settings.getSide());
+        assertTrue(settings.getSide().isReverse());
+        settings.cycleSide(-1);
+        assertEquals(Side.JELLY, settings.getSide());
+        assertTrue(settings.getSide().isReverse());
         assertEquals(Tuning.MIN_HUNTERS, settings.getHunters());
         assertEquals(Settings.RANDOM_MAZE, settings.getMaze());
         assertEquals(MazeLayouts.RANDOM_KEY, settings.getMazeKey());

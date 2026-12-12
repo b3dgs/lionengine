@@ -52,7 +52,7 @@ final class AwtDesktop
     {
         final AwtPlatform platform = new AwtPlatform(width,
                                                      height,
-                                                     DisplayOptions.initialRequest(width, height),
+                                                     DisplayOptions.desktopRequest(width, height),
                                                      log.getSink());
         DesktopLauncher.setAppearance(platform, title, icon);
         final AwtRenderBackend renderer = new AwtRenderBackend(platform);

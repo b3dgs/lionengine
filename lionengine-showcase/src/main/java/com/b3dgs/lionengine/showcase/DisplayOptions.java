@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -40,7 +41,8 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
  *
  * <p>
  * The choices come from the platform: the screen modes it supports, the window sizes that are whole multiples of the
- * logical frame and fit the largest display mode, and the sizes of its display modes, largest first. The frame is
+ * logical frame and fit the largest display mode, and its display modes by size and refresh rate, the largest size
+ * first and the fastest rate first for a size, labeled as {@code 1920X1080@60}. The frame is
  * scaled with the policy of the request the platform was created with, kept by every later request: on the desktop by
  * whole factors ({@link ScalingPolicy#INTEGER}) to keep the pixels sharp, on a phone or a tablet at the largest scale
  * that keeps its aspect ({@link ScalingPolicy#FIT}), so that it fills the screen in either orientation (ADR-0317). A
@@ -65,7 +67,7 @@ public final class DisplayOptions implements SettingsContent
     public static final int CRT_CURVATURE = 2;
     /** Parameter of the CRT: darkness of the corners. */
     public static final int CRT_VIGNETTE = 3;
-    /** Window scale of the first start: twice the logical frame. */
+    /** Window scale of a window chosen after a first start in a full window: twice the logical frame. */
     public static final int DEFAULT_SCALE = 2;
     /** Key of the text of the resolution in a full window, which covers the desktop. */
     public static final String KEY_DESKTOP = "display.desktop";
@@ -77,6 +79,8 @@ public final class DisplayOptions implements SettingsContent
     public static final String KEY_SCREEN = "display.";
     /** Separator of a width and a height in a label. */
     private static final String BY = "X";
+    /** Separator of a size and a refresh rate in a label. */
+    private static final char AT = '@';
     /** Member of the settings file: the object of the display options. */
     private static final String MEMBER_DISPLAY = "display";
     /** Member of the settings file: the screen mode, by its name. */
@@ -89,12 +93,35 @@ public final class DisplayOptions implements SettingsContent
     private static final String MEMBER_MODE_WIDTH = "modeWidth";
     /** Member of the settings file: the height of the display mode of the full screen, in pixels. */
     private static final String MEMBER_MODE_HEIGHT = "modeHeight";
+    /** Member of the settings file: the refresh rate of the display mode of the full screen, in hertz. */
+    private static final String MEMBER_MODE_RATE = "modeRate";
     /** Largest size read from a settings file, in pixels. */
     private static final int MAX_SIZE = 65_536;
+    /** Largest refresh rate read from a settings file, in hertz. */
+    private static final int MAX_RATE = 1_000;
 
     /**
-     * Returns the display request of the first start on the desktop: a window twice the logical frame, scaled by whole
-     * factors ({@link ScalingPolicy#INTEGER}).
+     * Returns the display request of the first start on the desktop ({@link DesktopLauncher}): a full window, which
+     * covers the desktop at its size and refresh rate, scaled by whole factors ({@link ScalingPolicy#INTEGER}), with a
+     * window twice the logical frame for a later choice of a window. The settings file of the game, read before the
+     * platform starts, replaces it with the choice it holds (ADR-0378).
+     *
+     * @param width The logical frame width, in pixels.
+     * @param height The logical frame height, in pixels.
+     * @return The request, given to the platform when it is created.
+     */
+    public static DisplayRequest desktopRequest(int width, int height)
+    {
+        return new DisplayRequest(ScreenMode.FULL_WINDOW,
+                                  null,
+                                  window(width, height),
+                                  ScalingPolicy.INTEGER,
+                                  Collections.emptyList());
+    }
+
+    /**
+     * Returns the display request of a start in a window twice the logical frame, scaled by whole factors
+     * ({@link ScalingPolicy#INTEGER}), as the tests of the games start on a fake monitor.
      *
      * @param width The logical frame width, in pixels.
      * @param height The logical frame height, in pixels.
@@ -150,6 +177,18 @@ public final class DisplayOptions implements SettingsContent
         return width + BY + height;
     }
 
+    /**
+     * Returns the label of a display mode: its size and its refresh rate when it is known.
+     *
+     * @param mode The display mode.
+     * @return The label, such as {@code 1920X1080@60}, or {@code 1920X1080} when the rate is unknown.
+     */
+    static String label(DisplayMode mode)
+    {
+        final String size = label(mode.width(), mode.height());
+        return mode.isRefreshRateKnown() ? size + AT + mode.refreshRate() : size;
+    }
+
     /** The platform. */
     private final Platform platform;
     /** The logical frame width, in pixels. */
@@ -164,7 +203,7 @@ public final class DisplayOptions implements SettingsContent
     private final List<WindowSize> windows = new ArrayList<>();
     /** Labels of the window sizes. */
     private final List<String> windowLabels = new ArrayList<>();
-    /** Display modes, one per size, largest first. */
+    /** Display modes, one per size and refresh rate, largest size first, fastest rate first. */
     private final List<DisplayMode> modes = new ArrayList<>();
     /** Labels of the display modes. */
     private final List<String> modeLabels = new ArrayList<>();
@@ -228,22 +267,29 @@ public final class DisplayOptions implements SettingsContent
     }
 
     /**
-     * Keeps one display mode per size, largest first, with any refresh rate and depth.
+     * Keeps one display mode per size and refresh rate, with any depth: the largest size first, then the widest, then
+     * the fastest rate.
      *
      * @param available The display modes of the platform.
      */
     private void listModes(List<DisplayMode> available)
     {
-        final Set<DisplayMode> sizes = new LinkedHashSet<>();
+        final Set<DisplayMode> distinct = new LinkedHashSet<>();
         for (final DisplayMode candidate : available)
         {
-            sizes.add(new DisplayMode(candidate.width(), candidate.height(), DisplayMode.UNKNOWN, DisplayMode.UNKNOWN));
+            distinct.add(new DisplayMode(candidate.width(),
+                                         candidate.height(),
+                                         candidate.refreshRate(),
+                                         DisplayMode.UNKNOWN));
         }
-        modes.addAll(sizes);
-        modes.sort((a, b) -> Integer.compare(b.width() * b.height(), a.width() * a.height()));
-        for (final DisplayMode size : modes)
+        modes.addAll(distinct);
+        modes.sort(Comparator.comparingInt((DisplayMode a) -> a.width() * a.height())
+                             .thenComparingInt(DisplayMode::width)
+                             .thenComparingInt(DisplayMode::refreshRate)
+                             .reversed());
+        for (final DisplayMode displayMode : modes)
         {
-            modeLabels.add(label(size.width(), size.height()));
+            modeLabels.add(label(displayMode));
         }
     }
 
@@ -400,7 +446,8 @@ public final class DisplayOptions implements SettingsContent
      * Returns the label of the resolution.
      *
      * @param strings The texts of the game.
-     * @return The window size in a window, the display mode in full screen, such as {@code 1280X720}, the text of
+     * @return The window size in a window, such as {@code 1280X720}, the display mode with its refresh rate in full
+     *         screen, such as {@code 1280X720@60}, the text of
      *         {@value #KEY_DESKTOP} in a full window.
      */
     public String getResolutionLabel(GameStrings strings)
@@ -415,7 +462,8 @@ public final class DisplayOptions implements SettingsContent
 
     /**
      * Writes the choices as the object {@code display}: the screen mode by its name, the size of the window, the size
-     * of the display mode of the full screen, then the CRT. The sizes of both are kept whatever the screen mode is.
+     * and the refresh rate of the display mode of the full screen, then the CRT. Both are kept whatever the screen
+     * mode is.
      *
      * @param writer The writer, inside the object of a settings file.
      */
@@ -435,7 +483,9 @@ public final class DisplayOptions implements SettingsContent
               .name(MEMBER_MODE_WIDTH)
               .value(displayMode.width())
               .name(MEMBER_MODE_HEIGHT)
-              .value(displayMode.height());
+              .value(displayMode.height())
+              .name(MEMBER_MODE_RATE)
+              .value(displayMode.refreshRate());
         crt.write(writer);
         writer.endObject();
     }
@@ -505,17 +555,18 @@ public final class DisplayOptions implements SettingsContent
     }
 
     /**
-     * Reads the size of the display mode of the full screen.
+     * Reads the size and the refresh rate of the display mode of the full screen.
      *
      * @param reader The reader of the object {@code display}.
-     * @return The index of the display mode, the current one if the file does not name a size of the platform.
+     * @return The index of the display mode, the current one if the file does not name a mode of the platform.
      */
     private int readMode(SettingsReader reader)
     {
         final DisplayMode current = modes.get(mode);
         final int wantedWidth = reader.getInt(MEMBER_MODE_WIDTH, current.width(), 1, MAX_SIZE);
         final int wantedHeight = reader.getInt(MEMBER_MODE_HEIGHT, current.height(), 1, MAX_SIZE);
-        int index = modes.indexOf(new DisplayMode(wantedWidth, wantedHeight, DisplayMode.UNKNOWN, DisplayMode.UNKNOWN));
+        final int wantedRate = reader.getInt(MEMBER_MODE_RATE, current.refreshRate(), 0, MAX_RATE);
+        int index = modes.indexOf(new DisplayMode(wantedWidth, wantedHeight, wantedRate, DisplayMode.UNKNOWN));
         if (index < 0)
         {
             reader.notOffered(MEMBER_MODE_WIDTH);

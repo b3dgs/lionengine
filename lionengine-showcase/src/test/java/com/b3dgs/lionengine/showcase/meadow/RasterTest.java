@@ -989,9 +989,9 @@ final class RasterTest
         assertEquals(8, menu.size());
         assertEquals(10, panel.getLayer());
         assertTrue(panel.getLayer() < Assets.TEXT_LAYER - 1);
-        assertEquals(146.0F, panel.getX());
+        assertEquals(136.0F, panel.getX());
         assertEquals(74.0F, panel.getY());
-        assertEquals(348.0F, panel.getScaleX() * panel.getSourceWidth());
+        assertEquals(368.0F, panel.getScaleX() * panel.getSourceWidth());
         assertEquals(235.0F, panel.getScaleY() * panel.getSourceHeight());
         assertTrue(panel.getY() + panel.getScaleY() * panel.getSourceHeight() < 340.0F);
     }
@@ -1020,9 +1020,9 @@ final class RasterTest
         }
         assertTrue(renderer.getStages(renderer.getFrameCount() - 1).isEmpty());
         assertEquals(10, panel.getLayer());
-        assertEquals(146.0F, panel.getX());
+        assertEquals(136.0F, panel.getX());
         assertEquals(74.0F, panel.getY());
-        assertEquals(348.0F, panel.getScaleX() * panel.getSourceWidth());
+        assertEquals(368.0F, panel.getScaleX() * panel.getSourceWidth());
         assertEquals(169.0F, panel.getScaleY() * panel.getSourceHeight());
         assertEquals(0xFF1E3A14, panel.getTint());
         assertEquals(0.6F, panel.getAlpha());

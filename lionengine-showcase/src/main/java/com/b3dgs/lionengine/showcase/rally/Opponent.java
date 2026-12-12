@@ -20,7 +20,8 @@ import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.Timer;
 
 /**
- * The computer opponent, playing the paddle of player 2.
+ * The computer opponent, playing the paddle of player 2, or of either player in the demo of the computer against
+ * itself ({@link Settings.Mode#CPU_VS_CPU}).
  *
  * <p>
  * When the ball starts coming at it, it waits its reaction time, then heads to where the ball will cross its face,
@@ -96,14 +97,15 @@ final class Opponent
     /**
      * Moves the paddle for one step.
      *
-     * @param paddle The paddle of player 2.
+     * @param paddle The paddle it plays.
      * @param ball The ball.
      * @param factor The game speed factor.
      * @param seconds The step duration, in seconds.
      */
     void play(Paddle paddle, Ball ball, double factor, double seconds)
     {
-        final boolean coming = ball.getVelocityX() > 0.0;
+        final int direction = paddle.getDirection();
+        final boolean coming = ball.getVelocityX() * direction < 0.0;
         if (coming && !incoming)
         {
             wait.start(difficulty.reaction, false);
@@ -118,7 +120,7 @@ final class Opponent
         }
         else if (coming)
         {
-            target = predict(ball, paddle.getFace() - Tuning.BALL_RADIUS) + error;
+            target = predict(ball, paddle.getFace() + direction * Tuning.BALL_RADIUS) + error;
         }
         paddle.steer(target, difficulty.speed * factor, seconds);
     }

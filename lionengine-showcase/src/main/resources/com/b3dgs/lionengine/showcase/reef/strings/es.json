@@ -20,6 +20,7 @@
     "option.p2_right": "J2 DERECHA",
     "side.puffer": "PEZ GLOBO",
     "side.jelly": "MEDUSA",
+    "side.spectator": "ESPECTADOR",
     "maze.coral": "CORAL",
     "maze.wreck": "PECIO",
     "maze.trench": "FOSA",
@@ -41,6 +42,7 @@
     "hud.resume": "P: CONTINUAR   ESC: MENÚ",
     "hud.eat": "¡COME TODAS LAS PERLAS!",
     "hud.hunt": "¡ATRAPA A PUFF!",
+    "hud.watch": "LA CPU JUEGA EN AMBOS BANDOS",
     "board.p1": "J1",
     "board.p2": "J2"
   }

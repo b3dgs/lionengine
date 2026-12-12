@@ -112,6 +112,8 @@ final class PlayScene implements Scene
     {
         stage.start(game.getSettings().getLives(), game.getSettings().getHealth());
         paused = false;
+        // The mouse edits the level in a development build: the cursor stays shown there.
+        game.setCursorVisible(game.getEditing() != null);
         game.getControls().translate(game.getStrings());
         game.getAssets().getFlash().clear();
         game.getParticles().reset();
@@ -303,6 +305,7 @@ final class PlayScene implements Scene
     @Override
     public void exit()
     {
+        game.setCursorVisible(true);
         game.getRumbles().stop();
         final Editing editing = game.getEditing();
         if (editing != null)
