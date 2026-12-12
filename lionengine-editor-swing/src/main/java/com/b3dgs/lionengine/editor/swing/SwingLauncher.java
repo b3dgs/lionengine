@@ -21,6 +21,7 @@ import java.awt.GraphicsEnvironment;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorLauncher;
@@ -39,6 +40,12 @@ import com.b3dgs.lionengine.editor.EngineExtension;
  * A game launcher stays one line, this launcher in place of {@link EditorLauncher}:
  * {@code SwingLauncher.run(args, new EngineExtension(), new GameExtension())}. The extensions fill the registry on
  * the calling thread; the window is then created on the Swing event thread, which drives the workspace from there on.
+ * </p>
+ *
+ * <p>
+ * A game that registers an inspector of its own ({@link EditorRegistry#addInspector(com.b3dgs.lionengine.Schema,
+ * String)}) gives its Swing component to {@link #run(String[], Map, EditorExtension...)}, by the name it registered:
+ * {@code SwingLauncher.run(args, Map.of("fuse", component), new EngineExtension(), new GameExtension())}.
  * </p>
  *
  * @since 11.0.0
@@ -67,16 +74,58 @@ public final class SwingLauncher
      */
     public static void run(String[] args, EditorExtension... extensions)
     {
+        run(args, Map.of(), extensions);
+    }
+
+    /**
+     * Opens the window, or runs a command and exits the process with its code, with the Swing components of the
+     * inspectors the extensions register: the {@code main} of a game launcher that extends the inspector (the
+     * components are used by the window only, a command of the command line ignores them).
+     *
+     * @param args The folders of a project, or a command and its arguments (never {@code null}).
+     * @param inspectors The components of the inspectors, by the name given to
+     *            {@link EditorRegistry#addInspector(com.b3dgs.lionengine.Schema, String)} or
+     *            {@link EditorRegistry#addInspector(com.b3dgs.lionengine.Parameter.Type, String)} (never
+     *            {@code null}, no {@code null} key or component).
+     * @param extensions The extensions, the {@link EngineExtension} first (never {@code null}, no {@code null}
+     *            element).
+     * @throws IllegalArgumentException If an argument, a component or an extension is {@code null}.
+     * @since 11.0.0
+     */
+    public static void run(String[] args, Map<String, CustomInspector> inspectors, EditorExtension... extensions)
+    {
+        checkInspectors(inspectors);
         if (isWindow(args, GraphicsEnvironment.isHeadless()))
         {
             final EditorRegistry registry = register(extensions);
             final List<File> folders = getFolders(args);
             final File state = new File(EditorState.getFolder(), EditorState.FILE);
-            EventQueue.invokeLater(() -> EditorWindow.open(registry, folders, state, SwingDialogs::new));
+            EventQueue.invokeLater(() -> EditorWindow.open(registry, folders, state, SwingDialogs::new, inspectors));
         }
         else
         {
             EditorLauncher.run(args, extensions);
+        }
+    }
+
+    /**
+     * Checks the components of the inspectors.
+     *
+     * @param inspectors The components, by name.
+     * @throws IllegalArgumentException If the components, a name or a component is {@code null}.
+     */
+    static void checkInspectors(Map<String, CustomInspector> inspectors)
+    {
+        if (inspectors == null)
+        {
+            throw new IllegalArgumentException("Inspectors must not be null");
+        }
+        for (final Map.Entry<String, CustomInspector> entry : inspectors.entrySet())
+        {
+            if (entry.getKey() == null || entry.getValue() == null)
+            {
+                throw new IllegalArgumentException("Inspector must not be null");
+            }
         }
     }
 

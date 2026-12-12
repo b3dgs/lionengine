@@ -29,12 +29,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+import javax.swing.JLabel;
 import javax.swing.UIManager;
 
 import org.junit.jupiter.api.AfterEach;
@@ -44,6 +46,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.PlatformRequirement;
+import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.EngineExtension;
 import com.formdev.flatlaf.FlatDarkLaf;
 
 /**
@@ -166,6 +170,33 @@ final class EditorWindowTest
         window = null;
         assertEquals(EditorState.DARK, EditorState.read(state).getTheme());
         assertEquals(List.of(), dialogs.getCalls());
+    }
+
+    /**
+     * Test the component of an inspector an extension registers, given to the window by name: shown in place of the
+     * generated components of the particle file.
+     *
+     * @param temp The project and the folder of the editor's state.
+     * @throws Exception If the window fails.
+     */
+    @Test
+    void testCustomInspector(@TempDir Path temp) throws Exception
+    {
+        final Path project = temp.resolve("project");
+        final File dust = Projects.copyExamples(project);
+        final File state = temp.resolve("user").resolve(EditorState.FILE).toFile();
+        final EditorRegistry registry = SwingLauncher.register(new EngineExtension());
+        registry.addInspector(registry.getSchema("lionengine.particles"), "particles-whole");
+
+        window = onEdt(() -> EditorWindow.open(registry,
+                                               List.of(project.toFile()),
+                                               state,
+                                               frame -> dialogs,
+                                               Map.of("particles-whole", (model, row) -> new JLabel("custom"))));
+        final EditorShell shell = window.getShell();
+        onEdt(() -> Boolean.valueOf(shell.getTree().open(dust)));
+
+        assertTrue(onEdt(() -> EditorShellTest.getLabels(shell.getTabs().getContent(dust))).contains("custom"));
     }
 
     /**

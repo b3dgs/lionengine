@@ -27,8 +27,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
+
+import javax.swing.JLabel;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -121,6 +125,25 @@ final class SwingLauncherTest
         assertThrows(IllegalArgumentException.class, () -> SwingLauncher.register(extensions));
         assertThrows(IllegalArgumentException.class, () -> SwingLauncher.register(nullExtension));
         assertFalse(SwingLauncher.register(new EngineExtension()).getFormats().isEmpty());
+    }
+
+    /**
+     * Test the components of the inspectors refused when {@code null}, and accepted otherwise.
+     */
+    @Test
+    void testInspectorsRefused()
+    {
+        final CustomInspector component = (model, row) -> new JLabel();
+        final Map<String, CustomInspector> nullKey = new HashMap<>();
+        nullKey.put(null, component);
+        final Map<String, CustomInspector> nullComponent = new HashMap<>();
+        nullComponent.put("name", null);
+
+        assertThrows(IllegalArgumentException.class, () -> SwingLauncher.checkInspectors(null));
+        assertThrows(IllegalArgumentException.class, () -> SwingLauncher.checkInspectors(nullKey));
+        assertThrows(IllegalArgumentException.class, () -> SwingLauncher.checkInspectors(nullComponent));
+        SwingLauncher.checkInspectors(Map.of("name", component));
+        SwingLauncher.checkInspectors(Map.of());
     }
 
     /**

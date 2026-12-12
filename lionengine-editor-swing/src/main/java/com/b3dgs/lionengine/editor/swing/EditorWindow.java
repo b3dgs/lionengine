@@ -24,6 +24,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Function;
 
 import javax.swing.JFrame;
@@ -63,6 +64,25 @@ final class EditorWindow
                              File stateFile,
                              Function<Component, Dialogs> dialogs)
     {
+        return open(registry, folders, stateFile, dialogs, Map.of());
+    }
+
+    /**
+     * Opens the window, with the components of the inspectors of the extensions bound before the project is opened.
+     *
+     * @param registry The registry, filled by the extensions (never {@code null}).
+     * @param folders The folders of the project, empty for none.
+     * @param stateFile The file of the editor's state (never {@code null}).
+     * @param dialogs Creates the dialogs of the window (never {@code null}).
+     * @param inspectors The components of the inspectors, by name (never {@code null}).
+     * @return The window shown.
+     */
+    static EditorWindow open(EditorRegistry registry,
+                             List<File> folders,
+                             File stateFile,
+                             Function<Component, Dialogs> dialogs,
+                             Map<String, CustomInspector> inspectors)
+    {
         EditorState state;
         Exception error = null;
         try
@@ -76,6 +96,7 @@ final class EditorWindow
         }
         Themes.install(state.getTheme());
         final EditorWindow window = new EditorWindow(registry, state, stateFile, dialogs);
+        inspectors.forEach(window.shell::addInspector);
         window.frame.setVisible(true);
         if (error != null)
         {

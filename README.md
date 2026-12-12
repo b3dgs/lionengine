@@ -130,7 +130,7 @@ Forty-four Maven modules (`lionengine-<name>`), plus the Android library modules
 | Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound |
 | Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `render-opengl`) | Activity, assets, the files folder of the application (saves), image decoding, touch and gamepads, `AudioTrack` |
 | Development | `debug` | Debug overlay: frame times, draw calls, memory, collision boxes and the last log lines, drawn over the game |
-| Editor | `edit`, `editor` (desktop), `showcase-editor` (desktop) | Edit documents changed by groups of JSON Patch operations; the editor command line (`schema`, `validate`); the editor launchers of the showcase games |
+| Editor | `edit`, `edit-live`, `editor` (desktop), `editor-swing` (desktop), `showcase-editor` (desktop) | Edit documents changed by groups of JSON Patch operations; the editor command line (`schema`, `validate`); the desktop editor window (`SwingLauncher`: file tree, inspectors built from the schemas, particle preview); the editor launchers of the showcase games, which open it |
 | Tests and samples | `test-support`, `examples`, `showcase` | Headless platform and recording renderer; one example per capability; six small games |
 
 Boundaries and allowed dependencies: [`docs/architecture/modules.md`](docs/architecture/modules.md), checked by `scripts/check-modules.py`.

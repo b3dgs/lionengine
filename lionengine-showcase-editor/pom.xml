@@ -51,6 +51,12 @@
             <artifactId>lionengine-editor</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0367, desktop-editor.md decision 15: the window launchers of the games (SwingLauncher). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-editor-swing</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-showcase</artifactId>

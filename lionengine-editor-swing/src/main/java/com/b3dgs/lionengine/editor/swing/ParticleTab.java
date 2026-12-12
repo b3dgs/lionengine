@@ -53,6 +53,10 @@ final class ParticleTab
     static final String NAME_REFUSAL = "refusal";
     /** The text before the message of a refusal. */
     static final String REFUSED = "Not shown by the preview: ";
+    /** The width of the inspector beside the view when the tab opens, in AWT units. */
+    private static final int INSPECTOR_WIDTH = 420;
+    /** The share of a growth of the tab that goes to the inspector. */
+    private static final double RESIZE_WEIGHT = 0.3;
     /** The client property holding the tab on its content. */
     private static final String TAB = "lionengine.editor.particles";
 
@@ -134,6 +138,8 @@ final class ParticleTab
         side.add(refusal, BorderLayout.SOUTH);
         split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, inspector, side);
         split.setName(NAME_PARTICLES);
+        split.setResizeWeight(RESIZE_WEIGHT);
+        split.setDividerLocation(INSPECTOR_WIDTH);
     }
 
     /**
