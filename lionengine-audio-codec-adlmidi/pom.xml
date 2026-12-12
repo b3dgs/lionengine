@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.b3dgs.lionengine</groupId>
+        <artifactId>lionengine</artifactId>
+        <version>11.0.0-SNAPSHOT</version>
+    </parent>
+    <artifactId>lionengine-audio-codec-adlmidi</artifactId>
+    <packaging>jar</packaging>
+    <name>LionEngine Audio Codec AdlMidi</name>
+    <description>MIDI music decoder on an emulated OPL3 chip (libADLMIDI), desktop and Android</description>
+    <properties>
+        <!-- Shared module (Java 21, dexed on Android, ADR-0044):
+             the decoder of MIDI music on an emulated OPL3 chip (ADR-0369). -->
+        <radial.base-package>com.b3dgs.lionengine.audio.codec.adlmidi</radial.base-package>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-audio-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0032, ADR-0369: libADLMIDI (GPL-3.0-or-later) behind a JNI binding, GPL-3.0-or-later, recorded
+             in docs/dependencies.md. Only this module may use it. The game adds the natives of its platforms: the
+             natives-<platform> JARs on the desktop, the android AAR on Android. -->
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adlmidi</artifactId>
+            <version>${adlmidi.version}</version>
+        </dependency>
+        <!-- ADR-0369: the natives of the desktop systems of CI, for the tests only (never shipped by this module). -->
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adlmidi</artifactId>
+            <version>${adlmidi.version}</version>
+            <classifier>natives-linux</classifier>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adlmidi</artifactId>
+            <version>${adlmidi.version}</version>
+            <classifier>natives-linux-arm64</classifier>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adlmidi</artifactId>
+            <version>${adlmidi.version}</version>
+            <classifier>natives-macos</classifier>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adlmidi</artifactId>
+            <version>${adlmidi.version}</version>
+            <classifier>natives-windows</classifier>
+            <scope>test</scope>
+        </dependency>
+        <!-- ADR-0045: the AudioDecoderContract suite and FakeAudioBackend of the audio-api test JAR. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-audio-api</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- ADR-0045: the inbox spy of the core test JAR. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- ADR-0045: the fake resource provider of the resources test JAR. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-resources</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- ADR-0369: the libADLMIDI natives load through JNI, a restricted method of JDK 25. -->
+                    <argLine>@{argLine} --enable-native-access=ALL-UNNAMED</argLine>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
