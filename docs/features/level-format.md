@@ -162,6 +162,7 @@ The other levels of the showcase, listed for the importers' tests and for later 
 Names proposed, each batch recording its final names in its ADR; Java signatures proposed by the batch and reviewed in its pull request ([`../conventions.md`](../conventions.md)).
 
 - `tilemap` (batch 1): a loader and a writer of the tileset file (for example `TilesetLoader` with `FORMAT`, `VERSION`, `getSchema()`, `load(SheetGroup, ResourceKey)`, and `TilesetWriter`), the properties applied to the `Tileset` of each map created over the sheet; `Tileset.getAutoTileRulesKey()` (or the key kept by `AutoTileRules`), set by the tileset loader and the Tiled loader.
+  Final names (batch 1, ADR-0378): `TilesetLoader` (`FORMAT`, `VERSION`, `getSchema()`, `TilesetLoader(Resources)`, `TilesetLoader(Resources, JsonReader)`, `read(ResourceKey)`, `load(SheetGroup, ResourceKey)`); `TilesetDefinition` (`of(Tileset)`, `getImage()`, `getGrid()`, `getTileCount()`, `getCollision(int)`, `getSlopeLeft(int)`, `getSlopeRight(int)`, `getAnimation(int)`, `getAutoTileRulesKey()`, `getAutoTileRules()`, `apply(Tileset)`); `TilesetWriter` (`write(TilesetDefinition)`); `Tileset.getAutoTileRulesKey()`.
 - `ecs` (batch 2): an object definition read with values over its own (for example `ObjectDefinition.read(root, registry, values)`, the values a `JsonObject` of another document, the errors at their place).
 - `level` (batches 3 and 4): the model (for example `Level`, `TileLayer`, `ObjectLayer`, `LevelObject`, `LevelShape`, `LevelEmitter`, records, immutable), `LevelReader` (`FORMAT` `lionengine.level`, `VERSION` 1, `getSchema()`, `read(JsonValue root, ...)` with the schema of the properties and the check of the values, an interface of `level` the caller implements), `LevelWriter` (`write(Level)` to bytes), the tile maps of a level (for example `LevelMaps.create(Level, SheetGroup, Resources)`) and a tile layer from a map (batch 4); in `examples`, `LevelFileExample` (package `examples.level`).
 - `composition` (batch 5): the builder (for example `LevelObjects.build(Level, World, TraitFactoryRegistry, Registry<...>)` returning the ids, and `check`, the check of decision 9); in `examples`, `LevelSceneExample` (package `examples.composition`).
@@ -251,6 +252,8 @@ Decided on 2026-12-12: the owner took every recommended option. The ADR of the b
 
 Validated on 2026-12-12 (every recommended option); no batch done. Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
+- Batch 1 done on 2026-12-12 ([ADR-0378](../decisions/0378-tileset-file-of-the-engine.md), `REQ-MAP-020`): the tileset file `lionengine.tileset` in `tilemap` (`TilesetLoader`, `TilesetDefinition`, `TilesetWriter`, the package-private `TilesetSchema` and `TilesetReader`), its properties applied to the `Tileset` of each map created over the sheet, `Tileset.getAutoTileRulesKey()` set by this loader and by `TiledMapLoader`; the tests of every member and refusal at its place, of a file written then read again, of a tileset shared by two maps, the completeness suite of its schema; the example `TilesetFileExample` over `tilemap/tileset/meadow.json` of the resources of `examples` (with its provenance). Decided by the batch (owner decision of 2026-12-12): `columns` and `rows` are required in a tileset file, so that its tiles are checked without its image (ADR-0378 decision 2; the page wrote them optional as in a sheet file). The example data names no rules file, so that the counts of `ExamplesDataTest` and `RoundTripTest` of `editor` stay unchanged until batch 6 registers the format. Gaps: none.
+
 ## Acceptance criteria
 
 - [ ] `REQ-EDIT-008` covered: the format read and written by the engine with every error at its place (batches 3 and 4), the Tiled and LDtk levels imported (batch 7), a showcase level converted and played the same (batch 13); `REQ-EDIT-003` for the levels and tilesets of `examples` and `showcase` (batches 6 and 13); `REQ-EDIT-010` for `import` (batch 7); `REQ-EDIT-006` for the level view (batch 9); `REQ-EDIT-004` for levels (batch 12).
@@ -269,6 +272,6 @@ phase: E5
 modules: new `level`; `editor`, `editor-swing`, `edit-live`; batch 1 `tilemap`; batch 2 `ecs`; batch 5 `composition`; `examples`; batches 13 and 14 `showcase`, `showcase-editor`
 requirements: REQ-EDIT-008, REQ-EDIT-003, REQ-EDIT-010, REQ-EDIT-006, REQ-EDIT-004
 batches: 14
-done: none
-remaining: 1 to 14 (validated on 2026-12-12); next: batches 1, 2 and 3 (in parallel)
+done: 1 (2026-12-12, ADR-0378)
+remaining: 2 to 14 (validated on 2026-12-12); next: batches 2 and 3 (in parallel)
 -->

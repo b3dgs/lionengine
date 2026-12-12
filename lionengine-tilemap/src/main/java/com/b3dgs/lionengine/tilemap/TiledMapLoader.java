@@ -82,7 +82,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@code file}, names a {@code lionengine.autotile} file, resolved relative to the file that holds the tileset like the
  * image; it is read by an {@link AutoTileRulesLoader} with the same JSON reader, its tiles checked against the
  * {@code tilecount} of the tileset, and set on the tileset of the map
- * ({@link Tileset#setAutoTileRules(AutoTileRules)}). A missing rules file raises its
+ * ({@link Tileset#setAutoTileRules(AutoTileRules)}), which keeps the key of the file
+ * ({@link Tileset#getAutoTileRulesKey()}, ADR-0378). A missing rules file raises its
  * {@link com.b3dgs.lionengine.resources.ResourceException}, an invalid one its {@link DefinitionException}; both before
  * the sheet enters the group.
  * </p>
@@ -451,7 +452,7 @@ public final class TiledMapLoader implements TileMapLoader
             final int[] cells = layer.getCells();
             final TileMap result = new TileMap(group, tileset.getId(), map.getWidth(), map.getHeight());
             System.arraycopy(cells, 0, result.getCells(), 0, cells.length);
-            result.getTileset().setAutoTileRules(prepared.rules().get(index));
+            result.getTileset().setAutoTileRules(prepared.rules().get(index), tileset.getRulesKey());
             tileset.setCollisions(result.getTileset());
             tileset.setAnimations(result.getTileset());
             maps.add(result);

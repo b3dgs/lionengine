@@ -1,0 +1,104 @@
+{
+  "format": "lionengine.tileset",
+  "version": 1,
+  "image": "tutorial/platformer/images/tiles.png",
+  "cellWidth": 32,
+  "cellHeight": 32,
+  "columns": 8,
+  "rows": 4,
+  "tiles": [
+    {
+      "tile": 0,
+      "collision": "solid"
+    },
+    {
+      "tile": 1,
+      "collision": "solid"
+    },
+    {
+      "tile": 2,
+      "collision": "solid"
+    },
+    {
+      "tile": 3,
+      "collision": "solid"
+    },
+    {
+      "tile": 4,
+      "collision": "solid"
+    },
+    {
+      "tile": 5,
+      "collision": "solid"
+    },
+    {
+      "tile": 6,
+      "collision": "solid"
+    },
+    {
+      "tile": 7,
+      "collision": "solid"
+    },
+    {
+      "tile": 8,
+      "collision": "solid"
+    },
+    {
+      "tile": 9,
+      "collision": "solid"
+    },
+    {
+      "tile": 10,
+      "collision": "solid"
+    },
+    {
+      "tile": 11,
+      "collision": "solid"
+    },
+    {
+      "tile": 12,
+      "collision": "one-way"
+    },
+    {
+      "tile": 13,
+      "collision": "one-way"
+    },
+    {
+      "tile": 14,
+      "collision": "one-way"
+    },
+    {
+      "tile": 16,
+      "animation": {
+        "frames": [
+          16,
+          17
+        ],
+        "frameDuration": 0.5,
+        "loop": "ping-pong"
+      }
+    },
+    {
+      "tile": 22,
+      "collision": "solid"
+    },
+    {
+      "tile": 24,
+      "collision": "slope",
+      "slopeLeft": 0.0,
+      "slopeRight": 1.0
+    },
+    {
+      "tile": 25,
+      "collision": "slope",
+      "slopeLeft": 0.0,
+      "slopeRight": 0.5
+    },
+    {
+      "tile": 26,
+      "collision": "slope",
+      "slopeLeft": 0.5,
+      "slopeRight": 1.0
+    }
+  ]
+}
