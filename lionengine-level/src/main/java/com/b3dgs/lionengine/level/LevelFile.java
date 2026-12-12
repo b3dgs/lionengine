@@ -1,0 +1,249 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.level;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonArray;
+import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.resources.ResourceKey;
+
+/**
+ * The reading of the root of a level file: its header, its size, its layers, its properties and its references, each
+ * value read through its parameter of {@link LevelSchema}, then every member checked as read.
+ */
+final class LevelFile
+{
+    /** Error start: a level of more cells per layer than an array holds. */
+    static final String ERROR_CELLS = "Level of ";
+    /** Error start: a layer name given twice. */
+    static final String ERROR_NAME = "Layer name given twice: ";
+    /** Error start: a level property without a schema of the level properties. */
+    static final String ERROR_NO_SCHEMA = "Level property without a schema of the level properties: ";
+    /** Error start: a required level property missing. */
+    static final String ERROR_MISSING = "Missing level property: ";
+    /** Error start: level properties that are not an object. */
+    static final String ERROR_PROPERTIES = "Level properties must be an object, found ";
+
+    /**
+     * Reads a level, then checks that every member was read.
+     *
+     * @param file The configuration of the root object of the document (never {@code null}).
+     * @param properties The schema of the level properties, {@code null} for none.
+     * @param check The check of the values of the objects, {@code null} for none.
+     * @return The level.
+     * @throws DefinitionException If the format or the version is not the expected one, or a member is unknown, of the
+     *             wrong kind, refused by its parameter or by a rule of the format, or the check refuses values.
+     */
+    static Level read(Configuration file, Schema properties, ValuesCheck check)
+    {
+        LevelSchema.KIND.read(file);
+        LevelSchema.FILE_VERSION.readInt(file);
+        final int width = LevelSchema.WIDTH.readInt(file);
+        final int height = LevelSchema.HEIGHT.readInt(file);
+        if ((long) width * height > Integer.MAX_VALUE)
+        {
+            throw file.createError(LevelSchema.HEIGHT.getName(),
+                                   ERROR_CELLS + width + " x " + height + " cells, above the limit of "
+                                                                 + Integer.MAX_VALUE + " cells of a tile layer");
+        }
+        final double tileSize = LevelSchema.TILE_SIZE.readDouble(file);
+        final List<LevelLayer> layers = readLayers(file, width, height, check);
+        final JsonObject values = readProperties(file, properties);
+        final LevelReferences references = readReferences(file);
+        file.checkAllRead();
+        return new Level(width, height, tileSize, layers, values, references);
+    }
+
+    /**
+     * Reads a particle emitter.
+     *
+     * @param emitter The configuration of the emitter.
+     * @return The emitter.
+     * @throws DefinitionException If a member is missing, of the wrong type or refused.
+     */
+    static LevelEmitter readEmitter(Configuration emitter)
+    {
+        final String fileName = LevelSchema.EMITTER_FILE.getName();
+        final ResourceKey file = LevelErrors.key(emitter, fileName, LevelSchema.EMITTER_FILE.read(emitter));
+        final double x = LevelSchema.EMITTER_X.readDouble(emitter);
+        final double y = LevelSchema.EMITTER_Y.readDouble(emitter);
+        return new LevelEmitter(file, x, y);
+    }
+
+    /**
+     * Reads the layers, their names unique.
+     *
+     * @param file The configuration of the file.
+     * @param width The width of the level.
+     * @param height The height of the level.
+     * @param check The check of the values of the objects, {@code null} for none.
+     * @return The layers.
+     * @throws DefinitionException If a layer is refused, or its name was given to a layer before it.
+     */
+    private static List<LevelLayer> readLayers(Configuration file, int width, int height, ValuesCheck check)
+    {
+        final List<Configuration> records = LevelSchema.LAYERS.read(file);
+        final int count = records.size();
+        final List<LevelLayer> layers = new ArrayList<>(count);
+        final Set<String> names = new HashSet<>();
+        for (int i = 0; i < count; i++)
+        {
+            final Configuration entry = records.get(i);
+            final LevelLayer layer = LayerFile.read(entry, width, height, check);
+            if (!names.add(layer.name()))
+            {
+                throw entry.createError(LevelSchema.LAYER_NAME.getName(), ERROR_NAME + layer.name());
+            }
+            layers.add(layer);
+        }
+        return layers;
+    }
+
+    /**
+     * Reads the level properties: the values of the schema of the game, or none without schema.
+     *
+     * @param file The configuration of the file.
+     * @param schema The schema of the level properties, {@code null} for none.
+     * @return The properties as read, an empty object if none.
+     * @throws DefinitionException If the properties are not an object, a property is given without schema, or a value
+     *             is missing, of the wrong type or refused by its parameter, or not read by any.
+     */
+    private static JsonObject readProperties(Configuration file, Schema schema)
+    {
+        final JsonValue value = LevelSchema.PROPERTIES.read(file);
+        JsonObject properties = JsonContent.EMPTY;
+        if (value != null)
+        {
+            if (value.getKind() != JsonValue.Kind.OBJECT)
+            {
+                throw file.createError(LevelSchema.PROPERTIES.getName(), ERROR_PROPERTIES + value.getKind());
+            }
+            properties = value.asObject();
+        }
+        if (schema == null)
+        {
+            checkNoProperty(properties);
+        }
+        else if (value == null)
+        {
+            checkNoneRequired(file, schema);
+        }
+        else
+        {
+            final Configuration configuration = new Configuration(properties);
+            SchemaValues.read(schema, configuration);
+            configuration.checkAllRead();
+        }
+        return properties;
+    }
+
+    /**
+     * Checks that a level read without a schema of its properties has none.
+     *
+     * @param properties The properties.
+     * @throws DefinitionException At the first member that is not a comment.
+     */
+    private static void checkNoProperty(JsonObject properties)
+    {
+        final int count = properties.size();
+        for (int i = 0; i < count; i++)
+        {
+            final String name = properties.getKey(i);
+            if (!Configuration.COMMENT.equals(name))
+            {
+                throw new DefinitionException(ERROR_NO_SCHEMA + name,
+                                              properties.getValue(i),
+                                              null,
+                                              LevelSchema.PROPERTIES.getName());
+            }
+        }
+    }
+
+    /**
+     * Checks that a level without properties needs none: every property of the schema has a default.
+     *
+     * @param file The configuration of the file.
+     * @param schema The schema of the level properties.
+     * @throws DefinitionException If a property is required, located at the root of the file.
+     */
+    private static void checkNoneRequired(Configuration file, Schema schema)
+    {
+        try
+        {
+            SchemaValues.read(schema, new Configuration(JsonContent.EMPTY));
+        }
+        catch (final DefinitionException exception)
+        {
+            final DefinitionException error = file.createError(LevelSchema.PROPERTIES.getName(),
+                                                               ERROR_MISSING + exception.getParameter());
+            error.initCause(exception);
+            throw error;
+        }
+    }
+
+    /**
+     * Reads the references of the level.
+     *
+     * @param file The configuration of the file.
+     * @return The references.
+     * @throws DefinitionException If a member is missing, of the wrong type or refused, or a key is not valid.
+     */
+    private static LevelReferences readReferences(Configuration file)
+    {
+        final List<Configuration> emitters = LevelSchema.PARTICLES.read(file);
+        final int emitterCount = emitters.size();
+        final List<LevelEmitter> particles = new ArrayList<>(emitterCount);
+        for (int i = 0; i < emitterCount; i++)
+        {
+            particles.add(readEmitter(emitters.get(i)));
+        }
+        final String backgroundsName = LevelSchema.BACKGROUNDS.getName();
+        final int backgroundCount = LevelSchema.BACKGROUNDS.read(file).size();
+        final List<ResourceKey> backgrounds = new ArrayList<>(backgroundCount);
+        if (backgroundCount > 0)
+        {
+            final JsonArray array = file.getArray(backgroundsName);
+            for (int i = 0; i < backgroundCount; i++)
+            {
+                backgrounds.add(LevelErrors.key(file, backgroundsName, array.get(i)));
+            }
+        }
+        final String music = LevelSchema.MUSIC.read(file);
+        ResourceKey musicKey = null;
+        if (music != null)
+        {
+            musicKey = LevelErrors.key(file, LevelSchema.MUSIC.getName(), music);
+        }
+        return new LevelReferences(particles, backgrounds, musicKey);
+    }
+
+    /**
+     * Private constructor.
+     */
+    private LevelFile()
+    {
+        throw new UnsupportedOperationException();
+    }
+}

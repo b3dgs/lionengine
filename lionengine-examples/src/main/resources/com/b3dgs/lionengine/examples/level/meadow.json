@@ -1,0 +1,109 @@
+{
+  "format": "lionengine.level",
+  "version": 1,
+  "width": 8,
+  "height": 3,
+  "layers": [
+    {
+      "name": "ground",
+      "tileset": "level/tiles.json",
+      "rows": [
+        "0 0 1 1 2 . . 3",
+        ". . . . . . 5h .",
+        ". . 7dv . . . . ."
+      ]
+    },
+    {
+      "name": "things",
+      "objects": [
+        {
+          "file": "editor/objects/crate.json",
+          "name": "gate-crate",
+          "x": 6.5,
+          "y": 1.0,
+          "values": {
+            "lionengine:collidable": {
+              "trigger": false
+            }
+          }
+        },
+        {
+          "id": "examples:coin",
+          "x": 3.5,
+          "y": 2.0,
+          "values": {
+            "points": 10
+          }
+        },
+        {
+          "id": "examples:coin",
+          "name": "secret",
+          "x": 7.5,
+          "y": 2.5
+        }
+      ],
+      "shapes": [
+        {
+          "name": "start",
+          "point": [
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "name": "exit",
+          "rectangle": [
+            7.0,
+            1.0,
+            1.0,
+            2.0
+          ]
+        },
+        {
+          "name": "pond",
+          "polygon": [
+            [
+              5.0,
+              0.0
+            ],
+            [
+              7.0,
+              0.0
+            ],
+            [
+              6.0,
+              0.5
+            ]
+          ]
+        },
+        {
+          "name": "patrol",
+          "polyline": [
+            [
+              2.0,
+              1.0
+            ],
+            [
+              4.0,
+              1.0
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "properties": {
+    "timeLimit": 300
+  },
+  "particles": [
+    {
+      "file": "editor/particles/dust.json",
+      "x": 3.0,
+      "y": 0.5
+    }
+  ],
+  "backgrounds": [
+    "graphics/background/valley.json"
+  ],
+  "music": "audio/sounds/music.ogg"
+}
