@@ -20,6 +20,7 @@
     "option.p2_right": "S2 RECHTS",
     "side.puffer": "KUGELFISCH",
     "side.jelly": "QUALLE",
+    "side.spectator": "ZUSCHAUER",
     "maze.coral": "KORALLE",
     "maze.wreck": "WRACK",
     "maze.trench": "GRABEN",
@@ -41,6 +42,7 @@
     "hud.resume": "P: WEITER   ESC: MENÜ",
     "hud.eat": "FRISS ALLE PERLEN!",
     "hud.hunt": "FANG PUFF!",
+    "hud.watch": "DER COMPUTER SPIELT BEIDE SEITEN",
     "board.p1": "S1",
     "board.p2": "S2"
   }

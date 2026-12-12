@@ -38,7 +38,19 @@ final class Settings implements SettingsContent
         /** One player against the computer. */
         VS_CPU,
         /** Player 1 with the mouse against player 2 with the keyboard. */
-        TWO_PLAYERS
+        TWO_PLAYERS,
+        /** The computer against itself, a demo that starts a new match after the end of one. */
+        CPU_VS_CPU;
+
+        /**
+         * Tells whether the computer plays player 1 too.
+         *
+         * @return {@code true} in the demo of the computer against itself.
+         */
+        boolean isDemo()
+        {
+            return this == CPU_VS_CPU;
+        }
     }
 
     /** Skill of the computer: paddle speed, largest aiming error, reaction time. */

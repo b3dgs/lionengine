@@ -88,6 +88,7 @@ final class MatchScene implements Scene
         game.getAssets().getFlash().clear();
         camera.setPosition(CENTER_X, CENTER_Y);
         camera.snap();
+        game.setCursorVisible(false);
     }
 
     @Override
@@ -142,7 +143,8 @@ final class MatchScene implements Scene
     @Override
     public void exit()
     {
-        // The game holds nothing of its own: the images and the walls belong to the game.
+        // The game holds nothing else of its own: the images and the walls belong to the game.
+        game.setCursorVisible(true);
     }
 
     @Override

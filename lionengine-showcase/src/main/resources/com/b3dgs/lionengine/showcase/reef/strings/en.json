@@ -20,6 +20,7 @@
     "option.p2_right": "P2 RIGHT",
     "side.puffer": "PUFFER",
     "side.jelly": "JELLY",
+    "side.spectator": "SPECTATOR",
     "maze.coral": "CORAL",
     "maze.wreck": "WRECK",
     "maze.trench": "TRENCH",
@@ -41,6 +42,7 @@
     "hud.resume": "P: RESUME   ESC: MENU",
     "hud.eat": "EAT EVERY PEARL!",
     "hud.hunt": "CATCH THE PUFF!",
+    "hud.watch": "THE COMPUTER PLAYS BOTH SIDES",
     "board.p1": "P1",
     "board.p2": "P2"
   }

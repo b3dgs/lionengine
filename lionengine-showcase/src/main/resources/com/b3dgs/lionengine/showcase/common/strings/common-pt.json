@@ -29,9 +29,9 @@
     "value.on": "SIM",
     "value.off": "NÃO",
     "display.windowed": "JANELA",
-    "display.full_window": "JANELA SEM BORDAS",
+    "display.full_window": "SEM BORDAS",
     "display.full_screen": "TELA CHEIA",
-    "display.desktop": "ÁREA DE TRABALHO",
+    "display.desktop": "DESKTOP",
     "gamepad.seat": "CONTROLE {0}: {1}",
     "option.rumble": "VIBRAÇÃO"
   }

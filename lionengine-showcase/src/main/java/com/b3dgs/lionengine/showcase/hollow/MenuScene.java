@@ -91,7 +91,7 @@ final class MenuScene implements Scene, UiListener
     /** Key of the text of the help line of the other pages. */
     private static final String HELP = "menu.help";
     /** Where the options are put. */
-    private static final MenuLayout LAYOUT = new MenuLayout(2, 104, 19, 180, 460);
+    private static final MenuLayout LAYOUT = new MenuLayout(2, 104, 19, 160, 480);
     /** Key of the text of the help line while a key is captured. */
     private static final String CAPTURE = "menu.capture";
     /** Key of the text of the help line of the game: the keys of the slots are {@code {0}} to {@code {6}}. */

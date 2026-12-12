@@ -34,10 +34,10 @@ enum Option implements MenuRow<Game>
     /** Number of players. */
     PLAYERS("option.players", game -> Settings.number(game.getSettings().getPlayers()),
             (game, step) -> game.getSettings().cyclePlayers(step)),
-    /** Side of the players: the puffer, or the jellies (reverse mode). */
+    /** Side of the players: the puffer, the jellies (reverse mode), or the spectator of the computer. */
     SIDE("option.side",
-         game -> game.getStrings().get(game.getSettings().getSideKey()),
-         (game, step) -> game.getSettings().switchSide()),
+         game -> game.getStrings().getChoice(game.getSettings().getSide()),
+         (game, step) -> game.getSettings().cycleSide(step)),
     /** Number of jellies. */
     JELLIES("option.jellies", game -> Settings.number(game.getSettings().getHunters()),
             (game, step) -> game.getSettings().cycleHunters(step)),

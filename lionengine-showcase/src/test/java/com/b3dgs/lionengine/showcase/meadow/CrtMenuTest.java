@@ -201,9 +201,9 @@ final class CrtMenuTest
                                               .findFirst()
                                               .orElseThrow();
         assertEquals(9, menu().size());
-        assertEquals(146.0F, panel.getX());
+        assertEquals(136.0F, panel.getX());
         assertEquals(74.0F, panel.getY());
-        assertEquals(348.0F, panel.getScaleX() * panel.getSourceWidth());
+        assertEquals(368.0F, panel.getScaleX() * panel.getSourceWidth());
         assertEquals(257.0F, panel.getScaleY() * panel.getSourceHeight());
     }
 

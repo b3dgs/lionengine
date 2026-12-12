@@ -57,7 +57,7 @@ final class SettingsTest
     }
 
     /**
-     * The mode cycles forward and backward over its three values and wraps around.
+     * The mode cycles forward and backward over its four values and wraps around.
      */
     @Test
     void testCycleMode()
@@ -67,14 +67,20 @@ final class SettingsTest
         settings.cycleMode(1);
         assertEquals(Settings.Mode.TWO_PLAYERS, settings.getMode());
         settings.cycleMode(1);
+        assertEquals(Settings.Mode.CPU_VS_CPU, settings.getMode());
+        assertTrue(settings.getMode().isDemo());
+        settings.cycleMode(1);
         assertEquals(Settings.Mode.SOLO_WALL, settings.getMode());
+        settings.cycleMode(-1);
+        assertEquals(Settings.Mode.CPU_VS_CPU, settings.getMode());
         settings.cycleMode(-1);
         assertEquals(Settings.Mode.TWO_PLAYERS, settings.getMode());
         settings.cycleMode(-1);
         assertEquals(Settings.Mode.VS_CPU, settings.getMode());
         settings.cycleMode(-1);
         settings.cycleMode(-1);
-        assertEquals(Settings.Mode.TWO_PLAYERS, settings.getMode());
+        assertEquals(Settings.Mode.CPU_VS_CPU, settings.getMode());
+        assertFalse(Settings.Mode.VS_CPU.isDemo());
     }
 
     /**

@@ -682,13 +682,18 @@ final class StageTest
     @Test
     void testPatterns()
     {
-        assertEquals(1, Weapon.BOLT.getCount());
+        assertEquals(1, Weapon.BOLT.getCount(1));
         assertTrue(Weapon.SPREAD.getRange() < Weapon.BOLT.getRange());
         assertTrue(Weapon.SPREAD.getReload() > Weapon.BOLT.getReload());
         assertTrue(Weapon.AROUND.getDamage() > Weapon.BOLT.getDamage());
         fly();
-        arm(Weapon.SPREAD);
         final Sky sky = stage.getSky();
+        sky.addSpark(moth().getX(), moth().getY());
+        steps(SECOND);
+        sky.addSpark(moth().getX(), moth().getY());
+        steps(SECOND);
+        assertEquals(Tuning.MAX_POWER, stage.getPower());
+        arm(Weapon.SPREAD);
 
         steps(1, 0.0, 0.0, true);
 
@@ -721,6 +726,49 @@ final class StageTest
             directions.add(Math.round(angle));
         }
         assertEquals(Set.of(0L, 45L, -45L, 180L), directions);
+    }
+
+    /**
+     * A weapon taken shoots at the power of the moth, not at the largest one: the spread shoots three bullets in a fan
+     * and the all-round one ahead and one behind at the first power, and the next power adds bullets (regression of
+     * the owner feedback of 2026-12-12, ADR-0378).
+     */
+    @Test
+    void testWeaponFollowsThePower()
+    {
+        fly();
+        assertEquals(1, stage.getPower());
+        arm(Weapon.SPREAD);
+        final Sky sky = stage.getSky();
+
+        steps(1, 0.0, 0.0, true);
+
+        List<Long> bullets = bullets();
+        assertEquals(3, bullets.size());
+        assertEquals(0.0, sky.getMotion(bullets.get(1)).getVelocityY(), DELTA);
+        assertEquals(-sky.getMotion(bullets.get(0)).getVelocityY(), sky.getMotion(bullets.get(2)).getVelocityY(), DELTA);
+        steps((int) (Weapon.SPREAD.getLife() * SECOND) + 2);
+
+        sky.addSpark(moth().getX(), moth().getY());
+        steps(SECOND);
+        assertEquals(2, stage.getPower());
+        assertEquals(Weapon.SPREAD, stage.getWeapon());
+        steps(1, 0.0, 0.0, true);
+        assertEquals(4, bullets().size());
+        steps((int) (Weapon.SPREAD.getLife() * SECOND) + 2);
+
+        arm(Weapon.AROUND);
+        steps(1, 0.0, 0.0, true);
+        bullets = bullets();
+        assertEquals(3, bullets.size());
+        final Set<Long> directions = new TreeSet<>();
+        for (final long id : bullets)
+        {
+            directions.add(Math.round(Math.toDegrees(Math.atan2(sky.getMotion(id).getVelocityY(),
+                                                                sky.getMotion(id).getVelocityX()))));
+        }
+        assertEquals(Set.of(0L, 45L, -45L), directions);
+        assertEquals(2, Weapon.AROUND.getCount(1));
     }
 
     /**

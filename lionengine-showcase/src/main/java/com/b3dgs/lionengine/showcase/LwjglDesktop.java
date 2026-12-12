@@ -63,7 +63,7 @@ final class LwjglDesktop
     {
         final LwjglPlatform platform = new LwjglPlatform(width,
                                                          height,
-                                                         DisplayOptions.initialRequest(width, height),
+                                                         DisplayOptions.desktopRequest(width, height),
                                                          log.getSink());
         DesktopLauncher.setAppearance(platform, title, icon);
         final GlRenderBackend renderer = new GlRenderBackend(platform, new Resources());

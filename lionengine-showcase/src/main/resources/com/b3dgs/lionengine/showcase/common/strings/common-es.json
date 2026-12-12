@@ -29,8 +29,8 @@
     "value.on": "SÍ",
     "value.off": "NO",
     "display.windowed": "VENTANA",
-    "display.full_window": "VENTANA SIN BORDES",
-    "display.full_screen": "PANTALLA COMPLETA",
+    "display.full_window": "SIN BORDES",
+    "display.full_screen": "COMPLETA",
     "display.desktop": "ESCRITORIO",
     "gamepad.seat": "MANDO {0}: {1}",
     "option.rumble": "VIBRACIÓN"
