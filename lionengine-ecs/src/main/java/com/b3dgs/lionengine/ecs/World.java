@@ -224,18 +224,7 @@ public final class World
      */
     public <T> TraitStorage<T> register(TraitType<T> type)
     {
-        checkChangeable();
-        if (type == null)
-        {
-            throw new IllegalArgumentException("Trait type is null");
-        }
-        for (int i = 0; i < typeCount; i++)
-        {
-            if (storages[i].getType() == type)
-            {
-                throw new IllegalArgumentException("Trait type already registered with the type ID " + i);
-            }
-        }
+        checkRegistrable(type);
         final TraitStorage<T> storage = new TraitStorage<>(this,
                                                            type,
                                                            typeCount,
@@ -251,6 +240,29 @@ public final class World
         storages[typeCount] = storage;
         typeCount++;
         return storage;
+    }
+
+    /**
+     * Checks that a trait type can be registered now.
+     *
+     * @param type The trait type.
+     * @throws IllegalArgumentException If the type is {@code null} or already registered in this world.
+     * @throws IllegalStateException If called during a flush, or if the world failed.
+     */
+    void checkRegistrable(TraitType<?> type)
+    {
+        checkChangeable();
+        if (type == null)
+        {
+            throw new IllegalArgumentException("Trait type is null");
+        }
+        for (int i = 0; i < typeCount; i++)
+        {
+            if (storages[i].getType() == type)
+            {
+                throw new IllegalArgumentException("Trait type already registered with the type ID " + i);
+            }
+        }
     }
 
     /**
