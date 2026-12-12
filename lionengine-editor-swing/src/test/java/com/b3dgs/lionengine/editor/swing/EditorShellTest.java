@@ -147,10 +147,13 @@ final class EditorShellTest
 
         final String name = temp.toFile().getName();
         assertEquals(name + "\n"
+                     + "  hero.json (lionengine.sheet)\n"
+                     + "  hero.png.provenance.json (lionengine.provenance)\n"
                      + "  particles\n"
                      + "    broken.json (lionengine.particles) - invalid\n"
                      + "    dust.json (lionengine.particles)\n"
-                     + "    provenance.json (lionengine.provenance)\n",
+                     + "    provenance.json (lionengine.provenance)\n"
+                     + "  provenance.json (lionengine.provenance)\n",
                      shell.getTree().getText());
         assertEquals("a.json (" + ProjectTree.NO_FORMAT + ")", ProjectTree.getLabel(new ProjectFile(new File("a.json"),
                                                                                                     null,
