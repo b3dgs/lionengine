@@ -29,6 +29,7 @@ import javax.swing.JComponent;
 import javax.swing.JSplitPane;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.ProjectFile;
 import com.b3dgs.lionengine.editor.Workspace;
@@ -601,8 +602,9 @@ final class EditorShell implements WorkspaceListener
 
     /**
      * Returns the content of the tab of an opened document: its inspector, beside the view of its preview for a format
-     * of the table of {@link TabContents} (a particle file, ADR-0366; a sprite sheet file, ADR-0374), started by the
-     * timer of the views; the inspector alone, the refusal shown, if the preview cannot be created.
+     * of the table of {@link TabContents} (a particle file, ADR-0366; a sprite sheet file, ADR-0374; an object file,
+     * ADR-0375), started by the timer of the views; the inspector alone, the refusal shown, if the preview cannot be
+     * created.
      *
      * @param file The opened file.
      * @param inspector The inspector of its document.
@@ -619,7 +621,8 @@ final class EditorShell implements WorkspaceListener
                                                                  workspace,
                                                                  file,
                                                                  inspectorDialogs.apply(inspector),
-                                                                 clock);
+                                                                 clock,
+                                                                 state);
                 views.add(tab.getView());
                 views.start();
                 shown = tab.getComponent();
@@ -708,6 +711,25 @@ final class EditorShell implements WorkspaceListener
     }
 
     /**
+     * Tells the tabs of the other files the change of a file, such as the sheet of the sprite of an object tab
+     * (ADR-0375).
+     *
+     * @param file The file changed, opened again or closed.
+     */
+    private void followTabs(File file)
+    {
+        final EditDocument document = workspace.getDocument(file);
+        final List<File> files = tabs.getFiles();
+        for (int i = 0; i < files.size(); i++)
+        {
+            if (!files.get(i).equals(file))
+            {
+                TabContents.follow(tabs.getContent(files.get(i)), file, document);
+            }
+        }
+    }
+
+    /**
      * Removes the tab of a file, if any, after closing what its content holds open.
      *
      * @param file The file.
@@ -727,8 +749,17 @@ final class EditorShell implements WorkspaceListener
         switch (change)
         {
             case PROBLEM -> refreshProject();
-            case CHANGED, SAVED, RELOADED -> updateTab(file);
-            case CLOSED -> removeTab(file);
+            case SAVED -> updateTab(file);
+            case CHANGED, RELOADED ->
+            {
+                updateTab(file);
+                followTabs(file);
+            }
+            case CLOSED ->
+            {
+                removeTab(file);
+                followTabs(file);
+            }
             default ->
             {
                 // OPENED: the tab is added by openFile; CONFLICT: asked by checkDisk

@@ -83,8 +83,8 @@ final class TabContentsTest
     }
 
     /**
-     * Test the table of the tabs with a preview: the particle and sheet formats have one, another format or no
-     * document none; a content that is not such a tab has none.
+     * Test the table of the tabs with a preview: the particle, sheet and object formats have one, no document none; a
+     * content that is not such a tab has none; a file not opened has no preview created.
      *
      * @param temp The copy of the project.
      * @throws IOException If a file cannot be copied or read.
@@ -97,15 +97,16 @@ final class TabContentsTest
 
         assertTrue(TabContents.hasPreview(workspace.open(dust)));
         assertTrue(TabContents.hasPreview(workspace.open(Projects.getFile(temp, "hero.json"))));
-        assertFalse(TabContents.hasPreview(workspace.open(Projects.getFile(temp, "objects/hero.json"))));
+        assertTrue(TabContents.hasPreview(workspace.open(Projects.getFile(temp, "objects/hero.json"))));
         assertFalse(TabContents.hasPreview(null));
         assertNull(TabContents.getTab(new JTextArea()));
         assertTrue(TabContents.reload(new JTextArea(), workspace.getDocument(dust)));
-        final File objects = Projects.getFile(temp, "objects/hero.json");
+        final File ball = Projects.getFile(temp, "objects/ball.json");
         final JTextArea inspector = new JTextArea();
         final FakeInspectorDialogs questions = new FakeInspectorDialogs();
+        final EditorState state = new EditorState();
         assertThrows(IllegalArgumentException.class,
-                     () -> TabContents.createPreview(inspector, workspace, objects, questions, () -> 0L));
+                     () -> TabContents.createPreview(inspector, workspace, ball, questions, () -> 0L, state));
     }
 
     /**

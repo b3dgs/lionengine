@@ -16,16 +16,19 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
+import java.io.File;
+
 import javax.swing.JComponent;
 
 import com.b3dgs.lionengine.edit.EditDocument;
 
 /**
  * The tab of a document whose format has a preview (object-editors.md "Reuse of phase E3", ADR-0366 decision 4,
- * ADR-0374): its inspector beside a view of the engine running the preview of the document. {@link TabContents}
- * creates it from its table of the formats; the shell adds its view to its {@link ViewTimer}, reloads it after each
- * {@code CHANGED}, {@code SAVED} or {@code RELOADED} of its file and closes it with its tab, with the project and
- * before the window closes. Thread: the Swing event thread.
+ * ADR-0374, ADR-0375): its inspector beside a view of the engine running the preview of the document.
+ * {@link TabContents} creates it from its table of the formats; the shell adds its view to its {@link ViewTimer},
+ * reloads it after each {@code CHANGED}, {@code SAVED} or {@code RELOADED} of its file, tells it each
+ * {@code CHANGED}, {@code RELOADED} or {@code CLOSED} of another file ({@link #follow(File, EditDocument)}) and
+ * closes it with its tab, with the project and before the window closes. Thread: the Swing event thread.
  */
 interface PreviewTab
 {
@@ -36,6 +39,19 @@ interface PreviewTab
      * @return {@code true} if the preview follows the document.
      */
     boolean reload(EditDocument document);
+
+    /**
+     * Follows a change of another file of the workspace that the preview reads, such as the sheet of the sprite of an
+     * object; nothing by default.
+     *
+     * @param file The file changed, opened again or closed.
+     * @param document Its document, {@code null} once closed.
+     * @return {@code true} if the preview reads that file.
+     */
+    default boolean follow(File file, EditDocument document)
+    {
+        return false;
+    }
 
     /**
      * Closes the view: its loop, its scene and its platform.

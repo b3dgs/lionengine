@@ -28,6 +28,7 @@ import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 import javax.swing.text.BadLocationException;
 
+import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
@@ -37,8 +38,8 @@ import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * The contents of the tabs of the documents: the inspector of a document, the tab of a document whose format has a
- * preview (its inspector beside the view of its preview: a particle file, ADR-0366; a sprite sheet file, ADR-0374),
- * and a file shown read-only as text.
+ * preview (its inspector beside the view of its preview: a particle file, ADR-0366; a sprite sheet file, ADR-0374; an
+ * object definition file, ADR-0375), and a file shown read-only as text.
  *
  * <p>
  * The inspector of a document is an {@link InspectorPanel} over the {@link InspectorModel} of the document
@@ -50,7 +51,8 @@ import com.b3dgs.lionengine.runtime.Clock;
  *
  * <p>
  * The tabs with a preview are chosen by the format of their document in one table (object-editors.md "Reuse of phase
- * E3"): {@value ParticleLoader#FORMAT} gives a {@link ParticleTab}, {@value SheetLoader#FORMAT} a {@link SheetTab}.
+ * E3"): {@value ParticleLoader#FORMAT} gives a {@link ParticleTab}, {@value SheetLoader#FORMAT} a {@link SheetTab},
+ * {@value ObjectDefinition#FORMAT} an {@link ObjectTab}.
  * </p>
  */
 final class TabContents
@@ -66,10 +68,26 @@ final class TabContents
     /** The client property holding the tab with a preview on its content. */
     private static final String TAB = "lionengine.editor.preview";
     /** The tabs with a preview, by format of their document. */
-    private static final Map<String, TabFactory> TABS = Map.of(ParticleLoader.FORMAT,
-                                                               ParticleTab::open,
-                                                               SheetLoader.FORMAT,
-                                                               SheetTab::open);
+    private static final Map<String, TabFactory> TABS = createTabs();
+
+    /**
+     * Creates the table of the tabs with a preview.
+     *
+     * @return The factories of the tabs, by format of their document.
+     */
+    private static Map<String, TabFactory> createTabs()
+    {
+        final TabFactory particles = (inspector, workspace, file, dialogs, clock, state) ->
+                ParticleTab.open(inspector, workspace, file, dialogs, clock);
+        final TabFactory sheet = (inspector, workspace, file, dialogs, clock, state) ->
+                SheetTab.open(inspector, workspace, file, dialogs, clock);
+        return Map.of(ParticleLoader.FORMAT,
+                      particles,
+                      SheetLoader.FORMAT,
+                      sheet,
+                      ObjectDefinition.FORMAT,
+                      ObjectTab::open);
+    }
 
     /**
      * Creates the inspector of a document opened in a workspace, at its current revision.
@@ -96,7 +114,7 @@ final class TabContents
      *
      * @param document The document, {@code null} for none.
      * @return {@code true} for a format of the table of the tabs: {@value ParticleLoader#FORMAT},
-     *         {@value SheetLoader#FORMAT}.
+     *         {@value SheetLoader#FORMAT}, {@value ObjectDefinition#FORMAT}.
      */
     static boolean hasPreview(EditDocument document)
     {
@@ -113,6 +131,7 @@ final class TabContents
      *            ({@link #hasPreview(EditDocument)}).
      * @param dialogs The questions of the controls.
      * @param clock The clock of the loop of the view, {@code System::nanoTime} in the editor.
+     * @param state The editor's state: the sprite chosen for an object file.
      * @return The tab, found again from its content by {@link #getTab(JComponent)}.
      * @throws IllegalArgumentException If the file is not opened or its format has no preview, or the preview cannot be
      *             created (a particle definition that asks for a frame beyond the first, a sheet whose image cannot
@@ -122,7 +141,8 @@ final class TabContents
                                     Workspace workspace,
                                     File file,
                                     InspectorDialogs dialogs,
-                                    Clock clock)
+                                    Clock clock,
+                                    EditorState state)
     {
         final EditDocument document = workspace.getDocument(file);
         final TabFactory factory = document == null ? null : TABS.get(document.getFormat());
@@ -130,7 +150,7 @@ final class TabContents
         {
             throw new IllegalArgumentException("No preview for " + file);
         }
-        final PreviewTab tab = factory.create(inspector, workspace, file, dialogs, clock);
+        final PreviewTab tab = factory.create(inspector, workspace, file, dialogs, clock, state);
         tab.getComponent().putClientProperty(TAB, tab);
         return tab;
     }
@@ -182,6 +202,20 @@ final class TabContents
     {
         final PreviewTab tab = getTab(content);
         return tab == null || tab.reload(document);
+    }
+
+    /**
+     * Tells the preview of a tab the change of another file of the workspace; nothing for a content without a preview.
+     *
+     * @param content The content of a tab.
+     * @param file The file changed, opened again or closed.
+     * @param document Its document, {@code null} once closed.
+     * @return {@code true} if the content is a tab whose preview reads that file.
+     */
+    static boolean follow(JComponent content, File file, EditDocument document)
+    {
+        final PreviewTab tab = getTab(content);
+        return tab != null && tab.follow(file, document);
     }
 
     /**
@@ -281,9 +315,15 @@ final class TabContents
          * @param file The file of the document, opened.
          * @param dialogs The questions of the controls.
          * @param clock The clock of the loop of the view.
+         * @param state The editor's state.
          * @return The tab.
          * @throws IllegalArgumentException If the preview cannot be created; nothing is left open then.
          */
-        PreviewTab create(JComponent inspector, Workspace workspace, File file, InspectorDialogs dialogs, Clock clock);
+        PreviewTab create(JComponent inspector,
+                          Workspace workspace,
+                          File file,
+                          InspectorDialogs dialogs,
+                          Clock clock,
+                          EditorState state);
     }
 }

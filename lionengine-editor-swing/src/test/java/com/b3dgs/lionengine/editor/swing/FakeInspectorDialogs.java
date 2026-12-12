@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.editor.swing;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import com.b3dgs.lionengine.JsonValue;
@@ -31,6 +32,8 @@ final class FakeInspectorDialogs implements InspectorDialogs
     private final List<String> questions = new ArrayList<>();
     /** The value answered to a prompt, {@code null} to cancel. */
     private JsonValue value;
+    /** The values chosen in the next lists, before {@link #chosen}; {@code null} to cancel. */
+    private final List<String> answers = new ArrayList<>();
     /** The value chosen in a list, {@code null} to cancel; the first value offered when {@link #first}. */
     private String chosen;
     /** Whether the first value offered is chosen. */
@@ -67,6 +70,17 @@ final class FakeInspectorDialogs implements InspectorDialogs
     {
         this.chosen = chosen;
         first = chosen == null;
+    }
+
+    /**
+     * Sets the values chosen in the next lists, one per list, before the value of {@link #setChosen(String)}.
+     *
+     * @param values The values, in order; {@code null} to cancel a list.
+     */
+    void setAnswers(String... values)
+    {
+        answers.clear();
+        answers.addAll(Arrays.asList(values));
     }
 
     /**
@@ -110,7 +124,16 @@ final class FakeInspectorDialogs implements InspectorDialogs
     public String choose(String title, List<String> values)
     {
         questions.add("choose " + values);
-        return first ? values.get(0) : chosen;
+        final String answer;
+        if (answers.isEmpty())
+        {
+            answer = first ? values.get(0) : chosen;
+        }
+        else
+        {
+            answer = answers.remove(0);
+        }
+        return answer;
     }
 
     @Override

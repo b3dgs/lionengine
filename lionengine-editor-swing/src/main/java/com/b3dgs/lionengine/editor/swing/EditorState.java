@@ -21,7 +21,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
@@ -29,18 +31,24 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.JsonWriter;
+import com.b3dgs.lionengine.editor.ObjectSprite;
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The editor's own state (desktop-editor.md decision 11, ADR-0361 decision 10, ADR-0363): the theme, the layout of the
- * panels, the size of the window and the recent projects, kept in a file a game never loads, in the per-user folder
+ * panels, the size of the window, the recent projects and the sprites chosen for object files (object-editors.md
+ * decision 8, ADR-0375), kept in a file a game never loads, in the per-user folder
  * {@code <user home>/.lionengine/editor/}, never in a project (REQ-EDIT-001).
  *
  * <p>
  * The file is JSON written by the {@link JsonWriter} of {@code core}, its root an object with the members
  * {@code format} ({@value #FORMAT}), {@code version}, {@code theme}, {@code width}, {@code height},
- * {@code treeDivider}, {@code problemsDivider}, {@code treeShown}, {@code problemsShown} and {@code recent} (an array
- * of projects, each an array of the paths of its folders, the most recent first, at most {@value #RECENT_MAX}). A
- * member absent keeps its default; a member not known is ignored. Not thread-safe: used on the Swing event thread.
+ * {@code treeDivider}, {@code problemsDivider}, {@code treeShown}, {@code problemsShown}, {@code recent} (an array
+ * of projects, each an array of the paths of its folders, the most recent first, at most {@value #RECENT_MAX}) and
+ * {@code objectSprites} (an array of objects: {@code object}, the absolute path of an object file; {@code sheet}, the
+ * key of a sprite sheet file in the resources of the object file; {@code animation}, the name of one of its
+ * animations). A member absent keeps its default; a member not known is ignored. Not thread-safe: used on the Swing
+ * event thread.
  * </p>
  */
 final class EditorState
@@ -86,6 +94,14 @@ final class EditorState
     private static final String MEMBER_PROBLEMS_SHOWN = "problemsShown";
     /** The member of the recent projects. */
     private static final String MEMBER_RECENT = "recent";
+    /** The member of the sprites chosen for object files. */
+    private static final String MEMBER_OBJECT_SPRITES = "objectSprites";
+    /** The member of the object file of a sprite. */
+    private static final String MEMBER_OBJECT = "object";
+    /** The member of the sheet key of a sprite. */
+    private static final String MEMBER_SHEET = "sheet";
+    /** The member of the animation of a sprite. */
+    private static final String MEMBER_ANIMATION = "animation";
 
     /**
      * Returns the per-user folder of the editor's state.
@@ -142,6 +158,8 @@ final class EditorState
     private boolean problemsShown = true;
     /** The recent projects, the most recent first. */
     private final List<List<File>> recent = new ArrayList<>();
+    /** The sprites chosen for object files, by absolute and normalized object file, in the order chosen. */
+    private final Map<File, ObjectSprite> objectSprites = new LinkedHashMap<>();
 
     /**
      * Creates the default state.
@@ -181,6 +199,7 @@ final class EditorState
             writer.endArray();
         }
         writer.endArray();
+        writeSprites(writer);
         writer.endObject();
         final File folder = file.getAbsoluteFile().getParentFile();
         Files.createDirectories(folder.toPath());
@@ -337,6 +356,55 @@ final class EditorState
     }
 
     /**
+     * Returns the sprite chosen for an object file in its tab (object-editors.md decision 8).
+     *
+     * @param object The object file (never {@code null}).
+     * @return The sprite, {@code null} if none was chosen.
+     */
+    ObjectSprite getObjectSprite(File object)
+    {
+        return objectSprites.get(normalize(object));
+    }
+
+    /**
+     * Keeps the sprite chosen for an object file in its tab, or forgets it.
+     *
+     * @param object The object file (never {@code null}).
+     * @param sprite The sprite, {@code null} to forget the one chosen.
+     */
+    void setObjectSprite(File object, ObjectSprite sprite)
+    {
+        final File key = normalize(object);
+        if (sprite == null)
+        {
+            objectSprites.remove(key);
+        }
+        else
+        {
+            objectSprites.put(key, sprite);
+        }
+    }
+
+    /**
+     * Writes the sprites chosen for object files.
+     *
+     * @param writer The writer, in the root object.
+     */
+    private void writeSprites(JsonWriter writer)
+    {
+        writer.name(MEMBER_OBJECT_SPRITES).beginArray();
+        for (final Map.Entry<File, ObjectSprite> entry : objectSprites.entrySet())
+        {
+            writer.beginObject();
+            writer.name(MEMBER_OBJECT).value(entry.getKey().getPath());
+            writer.name(MEMBER_SHEET).value(entry.getValue().sheet().path());
+            writer.name(MEMBER_ANIMATION).value(entry.getValue().animation());
+            writer.endObject();
+        }
+        writer.endArray();
+    }
+
+    /**
      * Loads the members of a state file.
      *
      * @param root The root of the file.
@@ -362,6 +430,74 @@ final class EditorState
                 recent.add(readProject(projects.get(i).asArray()));
             }
         }
+        if (root.has(MEMBER_OBJECT_SPRITES))
+        {
+            final JsonArray sprites = root.get(MEMBER_OBJECT_SPRITES).asArray();
+            for (int i = 0; i < sprites.size(); i++)
+            {
+                readSprite(sprites.get(i).asObject());
+            }
+        }
+    }
+
+    /**
+     * Reads a sprite chosen for an object file.
+     *
+     * @param sprite The object of the sprite.
+     * @throws DefinitionException If a member is missing, of the wrong type, or not a valid key or name.
+     */
+    private void readSprite(JsonObject sprite)
+    {
+        final String object = readText(sprite, MEMBER_OBJECT);
+        final String sheet = readText(sprite, MEMBER_SHEET);
+        final String animation = readText(sprite, MEMBER_ANIMATION);
+        try
+        {
+            setObjectSprite(new File(object), new ObjectSprite(new ResourceKey(sheet), animation));
+        }
+        catch (final IllegalArgumentException exception)
+        {
+            final DefinitionException refused = new DefinitionException(exception.getMessage(),
+                                                                        null,
+                                                                        sprite.getLine(),
+                                                                        sprite.getColumn(),
+                                                                        sprite.getPath());
+            refused.initCause(exception);
+            throw refused;
+        }
+    }
+
+    /**
+     * Returns an object file as the state keeps it.
+     *
+     * @param file The file.
+     * @return The file, absolute and normalized.
+     */
+    private static File normalize(File file)
+    {
+        return file.getAbsoluteFile().toPath().normalize().toFile();
+    }
+
+    /**
+     * Reads a text member that must be written.
+     *
+     * @param object The object.
+     * @param member The member.
+     * @return The text.
+     * @throws DefinitionException If the member is missing or not a text.
+     */
+    private static String readText(JsonObject object, String member)
+    {
+        final JsonValue read = object.get(member);
+        if (read == null)
+        {
+            throw new DefinitionException("Missing member " + member,
+                                          null,
+                                          object.getLine(),
+                                          object.getColumn(),
+                                          object.getPath());
+        }
+        return read.asString();
     }
 
     /**
