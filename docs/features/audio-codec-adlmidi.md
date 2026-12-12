@@ -69,7 +69,7 @@ Batch 1 done on 2026-12-12 ([ADR-0369](../decisions/0369-audio-codec-adlmidi-mid
 ## Acceptance criteria
 
 - [x] Requirements covered.
-- [ ] API reviewed in the pull request.
+- [x] API reviewed in the pull request (approved by the owner on 2026-12-12).
 - [x] Automated tests added and passing.
 - [x] Complete Javadoc.
 - [x] Headless example, its rows in the sources of the API index (`docs/api-index/`) and of the traceability matrix (`docs/traceability/`), the `batch-status` block of this page and the area of `docs/engine-features.md` (capability sentence and `area-state` line) updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
