@@ -77,7 +77,7 @@ Where the implementation stands, batch by batch: the numbers are those of the "B
 
 Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, with their "Remaining" cell):
 
-- [`audio-codec-adlmidi.md`](audio-codec-adlmidi.md): 2
+- none: no page has a `next-rank`; the owner chooses the next batch.
 
 <!-- generated:end next-batch -->
 
@@ -127,7 +127,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
 | 5–6 | [`audio-codec-sc68.md`](audio-codec-sc68.md) | 3 | 1 (2026-12-11, ADR-0358), 2 (2026-12-11, ADR-0359), 3 (2026-12-11, Android verification) | none |
 | 5–6 | [`audio-codec-adplug.md`](audio-codec-adplug.md) | 2 | 1 (2026-12-11, ADR-0368), 2 (2026-12-12, Android verification) | none |
-| 5–6 | [`audio-codec-adlmidi.md`](audio-codec-adlmidi.md) | 2 | 1 (2026-12-12, ADR-0369) | 2 |
+| 5–6 | [`audio-codec-adlmidi.md`](audio-codec-adlmidi.md) | 2 | 1 (2026-12-12, ADR-0369), 2 (2026-12-12, Android verification) | none |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 1 (2026-12-06, ADR-0215), 2 (2026-12-07, ADR-0215) | none |
 | 5–6 | [`tile-map-extensions.md`](tile-map-extensions.md) | 12 | 1 (2026-12-07, ADR-0231), 2 (2026-12-07, ADR-0236), 3 (2026-12-07, ADR-0240), 4 (2026-12-07, ADR-0263), 5 (2026-12-08, ADR-0264), 6 (2026-12-08, ADR-0267), 7 (2026-12-08, ADR-0268), 8 (2026-12-08, ADR-0275), 9 (2026-12-08, ADR-0282), 10 (2026-12-09, ADR-0295), 11 (2026-12-10, ADR-0318), 12 (2026-12-10, ADR-0319) | none |
 | 5–6 | [`review-follow-ups.md`](review-follow-ups.md) | 12 | 1 (2026-12-02, ADR-0160), 2 (2026-12-02, desktop part; the device measure by the owner), 3 (2026-12-03), 4 (2026-12-02, ADR-0161), 5 (2026-12-02), 6 (2026-12-02), 7 (2026-12-03), 8 (2026-12-03), 10 (2026-12-03; its `showcase` case dropped), 11 (2026-12-08), 12 (2026-12-08); 9 dropped (already covered) | none (the device measure of batch 2 is the owner's) |
