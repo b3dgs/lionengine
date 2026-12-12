@@ -131,8 +131,8 @@ final class LevelSchemaContractTest extends SchemaContract
     {
         switch (id)
         {
-            case LEVEL -> LevelFile.read(parameters, PROPERTIES, null);
-            case LAYER -> tolerant(() -> LayerFile.read(parameters, 1, 1, null));
+            case LEVEL -> LevelFile.read(parameters, PROPERTIES, null, null);
+            case LAYER -> tolerant(() -> LayerFile.read(parameters, 1, 1, null, null));
             case OBJECT -> LayerFile.readObject(parameters);
             case SHAPE -> tolerant(() -> LayerFile.readShape(parameters));
             default -> LevelFile.readEmitter(parameters);

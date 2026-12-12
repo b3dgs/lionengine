@@ -33,8 +33,9 @@ import com.b3dgs.lionengine.tilemap.TileOrientation;
  * empty cell. In a level file, the row {@code ty} is the text {@code rows[ty]} of the layer, its cells separated by one
  * space, {@code .} for an empty cell, else the tile index followed by the letters of its orientation, {@code d},
  * {@code h} and {@code v} in that order ({@code 5h} mirrored, {@code 7dv} turned by {@link TileOrientation#ROTATE_90}).
- * Whether a tile is inside its tileset is not checked here: the tileset file is read with the level by the tile maps
- * of a level.
+ * Whether a tile is inside its tileset is not checked here: the tileset file is read with the level
+ * ({@link LevelReader#load(com.b3dgs.lionengine.resources.Resources, ResourceKey, com.b3dgs.lionengine.Schema,
+ * ValuesCheck)}) and by the tile maps of a level ({@link LevelMaps}).
  * </p>
  *
  * <p>
@@ -173,6 +174,36 @@ public final class TileLayer implements LevelLayer
         this.width = width;
         this.height = height;
         this.cells = cells;
+    }
+
+    /**
+     * Creates a tile layer from the cells of a tile map: its size, and the tile and the orientation of each cell
+     * (ADR-0381), for an importer or a game that makes a level in code. The tileset of the map is not read: the layer
+     * names the tileset file it is given, the one whose tiles the map uses.
+     *
+     * @param name The name of the layer, unique in its level (never {@code null} or empty).
+     * @param tileset The key of the tileset file of the layer (never {@code null}).
+     * @param map The map, open (never {@code null}); read, never changed.
+     * @return The layer, of the size of the map.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the name is empty.
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public static TileLayer of(String name, ResourceKey tileset, TileMap map)
+    {
+        LevelChecks.checkNotNull(map, "Map");
+        final int width = map.getWidth();
+        final int height = map.getHeight();
+        final int[] cells = new int[width * height];
+        for (int ty = 0; ty < height; ty++)
+        {
+            final int offset = ty * width;
+            for (int tx = 0; tx < width; tx++)
+            {
+                cells[offset + tx] = TileRows.pack(map.get(tx, ty), map.getOrientation(tx, ty));
+            }
+        }
+        return new TileLayer(name, tileset, width, height, cells);
     }
 
     /**

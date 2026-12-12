@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.level;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.List;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
@@ -26,19 +27,26 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.Unit;
+import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.LevelWriter;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.level.ValuesCheck;
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.tilemap.TileCollision;
+import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * Reads a level file of the engine into its model, reports the error of a wrong cell, and writes the model back to the
- * same bytes, headless (level-format.md batch 3, REQ-EDIT-008, ADR-0333, ADR-0380).
+ * Reads a level file of the engine into its model with the tileset of its tile layer, draws its tile maps, reports the
+ * error of a wrong cell, and writes the model back to the same bytes, headless (level-format.md batches 3 and 4,
+ * REQ-EDIT-008, ADR-0333, ADR-0380, ADR-0381).
  *
  * <p>
  * The level {@value #LEVEL_PATH} is a meadow of 8 by 3 tiles of 1 m. Its tile layer {@code ground} gives a row of text
@@ -51,7 +59,7 @@ import com.b3dgs.lionengine.resources.Resources;
  *
  * <pre>
  * {"format": "lionengine.level", "version": 1, "width": 8, "height": 3,
- *  "layers": [{"name": "ground", "tileset": "level/tiles.json",
+ *  "layers": [{"name": "ground", "tileset": "tilemap/tileset/meadow.json",
  *              "rows": ["0 0 1 1 2 . . 3", ". . . . . . 5h .", ". . 7dv . . . . ."]},
  *             {"name": "things",
  *              "objects": [{"file": "editor/objects/crate.json", "name": "gate-crate", "x": 6.5, "y": 1.0,
@@ -68,9 +76,19 @@ import com.b3dgs.lionengine.resources.Resources;
  * The game gives the reader the schema of its level properties ({@link #PROPERTIES}), through which each property is
  * read, and the check of the values of its objects ({@link #CHECK}): here, the values of a coin read through the schema
  * of the coin, a value out of its range refused where the level file writes it; the values over an object file are
- * left to the builder of the objects. The level reads no image and creates no tile map and no object: the model is
- * data. A wrong cell is refused at its row with the file, the line, the column and the JSON path. Written by
- * {@link LevelWriter}, the model gives the bytes of the file again, since the file was written in its layout.
+ * left to the builder of the objects. The reader also reads the tileset file of the tile layer, the meadow tileset
+ * of the examples, without its image, so that a tile outside the tileset would be refused at its row. The model is
+ * data: no image, no tile map and no object. A wrong cell is refused at its row with the file, the line, the column
+ * and the JSON path. Written by {@link LevelWriter}, the model gives the bytes of the file again, since the file was
+ * written in its layout.
+ * </p>
+ *
+ * <p>
+ * {@link LevelMaps} then creates the tile map of the tile layer in the scene's {@link SheetGroup}: the tileset file
+ * loaded once, its sheet under the key of the file, the map named {@code ground}, placed at the origin with the tile
+ * size of the level, its tileset given the collision of the file, its cells and orientations those of the rows. The
+ * game owns the maps: it draws them, here into a command buffer of the size of the level in pixels, gives its
+ * collision those that stop its objects, and closes them.
  * </p>
  *
  * @since 11.0.0
@@ -105,6 +123,8 @@ public final class LevelFileExample
 
     /** The check of the values of the objects of the game. */
     public static final ValuesCheck CHECK = LevelFileExample::check;
+    /** The name of the tile layer of the level. */
+    public static final String GROUND = "ground";
 
     /** The cell replaced by a wrong one in the level of the error. */
     private static final String CELL = " 5h ";
@@ -112,6 +132,10 @@ public final class LevelFileExample
     private static final int MIRRORED_X = 6;
     /** The row of the mirrored tile of the ground, from {@code 0} at the bottom. */
     private static final int MIRRORED_Y = 1;
+    /** Side of a tile of the tileset, in pixels. */
+    private static final int TILE_PIXELS = 32;
+    /** Initial capacity of the command buffer. */
+    private static final int COMMANDS = 16;
 
     static
     {
@@ -149,15 +173,18 @@ public final class LevelFileExample
     }
 
     /**
-     * Reads {@link #LEVEL}, reads a copy of it with a wrong cell, and writes the model back.
+     * Reads {@link #LEVEL} with its tileset, draws its tile maps, reads a copy of it with a wrong cell, and writes the
+     * model back.
      *
-     * @param resources The resources holding the level file, the resources of the examples under {@link #ROOT} in the
-     *            class path.
-     * @return What was read, written and refused.
+     * @param resources The resources holding the level file, its tileset and its image, the resources of the examples
+     *            under {@link #ROOT} in the class path.
+     * @param cache The image cache of the game, over the same resources.
+     * @return What was read, drawn, written and refused.
      */
-    public static Result run(Resources resources)
+    public static Result run(Resources resources, ImageCache cache)
     {
         final Level level = LevelReader.load(resources, LEVEL, PROPERTIES, CHECK);
+        final Drawn drawn = Drawn.of(level, resources, cache);
         final TileLayer ground = (TileLayer) level.layers().get(0);
         final ObjectLayer things = (ObjectLayer) level.layers().get(1);
         final int timeLimit = TIME_LIMIT.readInt(new Configuration(level.properties()));
@@ -186,7 +213,8 @@ public final class LevelFileExample
                           timeLimit,
                           level.references().music(),
                           Arrays.equals(file, written),
-                          error);
+                          error,
+                          drawn);
     }
 
     /**
@@ -203,6 +231,7 @@ public final class LevelFileExample
      * @param music The key of the music.
      * @param sameBytes {@code true} if the model written gives the bytes of the file.
      * @param error The error of the wrong cell: its message gives the file, the line, the column and the JSON path.
+     * @param drawn What the tile maps of the level drew.
      * @since 11.0.0
      */
     public record Result(int width,
@@ -215,8 +244,60 @@ public final class LevelFileExample
                          int timeLimit,
                          ResourceKey music,
                          boolean sameBytes,
-                         DefinitionException error)
+                         DefinitionException error,
+                         Drawn drawn)
     {
         // Value type of the example.
+    }
+
+    /**
+     * What the tile maps of the level drew.
+     *
+     * @param names The names of the maps, those of the tile layers: {@code ground}.
+     * @param sheets The number of sheets of the scene: one, the tileset.
+     * @param commands The number of render commands of the maps: one per tile, eight.
+     * @param tileSize The side of a cell of the ground in the world, in meters: the tile size of the level, 1.
+     * @param collision The collision of the tile of the cell {@code (0, 0)} of the ground, from the tileset file:
+     *            {@link TileCollision#SOLID}.
+     * @param orientation The orientation of the cell {@code (6, 1)} of the ground: mirrored.
+     * @since 11.0.0
+     */
+    public record Drawn(List<String> names,
+                        int sheets,
+                        int commands,
+                        double tileSize,
+                        TileCollision collision,
+                        int orientation)
+    {
+        /**
+         * Creates the tile maps of a level in a scene, draws them, then closes them and releases the scene's handle.
+         *
+         * @param level The level.
+         * @param resources The resources of its tileset.
+         * @param cache The image cache of the game.
+         * @return What the maps drew.
+         */
+        static Drawn of(Level level, Resources resources, ImageCache cache)
+        {
+            final SheetGroup scene = new SheetGroup(cache);
+            final LevelMaps maps = LevelMaps.create(level, scene, resources);
+            final TileMap ground = maps.getMap(GROUND);
+            final int width = level.width() * TILE_PIXELS;
+            final int height = level.height() * TILE_PIXELS;
+            final CommandBuffer commands = new CommandBuffer(width, height, COMMANDS);
+            for (final TileMap map : maps.getMaps())
+            {
+                map.render(commands, 0, 0, width, height);
+            }
+            final Drawn drawn = new Drawn(maps.getNames(),
+                                          scene.size(),
+                                          commands.size(),
+                                          ground.getTileSize(),
+                                          ground.getTileset().getCollision(ground.get(0, 0)),
+                                          ground.getOrientation(MIRRORED_X, MIRRORED_Y));
+            maps.close();
+            scene.release();
+            return drawn;
+        }
     }
 }

@@ -33,7 +33,8 @@
             <version>${project.version}</version>
         </dependency>
         <!-- ADR-0045, ADR-0331: the completeness suite of the schemas of the core test JAR, bound to the schemas of
-             the level format, and the fake provider of the resources test JAR. -->
+             the level format, the fake provider of the resources test JAR; ADR-0381: the PNG writer of the graphics
+             test JAR and the recording backend of test-support, for the tile maps of a level. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-core</artifactId>
@@ -46,6 +47,19 @@
             <artifactId>lionengine-resources</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-graphics</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-test-support</artifactId>
+            <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

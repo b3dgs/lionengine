@@ -52,11 +52,14 @@ final class LevelFile
      * @param file The configuration of the root object of the document (never {@code null}).
      * @param properties The schema of the level properties, {@code null} for none.
      * @param check The check of the values of the objects, {@code null} for none.
+     * @param tilesets The tilesets of the level, against which the cells of the tile layers are checked; {@code null}
+     *            to leave the cells unchecked.
      * @return The level.
      * @throws DefinitionException If the format or the version is not the expected one, or a member is unknown, of the
      *             wrong kind, refused by its parameter or by a rule of the format, or the check refuses values.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If a tileset file cannot be read.
      */
-    static Level read(Configuration file, Schema properties, ValuesCheck check)
+    static Level read(Configuration file, Schema properties, ValuesCheck check, LevelTilesets tilesets)
     {
         LevelSchema.KIND.read(file);
         LevelSchema.FILE_VERSION.readInt(file);
@@ -69,7 +72,7 @@ final class LevelFile
                                                                  + Integer.MAX_VALUE + " cells of a tile layer");
         }
         final double tileSize = LevelSchema.TILE_SIZE.readDouble(file);
-        final List<LevelLayer> layers = readLayers(file, width, height, check);
+        final List<LevelLayer> layers = readLayers(file, width, height, check, tilesets);
         final JsonObject values = readProperties(file, properties);
         final LevelReferences references = readReferences(file);
         file.checkAllRead();
@@ -99,10 +102,15 @@ final class LevelFile
      * @param width The width of the level.
      * @param height The height of the level.
      * @param check The check of the values of the objects, {@code null} for none.
+     * @param tilesets The tilesets of the level, {@code null} to leave the cells unchecked.
      * @return The layers.
      * @throws DefinitionException If a layer is refused, or its name was given to a layer before it.
      */
-    private static List<LevelLayer> readLayers(Configuration file, int width, int height, ValuesCheck check)
+    private static List<LevelLayer> readLayers(Configuration file,
+                                               int width,
+                                               int height,
+                                               ValuesCheck check,
+                                               LevelTilesets tilesets)
     {
         final List<Configuration> records = LevelSchema.LAYERS.read(file);
         final int count = records.size();
@@ -111,7 +119,7 @@ final class LevelFile
         for (int i = 0; i < count; i++)
         {
             final Configuration entry = records.get(i);
-            final LevelLayer layer = LayerFile.read(entry, width, height, check);
+            final LevelLayer layer = LayerFile.read(entry, width, height, check, tilesets);
             if (!names.add(layer.name()))
             {
                 throw entry.createError(LevelSchema.LAYER_NAME.getName(), ERROR_NAME + layer.name());

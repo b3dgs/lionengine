@@ -22,16 +22,20 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 
 /**
@@ -58,12 +62,15 @@ final class LevelFileExampleTest
     }
 
     /**
-     * The level is read whole, its model written back to the bytes of the file, a wrong cell refused at its row.
+     * The level is read whole with its tileset, its model written back to the bytes of the file, a wrong cell refused
+     * at its row.
      */
     @Test
     void testRun()
     {
-        final LevelFileExample.Result result = LevelFileExample.run(resources());
+        final Resources resources = resources();
+        final LevelFileExample.Result result = LevelFileExample.run(resources,
+                                                                    new ImageCache(resources, new RecordingBackend()));
 
         assertEquals(8, result.width());
         assertEquals(3, result.height());
@@ -82,13 +89,36 @@ final class LevelFileExampleTest
     }
 
     /**
-     * The references of the level name files of the examples, but its tileset, read with the tile maps of a level.
+     * The tile map of the ground is created over the tileset of the examples, loaded once, named after its layer,
+     * placed with the tile size of the level, given the collision of the tileset file, and drawn one command per tile;
+     * every image is released after.
+     */
+    @Test
+    void testDrawn()
+    {
+        final Resources resources = resources();
+        final ImageCache cache = new ImageCache(resources, new RecordingBackend());
+
+        final LevelFileExample.Drawn drawn = LevelFileExample.run(resources, cache).drawn();
+
+        assertEquals(List.of(LevelFileExample.GROUND), drawn.names());
+        assertEquals(1, drawn.sheets());
+        assertEquals(8, drawn.commands());
+        assertEquals(1.0, drawn.tileSize());
+        assertEquals(TileCollision.SOLID, drawn.collision());
+        assertEquals(TileOrientation.FLIP_HORIZONTAL, drawn.orientation());
+        assertEquals(0, cache.size());
+    }
+
+    /**
+     * The tileset and the references of the level name files of the examples.
      */
     @Test
     void testReferences()
     {
         final Resources resources = resources();
 
+        assertTrue(resources.exists(new ResourceKey("tilemap/tileset/meadow.json")));
         assertTrue(resources.exists(new ResourceKey("editor/objects/crate.json")));
         assertTrue(resources.exists(new ResourceKey("editor/particles/dust.json")));
         assertTrue(resources.exists(new ResourceKey("graphics/background/valley.json")));

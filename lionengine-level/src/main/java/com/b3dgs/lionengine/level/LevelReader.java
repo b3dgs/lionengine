@@ -25,10 +25,11 @@ import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
  * Reads a level file, {@code lionengine.level} version {@value #VERSION}, into its model (ADR-0333, ADR-0380,
- * REQ-EDIT-008).
+ * ADR-0381, REQ-EDIT-008).
  *
  * <pre>
  * {
@@ -95,8 +96,17 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * {@value JsonReader#DEFAULT_MAX_DEPTH}; a tile layer has at most {@link Integer#MAX_VALUE} cells, the product of the
  * width and the height, refused at {@code height}; a tile index is below {@link TileMap#MAX_TILES}, refused at its row.
  * At about 2.5 bytes a cell, a document holds some 6.7 million cells. A level past a limit is refused with the limit
- * named. Whether a tile is inside its tileset is checked when the tile maps of the level are created over the tileset
- * files.
+ * named.
+ * </p>
+ *
+ * <p>
+ * <b>Tilesets</b> (ADR-0381). Read with a {@link TilesetLoader}, as {@link #load(Resources, ResourceKey, Schema,
+ * ValuesCheck)} reads it, the level reads the tileset file of each tile layer, once per key and without its image, and
+ * refuses at its row a tile outside its tileset or a tile flipped on its diagonal ({@code d}) while the tiles are not
+ * square, and at the {@code tileset} of its layer a tileset whose cells have another size in pixels than those of the
+ * tilesets of the layers before it: the tilesets of a level have one cell size. A tileset file that is missing or not
+ * valid raises the error of its loader, located in that file. Read without one, the tiles are checked when the tile
+ * maps of the level are created ({@link LevelMaps}).
  * </p>
  *
  * <p>
@@ -129,7 +139,8 @@ public final class LevelReader
     }
 
     /**
-     * Reads a level from the root of its document.
+     * Reads a level from the root of its document, without its tileset files: the tiles are not checked against their
+     * tilesets (for a check of the file alone, or a level whose tilesets are checked by {@link LevelMaps}).
      *
      * @param root The root value of the level file, read by a {@link JsonReader} (never {@code null}).
      * @param properties The schema of the level properties of the game, {@code null} for none (a level then has no
@@ -144,12 +155,44 @@ public final class LevelReader
      */
     public static Level read(JsonValue root, Schema properties, ValuesCheck check)
     {
-        LevelChecks.checkNotNull(root, "Root");
-        return LevelFile.read(new Configuration(root.asObject()), properties, check);
+        return read(root, properties, check, null);
     }
 
     /**
-     * Loads a level file, read with the default limits of the {@link JsonReader} of {@code core}.
+     * Reads a level from the root of its document, with the tileset files of its tile layers: each read once, without
+     * its image, the tiles of each layer checked against its tileset at their row, the cell sizes of the tilesets
+     * checked to be one.
+     *
+     * @param root The root value of the level file, read by a {@link JsonReader} (never {@code null}).
+     * @param properties The schema of the level properties of the game, {@code null} for none (a level then has no
+     *            property). Read through, never changed.
+     * @param check The check of the values of the objects, called for each object in the order of the file;
+     *            {@code null} to keep the values as they are.
+     * @param tilesets The loader of the tileset files, over the resources of the level; {@code null} to leave the tiles
+     *            unchecked, as {@link #read(JsonValue, Schema, ValuesCheck)}.
+     * @return The level.
+     * @throws IllegalArgumentException If {@code root} is {@code null}.
+     * @throws DefinitionException If the level is not valid, located in its file, a tile is refused by its tileset,
+     *             located at its row, or a tileset has another cell size, located at its layer; if a tileset file is
+     *             not valid, located in that file; or the check refuses values.
+     * @throws ResourceException If a tileset file is missing or cannot be read, or the check cannot read a definition.
+     * @since 11.0.0
+     */
+    public static Level read(JsonValue root, Schema properties, ValuesCheck check, TilesetLoader tilesets)
+    {
+        LevelChecks.checkNotNull(root, "Root");
+        LevelTilesets read = null;
+        if (tilesets != null)
+        {
+            read = new LevelTilesets(tilesets);
+        }
+        return LevelFile.read(new Configuration(root.asObject()), properties, check, read);
+    }
+
+    /**
+     * Loads a level file with the tileset files of its tile layers, as
+     * {@link #read(JsonValue, Schema, ValuesCheck, TilesetLoader)} reads them, each file read with the default limits
+     * of the {@link JsonReader} of {@code core}.
      *
      * @param resources The resources the level is read from (never {@code null}).
      * @param key The resource key of the level file (never {@code null}).
@@ -157,10 +200,10 @@ public final class LevelReader
      * @param check The check of the values of the objects, {@code null} to keep the values as they are.
      * @return The level.
      * @throws IllegalArgumentException If {@code resources} or {@code key} is {@code null}.
-     * @throws ResourceException If the file is missing ({@code MISSING}) or cannot be read ({@code INACCESSIBLE}), or
-     *             the check cannot read a definition.
-     * @throws DefinitionException If the file is not valid JSON or past a limit, or the level is not valid; or the
-     *             check refuses values.
+     * @throws ResourceException If the file or a tileset file is missing ({@code MISSING}) or cannot be read
+     *             ({@code INACCESSIBLE}), or the check cannot read a definition.
+     * @throws DefinitionException If the file is not valid JSON or past a limit, the level is not valid, a tile is
+     *             refused by its tileset or a tileset file is not valid; or the check refuses values.
      * @since 11.0.0
      */
     public static Level load(Resources resources, ResourceKey key, Schema properties, ValuesCheck check)
@@ -169,7 +212,7 @@ public final class LevelReader
         LevelChecks.checkNotNull(key, "Key");
         final JsonReader reader = new JsonReader();
         final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        return read(reader.read(bytes, key.path()), properties, check);
+        return read(reader.read(bytes, key.path()), properties, check, new TilesetLoader(resources, reader));
     }
 
     /**

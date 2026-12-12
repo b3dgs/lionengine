@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.tilemap.TilesetDefinition;
 
 /**
  * The reading of a layer of a level file and of what it holds: the rows of a tile layer, the objects and the shapes of
@@ -56,16 +57,19 @@ final class LayerFile
      * @param width The width of the level, the columns of a tile layer.
      * @param height The height of the level, the rows of a tile layer.
      * @param check The check of the values of the objects, {@code null} for none.
+     * @param tilesets The tilesets of the level, against which the cells of a tile layer are checked; {@code null} to
+     *            leave the cells unchecked.
      * @return The layer.
      * @throws DefinitionException If a member is missing, of the wrong type or refused, or a rule of a layer is broken.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If a tileset file cannot be read.
      */
-    static LevelLayer read(Configuration layer, int width, int height, ValuesCheck check)
+    static LevelLayer read(Configuration layer, int width, int height, ValuesCheck check, LevelTilesets tilesets)
     {
         final String name = LevelSchema.LAYER_NAME.read(layer);
         final LevelLayer read;
         if (LevelSchema.LAYER_KIND.read(layer) == TILES)
         {
-            read = readTiles(layer, name, width, height);
+            read = readTiles(layer, name, width, height, tilesets);
         }
         else
         {
@@ -150,15 +154,75 @@ final class LayerFile
      * @param name The name of the layer.
      * @param width The width of the level.
      * @param height The height of the level.
+     * @param tilesets The tilesets of the level, {@code null} to leave the cells unchecked.
      * @return The layer.
      * @throws DefinitionException If a member is missing, of the wrong type or refused, the layer has another number of
-     *             rows than the height of the level, or a row is refused, located at the row.
+     *             rows than the height of the level, or a row is refused, located at the row; or the tileset has
+     *             another cell size than the tilesets of the layers before, located at the tileset.
      */
-    private static TileLayer readTiles(Configuration layer, String name, int width, int height)
+    private static TileLayer readTiles(Configuration layer, String name, int width, int height, LevelTilesets tilesets)
     {
         final String tilesetName = LevelSchema.TILESET.getName();
         final ResourceKey tileset = LevelErrors.key(layer, tilesetName, LevelSchema.TILESET.read(layer));
-        return new TileLayer(name, tileset, width, height, readCells(layer, width, height));
+        TilesetDefinition definition = null;
+        if (tilesets != null)
+        {
+            try
+            {
+                definition = tilesets.get(tileset);
+            }
+            catch (final IllegalArgumentException exception)
+            {
+                final DefinitionException error = layer.createError(tilesetName, exception.getMessage());
+                error.initCause(exception);
+                throw error;
+            }
+        }
+        final int[] cells = readCells(layer, width, height);
+        if (definition != null)
+        {
+            checkTiles(layer, cells, width, height, tileset, definition);
+        }
+        return new TileLayer(name, tileset, width, height, cells);
+    }
+
+    /**
+     * Checks the cells of a tile layer against its tileset.
+     *
+     * @param layer The configuration of the layer.
+     * @param cells The cells of the layer, packed.
+     * @param width The width of the level.
+     * @param height The height of the level.
+     * @param key The key of the tileset.
+     * @param tileset The tileset.
+     * @throws DefinitionException If a tile is outside the tileset, or a tile is flipped on its diagonal while the
+     *             tiles are not square, located at its row.
+     */
+    private static void checkTiles(Configuration layer,
+                                   int[] cells,
+                                   int width,
+                                   int height,
+                                   ResourceKey key,
+                                   TilesetDefinition tileset)
+    {
+        final String rowsName = LevelSchema.ROWS.getName();
+        final JsonArray array = layer.getArray(rowsName);
+        for (int ty = 0; ty < height; ty++)
+        {
+            try
+            {
+                LevelTilesets.checkRow(cells, ty * width, width, key, tileset);
+            }
+            catch (final IllegalArgumentException exception)
+            {
+                final DefinitionException error = LevelErrors.at(layer,
+                                                                 rowsName,
+                                                                 array.get(ty),
+                                                                 exception.getMessage());
+                error.initCause(exception);
+                throw error;
+            }
+        }
     }
 
     /**

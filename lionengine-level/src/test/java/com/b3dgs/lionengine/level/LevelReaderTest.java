@@ -571,8 +571,8 @@ final class LevelReaderTest
     }
 
     /**
-     * A level is loaded from its resources with its key as the source of its errors; a missing file is a resource
-     * error.
+     * A level is loaded from its resources with the tileset of its tile layer and its key as the source of its errors;
+     * a missing file is a resource error.
      */
     @Test
     void testLoad()
@@ -580,6 +580,7 @@ final class LevelReaderTest
         final FakeResourceProvider provider = new FakeResourceProvider(false);
         final ResourceKey key = new ResourceKey(SOURCE);
         provider.put(key, FULL.getBytes(StandardCharsets.UTF_8));
+        provider.put(LevelTilesetsTest.TILESET, LevelTilesetsTest.tileset(16, 16, 8));
         final Resources resources = new Resources(provider);
 
         final Level level = LevelReader.load(resources, key, LevelReaderPropertiesTest.TIME, null);
