@@ -56,6 +56,7 @@
         <module>lionengine-audio-codec-ogg</module>
         <module>lionengine-audio-codec-sc68</module>
         <module>lionengine-audio-codec-adplug</module>
+        <module>lionengine-audio-codec-adlmidi</module>
         <module>lionengine-graphics-imageio</module>
         <module>lionengine-edit</module>
         <module>lionengine-edit-live</module>
@@ -85,6 +86,8 @@
         <sc68.version>3.0.0-SNAPSHOT</sc68.version>
         <!-- ADR-0368: the AdPlug decoder (b3dgs/adplug: binding, natives JARs, AAR) of audio-codec-adplug. -->
         <adplug.version>2.0.0-SNAPSHOT</adplug.version>
+        <!-- ADR-0369: the libADLMIDI decoder (b3dgs/adlmidi: binding, natives JARs, AAR) of audio-codec-adlmidi. -->
+        <adlmidi.version>2.0.0-SNAPSHOT</adlmidi.version>
         <!-- ADR-0334 decision 1, ADR-0363: FlatLaf, the look and feel of editor-swing (docs/dependencies.md). -->
         <flatlaf.version>3.8</flatlaf.version>
         <!-- ADR-0164: the JVM options of the tests that load LWJGL. Both only silence the warnings of JDK 25 about the
