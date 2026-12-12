@@ -122,7 +122,7 @@ Forty-four Maven modules (`lionengine-<name>`), plus the Android library modules
 |---|---|---|
 | Foundation | `core`, `runtime`, `resources` | Units, data files, logging, random; game loop and scenes; file access by key |
 | Contracts | `platform-api`, `render-api`, `audio-api`, `input-api` | What a platform, a renderer, an audio output and an input device must provide |
-| Media | `graphics`, `audio-mixer`, `audio-codec-ogg`, `audio-codec-sc68`, `audio-codec-adplug`, `render-libretro` | Images, sprites, animations, text; software mixer; OGG Vorbis; Atari ST and Amiga music (sc68); AdLib music (AdPlug); libretro shader files |
+| Media | `graphics`, `audio-mixer`, `audio-codec-ogg`, `audio-codec-sc68`, `audio-codec-adplug`, `audio-codec-adlmidi`, `render-libretro` | Images, sprites, animations, text; software mixer; OGG Vorbis; Atari ST and Amiga music (sc68); AdLib music (AdPlug); MIDI music on an emulated OPL3 chip (libADLMIDI); libretro shader files |
 | World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (planned), `dynamics` (optional) | Objects and behaviors, collision, rigid bodies, tile maps, camera, path finding |
 | Online | `network`, `multiplayer` | Transport, sessions and messages; world replication and prediction |
 | Gameplay | `inventory`, `inventory-ui`, `ui` | Grid inventory: items of several cells, stacks, an item catalog file, colored descriptions, sort, pockets, equipment slots; inventory panels read from a layout file and drawn, items picked and placed with the pointer; menus of pages of widgets played with the keys or a gamepad |

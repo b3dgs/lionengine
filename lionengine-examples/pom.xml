@@ -146,6 +146,41 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-audio-codec-adlmidi</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0369: the libADLMIDI natives of the desktop systems, at runtime: the decoder loads the one of the
+             running system, as a desktop game does. -->
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adlmidi</artifactId>
+            <version>${adlmidi.version}</version>
+            <classifier>natives-linux</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adlmidi</artifactId>
+            <version>${adlmidi.version}</version>
+            <classifier>natives-linux-arm64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adlmidi</artifactId>
+            <version>${adlmidi.version}</version>
+            <classifier>natives-macos</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adlmidi</artifactId>
+            <version>${adlmidi.version}</version>
+            <classifier>natives-windows</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-platform-api</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -333,6 +368,15 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-audio-codec-adplug</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- ADR-0369: the test music of audio-codec-adlmidi (MIDI, XMIDI and a WOPL bank of this project) for
+             AdlMidiExampleTest. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-audio-codec-adlmidi</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
             <scope>test</scope>

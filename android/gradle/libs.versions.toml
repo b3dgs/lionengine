@@ -14,6 +14,9 @@ sc68 = "3.0.0-SNAPSHOT"
 # The adplug.version of the aggregator pom.xml: the binding for the lint of the shared sources of audio-codec-adplug
 # (ADR-0368).
 adplug = "2.0.0-SNAPSHOT"
+# The adlmidi.version of the aggregator pom.xml: the binding for the lint of the shared sources of
+# audio-codec-adlmidi (ADR-0369).
+adlmidi = "2.0.0-SNAPSHOT"
 
 [libraries]
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar-jdk-libs" }
@@ -23,6 +26,7 @@ junit4 = { module = "junit:junit", version.ref = "junit4" }
 jorbis = { module = "org.jcraft:jorbis", version.ref = "jorbis" }
 sc68 = { module = "com.b3dgs:sc68", version.ref = "sc68" }
 adplug = { module = "com.b3dgs:adplug", version.ref = "adplug" }
+adlmidi = { module = "com.b3dgs:adlmidi", version.ref = "adlmidi" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android-gradle-plugin" }
