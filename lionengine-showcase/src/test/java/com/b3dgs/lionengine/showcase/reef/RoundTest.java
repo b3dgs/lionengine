@@ -413,7 +413,7 @@ final class RoundTest
             assertEquals(Cast.COMPUTER, round.getCast().getPlayer(round.getCast().getHunterQuery().getId(i)));
         }
         assertEquals(2, round.getCast().getHunterQuery().getCount());
-        assertTrue((steps(round, 2.0) & Round.EVENT_PEARL) != 0);
+        assertNotEquals(0, steps(round, 2.0) & Round.EVENT_PEARL);
 
         final long jelly = hunter(round, 0);
         final int tile = round.getCast().getWalkers().get(eater).getOccupied();

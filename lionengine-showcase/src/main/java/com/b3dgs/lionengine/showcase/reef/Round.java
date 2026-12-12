@@ -102,8 +102,6 @@ final class Round implements CollisionListener
     private RoundState state = RoundState.READY;
     /** {@code true} in the reverse mode, the spectator included. */
     private boolean reverse;
-    /** {@code true} when the computer plays both sides. */
-    private boolean spectator;
     /** Number of players. */
     private int players;
     /** Lives at the start. */
@@ -149,8 +147,14 @@ final class Round implements CollisionListener
      */
     void start(Settings settings, long seed)
     {
-        spectator = settings.getSide() == Side.SPECTATOR;
-        players = spectator ? 0 : settings.getPlayers();
+        if (settings.getSide() == Side.SPECTATOR)
+        {
+            players = 0;
+        }
+        else
+        {
+            players = settings.getPlayers();
+        }
         reverse = settings.getSide().isReverse();
         difficulty = settings.getDifficulty();
         startLives = settings.getLives();
@@ -644,11 +648,11 @@ final class Round implements CollisionListener
     /**
      * Tells whether the computer plays both sides.
      *
-     * @return {@code true} if the players watch.
+     * @return {@code true} if the players watch (no player in the round).
      */
     boolean isSpectator()
     {
-        return spectator;
+        return players == 0;
     }
 
     /**
