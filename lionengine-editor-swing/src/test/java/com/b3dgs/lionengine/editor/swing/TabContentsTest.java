@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.editor.swing;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -79,6 +80,32 @@ final class TabContentsTest
         assertTrue(TabContents.refreshInspector(inspector));
         assertEquals(6.0, ((Number) ((JSpinner) KindsFile.find(inspector, "/drag")).getValue()).doubleValue());
         assertFalse(TabContents.refreshInspector(new JTextArea()));
+    }
+
+    /**
+     * Test the table of the tabs with a preview: the particle and sheet formats have one, another format or no
+     * document none; a content that is not such a tab has none.
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied or read.
+     */
+    @Test
+    void testPreviewFormats(@TempDir Path temp) throws IOException
+    {
+        final File dust = Projects.copyExamples(temp);
+        final Workspace workspace = new Workspace(Projects.engine(), List.of(temp.toFile()));
+
+        assertTrue(TabContents.hasPreview(workspace.open(dust)));
+        assertTrue(TabContents.hasPreview(workspace.open(Projects.getFile(temp, "hero.json"))));
+        assertFalse(TabContents.hasPreview(workspace.open(Projects.getFile(temp, "objects/hero.json"))));
+        assertFalse(TabContents.hasPreview(null));
+        assertNull(TabContents.getTab(new JTextArea()));
+        assertTrue(TabContents.reload(new JTextArea(), workspace.getDocument(dust)));
+        final File objects = Projects.getFile(temp, "objects/hero.json");
+        final JTextArea inspector = new JTextArea();
+        final FakeInspectorDialogs questions = new FakeInspectorDialogs();
+        assertThrows(IllegalArgumentException.class,
+                     () -> TabContents.createPreview(inspector, workspace, objects, questions, () -> 0L));
     }
 
     /**

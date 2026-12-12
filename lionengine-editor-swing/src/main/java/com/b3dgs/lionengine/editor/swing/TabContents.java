@@ -16,27 +16,29 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
+import java.awt.BorderLayout;
 import java.io.File;
 import java.util.Map;
 import java.util.function.Function;
 
 import javax.swing.JComponent;
+import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 import javax.swing.text.BadLocationException;
 
-import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditDocument;
-import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
-import com.b3dgs.lionengine.editor.view.ParticlePreview;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.runtime.Clock;
 
 /**
- * The contents of the tabs of the documents: the inspector of a document, the tab of a particle file (its inspector
- * beside the view of its preview, ADR-0366), and a file shown read-only as text.
+ * The contents of the tabs of the documents: the inspector of a document, the tab of a document whose format has a
+ * preview (its inspector beside the view of its preview: a particle file, ADR-0366; a sprite sheet file, ADR-0374),
+ * and a file shown read-only as text.
  *
  * <p>
  * The inspector of a document is an {@link InspectorPanel} over the {@link InspectorModel} of the document
@@ -45,6 +47,11 @@ import com.b3dgs.lionengine.runtime.Clock;
  * editor). It stays the content of its tab: a new revision of the document shows its rows again
  * ({@link #refreshInspector(JComponent)}).
  * </p>
+ *
+ * <p>
+ * The tabs with a preview are chosen by the format of their document in one table (object-editors.md "Reuse of phase
+ * E3"): {@value ParticleLoader#FORMAT} gives a {@link ParticleTab}, {@value SheetLoader#FORMAT} a {@link SheetTab}.
+ * </p>
  */
 final class TabContents
 {
@@ -52,6 +59,17 @@ final class TabContents
     static final String INSPECTOR = InspectorPanel.INSPECTOR;
     /** The name of a file shown as text. */
     static final String TEXT = "text";
+    /** The width of the inspector beside the view when a tab with a preview opens, in AWT units. */
+    private static final int INSPECTOR_WIDTH = 420;
+    /** The share of a growth of a tab with a preview that goes to the inspector. */
+    private static final double RESIZE_WEIGHT = 0.3;
+    /** The client property holding the tab with a preview on its content. */
+    private static final String TAB = "lionengine.editor.preview";
+    /** The tabs with a preview, by format of their document. */
+    private static final Map<String, TabFactory> TABS = Map.of(ParticleLoader.FORMAT,
+                                                               ParticleTab::open,
+                                                               SheetLoader.FORMAT,
+                                                               SheetTab::open);
 
     /**
      * Creates the inspector of a document opened in a workspace, at its current revision.
@@ -74,50 +92,65 @@ final class TabContents
     }
 
     /**
-     * Creates the tab of a particle document: its inspector beside the view of its preview, started on a clock.
+     * Tells whether a document has a tab with a preview.
      *
-     * @param inspector The inspector of the document.
-     * @param document The document of the particle file, opened.
-     * @param registry The registry, giving the logical frame size of the game.
-     * @param dialogs The questions of the controls.
-     * @param clock The clock of the loop of the view, {@code System::nanoTime} in the editor.
-     * @return The tab, named {@link ParticleTab#NAME_PARTICLES}.
-     * @throws IllegalArgumentException If the preview cannot be created (a definition that asks for a frame beyond the
-     *             first); nothing is left open then.
+     * @param document The document, {@code null} for none.
+     * @return {@code true} for a format of the table of the tabs: {@value ParticleLoader#FORMAT},
+     *         {@value SheetLoader#FORMAT}.
      */
-    static ParticleTab createParticles(JComponent inspector,
-                                       EditDocument document,
-                                       EditorRegistry registry,
-                                       InspectorDialogs dialogs,
-                                       Clock clock)
+    static boolean hasPreview(EditDocument document)
     {
-        final int width = registry.getLogicalWidth();
-        final int height = registry.getLogicalHeight();
-        final ViewPanel view = new ViewPanel(registry,
-                                             backend -> new ParticlePreview(document,
-                                                                            backend.getTextureStore(),
-                                                                            width,
-                                                                            height),
-                                             clock,
-                                             new Log());
-        return ParticleTab.create(inspector, view, dialogs);
+        return document != null && TABS.containsKey(document.getFormat());
     }
 
     /**
-     * Tells whether a document has the tab of a particle file.
+     * Creates the tab of a document whose format has a preview, from the table of the tabs: its inspector beside the
+     * view of its preview, started on a clock.
      *
-     * @param document The document, {@code null} for none.
-     * @return {@code true} for the format {@value ParticleLoader#FORMAT}.
+     * @param inspector The inspector of the document.
+     * @param workspace The workspace, giving the document, the registry and the resources of the file.
+     * @param file The file of a document opened in the workspace, of a format with a preview
+     *            ({@link #hasPreview(EditDocument)}).
+     * @param dialogs The questions of the controls.
+     * @param clock The clock of the loop of the view, {@code System::nanoTime} in the editor.
+     * @return The tab, found again from its content by {@link #getTab(JComponent)}.
+     * @throws IllegalArgumentException If the file is not opened or its format has no preview, or the preview cannot be
+     *             created (a particle definition that asks for a frame beyond the first, a sheet whose image cannot
+     *             be read); nothing is left open then.
      */
-    static boolean isParticles(EditDocument document)
+    static PreviewTab createPreview(JComponent inspector,
+                                    Workspace workspace,
+                                    File file,
+                                    InspectorDialogs dialogs,
+                                    Clock clock)
     {
-        return document != null && ParticleLoader.FORMAT.equals(document.getFormat());
+        final EditDocument document = workspace.getDocument(file);
+        final TabFactory factory = document == null ? null : TABS.get(document.getFormat());
+        if (factory == null)
+        {
+            throw new IllegalArgumentException("No preview for " + file);
+        }
+        final PreviewTab tab = factory.create(inspector, workspace, file, dialogs, clock);
+        tab.getComponent().putClientProperty(TAB, tab);
+        return tab;
+    }
+
+    /**
+     * Returns the tab with a preview of the content of a tab.
+     *
+     * @param content The content of a tab.
+     * @return The tab, {@code null} if the content is not the one of a tab with a preview.
+     */
+    static PreviewTab getTab(JComponent content)
+    {
+        final Object tab = content.getClientProperty(TAB);
+        return tab instanceof final PreviewTab preview ? preview : null;
     }
 
     /**
      * Shows the rows of an inspector again when its document has a new revision.
      *
-     * @param content The content of a tab: an inspector, or the tab of a particle file holding one.
+     * @param content The content of a tab: an inspector, or a tab with a preview holding one.
      * @return {@code true} if the content is or holds an inspector whose rows were shown again.
      */
     static boolean refreshInspector(JComponent content)
@@ -129,46 +162,78 @@ final class TabContents
     /**
      * Returns the inspector of the content of a tab.
      *
-     * @param content The content of a tab: an inspector, or the tab of a particle file holding one.
+     * @param content The content of a tab: an inspector, or a tab with a preview holding one.
      * @return The inspector, {@code null} if the content holds none.
      */
     static InspectorPanel getInspector(JComponent content)
     {
-        final ParticleTab particles = ParticleTab.of(content);
-        return InspectorPanel.of(particles == null ? content : particles.getInspector());
+        final PreviewTab tab = getTab(content);
+        return InspectorPanel.of(tab == null ? content : tab.getInspector());
     }
 
     /**
-     * Gives the preview of the tab of a particle file the document as it is now; nothing for another content.
+     * Gives the preview of a tab the document as it is now; nothing for a content without a preview.
      *
      * @param content The content of a tab.
      * @param document The document of the tab.
-     * @return {@code false} if the content is the tab of a particle file whose preview refused the document.
+     * @return {@code false} if the content is a tab whose preview refused the document.
      */
     static boolean reload(JComponent content, EditDocument document)
     {
-        final ParticleTab particles = ParticleTab.of(content);
-        return particles == null || particles.reload(document);
+        final PreviewTab tab = getTab(content);
+        return tab == null || tab.reload(document);
     }
 
     /**
-     * Closes what the content of a tab holds open: the view of the tab of a particle file, removed from the timer.
+     * Closes what the content of a tab holds open: the view of a tab with a preview, removed from the timer, the timer
+     * stopped once it has no view.
      *
      * @param content The content of a tab.
      * @param timer The timer of the views.
      */
     static void close(JComponent content, ViewTimer timer)
     {
-        final ParticleTab particles = ParticleTab.of(content);
-        if (particles != null)
+        final PreviewTab tab = getTab(content);
+        if (tab != null)
         {
-            timer.remove(particles.getView());
-            particles.close();
+            timer.remove(tab.getView());
+            tab.close();
             if (timer.size() == 0)
             {
                 timer.stop();
             }
         }
+    }
+
+    /**
+     * Creates the content of a tab with a preview: the inspector on the left; on the right the bar of the controls
+     * above the view, the list of the preview at its left if any, and the label of the refusal below it.
+     *
+     * @param inspector The inspector of the document.
+     * @param controls The bar of the controls.
+     * @param list The list beside the view, {@code null} for none.
+     * @param view The view, with its overlay if any.
+     * @param refusal The label of the refusal.
+     * @return The split of the inspector and the preview.
+     */
+    static JSplitPane createSplit(JComponent inspector,
+                                  JComponent controls,
+                                  JComponent list,
+                                  JComponent view,
+                                  JComponent refusal)
+    {
+        final JPanel side = new JPanel(new BorderLayout());
+        side.add(controls, BorderLayout.NORTH);
+        if (list != null)
+        {
+            side.add(list, BorderLayout.WEST);
+        }
+        side.add(view, BorderLayout.CENTER);
+        side.add(refusal, BorderLayout.SOUTH);
+        final JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, inspector, side);
+        split.setResizeWeight(RESIZE_WEIGHT);
+        split.setDividerLocation(INSPECTOR_WIDTH);
+        return split;
     }
 
     /**
@@ -200,5 +265,25 @@ final class TabContents
     private TabContents()
     {
         throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Creates the tab of a document of a format with a preview.
+     */
+    @FunctionalInterface
+    private interface TabFactory
+    {
+        /**
+         * Creates the tab of a document.
+         *
+         * @param inspector The inspector of the document.
+         * @param workspace The workspace.
+         * @param file The file of the document, opened.
+         * @param dialogs The questions of the controls.
+         * @param clock The clock of the loop of the view.
+         * @return The tab.
+         * @throws IllegalArgumentException If the preview cannot be created; nothing is left open then.
+         */
+        PreviewTab create(JComponent inspector, Workspace workspace, File file, InspectorDialogs dialogs, Clock clock);
     }
 }

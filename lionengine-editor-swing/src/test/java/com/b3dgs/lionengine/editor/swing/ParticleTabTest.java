@@ -224,20 +224,20 @@ final class ParticleTabTest
         final ParticleTab tab = ParticleTab.of(content);
         final EngineView view = tab.getView().getView();
         final ParticlePreview preview = tab.getPreview();
-        final JButton play = (JButton) KindsFile.find(content, ParticleControls.NAME_PLAY);
+        final JButton play = (JButton) KindsFile.find(content, ViewControls.NAME_PLAY);
 
-        assertEquals(ParticleControls.TEXT_PAUSE, play.getText());
+        assertEquals(ViewControls.TEXT_PAUSE, play.getText());
         play.doClick();
         assertTrue(view.isPaused());
-        assertEquals(ParticleControls.TEXT_PLAY, play.getText());
+        assertEquals(ViewControls.TEXT_PLAY, play.getText());
         play.doClick();
         assertFalse(view.isPaused());
-        ((JButton) KindsFile.find(content, ParticleControls.NAME_STEP)).doClick();
+        ((JButton) KindsFile.find(content, ViewControls.NAME_STEP)).doClick();
         assertTrue(view.isPaused());
         assertEquals(1L, view.getSteps());
-        assertEquals(ParticleControls.TEXT_PLAY, play.getText());
+        assertEquals(ViewControls.TEXT_PLAY, play.getText());
 
-        ((JComboBox<?>) KindsFile.find(content, ParticleControls.NAME_SCALE)).setSelectedIndex(2);
+        ((JComboBox<?>) KindsFile.find(content, ViewControls.NAME_SCALE)).setSelectedIndex(2);
         assertEquals(EngineView.SCALE_QUARTER, view.getTimeScale());
 
         ((JButton) KindsFile.find(content, ParticleControls.NAME_BURST)).doClick();
@@ -245,10 +245,10 @@ final class ParticleTabTest
         ((JButton) KindsFile.find(content, ParticleControls.NAME_RESTART)).doClick();
         assertEquals(0, preview.getEmitter().getCount());
 
-        ((JSpinner) KindsFile.find(content, ParticleControls.NAME_ZOOM)).setValue(Integer.valueOf(2));
+        ((JSpinner) KindsFile.find(content, ViewControls.NAME_ZOOM)).setValue(Integer.valueOf(2));
         assertEquals(2, preview.getZoom());
 
-        final JButton background = (JButton) KindsFile.find(content, ParticleControls.NAME_BACKGROUND);
+        final JButton background = (JButton) KindsFile.find(content, ViewControls.NAME_BACKGROUND);
         background.doClick();
         assertEquals(ParticlePreview.NO_BACKGROUND, preview.getBackground());
         questions.setColor(Integer.valueOf(BLUE));

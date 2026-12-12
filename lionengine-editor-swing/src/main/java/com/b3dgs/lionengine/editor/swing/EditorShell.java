@@ -29,7 +29,6 @@ import javax.swing.JComponent;
 import javax.swing.JSplitPane;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.ProjectFile;
 import com.b3dgs.lionengine.editor.Workspace;
@@ -601,9 +600,9 @@ final class EditorShell implements WorkspaceListener
     }
 
     /**
-     * Returns the content of the tab of an opened document: its inspector, beside the view of its preview for a
-     * particle file (ADR-0366), started by the timer of the views; the inspector alone, the refusal shown, if the
-     * preview cannot be created.
+     * Returns the content of the tab of an opened document: its inspector, beside the view of its preview for a format
+     * of the table of {@link TabContents} (a particle file, ADR-0366; a sprite sheet file, ADR-0374), started by the
+     * timer of the views; the inspector alone, the refusal shown, if the preview cannot be created.
      *
      * @param file The opened file.
      * @param inspector The inspector of its document.
@@ -611,20 +610,19 @@ final class EditorShell implements WorkspaceListener
      */
     private JComponent createContent(File file, JComponent inspector)
     {
-        final EditDocument document = workspace.getDocument(file);
         JComponent shown = inspector;
-        if (TabContents.isParticles(document))
+        if (TabContents.hasPreview(workspace.getDocument(file)))
         {
             try
             {
-                final ParticleTab particles = TabContents.createParticles(inspector,
-                                                                          document,
-                                                                          registry,
-                                                                          inspectorDialogs.apply(inspector),
-                                                                          clock);
-                views.add(particles.getView());
+                final PreviewTab tab = TabContents.createPreview(inspector,
+                                                                 workspace,
+                                                                 file,
+                                                                 inspectorDialogs.apply(inspector),
+                                                                 clock);
+                views.add(tab.getView());
                 views.start();
-                shown = particles.getComponent();
+                shown = tab.getComponent();
             }
             catch (final IllegalArgumentException exception)
             {
