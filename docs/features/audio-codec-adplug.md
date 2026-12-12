@@ -1,12 +1,12 @@
 # Feature: AdLib music (`audio-codec-adplug`)
 
-**Status: VALIDATED** (written on 2026-12-11 from the owner request of the same day: play AdLib music as sc68 music, same procedure, on the desktop and on Android; [ADR-0360](../decisions/0360-audio-codec-adplug-adlib-music.md) ACCEPTED).
+**Status: VALIDATED** (written on 2026-12-11 from the owner request of the same day: play AdLib music as sc68 music, same procedure, on the desktop and on Android; [ADR-0368](../decisions/0368-audio-codec-adplug-adlib-music.md) ACCEPTED).
 
 - Owner: project owner
 - Roadmap phase: none of [`../roadmap.md`](../roadmap.md): an owner request beside the audio area, done in two batches
 - Affected modules: `audio-codec-adplug` (new, shared), `examples`; `android/api-lint` (the binding JAR for the lint of the shared sources), `android/verification` (batch 2: the AAR and `AdPlugTest`); the native part in the repository `b3dgs/adplug`
 - Requirements: `REQ-AUDIO-002`, `REQ-AUDIO-006`, `REQ-AUDIO-009`
-- Applicable ADRs: [`ADR-0020`](../decisions/0020-no-reflection-factory-registry-and-capability-lookup.md) (decoders registered by the game), [`ADR-0068`](../decisions/0068-long-sounds-streaming-backend-pull-and-playlists.md) (`AudioStreamDecoder`, `PcmSource`), [`ADR-0069`](../decisions/0069-audio-controls-gain-looping-pause.md) (a looping long sound opens its resource again), [`ADR-0072`](../decisions/0072-unchecked-decoder-and-stream-failures.md) (unchecked `AudioDecodingException`), [`ADR-0073`](../decisions/0073-audio-codec-ogg-desktop-ogg-vorbis-decoder.md) (the frame limit and the blocks of `decode`), [`ADR-0358`](../decisions/0358-audio-codec-sc68-atari-st-and-amiga-music.md) (the procedure followed), [`ADR-0359`](../decisions/0359-closing-a-pcm-source-and-choosing-the-track-of-a-long-sound.md) (the track and the close of a source), [`ADR-0360`](../decisions/0360-audio-codec-adplug-adlib-music.md) (ACCEPTED)
+- Applicable ADRs: [`ADR-0020`](../decisions/0020-no-reflection-factory-registry-and-capability-lookup.md) (decoders registered by the game), [`ADR-0068`](../decisions/0068-long-sounds-streaming-backend-pull-and-playlists.md) (`AudioStreamDecoder`, `PcmSource`), [`ADR-0069`](../decisions/0069-audio-controls-gain-looping-pause.md) (a looping long sound opens its resource again), [`ADR-0072`](../decisions/0072-unchecked-decoder-and-stream-failures.md) (unchecked `AudioDecodingException`), [`ADR-0073`](../decisions/0073-audio-codec-ogg-desktop-ogg-vorbis-decoder.md) (the frame limit and the blocks of `decode`), [`ADR-0358`](../decisions/0358-audio-codec-sc68-atari-st-and-amiga-music.md) (the procedure followed), [`ADR-0359`](../decisions/0359-closing-a-pcm-source-and-choosing-the-track-of-a-long-sound.md) (the track and the close of a source), [`ADR-0368`](../decisions/0368-audio-codec-adplug-adlib-music.md) (ACCEPTED)
 - Open questions involved: none
 - Editor impact: none; a music is a resource the editor lists by key like any sound, no parameter schema is added ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 9)
 
@@ -17,13 +17,13 @@ A game plays the AdLib music of DOS games and trackers as written for the OPL2 a
 ## Out of scope
 
 - MIDI music on an OPL bank (`adlmidi`): a later batch series of its own (owner, 2026-12-11).
-- Native builds in the engine: the library and its binding come from `com.b3dgs:adplug` ([ADR-0360](../decisions/0360-audio-codec-adplug-adlib-music.md) decision 1).
+- Native builds in the engine: the library and its binding come from `com.b3dgs:adplug` ([ADR-0368](../decisions/0368-audio-codec-adplug-adlib-music.md) decision 1).
 - The other emulators of AdPlug, its outputs to hardware or disk, its song database file.
 - A subsong length other than the one the player reports (a song looping by a jump back is cut there; the engine loops the sound itself).
 
 ## Expected behavior
 
-Values from [ADR-0360](../decisions/0360-audio-codec-adplug-adlib-music.md):
+Values from [ADR-0368](../decisions/0368-audio-codec-adplug-adlib-music.md):
 
 - Registration: the game creates one `AdPlugDecoder` per extension it uses (one of `AdPlugDecoder.getExtensions()`, case ignored) and registers it for that extension on its `LongSoundLoader` (or `ShortSoundCache`). Creating a decoder loads the natives; missing natives throw `UnsatisfiedLinkError` (decisions 2 and 3).
 - Companion files: given at creation by file name, at most 15, names of 1 to 255 characters without folder, files of 1 byte to 4 MiB, copied (decision 4).
@@ -35,7 +35,7 @@ Values from [ADR-0360](../decisions/0360-audio-codec-adplug-adlib-music.md):
 
 ## Envisaged APIs / contracts
 
-`AdPlugDecoder`, final and implementing `AudioStreamDecoder`, and the enum `AdPlugEmulator` are the only public types (signatures in [ADR-0360](../decisions/0360-audio-codec-adplug-adlib-music.md), "Impact on modules and APIs"). `audio-api` is unchanged. No AdPlug type is public. The test JAR publishes `AdPlugTestMusic`, the test music written for the engine.
+`AdPlugDecoder`, final and implementing `AudioStreamDecoder`, and the enum `AdPlugEmulator` are the only public types (signatures in [ADR-0368](../decisions/0368-audio-codec-adplug-adlib-music.md), "Impact on modules and APIs"). `audio-api` is unchanged. No AdPlug type is public. The test JAR publishes `AdPlugTestMusic`, the test music written for the engine.
 
 ## Batches (order)
 
@@ -63,7 +63,7 @@ Rates in Hz, lengths in frames (one sample per channel), file sizes in bytes. Sh
 
 ## State
 
-Batch 1 done on 2026-12-11 ([ADR-0360](../decisions/0360-audio-codec-adplug-adlib-music.md)). Checked by the agent outside the repository on the LDS music of the owner's Tyrian remake (not committed: no provenance record): 111.69 s, the same length on both emulators. Gaps: the formats other than DRO, D00, KSM and LDS follow AdPlug without a test of the engine; the run on Android is batch 2.
+Batch 1 done on 2026-12-11 ([ADR-0368](../decisions/0368-audio-codec-adplug-adlib-music.md)). Checked by the agent outside the repository on the LDS music of the owner's Tyrian remake (not committed: no provenance record): 111.69 s, the same length on both emulators. Gaps: the formats other than DRO, D00, KSM and LDS follow AdPlug without a test of the engine; the run on Android is batch 2.
 
 ## Acceptance criteria
 
@@ -81,7 +81,7 @@ phase: 5–6
 modules: `audio-codec-adplug`, `examples`, `android/verification`
 requirements: REQ-AUDIO-002, REQ-AUDIO-006
 batches: 2
-done: 1 (2026-12-11, ADR-0360)
+done: 1 (2026-12-11, ADR-0368)
 remaining: 2
 next-rank: 2
 -->

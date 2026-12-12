@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
- * The test music, written here from OPL register values of this project, no third-party file (ADR-0360): the same
+ * The test music, written here from OPL register values of this project, no third-party file (ADR-0368): the same
  * files as the test music of {@code com.b3dgs:adplug}.
  *
  * <p>

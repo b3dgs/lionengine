@@ -1,0 +1,136 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.editor.swing;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Dialogs answered by a test, which records the questions and the messages.
+ */
+final class FakeDialogs implements Dialogs
+{
+    /** The questions and messages, in order. */
+    private final List<String> calls = new ArrayList<>();
+    /** The answer to the questions on saving. */
+    private Answer save = Answer.CANCEL;
+    /** The answer to the questions on reloading. */
+    private boolean reload;
+    /** The folders chosen. */
+    private List<File> folders = List.of();
+    /** The journal chosen. */
+    private File journal;
+
+    /**
+     * Creates the dialogs, cancelling every question.
+     */
+    FakeDialogs()
+    {
+        super();
+    }
+
+    /**
+     * Sets the answer to the questions on saving.
+     *
+     * @param save The answer.
+     */
+    void setSave(Answer save)
+    {
+        this.save = save;
+    }
+
+    /**
+     * Sets the answer to the questions on reloading.
+     *
+     * @param reload The answer.
+     */
+    void setReload(boolean reload)
+    {
+        this.reload = reload;
+    }
+
+    /**
+     * Sets the folders chosen.
+     *
+     * @param folders The folders.
+     */
+    void setFolders(List<File> folders)
+    {
+        this.folders = folders;
+    }
+
+    /**
+     * Sets the journal chosen.
+     *
+     * @param journal The file, {@code null} to cancel.
+     */
+    void setJournal(File journal)
+    {
+        this.journal = journal;
+    }
+
+    /**
+     * Returns the questions and messages.
+     *
+     * @return The calls, as {@code kind text}.
+     */
+    List<String> getCalls()
+    {
+        return calls;
+    }
+
+    @Override
+    public Answer askSave(String name)
+    {
+        calls.add("save " + name);
+        return save;
+    }
+
+    @Override
+    public boolean askReload(String name)
+    {
+        calls.add("reload " + name);
+        return reload;
+    }
+
+    @Override
+    public void showError(Exception error)
+    {
+        calls.add("error " + error.getMessage());
+    }
+
+    @Override
+    public List<File> chooseFolders()
+    {
+        calls.add("folders");
+        return folders;
+    }
+
+    @Override
+    public File chooseJournal()
+    {
+        calls.add("journal");
+        return journal;
+    }
+
+    @Override
+    public void showAbout(String text)
+    {
+        calls.add("about");
+    }
+}

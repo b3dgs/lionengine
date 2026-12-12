@@ -68,6 +68,27 @@ final class EditorRegistryTest
     };
 
     /**
+     * Test the logical frame of the views: 640 by 360 pixels when the game gives none, the size it gives otherwise, a
+     * size not positive refused (desktop-editor.md decision 13, ADR-0364).
+     */
+    @Test
+    void testLogicalFrame()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        assertEquals(640, registry.getLogicalWidth());
+        assertEquals(360, registry.getLogicalHeight());
+
+        registry.setLogicalFrame(320, 240);
+        assertEquals(320, registry.getLogicalWidth());
+        assertEquals(240, registry.getLogicalHeight());
+
+        assertThrows(IllegalArgumentException.class, () -> registry.setLogicalFrame(0, 240));
+        assertThrows(IllegalArgumentException.class, () -> registry.setLogicalFrame(320, -1));
+        assertEquals(320, registry.getLogicalWidth());
+        assertEquals(240, registry.getLogicalHeight());
+    }
+
+    /**
      * Test the registration of formats with and without schema.
      */
     @Test

@@ -49,7 +49,7 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     // The libraries the shared modules depend on: JOrbis, for the sources of audio-codec-ogg (ADR-0073, ADR-0126), the
     // sc68 binding, for the sources of audio-codec-sc68 (ADR-0358), and the AdPlug binding, for the sources of
-    // audio-codec-adplug (ADR-0360; their natives are not needed to lint).
+    // audio-codec-adplug (ADR-0368; their natives are not needed to lint).
     implementation(libs.jorbis)
     implementation(libs.sc68)
     implementation(libs.adplug)

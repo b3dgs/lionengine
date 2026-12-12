@@ -1,1 +1,0 @@
-open: | `OQ-270` | Frames of `render-awt` in a view of the desktop editor (embedded `platform-awt` or an editor platform), several views in one process | Open, answered by the first batch of `editor-swing` | Phase E3 |

@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Plays AdLib music: the title music from a DOSBox capture (DRO), the level music from a Ken Silverman song (KSM) with
  * the instrument file it reads beside it, streamed and looped, and a jingle from the second subsong of an EdLib song
- * (D00) (REQ-AUDIO-002, REQ-AUDIO-006, ADR-0359, ADR-0360).
+ * (D00) (REQ-AUDIO-002, REQ-AUDIO-006, ADR-0359, ADR-0368).
  *
  * <p>
  * {@code audio-codec-adplug} plays the formats of AdPlug on an emulated OPL chip, through the AdPlug native library:

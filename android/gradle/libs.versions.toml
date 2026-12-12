@@ -12,7 +12,7 @@ jorbis = "0.0.17"
 # its AAR android with the native library for the verification application (ADR-0358).
 sc68 = "3.0.0-SNAPSHOT"
 # The adplug.version of the aggregator pom.xml: the binding for the lint of the shared sources of audio-codec-adplug
-# (ADR-0360).
+# (ADR-0368).
 adplug = "2.0.0-SNAPSHOT"
 
 [libraries]

@@ -17,7 +17,7 @@
 /**
  * AdLib music decoding on AdPlug, on the desktop and on Android:
  * {@link com.b3dgs.lionengine.audio.codec.adplug.AdPlugDecoder} decodes the OPL2 and OPL3 music formats of AdPlug,
- * entirely or by streaming, for the long sounds and the short sounds of {@code audio-api} (ADR-0360, REQ-AUDIO-002).
+ * entirely or by streaming, for the long sounds and the short sounds of {@code audio-api} (ADR-0368, REQ-AUDIO-002).
  *
  * <p>
  * The only module allowed to use the AdPlug binding ({@code com.b3dgs.adplug}); no AdPlug type appears in its public

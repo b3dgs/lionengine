@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
- * Tests of {@link AdPlugDecoder} and of its sources (ADR-0360): formats by extension, emulators, subsongs, companion
+ * Tests of {@link AdPlugDecoder} and of its sources (ADR-0368): formats by extension, emulators, subsongs, companion
  * files, rates, refused files and arguments, reading in pieces, the end of a subsong and the release of the native
  * decoders.
  */

@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Integration of the decoders with {@code audio-api} on the fake backend: music streamed through the bounded buffer,
- * looping, and fully decoded (ADR-0068, ADR-0069, ADR-0360, REQ-AUDIO-002, REQ-AUDIO-006).
+ * looping, and fully decoded (ADR-0068, ADR-0069, ADR-0368, REQ-AUDIO-002, REQ-AUDIO-006).
  */
 final class AdPlugAudioTest
 {

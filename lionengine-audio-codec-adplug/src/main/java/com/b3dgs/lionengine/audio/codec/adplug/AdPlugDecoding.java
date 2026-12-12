@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.audio.PcmFormat;
 
 /**
  * The checks of the decoder settings, the reading of a file within its byte limit, and the decoding of a subsong
- * entirely in blocks within the frame limit (ADR-0360).
+ * entirely in blocks within the frame limit (ADR-0368).
  */
 final class AdPlugDecoding
 {

@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.resources.memory.MemoryProvider;
 /**
  * Runs {@link AdPlugExample} on the test music of {@code audio-codec-adplug} (OPL register values of this project: a
  * DRO tone, a KSM song and its instruments, a D00 song of two subsongs) and the fake audio backend, headless
- * (REQ-DOC-001, REQ-AUDIO-002, ADR-0359, ADR-0360).
+ * (REQ-DOC-001, REQ-AUDIO-002, ADR-0359, ADR-0368).
  */
 final class AdPlugExampleTest
 {

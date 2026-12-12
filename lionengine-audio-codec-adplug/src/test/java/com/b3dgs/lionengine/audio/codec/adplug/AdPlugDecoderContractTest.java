@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.audio.AudioDecoderContract;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 
 /**
- * The decoder contract on {@link AdPlugDecoder} (ADR-0045, ADR-0360): the DRO tone, its expected samples read through a
+ * The decoder contract on {@link AdPlugDecoder} (ADR-0045, ADR-0368): the DRO tone, its expected samples read through a
  * streaming source of another decoder.
  */
 final class AdPlugDecoderContractTest extends AudioDecoderContract

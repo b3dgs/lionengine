@@ -21,12 +21,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+
+import javax.swing.JLabel;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -39,6 +42,8 @@ import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.file.FileProvider;
@@ -162,6 +167,31 @@ final class BombEditorTest
         assertTrue(text.contains("Unknown registry id"), text);
         assertTrue(text.contains("2 with errors"), text);
         assertEquals(1, code);
+    }
+
+    /**
+     * Test the inspector the game registers for its bindings file: its name bound to a component that the model of
+     * the file gives to the window, and the file still validated with it registered.
+     *
+     * @param folder The folder of the game files.
+     * @throws IOException If a file cannot be written or opened.
+     */
+    @Test
+    void testInspector(@TempDir Path folder) throws IOException
+    {
+        write(folder, ObjectDefinitionExample.BOMB);
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        new BombEditor().register(registry);
+        final File file = folder.resolve("bindings.json").toFile();
+        final Workspace workspace = new Workspace(registry, List.of(folder.toFile()));
+        workspace.open(file);
+        final InspectorModel model = new InspectorModel(workspace, file);
+
+        final JLabel label = (JLabel) BombEditor.getInspectors().get(BombEditor.INSPECTOR).create(model, null);
+
+        assertEquals(BombEditor.INSPECTOR, model.getInspector());
+        assertEquals("Bindings of bindings.json", label.getText());
     }
 
     /**

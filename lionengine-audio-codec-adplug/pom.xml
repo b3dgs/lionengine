@@ -14,7 +14,7 @@
     <description>AdLib (OPL2/OPL3) music decoder on AdPlug, desktop and Android</description>
     <properties>
         <!-- Shared module (Java 21, dexed on Android, ADR-0044):
-             the decoder of AdLib music (ADR-0360). -->
+             the decoder of AdLib music (ADR-0368). -->
         <radial.base-package>com.b3dgs.lionengine.audio.codec.adplug</radial.base-package>
     </properties>
     <dependencies>
@@ -23,7 +23,7 @@
             <artifactId>lionengine-audio-api</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- ADR-0032, ADR-0360: AdPlug (LGPL-2.1-or-later) behind a JNI binding, GPL-3.0-or-later, recorded
+        <!-- ADR-0032, ADR-0368: AdPlug (LGPL-2.1-or-later) behind a JNI binding, GPL-3.0-or-later, recorded
              in docs/dependencies.md. Only this module may use it. The game adds the natives of its platforms: the
              natives-<platform> JARs on the desktop, the android AAR on Android. -->
         <dependency>
@@ -31,7 +31,7 @@
             <artifactId>adplug</artifactId>
             <version>${adplug.version}</version>
         </dependency>
-        <!-- ADR-0360: the natives of the desktop systems of CI, for the tests only (never shipped by this module). -->
+        <!-- ADR-0368: the natives of the desktop systems of CI, for the tests only (never shipped by this module). -->
         <dependency>
             <groupId>com.b3dgs</groupId>
             <artifactId>adplug</artifactId>
@@ -91,7 +91,7 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- ADR-0360: the AdPlug natives load through JNI, a restricted method of JDK 25. -->
+                    <!-- ADR-0368: the AdPlug natives load through JNI, a restricted method of JDK 25. -->
                     <argLine>@{argLine} --enable-native-access=ALL-UNNAMED</argLine>
                 </configuration>
             </plugin>

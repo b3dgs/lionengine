@@ -142,7 +142,7 @@ Positions and boxes in meters, Y up; the pointer in pixels of the frame, convert
 
 ## State
 
-Specified on 2026-12-11 (phase E2, owner acceptance of the recommended options). Each batch records here what it delivered, with its date, ADR and the gaps it found.
+Specified on 2026-12-11 (phase E2, owner acceptance of the recommended options). Each batch records here what it delivered, with its date, ADR and the gaps it found. Since [`desktop-editor.md`](desktop-editor.md) batch 2 (2026-12-11, [ADR-0360](../decisions/0360-the-rule-of-a-field-in-edit.md)), the inspector reads and posts each row through the public rule of a field of `edit` (`FieldPath`), its behavior and tests unchanged.
 
 - Batch 1, a stepper in `ui` (2026-12-11, [ADR-0347](../decisions/0347-ui-stepper-widget-for-touch-editing.md), written on [`ui-widgets.md`](ui-widgets.md) as its batch 9): `Stepper` with a `-` and a `+` part, a tap or a held press stepping it with the repeat of a held direction, `LEFT` and `RIGHT` across the axis, clamped to the bounds it has (`Stepper.NO_MIN`, `Stepper.NO_MAX`), its value text given by the game, `onChanged` once per change; the analysis of "Touch widgets" checked against the code, no other widget missing; `OQ-274` resolved by the ADR (its file deleted, its row resolved). The batch 5 inspector reads the value of a stepper as a `double` and writes the text it shows itself in `onChanged`. Tests `StepperTest`, `StepperRenderTest`, `StepperExampleTest`; example `StepperExample`. Gaps: none.
 

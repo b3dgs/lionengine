@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.audio.codec.adplug;
 
 /**
- * The emulator of the OPL sound chip (Yamaha YM3812 and YMF262) an {@link AdPlugDecoder} plays its music on (ADR-0360).
+ * The emulator of the OPL sound chip (Yamaha YM3812 and YMF262) an {@link AdPlugDecoder} plays its music on (ADR-0368).
  *
  * @since 11.0.0
  */

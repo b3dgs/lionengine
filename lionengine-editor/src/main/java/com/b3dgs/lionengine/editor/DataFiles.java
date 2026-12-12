@@ -44,6 +44,8 @@ final class DataFiles
 {
     /** Extension of the data files. */
     static final String EXTENSION = ".json";
+    /** Extension of the auto-tiling rules files named without {@link #EXTENSION}, listed in a project. */
+    static final String RULES_EXTENSION = ".autotile";
     /** Separator of the resource paths. */
     private static final char SLASH = '/';
 
@@ -57,12 +59,24 @@ final class DataFiles
     {
         if (path.isDirectory())
         {
-            walk(path, files);
+            walk(path, files, false);
         }
         else
         {
             files.add(path);
         }
+    }
+
+    /**
+     * Adds the files of a folder of a project, in name order: its data files, and its auto-tiling rules files named
+     * {@code *.autotile} (desktop-editor.md, "File tree").
+     *
+     * @param folder An existing folder.
+     * @param files The list receiving the files.
+     */
+    static void collectProject(File folder, List<File> files)
+    {
+        walk(folder, files, true);
     }
 
     /**
@@ -77,7 +91,24 @@ final class DataFiles
      */
     static DataFile open(File file, String source, JsonValue root, List<String> roots)
     {
-        final File parent = file.getAbsoluteFile().getParentFile();
+        return open(file, null, source, root, roots);
+    }
+
+    /**
+     * Opens a data file for its reader, served by a given folder when no folder holding it is a resource root.
+     *
+     * @param file The file.
+     * @param fallback The folder serving the file when no folder holding it is a resource root, a parent folder of the
+     *            file; {@code null} for the folder of the file.
+     * @param source The name of the file in the reports.
+     * @param root The root value of the file, read with this source.
+     * @param roots The resource roots, paths with {@code /} separators.
+     * @return The data file, with the resources of its root.
+     * @throws IllegalArgumentException If the file has no folder.
+     */
+    static DataFile open(File file, File fallback, String source, JsonValue root, List<String> roots)
+    {
+        final File parent = fallback == null ? file.getAbsoluteFile().getParentFile() : fallback;
         if (parent == null)
         {
             throw new IllegalArgumentException("File has no folder: " + file);
@@ -139,8 +170,9 @@ final class DataFiles
      *
      * @param folder The folder.
      * @param files The list receiving the files.
+     * @param rules {@code true} to add the files named {@code *.autotile} too.
      */
-    private static void walk(File folder, List<File> files)
+    private static void walk(File folder, List<File> files, boolean rules)
     {
         final File[] children = folder.listFiles();
         if (children != null)
@@ -150,9 +182,9 @@ final class DataFiles
             {
                 if (child.isDirectory())
                 {
-                    walkFolder(child, files);
+                    walkFolder(child, files, rules);
                 }
-                else if (child.getName().endsWith(EXTENSION))
+                else if (isListed(child.getName(), rules))
                 {
                     files.add(child);
                 }
@@ -165,15 +197,29 @@ final class DataFiles
      *
      * @param folder The sub-folder.
      * @param files The list receiving the files.
+     * @param rules {@code true} to add the files named {@code *.autotile} too.
      */
-    private static void walkFolder(File folder, List<File> files)
+    private static void walkFolder(File folder, List<File> files, boolean rules)
     {
         final String name = folder.getName();
         final boolean skipped = "target".equals(name) || "node_modules".equals(name) || name.startsWith(".");
         if (!skipped)
         {
-            walk(folder, files);
+            walk(folder, files, rules);
         }
+    }
+
+    /**
+     * Tells whether a file of a folder is listed.
+     *
+     * @param name The name of the file.
+     * @param rules {@code true} to list the files named {@code *.autotile} too.
+     * @return {@code true} for a data file, or a rules file when they are listed.
+     */
+    private static boolean isListed(String name, boolean rules)
+    {
+        final boolean rulesFile = rules && name.endsWith(RULES_EXTENSION);
+        return rulesFile || name.endsWith(EXTENSION);
     }
 
     /**

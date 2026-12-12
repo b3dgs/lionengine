@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
- * Frames of one subsong decoded by AdPlug (ADR-0360).
+ * Frames of one subsong decoded by AdPlug (ADR-0368).
  *
  * <p>
  * Holds a native decoder, released as soon as the subsong ends or fails, or by {@link #close()}, which the owner of

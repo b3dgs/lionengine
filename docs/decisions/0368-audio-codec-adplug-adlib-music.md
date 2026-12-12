@@ -1,4 +1,4 @@
-# ADR-0360 — `audio-codec-adplug`: AdLib music on AdPlug
+# ADR-0368 — `audio-codec-adplug`: AdLib music on AdPlug
 
 - Status: ACCEPTED
 - Date: 2026-12-11

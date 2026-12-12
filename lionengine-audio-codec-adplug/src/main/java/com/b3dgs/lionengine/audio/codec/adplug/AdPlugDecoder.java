@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
  * Decoder of AdLib music, the OPL2 and OPL3 formats of AdPlug, entirely or by streaming, on the desktop and on Android
- * (ADR-0360, REQ-AUDIO-002, REQ-AUDIO-006).
+ * (ADR-0368, REQ-AUDIO-002, REQ-AUDIO-006).
  *
  * <p>
  * AdPlug recognizes some formats by the extension of their file only, so a decoder plays the format of one extension,
