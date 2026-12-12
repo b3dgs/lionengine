@@ -49,7 +49,7 @@ The decoders are immutable and thread-safe; loading workers may open several sou
 
 ## Units and Android/DEX compatibility
 
-Rates in Hz, lengths in frames (one sample per channel), file sizes in bytes. Shared module (Java 21): no API above 26 (`ByteArrayOutputStream.write` rather than `writeBytes`, no `InputStream.readNBytes`); the binding `com.b3dgs.adlmidi.AdlMidi` is Java 11 with native methods; the AAR `android` of `com.b3dgs:adlmidi` brings `libadlmidi.so` for arm64-v8a, armeabi-v7a and x86_64 (minimum API 26, 16 KB pages, the C++ runtime linked statically). Compiled against `android.jar` by `api-lint`; run on the API 26 emulator by `AdlMidiTest` (batch 2).
+Rates in Hz, lengths in frames (one sample per channel), file sizes in bytes. Shared module (Java 21): no API above 26 (`ByteArrayOutputStream.write` rather than `writeBytes`, no `InputStream.readNBytes`); the binding `com.b3dgs.adlmidi.AdlMidi` is Java 11 with native methods; the AAR `android` of `com.b3dgs:adlmidi` brings `libadlmidi.so` for arm64-v8a, armeabi-v7a and x86_64 (minimum API 26, 16 KB pages, the C++ runtime linked statically). Compiled against `android.jar` by `api-lint`; run on the API 26 emulator by `AdlMidiTest` (batch 2, done).
 
 ## Dependencies
 
@@ -64,7 +64,7 @@ Rates in Hz, lengths in frames (one sample per channel), file sizes in bytes. Sh
 
 ## State
 
-Batch 1 done on 2026-12-12 ([ADR-0369](../decisions/0369-audio-codec-adlmidi-midi-music-on-opl3.md)). The test music (a MIDI tune with loop markers, an XMIDI file of two songs, a DMX MUS file and a WOPL bank) is written by `AdlMidiTestMusic` with the same bytes as the test files of `com.b3dgs:adlmidi`; at 44,100 Hz the tune lasts 44,100 frames, the second XMIDI song 22,050, the MUS file 43,357 (libADLMIDI plays MUS at 257 ticks per 1,804,806 microseconds), the tune at 22,050 Hz 22,049 frames (the timing rounds a frame less). Gaps: the formats other than MIDI, XMIDI and DMX MUS are tested by the native tests of `b3dgs/adlmidi` only; the run on Android is batch 2.
+Batch 1 done on 2026-12-12 ([ADR-0369](../decisions/0369-audio-codec-adlmidi-midi-music-on-opl3.md)). The test music (a MIDI tune with loop markers, an XMIDI file of two songs, a DMX MUS file and a WOPL bank) is written by `AdlMidiTestMusic` with the same bytes as the test files of `com.b3dgs:adlmidi`; at 44,100 Hz the tune lasts 44,100 frames, the second XMIDI song 22,050, the MUS file 43,357 (libADLMIDI plays MUS at 257 ticks per 1,804,806 microseconds), the tune at 22,050 Hz 22,049 frames (the timing rounds a frame less). Batch 2 done on 2026-12-12 (Android verification): `AdlMidiTest` decodes the test music on the API 26 emulator to the samples of Linux x64 on the three emulators, with an embedded bank and with the bank file. Gaps: the formats other than MIDI, XMIDI and DMX MUS are tested by the native tests of `b3dgs/adlmidi` only; a physical device waits for a game.
 
 ## Acceptance criteria
 
@@ -74,7 +74,7 @@ Batch 1 done on 2026-12-12 ([ADR-0369](../decisions/0369-audio-codec-adlmidi-mid
 - [x] Complete Javadoc.
 - [x] Headless example, its rows in the sources of the API index (`docs/api-index/`) and of the traceability matrix (`docs/traceability/`), the `batch-status` block of this page and the area of `docs/engine-features.md` (capability sentence and `area-state` line) updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
 - [x] No forbidden coupling.
-- [ ] Android/DEX compatibility verified (compiled by `api-lint`; the run on the API 26 emulator is batch 2).
+- [x] Android/DEX compatibility verified (compiled by `api-lint`, run on the API 26 emulator by `AdlMidiTest`; a physical device waits for a game).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 364
@@ -82,7 +82,6 @@ phase: 5–6
 modules: `audio-codec-adlmidi`, `examples`, `android/verification`
 requirements: REQ-AUDIO-002, REQ-AUDIO-006
 batches: 2
-done: 1 (2026-12-12, ADR-0369)
-remaining: 2
-next-rank: 2
+done: 1 (2026-12-12, ADR-0369), 2 (2026-12-12, Android verification)
+remaining: none
 -->
