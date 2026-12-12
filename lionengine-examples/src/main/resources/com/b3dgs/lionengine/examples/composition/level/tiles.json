@@ -1,0 +1,27 @@
+{
+  "format": "lionengine.tileset",
+  "version": 1,
+  "image": "composition/hills/tiles.png",
+  "cellWidth": 16,
+  "cellHeight": 16,
+  "columns": 4,
+  "rows": 1,
+  "tiles": [
+    {
+      "tile": 0,
+      "collision": "solid"
+    },
+    {
+      "tile": 1,
+      "collision": "solid"
+    },
+    {
+      "tile": 2,
+      "collision": "solid"
+    },
+    {
+      "tile": 3,
+      "collision": "solid"
+    }
+  ]
+}

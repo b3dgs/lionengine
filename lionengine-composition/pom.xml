@@ -51,6 +51,12 @@
             <artifactId>lionengine-tilemap</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0383: the builder of the objects of a level. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-level</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-audio-api</artifactId>

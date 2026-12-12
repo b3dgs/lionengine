@@ -1,0 +1,15 @@
+{
+  "format": "lionengine.object",
+  "version": 1,
+  "traits": {
+    "lionengine:movable": {},
+    "lionengine:gravity": {
+      "acceleration": -30.0,
+      "terminalVelocity": 12.0
+    },
+    "lionengine:collidable": {
+      "width": 1.0,
+      "height": 1.0
+    }
+  }
+}

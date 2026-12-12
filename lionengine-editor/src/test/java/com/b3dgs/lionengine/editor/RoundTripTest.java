@@ -90,7 +90,7 @@ final class RoundTripTest
                             "lionengine.items",
                             1,
                             "lionengine.object",
-                            4,
+                            5,
                             "lionengine.panel",
                             3,
                             "lionengine.particles",
