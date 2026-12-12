@@ -19,33 +19,35 @@ package com.b3dgs.lionengine.showcase.editor;
 import java.util.Map;
 
 import com.b3dgs.lionengine.editor.EditorExtension;
-import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.showcase.bog.Game;
 
 /**
- * The editor launcher of Bog and Bone (ADR-0342, REQ-EDIT-012): the command line of the editor with the extension of
- * the engine and this one, which gives the resource root of the game, the folder of its {@link Game}, its actions
- * ({@link Game#getActions()}) and the tile counts of its auto-tiling rules, those the game reads them with
- * ({@link Game#getTileCounts(com.b3dgs.lionengine.resources.Resources, com.b3dgs.lionengine.render.TextureStore)},
- * from its packaged files).
+ * The editor launcher of Bog and Bone (ADR-0342, ADR-0367, REQ-EDIT-012): the window and the command line of the editor
+ * with the extension of the engine and this one, which gives the resource root of the game, the folder of its {@link
+ * Game}, its actions ({@link Game#getActions()}) and the tile counts of its auto-tiling rules, those the game reads
+ * them with ({@link Game#getTileCounts(com.b3dgs.lionengine.resources.Resources,
+ * com.b3dgs.lionengine.render.TextureStore)}, from its packaged files).
  *
  * @since 11.0.0
  */
 public final class BogAndBoneEditor implements EditorExtension
 {
     /**
-     * Runs a command of the editor with the extension of the game, then exits with its code.
+     * Opens the window of the editor on the data of the game, or runs a command of the command line with the
+     * extension of the game then exits with its code.
      *
-     * @param args The command ({@code schema}, {@code validate} or {@code help}), then its arguments.
+     * @param args The folders of a project, or a command ({@code schema}, {@code validate} or {@code help}) and its
+     *            arguments; none opens the window.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
-        EditorLauncher.run(args, new EngineExtension(), new BogAndBoneEditor());
+        SwingLauncher.run(args, new EngineExtension(), new BogAndBoneEditor());
     }
 
     /**

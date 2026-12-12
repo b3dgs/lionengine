@@ -247,6 +247,12 @@
             <artifactId>lionengine-editor</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- REQ-EDIT-012, ADR-0367: the window launcher of a game (examples.ecs.BombEditor). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-editor-swing</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- ADR-0045: the PNG writer of the graphics test JAR builds the images of the example tests in memory. -->
         <dependency>
             <groupId>${project.groupId}</groupId>

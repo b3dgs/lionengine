@@ -1,0 +1,306 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.editor.swing;
+
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
+import java.io.File;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+import javax.swing.AbstractButton;
+import javax.swing.ButtonGroup;
+import javax.swing.JCheckBoxMenuItem;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JRadioButtonMenuItem;
+import javax.swing.KeyStroke;
+
+/**
+ * The menus of the window (desktop-editor.md, "Menus and keys", ADR-0363): File (open a project, recent projects,
+ * close, save, save all, export the journal, quit), Edit (undo, redo of the document shown), View (the light and the
+ * dark theme, the file tree and the problems shown), Help (about, with the FlatLaf notice). Open, close, save, save
+ * all, quit, undo and redo have the usual keys of the system, with the menu shortcut key of the toolkit (Ctrl on Linux
+ * and Windows, Command on macOS); redo is that key with Shift and Z on macOS, with Y elsewhere.
+ */
+final class EditorMenus
+{
+    /** The text of the about box, with the notice of FlatLaf. */
+    static final String ABOUT = """
+        LionEngine Editor 11.0.0
+        Copyright (C) 2013-2026 Byron 3D Games Studio, GPL-3.0-or-later.
+
+        Look and feel: FlatLaf, Copyright (C) 2019-2026 FormDev Software,
+        licensed under the Apache License, Version 2.0
+        (https://www.apache.org/licenses/LICENSE-2.0).""";
+    /** The name of the item opening a project. */
+    static final String OPEN = "open";
+    /** The name of the item closing the tab shown. */
+    static final String CLOSE = "close";
+    /** The name of the item saving the document shown. */
+    static final String SAVE = "save";
+    /** The name of the item saving every changed document. */
+    static final String SAVE_ALL = "saveAll";
+    /** The name of the item exporting the journal. */
+    static final String JOURNAL = "journal";
+    /** The name of the item closing the window. */
+    static final String QUIT = "quit";
+    /** The name of the item undoing. */
+    static final String UNDO = "undo";
+    /** The name of the item redoing. */
+    static final String REDO = "redo";
+    /** The name of the item showing the file tree. */
+    static final String TREE = "tree";
+    /** The name of the item showing the problems. */
+    static final String PROBLEMS = "problems";
+    /** The name of the item showing the about box. */
+    static final String ABOUT_ITEM = "about";
+    /** The separator of the folder names of a recent project. */
+    private static final String FOLDERS = ", ";
+
+    /**
+     * Returns the label of a recent project.
+     *
+     * @param project The folders of the project.
+     * @return The names of its folders.
+     */
+    static String getLabel(List<File> project)
+    {
+        final StringBuilder label = new StringBuilder();
+        for (final File folder : project)
+        {
+            if (!label.isEmpty())
+            {
+                label.append(FOLDERS);
+            }
+            label.append(folder.getName());
+        }
+        return label.toString();
+    }
+
+    /** The menu bar. */
+    private final JMenuBar bar = new JMenuBar();
+    /** The items, by name. */
+    private final Map<String, AbstractButton> items = new HashMap<>();
+    /** The menu of the recent projects. */
+    private final JMenu recent = new JMenu("Recent projects");
+    /** The shell. */
+    private final EditorShell shell;
+    /** The menu shortcut key. */
+    private final int mask;
+
+    /**
+     * Creates the menus.
+     *
+     * @param shell The shell (never {@code null}).
+     * @param mask The menu shortcut key of the toolkit, as an extended modifier ({@link InputEvent}).
+     * @param mac {@code true} on macOS, for the key of redo.
+     * @param quit Closes the window after the question on its changes (never {@code null}).
+     * @param theme Switches the theme (never {@code null}).
+     */
+    EditorMenus(EditorShell shell, int mask, boolean mac, Runnable quit, Consumer<String> theme)
+    {
+        super();
+        this.shell = shell;
+        this.mask = mask;
+
+        bar.add(createFile(quit));
+        bar.add(createEdit(mac));
+        bar.add(createView(theme));
+        final JMenu help = new JMenu("Help");
+        help.add(item(ABOUT_ITEM, "About", null, () -> shell.getDialogs().showAbout(ABOUT)));
+        bar.add(help);
+        update();
+    }
+
+    /**
+     * Updates the menus from the shell: the items enabled, the recent projects, the theme and the panels shown.
+     */
+    void update()
+    {
+        final boolean project = shell.getWorkspace() != null;
+        items.get(CLOSE).setEnabled(shell.getTabs().getShown() != null);
+        items.get(SAVE).setEnabled(shell.canSave());
+        items.get(SAVE_ALL).setEnabled(shell.hasChanges());
+        items.get(JOURNAL).setEnabled(project);
+        items.get(UNDO).setEnabled(shell.canUndo());
+        items.get(REDO).setEnabled(shell.canRedo());
+        final EditorState state = shell.getState();
+        items.get(state.getTheme()).setSelected(true);
+        items.get(TREE).setSelected(state.isTreeShown());
+        items.get(PROBLEMS).setSelected(state.isProblemsShown());
+        recent.removeAll();
+        for (final List<File> folders : state.getRecent())
+        {
+            final JMenuItem item = new JMenuItem(getLabel(folders));
+            item.setToolTipText(folders.toString());
+            item.addActionListener(event -> shell.openProject(folders));
+            recent.add(item);
+        }
+        recent.setEnabled(recent.getItemCount() > 0);
+    }
+
+    /**
+     * Returns an item.
+     *
+     * @param name The name of the item: {@code open}, {@code close}, {@code save}, {@code saveAll}, {@code journal},
+     *            {@code quit}, {@code undo}, {@code redo}, {@code light}, {@code dark}, {@code tree},
+     *            {@code problems} or {@code about}.
+     * @return The item.
+     */
+    AbstractButton getItem(String name)
+    {
+        return items.get(name);
+    }
+
+    /**
+     * Returns the menu of the recent projects.
+     *
+     * @return The menu.
+     */
+    JMenu getRecent()
+    {
+        return recent;
+    }
+
+    /**
+     * Returns the menu bar.
+     *
+     * @return The menu bar.
+     */
+    JMenuBar getBar()
+    {
+        return bar;
+    }
+
+    /**
+     * Creates the menu File.
+     *
+     * @param quit Closes the window.
+     * @return The menu.
+     */
+    private JMenu createFile(Runnable quit)
+    {
+        final JMenu file = new JMenu("File");
+        file.add(item(OPEN, "Open project...", key(KeyEvent.VK_O, 0), shell::chooseProject));
+        recent.setName("recent");
+        file.add(recent);
+        file.addSeparator();
+        file.add(item(CLOSE, "Close", key(KeyEvent.VK_W, 0), shell::closeShown));
+        file.add(item(SAVE, "Save", key(KeyEvent.VK_S, 0), shell::save));
+        file.add(item(SAVE_ALL, "Save all", key(KeyEvent.VK_S, InputEvent.SHIFT_DOWN_MASK), shell::saveAll));
+        file.add(item(JOURNAL, "Export journal...", null, shell::exportJournal));
+        file.addSeparator();
+        file.add(item(QUIT, "Quit", key(KeyEvent.VK_Q, 0), quit));
+        return file;
+    }
+
+    /**
+     * Creates the menu Edit.
+     *
+     * @param mac {@code true} on macOS.
+     * @return The menu.
+     */
+    private JMenu createEdit(boolean mac)
+    {
+        final JMenu edit = new JMenu("Edit");
+        edit.add(item(UNDO, "Undo", key(KeyEvent.VK_Z, 0), shell::undo));
+        final KeyStroke redo = mac ? key(KeyEvent.VK_Z, InputEvent.SHIFT_DOWN_MASK) : key(KeyEvent.VK_Y, 0);
+        edit.add(item(REDO, "Redo", redo, shell::redo));
+        return edit;
+    }
+
+    /**
+     * Creates the menu View.
+     *
+     * @param theme Switches the theme.
+     * @return The menu.
+     */
+    private JMenu createView(Consumer<String> theme)
+    {
+        final JMenu view = new JMenu("View");
+        final ButtonGroup themes = new ButtonGroup();
+        final JRadioButtonMenuItem light = register(EditorState.LIGHT, new JRadioButtonMenuItem("Light theme"));
+        final JRadioButtonMenuItem dark = register(EditorState.DARK, new JRadioButtonMenuItem("Dark theme"));
+        light.addActionListener(event -> theme.accept(EditorState.LIGHT));
+        dark.addActionListener(event -> theme.accept(EditorState.DARK));
+        themes.add(light);
+        themes.add(dark);
+        view.add(light);
+        view.add(dark);
+        view.addSeparator();
+        view.add(register(TREE, new JCheckBoxMenuItem("File tree"))).addActionListener(event -> setPanels());
+        view.add(register(PROBLEMS, new JCheckBoxMenuItem("Problems"))).addActionListener(event -> setPanels());
+        return view;
+    }
+
+    /**
+     * Shows the panels checked.
+     */
+    private void setPanels()
+    {
+        shell.setPanels(items.get(TREE).isSelected(), items.get(PROBLEMS).isSelected());
+    }
+
+    /**
+     * Returns the key of an item.
+     *
+     * @param code The key code.
+     * @param modifiers The modifiers added to the menu shortcut key.
+     * @return The key.
+     */
+    private KeyStroke key(int code, int modifiers)
+    {
+        return KeyStroke.getKeyStroke(code, mask | modifiers);
+    }
+
+    /**
+     * Creates an item.
+     *
+     * @param name The name of the item.
+     * @param text The text.
+     * @param key The key, {@code null} for none.
+     * @param task The task run when chosen.
+     * @return The item, registered.
+     */
+    private JMenuItem item(String name, String text, KeyStroke key, Runnable task)
+    {
+        final JMenuItem item = new JMenuItem(text);
+        item.setAccelerator(key);
+        item.addActionListener(event -> task.run());
+        register(name, item);
+        return item;
+    }
+
+    /**
+     * Registers an item by its name.
+     *
+     * @param <T> The type of the item.
+     * @param name The name.
+     * @param item The item.
+     * @return The item.
+     */
+    private <T extends AbstractButton> T register(String name, T item)
+    {
+        item.setName(name);
+        items.put(name, item);
+        return item;
+    }
+}

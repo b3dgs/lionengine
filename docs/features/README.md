@@ -63,6 +63,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | E2 | [`edit-documents.md`](edit-documents.md) | `edit`; batch 4 `editor`, `showcase-editor`; batch 5 `editor` | REQ-EDIT-007, REQ-EDIT-003, REQ-EDIT-001, REQ-EDIT-010 |
 | E2 | [`in-game-editor.md`](in-game-editor.md) | `edit-live`; batch 1 `ui`; batch 2 `graphics`; batch 3 `ecs`; batches 4 and 5 `examples`; batch 6 `showcase`, `showcase-editor`; batch 7 `android/showcase`; batch 8 `graphics`, `examples` | REQ-EDIT-004, REQ-EDIT-005, REQ-EDIT-007 |
 | E2 | [`background-file.md`](background-file.md) | batch 1 `graphics`, `core`, `editor`, `examples`; batch 2 `edit-live`; batch 3 `edit-live`, `examples`; batch 4 `showcase`; batch 5 `graphics`, `editor`, `examples`; batch 6 `edit-live`, `showcase` | REQ-EDIT-002, REQ-EDIT-003, REQ-EDIT-004, REQ-DEF-002 |
+| E3 | [`desktop-editor.md`](desktop-editor.md) | `editor`, `editor-swing` (new, batch 4); batch 2 `edit`, `edit-live`; batches 7 and 8 `examples`; batch 8 `showcase-editor` | REQ-EDIT-006, REQ-EDIT-012 |
 
 <!-- generated:end feature-pages -->
 
@@ -131,12 +132,13 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | 4 | 1 (2026-12-07, ADR-0251), 2 (2026-12-07, ADR-0252), 3 (2026-12-09, ADR-0253), 4 (2026-12-07, ADR-0254) | none |
 | 5–6 | [`perspective-floor.md`](perspective-floor.md) | 4 | 1 (2026-12-08, ADR-0258), 2 (2026-12-08, ADR-0259), 3 (2026-12-08, ADR-0260), 4 (2026-12-08, ADR-0289) | none |
 | 6 | [`real-time-strategy.md`](real-time-strategy.md) | 8 | 1 (2026-12-08, ADR-0283), 2 (2026-12-09, ADR-0284), 3 (2026-12-09, ADR-0285), 4 (2026-12-09, ADR-0286), 5 (2026-12-09, ADR-0287), 6 (2026-12-09, ADR-0288), 7 (2026-12-09, ADR-0290), 8 (2026-12-09, ADR-0296) | none |
-| E0–E7 | [`editor.md`](editor.md) | phases E0 to E7 (one feature page each) | E0 (2026-12-10, ADR-0330 to ADR-0337 accepted), E1 (2026-12-10; ADR-0341 and ADR-0342 accepted on 2026-12-11) | E2 to E7 (E2 specified on 2026-12-11: [`edit-documents.md`](edit-documents.md), [`in-game-editor.md`](in-game-editor.md)); next: phase E2, batch 1 of each of its pages |
+| E0–E7 | [`editor.md`](editor.md) | phases E0 to E7 (one feature page each) | E0 (2026-12-10, ADR-0330 to ADR-0337 accepted), E1 (2026-12-10; ADR-0341 and ADR-0342 accepted on 2026-12-11), E2 (2026-12-11, pull requests #1329 and #1331; ADR-0343 to ADR-0349 and ADR-0354), E3 (2026-12-12, ADR-0360 to ADR-0367) | E4 to E7 (E3 done on 2026-12-12: [`desktop-editor.md`](desktop-editor.md)); next: the page of phase E4 |
 | E1 | [`parameter-schemas.md`](parameter-schemas.md) | 9 | 1 (2026-12-10, ADR-0331); maps and alternatives added before batch 2 (2026-12-10, ADR-0338); 2 (2026-12-10, ADR-0331, ADR-0338); 3 (2026-12-10, ADR-0331, ADR-0338); schema constraints (2026-12-10, ADR-0339); 5 (2026-12-10, ADR-0331, nothing to migrate); 4 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 6 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 7 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); unions and text lengths (2026-12-10, ADR-0340); 8 (2026-12-10, ADR-0331, ADR-0338, ADR-0340); 9 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); free JSON value (2026-12-11, ADR-0346) | none; next: none (the migration is complete; a game factory may register without a schema, owner decision of 2026-12-10) |
 | E1 | [`editor-command-line.md`](editor-command-line.md) | 4 | 1 (2026-12-10, ADR-0341), 2 (2026-12-10, ADR-0341), 3 (2026-12-10, ADR-0342), 4 (2026-12-10) | none |
 | E2 | [`edit-documents.md`](edit-documents.md) | 5 | 1 (2026-12-11, ADR-0343), 2 (2026-12-11, ADR-0344), 3 (2026-12-11, ADR-0345), 4 (2026-12-11), 5 (2026-12-11, ADR-0348) | none |
 | E2 | [`in-game-editor.md`](in-game-editor.md) | 8 | 1 (2026-12-11, ADR-0347), 2 (2026-12-11, a particle emitter given a new definition), 3 (2026-12-11, ADR-0335), 4 (2026-12-11, ADR-0349), 5 (2026-12-11, ADR-0354), 6 (2026-12-11, Fox Hop on the desktop), 7 (2026-12-11, Fox Hop on Android), 8 (2026-12-11, the live reloader of sprite sheets) | none; the device test of batch 7 runs in the CI Android job |
 | E2 | [`background-file.md`](background-file.md) | 6 | 1 (2026-12-11, ADR-0355), 2 (2026-12-11, ADR-0356), 3 (2026-12-11), 4 (2026-12-11), 5 (2026-12-11, ADR-0357), 6 (2026-12-11) | none |
+| E3 | [`desktop-editor.md`](desktop-editor.md) | 8 | 1 to 8 (2026-12-11 to 2026-12-12, ADR-0361, ADR-0360, ADR-0362, ADR-0363, ADR-0364, ADR-0365, ADR-0366, ADR-0367) | none; next: the page of phase E4 |
 
 <!-- generated:end batch-status -->
 

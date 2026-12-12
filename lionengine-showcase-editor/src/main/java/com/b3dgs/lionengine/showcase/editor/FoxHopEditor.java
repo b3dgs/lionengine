@@ -17,29 +17,31 @@
 package com.b3dgs.lionengine.showcase.editor;
 
 import com.b3dgs.lionengine.editor.EditorExtension;
-import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.showcase.meadow.Game;
 
 /**
- * The editor launcher of Fox Hop (ADR-0342, REQ-EDIT-012): the command line of the editor with the extension of the
- * engine and this one, which gives the resource root of the game, the folder of its {@link Game}, and its actions
- * ({@link Game#getActions()}).
+ * The editor launcher of Fox Hop (ADR-0342, ADR-0367, REQ-EDIT-012): the window and the command line of the editor with
+ * the extension of the engine and this one, which gives the resource root of the game, the folder of its {@link Game},
+ * and its actions ({@link Game#getActions()}).
  *
  * @since 11.0.0
  */
 public final class FoxHopEditor implements EditorExtension
 {
     /**
-     * Runs a command of the editor with the extension of the game, then exits with its code.
+     * Opens the window of the editor on the data of the game, or runs a command of the command line with the
+     * extension of the game then exits with its code.
      *
-     * @param args The command ({@code schema}, {@code validate} or {@code help}), then its arguments.
+     * @param args The folders of a project, or a command ({@code schema}, {@code validate} or {@code help}) and its
+     *            arguments; none opens the window.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
-        EditorLauncher.run(args, new EngineExtension(), new FoxHopEditor());
+        SwingLauncher.run(args, new EngineExtension(), new FoxHopEditor());
     }
 
     /**

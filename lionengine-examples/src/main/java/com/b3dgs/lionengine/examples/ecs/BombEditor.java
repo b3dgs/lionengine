@@ -17,22 +17,28 @@
 package com.b3dgs.lionengine.examples.ecs;
 
 import java.util.List;
+import java.util.Map;
+
+import javax.swing.JLabel;
 
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.editor.EditorExtension;
-import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.swing.CustomInspector;
+import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 
 /**
  * The editor launcher of a game: the bombs of {@link ObjectDefinitionExample}, lit by the action {@link #LIGHT}
- * (REQ-EDIT-012, REQ-EDIT-010, ADR-0334 decision 5, editor-command-line.md).
+ * (REQ-EDIT-012, REQ-EDIT-010, ADR-0334 decision 5, ADR-0367, editor-command-line.md, desktop-editor.md).
  *
  * <p>
  * A game extends the editor by explicit registration: its launcher is a {@code main} of one line that gives the
- * {@link EngineExtension}, then the extension of the game, to {@link EditorLauncher#run(String[], EditorExtension...)}.
+ * {@link EngineExtension}, then the extension of the game, to
+ * {@link SwingLauncher#run(String[], Map, EditorExtension...)}, which opens the window of the desktop editor when
+ * given no argument or only folders, and runs a command of the command line otherwise.
  * The extension of the game calls the registration code of the game
  * ({@link ObjectDefinitionExample#register(com.b3dgs.lionengine.ecs.TraitFactoryRegistry,
  * com.b3dgs.lionengine.ecs.TraitStorage, com.b3dgs.lionengine.ecs.TraitStorage)}), with the trait storages of the world
@@ -41,10 +47,13 @@ import com.b3dgs.lionengine.input.ActionKind;
  * {@value ObjectDefinitionExample#SPOT_ID}, and its bindings files ({@link #BINDINGS}), which bind its actions, and
  * applies an operation journal to them ({@code apply}), each group checked by the same readers; without this
  * launcher, the engine reports their ids and actions as unknown. A game whose files name others (the image of a
- * sprite sheet) gives its resource root too ({@link EditorRegistry#addRoot(String)}).
+ * sprite sheet) gives its resource root too ({@link EditorRegistry#addRoot(String)}). A game that wants its own
+ * component in the inspector registers the name of an inspector ({@link #INSPECTOR}, for its bindings file) and gives
+ * the Swing component of that name to the launcher ({@link #getInspectors()}).
  * </p>
  *
  * <pre>
+ * java -cp &lt;class path&gt; com.b3dgs.lionengine.examples.ecs.BombEditor &lt;folder&gt;
  * java -cp &lt;class path&gt; com.b3dgs.lionengine.examples.ecs.BombEditor validate &lt;folder&gt;
  * java -cp &lt;class path&gt; com.b3dgs.lionengine.examples.ecs.BombEditor apply &lt;journal&gt; &lt;folder&gt;
  * </pre>
@@ -57,6 +66,8 @@ public final class BombEditor implements EditorExtension
     public static final Action LIGHT = new Action(0, "light", ActionKind.DIGITAL);
     /** The actions the game declares. */
     public static final List<Action> ACTIONS = List.of(LIGHT);
+    /** The name of the inspector of the bindings file of the game, bound to its Swing component. */
+    public static final String INSPECTOR = "bomb:bindings";
     /** The bindings file of the game, as it would be stored under {@code resources}. */
     public static final String BINDINGS = """
         {
@@ -68,14 +79,26 @@ public final class BombEditor implements EditorExtension
         }""";
 
     /**
-     * Runs a command of the editor with the extension of the game, then exits with its code.
+     * Opens the window of the editor on the folders of the game, or runs a command of the editor with the extension of
+     * the game, then exits with its code.
      *
-     * @param args The command ({@code schema}, {@code validate}, {@code apply} or {@code help}), then its arguments.
+     * @param args The folders of a project (none opens the window), or the command ({@code schema}, {@code validate},
+     *            {@code apply} or {@code help}) and its arguments.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
-        EditorLauncher.run(args, new EngineExtension(), new BombEditor());
+        SwingLauncher.run(args, getInspectors(), new EngineExtension(), new BombEditor());
+    }
+
+    /**
+     * Returns the Swing components of the inspectors the game registers, by name.
+     *
+     * @return The component of the bindings file, a label naming the file the inspector shows.
+     */
+    public static Map<String, CustomInspector> getInspectors()
+    {
+        return Map.of(INSPECTOR, (model, row) -> new JLabel("Bindings of " + model.getFile().getName()));
     }
 
     /**
@@ -97,5 +120,6 @@ public final class BombEditor implements EditorExtension
         {
             registry.addAction(action);
         }
+        registry.addInspector(registry.getSchema("lionengine.bindings"), INSPECTOR);
     }
 }

@@ -91,6 +91,8 @@ final class RoundTripTest
                             1,
                             "lionengine.panel",
                             3,
+                            "lionengine.particles",
+                            1,
                             "lionengine.water",
                             2),
                      counts);

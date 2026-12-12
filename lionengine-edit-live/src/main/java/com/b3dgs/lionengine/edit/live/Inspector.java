@@ -17,14 +17,12 @@
 package com.b3dgs.lionengine.edit.live;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.edit.EditDocument;
-import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.ui.Direction;
@@ -172,8 +170,7 @@ final class Inspector implements UiListener
         {
             final ResourceKey key = shown.getKey();
             final JsonObject parent = FilePage.parent(editor.getDocument(key).getRoot(), parameter.getTrait());
-            final OperationGroup group = new OperationGroup(List.of(parameter.change(parent)), parameter.getName());
-            editor.post(key, group, widget == gesture);
+            editor.post(key, parameter.change(parent), widget == gesture);
             gesture = widget;
         }
     }
