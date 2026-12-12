@@ -74,7 +74,7 @@ The logic is in `editor`, headless: the previews are scenes of the package `edit
 
 Names proposed, each batch recording its final names in its ADR; Java signatures proposed by the batch and reviewed in its pull request ([`../conventions.md`](../conventions.md)).
 
-- `ecs` (batch 1): a way to give a `TraitFactoryRegistry` with the same ids, factories and trait types over another `World`, the trait types registered in it (for example `TraitFactoryRegistry.copy(World)`); its Javadoc states that the factories are shared, not copied.
+- `ecs` (batch 1): a way to give a `TraitFactoryRegistry` with the same ids, factories and trait types over another `World`, the trait types registered in it (`TraitFactoryRegistry.copy(World)`, final name of [ADR-0368](../decisions/0368-trait-factory-registry-copy-over-another-world.md)); its Javadoc states that the factories are shared, not copied.
 - `debug` (batch 2): `CollisionBoxes` outlining the circle of a `Collidable` as a circle; a drawer of the outlines of the rigid bodies of a world (for example `BodyOutlines`, public, in `debug`), with the same `draw(CommandBuffer, Shapes, ViewTransform, double)` shape, allocating nothing per frame; `debug` gains `dynamics`.
 - `editor` (batch 3): in `EditorRegistry`, the scale of the game (for example `setPixelsPerMeter`, `getPixelsPerMeter`, `DEFAULT_PIXELS_PER_METER` 16) and the sprite of an object file (for example `addObjectSprite(objectKey, sheetKey, animation)`, `getObjectSprite(objectKey)`); in `Workspace`, the resources of a file (for example `getResources(File)`); in the inspector model, the trait ids a key of a map of registered objects may take (for example `InspectorRow.getKeyChoices()`).
 - `editor` (batch 4): in `editor.view`, `SheetPreview implements ViewScene` (its two modes, the selected animation, the reload of decision 7, the getters of the cells for the overlay, the zoom and the background of `ParticlePreview`); in `examples`, `SheetPreviewExample` (package `examples.editor`).
@@ -139,6 +139,8 @@ Decided on 2026-12-12: the owner took every recommended option. Each with its op
 
 Validated on 2026-12-12 (every recommended option); no batch done. Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
+- Batch 1 (2026-12-12, [ADR-0368](../decisions/0368-trait-factory-registry-copy-over-another-world.md)): `TraitFactoryRegistry.copy(World)` in `ecs`, engine change request 1 delivered (decision 2). The copy registers the trait types of the registry in the other world, once each, and returns a registry with the same ids, schemas and factories (shared, not copied); the source and its world are unchanged; the other world must hold none of the types, checked before anything is registered. Tests `TraitFactoryRegistryCopyTest`. Decided by the batch (owner decision of 2026-12-12, reversible): no lookup of a type already registered in the target (a fresh world is required); a copy is a snapshot of the registrations at the call. No gap.
+
 ## Acceptance criteria
 
 - [ ] `REQ-EDIT-012` covered for the object definitions, the sprite sheets and animations and the collision preview (batches 3 to 8); `REQ-EDIT-006` covered for the sheet preview and the object preview (batches 4 and 5).
@@ -156,6 +158,6 @@ phase: E4
 modules: `editor`, `editor-swing`; batch 1 `ecs`; batch 2 `debug`; batches 4, 5 and 8 `examples`; batch 8 `showcase-editor`
 requirements: REQ-EDIT-012, REQ-EDIT-006, REQ-DEBUG-004
 batches: 8
-done: none
-remaining: 1 to 8 (validated on 2026-12-12); next: batches 1 to 4 (in parallel)
+done: batch 1 (2026-12-12)
+remaining: 2 to 8 (validated on 2026-12-12); next: batches 2 to 4 (in parallel)
 -->

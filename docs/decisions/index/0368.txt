@@ -1,0 +1,1 @@
+index: - [`ADR-0368`](0368-trait-factory-registry-copy-over-another-world.md) — A trait factory registry over another world: `TraitFactoryRegistry.copy(World)` registers the trait types in the other world and the same ids and factories (shared, not copied) in a new registry; the source is not touched, a refusal changes nothing (engine change request 1 of phase E4)
