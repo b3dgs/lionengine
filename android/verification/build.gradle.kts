@@ -14,7 +14,10 @@
  *   lionengine-traits into the generated sources of the instrumentation tests; it runs on the reference device only;
  * - the decoders of audio-codec-sc68 run with the native library of the AAR android of com.b3dgs:sc68 (ADR-0358),
  *   in place of its plain JAR, on the test music that the task sharedSc68Music copies from the test sources of the
- *   module (Sc68Test).
+ *   module (Sc68Test);
+ * - the decoder of audio-codec-adplug runs with the native library of the AAR android of com.b3dgs:adplug
+ *   (ADR-0368), in place of its plain JAR, on the test music that the task sharedAdPlugMusic copies from the test
+ *   sources of the module (AdPlugTest).
  */
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
@@ -77,8 +80,9 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     for (module in sharedModules) {
         implementation("com.b3dgs.lionengine:$module:$engineVersion") {
-            // The AAR below holds the classes of the plain JAR of the binding too, with its native library.
+            // The AARs below hold the classes of the plain JARs of the bindings too, with their native libraries.
             exclude(group = "com.b3dgs", module = "sc68")
+            exclude(group = "com.b3dgs", module = "adplug")
         }
         add(sharedLibraries.name, "com.b3dgs.lionengine:$module:$engineVersion")
     }
@@ -89,6 +93,11 @@ dependencies {
     implementation(project(":audio-android"))
     // The sc68 binding with libsc68.so for each Android ABI, as a game playing sc68 music adds it (ADR-0358).
     implementation(variantOf(libs.sc68) {
+        classifier("android")
+        artifactType("aar")
+    })
+    // The AdPlug binding with libadplug.so for each Android ABI, as a game playing AdLib music adds it (ADR-0368).
+    implementation(variantOf(libs.adplug) {
         classifier("android")
         artifactType("aar")
     })
@@ -235,11 +244,20 @@ val sharedSc68Music = tasks.register<SharedTestSources>("sharedSc68Music") {
     output.set(layout.buildDirectory.dir("generated/sharedSc68Music"))
 }
 
+/** The test music of audio-codec-adplug, OPL register values of the engine (AdPlugTestMusic, ADR-0368). */
+val sharedAdPlugMusic = tasks.register<SharedTestSources>("sharedAdPlugMusic") {
+    val path = "com/b3dgs/lionengine/audio/codec/adplug/AdPlugTestMusic.java"
+    sources.from(repositoryRoot.resolve("lionengine-audio-codec-adplug/src/test/java/$path"))
+    targets.set(listOf(path))
+    output.set(layout.buildDirectory.dir("generated/sharedAdPlugMusic"))
+}
+
 androidComponents {
     onVariants { variant ->
         (variant as? HasDeviceTests)?.deviceTests?.values?.forEach { test ->
             test.sources.java?.addGeneratedSourceDirectory(sharedBenchmark, SharedTestSources::output)
             test.sources.java?.addGeneratedSourceDirectory(sharedSc68Music, SharedTestSources::output)
+            test.sources.java?.addGeneratedSourceDirectory(sharedAdPlugMusic, SharedTestSources::output)
         }
         val name = variant.name.replaceFirstChar { it.uppercase() }
         tasks.register<VerifyDex>("verify${name}Dex") {
