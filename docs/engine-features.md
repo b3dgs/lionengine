@@ -503,7 +503,7 @@ Specified on 2026-12-06 from rank 11 of the gap analysis and decided the same da
 
 - While a game runs, a developer sees its frame rate, its mean and longest frame time and a graph of the last frames against the frame budget (available).
 - The overlay tells the draw calls the renderer made for the last frame, the memory in use and, on the desktop, the memory allocated per frame (available).
-- The outlines of the collision shapes are drawn over the objects: boxes, circles as circles, and the shapes of the rigid bodies at their angle, solid and trigger (sensor) shapes in two colors (available; circles and rigid bodies since 2026-12-12, [ADR-0369](decisions/0369-circles-and-rigid-bodies-in-the-debug-drawing.md)).
+- The outlines of the collision shapes are drawn over the objects: boxes, circles as circles, and the shapes of the rigid bodies at their angle, solid and trigger (sensor) shapes in two colors (available; circles and rigid bodies since 2026-12-12, [ADR-0377](decisions/0377-circles-and-rigid-bodies-in-the-debug-drawing.md)).
 - The last lines of the log are shown in a small console, errors and warnings in color (available).
 - The game shows and hides the overlay, for example on a key, in its development builds; the overlay itself allocates nothing per frame. Fox Hop does it: launched with `--debug`, `F3` shows the overlay and the collision boxes over its play scene (available, desktop only).
 

@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Outlines the shapes of the rigid bodies of a world, for a debug overlay (ADR-0369, REQ-DEBUG-004).
+ * Outlines the shapes of the rigid bodies of a world, for a debug overlay (ADR-0377, REQ-DEBUG-004).
  *
  * <p>
  * Every object having a {@link Transformable} and a {@link RigidBody} with a shape is drawn as the outline of its

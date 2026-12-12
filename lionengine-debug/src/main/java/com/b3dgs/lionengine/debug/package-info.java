@@ -23,7 +23,7 @@
  * {@link com.b3dgs.lionengine.debug.AllocationCounter}, the bytes allocated per frame;
  * {@link com.b3dgs.lionengine.debug.CollisionBoxes} outlines the collision boxes and circles of the objects of a world
  * through the view of a camera, and {@link com.b3dgs.lionengine.debug.BodyOutlines} the shapes of their rigid bodies
- * (ADR-0369). Optional: a game includes it in its development builds, and no engine module depends on it. Runtime
+ * (ADR-0377). Optional: a game includes it in its development builds, and no engine module depends on it. Runtime
  * thread, except the log console, which any thread may log to; drawing allocates nothing.
  */
 package com.b3dgs.lionengine.debug;

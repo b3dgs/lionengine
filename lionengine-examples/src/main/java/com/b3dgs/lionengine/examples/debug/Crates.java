@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * The world of {@link DebugOverlayExample}: three crates bouncing between the edges of the frame across a trigger
  * zone, each bounce logged at {@link LogLevel#INFO}, drawn as filled rectangles with their collision boxes outlined by
  * {@link CollisionBoxes}, beside a ball standing still, its circle outlined as a circle, and a turning plank, a rigid
- * body whose oriented box is outlined at its angle by {@link BodyOutlines} (REQ-DEBUG-004, ADR-0215, ADR-0369).
+ * body whose oriented box is outlined at its angle by {@link BodyOutlines} (REQ-DEBUG-004, ADR-0215, ADR-0377).
  *
  * @since 11.0.0
  */

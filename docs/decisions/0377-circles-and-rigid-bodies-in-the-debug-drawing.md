@@ -1,4 +1,4 @@
-# ADR-0369 — Circles and rigid bodies in the debug drawing: `CollisionBoxes` outlines a circle as a circle, `BodyOutlines` outlines the rigid bodies, `debug` depends on `dynamics`
+# ADR-0377 — Circles and rigid bodies in the debug drawing: `CollisionBoxes` outlines a circle as a circle, `BodyOutlines` outlines the rigid bodies, `debug` depends on `dynamics`
 
 - Status: ACCEPTED
 - Date: 2026-12-12

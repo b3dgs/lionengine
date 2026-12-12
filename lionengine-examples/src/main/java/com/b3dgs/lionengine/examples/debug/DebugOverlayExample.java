@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.runtime.UpdateCallback;
 /**
  * Shows the debug overlay over a small world: crates bouncing across a trigger zone, a ball and a turning plank, their
  * collision shapes outlined, and the panel of the frame times, the draw calls, the memory and the last log messages
- * (REQ-DEBUG-001 to REQ-DEBUG-004, REQ-DOC-001, ADR-0215, ADR-0369).
+ * (REQ-DEBUG-001 to REQ-DEBUG-004, REQ-DOC-001, ADR-0215, ADR-0377).
  *
  * <p>
  * The example is both callbacks of the loop. Each update counts a step in the {@link FrameStats} and moves the crates;
