@@ -139,6 +139,8 @@ Decided on 2026-12-12: the owner took every recommended option. Each with its op
 
 Validated on 2026-12-12 (every recommended option); no batch done. Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
+- Batch 3, game data, resources of a file and trait ids (2026-12-12, [ADR-0370](../decisions/0370-game-data-of-the-object-editors-resources-of-a-file-and-trait-ids.md), ACCEPTED, decisions 8 and 10 applied): in `editor`, `EditorRegistry.setPixelsPerMeter`, `getPixelsPerMeter` and `DEFAULT_PIXELS_PER_METER` (16), a scale not positive or not finite refused; `EditorRegistry.addObjectSprite(objectKey, sheetKey, animation)` and `getObjectSprite(objectKey)`, which gives the public record `ObjectSprite(sheet, animation)` or `null`, a sprite refused when incomplete or given twice for one file; `Workspace.getResources(File)`, the resources of the folder of the resource root of a data file, else of the folder of the project holding it, as `validate` reads it; `InspectorRow.getKeyChoices()`, the keys offered that a map does not write yet (for the `traits` of an object file, the trait ids of the registry not in the file), and `canAdd()` of a map `false` once it writes every key it offers; in `editor-swing`, the add of a map entry asks its key among `getKeyChoices()` (the combo box of the input dialog of `InspectorDialogs.choose`). Decided (owner decision of 2026-12-12): the sprite as a record of `editor` keyed by the resource key of the object file, as `addTileCount`; the sheet key read through the resources of the object file; the registry not checking the sheet or the animation (the preview of batch 5 reports it); new `Resources` per call; the key chosen in the existing dialog rather than a component in the row of the map. Tests: `EditorRegistryTest` (`testPixelsPerMeter`, `testObjectSprites`), `WorkspaceTest.testResources`, `InspectorKeyChoicesTest` of `editor`; `InspectorTraitIdsTest` of `editor-swing`; `InspectorContractTest` unchanged. Gaps: a trait id sharing a storage with a trait of the file is still offered (the trait factory registry does not give the type of an id; the reader's refusal is shown at the row); `JOptionPane` shows a list instead of a combo box past 19 ids; a `REGISTRY_ID` parameter outside a map stays a text field (the rest of the E3 request, still raised).
+
 ## Acceptance criteria
 
 - [ ] `REQ-EDIT-012` covered for the object definitions, the sprite sheets and animations and the collision preview (batches 3 to 8); `REQ-EDIT-006` covered for the sheet preview and the object preview (batches 4 and 5).
@@ -156,6 +158,6 @@ phase: E4
 modules: `editor`, `editor-swing`; batch 1 `ecs`; batch 2 `debug`; batches 4, 5 and 8 `examples`; batch 8 `showcase-editor`
 requirements: REQ-EDIT-012, REQ-EDIT-006, REQ-DEBUG-004
 batches: 8
-done: none
-remaining: 1 to 8 (validated on 2026-12-12); next: batches 1 to 4 (in parallel)
+done: 3 (2026-12-12, ADR-0370)
+remaining: 1, 2, 4 to 8 (validated on 2026-12-12); next: batches 1, 2 and 4 (in parallel)
 -->

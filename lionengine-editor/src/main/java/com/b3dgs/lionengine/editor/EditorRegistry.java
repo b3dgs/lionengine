@@ -40,7 +40,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * it, its {@link Schema}; and what the game gives its readers: the trait factories that the object definition files
  * name, the resource roots of its files, the actions of its bindings files and the tile counts of the tilesets of its
  * auto-tiling rules files; and the logical frame size of the game, which the views of the engine draw
- * ({@link #setLogicalFrame(int, int)}, ADR-0364).
+ * ({@link #setLogicalFrame(int, int)}, ADR-0364), its scale ({@link #setPixelsPerMeter(double)}) and the sprite it
+ * draws an object file with ({@link #addObjectSprite(ResourceKey, ResourceKey, String)}, object-editors.md decisions 8
+ * and 10, ADR-0370).
  *
  * <p>
  * A format is identified by the {@code format} member of the header of its files
@@ -80,6 +82,13 @@ public final class EditorRegistry
     public static final int DEFAULT_LOGICAL_WIDTH = 640;
     /** Logical frame height of a view when the game gives none, in pixels (ADR-0364). */
     public static final int DEFAULT_LOGICAL_HEIGHT = 360;
+    /**
+     * Scale of the game when it gives none, in logical pixels per meter (object-editors.md decision 10, ADR-0370): the
+     * scale of the particle preview.
+     *
+     * @since 11.0.0
+     */
+    public static final double DEFAULT_PIXELS_PER_METER = 16.0;
     /** Object capacity of the world of the trait storages: validation creates no object. */
     private static final int OBJECT_CAPACITY = 1;
     /** Trait capacity of each storage of the world. */
@@ -180,6 +189,10 @@ public final class EditorRegistry
     private int logicalWidth = DEFAULT_LOGICAL_WIDTH;
     /** Logical frame height of the game in pixels. */
     private int logicalHeight = DEFAULT_LOGICAL_HEIGHT;
+    /** Scale of the game in logical pixels per meter. */
+    private double pixelsPerMeter = DEFAULT_PIXELS_PER_METER;
+    /** The sprite of each object file, by the key of the file. */
+    private final Map<ResourceKey, ObjectSprite> objectSprites = new HashMap<>();
 
     /**
      * Creates an empty registry, with an empty world and trait factory registry.
@@ -506,6 +519,74 @@ public final class EditorRegistry
     public int getLogicalHeight()
     {
         return logicalHeight;
+    }
+
+    /**
+     * Sets the scale of the game (object-editors.md decision 10, ADR-0370): the logical pixels per meter of its camera
+     * at zoom 1, the logical frame width divided by the view width in meters (ADR-0014), so that a preview draws the
+     * meters of an object as the game does.
+     *
+     * @param pixelsPerMeter The logical pixels per meter (positive and finite).
+     * @throws IllegalArgumentException If the scale is not positive, not a number or infinite.
+     * @since 11.0.0
+     */
+    public void setPixelsPerMeter(double pixelsPerMeter)
+    {
+        if (!Double.isFinite(pixelsPerMeter) || pixelsPerMeter <= 0.0)
+        {
+            throw new IllegalArgumentException("Pixels per meter not positive and finite: " + pixelsPerMeter);
+        }
+        this.pixelsPerMeter = pixelsPerMeter;
+    }
+
+    /**
+     * Returns the scale of the game.
+     *
+     * @return The logical pixels per meter, {@link #DEFAULT_PIXELS_PER_METER} when the game gives none.
+     * @since 11.0.0
+     */
+    public double getPixelsPerMeter()
+    {
+        return pixelsPerMeter;
+    }
+
+    /**
+     * Registers the sprite the game draws the objects of an object definition file with (object-editors.md decision
+     * 8, ADR-0370): a sprite sheet file and one of its animations. Game data of the launcher, never a member of the
+     * object file; the object tab of the desktop editor shows it, and lets the user choose one for a file the game
+     * gives none for.
+     *
+     * @param object The key of the object definition file, its path in its resource root (or its name, outside any
+     *            root), such as {@code objects/bomb.json} (never {@code null}).
+     * @param sheet The key of the sprite sheet file, in the same resources (never {@code null}).
+     * @param animation The name of the animation of the sheet the object is drawn with (never {@code null} or empty).
+     * @throws IllegalArgumentException If a key is {@code null}, the animation is {@code null} or empty, or a sprite is
+     *             already registered for the object file.
+     * @since 11.0.0
+     */
+    public void addObjectSprite(ResourceKey object, ResourceKey sheet, String animation)
+    {
+        if (object == null)
+        {
+            throw new IllegalArgumentException("Object key must not be null");
+        }
+        if (objectSprites.containsKey(object))
+        {
+            throw new IllegalArgumentException("Object sprite already registered: " + object);
+        }
+        objectSprites.put(object, ObjectSprite.of(sheet, animation));
+    }
+
+    /**
+     * Returns the sprite the game draws the objects of an object definition file with.
+     *
+     * @param object The key of the object definition file, may be {@code null}.
+     * @return The sprite, {@code null} if the game gives none for this file.
+     * @since 11.0.0
+     */
+    public ObjectSprite getObjectSprite(ResourceKey object)
+    {
+        return objectSprites.get(object);
     }
 
     /**
