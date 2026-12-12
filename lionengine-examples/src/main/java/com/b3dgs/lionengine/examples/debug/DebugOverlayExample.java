@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.examples.debug;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.debug.BodyOutlines;
 import com.b3dgs.lionengine.debug.CollisionBoxes;
 import com.b3dgs.lionengine.debug.DebugOverlay;
 import com.b3dgs.lionengine.debug.FrameStats;
@@ -29,15 +30,16 @@ import com.b3dgs.lionengine.runtime.RenderCallback;
 import com.b3dgs.lionengine.runtime.UpdateCallback;
 
 /**
- * Shows the debug overlay over a small world: crates bouncing across a trigger zone, their collision boxes outlined,
- * and the panel of the frame times, the draw calls, the memory and the last log messages (REQ-DEBUG-001 to
- * REQ-DEBUG-004, REQ-DOC-001, ADR-0215).
+ * Shows the debug overlay over a small world: crates bouncing across a trigger zone, a ball and a turning plank, their
+ * collision shapes outlined, and the panel of the frame times, the draw calls, the memory and the last log messages
+ * (REQ-DEBUG-001 to REQ-DEBUG-004, REQ-DOC-001, ADR-0215, ADR-0369).
  *
  * <p>
  * The example is both callbacks of the loop. Each update counts a step in the {@link FrameStats} and moves the crates;
  * each render gives the stats the real elapsed time of the frame, writes the frame (background, crates, then the
- * outlines of {@link CollisionBoxes}), resets the viewport and draws the {@link DebugOverlay} last, before the present.
- * The {@link LogConsole} is installed in front of the sink of the game's log, so the bounces the log lets through reach
+ * outlines of {@link CollisionBoxes}, a circle for the ball, and of {@link BodyOutlines}, the oriented box of the plank
+ * at its angle), resets the viewport and draws the {@link DebugOverlay} last, before the present. The
+ * {@link LogConsole} is installed in front of the sink of the game's log, so the bounces the log lets through reach
  * both the console and the usual output; {@link #close()} puts the sink back. On the desktop,
  * {@link DebugOverlayDesktop} gives the overlay the allocation counter of the JDK and toggles it with {@code F3}.
  * </p>
@@ -158,6 +160,16 @@ public final class DebugOverlayExample implements UpdateCallback, RenderCallback
     public int getBounces()
     {
         return crates.getBounces();
+    }
+
+    /**
+     * Returns the angle of the turning plank, whose outline {@link BodyOutlines} draws.
+     *
+     * @return The angle, in degrees, counter-clockwise.
+     */
+    public double getPlankAngle()
+    {
+        return crates.getPlankAngle();
     }
 
     /**
