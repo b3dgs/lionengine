@@ -17,6 +17,7 @@
     </properties>
     <dependencies>
         <!-- ADR-0215 decision 1: core, render-api, graphics, ecs, traits and camera; nothing depends on it. -->
+        <!-- ADR-0369: dynamics, for the outlines of the rigid bodies (BodyOutlines). -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-core</artifactId>
@@ -45,6 +46,11 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-camera</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-dynamics</artifactId>
             <version>${project.version}</version>
         </dependency>
         <!-- Steady-state allocation measure (AllocationMeasure) of the core test JAR (ADR-0045). -->

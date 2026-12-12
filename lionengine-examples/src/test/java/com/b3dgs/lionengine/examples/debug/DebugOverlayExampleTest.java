@@ -38,7 +38,9 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
@@ -59,6 +61,29 @@ final class DebugOverlayExampleTest
     private static final int FRAMES = 240;
     /** Tolerance of the rates. */
     private static final double EPSILON = 1.0E-6;
+    /** Outline entries of the three crates: four bands each. */
+    private static final long BOX_ENTRIES = 12L;
+    /** Outline entries of the plank: one line per edge. */
+    private static final long PLANK_ENTRIES = 4L;
+
+    /**
+     * Returns the number of entries of the outline of the ball, as drawn by {@link Shapes#circle}.
+     *
+     * @return The number of entries.
+     */
+    private static long ballEntries()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final CommandBuffer commands = new CommandBuffer(DebugOverlayExample.WIDTH, DebugOverlayExample.HEIGHT, 1);
+        try (Shapes shapes = new Shapes(backend))
+        {
+            final double scale = Crates.PIXELS_PER_METER;
+            final double x = Crates.BALL_X * scale;
+            final double y = DebugOverlayExample.HEIGHT - Crates.BALL_Y * scale;
+            shapes.circle(commands, (float) x, (float) y, (float) (Crates.BALL_RADIUS * scale));
+        }
+        return commands.size();
+    }
 
     /**
      * Counts the entries of a tint.
@@ -73,8 +98,9 @@ final class DebugOverlayExampleTest
     }
 
     /**
-     * The crates bounce and log it to the console, the boxes are outlined above the crates, the overlay is drawn last
-     * on its layer, and closing puts the sink of the log back.
+     * The crates bounce and log it to the console, the boxes are outlined above the crates, the ball as a circle and
+     * the turning plank at its angle, the overlay is drawn last on its layer, and closing puts the sink of the log
+     * back.
      */
     @Test
     void testRun()
@@ -102,7 +128,9 @@ final class DebugOverlayExampleTest
         assertEquals(60.0, example.getStats().getFramesPerSecond(), EPSILON);
         assertEquals(60.0, example.getStats().getStepsPerSecond(), EPSILON);
         final List<RecordedCommand> frame = backend.getLastFrame();
-        assertEquals(12L, count(frame, CollisionBoxes.DEFAULT_SOLID));
+        assertTrue(ballEntries() > PLANK_ENTRIES);
+        assertEquals(BOX_ENTRIES + ballEntries() + PLANK_ENTRIES, count(frame, CollisionBoxes.DEFAULT_SOLID));
+        assertEquals(FRAMES * STEP * Crates.PLANK_SPIN, example.getPlankAngle(), EPSILON);
         assertEquals(4L, count(frame, CollisionBoxes.DEFAULT_TRIGGER));
         assertEquals(3L, count(frame, Crates.CRATE));
         assertEquals(DebugOverlay.DEFAULT_LAYER, frame.get(frame.size() - 1).getLayer());

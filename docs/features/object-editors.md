@@ -139,6 +139,8 @@ Decided on 2026-12-12: the owner took every recommended option. Each with its op
 
 Validated on 2026-12-12 (every recommended option); no batch done. Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
+- Batch 2 (2026-12-12, [ADR-0369](../decisions/0369-circles-and-rigid-bodies-in-the-debug-drawing.md)): `CollisionBoxes` outlines the circle of a `Collidable` as a circle; the new public `BodyOutlines` of `debug` (`BodyOutlines(World, TraitStorage<Transformable>, TraitStorage<RigidBody>)`, `setColors`, `getSolidColor`, `getSensorColor`, `DEFAULT_SOLID`, `DEFAULT_SENSOR`, `draw(CommandBuffer, Shapes, ViewTransform, double)`) outlines each rigid body around its center of mass at its angle, also before any step of the dynamics (the object preview runs no system); `debug` depends on `dynamics`; `REQ-DEBUG-004` changed; `DebugOverlayExample` shows a ball and a turning plank (`getPlankAngle`). Gap: Fox Hop's debug overlay still outlines its `Collidable` actors only (a showcase change, outside this batch).
+
 ## Acceptance criteria
 
 - [ ] `REQ-EDIT-012` covered for the object definitions, the sprite sheets and animations and the collision preview (batches 3 to 8); `REQ-EDIT-006` covered for the sheet preview and the object preview (batches 4 and 5).
@@ -156,6 +158,6 @@ phase: E4
 modules: `editor`, `editor-swing`; batch 1 `ecs`; batch 2 `debug`; batches 4, 5 and 8 `examples`; batch 8 `showcase-editor`
 requirements: REQ-EDIT-012, REQ-EDIT-006, REQ-DEBUG-004
 batches: 8
-done: none
+done: 2 (2026-12-12, ADR-0369)
 remaining: 1 to 8 (validated on 2026-12-12); next: batches 1 to 4 (in parallel)
 -->
