@@ -20,6 +20,6 @@
  * never during a step, the live reloaders (particles, object definitions, sprite sheets, backgrounds, waters) that
  * update what the game built from a changed file, the pause, one step and slow time of the simulation, and the journal
  * of the run kept in the writable storage of the game. Created by the game only, in the profile it chooses; no engine
- * module depends on it.
+ * module depends on it. The groups of the gestures on a level document, shared with the desktop editor (ADR-0382).
  */
 package com.b3dgs.lionengine.edit.live;
