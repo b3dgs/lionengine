@@ -1,0 +1,7 @@
+{
+  "format": "lionengine.object",
+  "version": 1,
+  "traits": {
+    "lionengine:collidable": {"radius": 0.5, "offsetY": 0.5}
+  }
+}

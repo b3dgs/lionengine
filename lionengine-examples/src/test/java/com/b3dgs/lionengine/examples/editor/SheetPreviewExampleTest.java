@@ -168,7 +168,7 @@ final class SheetPreviewExampleTest
      * @param backend The backend.
      * @return One text per command, frame by frame.
      */
-    private static List<String> describe(RecordingBackend backend)
+    static List<String> describe(RecordingBackend backend)
     {
         final List<String> commands = new ArrayList<>();
         for (int frame = 0; frame < backend.getFrameCount(); frame++)

@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * What a {@link SheetPreview} draws from one load of its sheet file: the sheet in its own {@link SheetGroup}, a sprite
  * of its whole image for the sheet mode, an {@link AnimatedSprite} of its cells for the animation mode, and the
  * {@link SheetReloader} that knows them. Built again by the preview when the reloader refuses a change of the file.
+ * The {@link ObjectPreview} loads the sheet of the sprite of its object through it too.
  */
 final class SheetContent
 {

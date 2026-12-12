@@ -63,7 +63,7 @@ public final class TraitFactoryRegistry
     private final World world;
     /** The entry factories by id. */
     private final Registry<DefinedTrait> registry = new Registry<>();
-    /** The registrations, in registration order, kept for {@link #copy(World)}. */
+    /** The registrations, in registration order, kept for {@link #copy(World)} and {@link #getStorage(TraitType)}. */
     private final List<Registration<?>> registrations = new ArrayList<>();
 
     /**
@@ -160,6 +160,43 @@ public final class TraitFactoryRegistry
     }
 
     /**
+     * Returns the storage this registry fills for a trait type (ADR-0373, REQ-EDIT-012).
+     *
+     * <p>
+     * The storage given to {@link #register(String, TraitStorage, TraitFactory)} for the first id of that type; for a
+     * registry made by {@link #copy(World)}, the storage the copy registered in its world. A caller that let a copy
+     * register the trait types reads and queries the objects of that world through it: the object preview of the
+     * editor draws the shapes of the object it created over a copy with the debug drawing, which takes the storages
+     * of its world.
+     * </p>
+     *
+     * @param <T> The trait class.
+     * @param type The trait type (never {@code null}).
+     * @return The storage of the type in the world of this registry, {@code null} if no id of this registry has that
+     *         type.
+     * @throws IllegalArgumentException If {@code type} is {@code null}.
+     * @since 11.0.0
+     */
+    @SuppressWarnings("unchecked")
+    public <T> TraitStorage<T> getStorage(TraitType<T> type)
+    {
+        if (type == null)
+        {
+            throw new IllegalArgumentException("Trait type must not be null");
+        }
+        TraitStorage<T> found = null;
+        for (int i = 0; found == null && i < registrations.size(); i++)
+        {
+            final TraitStorage<?> storage = registrations.get(i).storage;
+            if (storage.getType() == type)
+            {
+                found = (TraitStorage<T>) storage;
+            }
+        }
+        return found;
+    }
+
+    /**
      * Returns the schema of the parameters of a trait registry id.
      *
      * @param id The registry id.
@@ -222,13 +259,7 @@ public final class TraitFactoryRegistry
                                                       World world,
                                                       Map<TraitStorage<?>, TraitStorage<?>> storages)
     {
-        TraitStorage<T> storage = (TraitStorage<T>) storages.get(source);
-        if (storage == null)
-        {
-            storage = world.register(source.getType());
-            storages.put(source, storage);
-        }
-        return storage;
+        return (TraitStorage<T>) storages.computeIfAbsent(source, key -> world.register(key.getType()));
     }
 
     /**

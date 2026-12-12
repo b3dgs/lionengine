@@ -105,6 +105,18 @@
             <artifactId>lionengine-edit-live</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- object-editors.md batch 5 (ADR-0373): the camera of the object preview and the debug drawing of its
+             shapes. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-camera</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-debug</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- ADR-0045: the controllable clock and the recording backend, for the headless tests of a view. -->
         <dependency>
             <groupId>${project.groupId}</groupId>

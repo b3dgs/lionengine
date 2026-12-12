@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
-import java.io.ByteArrayInputStream;
 import java.util.List;
 
 import com.b3dgs.lionengine.DefinitionException;
@@ -34,7 +33,6 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.resources.StreamProvider;
 
 /**
  * The scene of the preview of a sprite sheet file ({@value SheetLoader#FORMAT}) in the desktop editor, headless
@@ -87,11 +85,6 @@ public final class SheetPreview implements ViewScene
     public static final int NO_BACKGROUND = -1;
     /** Cell index of a point outside every cell. */
     public static final int NO_CELL = -1;
-    /** The image extensions read by the ImageIO decoder, which the decoders of the engine do not read. */
-    private static final String[] IMAGE_IO =
-    {
-        "jpg", "jpeg", "bmp"
-    };
     /** The member of the image in a sheet file. */
     private static final String IMAGE = "image";
     /** Largest color of a background, {@code 0xRRGGBB}. */
@@ -168,13 +161,8 @@ public final class SheetPreview implements ViewScene
         this.textures = textures;
         this.logicalWidth = logicalWidth;
         this.logicalHeight = logicalHeight;
-        cache = new ImageCache(resources, textures);
-        final ImageIoDecoder decoder = new ImageIoDecoder();
-        for (final String extension : IMAGE_IO)
-        {
-            cache.setDecoder(extension, decoder);
-        }
-        content = new SheetContent(cache, serve(document), resources, key);
+        cache = PreviewResources.createCache(resources, textures);
+        content = new SheetContent(cache, PreviewResources.serve(document), resources, key);
         content.play(null);
         pixel = textures.create(1, 1, new int[]
         {
@@ -484,7 +472,7 @@ public final class SheetPreview implements ViewScene
     {
         try
         {
-            final SheetContent next = new SheetContent(cache, serve(document), resources, key);
+            final SheetContent next = new SheetContent(cache, PreviewResources.serve(document), resources, key);
             next.setZoom(zoom);
             next.play(content.getAnimation());
             content.release(key);
@@ -495,20 +483,6 @@ public final class SheetPreview implements ViewScene
         {
             refusal = exception;
         }
-    }
-
-    /**
-     * Returns resources that serve the content of a document under its key.
-     *
-     * @param document The document.
-     * @return The resources, read only.
-     */
-    private static Resources serve(EditDocument document)
-    {
-        final StreamProvider provider = new StreamProvider();
-        final byte[] bytes = document.toBytes();
-        provider.register(document.getKey(), () -> new ByteArrayInputStream(bytes));
-        return new Resources(provider);
     }
 
     /**

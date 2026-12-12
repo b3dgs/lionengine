@@ -34,7 +34,8 @@ import com.b3dgs.lionengine.JsonValue;
 
 /**
  * Tests of {@link TraitFactoryRegistry#copy(World)}: the same ids, schemas, factories and trait types over another
- * world, the source untouched (REQ-EDIT-012, ADR-0372).
+ * world, the source untouched (REQ-EDIT-012, ADR-0372); and of {@link TraitFactoryRegistry#getStorage(TraitType)}, the
+ * storages of the copy (ADR-0373).
  */
 final class TraitFactoryRegistryCopyTest
 {
@@ -241,6 +242,35 @@ final class TraitFactoryRegistryCopyTest
         assertThrows(IllegalArgumentException.class, () -> registry.copy(source));
         assertThrows(IllegalArgumentException.class, () -> registry.copy(partial));
         assertEquals(1, partial.getTraitTypeCount());
+    }
+
+    /**
+     * The storage of a trait type: the one registered in the source, the one the copy registered in its world, shared
+     * by two ids sharing a storage and holding the traits of the objects created over the copy; none for a type no id
+     * has, a {@code null} type refused (ADR-0373).
+     */
+    @Test
+    void testGetStorage()
+    {
+        fill();
+        final World target = new World();
+        final TraitFactoryRegistry copy = registry.copy(target);
+
+        final TraitStorage<Health> copied = copy.getStorage(healthType);
+        final long id = ObjectDefinition.read(file(ARMOR, "{}"), copy).create();
+        target.flush();
+
+        assertSame(health, registry.getStorage(healthType));
+        assertSame(shield, registry.getStorage(shieldType));
+        assertNotSame(health, copied);
+        assertSame(healthType, copied.getType());
+        assertEquals(0, copied.getTypeId());
+        assertEquals(1, copy.getStorage(shieldType).getTypeId());
+        assertEquals(99, copied.get(id).points);
+        assertEquals(0, health.getCount());
+        assertNull(copy.getStorage(new HealthType()));
+        assertNull(new TraitFactoryRegistry(target).getStorage(healthType));
+        assertThrows(IllegalArgumentException.class, () -> copy.getStorage(null));
     }
 
     /**
