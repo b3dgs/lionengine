@@ -42,8 +42,11 @@ import com.b3dgs.lionengine.ecs.World;
  * the typo {@code "setps"}, fails with a {@link DefinitionException} giving the file, line, column, JSON path, id and
  * parameter. When the file changes while objects live (an editor between two steps), the file is read again and
  * {@link ObjectDefinition#replaceTrait(long, String)} gives a living object the trait of one registry id from the new
- * definition at the next flush, its other traits staying the same instances ({@link #LONGER}). Headless;
- * {@link #run(Log)} logs the result.
+ * definition at the next flush, its other traits staying the same instances ({@link #LONGER}). A bomb placed in a
+ * level with values that differ from the file ({@link #PLACED}) is read with
+ * {@link ObjectDefinition#read(com.b3dgs.lionengine.JsonValue, TraitFactoryRegistry, com.b3dgs.lionengine.JsonObject)}:
+ * each value replaces the parameter of the same name of its trait, the others staying as the file gives them, and a
+ * refused value is located in the level (REQ-EDIT-008, ADR-0379). Headless; {@link #run(Log)} logs the result.
  * </p>
  *
  * @since 11.0.0
@@ -71,7 +74,23 @@ public final class ObjectDefinitionExample
     public static final String LONGER = BOMB.replace("\"steps\": 3", "\"steps\": 5");
     /** Resource key of the file, reported in errors. */
     public static final String SOURCE = "objects/bomb.json";
-    /** Bombs created by {@link #run(Log)}. */
+    /** Member of a placed object holding its values. */
+    public static final String VALUES = "values";
+    /**
+     * A bomb placed in a level, as the level gives it: its fuse burns for seven steps and its spot is one meter up, the
+     * spot keeping the {@code x} of the file.
+     */
+    public static final String PLACED = """
+        {
+          "file": "objects/bomb.json",
+          "values": {
+            "example:fuse": {"steps": 7},
+            "example:spot": {"y": 1.0}
+          }
+        }""";
+    /** Resource key of the level of the placed bomb, reported in the errors of its values. */
+    public static final String LEVEL = "levels/range.json";
+    /** Bombs created from the file alone by {@link #run(Log)}, which places one more with its values. */
     public static final int BOMBS = 3;
     /** The spot trait type: a new or removed spot is at the origin. */
     public static final TraitType<Spot> SPOT = new TraitType<>()
@@ -147,11 +166,28 @@ public final class ObjectDefinitionExample
     }
 
     /**
-     * Runs the example: creates three bombs from the definition, gives the first the fuse of the changed file, then
-     * reads the file with a typo.
+     * Reads the bomb definition with the values of a placed bomb over its own.
+     *
+     * @param registry The trait factories.
+     * @param placed The placed bomb, as JSON text, its values in its member {@link #VALUES}.
+     * @return The definition of the placed bomb.
+     * @throws DefinitionException If the file is not a valid object definition, or a value is refused (located in
+     *             {@link #LEVEL}).
+     */
+    public static ObjectDefinition readPlaced(TraitFactoryRegistry registry, String placed)
+    {
+        final JsonReader reader = new JsonReader();
+        return ObjectDefinition.read(reader.read(BOMB, SOURCE),
+                                     registry,
+                                     reader.read(placed, LEVEL).asObject().get(VALUES).asObject());
+    }
+
+    /**
+     * Runs the example: creates three bombs from the definition, gives the first the fuse of the changed file, places
+     * one more with its values, then reads the file with a typo.
      *
      * @param log The log, at level {@link LogLevel#INFO} or finer to see the steps.
-     * @return The bombs alive after the flush.
+     * @return The bombs alive after the flush: {@link #BOMBS} and the placed one.
      */
     public static int run(Log log)
     {
@@ -174,6 +210,10 @@ public final class ObjectDefinitionExample
         read(registry, LONGER).replaceTrait(bombs[0], FUSE_ID);
         world.flush();
         log.log(LogLevel.INFO, "Fuse steps after the file changed:", fuses.get(bombs[0]).getStepsLeft());
+
+        final long placed = readPlaced(registry, PLACED).create();
+        world.flush();
+        log.log(LogLevel.INFO, "Fuse steps of the placed bomb:", fuses.get(placed).getStepsLeft());
 
         try
         {

@@ -34,7 +34,8 @@ package com.b3dgs.lionengine;
  *
  * <p>
  * Immutable once read: any thread may read a value after its publication, for example through an asynchronous
- * handle (ADR-0019). Only the reader of this package creates values.
+ * handle (ADR-0019). Only the reader of this package creates values; {@link JsonObject#merge(JsonObject, JsonObject)}
+ * and {@link JsonObject#with(String, JsonValue)} combine values already read, each keeping its location (ADR-0379).
  * </p>
  *
  * @since 11.0.0
