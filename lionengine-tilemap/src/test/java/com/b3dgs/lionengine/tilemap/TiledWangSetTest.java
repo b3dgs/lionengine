@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.tilemap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -184,7 +185,7 @@ final class TiledWangSetTest
 
     /**
      * Without the property {@code autotile}, the rules of the tileset are those of its first wang set, the corner set
-     * of grass and water, and the auto-tiling shapes the water of the map.
+     * of grass and water, read from no rules file, and the auto-tiling shapes the water of the map.
      */
     @Test
     void testFirstSet()
@@ -193,6 +194,7 @@ final class TiledWangSetTest
         final AutoTileRules rules = map.getTileset().getAutoTileRules();
 
         assertEquals(SHORE_RULES, rules.size());
+        assertNull(map.getTileset().getAutoTileRulesKey());
         assertEquals(0, rules.getTerrain(0));
         assertEquals(1, rules.getTerrain(15));
         assertEquals(AutoTileRules.NO_TERRAIN, rules.getTerrain(20));
