@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.editor.swing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -33,10 +35,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.editor.ObjectSprite;
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * Test the {@link EditorState}: the defaults, the file written and read again, the recent projects, and the files
- * refused (desktop-editor.md decision 11, ADR-0363).
+ * Test the {@link EditorState}: the defaults, the file written and read again, the recent projects, the sprites chosen
+ * for object files, and the files refused (desktop-editor.md decision 11, ADR-0363, object-editors.md decision 8,
+ * ADR-0375).
  */
 final class EditorStateTest
 {
@@ -48,6 +53,8 @@ final class EditorStateTest
     private static final int TREE = 200;
     /** A divider. */
     private static final int PROBLEMS = 400;
+    /** The beginning of a state file with sprites, before the members of a sprite. */
+    private static final String SPRITES = "{\"format\": \"" + EditorState.FORMAT + "\", \"objectSprites\": [{";
 
     /**
      * Test the defaults, given when the file does not exist, and the per-user folder.
@@ -153,5 +160,61 @@ final class EditorStateTest
 
         Files.writeString(path, "{\"format\": \"" + EditorState.FORMAT + "\", \"other\": 1}", StandardCharsets.UTF_8);
         assertEquals(EditorState.DEFAULT_WIDTH, EditorState.read(file).getWidth());
+    }
+
+    /**
+     * Test the sprites chosen for object files: kept by the absolute and normalized file, forgotten, written and read
+     * again.
+     *
+     * @param temp A folder.
+     * @throws IOException If the file cannot be written or read.
+     */
+    @Test
+    void testObjectSprites(@TempDir Path temp) throws IOException
+    {
+        final EditorState state = new EditorState();
+        final File hero = temp.resolve("objects").resolve("hero.json").toFile();
+        final File crate = temp.resolve("objects").resolve("crate.json").toFile();
+        final ObjectSprite walk = new ObjectSprite(new ResourceKey("hero.json"), "walk");
+        final ObjectSprite open = new ObjectSprite(new ResourceKey("sheets/crate.json"), "open");
+
+        assertNull(state.getObjectSprite(hero));
+        state.setObjectSprite(hero, walk);
+        state.setObjectSprite(crate, open);
+        assertEquals(walk, state.getObjectSprite(temp.resolve("objects").resolve("..").resolve("objects/hero.json")
+                                                     .toFile()));
+        state.setObjectSprite(crate, null);
+        assertNull(state.getObjectSprite(crate));
+        state.setObjectSprite(crate, open);
+
+        final File file = temp.resolve(EditorState.FILE).toFile();
+        state.write(file);
+        final EditorState read = EditorState.read(file);
+
+        assertEquals(walk, read.getObjectSprite(hero));
+        assertEquals(open, read.getObjectSprite(crate));
+    }
+
+    /**
+     * Test the sprites refused: a member missing, a member of the wrong type, an animation empty.
+     *
+     * @param temp A folder.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testSpritesRefused(@TempDir Path temp) throws IOException
+    {
+        final File file = temp.resolve(EditorState.FILE).toFile();
+        final Path path = file.toPath();
+
+        Files.writeString(path, SPRITES + "\"object\": \"a.json\", \"sheet\": \"b.json\"}]}", StandardCharsets.UTF_8);
+        assertThrows(DefinitionException.class, () -> EditorState.read(file));
+        Files.writeString(path, SPRITES + "\"object\": 1, \"sheet\": \"b.json\", \"animation\": \"c\"}]}",
+                          StandardCharsets.UTF_8);
+        assertThrows(DefinitionException.class, () -> EditorState.read(file));
+        Files.writeString(path, SPRITES + "\"object\": \"a.json\", \"sheet\": \"b.json\", \"animation\": \"\"}]}",
+                          StandardCharsets.UTF_8);
+        final DefinitionException refused = assertThrows(DefinitionException.class, () -> EditorState.read(file));
+        assertInstanceOf(IllegalArgumentException.class, refused.getCause(), refused.getMessage());
     }
 }

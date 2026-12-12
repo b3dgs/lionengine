@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.editor.swing.CustomInspector;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The editor launcher of a game: the bombs of {@link ObjectDefinitionExample}, lit by the action {@link #LIGHT}
@@ -47,9 +48,15 @@ import com.b3dgs.lionengine.input.ActionKind;
  * {@value ObjectDefinitionExample#SPOT_ID}, and its bindings files ({@link #BINDINGS}), which bind its actions, and
  * applies an operation journal to them ({@code apply}), each group checked by the same readers; without this
  * launcher, the engine reports their ids and actions as unknown. A game whose files name others (the image of a
- * sprite sheet) gives its resource root too ({@link EditorRegistry#addRoot(String)}). A game that wants its own
- * component in the inspector registers the name of an inspector ({@link #INSPECTOR}, for its bindings file) and gives
- * the Swing component of that name to the launcher ({@link #getInspectors()}).
+ * sprite sheet) gives its resource root too ({@link EditorRegistry#addRoot(String)}). A game that draws its objects
+ * with a sprite gives the scale of its camera, the logical pixels per meter
+ * ({@link EditorRegistry#setPixelsPerMeter(double)}, {@link #PIXELS_PER_METER}), and, for an object file, the sheet
+ * file and the animation it is drawn with
+ * ({@link EditorRegistry#addObjectSprite(ResourceKey, ResourceKey, String)}, {@link #SPRITE_OBJECT}): the object tab
+ * of the editor then shows the object over its sprite, its shapes at the scale of the game. A game that gives no
+ * sprite lets the user choose one in the tab. A game that wants its own component in the
+ * inspector registers the name of an inspector ({@link #INSPECTOR}, for its bindings file) and gives the Swing
+ * component of that name to the launcher ({@link #getInspectors()}).
  * </p>
  *
  * <pre>
@@ -66,6 +73,14 @@ public final class BombEditor implements EditorExtension
     public static final Action LIGHT = new Action(0, "light", ActionKind.DIGITAL);
     /** The actions the game declares. */
     public static final List<Action> ACTIONS = List.of(LIGHT);
+    /** The scale of the game, in logical pixels per meter of its camera at zoom 1: a tile of 16 pixels is a meter. */
+    public static final double PIXELS_PER_METER = 16.0;
+    /** The object file of the editor examples the game draws with a sprite, in their project folder. */
+    public static final String SPRITE_OBJECT = "objects/hero.json";
+    /** The sprite sheet file of {@link #SPRITE_OBJECT}, in the same project folder. */
+    public static final String SPRITE_SHEET = "hero.json";
+    /** The animation of {@link #SPRITE_SHEET} that {@link #SPRITE_OBJECT} is drawn with. */
+    public static final String SPRITE_ANIMATION = "walk";
     /** The name of the inspector of the bindings file of the game, bound to its Swing component. */
     public static final String INSPECTOR = "bomb:bindings";
     /** The bindings file of the game, as it would be stored under {@code resources}. */
@@ -121,5 +136,9 @@ public final class BombEditor implements EditorExtension
             registry.addAction(action);
         }
         registry.addInspector(registry.getSchema("lionengine.bindings"), INSPECTOR);
+        registry.setPixelsPerMeter(PIXELS_PER_METER);
+        registry.addObjectSprite(new ResourceKey(SPRITE_OBJECT),
+                                 new ResourceKey(SPRITE_SHEET),
+                                 SPRITE_ANIMATION);
     }
 }

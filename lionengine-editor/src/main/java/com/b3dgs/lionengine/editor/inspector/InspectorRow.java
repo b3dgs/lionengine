@@ -80,6 +80,8 @@ public final class InspectorRow
     private final List<InspectorRow> rows = Collections.unmodifiableList(rowList);
     /** The values offered: of a choice, of the alternatives, of the forms, of the keys of a map. */
     private List<String> choices = List.of();
+    /** The keys a new entry of a map may take. */
+    private List<String> keyChoices = List.of();
     /** The form or the alternative written, {@code -1} if none. */
     private int form = -1;
     /** The key of an entry of a map, {@code null} for another row. */
@@ -342,6 +344,20 @@ public final class InspectorRow
     }
 
     /**
+     * Returns the keys a new entry of a map may still take (object-editors.md, "Trait ids", ADR-0370): the keys
+     * offered ({@link #getChoices()}) that the map does not write yet, so for the {@code traits} of an object
+     * definition the trait ids of {@link com.b3dgs.lionengine.editor.EditorRegistry#getTraits()} not in the file.
+     *
+     * @return The keys, in the order of {@link #getChoices()}; empty for a map whose keys are typed (no key offered),
+     *         for a map that writes every key offered, and for another kind; unmodifiable.
+     * @since 11.0.0
+     */
+    public List<String> getKeyChoices()
+    {
+        return keyChoices;
+    }
+
+    /**
      * Returns the form of a union or the alternative of a group written.
      *
      * @return The index of the form or of the alternative written (of the default of a union not written),
@@ -433,12 +449,14 @@ public final class InspectorRow
     /**
      * Tells whether an element can be added to a list, or an entry to a map.
      *
-     * @return {@code true} for a list below its maximum count, or a map.
+     * @return {@code true} for a list below its maximum count, or a map whose keys are typed or that may still take a
+     *         key offered ({@link #getKeyChoices()}).
      * @since 11.0.0
      */
     public boolean canAdd()
     {
-        return kind == RowKind.MAP || kind == RowKind.LIST && rows.size() < parameter.getMaxCount();
+        final boolean map = kind == RowKind.MAP && (choices.isEmpty() || !keyChoices.isEmpty());
+        return map || kind == RowKind.LIST && rows.size() < parameter.getMaxCount();
     }
 
     /**
@@ -492,6 +510,16 @@ public final class InspectorRow
     void setChoices(List<String> choices)
     {
         this.choices = choices;
+    }
+
+    /**
+     * Sets the keys a new entry of a map may still take.
+     *
+     * @param keyChoices The keys, unmodifiable.
+     */
+    void setKeyChoices(List<String> keyChoices)
+    {
+        this.keyChoices = keyChoices;
     }
 
     /**

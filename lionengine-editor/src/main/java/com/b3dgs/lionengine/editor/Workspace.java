@@ -30,6 +30,8 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
  * The project of the desktop editor, without a window: its data files by format with their problems, the documents
@@ -81,6 +83,8 @@ public final class Workspace
 {
     /** Prefix of the problem of a file that cannot be read. */
     static final String CANNOT_READ = "Cannot read the file: ";
+    /** Error of a file that is not a data file of the project. */
+    private static final String NOT_DATA = "Not a data file of the project: ";
 
     /**
      * Returns a file as the workspace names it.
@@ -200,6 +204,30 @@ public final class Workspace
     }
 
     /**
+     * Returns the resources a data file is read with (object-editors.md, "Resources of a file", ADR-0370): those of
+     * the nearest folder holding it whose path ends with a resource root of the registry, else of the folder of the
+     * project holding it, as {@code validate} checks it and its document is opened (ADR-0342 decision 2). A preview
+     * loads through them what the file names, the image of a sheet or the sheet of an object, by the keys the game
+     * uses.
+     *
+     * @param file A data file of the project (never {@code null}).
+     * @return New resources over that folder; they hold no stream.
+     * @throws IllegalArgumentException If the file is {@code null} or not a data file of the project.
+     * @since 11.0.0
+     */
+    public Resources getResources(File file)
+    {
+        final File path = normalize(file);
+        final Integer index = indexes.get(path);
+        if (index == null)
+        {
+            throw new IllegalArgumentException(NOT_DATA + file);
+        }
+        final File folder = fileFolders.get(index.intValue());
+        return new Resources(new FileProvider(DataFiles.locate(path, folder, registry.getRoots()).folder()));
+    }
+
+    /**
      * Returns the problems of the project.
      *
      * @return The problems of the data files, in the order of the files; a new list.
@@ -252,7 +280,7 @@ public final class Workspace
             final Integer index = indexes.get(path);
             if (index == null)
             {
-                throw new IllegalArgumentException("Not a data file of the project: " + file);
+                throw new IllegalArgumentException(NOT_DATA + file);
             }
             final byte[] bytes = Files.readAllBytes(path.toPath());
             document = OpenedFile.open(path, fileFolders.get(index.intValue()), registry, bytes);

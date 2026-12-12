@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-12",
+  "comment": "Object definition files of the object preview of the desktop editor (features/object-editors.md batch 5, ADR-0373), written by hand: hero.json (a position and a box, drawn with the walk of the hero sheet of the folder above, the pair given by ObjectPreviewExample), crate.json (a position and a trigger box above it), ball.json (a circle and no position: the preview places it at the origin) and wedge.json (a static rigid body, a convex triangle turned by 30 degrees); opened by ObjectPreviewExample and the tests of lionengine-editor."
+}

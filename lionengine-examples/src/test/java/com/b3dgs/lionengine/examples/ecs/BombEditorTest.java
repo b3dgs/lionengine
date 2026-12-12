@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.ecs;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -42,8 +43,11 @@ import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
+import com.b3dgs.lionengine.examples.editor.ObjectPreviewExample;
+import com.b3dgs.lionengine.examples.editor.SheetPreviewExample;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.file.FileProvider;
@@ -192,6 +196,27 @@ final class BombEditorTest
 
         assertEquals(BombEditor.INSPECTOR, model.getInspector());
         assertEquals("Bindings of bindings.json", label.getText());
+    }
+
+    /**
+     * Test the game data of the launcher for the object tab (object-editors.md batch 8, decisions 8 and 10): the scale
+     * of the game, and the sprite of the hero of the editor examples, the same pair as the one of the object preview
+     * example gives; an object file without a sprite has none.
+     */
+    @Test
+    void testGameData()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        new BombEditor().register(registry);
+
+        final ObjectSprite sprite = registry.getObjectSprite(new ResourceKey(BombEditor.SPRITE_OBJECT));
+
+        assertEquals(16.0, registry.getPixelsPerMeter(), 0.0);
+        assertEquals(new ResourceKey(ObjectPreviewExample.HERO), new ResourceKey(BombEditor.SPRITE_OBJECT));
+        assertEquals(new ResourceKey(SheetPreviewExample.HERO), sprite.sheet());
+        assertEquals(ObjectPreviewExample.WALK, sprite.animation());
+        assertNull(registry.getObjectSprite(new ResourceKey(ObjectDefinitionExample.SOURCE)));
     }
 
     /**

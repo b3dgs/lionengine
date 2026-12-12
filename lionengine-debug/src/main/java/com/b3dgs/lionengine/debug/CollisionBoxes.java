@@ -27,20 +27,22 @@ import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Outlines the collision boxes of the objects of a world, for a debug overlay (ADR-0215, REQ-DEBUG-004).
+ * Outlines the collision shapes of the objects of a world, for a debug overlay (ADR-0215, ADR-0377, REQ-DEBUG-004).
  *
  * <p>
- * Every object having a {@link Transformable} and a {@link Collidable} is drawn as the outline of its box, centered on
- * its position interpolated with the {@code alpha} of the render callback plus the offset of the box, as the
- * {@code CollisionSystem} sees it after the last step: in {@link #getSolidColor()} for a solid box, in
- * {@link #getTriggerColor()} for a trigger. The meters of the world, Y up, become pixels of the logical frame, Y down,
- * through the {@link ViewTransform} of a camera. A box of no area (a size of {@code 0}) draws nothing. The objects are
- * those of the query as of the last flush of the world.
+ * Every object having a {@link Transformable} and a {@link Collidable} is drawn as the outline of its shape, centered
+ * on its position interpolated with the {@code alpha} of the render callback plus the offset of the shape, as the
+ * {@code CollisionSystem} sees it after the last step: a box as the outline of its rectangle, a circle
+ * ({@link Collidable#isCircle()}) as the outline of its circle, of its radius through the scale of the view; in
+ * {@link #getSolidColor()} for a solid shape, in {@link #getTriggerColor()} for a trigger. The meters of the world, Y
+ * up, become pixels of the logical frame, Y down, through the {@link ViewTransform} of a camera. A shape of no area (a
+ * size or a radius of {@code 0}) draws nothing. The objects are those of the query as of the last flush of the world.
+ * The rigid bodies of {@code dynamics} are outlined by {@link BodyOutlines}.
  * </p>
  *
  * <p>
  * The outlines are entries of the {@link Shapes} given to {@link #draw(CommandBuffer, Shapes, ViewTransform, double)},
- * with its line width, layer and blend mode; their color is set by the drawing and left at the color of the last box.
+ * with its line width, layer and blend mode; their color is set by the drawing and left at the color of the last shape.
  * The query of the objects is created with this object and lives with the world. Runtime thread only; drawing
  * allocates nothing.
  * </p>
@@ -69,6 +71,26 @@ public final class CollisionBoxes
         if (argument == null)
         {
             throw new IllegalArgumentException(name + " must not be null");
+        }
+    }
+
+    /**
+     * Checks the arguments of a drawing.
+     *
+     * @param commands The command buffer of the frame.
+     * @param shapes The shapes.
+     * @param view The view of the camera.
+     * @param alpha The interpolation factor.
+     * @throws IllegalArgumentException If an argument is {@code null} or {@code alpha} is outside [0, 1].
+     */
+    static void checkDraw(CommandBuffer commands, Shapes shapes, ViewTransform view, double alpha)
+    {
+        checkNotNull(commands, "Commands");
+        checkNotNull(shapes, "Shapes");
+        checkNotNull(view, "View");
+        if (!(alpha >= 0.0 && alpha <= 1.0))
+        {
+            throw new IllegalArgumentException("Alpha outside [0, 1]: " + alpha);
         }
     }
 
@@ -137,26 +159,20 @@ public final class CollisionBoxes
     }
 
     /**
-     * Draws the outline of the box of each object.
+     * Draws the outline of the shape of each object: a box as a rectangle, a circle as a circle.
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @param shapes The shapes that draw the outlines, with their width, layer and blend mode (never {@code null}).
      * @param view The view of the camera, from meters to pixels of the logical frame (never {@code null}).
      * @param alpha The interpolation factor of the render callback, in [0, 1].
-     * @return The number of boxes drawn: the objects whose box has an area.
+     * @return The number of shapes drawn: the objects whose shape has an area.
      * @throws IllegalArgumentException If an argument is {@code null} or {@code alpha} is outside [0, 1]; nothing is
      *             drawn then.
      * @throws IllegalStateException If the shapes are closed.
      */
     public int draw(CommandBuffer commands, Shapes shapes, ViewTransform view, double alpha)
     {
-        checkNotNull(commands, "Commands");
-        checkNotNull(shapes, "Shapes");
-        checkNotNull(view, "View");
-        if (!(alpha >= 0.0 && alpha <= 1.0))
-        {
-            throw new IllegalArgumentException("Alpha outside [0, 1]: " + alpha);
-        }
+        checkDraw(commands, shapes, view, alpha);
         int drawn = 0;
         final int size = query.getCount();
         for (int position = 0; position < size; position++)
@@ -173,13 +189,13 @@ public final class CollisionBoxes
     }
 
     /**
-     * Draws the outline of one box.
+     * Draws the outline of one shape: its rectangle, or its circle.
      *
      * @param commands The command buffer of the frame.
      * @param shapes The shapes.
      * @param view The view of the camera.
      * @param position The position of the object.
-     * @param box The box of the object, with an area.
+     * @param box The shape of the object, with an area.
      * @param alpha The interpolation factor.
      */
     private static void outline(CommandBuffer commands,
@@ -191,12 +207,22 @@ public final class CollisionBoxes
     {
         final double x = position.getPreviousX() + (position.getX() - position.getPreviousX()) * alpha;
         final double y = position.getPreviousY() + (position.getY() - position.getPreviousY()) * alpha;
-        final double halfWidth = box.getWidth() * HALF;
-        final double halfHeight = box.getHeight() * HALF;
-        final double left = view.toScreenX(x + box.getOffsetX() - halfWidth);
-        final double right = view.toScreenX(x + box.getOffsetX() + halfWidth);
-        final double top = view.toScreenY(y + box.getOffsetY() + halfHeight);
-        final double bottom = view.toScreenY(y + box.getOffsetY() - halfHeight);
-        shapes.rectangle(commands, (float) left, (float) top, (float) (right - left), (float) (bottom - top));
+        if (box.isCircle())
+        {
+            final double centerX = view.toScreenX(x + box.getOffsetX());
+            final double centerY = view.toScreenY(y + box.getOffsetY());
+            final double radius = box.getRadius() * view.scale();
+            shapes.circle(commands, (float) centerX, (float) centerY, (float) radius);
+        }
+        else
+        {
+            final double halfWidth = box.getWidth() * HALF;
+            final double halfHeight = box.getHeight() * HALF;
+            final double left = view.toScreenX(x + box.getOffsetX() - halfWidth);
+            final double right = view.toScreenX(x + box.getOffsetX() + halfWidth);
+            final double top = view.toScreenY(y + box.getOffsetY() + halfHeight);
+            final double bottom = view.toScreenY(y + box.getOffsetY() - halfHeight);
+            shapes.rectangle(commands, (float) left, (float) top, (float) (right - left), (float) (bottom - top));
+        }
     }
 }

@@ -19,9 +19,12 @@ package com.b3dgs.lionengine.examples.debug;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.debug.BodyOutlines;
 import com.b3dgs.lionengine.debug.CollisionBoxes;
+import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.traits.Collidable;
@@ -33,7 +36,8 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * The world of {@link DebugOverlayExample}: three crates bouncing between the edges of the frame across a trigger
  * zone, each bounce logged at {@link LogLevel#INFO}, drawn as filled rectangles with their collision boxes outlined by
- * {@link CollisionBoxes} (REQ-DEBUG-004, ADR-0215).
+ * {@link CollisionBoxes}, beside a ball standing still, its circle outlined as a circle, and a turning plank, a rigid
+ * body whose oriented box is outlined at its angle by {@link BodyOutlines} (REQ-DEBUG-004, ADR-0215, ADR-0377).
  *
  * @since 11.0.0
  */
@@ -51,6 +55,22 @@ final class Crates
     static final int CRATE_LAYER = 1;
     /** Layer of the collision boxes, above the crates. */
     static final int BOX_LAYER = 2;
+    /** Horizontal position of the ball, in meters. */
+    static final double BALL_X = 8.0;
+    /** Vertical position of the ball, in meters. */
+    static final double BALL_Y = 16.5;
+    /** Radius of the ball, in meters. */
+    static final double BALL_RADIUS = 1.0;
+    /** Horizontal position of the plank, in meters. */
+    static final double PLANK_X = 24.0;
+    /** Vertical position of the plank, in meters. */
+    static final double PLANK_Y = 16.5;
+    /** Half width of the plank, in meters. */
+    static final double PLANK_HALF_WIDTH = 1.5;
+    /** Half height of the plank, in meters. */
+    static final double PLANK_HALF_HEIGHT = 0.25;
+    /** Turn of the plank, in degrees per second, counter-clockwise. */
+    static final double PLANK_SPIN = 45.0;
 
     /** Heights of the crates, in meters. */
     private static final double[] HEIGHTS =
@@ -80,10 +100,16 @@ final class Crates
     private final TraitStorage<Movable> movables = world.register(Movable.TYPE);
     /** Collision boxes. */
     private final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
+    /** Rigid bodies. */
+    private final TraitStorage<RigidBody> bodies = world.register(RigidBody.TYPE);
     /** Ids of the crates. */
     private final long[] ids = new long[HEIGHTS.length];
     /** Outlines of the collision boxes. */
     private final CollisionBoxes boxes;
+    /** Outlines of the rigid bodies. */
+    private final BodyOutlines outlines;
+    /** Id of the plank. */
+    private final long plank;
     /** View from meters to pixels, Y up to Y down. */
     private final ViewTransform view;
     /** Log of the bounces. */
@@ -119,6 +145,12 @@ final class Crates
         final Collidable area = collidables.add(zone);
         area.setSize(ZONE_WIDTH, heightMeters);
         area.setTrigger(true);
+        final long ball = world.create();
+        transformables.add(ball).setPosition(BALL_X, BALL_Y);
+        collidables.add(ball).setRadius(BALL_RADIUS);
+        plank = world.create();
+        transformables.add(plank).setPosition(PLANK_X, PLANK_Y);
+        bodies.add(plank).setShape(new OrientedBox(0.0, 0.0, PLANK_HALF_WIDTH, PLANK_HALF_HEIGHT, 0.0));
         world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
         world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
         world.flush();
@@ -128,11 +160,13 @@ final class Crates
             position.setPreviousPosition(position.getX(), position.getY());
         }
         boxes = new CollisionBoxes(world, transformables, collidables);
+        outlines = new BodyOutlines(world, transformables, bodies);
         view = new ViewTransform(PIXELS_PER_METER, 0.0, height);
     }
 
     /**
-     * Moves the crates one step and turns back those that reach an edge.
+     * Moves the crates one step, turns back those that reach an edge, and turns the plank: no dynamics system runs,
+     * the plank only shows its outline at its angle.
      *
      * @param stepSeconds The step, in seconds.
      */
@@ -140,6 +174,8 @@ final class Crates
     {
         world.update(stepSeconds);
         steps++;
+        final RigidBody body = bodies.get(plank);
+        body.setAngle(body.getAngle() + PLANK_SPIN * stepSeconds);
         for (int i = 0; i < ids.length; i++)
         {
             final double x = transformables.get(ids[i]).getX();
@@ -157,7 +193,8 @@ final class Crates
     }
 
     /**
-     * Draws the crates as filled rectangles, then the outlines of the collision boxes above them.
+     * Draws the crates as filled rectangles, then the outlines of the collision boxes and of the rigid bodies above
+     * them.
      *
      * @param commands The command buffer of the frame.
      * @param shapes The shapes.
@@ -177,6 +214,17 @@ final class Crates
         }
         shapes.layer(BOX_LAYER).width(1.0F);
         boxes.draw(commands, shapes, view, alpha);
+        outlines.draw(commands, shapes, view, alpha);
+    }
+
+    /**
+     * Returns the angle of the plank.
+     *
+     * @return The angle, in degrees, counter-clockwise.
+     */
+    double getPlankAngle()
+    {
+        return bodies.get(plank).getAngle();
     }
 
     /**

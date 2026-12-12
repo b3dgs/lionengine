@@ -18,10 +18,7 @@ package com.b3dgs.lionengine.editor.swing;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Function;
 
 import javax.swing.JButton;
@@ -172,30 +169,24 @@ final class StructureEditors
     }
 
     /**
-     * Asks the key of a new entry of a map (among the keys offered not written, else typed), then adds it.
+     * Asks the key of a new entry of a map, then adds it: chosen in a combo box among the keys the map may still take
+     * ({@link InspectorRow#getKeyChoices()}, the trait ids not in the file for the traits of an object definition,
+     * object-editors.md, ADR-0370), else typed when the map offers no key.
      *
      * @param panel The inspector.
      * @param map The row of the map.
      */
     static void put(InspectorPanel panel, InspectorRow map)
     {
-        final Set<String> written = new HashSet<>();
-        for (final InspectorRow entry : map.getRows())
-        {
-            written.add(entry.getKey());
-        }
-        final List<String> offered = new ArrayList<>();
-        for (final String choice : map.getChoices())
-        {
-            if (!written.contains(choice))
-            {
-                offered.add(choice);
-            }
-        }
+        final List<String> offered = map.getKeyChoices();
         final String key;
-        if (offered.isEmpty())
+        if (map.getChoices().isEmpty())
         {
             key = panel.getDialogs().askText(KEY + map.getName(), "");
+        }
+        else if (offered.isEmpty())
+        {
+            key = null;
         }
         else
         {

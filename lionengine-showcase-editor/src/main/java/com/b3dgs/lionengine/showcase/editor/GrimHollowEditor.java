@@ -29,7 +29,9 @@ import com.b3dgs.lionengine.showcase.hollow.Game;
 /**
  * The editor launcher of Grim Hollow (ADR-0342, ADR-0367, REQ-EDIT-012): the window and the command line of the editor
  * with the extension of the engine and this one, which gives the resource root of the game, the folder of its {@link
- * Game}, its actions ({@link Game#getActions()}) and the tile count of its auto-tiling rules ({@value #RULES}).
+ * Game}, its actions ({@link Game#getActions()}), its scale ({@link #PIXELS_PER_METER}) and the tile count of its
+ * auto-tiling rules ({@value #RULES}). The folder holds sprite sheets ({@code sheets/goblin.json}) but no object file,
+ * so no object file is paired with a sheet here.
  *
  * <p>
  * The rules are named by the Tiled tileset {@value #TILESET}, whose loader checks them against the
@@ -46,6 +48,13 @@ public final class GrimHollowEditor implements EditorExtension
     static final String TILESET = "levels/hollow.tsj";
     /** The member of the tile count of a Tiled tileset. */
     static final String TILE_COUNT = "tilecount";
+    /** Width of the view of the camera of the game at zoom 1, in meters: the camera of its play scene. */
+    static final double VIEW_WIDTH = 20.0;
+    /**
+     * Scale of the game, in logical pixels per meter of its camera at zoom 1 (ADR-0014, ADR-0376): the logical width of
+     * its {@link Game} divided by {@link #VIEW_WIDTH}, 32 pixels a meter, a tile being one meter.
+     */
+    static final double PIXELS_PER_METER = Game.WIDTH / VIEW_WIDTH;
 
     /**
      * Opens the window of the editor on the data of the game, or runs a command of the command line with the
@@ -71,7 +80,7 @@ public final class GrimHollowEditor implements EditorExtension
     @Override
     public void register(EditorRegistry registry)
     {
-        GameRegistration.register(registry, Game.class, Game.getActions());
+        GameRegistration.register(registry, Game.class, Game.getActions(), PIXELS_PER_METER);
         final Resources resources = PackagedResources.create(Game.class);
         final JsonReader reader = new JsonReader();
         final byte[] bytes = resources.readBytes(new ResourceKey(TILESET), reader.getMaxDocumentSize());

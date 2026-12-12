@@ -16,7 +16,10 @@
  */
 package com.b3dgs.lionengine.ecs;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
@@ -53,10 +56,15 @@ import com.b3dgs.lionengine.Schema;
  */
 public final class TraitFactoryRegistry
 {
+    /** The message of a missing world. */
+    private static final String ERROR_WORLD = "World must not be null";
+
     /** The world of the storages. */
     private final World world;
     /** The entry factories by id. */
     private final Registry<DefinedTrait> registry = new Registry<>();
+    /** The registrations, in registration order, kept for {@link #copy(World)} and {@link #getStorage(TraitType)}. */
+    private final List<Registration<?>> registrations = new ArrayList<>();
 
     /**
      * Creates an empty registry for a world.
@@ -68,7 +76,7 @@ public final class TraitFactoryRegistry
     {
         if (world == null)
         {
-            throw new IllegalArgumentException("World must not be null");
+            throw new IllegalArgumentException(ERROR_WORLD);
         }
         this.world = world;
     }
@@ -103,6 +111,89 @@ public final class TraitFactoryRegistry
         {
             registry.register(id, schema, parameters -> createEntry(id, storage, factory, parameters));
         }
+        registrations.add(new Registration<>(id, storage, factory));
+    }
+
+    /**
+     * Creates a registry over another world with the same ids, the same factories and the same trait types
+     * (ADR-0372, REQ-EDIT-012).
+     *
+     * <p>
+     * Each trait type this registry holds is registered in {@code target} with {@link World#register(TraitType)}, in
+     * the order of the first id naming it, and each id is registered again in the returned registry, in registration
+     * order, with that storage: two ids that share a storage here share one in the copy. The factories are shared,
+     * not copied: both registries call the same {@link TraitFactory} instances, so a factory that keeps state keeps
+     * it for both, and the {@link Schema} of an id is the one its factory declares. The {@link TraitType} instances are
+     * shared too, as {@link World#register(TraitType)} allows. An object created from a definition read over the copy
+     * lives in {@code target} only; this registry, its world and its objects are not changed. The copy does not follow
+     * later registrations of this registry.
+     * </p>
+     *
+     * <p>
+     * The check comes first: when an error is thrown, nothing was registered in {@code target}.
+     * </p>
+     *
+     * @param target The world of the copy, in which none of the trait types of this registry is registered yet (never
+     *            {@code null}).
+     * @return The new registry, over {@code target}.
+     * @throws IllegalArgumentException If {@code target} is {@code null}, or a trait type of this registry is already
+     *             registered in {@code target} (this registry's own world included).
+     * @throws IllegalStateException If {@code target} is flushing or failed.
+     */
+    public TraitFactoryRegistry copy(World target)
+    {
+        if (target == null)
+        {
+            throw new IllegalArgumentException(ERROR_WORLD);
+        }
+        for (int i = 0; i < registrations.size(); i++)
+        {
+            target.checkRegistrable(registrations.get(i).storage.getType());
+        }
+        final TraitFactoryRegistry copy = new TraitFactoryRegistry(target);
+        final Map<TraitStorage<?>, TraitStorage<?>> storages = new HashMap<>();
+        for (int i = 0; i < registrations.size(); i++)
+        {
+            copyRegistration(registrations.get(i), copy, storages);
+        }
+        return copy;
+    }
+
+    /**
+     * Returns the storage this registry fills for a trait type (ADR-0373, REQ-EDIT-012).
+     *
+     * <p>
+     * The storage given to {@link #register(String, TraitStorage, TraitFactory)} for the first id of that type; for a
+     * registry made by {@link #copy(World)}, the storage the copy registered in its world. A caller that let a copy
+     * register the trait types reads and queries the objects of that world through it: the object preview of the
+     * editor draws the shapes of the object it created over a copy with the debug drawing, which takes the storages
+     * of its world.
+     * </p>
+     *
+     * @param <T> The trait class.
+     * @param type The trait type (never {@code null}).
+     * @return The storage of the type in the world of this registry, {@code null} if no id of this registry has that
+     *         type.
+     * @throws IllegalArgumentException If {@code type} is {@code null}.
+     * @since 11.0.0
+     */
+    @SuppressWarnings("unchecked")
+    public <T> TraitStorage<T> getStorage(TraitType<T> type)
+    {
+        if (type == null)
+        {
+            throw new IllegalArgumentException("Trait type must not be null");
+        }
+        TraitStorage<T> found = null;
+        for (int i = 0; found == null && i < registrations.size(); i++)
+        {
+            final TraitStorage<?> storage = registrations.get(i).storage;
+            if (storage.getType() == type)
+            {
+                found = (TraitStorage<T>) storage;
+            }
+        }
+        return found;
     }
 
     /**
@@ -136,6 +227,39 @@ public final class TraitFactoryRegistry
     World getWorld()
     {
         return world;
+    }
+
+    /**
+     * Registers a registration of this registry in a copy, the trait type once per storage.
+     *
+     * @param <T> The trait class.
+     * @param registration The registration to copy.
+     * @param copy The registry of the copy.
+     * @param storages The storages of the copy by source storage, filled by the first id of each trait type.
+     */
+    private static <T> void copyRegistration(Registration<T> registration,
+                                             TraitFactoryRegistry copy,
+                                             Map<TraitStorage<?>, TraitStorage<?>> storages)
+    {
+        final TraitStorage<T> storage = getCopyStorage(registration.storage, copy.world, storages);
+        copy.register(registration.id, storage, registration.factory);
+    }
+
+    /**
+     * Gets the storage of a trait type in the world of the copy, registering the type at its first use.
+     *
+     * @param <T> The trait class.
+     * @param source The storage of the source world.
+     * @param world The world of the copy.
+     * @param storages The storages of the copy by source storage.
+     * @return The storage of the same trait type in {@code world}.
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> TraitStorage<T> getCopyStorage(TraitStorage<T> source,
+                                                      World world,
+                                                      Map<TraitStorage<?>, TraitStorage<?>> storages)
+    {
+        return (TraitStorage<T>) storages.computeIfAbsent(source, key -> world.register(key.getType()));
     }
 
     /**
@@ -176,5 +300,17 @@ public final class TraitFactoryRegistry
             throw new IllegalStateException("Trait factory returned null for " + id);
         }
         return new TraitEntry<>(id, storage, initializer);
+    }
+
+    /**
+     * One registration: what {@link #register(String, TraitStorage, TraitFactory)} was given.
+     *
+     * @param <T> The trait class.
+     * @param id The registry id.
+     * @param storage The storage of the trait type.
+     * @param factory The factory.
+     */
+    private record Registration<T>(String id, TraitStorage<T> storage, TraitFactory<T> factory)
+    {
     }
 }

@@ -1,0 +1,228 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.editor.swing;
+
+import java.awt.FlowLayout;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
+
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JPanel;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
+
+import com.b3dgs.lionengine.editor.view.EngineView;
+
+/**
+ * The controls every view of the editor shares (desktop-editor.md decision 14, object-editors.md decision 14,
+ * ADR-0366, ADR-0374): play and pause, one step, the time scale (1, 1/2, 1/4), the whole zoom from {@value #MIN_ZOOM}
+ * to {@value #MAX_ZOOM} and the background color; a tab adds the controls of its own preview between the time scale
+ * and the zoom ({@link #add(JComponent)}). Their values are the editor's own state for the life of the tab, never
+ * written in a game file. Thread: the Swing event thread.
+ */
+final class ViewControls
+{
+    /** The name of the play and pause button. */
+    static final String NAME_PLAY = "play";
+    /** The name of the one step button. */
+    static final String NAME_STEP = "step";
+    /** The name of the time scale combo box. */
+    static final String NAME_SCALE = "scale";
+    /** The name of the zoom spinner. */
+    static final String NAME_ZOOM = "zoom";
+    /** The name of the background button. */
+    static final String NAME_BACKGROUND = "background";
+    /** The text of the play button while paused. */
+    static final String TEXT_PLAY = "Play";
+    /** The text of the play button while running. */
+    static final String TEXT_PAUSE = "Pause";
+    /** The smallest zoom of the previews. */
+    static final int MIN_ZOOM = 1;
+    /** The largest zoom of the previews. */
+    static final int MAX_ZOOM = 8;
+    /** The labels of the time scales, in the order of {@link #SCALES}. */
+    private static final String[] LABELS =
+    {
+        "1", "1/2", "1/4"
+    };
+    /** The time scales. */
+    private static final double[] SCALES =
+    {
+        EngineView.SCALE_NORMAL, EngineView.SCALE_HALF, EngineView.SCALE_QUARTER
+    };
+    /** The controls after those added by a tab: the zoom and the background. */
+    private static final int LAST_CONTROLS = 2;
+    /** Opaque bits of a color. */
+    private static final int OPAQUE = 0xFF000000;
+    /** The color bits of a color. */
+    private static final int RGB = 0xFFFFFF;
+
+    /**
+     * Creates a button of a bar.
+     *
+     * @param name The name of the button.
+     * @param text The text of the button.
+     * @return The button.
+     */
+    static JButton button(String name, String text)
+    {
+        final JButton button = new JButton(text);
+        button.setName(name);
+        return button;
+    }
+
+    /** The loop of the view. */
+    private final EngineView view;
+    /** The questions: the background color. */
+    private final InspectorDialogs dialogs;
+    /** Gives the background of the preview, {@code 0xRRGGBB}, or a negative value for none. */
+    private final IntSupplier background;
+    /** Sets the background of the preview, {@code 0xRRGGBB}. */
+    private final IntConsumer setBackground;
+    /** Sets the zoom of the preview. */
+    private final IntConsumer setZoom;
+    /** The bar of the controls. */
+    private final JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    /** The play and pause button. */
+    private final JButton play = button(NAME_PLAY, TEXT_PAUSE);
+    /** The one step button. */
+    private final JButton step = button(NAME_STEP, "Step");
+    /** The background button. */
+    private final JButton color = button(NAME_BACKGROUND, "Background");
+    /** The time scale. */
+    private final JComboBox<String> scale = new JComboBox<>(LABELS);
+    /** The zoom. */
+    private final JSpinner zoom = new JSpinner(new SpinnerNumberModel(MIN_ZOOM, MIN_ZOOM, MAX_ZOOM, 1));
+
+    /**
+     * Creates the controls of a view; {@link #bind()} binds their actions.
+     *
+     * @param view The loop of the view (never {@code null}).
+     * @param dialogs The questions, for the background color (never {@code null}).
+     * @param setZoom Sets the zoom of the preview, from {@value #MIN_ZOOM} to {@value #MAX_ZOOM} (never
+     *            {@code null}).
+     * @param background Gives the background of the preview, {@code 0xRRGGBB}, or a negative value for none, the
+     *            {@code NO_BACKGROUND} of the previews (never {@code null}).
+     * @param setBackground Sets the background of the preview, {@code 0xRRGGBB} (never {@code null}).
+     */
+    ViewControls(EngineView view,
+                 InspectorDialogs dialogs,
+                 IntConsumer setZoom,
+                 IntSupplier background,
+                 IntConsumer setBackground)
+    {
+        super();
+        this.view = view;
+        this.dialogs = dialogs;
+        this.background = background;
+        this.setBackground = setBackground;
+        this.setZoom = setZoom;
+        scale.setName(NAME_SCALE);
+        scale.setToolTipText("Time scale");
+        zoom.setName(NAME_ZOOM);
+        zoom.setToolTipText("Zoom");
+        bar.add(play);
+        bar.add(step);
+        bar.add(scale);
+        bar.add(zoom);
+        bar.add(color);
+    }
+
+    /**
+     * Binds the actions of the controls.
+     *
+     * @return The controls.
+     */
+    ViewControls bind()
+    {
+        play.addActionListener(event -> togglePlay());
+        step.addActionListener(event -> step());
+        scale.addActionListener(event -> view.setTimeScale(SCALES[scale.getSelectedIndex()]));
+        zoom.addChangeListener(event -> setZoom.accept(((Number) zoom.getValue()).intValue()));
+        color.addActionListener(event -> chooseBackground());
+        return this;
+    }
+
+    /**
+     * Adds a control of the preview to the bar, after the time scale and the controls added before, before the zoom.
+     *
+     * @param control The control.
+     */
+    void add(JComponent control)
+    {
+        bar.add(control, bar.getComponentCount() - LAST_CONTROLS);
+    }
+
+    /**
+     * Returns the bar of the controls.
+     *
+     * @return The bar.
+     */
+    JComponent getComponent()
+    {
+        return bar;
+    }
+
+    /**
+     * Pauses a running view, resumes a paused one.
+     */
+    void togglePlay()
+    {
+        if (view.isPaused())
+        {
+            view.play();
+        }
+        else
+        {
+            view.pause();
+        }
+        updatePlay();
+    }
+
+    /**
+     * Runs one step of the view, pausing it first.
+     */
+    void step()
+    {
+        view.step();
+        updatePlay();
+    }
+
+    /**
+     * Asks the background color and gives it to the preview; nothing if cancelled.
+     */
+    void chooseBackground()
+    {
+        final int current = background.getAsInt();
+        final int shown = current < 0 ? OPAQUE : OPAQUE | current;
+        final Integer chosen = dialogs.chooseColor(shown, false);
+        if (chosen != null)
+        {
+            setBackground.accept(chosen.intValue() & RGB);
+        }
+    }
+
+    /**
+     * Shows the text of the play button for the state of the view.
+     */
+    private void updatePlay()
+    {
+        play.setText(view.isPaused() ? TEXT_PLAY : TEXT_PAUSE);
+    }
+}

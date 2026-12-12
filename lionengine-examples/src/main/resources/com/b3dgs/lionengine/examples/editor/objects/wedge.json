@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.object",
+  "version": 1,
+  "traits": {
+    "lionengine:transformable": {"x": 0.0, "y": -3.0},
+    "lionengine:rigid-body": {"type": "static", "vertices": [-1.0, -0.5, 1.0, -0.5, 0.0, 0.75], "angle": 30.0}
+  }
+}

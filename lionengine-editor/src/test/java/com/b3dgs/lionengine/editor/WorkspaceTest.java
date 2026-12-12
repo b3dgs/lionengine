@@ -251,6 +251,37 @@ final class WorkspaceTest
     }
 
     /**
+     * Test the resources of a file (object-editors.md batch 3, ADR-0370): under a resource root, those of the folder of
+     * the root, the key of its document found in them; outside any root, those of the folder of the project; a file
+     * that is not a data file of the project refused.
+     *
+     * @param temp The folder of the project.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testResources(@TempDir Path temp) throws IOException
+    {
+        final File inRoot = Projects.write(temp, "game/data/" + Projects.DUST, Projects.DRAG_TWO);
+        final File outside = Projects.write(temp, "other/dust.json", Projects.DRAG_TWO);
+        final File notes = Projects.write(temp, "notes.txt", "text");
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        registry.addRoot("game/data");
+        final Workspace workspace = new Workspace(registry, List.of(temp.toFile()));
+
+        final Resources root = workspace.getResources(inRoot);
+        final Resources project = workspace.getResources(outside);
+
+        assertTrue(root.exists(workspace.open(inRoot).getKey()));
+        assertTrue(root.exists(new ResourceKey(Projects.DUST)));
+        assertFalse(root.exists(new ResourceKey("other/dust.json")));
+        assertTrue(project.exists(new ResourceKey("other/dust.json")));
+        assertTrue(project.exists(new ResourceKey("game/data/" + Projects.DUST)));
+        assertThrows(IllegalArgumentException.class, () -> workspace.getResources(notes));
+        assertThrows(IllegalArgumentException.class, () -> workspace.getResources(null));
+    }
+
+    /**
      * Test that save all saves the changed documents only, and that a closed document is dropped.
      *
      * @param temp The folder of the project.

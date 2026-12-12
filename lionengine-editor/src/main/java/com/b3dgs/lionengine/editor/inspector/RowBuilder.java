@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.editor.inspector;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import com.b3dgs.lionengine.Alternatives;
@@ -377,6 +378,28 @@ final class RowBuilder
         };
     }
 
+    /**
+     * Returns the keys offered that a map does not write yet.
+     *
+     * @param keys The keys offered.
+     * @param entries The entries written, {@code null} if none.
+     * @return The keys not written, in their order; unmodifiable.
+     */
+    private static List<String> unwritten(List<String> keys, JsonObject entries)
+    {
+        final List<String> free = new ArrayList<>(keys.size());
+        final int count = keys.size();
+        for (int i = 0; i < count; i++)
+        {
+            final String key = keys.get(i);
+            if (entries == null || !entries.has(key))
+            {
+                free.add(key);
+            }
+        }
+        return Collections.unmodifiableList(free);
+    }
+
     /** The registry of the traits and of the inspectors of the extensions. */
     private final EditorRegistry registry;
     /** The root of the document. */
@@ -627,7 +650,8 @@ final class RowBuilder
     {
         final Parameter<?> map = row.getParameter();
         final boolean registered = isRegistered(map.getElement());
-        row.setChoices(keysOf(map));
+        final List<String> keys = keysOf(map);
+        row.setChoices(keys);
         final JsonValue value = row.getValue();
         final JsonObject entries = value != null && value.getKind() == JsonValue.Kind.OBJECT ? value.asObject() : null;
         for (int i = 0; entries != null && i < entries.size(); i++)
@@ -641,6 +665,7 @@ final class RowBuilder
                 row.add(entry);
             }
         }
+        row.setKeyChoices(unwritten(keys, entries));
     }
 
     /**

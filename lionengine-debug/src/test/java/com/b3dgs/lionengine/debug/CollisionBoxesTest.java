@@ -163,6 +163,41 @@ final class CollisionBoxesTest
     }
 
     /**
+     * A circle is outlined as a circle of its radius through the scale of the view, centered on its position plus its
+     * offset; a circle of radius {@code 0} draws nothing.
+     */
+    @Test
+    void testCircle()
+    {
+        final Collidable circle = object(4.0, 5.0, 5.0, 0.0, 0.0);
+        circle.setRadius(1.0);
+        circle.setOffset(0.5, 0.0);
+        object(1.0, 1.0, 1.0, 0.0, 0.0).setRadius(0.0);
+        world.flush();
+        final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables);
+        final RecordingBackend backend = new RecordingBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final CommandBuffer expected = new CommandBuffer(WIDTH, HEIGHT, 1);
+        try (Shapes shapes = new Shapes(backend))
+        {
+            assertEquals(1, boxes.draw(commands, shapes, VIEW, 0.5));
+            shapes.circle(expected, 50.0F, 50.0F, 10.0F);
+        }
+        backend.present(expected);
+        final List<RecordedCommand> reference = backend.getLastFrame();
+        backend.present(commands);
+        final List<RecordedCommand> frame = backend.getLastFrame();
+
+        assertEquals(reference.size(), frame.size());
+        assertTrue(frame.size() > 4, () -> "Entries: " + frame.size());
+        final float[] bounds = bounds(frame, CollisionBoxes.DEFAULT_SOLID);
+        assertEquals(40.0F, bounds[0], EPSILON);
+        assertEquals(40.0F, bounds[1], EPSILON);
+        assertEquals(60.0F, bounds[2], EPSILON);
+        assertEquals(60.0F, bounds[3], EPSILON);
+    }
+
+    /**
      * The colors are set by the game.
      */
     @Test
@@ -221,7 +256,12 @@ final class CollisionBoxesTest
     {
         for (int i = 0; i < 16; i++)
         {
-            object(i, i, i, 1.0, 1.0).setTrigger(i % 2 == 0);
+            final Collidable box = object(i, i, i, 1.0, 1.0);
+            box.setTrigger(i % 2 == 0);
+            if (i % 4 == 0)
+            {
+                box.setRadius(1.0);
+            }
         }
         world.flush();
         final CollisionBoxes boxes = new CollisionBoxes(world, transformables, collidables);

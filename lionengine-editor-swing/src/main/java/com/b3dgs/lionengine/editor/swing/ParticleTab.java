@@ -16,17 +16,18 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.BorderLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.File;
 
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
 import javax.swing.JSplitPane;
 
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.ParticlePreview;
+import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * The tab of a particle file (desktop-editor.md "The particle editor", decisions 14 and 17, ADR-0366): its inspector,
@@ -41,7 +42,7 @@ import com.b3dgs.lionengine.editor.view.ParticlePreview;
  * tab. Thread: the Swing event thread.
  * </p>
  */
-final class ParticleTab
+final class ParticleTab implements PreviewTab
 {
     /** The name of the content of the tab. */
     static final String NAME_PARTICLES = "particles";
@@ -53,12 +54,6 @@ final class ParticleTab
     static final String NAME_REFUSAL = "refusal";
     /** The text before the message of a refusal. */
     static final String REFUSED = "Not shown by the preview: ";
-    /** The width of the inspector beside the view when the tab opens, in AWT units. */
-    private static final int INSPECTOR_WIDTH = 420;
-    /** The share of a growth of the tab that goes to the inspector. */
-    private static final double RESIZE_WEIGHT = 0.3;
-    /** The client property holding the tab on its content. */
-    private static final String TAB = "lionengine.editor.particles";
 
     /**
      * Creates the tab of a particle document over the view of its preview.
@@ -71,7 +66,6 @@ final class ParticleTab
     static ParticleTab create(JComponent inspector, ViewPanel view, InspectorDialogs dialogs)
     {
         final ParticleTab tab = new ParticleTab(inspector, view, dialogs);
-        tab.split.putClientProperty(TAB, tab);
         final MouseAdapter drag = new MouseAdapter()
         {
             @Override
@@ -92,6 +86,24 @@ final class ParticleTab
     }
 
     /**
+     * Creates the tab of a particle document: its inspector beside the view of its {@link ParticlePreview}
+     * ({@link PreviewViews#particles(Workspace, File, Clock)}).
+     *
+     * @param inspector The inspector of the document.
+     * @param workspace The workspace.
+     * @param file The file of the particle document, opened.
+     * @param dialogs The questions of the controls.
+     * @param clock The clock of the loop of the view.
+     * @return The tab, named {@link #NAME_PARTICLES}.
+     * @throws IllegalArgumentException If the preview cannot be created (a definition that asks for a frame beyond the
+     *             first); nothing is left open then.
+     */
+    static ParticleTab open(JComponent inspector, Workspace workspace, File file, InspectorDialogs dialogs, Clock clock)
+    {
+        return create(inspector, PreviewViews.particles(workspace, file, clock), dialogs);
+    }
+
+    /**
      * Returns the particle tab of a content of a tab.
      *
      * @param content The content.
@@ -99,8 +111,7 @@ final class ParticleTab
      */
     static ParticleTab of(JComponent content)
     {
-        final Object tab = content.getClientProperty(TAB);
-        return tab instanceof final ParticleTab particles ? particles : null;
+        return TabContents.getTab(content) instanceof final ParticleTab particles ? particles : null;
     }
 
     /** The inspector. */
@@ -132,14 +143,8 @@ final class ParticleTab
         view.setName(NAME_VIEW);
         refusal.setName(NAME_REFUSAL);
         refusal.setVisible(false);
-        final JPanel side = new JPanel(new BorderLayout());
-        side.add(controls.getComponent(), BorderLayout.NORTH);
-        side.add(view, BorderLayout.CENTER);
-        side.add(refusal, BorderLayout.SOUTH);
-        split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, inspector, side);
+        split = TabContents.createSplit(inspector, controls.getComponent(), null, view, refusal);
         split.setName(NAME_PARTICLES);
-        split.setResizeWeight(RESIZE_WEIGHT);
-        split.setDividerLocation(INSPECTOR_WIDTH);
     }
 
     /**
@@ -148,7 +153,8 @@ final class ParticleTab
      * @param document The document of the particle file.
      * @return {@code true} if the emitter took it.
      */
-    boolean reload(EditDocument document)
+    @Override
+    public boolean reload(EditDocument document)
     {
         final boolean reloaded = preview.reload(document);
         refusal.setText(reloaded ? "" : REFUSED + preview.getRefusal());
@@ -170,7 +176,8 @@ final class ParticleTab
     /**
      * Closes the view: its loop, its scene and its platform.
      */
-    void close()
+    @Override
+    public void close()
     {
         view.close();
     }
@@ -180,7 +187,8 @@ final class ParticleTab
      *
      * @return The split of the inspector and the preview, named {@link #NAME_PARTICLES}.
      */
-    JComponent getComponent()
+    @Override
+    public JComponent getComponent()
     {
         return split;
     }
@@ -190,7 +198,8 @@ final class ParticleTab
      *
      * @return The inspector of the document.
      */
-    JComponent getInspector()
+    @Override
+    public JComponent getInspector()
     {
         return inspector;
     }
@@ -200,7 +209,8 @@ final class ParticleTab
      *
      * @return The view of the preview.
      */
-    ViewPanel getView()
+    @Override
+    public ViewPanel getView()
     {
         return view;
     }

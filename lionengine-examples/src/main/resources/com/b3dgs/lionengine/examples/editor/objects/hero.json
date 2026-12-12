@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.object",
+  "version": 1,
+  "traits": {
+    "lionengine:transformable": {"x": 2.0, "y": -1.0, "width": 1.0, "height": 1.0},
+    "lionengine:collidable": {"width": 0.75, "height": 1.0}
+  }
+}

@@ -89,6 +89,59 @@ final class EditorRegistryTest
     }
 
     /**
+     * Test the scale of the game: 16 pixels per meter when the game gives none, the scale it gives otherwise, a scale
+     * not positive or not finite refused (object-editors.md decision 10, ADR-0370).
+     *
+     * @param refused A scale refused.
+     */
+    @ParameterizedTest
+    @ValueSource(doubles =
+    {
+        0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY
+    })
+    void testPixelsPerMeter(double refused)
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        assertEquals(EditorRegistry.DEFAULT_PIXELS_PER_METER, registry.getPixelsPerMeter());
+        assertEquals(16.0, EditorRegistry.DEFAULT_PIXELS_PER_METER);
+
+        registry.setPixelsPerMeter(32.5);
+        assertEquals(32.5, registry.getPixelsPerMeter());
+
+        assertThrows(IllegalArgumentException.class, () -> registry.setPixelsPerMeter(refused));
+        assertEquals(32.5, registry.getPixelsPerMeter());
+    }
+
+    /**
+     * Test the sprites of the object files: none when the game gives none, the sheet and the animation it gives by the
+     * key of the object file, a sprite refused when incomplete or given twice (object-editors.md decision 8,
+     * ADR-0370).
+     */
+    @Test
+    void testObjectSprites()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        final ResourceKey bomb = new ResourceKey("objects/bomb.json");
+        final ResourceKey sheet = new ResourceKey("sheets/bomb.json");
+        final ResourceKey other = new ResourceKey("objects/crate.json");
+        assertNull(registry.getObjectSprite(bomb));
+        assertNull(registry.getObjectSprite(null));
+
+        registry.addObjectSprite(bomb, sheet, "idle");
+
+        assertEquals(new ObjectSprite(sheet, "idle"), registry.getObjectSprite(bomb));
+        assertEquals(sheet, registry.getObjectSprite(bomb).sheet());
+        assertEquals("idle", registry.getObjectSprite(bomb).animation());
+        assertNull(registry.getObjectSprite(other));
+        assertThrows(IllegalArgumentException.class, () -> registry.addObjectSprite(bomb, sheet, "walk"));
+        assertThrows(IllegalArgumentException.class, () -> registry.addObjectSprite(null, sheet, "idle"));
+        assertThrows(IllegalArgumentException.class, () -> registry.addObjectSprite(other, null, "idle"));
+        assertThrows(IllegalArgumentException.class, () -> registry.addObjectSprite(other, sheet, null));
+        assertThrows(IllegalArgumentException.class, () -> registry.addObjectSprite(other, sheet, ""));
+        assertNull(registry.getObjectSprite(other));
+    }
+
+    /**
      * Test the registration of formats with and without schema.
      */
     @Test
