@@ -1,0 +1,47 @@
+# ADR-0368 — `audio-codec-adplug`: AdLib music on AdPlug
+
+- Status: ACCEPTED
+- Date: 2026-12-11
+- Decision makers: project owner (2026-12-11: AdPlug support "as for sc68, same procedure", with the agent's recommendations taken but three: both emulators chosen when the decoder is created, the binding licensed GPL-3.0-or-later, `adlmidi` left to a session of its own; then "go auto, apply recommended when needed"); agent for the details under that delegation, reversible by a superseding ADR
+- Related requirements: `REQ-AUDIO-002`, `REQ-AUDIO-006`, `REQ-AUDIO-009`
+- Open questions resolved: none; none opened
+- Supersedes / superseded by: none; follows [ADR-0358](0358-audio-codec-sc68-atari-st-and-amiga-music.md) (the native part in its own repository, JNI, natives added by the game) and [ADR-0359](0359-closing-a-pcm-source-and-choosing-the-track-of-a-long-sound.md) (tracks and the close of a source), extends [ADR-0068](0068-long-sounds-streaming-backend-pull-and-playlists.md) and [ADR-0072](0072-unchecked-decoder-and-stream-failures.md) with a fourth decoder module (all unchanged)
+
+## Context
+
+The owner's games of the previous engine line played AdLib music (the Tyrian remake, LDS files) through the repository `b3dgs/adplug`: a PortAudio player over AdPlug 2.2 mapped with JNA. The owner wants the v11 engine to play AdLib music as it plays Atari ST and Amiga music since ADR-0358: on the desktop and on Android, through a native library published to Maven Central, with no native build in the engine.
+
+AdPlug (Simon Peter and others, LGPL-2.1-or-later) replays about fifty formats of DOS games and trackers (LDS, D00, RAD, HSC, IMF, DRO, KSM, ROL, CMF, MUS, ...) by running their player routine on an emulated OPL2 or OPL3 sound chip. It recognizes some formats by the extension of their file name only (LDS, KSM, D00 versions 0 and 1); some players read other files besides the music: the instruments of KSM (`insts.dat`), ROL (`standard.bnk`), MUS and IMS (a `.snd` or `.bnk` bank) and Sierra music (`patch.003`). A player reports the end of the song where most songs jump back to their start.
+
+## Decision
+
+1. **Two repositories.** `b3dgs/adplug` holds the native part: AdPlug 2.4 and libbinio 1.5, pinned at their release tags and imported unchanged by a script, reduced to the players, their depackers and two emulators; a C decoder API without audio output; its JNI binding, the Java class `com.b3dgs.adplug.AdPlug` (Java 11); a CMake build; and CI building Linux x64 and arm64 (glibc 2.28), macOS (universal, 11.0), Windows x64 and Android (arm64-v8a, armeabi-v7a, x86_64, API 26), the C++ runtime linked statically but on macOS. It publishes `com.b3dgs:adplug` 2.0.0 (2.0.0-SNAPSHOT until its release) to Maven Central, signed, with the classifiers of ADR-0358 decision 1. The binding is GPL-3.0-or-later (owner), over AdPlug and libbinio under LGPL-2.1-or-later.
+2. **Module.** `lionengine-audio-codec-adplug` (`com.b3dgs.lionengine.audio.codec.adplug`) is shared (Java 21, dexed on Android), depends on `audio-api` and `com.b3dgs:adplug` (version `adplug.version` of the aggregator) and is the only module using `com.b3dgs.adplug`; no AdPlug type appears in its API. The natives are added by the game, the tests and `examples` taking the four desktop natives JARs, as ADR-0358 decision 2. Creating a decoder loads the natives and throws `UnsatisfiedLinkError` when they are missing.
+3. **One decoder per extension.** `AdPlugDecoder` implements `AudioStreamDecoder` for the format of one extension given at creation, case ignored, one of `AdPlugDecoder.getExtensions()` (the extensions of the AdPlug players, lowercase, without dot): the decoder gives AdPlug the name `music.<extension>`, AdPlug trying the players of that extension first, then the players that recognize their data. The game registers one decoder per extension it uses.
+4. **Companion files** are given at creation, by file name without folder, case ignored by AdPlug: at most `MAX_COMPANIONS` 15 files of 1 to `MAX_FILE_BYTES` bytes, names of 1 to `MAX_NAME` 255 characters; copied by the decoder.
+5. **Emulators.** `AdPlugEmulator.NUKED` (Nuked OPL3, the default, the most accurate, about 2 % of a desktop core at 44,100 Hz) or `AdPlugEmulator.WOODY` (Woody OPL of DOSBox, about three times lighter), chosen at creation. Woody keeps its state in globals: it runs at the OPL rate (49,716 Hz) for every source, resampled linearly to the rate of the decoder, and each read of a Woody source holds a lock shared by all of them, so they decode one at a time.
+6. **Output and length.** Frames 16-bit stereo at `DEFAULT_SAMPLE_RATE` 44,100 Hz or the rate given (8,000 to 96,000), the mixer resampling them. Subsong 1, or the subsong given as the track (ADR-0359), played once: until its player reports the end of the song, or after 10 minutes; a looping long sound opens it again (ADR-0069).
+7. **Refused files** (`AudioDecodingException`): a file AdPlug does not play, a companion file a player needs and is not given, a truncated file (the native decoder refuses a music whose player reads past the end of its file or of a companion file, where AdPlug alone reads zeros: padded with zeros, such a file plays as in AdPlug), a subsong the file does not have, an empty file, a file above `MAX_FILE_BYTES` (4 MiB, read before the check), and a replay failure while reading (after the frames decoded before; the source has then ended). Refused with `IllegalArgumentException`: an extension AdPlug does not play, a companion file outside the limits, a `null` emulator, a rate out of range, a frame limit not positive, a subsong below 1, a `null` stream.
+8. **Frame limit, memory and threads.** As ADR-0358 decisions 7 and 8 with ADR-0359: `decode` in blocks of `BLOCK_FRAMES` 16,384 frames within `DEFAULT_MAX_FRAMES` 1,920,000 or the limit given, streaming without limit; the file read into memory at `open`; each source holds a native decoder released at the end of its subsong, at a failure or at `close`; reading allocates nothing; the decoders immutable and thread-safe, a source read by one thread at a time.
+
+Reported, not added: the subsong lengths are those the players report, which the test music checks (DRO, D00 and KSM written here) and a Tyrian LDS file checked outside the repository; the other formats follow AdPlug and its own tests. MIDI music on an OPL bank (`adlmidi`) is a later owner request, in a session of its own.
+
+## Options considered
+
+- One decoder for every extension, the extension read from the resource key: `AudioStreamDecoder` receives a stream, not a key; one decoder per extension keeps `audio-api` unchanged.
+- One emulator only (Nuked): the owner chose both, Woody for slow devices.
+- The emulators of AdPlug 2.2 (`CEmuopl` on MAME fmopl): replaced in AdPlug by Nuked and Woody; MAME fmopl is under a non-commercial license.
+- Companion files read by the decoder from the resources: a decoder has no resources and AdPlug names the files itself; the game reads them once and gives them.
+- Accept truncated files as AdPlug does: the decoder contract refuses a truncated sound (`AudioDecoderContract.testInvalid`); a lenient file is padded by its game instead.
+- The remaining options of ADR-0358 (JNA, `java.lang.foreign`, native code in the engine), rejected for the same reasons.
+
+## Consequences
+
+- Positive consequences: the AdLib music of DOS games plays streamed, looped, in playlists and fully decoded, on the desktop and on Android, from the original files; the game chooses accuracy or speed per decoder.
+- Costs / constraints: a native library per platform, added by the game; the decoders read the whole file and hold a native decoder per open source; the engine CI resolves `com.b3dgs:adplug` from the Central snapshot repository until its first release, so this module builds once `b3dgs/adplug` has published it.
+- Impact on modules and APIs: new module `audio-codec-adplug` with `AdPlugDecoder` (`DEFAULT_SAMPLE_RATE`, `DEFAULT_MAX_FRAMES`, `BLOCK_FRAMES`, `MAX_FILE_BYTES`, `MAX_COMPANIONS`, `MAX_NAME`, `getExtensions()`, `AdPlugDecoder(extension)`, `AdPlugDecoder(extension, companions, emulator, sampleRate, maxFrames)`, `getExtension`, `getEmulator`, `getSampleRate`, `getMaxFrames`, `decode`, `open`) and `AdPlugEmulator` (`NUKED`, `WOODY`); package-private `AdPlugSource`, `AdPlugDecoding`; `audio-api` unchanged; `examples` depends on the module and the desktop natives; the Android lint build compiles the module with the binding JAR.
+- Impact on tests and documentation (including Android/DEX compatibility): `AudioDecoderContract` bound on `AdPlugDecoder`; `AdPlugDecoderTest`, `AdPlugAudioTest`; the test music is OPL register values of this project written by `AdPlugTestMusic` (the files of the tests of `com.b3dgs:adplug`), published in the test JAR; `AdPlugExample`; `dependencies.md`, `android-compatibility.md`, the feature page [`audio-codec-adplug.md`](../features/audio-codec-adplug.md), the API index, the traceability. Android/DEX: the module uses no API above 26 (no `Map.of`, `List.of`, `writeBytes`, `readNBytes`); the binding is plain Java 11 with native methods; the run on the API 26 emulator is batch 2.
+
+## Validation
+
+Scope approved by the owner on 2026-12-11 ("ok with all your recommendations", with the three changes above, then "go auto, and apply recommended when needed"); the details decided by the agent under that delegation, reviewed in the pull request; reversible by a superseding ADR.

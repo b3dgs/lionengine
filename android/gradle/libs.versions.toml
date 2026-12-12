@@ -11,6 +11,9 @@ jorbis = "0.0.17"
 # The sc68.version of the aggregator pom.xml: the binding for the lint of the shared sources of audio-codec-sc68, and
 # its AAR android with the native library for the verification application (ADR-0358).
 sc68 = "3.0.0-SNAPSHOT"
+# The adplug.version of the aggregator pom.xml: the binding for the lint of the shared sources of audio-codec-adplug
+# (ADR-0368).
+adplug = "2.0.0-SNAPSHOT"
 
 [libraries]
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar-jdk-libs" }
@@ -19,6 +22,7 @@ androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "a
 junit4 = { module = "junit:junit", version.ref = "junit4" }
 jorbis = { module = "org.jcraft:jorbis", version.ref = "jorbis" }
 sc68 = { module = "com.b3dgs:sc68", version.ref = "sc68" }
+adplug = { module = "com.b3dgs:adplug", version.ref = "adplug" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android-gradle-plugin" }
