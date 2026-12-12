@@ -29,14 +29,22 @@ import com.b3dgs.lionengine.showcase.bog.Game;
 /**
  * The editor launcher of Bog and Bone (ADR-0342, ADR-0367, REQ-EDIT-012): the window and the command line of the editor
  * with the extension of the engine and this one, which gives the resource root of the game, the folder of its {@link
- * Game}, its actions ({@link Game#getActions()}) and the tile counts of its auto-tiling rules, those the game reads
- * them with ({@link Game#getTileCounts(com.b3dgs.lionengine.resources.Resources,
- * com.b3dgs.lionengine.render.TextureStore)}, from its packaged files).
+ * Game}, its actions ({@link Game#getActions()}), its scale ({@link #PIXELS_PER_METER}) and the tile counts of its
+ * auto-tiling rules, those the game reads them with ({@link
+ * Game#getTileCounts(com.b3dgs.lionengine.resources.Resources, com.b3dgs.lionengine.render.TextureStore)}, from its
+ * packaged files). The folder holds sprite sheets but no object file, so no object file is paired with a sheet here.
  *
  * @since 11.0.0
  */
 public final class BogAndBoneEditor implements EditorExtension
 {
+    /**
+     * Scale of the game, in logical pixels per meter of its camera at zoom 1 (ADR-0014, ADR-0376): 16, a tile being
+     * one meter. The world is drawn in a viewport of 512 by 348 pixels of the 640 by 360 logical frame, so the scale
+     * is the one of the game ({@code Lens.SCALE}), not the logical width divided by a view width.
+     */
+    static final double PIXELS_PER_METER = 16.0;
+
     /**
      * Opens the window of the editor on the data of the game, or runs a command of the command line with the
      * extension of the game then exits with its code.
@@ -61,7 +69,7 @@ public final class BogAndBoneEditor implements EditorExtension
     @Override
     public void register(EditorRegistry registry)
     {
-        GameRegistration.register(registry, Game.class, Game.getActions());
+        GameRegistration.register(registry, Game.class, Game.getActions(), PIXELS_PER_METER);
         final Map<ResourceKey, Integer> counts = Game.getTileCounts(PackagedResources.create(Game.class),
                                                                     new TilesetTextures());
         for (final Map.Entry<ResourceKey, Integer> entry : counts.entrySet())

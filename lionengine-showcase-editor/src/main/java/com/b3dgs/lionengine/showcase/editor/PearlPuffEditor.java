@@ -25,12 +25,21 @@ import com.b3dgs.lionengine.showcase.reef.Game;
 /**
  * The editor launcher of Pearl Puff (ADR-0342, ADR-0367, REQ-EDIT-012): the window and the command line of the editor
  * with the extension of the engine and this one, which gives the resource root of the game, the folder of its {@link
- * Game}, and its actions ({@link Game#getActions()}).
+ * Game}, its actions ({@link Game#getActions()}) and its scale ({@link #PIXELS_PER_METER}). The folder holds no
+ * object file and no sheet, so no object file is paired with a sheet here.
  *
  * @since 11.0.0
  */
 public final class PearlPuffEditor implements EditorExtension
 {
+    /** Width of the view of the camera of its match scene at zoom 1, in meters: 16 pixels a meter, a tile each. */
+    static final double VIEW_WIDTH = 40.0;
+    /**
+     * Scale of the game, in logical pixels per meter of its camera at zoom 1 (ADR-0014, ADR-0376): the logical width of
+     * its {@link Game} divided by {@link #VIEW_WIDTH}, as the match scene builds its camera.
+     */
+    static final double PIXELS_PER_METER = Game.WIDTH / VIEW_WIDTH;
+
     /**
      * Opens the window of the editor on the data of the game, or runs a command of the command line with the
      * extension of the game then exits with its code.
@@ -55,6 +64,6 @@ public final class PearlPuffEditor implements EditorExtension
     @Override
     public void register(EditorRegistry registry)
     {
-        GameRegistration.register(registry, Game.class, Game.getActions());
+        GameRegistration.register(registry, Game.class, Game.getActions(), PIXELS_PER_METER);
     }
 }

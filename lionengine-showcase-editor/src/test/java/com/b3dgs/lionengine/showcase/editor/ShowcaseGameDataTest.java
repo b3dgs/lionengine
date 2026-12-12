@@ -1,0 +1,94 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.editor;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import com.b3dgs.lionengine.editor.EditorExtension;
+import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.resources.ResourceKey;
+
+/**
+ * Tests the game data the editor launchers give for the object tab (REQ-EDIT-012, object-editors.md batch 8, decisions
+ * 8 and 10): the scale of each game, the logical pixels per meter of its camera at zoom 1, and the sprites of its
+ * object files.
+ */
+final class ShowcaseGameDataTest
+{
+    /** Tolerance of a scale, in pixels per meter. */
+    private static final double EXACT = 0.0;
+
+    /**
+     * Returns the games with the scale of their camera, the logical width of 640 pixels over the view width in meters
+     * of the play or match scene (Bog and Bone: the 16 pixels of a tile, the viewport being narrower than the frame;
+     * Neon Rally: a court unit is a pixel).
+     *
+     * @return The editor launcher of each game and its scale.
+     */
+    static Stream<Arguments> scales()
+    {
+        return Stream.of(Arguments.of(new NeonRallyEditor(), 1.0),
+                         Arguments.of(new PearlPuffEditor(), 16.0),
+                         Arguments.of(new FoxHopEditor(), 32.0),
+                         Arguments.of(new StarMothEditor(), 32.0),
+                         Arguments.of(new GrimHollowEditor(), 32.0),
+                         Arguments.of(new BogAndBoneEditor(), 16.0));
+    }
+
+    /**
+     * Test the scale each launcher gives to the registry.
+     *
+     * @param extension The extension of the editor launcher of the game.
+     * @param scale The expected scale.
+     */
+    @ParameterizedTest
+    @MethodSource("scales")
+    void testScale(EditorExtension extension, double scale)
+    {
+        final EditorRegistry registry = new EditorRegistry();
+
+        extension.register(registry);
+
+        assertEquals(scale, registry.getPixelsPerMeter(), EXACT);
+    }
+
+    /**
+     * Test the scale of Fox Hop from the camera of the game: 640 pixels over 20 meters, and no sprite given for its
+     * object files, the folder of the game holding no sheet file.
+     */
+    @Test
+    void testFoxHop()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+
+        new FoxHopEditor().register(registry);
+
+        assertEquals(20.0, FoxHopEditor.VIEW_WIDTH, EXACT);
+        assertEquals(32.0, FoxHopEditor.PIXELS_PER_METER, EXACT);
+        assertEquals(32.0, registry.getPixelsPerMeter(), EXACT);
+        assertNull(registry.getObjectSprite(new ResourceKey("levels/post.json")));
+        assertNull(registry.getObjectSprite(new ResourceKey("levels/light-crate.json")));
+    }
+}
