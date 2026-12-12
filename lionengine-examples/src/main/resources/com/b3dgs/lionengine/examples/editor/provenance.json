@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-12",
+  "comment": "Sheet file of the sheet preview of the desktop editor (features/object-editors.md batch 4, ADR-0371): the hero sheet of AnimationDefinitionExample (its walk and its attack) as a file written by hand, its image under the key hero.png, at the root of the project folder of the editor examples so that the command validate (the folder of the file) and the workspace (the project folder) read the same image; opened by SheetPreviewExample and the tests of lionengine-editor."
+}

@@ -49,7 +49,7 @@ final class ExamplesDataTest
         assertEquals("", launch.err());
         assertTrue(launch.out().startsWith("Checked "), launch.out());
         assertTrue(launch.out().contains(" 0 with errors"), launch.out());
-        assertTrue(launch.out().contains(": 9 validated"), launch.out());
+        assertTrue(launch.out().contains(": 10 validated"), launch.out());
         assertEquals(CommandLine.SUCCESS, launch.code(), launch.out());
     }
 }

@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 standard library (struct, zlib): a one-off script of the batch, deterministic, described in the comment",
+  "model": "none: drawn by the script, no AI model, no third-party material",
+  "date": "2026-12-12",
+  "comment": "Image of the hero sheet of the sheet preview (features/object-editors.md batch 4, ADR-0371): 64 by 32 RGBA pixels, eight cells of 16 by 16 in four columns and two rows, each filled with its own opaque color (#C04040, #C08040, #C0C040, #40C040, #40C0C0, #4040C0, #8040C0, #C040C0, by index), outlined by one pixel of #202020, and marked by a white line on its row 8 from its column 2 to its column 2 + index, so that each frame of an animation can be told apart."
+}
