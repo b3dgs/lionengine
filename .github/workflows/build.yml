@@ -10,10 +10,21 @@
 # android/ Gradle build (ADR-0012, ADR-0044, docs/android-compatibility.md). The benchmarks run in a workflow of their
 # own, benchmark.yml, which no pull request starts (ADR-0269).
 # The jdk25 job runs the tests on JDK 25, the other jobs on JDK 21, the minimum (ADR-0393).
-# The architectures job runs the default build of the desktop jobs on Windows x86 (a 32-bit JDK on a 64-bit Windows
-# runner), Windows ARM64 and Linux ARM64, blocking (ADR-0394).
-# The merge job squash-merges the pull request of an agent once linux, android, jdk25, both desktop jobs and the
-# three architectures jobs pass
+# The architectures job runs the default build of the desktop jobs on Windows x86 and Linux x86 (a 32-bit JDK on a
+# 64-bit runner), Windows ARM64 and Linux ARM64 (ADR-0394, ADR-0395).
+#
+# Two tiers (ADR-0395), chosen once by the changes job:
+# - standard: linux, android and desktop (windows-latest). The build of a pull request that changes nothing platform
+#   sensitive.
+# - full: the standard jobs, desktop (macos-latest), jdk25 and the four architectures jobs. The build of a pull request
+#   that changes a path of .github/full-build-paths.txt (read by scripts/build-tier.py) or carries the label
+#   "full-build" (adding the label starts the build again), of a build started by hand, and of the gate.
+# The gate is the full tier on rewrite/v11: every day when rewrite/v11 has a commit since the last green gate, and
+# when the workflow is started by hand on rewrite/v11. A red gate opens the issue "Full build gate failed on
+# rewrite/v11", or updates it, and a green one closes it (gate-report job). A release needs a green gate on its commit.
+# The required job is the one check that tells a build passed: it fails unless every job of the tier succeeded and
+# every other job was skipped.
+# The merge job squash-merges the pull request of an agent once the required job passes
 # (docs/change-process.md), on its pull_request event or in a build started with the input pull_request after
 # update-agent-branches.yml has merged the base into its branch (ADR-0219).
 # Java and Maven are set up by the local action .github/actions/setup-build.
@@ -31,6 +42,12 @@
 # Actions are pinned to commits (docs/dependencies.md).
 name: build
 
+# The gate has a name of its own, by which the changes job finds the last green one; any other run keeps the default.
+run-name: >-
+  ${{ (github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/rewrite/v11' &&
+        !inputs.after_merge && inputs.pull_request == '')) && 'full build gate' || '' }}
+
 on:
   push:
     branches:
@@ -41,7 +58,10 @@ on:
       - 'local-agents/**'
       - 'website/**'
       - '*.md'
+  # "labeled": the label "full-build" starts the build again, as the full tier; any other label starts a run that
+  # skips every job (changes job) and cancels nothing (concurrency).
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     branches:
       - rewrite/v11
     paths-ignore:
@@ -50,10 +70,14 @@ on:
       - 'local-agents/**'
       - 'website/**'
       - '*.md'
+  # The gate (ADR-0395): the full tier on rewrite/v11, off-peak, skipped when rewrite/v11 has no commit since the
+  # last green gate. A schedule runs on the default branch only, which rewrite/v11 is.
+  schedule:
+    - cron: '23 2 * * *'
   # Started by merge-agent-pr.yml after each merge that changes more than documentation (a merge made with the
   # workflow token starts no push build), with after_merge true; by update-agent-branches.yml on the branch of an
   # agent pull request it has just updated (a push of the workflow token starts no pull_request build either), with
-  # pull_request set; by hand on any branch, every job.
+  # pull_request set; by hand on any branch, the full tier (on rewrite/v11: the gate).
   workflow_dispatch:
     inputs:
       after_merge:
@@ -64,8 +88,8 @@ on:
         default: false
       pull_request:
         description: >-
-          Build of the branch of this agent pull request (its number), updated by update-agent-branches.yml: every job,
-          Sonar analysing it as that pull request, then the merge job (ADR-0219)
+          Build of the branch of this agent pull request (its number), updated by update-agent-branches.yml: the tier
+          of that pull request, Sonar analysing it as that pull request, then the merge job (ADR-0219)
         type: string
         default: ''
 
@@ -75,16 +99,157 @@ permissions:
 # A new push to a pull request cancels its build still running. The builds of a branch (push, or dispatch after a
 # merge) are never cancelled and have one group per commit: a group holds one running and one pending run, and a
 # third run cancels the pending one, so a shared group would still cancel a commit's build after three quick merges.
-# Every commit of rewrite/v11 thus gets one complete build.
+# Every commit of rewrite/v11 thus gets one complete build. The gate has a group of its own. A label other than
+# "full-build" starts a run that skips every job: it has a group of its own too, so that it cancels no build.
 concurrency:
-  group: build-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pull-request' || github.sha }}
+  group: >-
+    build-${{ github.ref }}-${{
+      github.event_name == 'schedule' && 'gate' ||
+      github.event_name != 'pull_request' && github.sha ||
+      github.event.action == 'labeled' && github.event.label.name != 'full-build' && format('label-{0}', github.run_id) ||
+      'pull-request' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    # The tier of this build (ADR-0395), computed once: every other job reads it, and the required job checks that
+    # the jobs of that tier, and only they, ran and passed.
+    # - none: the daily gate when rewrite/v11 has no commit since the last green gate; every job is skipped.
+    # - after-merge: linux only, with Sonar, on rewrite/v11 after an automatic merge.
+    # - standard, full: see the top of this file. A pull request is full when it carries the label "full-build" or
+    #   changes a path of .github/full-build-paths.txt; a push to rewrite/v11 (a merge by hand), when the files it
+    #   changes do; a build started by hand and the gate always are.
+    # Skipped, with every job after it, for a label other than "full-build".
+    if: >
+      github.event_name != 'pull_request' || github.event.action != 'labeled' ||
+      github.event.label.name == 'full-build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      tier: ${{ steps.tier.outputs.tier }}
+      desktop: ${{ steps.tier.outputs.desktop }}
+      gate: ${{ steps.tier.outputs.gate }}
+      last_green: ${{ steps.tier.outputs.last_green }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      AFTER_MERGE: ${{ inputs.after_merge }}
+      PULL_REQUEST: ${{ github.event.pull_request.number || inputs.pull_request }}
+      BEFORE: ${{ github.event.before }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Tier of the build
+        id: tier
+        run: |
+          # The commit of the last green gate: the gate runs, and the skipped ones, are the successful runs named
+          # "full build gate" (run-name), and a skipped one has the commit of the green gate before it.
+          last_green() {
+            gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs" \
+              -f branch=rewrite/v11 -f status=success -F per_page=100 \
+              --jq '[.workflow_runs[] | select(.display_title == "full build gate")][0].head_sha // empty'
+          }
+          # The tier of a pull request: its label, else its files (old and new path of a renamed one). A failed
+          # listing fails the step; the files API pages up to 3,000 files.
+          pull_request_tier() {
+            if ! [[ "$PULL_REQUEST" =~ ^[0-9]+$ ]]; then
+              echo "::error::Not a pull request number: $PULL_REQUEST"
+              return 1
+            fi
+            labels=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST" --jq '.labels[].name')
+            if printf '%s\n' "$labels" | grep -qx 'full-build'; then
+              reason='the pull request carries the label full-build'
+              tier=full
+              return 0
+            fi
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST/files?per_page=100" \
+              --jq '.[] | .filename, (.previous_filename // empty)')
+            tier=$(printf '%s\n' "$files" | python3 -I scripts/build-tier.py 2> "$RUNNER_TEMP/reason.txt")
+            reason=$(cat "$RUNNER_TEMP/reason.txt")
+          }
+          gate=false
+          green=
+          case "$GITHUB_EVENT_NAME" in
+            schedule)
+              gate=true
+              green=$(last_green)
+              if [ "$green" = "$GITHUB_SHA" ]; then
+                tier=none
+                reason="no commit on rewrite/v11 since the last green gate, $green"
+              else
+                tier=full
+                reason="the daily gate; last green gate: ${green:-none found}"
+              fi
+              ;;
+            workflow_dispatch)
+              if [ "$AFTER_MERGE" = "true" ]; then
+                tier=after-merge
+                reason='the build of rewrite/v11 after an automatic merge'
+              elif [ -n "$PULL_REQUEST" ]; then
+                pull_request_tier
+              else
+                tier=full
+                reason='started by hand'
+                if [ "$GITHUB_REF" = "refs/heads/rewrite/v11" ]; then
+                  gate=true
+                  green=$(last_green)
+                  reason="the gate, started by hand; last green gate: ${green:-none found}"
+                fi
+              fi
+              ;;
+            pull_request)
+              pull_request_tier
+              ;;
+            push)
+              # A merge by hand. The compare API lists 300 files at most: at that number, or without the commit
+              # before the push, the tier is full.
+              if [ -z "$BEFORE" ] || [ -z "${BEFORE//0/}" ]; then
+                tier=full
+                reason='a push without a commit before it'
+              else
+                files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" \
+                  --jq '.files[] | .filename, (.previous_filename // empty)')
+                if [ "$(printf '%s\n' "$files" | wc -l)" -ge 300 ]; then
+                  tier=full
+                  reason='a push of 300 files or more'
+                else
+                  tier=$(printf '%s\n' "$files" | python3 -I scripts/build-tier.py 2> "$RUNNER_TEMP/reason.txt")
+                  reason=$(cat "$RUNNER_TEMP/reason.txt")
+                fi
+              fi
+              ;;
+            *)
+              echo "::error::No tier for the event $GITHUB_EVENT_NAME"
+              exit 1
+              ;;
+          esac
+          case "$tier" in
+            full) desktop='["windows-latest", "macos-latest"]' ;;
+            standard|after-merge|none) desktop='["windows-latest"]' ;;
+            *) echo "::error::Not a tier: $tier"; exit 1 ;;
+          esac
+          {
+            echo "tier=$tier"
+            echo "desktop=$desktop"
+            echo "gate=$gate"
+            echo "last_green=$green"
+          } >> "$GITHUB_OUTPUT"
+          echo "::notice::Tier of this build: $tier ($reason)"
+          echo "Tier of this build: **$tier** ($reason)" >> "$GITHUB_STEP_SUMMARY"
+
   linux:
     # Blocking reference job (REQ-SUPPORT-001), with the SonarCloud analysis of the master project settings when the
     # token is available (not for pull requests from forks): the scanner of the sonar profile runs in the verify phase
-    # of the same build, and a failed quality gate fails this job.
+    # of the same build, and a failed quality gate fails this job. In every tier.
+    needs: changes
+    if: needs.changes.outputs.tier != 'none'
     runs-on: ubuntu-latest
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -183,6 +348,9 @@ jobs:
       - name: Website snippets and pages (ADR-0350)
         run: python3 -I scripts/check-website.py
 
+      - name: Paths of the full build (ADR-0395)
+        run: python3 -I scripts/build-tier.py --check
+
       # The cache is saved here and not by a post step, which a failed job skips (see the top of this file).
       - name: Save the cache, also after a failure or a cancellation
         if: always() && steps.cache.outputs.cache-primary-key != '' && steps.cache.outputs.cache-hit != 'true'
@@ -195,10 +363,11 @@ jobs:
     # JDK 25 beside the minimum, blocking (ADR-0393): the other jobs build, test and package on JDK 21, what the 32-bit
     # systems need; this one builds the same Java 21 class files with JDK 25 and runs every test on it, the platform
     # tests included. From JDK 24 the profile lwjgl-later-jdk of the aggregator gives the test JVMs the options LWJGL
-    # needs there. No Sonar analysis and no structural check: the linux job has them.
+    # needs there. No Sonar analysis and no structural check: the linux job has them. Full tier (ADR-0395).
+    needs: changes
+    if: needs.changes.outputs.tier == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    if: ${{ !inputs.after_merge }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -239,14 +408,15 @@ jobs:
   desktop:
     # Blocking since ADR-0152: Windows and macOS are claimed supported (REQ-SUPPORT-001), the headless build and
     # tests having been green on both; a failure here fails the run and keeps the merge job from merging.
+    # Windows in the standard and the full tier, macOS in the full tier only (ADR-0395): the changes job gives the
+    # systems of the tier.
+    needs: changes
+    if: contains(fromJSON('["standard", "full"]'), needs.changes.outputs.tier)
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - windows-latest
-          - macos-latest
+        os: ${{ fromJSON(needs.changes.outputs.desktop || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
-    if: ${{ !inputs.after_merge }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -287,9 +457,16 @@ jobs:
     #   C2 compiler removes on the other systems, and the object is then removed from the code (ADR-0394 decision 4).
     #   Its heap is 256 MB by default and it has no option of the C2 compiler (ADR-0394 decision 7).
     # - windows-arm64 and linux-arm64: Temurin 21 on the ARM64 runners of GitHub.
-    # Blocking: the three systems are claimed supported for the headless build (REQ-SUPPORT-001), the merge job needs
-    # this job. When GitHub has no windows-11-arm runner, the rule of the missing macOS runner applies (AGENTS.md).
+    # - linux-x86: the 32-bit BellSoft Liberica JDK 21 on a 64-bit Linux runner, with the 32-bit system libraries the
+    #   JVM and its fonts need (ADR-0395). LWJGL has no natives for Linux x86: the system is claimed for the AWT
+    #   platform only, and the tests that load the SDL natives of LWJGL are skipped there by an assumption on the
+    #   natives of the system (LwjglNatives of their test sources), nowhere else.
+    # Full tier (ADR-0395), blocking there: the four systems are claimed supported for the headless build
+    # (REQ-SUPPORT-001), the required job needs this job. When GitHub has no windows-11-arm runner, the rule of the
+    # missing macOS runner applies (AGENTS.md).
     name: architectures (${{ matrix.system }})
+    needs: changes
+    if: needs.changes.outputs.tier == 'full'
     strategy:
       fail-fast: false
       matrix:
@@ -306,9 +483,12 @@ jobs:
             os: ubuntu-24.04-arm
             distribution: temurin
             architecture: ''
+          - system: linux-x86
+            os: ubuntu-latest
+            distribution: liberica
+            architecture: x86
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
-    if: ${{ !inputs.after_merge }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -324,6 +504,16 @@ jobs:
           restore-keys: |
             maven-${{ github.job }}-${{ matrix.system }}-${{ hashFiles('**/pom.xml') }}-partial-
             maven-${{ github.job }}-${{ matrix.system }}-
+
+      # The 32-bit JVM needs the 32-bit C library and zlib of the system, and its fonts need fontconfig and FreeType
+      # (the Swing editor creates fonts in its headless tests).
+      - name: 32-bit system libraries of the JVM (Linux x86)
+        if: matrix.system == 'linux-x86'
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get -o Acquire::Retries=3 update -q
+          sudo apt-get -o Acquire::Retries=3 install -y -q --no-install-recommends \
+            libc6:i386 zlib1g:i386 libfontconfig1:i386 libfreetype6:i386
 
       - name: Java and Maven
         uses: ./.github/actions/setup-build
@@ -353,9 +543,11 @@ jobs:
     # Android/DEX verification (ADR-0012, ADR-0044, REQ-TECH-006, REQ-TECH-007), blocking: the modules installed by
     # Maven are checked by lint NewApi from their sources, dexed by D8 (debug) and R8 (release), and run on an API 26
     # emulator by the instrumentation tests of android/verification. Commands: docs/android-compatibility.md.
+    # In the standard and the full tier (ADR-0395): any change of shared Java can break lint NewApi or DEX.
+    needs: changes
+    if: contains(fromJSON('["standard", "full"]'), needs.changes.outputs.tier)
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    if: ${{ !inputs.after_merge }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -464,26 +656,137 @@ jobs:
             ~/.gradle/wrapper
           key: ${{ steps.cache.outputs.cache-primary-key }}${{ job.status != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}
 
+  required:
+    # The one check that tells this build passed (ADR-0395): every job of the tier succeeded, and every other job was
+    # skipped. A job the tier needs that was skipped, or one that ran outside its tier, fails it. The merge job needs
+    # it, and auto-merge-agent-prs.yml waits for it. Runs after a failed job too, to say which one failed.
+    name: required (${{ needs.changes.outputs.tier }})
+    needs: [changes, linux, android, desktop, jdk25, architectures]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.tier != 'none' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TIER: ${{ needs.changes.outputs.tier }}
+      LINUX: ${{ needs.linux.result }}
+      ANDROID: ${{ needs.android.result }}
+      DESKTOP: ${{ needs.desktop.result }}
+      JDK25: ${{ needs.jdk25.result }}
+      ARCHITECTURES: ${{ needs.architectures.result }}
+    steps:
+      - name: Every job of the tier passed, and no other job ran
+        run: |
+          case "$TIER" in
+            full) wanted='linux android desktop jdk25 architectures' ;;
+            standard) wanted='linux android desktop' ;;
+            after-merge) wanted='linux' ;;
+            *) echo "::error::Not a tier: $TIER"; exit 1 ;;
+          esac
+          status=0
+          check() {
+            local job="$1"
+            local result="$2"
+            local expected=skipped
+            case " $wanted " in
+              *" $job "*) expected=success ;;
+            esac
+            if [ "$result" = "$expected" ]; then
+              echo "$job: $result"
+            else
+              echo "::error::The $job job ended with $result; the $TIER tier needs $expected."
+              status=1
+            fi
+          }
+          check linux "$LINUX"
+          check android "$ANDROID"
+          check desktop "$DESKTOP"
+          check jdk25 "$JDK25"
+          check architectures "$ARCHITECTURES"
+          exit $status
+
+  gate-report:
+    # The gate made visible (ADR-0395): a red gate opens the issue "Full build gate failed on rewrite/v11" with the
+    # jobs that failed and the commits since the last green gate, or updates the open one, never a second one; a green
+    # gate closes it. Runs no code of the repository.
+    needs: [changes, required]
+    if: >-
+      ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.gate == 'true' &&
+          needs.changes.outputs.tier == 'full' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RESULT: ${{ needs.required.result }}
+      LAST_GREEN: ${{ needs.changes.outputs.last_green }}
+      TITLE: Full build gate failed on rewrite/v11
+    steps:
+      - name: Open, update or close the issue of the gate
+        run: |
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          number=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq '.[] | select(.pull_request == null and .title == env.TITLE) | .number' | head -n 1)
+          if [ "$RESULT" = "success" ]; then
+            if [ -n "$number" ]; then
+              gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$number/comments" \
+                -f body="The gate is green again on $GITHUB_SHA: $run"
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -f state=closed -f state_reason=completed \
+                --jq '"Issue \(.number) closed."'
+            else
+              echo "The gate is green and no issue is open."
+            fi
+            exit 0
+          fi
+          failed=$(gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped")
+                  | "- `\(.name)`: \(.conclusion), \(.html_url)"')
+          if [ -n "$LAST_GREEN" ]; then
+            range="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$LAST_GREEN...$GITHUB_SHA"
+            since="Commits since the last green gate (\`$LAST_GREEN\`): $range"
+          else
+            since="No green gate was found before this one: the commit that broke it is not bounded."
+          fi
+          body=$(printf '%s\n\n' \
+            "The full build of \`rewrite/v11\` failed on \`$GITHUB_SHA\` (ADR-0395): $run" \
+            "Jobs that did not pass:" \
+            "${failed:-- none listed: read the run}" \
+            "$since" \
+            "Fix the cause in a pull request with the label \`full-build\`. The next green gate closes this issue; a release needs a green gate on its commit.")
+          if [ -z "$number" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="$TITLE" -f body="$body" \
+              --jq '"Issue \(.number) opened."'
+          else
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -f body="$body" --jq '"Issue \(.number) updated."'
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$number/comments" \
+              -f body="The gate is still red on $GITHUB_SHA: $run"
+          fi
+
   merge:
     # Squash-merge of an agent pull request (branches packet/*, claude/* and ccr-*, authors in the allow-list) once
-    # the linux job (build, tests, Sonar quality gate, documentation and structural checks), the android job, the
-    # jdk25 job (ADR-0393), the two desktop jobs (Windows and macOS, ADR-0152) and the three architectures jobs
-    # (Windows x86, Windows ARM64, Linux ARM64, ADR-0394) passed on its merge result. A pull request of documentation
+    # the required job passed on its merge result: in the standard tier the linux job (build, tests, Sonar quality
+    # gate, documentation and structural checks), the android job and the Windows desktop job; in the full tier also
+    # the macOS desktop job (ADR-0152), the jdk25 job (ADR-0393) and the four architectures jobs (Windows x86,
+    # Windows ARM64, Linux ARM64, ADR-0394; Linux x86, ADR-0395). A pull request of documentation
     # only starts no build: auto-merge-agent-prs.yml merges it, as it merges the local/* pull requests on their label
     # and a draft made ready. Keep the allow-list the same as in auto-merge-agent-prs.yml.
     # In a dispatched build with the input pull_request, merge-agent-pr.yml reads the pull request by its number and
     # checks the same rules, and that its head is the commit built.
-    needs: [linux, android, desktop, jdk25, architectures]
+    # The condition names the result of the required job: without a status function, a job is skipped as soon as a
+    # job before it in the chain was skipped, which the jobs outside the tier are.
+    needs: required
     if: >
-      (github.event_name == 'pull_request' &&
-       !github.event.pull_request.draft &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       contains(fromJSON('["claude[bot]", "DjThunder", "b3dgs"]'), github.event.pull_request.user.login) &&
-       (startsWith(github.head_ref, 'packet/') || startsWith(github.head_ref, 'claude/') ||
-        startsWith(github.head_ref, 'ccr-'))) ||
-      (github.event_name == 'workflow_dispatch' && inputs.pull_request != '' &&
-       (startsWith(github.ref_name, 'packet/') || startsWith(github.ref_name, 'claude/') ||
-        startsWith(github.ref_name, 'ccr-')))
+      !cancelled() && needs.required.result == 'success' &&
+      ((github.event_name == 'pull_request' &&
+        !github.event.pull_request.draft &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        contains(fromJSON('["claude[bot]", "DjThunder", "b3dgs"]'), github.event.pull_request.user.login) &&
+        (startsWith(github.head_ref, 'packet/') || startsWith(github.head_ref, 'claude/') ||
+         startsWith(github.head_ref, 'ccr-'))) ||
+       (github.event_name == 'workflow_dispatch' && inputs.pull_request != '' &&
+        (startsWith(github.ref_name, 'packet/') || startsWith(github.ref_name, 'claude/') ||
+         startsWith(github.ref_name, 'ccr-'))))
     permissions:
       actions: write
       contents: write

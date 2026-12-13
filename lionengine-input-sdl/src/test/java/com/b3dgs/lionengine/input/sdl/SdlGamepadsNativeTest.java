@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.management.ManagementFactory;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.sdl.SDLInit;
 
@@ -40,7 +41,8 @@ import com.b3dgs.lionengine.platform.PlatformEvent;
 /**
  * Test {@link SdlGamepads} on the real SDL3 natives of LWJGL with virtual gamepads, no hardware needed: plugged in and
  * out, buttons and axes seen by the steps, the lowest free slot and the waiting gamepads, focus loss, one adapter per
- * process, close (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0121). Run by the normal build on every desktop system.
+ * process, close (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0121). Run by the normal build on every desktop system
+ * LWJGL ships its natives for; skipped where it ships none, Linux x86 (ADR-0395).
  */
 final class SdlGamepadsNativeTest
 {
@@ -116,6 +118,15 @@ final class SdlGamepadsNativeTest
                 rig.frame();
             }
         }
+    }
+
+    /**
+     * Skips the test on a system LWJGL ships no natives for (ADR-0395).
+     */
+    @BeforeEach
+    void natives()
+    {
+        LwjglNatives.assume();
     }
 
     /**

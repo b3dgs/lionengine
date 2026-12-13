@@ -136,6 +136,7 @@ Questions whose deadline is "before a release" instead of a phase, collected so 
 
 | Release | Open item | What is needed |
 |---|---|---|
+| Any release of the engine or of a game | the full build of its commit ([ADR-0395](decisions/0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md) decision 6) | a green gate of `build.yml` on that commit of `rewrite/v11` (its run named `full build gate`), the issue `Full build gate failed on rewrite/v11` closed |
 | Any released macOS game using display modes | `OQ-174` display-mode unit on Retina, postponed by the owner on 2026-12-03 (unverified until then) | a run on a Retina Mac |
 | A macOS game on the LWJGL platform | `OQ-190`, postponed by the owner on 2026-12-03 (macOS unverified until then) | a run on a Mac with a GPU of `platform-lwjgl` and `input-glfw` |
 | A macOS game played with gamepads | `OQ-189`, postponed by the owner on 2026-12-03 (macOS unverified until then) | a run on a Mac with a gamepad |

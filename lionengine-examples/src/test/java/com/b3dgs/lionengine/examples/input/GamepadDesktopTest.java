@@ -47,6 +47,7 @@ import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.sdl.LwjglNatives;
 import com.b3dgs.lionengine.input.sdl.VirtualGamepad;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.PlatformEvent;
@@ -193,10 +194,12 @@ final class GamepadDesktopTest
     /**
      * The arrow keys move the square; a virtual gamepad plugged in lights slot 1 and is logged, its button {@code A}
      * rumbles it, its stick moves the square until the focus is lost; unplugging it is logged and darkens slot 1.
+     * Skipped on a system LWJGL ships no natives for, Linux x86 (ADR-0395).
      */
     @Test
     void testHeadless()
     {
+        LwjglNatives.assume();
         final Canvas canvas = new Canvas();
         final List<String> lines = new CopyOnWriteArrayList<>();
         final Log log = new Log((level, message, error) -> lines.add(message.toString()));

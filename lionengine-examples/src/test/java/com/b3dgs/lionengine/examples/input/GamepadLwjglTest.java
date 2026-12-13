@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.input.GamepadAxis;
+import com.b3dgs.lionengine.input.sdl.LwjglNatives;
 import com.b3dgs.lionengine.input.sdl.VirtualGamepad;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.PlatformEvent;
@@ -99,11 +100,12 @@ final class GamepadLwjglTest
 
     /**
      * Headless: a virtual gamepad takes the first slot, its stick moves the square, and a focus loss of the platform
-     * stops it.
+     * stops it. Skipped on a system LWJGL ships no natives for, Linux x86 (ADR-0395).
      */
     @Test
     void testHeadless()
     {
+        LwjglNatives.assume();
         final List<String> lines = new CopyOnWriteArrayList<>();
         final Log log = log(lines);
         final HeadlessPlatform platform = new HeadlessPlatform(GamepadLwjgl.WIDTH,

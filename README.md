@@ -150,7 +150,7 @@ Every command and quality gate: [`docs/implementation-guide.md`](docs/implementa
 
 ## Project state
 
-Version 11 is in development. Every pull request is built and tested on Linux (x64 and ARM64), Windows (x64, ARM64 and a 32-bit Java runtime) and macOS, and verified on an Android API 26 emulator. The game loop, scenes, images and sprites, audio, objects and behaviors, tile maps, the camera, input, and network play are available on the desktop; Android runs the same code with rendering, assets, input and sound, the showcase games included (`android/showcase`); its frame-time measure on a reference phone is still to be run. What is done and what comes next, batch by batch: [`docs/features/README.md`](docs/features/README.md) and [`docs/roadmap.md`](docs/roadmap.md). Open points: [`docs/open-questions.md`](docs/open-questions.md).
+Version 11 is in development. Every pull request is built and tested on Linux x64 and Windows x64 and verified on an Android API 26 emulator; a pull request that touches platform-sensitive code, and the daily gate of the branch, also run Linux ARM64 and a 32-bit Java runtime on Linux, Windows ARM64 and a 32-bit Java runtime on Windows, macOS and JDK 25. The game loop, scenes, images and sprites, audio, objects and behaviors, tile maps, the camera, input, and network play are available on the desktop; Android runs the same code with rendering, assets, input and sound, the showcase games included (`android/showcase`); its frame-time measure on a reference phone is still to be run. What is done and what comes next, batch by batch: [`docs/features/README.md`](docs/features/README.md) and [`docs/roadmap.md`](docs/roadmap.md). Open points: [`docs/open-questions.md`](docs/open-questions.md).
 
 ## Contributing
 
