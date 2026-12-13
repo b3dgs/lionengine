@@ -2,7 +2,7 @@
 # auto-merge-agent-prs.yml used to repeat these steps in each job.
 # The Maven distribution is cached, so that a hit downloads nothing from Maven Central; a miss downloads it and
 # retries twice when Maven Central limits the rate (HTTP 429), after 60 s then 180 s.
-# Actions are pinned to the commits used by the master workflow ci-cd.yml.
+# Actions are pinned to commits (docs/dependencies.md).
 name: Set up the build tools
 description: JDK 25 (Temurin) and Maven 3.9.14, with the Maven distribution cached and its download retried
 
@@ -10,13 +10,13 @@ runs:
   using: composite
   steps:
     - name: Java
-      uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
       with:
         distribution: temurin
         java-version: 25
 
     - name: Maven distribution cache (no download from Maven Central on a hit)
-      uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: ${{ runner.tool_cache }}/maven/3.9.14
         key: maven-dist-3.9.14-${{ runner.os }}-${{ runner.arch }}

@@ -13,7 +13,7 @@
 # (docs/change-process.md), on its pull_request event or in a build started with the input pull_request after
 # update-agent-branches.yml has merged the base into its branch (ADR-0219).
 # Java and Maven are set up by the local action .github/actions/setup-build.
-# Actions are pinned to the commits used by the master workflow ci-cd.yml.
+# Actions are pinned to commits (docs/dependencies.md).
 name: build
 
 on:
@@ -76,13 +76,13 @@ jobs:
       PULL_REQUEST: ${{ inputs.pull_request }}
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           # The whole history, for the new-code detection of Sonar.
           fetch-depth: 0
 
       - name: Cache
-        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.m2/repository
           key: maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
@@ -180,12 +180,12 @@ jobs:
     if: ${{ !inputs.after_merge }}
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 1
 
       - name: Cache
-        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.m2/repository
           key: maven-${{ matrix.os }}-${{ hashFiles('**/pom.xml') }}
@@ -206,12 +206,12 @@ jobs:
     if: ${{ !inputs.after_merge }}
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 1
 
       - name: Cache
-        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
             ~/.m2/repository
@@ -278,7 +278,7 @@ jobs:
 
       - name: Upload the lint, DEX and test reports
         if: always()
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: android-reports
           path: |

@@ -29,7 +29,7 @@
 # - Only conflicts are updated: a pull request that is only behind is merged by GitHub as it is, its checks having run
 #   on its merge result.
 # - Keep the allow-list the same as in build.yml and auto-merge-agent-prs.yml.
-# - Actions are pinned to the commits used by the master workflow ci-cd.yml.
+# - Actions are pinned to commits (docs/dependencies.md).
 name: update-agent-branches
 
 on:
@@ -97,7 +97,7 @@ jobs:
       HEAD_SHA: ${{ matrix.pull.sha }}
     steps:
       - name: Checkout the branch of the pull request
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ matrix.pull.sha }}
           fetch-depth: 0
@@ -128,7 +128,7 @@ jobs:
           git diff --name-only --diff-filter=U > "$out/conflicts" || true
 
       - name: Hand the result to the push job
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: update-${{ matrix.pull.number }}
           path: ${{ runner.temp }}/update
@@ -156,7 +156,7 @@ jobs:
       HEAD_SHA: ${{ matrix.pull.sha }}
     steps:
       - name: Receive the result of the update job
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: update-${{ matrix.pull.number }}
           path: update
