@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.ObjectLayer;
+import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileCollision;
@@ -63,6 +64,12 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * fast enough. The map is changed during a life by the blocks hit; {@link #restore()} puts the cells back as designed
  * for the next life, each with its orientation (the descent of a hill is its rise mirrored, REQ-MAP-012). One tile is
  * one meter; outside the map nothing is solid, so the fox falls into the pits under the bottom row.
+ * </p>
+ *
+ * <p>
+ * In a development build the in-game editor changes the level while it is played ({@link LiveLevel}): the game then
+ * {@link #follow follows} the level the editor holds, objects, shapes and cells, and takes the level of the file back
+ * when the editor closes.
  * </p>
  */
 final class Level
@@ -106,12 +113,12 @@ final class Level
         return new Level(level, maps.getMap(TILES), resources);
     }
 
-    /** The level as read. */
-    private final com.b3dgs.lionengine.level.Level model;
+    /** The level as read, the one the game follows ({@link #follow(com.b3dgs.lionengine.level.Level)}). */
+    private com.b3dgs.lionengine.level.Level model;
     /** The resources of the definition files of the bodies. */
     private final Resources resources;
     /** The objects of the level, in its order. */
-    private final List<LevelObject> objects = new ArrayList<>();
+    private List<LevelObject> objects = new ArrayList<>();
     /** The map. */
     private final TileMap map;
     /** Width, in tiles. */
@@ -123,25 +130,25 @@ final class Level
     /** The orientations of the cells as designed, row by row from the bottom. */
     private final int[] orientations;
     /** The coins, by cell. */
-    private final boolean[] coins;
+    private boolean[] coins;
     /** The heart blocks, by cell. */
-    private final boolean[] hearts;
+    private boolean[] hearts;
     /** The monsters. */
-    private final List<Spawn> spawns = new ArrayList<>();
+    private List<Spawn> spawns = new ArrayList<>();
     /** The props: moving planks, lifts and crates. */
-    private final List<Placement> placements = new ArrayList<>();
+    private List<Placement> placements = new ArrayList<>();
     /** The rigid bodies. */
-    private final List<BodyPlacement> bodies = new ArrayList<>();
+    private List<BodyPlacement> bodies = new ArrayList<>();
     /** The loops, in the order of the map. */
-    private final List<Loop> placedLoops = new ArrayList<>();
+    private List<Loop> placedLoops = new ArrayList<>();
     /** The loops, unmodifiable, read by each frame without allocation. */
-    private final List<Loop> loops = Collections.unmodifiableList(placedLoops);
+    private List<Loop> loops = Collections.unmodifiableList(placedLoops);
     /** The definition files of the rigid bodies, by name. */
-    private final Map<String, JsonValue> definitions = new HashMap<>();
+    private Map<String, JsonValue> definitions = new HashMap<>();
     /** The start of the fox. */
-    private final Area start;
+    private Area start;
     /** The den. */
-    private final Area den;
+    private Area den;
 
     /**
      * Reads a level, the definition files of its rigid bodies read from the packaged files of the game.
@@ -345,6 +352,79 @@ final class Level
                 }
             }
         }
+    }
+
+    /**
+     * Follows a level the in-game editor changed ({@link LiveLevel}, level-format.md decision 26): the objects, shapes
+     * and cells of the new level become the level of the game, so that the next life is built from them. The map is
+     * not touched: the editor set its changed cells itself, and {@link #restore()} puts it back to these cells. Nothing
+     * changes if the new level is refused.
+     *
+     * @param level The new level, of the size of this one, its tile layer {@value #TILES} of this one's tileset.
+     * @throws IllegalArgumentException If the size differs, the tile layer is missing, the start or the den is missing
+     *             or given twice, a monster kind unknown, a shape of the game neither a point nor a rectangle, or a
+     *             body not of a file {@code levels/*.json}.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If a definition file of a body is missing.
+     * @throws com.b3dgs.lionengine.DefinitionException If a definition file of a body is not valid JSON.
+     */
+    void follow(com.b3dgs.lionengine.level.Level level)
+    {
+        final TileLayer layer = findTiles(level);
+        if (layer == null || level.width() != width || level.height() != height)
+        {
+            throw new IllegalArgumentException("Not the layer and the size of the level: " + level.width() + " x "
+                                               + level.height());
+        }
+        final Level next = new Level(level, map, resources);
+        model = level;
+        objects = next.objects;
+        coins = next.coins;
+        hearts = next.hearts;
+        spawns = next.spawns;
+        placements = next.placements;
+        bodies = next.bodies;
+        placedLoops = next.placedLoops;
+        loops = next.loops;
+        definitions = next.definitions;
+        start = next.start;
+        den = next.den;
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                cells[y * width + x] = layer.getTile(x, y);
+                orientations[y * width + x] = layer.getOrientation(x, y);
+            }
+        }
+    }
+
+    /**
+     * Finds the tile layer {@value #TILES} of a level.
+     *
+     * @param level The level.
+     * @return The layer, {@code null} if the level has none.
+     */
+    private static TileLayer findTiles(com.b3dgs.lionengine.level.Level level)
+    {
+        TileLayer found = null;
+        for (final LevelLayer candidate : level.layers())
+        {
+            if (candidate instanceof final TileLayer tiles && TILES.equals(tiles.name()))
+            {
+                found = tiles;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Returns the level as the game follows it.
+     *
+     * @return The level read from the file, or the last one {@link #follow(com.b3dgs.lionengine.level.Level)} took.
+     */
+    com.b3dgs.lionengine.level.Level getModel()
+    {
+        return model;
     }
 
     /**
@@ -553,7 +633,25 @@ final class Level
      */
     long[] build(World world, TraitFactoryRegistry traits, Registry<LevelObjectKind> kinds)
     {
-        return new LevelObjects(resources, traits, kinds, world).build(model);
+        return build(model, world, traits, kinds);
+    }
+
+    /**
+     * Creates the objects of another level in a world, as {@link #build(World, TraitFactoryRegistry, Registry)} does
+     * for this one: the level the in-game editor gives, before the game follows it.
+     *
+     * @param other The level, whose object files this level's resources read.
+     * @param world The world of a life.
+     * @param traits The factories of the traits of the definition files, of that world, with the position.
+     * @param kinds The object kinds of the level, creating in that world.
+     * @return The IDs of the objects created, alive, in the order of the objects of {@code other}.
+     */
+    long[] build(com.b3dgs.lionengine.level.Level other,
+                 World world,
+                 TraitFactoryRegistry traits,
+                 Registry<LevelObjectKind> kinds)
+    {
+        return new LevelObjects(resources, traits, kinds, world).build(other);
     }
 
     /**

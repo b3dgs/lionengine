@@ -36,6 +36,7 @@ import javax.swing.JLabel;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -227,6 +228,30 @@ final class BombEditorTest
         assertEquals(new ResourceKey(SheetPreviewExample.HERO), sprite.sheet());
         assertEquals(ObjectPreviewExample.WALK, sprite.animation());
         assertNull(registry.getObjectSprite(new ResourceKey(ObjectDefinitionExample.SOURCE)));
+    }
+
+    /**
+     * The scale of the launcher meets the tiles of the hills level (level-format.md batch 14): the cells of the tileset
+     * file of {@code composition/level/hills.json} are as many pixels as the launcher gives a meter, so the grid of the
+     * level tab falls on its tiles. The cells of the meadow files of the examples are 32 pixels, and the scale their
+     * own tests and {@code LevelPreviewExample} give them, since one launcher gives one scale to every file of its
+     * project.
+     *
+     * @throws IOException If the tileset file cannot be read.
+     */
+    @Test
+    void testScaleMeetsHills() throws IOException
+    {
+        final Path tileset = Path.of(EXAMPLES, "composition/level/tiles.json");
+        final Path meadow = Path.of(EXAMPLES, "tilemap/tileset/meadow.json");
+        final JsonReader reader = new JsonReader();
+
+        assertEquals(BombEditor.PIXELS_PER_METER,
+                     reader.read(Files.readAllBytes(tileset), "tiles.json").asObject().get("cellWidth").asDouble(),
+                     0.0);
+        assertEquals(2.0 * BombEditor.PIXELS_PER_METER,
+                     reader.read(Files.readAllBytes(meadow), "meadow.json").asObject().get("cellWidth").asDouble(),
+                     0.0);
     }
 
     /**

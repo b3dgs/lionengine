@@ -80,6 +80,17 @@ final class LevelKinds
     }
 
     /**
+     * Returns the name of a kind of monster, as the level gives it.
+     *
+     * @param kind The kind.
+     * @return The name of the kind in lower case.
+     */
+    static String getName(Kind kind)
+    {
+        return kind.name().toLowerCase(Locale.ROOT);
+    }
+
+    /**
      * Returns the names of the kinds of monsters, as the level gives them.
      *
      * @return The names, in the order of {@link Kind}, in lower case.
@@ -90,7 +101,7 @@ final class LevelKinds
         final String[] names = new String[kinds.length];
         for (int i = 0; i < kinds.length; i++)
         {
-            names[i] = kinds[i].name().toLowerCase(Locale.ROOT);
+            names[i] = getName(kinds[i]);
         }
         return names;
     }

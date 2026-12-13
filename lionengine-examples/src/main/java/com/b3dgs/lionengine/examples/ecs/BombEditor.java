@@ -93,7 +93,14 @@ public final class BombEditor implements EditorExtension
     public static final Action LIGHT = new Action(0, "light", ActionKind.DIGITAL);
     /** The actions the game declares. */
     public static final List<Action> ACTIONS = List.of(LIGHT);
-    /** The scale of the game, in logical pixels per meter of its camera at zoom 1: a tile of 16 pixels is a meter. */
+    /**
+     * The scale of the game, in logical pixels per meter of its camera at zoom 1: a tile of 16 pixels is a meter, as
+     * the cells of the hills level ({@code composition/level/hills.json}) and the sprite of the hero are drawn. Kept at
+     * 16 by level-format.md batch 14: a launcher gives one scale to its whole project, and 32 would draw the hills and
+     * the hero twice as large as their game does. The 32-pixel cells of the meadow files of the examples
+     * ({@code level/meadow.json}) then span two cells of the grid of the level tab here; their own tests and
+     * {@code LevelPreviewExample} give the scale 32.
+     */
     public static final double PIXELS_PER_METER = 16.0;
     /** The object file of the editor examples the game draws with a sprite, in their project folder. */
     public static final String SPRITE_OBJECT = "objects/hero.json";

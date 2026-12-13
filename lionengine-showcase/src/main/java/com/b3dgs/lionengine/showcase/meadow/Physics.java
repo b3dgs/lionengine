@@ -133,6 +133,8 @@ final class Physics
     private final List<Long> placedIds = new ArrayList<>();
     /** The keys of the definition files of the bodies of {@link #placedIds}, in the same order. */
     private final List<ResourceKey> placedFiles = new ArrayList<>();
+    /** The IDs of all the objects of the level, in its order. */
+    private long[] levelIds = new long[0];
 
     /**
      * Creates the dynamics, in its slot.
@@ -161,6 +163,7 @@ final class Physics
      */
     void add(Level level, long[] ids)
     {
+        levelIds = ids.clone();
         final List<LevelObject> objects = level.getObjects();
         final int count = objects.size();
         for (int i = 0; i < count; i++)
@@ -172,6 +175,30 @@ final class Physics
                 placedFiles.add(file);
             }
         }
+    }
+
+    /**
+     * Keeps the objects the builder created again, in place of those of the last build: the in-game editor changed the
+     * objects of the level ({@link LiveLevel}).
+     *
+     * @param level The level the builder read, already followed by the game.
+     * @param ids The IDs of its objects, in its order ({@link Level#getObjects()}).
+     */
+    void replace(Level level, long[] ids)
+    {
+        placedIds.clear();
+        placedFiles.clear();
+        add(level, ids);
+    }
+
+    /**
+     * Returns the IDs of the objects the builder created from the level, in its order.
+     *
+     * @return A copy of the IDs, the monsters and the bodies, in the order of {@link Level#getObjects()}.
+     */
+    long[] getLevelIds()
+    {
+        return levelIds.clone();
     }
 
     /**

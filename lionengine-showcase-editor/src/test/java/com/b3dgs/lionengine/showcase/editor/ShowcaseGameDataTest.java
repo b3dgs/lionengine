@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.showcase.editor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -27,6 +29,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
@@ -124,5 +128,25 @@ final class ShowcaseGameDataTest
                                              new ResourceKey("levels/light-crate.json"),
                                              null)),
                      registry.getImports());
+    }
+
+    /**
+     * Test that the scale of the launcher of Fox Hop meets the tiles of its level in the window (level-format.md batch
+     * 14): the cells of its tileset file are {@link FoxHopEditor#PIXELS_PER_METER} pixels, the tiles of the level one
+     * meter, so the grid of the level tab falls on the tiles, as the camera of the game draws them.
+     *
+     * @throws IOException If the tileset file cannot be read.
+     */
+    @Test
+    void testFoxHopLevelScale() throws IOException
+    {
+        final JsonValue tileset;
+        try (InputStream stream = Game.class.getResourceAsStream("levels/meadow-tiles.json"))
+        {
+            tileset = new JsonReader().read(stream.readAllBytes(), "levels/meadow-tiles.json");
+        }
+
+        assertEquals(FoxHopEditor.PIXELS_PER_METER, tileset.asObject().get("cellWidth").asDouble(), EXACT);
+        assertEquals(FoxHopEditor.PIXELS_PER_METER, tileset.asObject().get("cellHeight").asDouble(), EXACT);
     }
 }
