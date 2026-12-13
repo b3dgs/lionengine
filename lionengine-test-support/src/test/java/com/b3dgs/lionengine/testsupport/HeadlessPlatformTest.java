@@ -307,3 +307,4 @@ final class HeadlessPlatformTest extends PlatformContract
         assertThrows(IllegalArgumentException.class, () -> platform.setDisplayModes(null));
     }
 }
+// Throwaway line of a pull request that is closed without a merge.
