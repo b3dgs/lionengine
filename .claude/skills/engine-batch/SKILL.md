@@ -35,6 +35,10 @@ Every step below is a checklist item: do it, do not restate it in the report.
 
 ## 1. Session setup (cloud container)
 
+Use the active environment's startup instructions first. In a prepared environment verify `javac -version` and
+`mvn -v`, keep its working JDK and managed proxy settings, and reuse current installed artifacts.
+The setup below is specific to the Claude cloud image.
+
 1. `export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 PATH=/usr/lib/jvm/java-21-openjdk-amd64/bin:$PATH`: JDK 21 is the
    minimum and what the CI jobs build on (ADR-0393). A JDK 25 builds and tests too, and the CI job `jdk25` does: a batch
    that changes the build, a JVM option or the LWJGL modules runs `mvn -B verify` and the platform tests on both.
@@ -77,7 +81,7 @@ Every step below is a checklist item: do it, do not restate it in the report.
   running batch: ask; unattended, name it in the pull request. A prompt without reserved numbers, with other batches
   running: ask. Alone: check the next free ADR and `OQ-*` numbers right before writing them (`git fetch`, then `git
   ls-tree --name-only origin/rewrite/v11 docs/decisions/` and `git show origin/rewrite/v11:docs/open-questions.md | grep
-  -o "OQ-2[0-9]*" | sort -u | tail -1`; debug-overlay batch 1, 2026-12-06, renumbered from `ADR-0209` and `OQ-215` to
+  -o "OQ-[0-9][0-9]*" | sort -Vu | tail -1`; debug-overlay batch 1, 2026-12-06, renumbered from `ADR-0209` and `OQ-215` to
   `ADR-0215` and `OQ-219` while six other pull requests merged) and say in the pull request that they were not
   reserved. The Javadoc written before then cites the number too: renumber it in the batch's own files only (`git
   status --short` lists them; the merged batch keeps its number), then fast-forward onto the new base before the full
@@ -262,6 +266,7 @@ several documents. To find the stale mentions, grep before editing, for example
 - [ ] Behind `rewrite/v11` or conflicting: `python3 -I scripts/update-branch.py` merges the base, regenerates the generated
   regions and re-runs the structural checks; then `mvn -B verify` when it says the merge brought code, and push. Only
   its exit code 2 (a real conflict, listed) needs a hand resolution.
+- [ ] For [Codex branches](../../../docs/agent-workflow.md#codex-pull-requests), report the checks and leave the pull request open for manual merge. The automatic merge and runner exceptions below apply only to eligible branches.
 - [ ] The `merge` job of `build.yml` merges it (branches `claude/*`, `packet/*`, `ccr-*`) once the check `required` of the
   same run passes: every job of the tier of the build (ADR-0395). Standard tier: the `linux` job (build, tests, Sonar
   quality gate, documentation and structural checks), the `android` job and `desktop (windows-latest)`. Full tier, when

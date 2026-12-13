@@ -5,9 +5,9 @@
 Copy the block, fill the angle brackets, delete the empty lines. Keep it short: every line costs tokens at each read. "Files to read" is exact (paths, and sections for a long document) and complete: the session reads those and the skill, not the documentation at large; write `none beyond the skill` rather than leaving a vague list. "Depends on" names the batches or pull requests that must be merged first, or `nothing`. "Files you may edit" and "Reserved IDs" follow [`../agent-workflow.md`](../agent-workflow.md), "Running batches in parallel" ([ADR-0218](../decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md)): the set lists sources only (folders, files, or `file#section` of a shared document), never a generated region; the IDs are given by whoever dispatches the batch, above the high-water mark that `python3 -I scripts/dispatch-check.py` prints, or `none`. When one batch runs at a time, reserve the numbers that follow the last one merged or reserved.
 
 ```text
-Model: <Haiku | Sonnet | Opus>. Effort: <low | medium | high | xhigh | max> (<one reason>, docs/agent-workflow.md "Cloud model routing").
+Model: <available model or inherited>. Effort: <supported level or default> (<one reason>, docs/agent-workflow.md "Cloud model routing").
 
-Implement <feature> batch <n> (<title>; <REQ-*>) of docs/features/<feature>.md and open a PR against rewrite/v11. Follow the engine-batch skill (.claude/skills/engine-batch/SKILL.md) for everything not stated here.
+Implement <feature> batch <n> (<title>; <REQ-*>) of docs/features/<feature>.md and open a PR against rewrite/v11. Read AGENTS.md and follow the shared checklist in .claude/skills/engine-batch/SKILL.md.
 
 Depends on: <batch or pull request that must be merged first | nothing>.
 

@@ -20,15 +20,15 @@ Checks:
   9. every generated region of the shared documents is valid and equal to what its sources give
      (scripts/generate-docs.py, ADR-0218): a stale or hand-edited region fails.
 """
+import glob
 import importlib.util
 import os
 import re
 import sys
 
 ROOTS = ("README.md", "CLAUDE.md")
-# Only these root files and everything under docs/ are checked; other Markdown files
-# of the repository (CONTRIBUTING.md, CODE_OF_CONDUCT.md, issue templates...) are ignored.
-SCOPE_ROOT_FILES = ("README.md", "AGENTS.md", "CLAUDE.md")
+# Keep the check scoped to the documentation and the engine and showcase agent entry points.
+ENTRY_FILES = ("README.md", "AGENTS.md", "CLAUDE.md", "lionengine-showcase/AGENTS.md")
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 REQ_ROW = re.compile(
     r"^\| (REQ-[A-Z]+-\d+) \| .*? \| (Must|Should|Could) \| ([^|]+?) \| .* \|$"
@@ -64,18 +64,15 @@ def read(path):
 def main(root):
     root = os.path.abspath(root)
     errors = []
-    md_files = []
-    for dirpath, dirnames, filenames in os.walk(root):
+    md_files = [os.path.join(root, name) for name in ENTRY_FILES if os.path.isfile(os.path.join(root, name))]
+    for provider in (".agents", ".claude"):
+        md_files.extend(glob.glob(os.path.join(glob.escape(root), provider, "skills", "*", "SKILL.md")))
+    for dirpath, dirnames, filenames in os.walk(os.path.join(root, "docs")):
         dirnames[:] = [d for d in dirnames if not d.startswith(".")]
         for name in filenames:
             if name.endswith(".md"):
                 md_files.append(os.path.join(dirpath, name))
     rel = lambda p: os.path.relpath(p, root)
-    in_scope = lambda p: (
-        rel(p).replace(os.sep, "/") in SCOPE_ROOT_FILES
-        or rel(p).replace(os.sep, "/").startswith("docs/")
-    )
-    md_files = [p for p in md_files if in_scope(p)]
     texts = {p: read(p) for p in md_files}
 
     # 1 and 2: links and orphans
