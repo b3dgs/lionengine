@@ -331,9 +331,12 @@ jobs:
           distribution: ${{ matrix.distribution }}
           architecture: ${{ matrix.architecture }}
 
+      # The log says which JVM ran the tests and the heap it gives them by default (256 MB for the client VM).
       - name: Java runtime of the build
         shell: bash
-        run: java -XshowSettings:properties -version 2>&1 | grep -E 'os\.arch|java\.vendor =|java\.runtime\.version|java\.vm\.name|sun\.arch'
+        run: |
+          java -XshowSettings:properties -version 2>&1 | grep -E 'os\.arch|java\.vendor =|java\.runtime\.version|java\.vm\.name|sun\.arch'
+          java -XX:+PrintFlagsFinal -version 2>/dev/null | grep -E ' MaxHeapSize | ThreadStackSize '
 
       - name: Build and tests
         run: mvn -B -ntp verify

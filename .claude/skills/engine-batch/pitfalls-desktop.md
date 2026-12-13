@@ -110,7 +110,9 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   that keeps something per round of `AllocationMeasure.steadyState` (whose number of rounds depends on the machine)
   ends the test JVM there with `NoClassDefFoundError: ... ExceptionUtils`, an out of memory in disguise: present the
   frames of a measured loop to a backend that keeps none (`GameWiringTest`), and reproduce with
-  `JAVA_TOOL_OPTIONS=-Xmx256m`. A C2 option in an `argLine` (`-XX:-DoEscapeAnalysis`) stops that JVM from starting
+  `JAVA_TOOL_OPTIONS=-Xmx256m`. `RecordingBackend` keeps every frame for its life: a game test that plays minutes
+  (1,120 MB for twenty minutes of `hollow`) gives the game a backend that keeps the last frame only
+  (`LastFrameBackend` of the `hollow` tests), never a larger heap. A C2 option in an `argLine` (`-XX:-DoEscapeAnalysis`) stops that JVM from starting
   unless `-XX:+IgnoreUnrecognizedVMOptions` precedes it (the property `tests.noEscapeAnalysis` of the aggregator).
 - No Java 22 to 25 construct compiles in any module, on any JDK (`--release 21`, ADR-0393): name a `catch` parameter (`final ... exception`, not
   `_`), keep `super(...)` the first statement of a constructor, give an example its `main(String[] args)` (the launcher
