@@ -135,7 +135,18 @@ public final class TypedText
         }
         for (int i = 0; i < count; i++)
         {
-            builder.appendCodePoint(step[i]);
+            final int codePoint = step[i];
+            if (Character.isBmpCodePoint(codePoint))
+            {
+                builder.append((char) codePoint);
+            }
+            else
+            {
+                // Not appendCodePoint: it makes a char array for such a code point, which only the C2 compiler
+                // removes (the 32-bit Windows runtime compiles with C1 by default, ADR-0394).
+                builder.append(Character.highSurrogate(codePoint));
+                builder.append(Character.lowSurrogate(codePoint));
+            }
         }
         return builder;
     }

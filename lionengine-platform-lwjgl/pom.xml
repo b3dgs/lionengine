@@ -274,8 +274,9 @@
                     <!-- ADR-0124, ADR-0164: -XstartOnFirstThread on macOS for the window tests (profile
                          macos-first-thread of the aggregator); LWJGL needs no option on JDK 21 (ADR-0393). ADR-0208: no
                          escape analysis, so that an allocation of a frame is measured whatever the JIT compiler
-                         inlines. -->
-                    <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread} -XX:-DoEscapeAnalysis</argLine>
+                         inlines (the property tests.noEscapeAnalysis of the aggregator, which a JVM without the C2
+                         compiler ignores, ADR-0394). -->
+                    <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread} ${tests.noEscapeAnalysis}</argLine>
                 </configuration>
             </plugin>
         </plugins>

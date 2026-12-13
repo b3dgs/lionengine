@@ -90,7 +90,7 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 - **Debug overlay**: add `--debug` to the arguments of Fox Hop, then press `F3` in play (frame times, draw calls, memory, collision boxes, log console; desktop only). The same argument gives the in-game editor: `F4` in play opens and closes it (not in a packaged game).
 - **CRT look**: both platforms offer a CRT setting in the menus.
 - **Android**: the application `android/showcase` runs the six games from the same code, by touch or gamepad ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build; `BogAndBoneAndroid` for Bog and Bone).
-- **Without Java or an IDE** ([ADR-0310](docs/decisions/0310-manual-workflows-that-package-a-showcase-game-for-desktop-and-android.md)): in the Actions tab, run `showcase-desktop` (Linux, Windows or macOS) or `showcase-android`, then download the artifact. The desktop package holds its own Java runtime and two launchers, `<Name>` (AWT) and `<Name>-OpenGL` (LWJGL); the Android one is a debug APK. They are not signed: on macOS open the application with a right click the first time, on Android allow unknown applications. `scripts/package-showcase.sh <game>` builds the desktop package locally.
+- **Without Java or an IDE** ([ADR-0310](docs/decisions/0310-manual-workflows-that-package-a-showcase-game-for-desktop-and-android.md)): in the Actions tab, run `showcase-desktop` (Linux x64 or ARM64, Windows x64, 32-bit x86 or ARM64, macOS) or `showcase-android`, then download the artifact. The desktop package holds its own Java runtime and two launchers, `<Name>` (AWT) and `<Name>-OpenGL` (LWJGL); the Android one is a debug APK. They are not signed: on macOS open the application with a right click the first time, on Android allow unknown applications. `scripts/package-showcase.sh <game>` builds the desktop package locally.
 
 </details>
 
@@ -150,7 +150,7 @@ Every command and quality gate: [`docs/implementation-guide.md`](docs/implementa
 
 ## Project state
 
-Version 11 is in development. Every pull request is built and tested on Linux, Windows and macOS, and verified on an Android API 26 emulator. The game loop, scenes, images and sprites, audio, objects and behaviors, tile maps, the camera, input, and network play are available on the desktop; Android runs the same code with rendering, assets, input and sound, the showcase games included (`android/showcase`); its frame-time measure on a reference phone is still to be run. What is done and what comes next, batch by batch: [`docs/features/README.md`](docs/features/README.md) and [`docs/roadmap.md`](docs/roadmap.md). Open points: [`docs/open-questions.md`](docs/open-questions.md).
+Version 11 is in development. Every pull request is built and tested on Linux (x64 and ARM64), Windows (x64, ARM64 and a 32-bit Java runtime) and macOS, and verified on an Android API 26 emulator. The game loop, scenes, images and sprites, audio, objects and behaviors, tile maps, the camera, input, and network play are available on the desktop; Android runs the same code with rendering, assets, input and sound, the showcase games included (`android/showcase`); its frame-time measure on a reference phone is still to be run. What is done and what comes next, batch by batch: [`docs/features/README.md`](docs/features/README.md) and [`docs/roadmap.md`](docs/roadmap.md). Open points: [`docs/open-questions.md`](docs/open-questions.md).
 
 ## Contributing
 

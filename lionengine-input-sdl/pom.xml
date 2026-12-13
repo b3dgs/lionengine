@@ -179,8 +179,10 @@
                 <configuration>
                     <!-- ADR-0206: without escape analysis, an object of the gamepad thread that only the C2 compiler
                          removes fails the allocation tests in every run, not in the runs where it is not removed.
-                         LWJGL needs no option on JDK 21 (ADR-0393), and SDL no first thread. -->
-                    <argLine>@{argLine} ${lwjgl.jvmArgs} -XX:-DoEscapeAnalysis</argLine>
+                         LWJGL needs no option on JDK 21 (ADR-0393), and SDL no first thread. The option is the
+                         property tests.noEscapeAnalysis of the aggregator, which a JVM without the C2 compiler
+                         ignores (ADR-0394). -->
+                    <argLine>@{argLine} ${lwjgl.jvmArgs} ${tests.noEscapeAnalysis}</argLine>
                 </configuration>
             </plugin>
         </plugins>

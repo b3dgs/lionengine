@@ -32,6 +32,26 @@
 - The class that writes the screenshots of the tutorial website carries the JUnit tag `website-screenshots` (`WebsiteScreenshotsTest` of `lionengine-examples`, ADR-0350 decision 6): every build and every other profile leave it out, CI included; the Maven profile `website-screenshots` runs only it and writes `website/src/public/shots/` (`xvfb-run -a mvn -B -pl lionengine-examples -am verify -Pwebsite-screenshots`, [`website/AGENTS.md`](../website/AGENTS.md), section "Images").
 - Tests must be deterministic: no dependency on wall-clock time, real sleeping, execution order or random seeds that are not fixed.
 
+## Desktop systems and what the CI runs on each
+
+A desktop system is *supported* once a blocking job of `build.yml` runs the headless build and its tests on it at each change (`REQ-SUPPORT-001`); it is *targeted* while the engine carries what it needs (a JDK 21, the natives) and no job runs there ([ADR-0393](decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md), [ADR-0394](decisions/0394-ci-jobs-and-packages-of-windows-x86-windows-arm64-and-linux-arm64.md)).
+
+| System | Check of `build.yml` (runner) | JDK of the job | What the job runs | Platforms a game has | Package (`showcase-desktop.yml`) | State |
+|---|---|---|---|---|---|---|
+| Linux x64 | `linux` (`ubuntu-latest`); `jdk25` (`ubuntu-latest`) | Temurin 21; Temurin 25 | `mvn -B verify -Pplatform-tests` under Xvfb: every test, the platform tests included; Sonar and the structural checks in `linux` | AWT, LWJGL (OpenGL, GPU filters, SDL gamepads) | `linux` | supported, blocking |
+| Windows x64 | `desktop (windows-latest)` | Temurin 21 | `mvn -B verify` | AWT, LWJGL | `windows` | supported, blocking |
+| macOS ARM64 | `desktop (macos-latest)` | Temurin 21 | `mvn -B verify` | AWT; LWJGL unverified (`OQ-190`) | `macos` | supported, blocking (by hand when GitHub has no macOS runner) |
+| Windows x86 (32-bit) | `architectures (windows-x86)` (`windows-latest`, x64) | BellSoft Liberica 21, 32-bit, client VM (C1 compiler only) | `mvn -B verify` in 32-bit JVMs with the 32-bit natives | AWT, LWJGL | `windows-x86` | supported, blocking |
+| Windows ARM64 | `architectures (windows-arm64)` (`windows-11-arm`) | Temurin 21 | `mvn -B verify` | AWT, LWJGL | `windows-arm64` | supported, blocking (by hand when GitHub has no `windows-11-arm` runner) |
+| Linux ARM64 | `architectures (linux-arm64)` (`ubuntu-24.04-arm`) | Temurin 21 | `mvn -B verify` | AWT, LWJGL | `linux-arm64` | supported, blocking |
+| macOS x64 | none | Temurin 21 exists | nothing | AWT; LWJGL natives present, unverified | none | not tested |
+| Linux ARM32 | none: GitHub hosts no 32-bit ARM runner | BellSoft Liberica 21 exists | nothing | AWT, LWJGL (natives present, never run) | none | targeted, not tested (`OQ-278`) |
+| Linux x86 (32-bit) | none: GitHub hosts no 32-bit runner | BellSoft Liberica 21 exists | nothing in CI. Run once by hand on a Linux x64 machine (2026-12-13): the headless modules and the three native codecs pass | AWT only: LWJGL publishes no natives, so no OpenGL platform, no GPU filter and no SDL gamepad | none | targeted, not tested (`OQ-278`) |
+
+- The platform tests (tag `platform`: windows, OpenGL, input) run on Linux x64 only. On the other systems the claim covers the headless build: every module compiles, and every test of the default build passes, the native codecs and the SDL natives included.
+- BellSoft Liberica is the JDK of the 32-bit systems because no other distribution has a 32-bit JDK 21, and none has a later one for Windows x86 ([ADR-0393](decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md)). The Windows x86 job runs it on 64-bit Windows: a 32-bit Windows installation is not tested.
+- The 32-bit Windows JVM is the client VM, which compiles with C1 only and removes no allocation by escape analysis: its job is where an allocation test fails for an object the C2 compiler hides on the other systems ([ADR-0394](decisions/0394-ci-jobs-and-packages-of-windows-x86-windows-arm64-and-linux-arm64.md) decision 4). The same shows locally on a 64-bit JDK with `JAVA_TOOL_OPTIONS=-XX:TieredStopAtLevel=1`. Its heap is 256 MB by default, and no test JVM sets another size: a test keeps no memory per round of a measure, whose number of rounds depends on the machine (`GameWiringTest` presents its frames to a backend that keeps none), and a test that plays minutes of a game does not keep its frames: `RecordingBackend` keeps every frame for its life (1,120 MB for twenty minutes of the game `hollow`), so such a test gives the game a backend that keeps the last frame only (`LastFrameBackend` of the `hollow` tests). `JAVA_TOOL_OPTIONS=-Xmx256m` shows such a test on any JDK, as `NoClassDefFoundError: ... ExceptionUtils` or `OutOfMemoryError` in the test JVM. It has no option of the C2 compiler: the modules that turn escape analysis off (`platform-lwjgl`, `input-sdl`, `render-awt`) put `-XX:+IgnoreUnrecognizedVMOptions` before `-XX:-DoEscapeAnalysis` (decision 7).
+
 ## Envisaged test matrix
 
 | Domain | Unit tests | Contract | Integration / platform |

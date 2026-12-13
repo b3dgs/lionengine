@@ -40,8 +40,14 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.runtime.LoopState;
 import com.b3dgs.lionengine.runtime.Scene;
@@ -73,14 +79,7 @@ final class GameWiringTest
     /** Render backend. */
     private final RecordingBackend backend = new RecordingBackend();
     /** Platform, not started. */
-    private final HeadlessPlatform platform = new HeadlessPlatform(WIDTH,
-                                                                   HEIGHT,
-                                                                   new DisplayRequest(ScreenMode.WINDOWED,
-                                                                                      null,
-                                                                                      null,
-                                                                                      ScalingPolicy.FIT,
-                                                                                      Collections.emptyList()),
-                                                                   new Log().getSink());
+    private final HeadlessPlatform platform = platform();
     /** Wiring under test. */
     private final GameWiring wiring = new GameWiring(platform,
                                                      backend,
@@ -95,6 +94,23 @@ final class GameWiringTest
     GameWiringTest()
     {
         super();
+    }
+
+    /**
+     * Creates a headless platform, not started.
+     *
+     * @return The platform.
+     */
+    private static HeadlessPlatform platform()
+    {
+        return new HeadlessPlatform(WIDTH,
+                                    HEIGHT,
+                                    new DisplayRequest(ScreenMode.WINDOWED,
+                                                       null,
+                                                       null,
+                                                       ScalingPolicy.FIT,
+                                                       Collections.emptyList()),
+                                    new Log().getSink());
     }
 
     /**
@@ -254,38 +270,127 @@ final class GameWiringTest
     }
 
     /**
-     * An iteration of the wiring, its loop hook, its input advance, its scene update, render and present, allocates nothing.
+     * An iteration of the wiring, its loop hook, its input advance, its scene update, render and present, allocates
+     * nothing.
+     *
+     * <p>
+     * The frames go to a backend that keeps none. The recording backend keeps every frame it presents, and the measure
+     * runs as many rounds as the machine has time for while the JIT compiler settles: the frames kept had no bound,
+     * and went over the 256 MB a 32-bit client JVM gives its heap by default (ADR-0394).
+     * </p>
      */
     @Test
     void testNoAllocation()
     {
-        wiring.addInput(new InputState(new BindingsBuilder().bind(JUMP, Key.SPACE).build()));
-        wiring.setLoopHook(new LoopHook()
+        final HeadlessPlatform quiet = platform();
+        final DiscardingBackend discarding = new DiscardingBackend(backend);
+        final GameWiring measured = new GameWiring(quiet,
+                                                   discarding,
+                                                   CAPACITY,
+                                                   LoopConfig.DEFAULT,
+                                                   () -> time[0],
+                                                   new Log());
+        measured.addInput(new InputState(new BindingsBuilder().bind(JUMP, Key.SPACE).build()));
+        measured.setLoopHook(new LoopHook()
         {
             // Every call does nothing.
         });
-        wiring.start(new RecordingScene(wiring, null));
-        frame();
-        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, CAPACITY);
-        commands.add(1, 0, 0, 1, 1);
-        // The recording backend copies each frame: its own allocation is the baseline.
-        final long baseline = AllocationMeasure.steadyState(() ->
-        {
-            for (int i = 0; i < ITERATIONS; i++)
-            {
-                backend.present(commands);
-            }
-        }, ALLOCATION_TOLERANCE);
+        measured.start(new RecordingScene(measured, null));
+        time[0] += LoopConfig.DEFAULT.stepNanos();
+        quiet.iterate();
 
         final long allocated = AllocationMeasure.steadyState(() ->
         {
             for (int i = 0; i < ITERATIONS; i++)
             {
-                frame();
+                time[0] += LoopConfig.DEFAULT.stepNanos();
+                quiet.iterate();
             }
         }, ALLOCATION_TOLERANCE);
 
-        assertTrue(allocated < baseline + ALLOCATION_TOLERANCE, "Allocated " + allocated + ", baseline " + baseline);
+        assertTrue(allocated < ALLOCATION_TOLERANCE, "Allocated " + allocated);
+        // Every iteration presented its frame, and the recording backend kept none.
+        assertTrue(discarding.getFrameCount() > ITERATIONS, "Frames " + discarding.getFrameCount());
+        assertEquals(0, backend.getFrameCount());
+    }
+
+    /**
+     * Backend that presents a frame without keeping it; everything else goes to the backend it wraps.
+     */
+    private static final class DiscardingBackend implements RenderBackend
+    {
+        /** The backend asked for everything but the frames. */
+        private final RenderBackend backend;
+        /** Number of frames presented. */
+        private long frames;
+
+        /**
+         * Creates the backend.
+         *
+         * @param backend The backend asked for everything but the frames.
+         */
+        DiscardingBackend(RenderBackend backend)
+        {
+            this.backend = backend;
+        }
+
+        @Override
+        public TextureStore getTextureStore()
+        {
+            return backend.getTextureStore();
+        }
+
+        @Override
+        public boolean isSupported(ColorEffect effect)
+        {
+            return backend.isSupported(effect);
+        }
+
+        @Override
+        public boolean isSupported(OutputFilter filter)
+        {
+            return backend.isSupported(filter);
+        }
+
+        @Override
+        public void register(CustomFilter filter)
+        {
+            backend.register(filter);
+        }
+
+        @Override
+        public List<FilterParameter> getParameters(OutputFilter filter)
+        {
+            return backend.getParameters(filter);
+        }
+
+        @Override
+        public void setParameter(OutputFilter filter, String name, float value)
+        {
+            backend.setParameter(filter, name, value);
+        }
+
+        @Override
+        public float getParameter(OutputFilter filter, String name)
+        {
+            return backend.getParameter(filter, name);
+        }
+
+        @Override
+        public void present(CommandBuffer commands)
+        {
+            frames++;
+        }
+
+        /**
+         * Gets the number of frames presented.
+         *
+         * @return The number of frames.
+         */
+        long getFrameCount()
+        {
+            return frames;
+        }
     }
 
     /**

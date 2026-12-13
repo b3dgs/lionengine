@@ -100,6 +100,20 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   (`jfr print --events jdk.ObjectAllocationSample --stack-depth 14`). A probe that drives frames through
   `InboxSpy.deliverAll()` measures its copy of the list (about 40 bytes per frame): drive them with a
   `ManualLoopDriver` that delivers nothing.
+- The 32-bit Windows JVM of the job `architectures (windows-x86)` is the client VM: it compiles with C1 only and
+  removes no allocation by escape analysis, so an allocation test fails there for an object the C2 compiler hides
+  everywhere else (ADR-0394: `StringBuilder.appendCodePoint` makes a `char[2]` for a code point outside the Basic
+  Multilingual Plane, 16 bytes per call there). Reproduce on any machine with
+  `JAVA_TOOL_OPTIONS=-XX:TieredStopAtLevel=1 mvn -B -pl lionengine-<module> -am verify`, then remove the object; never
+  loosen the test or ask for the server VM.
+- The same JVM gives its heap 256 MB by default and has no option of the C2 compiler (ADR-0394 decision 7). A test
+  that keeps something per round of `AllocationMeasure.steadyState` (whose number of rounds depends on the machine)
+  ends the test JVM there with `NoClassDefFoundError: ... ExceptionUtils`, an out of memory in disguise: present the
+  frames of a measured loop to a backend that keeps none (`GameWiringTest`), and reproduce with
+  `JAVA_TOOL_OPTIONS=-Xmx256m`. `RecordingBackend` keeps every frame for its life: a game test that plays minutes
+  (1,120 MB for twenty minutes of `hollow`) gives the game a backend that keeps the last frame only
+  (`LastFrameBackend` of the `hollow` tests), never a larger heap. A C2 option in an `argLine` (`-XX:-DoEscapeAnalysis`) stops that JVM from starting
+  unless `-XX:+IgnoreUnrecognizedVMOptions` precedes it (the property `tests.noEscapeAnalysis` of the aggregator).
 - No Java 22 to 25 construct compiles in any module, on any JDK (`--release 21`, ADR-0393): name a `catch` parameter (`final ... exception`, not
   `_`), keep `super(...)` the first statement of a constructor, give an example its `main(String[] args)` (the launcher
   of a JDK 21 does not start a `main()` without arguments, which still compiles), and do not use `java.lang.foreign`.

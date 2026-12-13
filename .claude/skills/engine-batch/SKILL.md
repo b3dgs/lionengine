@@ -264,8 +264,8 @@ several documents. To find the stale mentions, grep before editing, for example
   its exit code 2 (a real conflict, listed) needs a hand resolution.
 - [ ] The `merge` job of `build.yml` merges it (branches `claude/*`, `packet/*`, `ccr-*`) once the `linux` job (build, tests,
   Sonar quality gate, documentation and structural checks), the `android` job, the `jdk25` job (the tests on JDK 25,
-  ADR-0393) and the two `desktop` jobs (Windows, macOS;
-  blocking since ADR-0152) of the same run pass. The benchmarks do not run on a pull request: a batch that
+  ADR-0393), the two `desktop` jobs (Windows, macOS; blocking since ADR-0152) and the three `architectures` jobs
+  (Windows x86 on a 32-bit JDK, Windows ARM64, Linux ARM64; blocking since ADR-0394) of the same run pass. The benchmarks do not run on a pull request: a batch that
   touches a benchmarked path starts the workflow `benchmark.yml` by hand on its branch to read them (ADR-0269). A pull request of
   documentation only (`docs/`, `.claude/`, `local-agents/`, root Markdown files) runs no `build.yml`:
   `.github/workflows/auto-merge-agent-prs.yml` merges it after `check-docs.py`. Merge by hand only if the CI cannot

@@ -87,6 +87,10 @@
         <!-- ADR-0393: the JVM options of the tests that load LWJGL. None on a JDK before 24; the profile
              lwjgl-later-jdk sets them from JDK 24. -->
         <lwjgl.jvmArgs></lwjgl.jvmArgs>
+        <!-- ADR-0206, ADR-0208: the JVM options of the modules whose allocation tests run without escape analysis.
+             ADR-0394: a JVM without the C2 compiler (the client VM of a 32-bit Windows JDK) has no such option and
+             no escape analysis either, so it ignores the option instead of refusing to start. -->
+        <tests.noEscapeAnalysis>-XX:+IgnoreUnrecognizedVMOptions -XX:-DoEscapeAnalysis</tests.noEscapeAnalysis>
         <!-- ADR-0050: the latest stable JUnit release, pinned here whatever the parent provides. -->
         <junit.version>6.1.3</junit.version>
         <!-- ADR-0121: LWJGL 3 (core, SDL3 bindings and their natives) of the desktop modules that use it. -->

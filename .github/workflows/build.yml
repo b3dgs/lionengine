@@ -10,7 +10,10 @@
 # android/ Gradle build (ADR-0012, ADR-0044, docs/android-compatibility.md). The benchmarks run in a workflow of their
 # own, benchmark.yml, which no pull request starts (ADR-0269).
 # The jdk25 job runs the tests on JDK 25, the other jobs on JDK 21, the minimum (ADR-0393).
-# The merge job squash-merges the pull request of an agent once linux, android, jdk25 and both desktop jobs pass
+# The architectures job runs the default build of the desktop jobs on Windows x86 (a 32-bit JDK on a 64-bit Windows
+# runner), Windows ARM64 and Linux ARM64, blocking (ADR-0394).
+# The merge job squash-merges the pull request of an agent once linux, android, jdk25, both desktop jobs and the
+# three architectures jobs pass
 # (docs/change-process.md), on its pull_request event or in a build started with the input pull_request after
 # update-agent-branches.yml has merged the base into its branch (ADR-0219).
 # Java and Maven are set up by the local action .github/actions/setup-build.
@@ -274,6 +277,78 @@ jobs:
           path: ~/.m2/repository
           key: ${{ steps.cache.outputs.cache-primary-key }}${{ job.status != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}
 
+  architectures:
+    # The other desktop systems a game is made for (ADR-0393, ADR-0394): the same default build and tests as the
+    # desktop jobs, on JDK 21.
+    # - windows-x86: the 32-bit BellSoft Liberica JDK 21 on a 64-bit Windows runner (no other distribution has a 32-bit
+    #   JDK 21, and GitHub has no 32-bit runner); Maven and every test JVM are then 32-bit processes, which load the
+    #   32-bit natives of LWJGL and of the codecs.
+    #   That JVM is the client VM, which compiles with C1 only: an allocation test fails here for an object that the
+    #   C2 compiler removes on the other systems, and the object is then removed from the code (ADR-0394 decision 4).
+    #   Its heap is 256 MB by default and it has no option of the C2 compiler (ADR-0394 decision 7).
+    # - windows-arm64 and linux-arm64: Temurin 21 on the ARM64 runners of GitHub.
+    # Blocking: the three systems are claimed supported for the headless build (REQ-SUPPORT-001), the merge job needs
+    # this job. When GitHub has no windows-11-arm runner, the rule of the missing macOS runner applies (AGENTS.md).
+    name: architectures (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: windows-x86
+            os: windows-latest
+            distribution: liberica
+            architecture: x86
+          - system: windows-arm64
+            os: windows-11-arm
+            distribution: temurin
+            architecture: ''
+          - system: linux-arm64
+            os: ubuntu-24.04-arm
+            distribution: temurin
+            architecture: ''
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    if: ${{ !inputs.after_merge }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+
+      - name: Restore the cache
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ github.job }}-${{ matrix.system }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ github.job }}-${{ matrix.system }}-${{ hashFiles('**/pom.xml') }}-partial-
+            maven-${{ github.job }}-${{ matrix.system }}-
+
+      - name: Java and Maven
+        uses: ./.github/actions/setup-build
+        with:
+          distribution: ${{ matrix.distribution }}
+          architecture: ${{ matrix.architecture }}
+
+      # The log says which JVM ran the tests and the heap it gives them by default (256 MB for the client VM).
+      - name: Java runtime of the build
+        shell: bash
+        run: |
+          java -XshowSettings:properties -version 2>&1 | grep -E 'os\.arch|java\.vendor =|java\.runtime\.version|java\.vm\.name|sun\.arch'
+          java -XX:+PrintFlagsFinal -version 2>/dev/null | grep -E ' MaxHeapSize | ThreadStackSize '
+
+      - name: Build and tests
+        run: mvn -B -ntp verify
+
+      # The cache is saved here and not by a post step, which a failed job skips (see the top of this file).
+      - name: Save the cache, also after a failure or a cancellation
+        if: always() && steps.cache.outputs.cache-primary-key != '' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.cache.outputs.cache-primary-key }}${{ job.status != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+
   android:
     # Android/DEX verification (ADR-0012, ADR-0044, REQ-TECH-006, REQ-TECH-007), blocking: the modules installed by
     # Maven are checked by lint NewApi from their sources, dexed by D8 (debug) and R8 (release), and run on an API 26
@@ -392,12 +467,13 @@ jobs:
   merge:
     # Squash-merge of an agent pull request (branches packet/*, claude/* and ccr-*, authors in the allow-list) once
     # the linux job (build, tests, Sonar quality gate, documentation and structural checks), the android job, the
-    # jdk25 job (ADR-0393) and the two desktop jobs (Windows and macOS, ADR-0152) passed on its merge result. A pull request of documentation
+    # jdk25 job (ADR-0393), the two desktop jobs (Windows and macOS, ADR-0152) and the three architectures jobs
+    # (Windows x86, Windows ARM64, Linux ARM64, ADR-0394) passed on its merge result. A pull request of documentation
     # only starts no build: auto-merge-agent-prs.yml merges it, as it merges the local/* pull requests on their label
     # and a draft made ready. Keep the allow-list the same as in auto-merge-agent-prs.yml.
     # In a dispatched build with the input pull_request, merge-agent-pr.yml reads the pull request by its number and
     # checks the same rules, and that its head is the commit built.
-    needs: [linux, android, desktop, jdk25]
+    needs: [linux, android, desktop, jdk25, architectures]
     if: >
       (github.event_name == 'pull_request' &&
        !github.event.pull_request.draft &&
