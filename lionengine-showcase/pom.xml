@@ -15,9 +15,9 @@
         desktop: Neon Rally, Pearl Puff, Fox Hop, Star Moth, Grim Hollow and Bog and Bone, and the depth demo Moonlit
         Colonnade</description>
     <properties>
-        <!-- The showcase games run on the desktop modules, whose class files are Java 25 (ADR-0044); they are never
-             part of an Android build. -->
-        <jdk.version>25</jdk.version>
+        <!-- The showcase games run on the desktop modules (ADR-0044), Java 21 class files like every module
+             (ADR-0393); the desktop launchers are never part of an Android build. -->
+        <desktop.only>true</desktop.only>
         <radial.base-package>com.b3dgs.lionengine.showcase</radial.base-package>
         <!-- ADR-0204: the games take the language of the system on their first run, so the tests run in English
              whatever the machine. -->
@@ -267,7 +267,7 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- ADR-0121, ADR-0164: the LWJGL options of the aggregator; ADR-0204: the tests in English. -->
+                    <!-- ADR-0204: the tests in English. -->
                     <argLine>@{argLine} ${lwjgl.jvmArgs} ${showcase.testLocale}</argLine>
                 </configuration>
                 <!-- ADR-0164: on macOS the tests tagged "lwjgl" open GLFW windows, which need -XstartOnFirstThread,

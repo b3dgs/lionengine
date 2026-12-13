@@ -13,9 +13,9 @@
     <name>LionEngine Editor</name>
     <description>Headless engine editor: extension registry, command line (schema, validate)</description>
     <properties>
-        <!-- Desktop-only module: Java 25 class files are allowed (ADR-0044, ADR-0330 decision 7); excluded from Android
-             builds. -->
-        <jdk.version>25</jdk.version>
+        <!-- Desktop-only module (ADR-0044, ADR-0330 decision 7), Java 21 class files like every module (ADR-0393);
+             excluded from Android builds. -->
+        <desktop.only>true</desktop.only>
         <radial.base-package>com.b3dgs.lionengine.editor</radial.base-package>
     </properties>
     <dependencies>

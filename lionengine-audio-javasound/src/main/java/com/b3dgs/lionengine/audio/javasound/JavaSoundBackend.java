@@ -286,7 +286,7 @@ public final class JavaSoundBackend implements AudioBackend
             {
                 thread.join(CLOSE_TIMEOUT_MILLIS);
             }
-            catch (InterruptedException _)
+            catch (final InterruptedException exception)
             {
                 Thread.currentThread().interrupt();
             }

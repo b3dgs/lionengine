@@ -350,6 +350,8 @@ final class AwtWindow
      * @param device The monitor.
      * @param mode The display mode.
      */
+    // The refusal is reported by the caller in the effective result: nothing to log or rethrow here (S1166)
+    @SuppressWarnings("java:S1166")
     private static void setDisplayMode(GraphicsDevice device, java.awt.DisplayMode mode)
     {
         if (!mode.equals(device.getDisplayMode()))
@@ -358,7 +360,7 @@ final class AwtWindow
             {
                 device.setDisplayMode(mode);
             }
-            catch (IllegalArgumentException | UnsupportedOperationException _)
+            catch (final IllegalArgumentException | UnsupportedOperationException exception)
             {
                 // Refused: the current mode stays in effect and is reported in the effective result
             }

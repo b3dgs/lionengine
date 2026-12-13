@@ -38,7 +38,7 @@ Before writing Java, read [`docs/implementation-guide.md`](docs/implementation-g
 - Do not hide an ambiguity behind an implicit decision. If a point is `TO BE DEFINED`, ask; when no human is available, record it in `docs/open-questions.md`, state the assumption you made in your report, and keep the work reversible.
 - Do not create backward compatibility without an explicit requirement.
 - Do not treat a successful compilation as a functional validation.
-- Do not assume that a Java 25 feature, a Java API or a dependency works on Android/DEX. Verify it first with [`docs/android-compatibility.md`](docs/android-compatibility.md), including when the *core library desugaring* is required (its support and configuration must be verified and documented).
+- Do not assume that a Java 21 feature, a Java API or a dependency works on Android/DEX. Verify it first with [`docs/android-compatibility.md`](docs/android-compatibility.md), including when the *core library desugaring* is required (its support and configuration must be verified and documented).
 - Do not add a dependency (library, plugin, codec) without recording its purpose, its license and its Android compatibility in [`docs/dependencies.md`](docs/dependencies.md) (ADR-0032).
 - Do not break the engine-editor compatibility rule ([ADR-0330](docs/decisions/0330-engine-editor-scope-and-organization.md) decision 9): an engine change that breaks the editor fails `mvn -B verify`; the editor modules use only public engine APIs and no engine module depends on them (`scripts/check-modules.py`); a factory of a definition file declares every parameter it reads in its schema, and reads none it does not declare (the completeness suite); every data file of `examples` and `showcase` round trips through the editor and an editor view draws the same as the game; every feature page states its "Editor impact". When the editor needs what the engine lacks, raise an engine change request; never work around the engine in the editor.
 - Do not modify the body of an `ACCEPTED` ADR. Only editorial fixes (typos, broken links) are allowed; anything else requires a new ADR that supersedes it.
@@ -57,7 +57,7 @@ For an already scoped task, implement only the requested scope. Use the default 
 
 ## 4. Java code requirements
 
-- Use Java 25 or higher for development, subject to the Android/DEX compatibility constraints defined in ADR-0001.
+- Use Java 21 in every module: Java 21 is the minimum of the build, of the tests and of a game, a later JDK builds and runs them too, and the CI tests JDK 21 and JDK 25 ([ADR-0393](docs/decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md)): no language feature or API of Java 22 or later (unnamed variables `_`, statements before `super(...)`, a `main` without `String[]`, `java.lang.foreign`), subject to the Android/DEX compatibility constraints defined in ADR-0001 and ADR-0044.
 - Provide complete Javadoc for public APIs: description, `@param`, `@return`, `@throws`, `@since`, and `@deprecated` where relevant (see `docs/documentation.md`).
 - Document invariants, units, coordinate conventions, resource ownership and lifecycle rules.
 - Avoid public classes without a clear responsibility.
@@ -99,7 +99,7 @@ At the end, provide:
 
 When documentation was changed, run `python3 -I scripts/check-docs.py` and report its result. A pull request that is behind `rewrite/v11` or conflicts is updated with `python3 -I scripts/update-branch.py` (it merges the base, regenerates the generated regions and re-runs the structural checks); resolve by hand only what it reports as a real conflict. A change coming from a decision packet ([`docs/templates/DECISION-PACKET-TEMPLATE.md`](docs/templates/DECISION-PACKET-TEMPLATE.md)) is applied only as far as the packet states decisions as taken.
 
-Never claim a test was run if it was not. Report each command run and its result; never use a skip flag to make a change pass, and never invent another command. Build and test commands (ADR-0042, JDK 25 and Maven 3.9):
+Never claim a test was run if it was not. Report each command run and its result; never use a skip flag to make a change pass, and never invent another command. Build and test commands (ADR-0042, ADR-0393, JDK 21 or later and Maven 3.9; the CI runs them on JDK 21, and the tests again on JDK 25):
 
 | Goal | Command |
 |---|---|

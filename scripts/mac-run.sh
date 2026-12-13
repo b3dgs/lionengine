@@ -39,7 +39,13 @@ else
     MAC=0
     FIRST_THREAD=""
 fi
-JOPTS="--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"
+# ADR-0393: LWJGL needs no JVM option on a JDK before 24. From JDK 24 the first option keeps its JNI bindings (the
+# multi-release JAR read as JDK 21 reads it) and the two others silence the JDK warnings; a JDK 21 refuses the last.
+JOPTS=""
+JAVA_FEATURE="$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java\.specification\.version = //p')"
+if [ "${JAVA_FEATURE:-21}" -ge 24 ]; then
+    JOPTS="-Djdk.util.jar.version=21 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"
+fi
 STEPS="$OUT/steps.md"
 ANSWERS="$OUT/answers.md"
 FAILED=0

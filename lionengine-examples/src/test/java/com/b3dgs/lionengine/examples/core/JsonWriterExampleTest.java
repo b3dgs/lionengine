@@ -104,7 +104,7 @@ final class JsonWriterExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(JsonWriterExample::main);
+        assertDoesNotThrow(() -> JsonWriterExample.main(new String[0]));
     }
 
     /**

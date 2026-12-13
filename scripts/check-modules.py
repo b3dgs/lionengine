@@ -22,8 +22,8 @@ Rules:
      follow rules 2 to 5 like the POM modules (Gradle cannot run without the Android SDK); as Gradle does not
      resolve the test-jar dependencies of a POM, a test line may restate a module of the test-support closure
      when the module also declares test-support;
-  7. a shared module (no `jdk.version` property in its POM, an Android module included) never depends on a
-     desktop-only one (a POM with a `jdk.version` property, ADR-0044), in any scope;
+  7. a shared module (no `desktop.only` property in its POM, an Android module included) never depends on a
+     desktop-only one (a POM whose property `desktop.only` is `true`, ADR-0044, ADR-0393), in any scope;
   8. no main source of an engine module (lionengine-<module>/src/main/java of every module but `examples` and
      `showcase`) calls `StrictMath.sin`, `StrictMath.cos`, `StrictMath.tan` or `StrictMath.pow`, names one of them
      as a method reference or imports one statically (by its name or by `StrictMath.*`). On the JDK, `sin`, `cos`
@@ -105,12 +105,14 @@ def read_modules(root):
 
 
 def read_desktop_only(root):
-    """Return the modules whose POM sets the property jdk.version: the desktop-only modules (ADR-0044)."""
+    """Return the modules whose POM sets the property desktop.only to true: the desktop-only modules (ADR-0044,
+    ADR-0393)."""
     desktop = set()
     for name in sorted(os.listdir(root)):
         pom = os.path.join(root, name, "pom.xml")
         if name.startswith(PREFIX) and os.path.isfile(pom):
-            if ET.parse(pom).getroot().find("m:properties/m:jdk.version", POM_NS) is not None:
+            marker = ET.parse(pom).getroot().find("m:properties/m:desktop.only", POM_NS)
+            if marker is not None and (marker.text or "").strip() == "true":
                 desktop.add(name[len(PREFIX):])
     return desktop
 
@@ -285,7 +287,7 @@ def main(root):
         for dep, kind, scope in deps:
             label = f"{module} -> {dep} ({kind}, {scope})"
             if module not in desktop and module != EXAMPLES and dep in desktop:
-                errors.append(f"{label}: {module} is shared code and {dep} is desktop only (jdk.version in its POM)")
+                errors.append(f"{label}: {module} is shared code and {dep} is desktop only (desktop.only in its POM)")
             if dep == module:
                 errors.append(f"{label}: a module cannot depend on itself")
             elif scope != "test":

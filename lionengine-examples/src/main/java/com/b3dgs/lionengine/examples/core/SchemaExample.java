@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.Unit;
  * {@link Parameter}, which gives the default of a missing member and refuses a missing required member, a wrong type,
  * a value out of range or not in the list with the file, line, column, JSON path, id and parameter; read the schema of
  * each id back from the registry ({@link Registry#getIds()}, {@link Registry#getSchema(String)}), as an editor builds
- * its fields. The file itself is read as in {@link DefinitionExample}. Headless; {@link #main()} logs the
+ * its fields. The file itself is read as in {@link DefinitionExample}. Headless; {@link #main(String[])} logs the
  * result.
  * </p>
  *
@@ -245,11 +245,12 @@ public final class SchemaExample
     }
 
     /**
-     * Runs the example: loads the armory, logs each weapon, then the schema of each id. A Java 25 launch
-     * entry point, without arguments.
+     * Runs the example: loads the armory, logs each weapon, then the schema of each id.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         final Log log = new Log();
         log.setLevel(LogLevel.INFO);

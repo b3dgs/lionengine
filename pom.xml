@@ -74,11 +74,19 @@
         <tag>HEAD</tag>
     </scm>
     <properties>
-        <!-- Shared modules: Java 21 class files (ADR-0044); desktop-only modules override it with 25. -->
+        <!-- Every module: Java 21 class files (ADR-0044 for the shared modules, ADR-0393 for the desktop-only ones).
+             A desktop-only module sets the property desktop.only to true in its POM: android/settings.gradle.kts
+             leaves it out of the Android build, and scripts/check-modules.py keeps shared code from depending on
+             it. -->
         <jdk.version>21</jdk.version>
         <!-- Overridden by every module with its own root package (ADR-0037). -->
         <radial.base-package>com.b3dgs.lionengine</radial.base-package>
-        <build-jdk.minimum>25</build-jdk.minimum>
+        <!-- ADR-0393: JDK 21 is the minimum of the build, of the tests and of a game; a later JDK builds and runs
+             them too (JDK 25 is tested beside it). -->
+        <build-jdk.minimum>21</build-jdk.minimum>
+        <!-- ADR-0393: the JVM options of the tests that load LWJGL. None on a JDK before 24; the profile
+             lwjgl-later-jdk sets them from JDK 24. -->
+        <lwjgl.jvmArgs></lwjgl.jvmArgs>
         <!-- ADR-0050: the latest stable JUnit release, pinned here whatever the parent provides. -->
         <junit.version>6.1.3</junit.version>
         <!-- ADR-0121: LWJGL 3 (core, SDL3 bindings and their natives) of the desktop modules that use it. -->
@@ -91,9 +99,6 @@
         <adlmidi.version>2.0.0-SNAPSHOT</adlmidi.version>
         <!-- ADR-0334 decision 1, ADR-0363: FlatLaf, the look and feel of editor-swing (docs/dependencies.md). -->
         <flatlaf.version>3.8</flatlaf.version>
-        <!-- ADR-0164: the JVM options of the tests that load LWJGL. Both only silence the warnings of JDK 25 about the
-             natives of LWJGL (restricted methods) and its sun.misc.Unsafe memory access (ADR-0121). -->
-        <lwjgl.jvmArgs>--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow</lwjgl.jvmArgs>
         <!-- ADR-0124, ADR-0164: the option that gives GLFW the first thread of the process, needed on macOS only and
              unknown elsewhere: empty here, -XstartOnFirstThread in the profile macos-first-thread. -->
         <lwjgl.firstThread></lwjgl.firstThread>
@@ -192,7 +197,7 @@
                             <rules>
                                 <requireJavaVersion>
                                     <version>[${build-jdk.minimum},)</version>
-                                    <message>Build with JDK 25 or later (REQ-TECH-001, ADR-0044).</message>
+                                    <message>Build with JDK 21 or later (REQ-TECH-001, ADR-0393).</message>
                                 </requireJavaVersion>
                             </rules>
                         </configuration>
@@ -243,6 +248,23 @@
              gives to main() with -XstartOnFirstThread; Surefire runs the tests on that thread. Modules whose tests all
              open GLFW (platform-lwjgl, input-glfw) pass the option to their only test JVM; examples and showcase,
              whose AWT tests share a JVM, run their tests tagged "lwjgl" in a JVM of their own with the option. -->
+        <!-- ADR-0393: LWJGL on a JDK later than 21. Its multi-release JAR holds, for JDK 25, bindings made through the
+             foreign function API, where each call allocates a segment that only the C2 compiler removes; the first
+             option has the JVM read every multi-release JAR as JDK 21 does, so LWJGL keeps its JNI bindings, which
+             allocate nothing. The two others silence the warnings of JDK 24 and later about JNI (restricted
+             methods) and about the sun.misc.Unsafe memory access of LWJGL. A JDK 21 refuses the last one, hence the
+             profile. -->
+        <profile>
+            <id>lwjgl-later-jdk</id>
+            <activation>
+                <jdk>[24,)</jdk>
+            </activation>
+            <properties>
+                <lwjgl.jniBindings>-Djdk.util.jar.version=21</lwjgl.jniBindings>
+                <lwjgl.quiet>--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow</lwjgl.quiet>
+                <lwjgl.jvmArgs>${lwjgl.jniBindings} ${lwjgl.quiet}</lwjgl.jvmArgs>
+            </properties>
+        </profile>
         <profile>
             <id>macos-first-thread</id>
             <activation>

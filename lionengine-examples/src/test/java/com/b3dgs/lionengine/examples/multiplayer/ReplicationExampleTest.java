@@ -76,6 +76,6 @@ final class ReplicationExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(ReplicationExample::main);
+        assertDoesNotThrow(() -> ReplicationExample.main(new String[0]));
     }
 }

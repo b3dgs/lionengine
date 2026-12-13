@@ -72,7 +72,7 @@ The game state stays owned by the runtime thread: an operation from the in-game 
 
 ## Units and Android/DEX compatibility
 
-`level`, `edit` and `edit-live` are shared code at the Java 21 level with the Android constraints and pass the Android verification job; `editor` and `editor-swing` are desktop only, may use Java 25 and are excluded from the Android build ([ADR-0044](../decisions/0044-java-21-shared-level-and-api-21-constraints.md), [ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 7).
+`level`, `edit` and `edit-live` are shared code with the Android constraints and pass the Android verification job; `editor` and `editor-swing` are desktop only and are excluded from the Android build; every module is at the Java 21 level ([ADR-0393](../decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md)) ([ADR-0044](../decisions/0044-java-21-shared-level-and-api-21-constraints.md), [ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 7).
 
 ## Dependencies
 

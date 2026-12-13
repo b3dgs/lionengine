@@ -119,10 +119,12 @@ public final class RenderCommandExample
     }
 
     /**
-     * Runs the example: logs the entries read. A Java 25 launch entry point, without arguments.
+     * Runs the example: logs the entries read.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         final Log log = new Log();
         log.setLevel(LogLevel.INFO);

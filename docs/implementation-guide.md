@@ -27,7 +27,7 @@ Read this page before writing Java in the engine. Every rule below is enforced b
 
 ## 2. Commands
 
-JDK 25 and Maven 3.9 (the build refuses an older JDK). From the repository root:
+JDK 21 or later and Maven 3.9 (JDK 21 is the minimum and the runtime the 32-bit games ship with; the CI builds on it and runs the tests again on JDK 25, [ADR-0393](decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md)). From the repository root:
 
 | Goal | Command |
 |---|---|
@@ -71,7 +71,7 @@ Runs at `validate` on `src/main/java` and fails on the first error. Tests are no
   - no raw types or unchecked casts;
   - constructors never call an overridable method and never leak `this` (`this-escape`): prefer `final` classes;
   - no deprecated API.
-- **Release level:** shared modules compile with `--release 21`, desktop-only modules (`platform-awt`, `platform-lwjgl`, `render-awt`, `input-awt`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio`) and the `examples` and `showcase` modules with `--release 25` (ADR-0044, ADR-0124; `audio-codec-ogg` is shared since ADR-0126).
+- **Release level:** every module compiles with `--release 21` (ADR-0044 for the shared modules, [ADR-0393](decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md) for the desktop-only ones): no unnamed variable `_`, no statement before `super(...)`, no `main` without `String[]`, no `java.lang.foreign`. The desktop-only modules (`platform-awt`, `platform-lwjgl`, `render-awt`, `input-awt`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio`, `editor`, `editor-swing`, `showcase-editor`, and `examples` and `showcase`) set the property `desktop.only` to `true` in their POM, which keeps them out of the Android build and keeps shared code from depending on them (`audio-codec-ogg` is shared since ADR-0126).
 - **Javadoc:** doclint `all`, failing on any warning, on public and protected members. Every public type, method, constructor, field, enum constant and record component (`@param` in the record comment) is documented; explicit record constructors too. `@since 11.0.0` goes on each public type.
 - **Package rule** (`radial-encapsulation-maven-plugin`, ADR-0015, ADR-0037): inside a module a package may use itself and its ancestors only. A type used by several sub-packages lives in their common ancestor, usually the module's root package. Package names must not be string prefixes of each other (`load` next to `loader`). No module creates a sub-package named like another module's root.
 - **Module rows:** `scripts/check-modules.py` enforces [`architecture/modules.md`](architecture/modules.md): main dependencies within the row; the same for the `build.gradle.kts` of the Android modules under `android/` (read as text); no shared module on a desktop-only one (a POM with `jdk.version`); test scope only on the test JARs of modules already depended on, and on `test-support` when it does not depend on you (ADR-0045); and, on the sources, no `StrictMath.sin`, `cos`, `tan` or `pow` in the main code of an engine module (section 7, ADR-0294). The fakes and abstract contract suites of your module's contracts go in its `src/test/java`, published as its test JAR.

@@ -12,8 +12,8 @@
 # Notes:
 # - No stored token (owner decision of 2026-12-06, ADR-0219): the branch is updated with the workflow token, and
 #   since such an update starts no pull_request build, the "push" job starts build.yml on the branch by
-#   workflow_dispatch with the input pull_request; its merge job merges the pull request once linux, android and both
-#   desktop jobs pass, as for a pull_request build.
+#   workflow_dispatch with the input pull_request; its merge job merges the pull request once linux, android, jdk25 and
+#   both desktop jobs pass, as for a pull_request build.
 # - Signed merge commit (ADR-0261): GitHub refuses to merge into rewrite/v11 (ruleset: signed commits) a pull request
 #   that holds an unsigned commit, squash or not, and a commit pushed by git with the workflow token is unsigned. So
 #   the "push" job does not push the merge commit of the "update" job: it rebuilds its tree through the Git data API

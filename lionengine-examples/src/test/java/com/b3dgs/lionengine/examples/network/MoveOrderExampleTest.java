@@ -162,6 +162,6 @@ final class MoveOrderExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(MoveOrderExample::main);
+        assertDoesNotThrow(() -> MoveOrderExample.main(new String[0]));
     }
 }

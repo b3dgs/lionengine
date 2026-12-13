@@ -340,7 +340,7 @@ public final class AwtPlatform implements Platform
         {
             runtime.join();
         }
-        catch (InterruptedException _)
+        catch (final InterruptedException exception)
         {
             driver.stop();
             Thread.currentThread().interrupt();

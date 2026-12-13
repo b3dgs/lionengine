@@ -19,9 +19,10 @@
  * - showcase: an application running the showcase games Neon Rally, Pearl Puff, Fox Hop, Star Moth and Grim Hollow on
  *   a device, played by touch (ADR-0145, ADR-0148, ADR-0184).
  *
- * Shared modules: the modules of the aggregator pom.xml compiled at the shared level (no jdk.version override,
- * ADR-0044), except lionengine-test-support (test scope only, never shipped). Desktop-only modules set
- * jdk.version 25 and are left out, so a new module is covered as soon as the aggregator declares it.
+ * Shared modules: the modules of the aggregator pom.xml that are not desktop only (ADR-0044), except
+ * lionengine-test-support (test scope only, never shipped). Desktop-only modules set the property desktop.only in
+ * their POM (ADR-0393: every module is at the Java 21 level, so the level no longer tells them apart) and are left
+ * out, so a new module is covered as soon as the aggregator declares it.
  */
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
@@ -86,7 +87,7 @@ val junitVersion: String = checkNotNull(
 val modules: List<String> = children(aggregator, "modules").flatMap { children(it, "module") }.map { it.textContent.trim() }
 val sharedModules: List<String> = modules.filter { module ->
     val properties = children(readPom(repositoryRoot.resolve("$module/pom.xml")), "properties")
-    module != testKit && properties.none { childText(it, "jdk.version") != null }
+    module != testKit && properties.none { childText(it, "desktop.only") == "true" }
 }
 check(sharedModules.isNotEmpty()) { "No shared module found in the aggregator pom.xml" }
 

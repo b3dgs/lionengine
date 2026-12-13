@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.network.NetWriter;
  * an id out of range, a target that is not finite. It never throws for that: it calls {@link NetReader#fail()}, and
  * the caller drops the message when {@link NetReader#hasFailed()} is {@code true}, as the session will do for a packet.
  * A count is checked before the ids are read, so a hostile count never makes the reader allocate. Headless;
- * {@link #main()} logs an order sent and read back, then a refused one.
+ * {@link #main(String[])} logs an order sent and read back, then a refused one.
  * </p>
  *
  * @since 11.0.0
@@ -113,11 +113,12 @@ public final class MoveOrderExample
     }
 
     /**
-     * Runs the example: sends an order through the encoding, then a message with too many units. A Java 25 launch
-     * entry point, without arguments.
+     * Runs the example: sends an order through the encoding, then a message with too many units.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         final Log log = new Log();
         log.setLevel(LogLevel.INFO);

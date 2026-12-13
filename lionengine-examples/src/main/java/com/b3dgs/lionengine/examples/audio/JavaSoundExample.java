@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.runtime.UpdateCallback;
  * runtime thread, which plays the next note. The notes are mono sounds at 22,050 Hz: the backend plays them on both
  * channels and resamples them to its 44,100 Hz output. The game logic, {@link #start(AudioBackend)} and the jingle,
  * only knows {@link AudioBackend}, so that it runs headless on {@code FakeAudioBackend} in the tests; only
- * {@link #main()} creates the Java Sound backend, and closes it at the end.
+ * {@link #main(String[])} creates the Java Sound backend, and closes it at the end.
  * </p>
  *
  * @since 11.0.0
@@ -94,10 +94,11 @@ public final class JavaSoundExample
 
     /**
      * Opens the Java Sound backend on the inbox of a game loop, plays the jingle to its end, then closes the backend.
-     * A Java 25 launch entry point, without arguments.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         final Log log = new Log();
         log.setLevel(LogLevel.INFO);

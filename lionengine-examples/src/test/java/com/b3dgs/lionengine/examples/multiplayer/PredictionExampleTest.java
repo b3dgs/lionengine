@@ -54,6 +54,6 @@ final class PredictionExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(PredictionExample::main);
+        assertDoesNotThrow(() -> PredictionExample.main(new String[0]));
     }
 }

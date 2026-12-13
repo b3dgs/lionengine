@@ -13,9 +13,9 @@
     <name>LionEngine Platform LWJGL</name>
     <description>Desktop platform on GLFW with an OpenGL 2.1 context through LWJGL</description>
     <properties>
-        <!-- Desktop-only module: Java 25 class files are allowed (ADR-0044); excluded from Android builds, where
+        <!-- Desktop-only module (ADR-0044), Java 21 class files (ADR-0393); excluded from Android builds, where
              platform-android gives the OpenGL ES binding (ADR-0114, ADR-0124). -->
-        <jdk.version>25</jdk.version>
+        <desktop.only>true</desktop.only>
         <radial.base-package>com.b3dgs.lionengine.platform.lwjgl</radial.base-package>
     </properties>
     <dependencies>
@@ -47,8 +47,8 @@
             <artifactId>lwjgl-opengl</artifactId>
             <version>${lwjgl.version}</version>
         </dependency>
-        <!-- ADR-0124: the natives of Linux, macOS and Windows, x64 and arm64, at runtime: LWJGL loads the one of the
-             running system. -->
+        <!-- ADR-0124, ADR-0393: the natives of Linux (x64, arm64, arm32), macOS (x64, arm64) and Windows (x64, arm64,
+             x86), at runtime: LWJGL loads the one of the running system. LWJGL publishes none for Linux x86. -->
         <dependency>
             <groupId>org.lwjgl</groupId>
             <artifactId>lwjgl</artifactId>
@@ -61,6 +61,13 @@
             <artifactId>lwjgl</artifactId>
             <version>${lwjgl.version}</version>
             <classifier>natives-linux-arm64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl</artifactId>
+            <version>${lwjgl.version}</version>
+            <classifier>natives-linux-arm32</classifier>
             <scope>runtime</scope>
         </dependency>
         <dependency>
@@ -93,6 +100,13 @@
         </dependency>
         <dependency>
             <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl</artifactId>
+            <version>${lwjgl.version}</version>
+            <classifier>natives-windows-x86</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.lwjgl</groupId>
             <artifactId>lwjgl-glfw</artifactId>
             <version>${lwjgl.version}</version>
             <classifier>natives-linux</classifier>
@@ -103,6 +117,13 @@
             <artifactId>lwjgl-glfw</artifactId>
             <version>${lwjgl.version}</version>
             <classifier>natives-linux-arm64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl-glfw</artifactId>
+            <version>${lwjgl.version}</version>
+            <classifier>natives-linux-arm32</classifier>
             <scope>runtime</scope>
         </dependency>
         <dependency>
@@ -135,6 +156,13 @@
         </dependency>
         <dependency>
             <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl-glfw</artifactId>
+            <version>${lwjgl.version}</version>
+            <classifier>natives-windows-x86</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.lwjgl</groupId>
             <artifactId>lwjgl-opengl</artifactId>
             <version>${lwjgl.version}</version>
             <classifier>natives-linux</classifier>
@@ -145,6 +173,13 @@
             <artifactId>lwjgl-opengl</artifactId>
             <version>${lwjgl.version}</version>
             <classifier>natives-linux-arm64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl-opengl</artifactId>
+            <version>${lwjgl.version}</version>
+            <classifier>natives-linux-arm32</classifier>
             <scope>runtime</scope>
         </dependency>
         <dependency>
@@ -173,6 +208,13 @@
             <artifactId>lwjgl-opengl</artifactId>
             <version>${lwjgl.version}</version>
             <classifier>natives-windows-arm64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl-opengl</artifactId>
+            <version>${lwjgl.version}</version>
+            <classifier>natives-windows-x86</classifier>
             <scope>runtime</scope>
         </dependency>
         <!-- ADR-0045: the Platform contract suite of the platform-api test JAR. -->
@@ -229,9 +271,10 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- ADR-0124, ADR-0164: the LWJGL options of the aggregator, and -XstartOnFirstThread on macOS for
-                         the window tests (profile macos-first-thread of the aggregator). ADR-0208: no escape
-                         analysis, so that an allocation of a frame is measured whatever the JIT compiler inlines. -->
+                    <!-- ADR-0124, ADR-0164: -XstartOnFirstThread on macOS for the window tests (profile
+                         macos-first-thread of the aggregator); LWJGL needs no option on JDK 21 (ADR-0393). ADR-0208: no
+                         escape analysis, so that an allocation of a frame is measured whatever the JIT compiler
+                         inlines. -->
                     <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread} -XX:-DoEscapeAnalysis</argLine>
                 </configuration>
             </plugin>

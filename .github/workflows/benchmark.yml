@@ -42,14 +42,15 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - name: Restore the cache
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.m2/repository
           key: maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
           restore-keys: |
+            maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}-partial-
             maven-${{ github.job }}-
-            maven-
 
       - name: Java and Maven
         uses: ./.github/actions/setup-build
@@ -82,3 +83,11 @@ jobs:
             lionengine-render-awt/target/benchmark-reports/
             lionengine-graphics/target/benchmark-reports/
           if-no-files-found: ignore
+
+      # Saved here and not by a post step, which a failed job skips (the scheme is described in build.yml).
+      - name: Save the cache, also after a failure or a cancellation
+        if: always() && steps.cache.outputs.cache-primary-key != '' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.cache.outputs.cache-primary-key }}${{ job.status != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}

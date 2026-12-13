@@ -281,8 +281,9 @@ final class SdlGamepadsNativeTest
      * Once warmed up, the gamepad thread allocates nothing per event: the wait for an SDL event, its reading, the
      * mapping and the posting to the slot (ADR-0030). The test JVM of the module runs without escape analysis, so an
      * object that only the C2 compiler would remove fails every run, not only the runs where it is not removed: the
-     * {@code MemorySegment} that the LWJGL bindings create per call on JDK 25 measured 80,000 bytes per round
-     * (ADR-0206).
+     * {@code MemorySegment} that the LWJGL bindings create per call on a JDK 25 runtime measured 80,000 bytes per round
+     * (ADR-0206). On a Java 21 runtime, and on a later one with the option of the test JVM that keeps them
+     * ({@code -Djdk.util.jar.version=21}), the bindings are JNI calls, which allocate nothing (ADR-0393).
      */
     @Test
     void testNoAllocationOnGamepadThread()

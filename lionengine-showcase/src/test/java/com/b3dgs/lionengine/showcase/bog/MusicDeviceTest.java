@@ -66,7 +66,7 @@ final class MusicDeviceTest
             new JavaSoundBackend(new InboxSpy()).close();
             opened = true;
         }
-        catch (final IllegalStateException _)
+        catch (final IllegalStateException exception)
         {
             opened = false;
         }

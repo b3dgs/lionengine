@@ -14,12 +14,12 @@ Source: [ADR-0001](decisions/0001-technical-baseline-and-conventions.md), [ADR-0
 
 | ID | Requirement | Priority | Status | Expected verification |
 |---|---|---|---|---|
-| REQ-TECH-001 | The Java target is Java 25 or higher. | Must | VALIDATED | Compilation and tests on Java 25+. |
+| REQ-TECH-001 | The Java target is Java 21: every module is compiled at the Java 21 level; JDK 21 is the minimum of the build, of the tests and of a game, and a later JDK builds and runs them too (ADR-0393). | Must | VALIDATED | Compilation and tests on JDK 21 and on JDK 25. |
 | REQ-TECH-002 | The build system is Maven 3 or higher. | Must | VALIDATED | Reproducible build with Maven 3+. |
 | REQ-TECH-003 | World coordinates are two-dimensional, X and Y, expressed in meters. | Must | VALIDATED | Unit tests and coordinate-transformation tests. |
 | REQ-TECH-004 | Engine time and durations are expressed in seconds. | Must | VALIDATED | Tests of time conversions and calculations. |
 | REQ-TECH-005 | Speeds are expressed in meters per second (m/s) and accelerations in m/s². | Must | VALIDATED | Dimensional and movement tests. |
-| REQ-TECH-006 | The code must remain compatible with the Android/DEX toolchain, despite a Java 25+ development baseline. | Must | VALIDATED | Android modules compiled to DEX; tests on the selected Android targets. |
+| REQ-TECH-006 | The code must remain compatible with the Android/DEX toolchain, with its Java 21 baseline. | Must | VALIDATED | Android modules compiled to DEX; tests on the selected Android targets. |
 | REQ-TECH-007 | No Java API, language feature or dependency may be considered Android-compatible without explicit verification. | Must | VALIDATED | Documented compatibility check ([`android-compatibility.md`](android-compatibility.md)) and automated Android build. |
 | REQ-TECH-008 | Public APIs document their units and avoid implicit unit conversions. | Must | VALIDATED | Javadoc review; unit-conversion tests. |
 
@@ -561,7 +561,7 @@ Constraints on Android versions, the DEX toolchain, concurrency, memory manageme
 | REQ-DET-003 | The world's random source is project code: SplitMix64 expands the seed and xoshiro256\*\* produces the sequence, with integer operations only; `java.util.Random` and `SplittableRandom` are not used in shared code (ADR-0031). | Should | VALIDATED | Unit tests against published reference vectors. |
 | REQ-PERF-001 | Default target of 60 updates per second; budgets are set per platform tier and measured, not guessed; measured memory values per tier are recorded in `testing.md` by the benchmark batches (ADR-0024, decision 2; ADR-0031). | Should | VALIDATED | Headless benchmark per tier (`REQ-ECS-009` is the first). |
 | REQ-PERF-002 | On the Android reference tier (a physical mid-range phone of about 2017 to 2018, API 26 to 28, ARM64, 3 GB of RAM, ADR-0162) a frame completes in 16.6 ms and hot paths allocate nothing in steady state (`REQ-RT-006`). | Should | VALIDATED | Step benchmark as an AndroidX instrumentation test of `android/verification`, run by the owner on the reference device, results in `testing.md` (ADR-0044, ADR-0117). |
-| REQ-SUPPORT-001 | Desktop support covers Windows, macOS and Linux on JDK 25; a platform is claimed supported only when CI runs the headless tests on it; Linux first, Windows and macOS added at the build skeleton as non-blocking jobs and claimed once green (ADR-0024, ADR-0031): claimed on 2026-12-02, their jobs blocking since then (ADR-0152). | Should | VALIDATED | CI matrix per platform. |
+| REQ-SUPPORT-001 | Desktop support covers Windows, macOS and Linux on JDK 21 or later (ADR-0393); a platform is claimed supported only when CI runs the headless tests on it; Linux first, Windows and macOS added at the build skeleton as non-blocking jobs and claimed once green (ADR-0024, ADR-0031): claimed on 2026-12-02, their jobs blocking since then (ADR-0152). The systems ADR-0393 targets beside them, Windows x86 (32-bit), Windows ARM64, Linux ARM64 and Linux ARM32, are claimed the same way, each once CI runs the headless tests on it. | Should | VALIDATED | CI matrix per platform. |
 
 ## Agent workflow
 

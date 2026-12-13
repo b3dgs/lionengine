@@ -44,9 +44,8 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * The scene of {@code GamepadDesktop}, played here with the four gamepad slots of {@link SdlGamepads} only: the
  * keyboard of the LWJGL platform comes with its own input adapter. {@code SdlGamepads} reads the gamepads on its own
  * thread with SDL3, beside the GLFW window, and releases them when the window loses the focus, which the
- * {@link LwjglPlatform} tells its focus listeners. Launch it as {@code MovingRectangleLwjgl}: the main thread, the JVM
- * options {@code --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow}, and on macOS
- * {@code -XstartOnFirstThread}.
+ * {@link LwjglPlatform} tells its focus listeners. Launch it as {@code MovingRectangleLwjgl}: the main thread, and on
+ * macOS the JVM option {@code -XstartOnFirstThread}.
  * </p>
  *
  * @since 11.0.0
@@ -93,11 +92,12 @@ public final class GamepadLwjgl
     }
 
     /**
-     * Opens the window and runs the game until the window is closed, then closes the gamepads. A Java 25 launch entry
-     * point, without arguments.
+     * Opens the window and runs the game until the window is closed, then closes the gamepads.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         try (Game game = create(new Log()))
         {

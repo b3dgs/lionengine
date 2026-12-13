@@ -20,6 +20,9 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
 import java.util.Arrays;
 
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -82,26 +85,26 @@ final class FileRoot
 
     /** Root folder, canonical. */
     private final File root;
-    /** Canonical path of the root followed by the system separator: every readable file starts with it. */
-    private final String prefix;
+    /** Real path of the root, its links resolved by the file system: every readable file resolves under it. */
+    private final Path realRoot;
 
     /**
      * Creates the files of an existing root folder.
      *
      * @param root The root folder; it must exist.
-     * @throws IllegalArgumentException If {@code root} has no canonical path.
+     * @throws IllegalArgumentException If {@code root} has no canonical path or no real path.
      */
     FileRoot(File root)
     {
         try
         {
             this.root = root.getCanonicalFile();
+            realRoot = this.root.toPath().toRealPath();
         }
         catch (final IOException exception)
         {
             throw new IllegalArgumentException("Root without canonical path: " + root, exception);
         }
-        prefix = this.root.getPath() + File.separator;
     }
 
     /**
@@ -178,24 +181,42 @@ final class FileRoot
     }
 
     /**
-     * Tells whether a file resolves under the root, its links followed: the file and each folder between it and the
-     * root resolve under the root. Each element is checked on its own because {@link File#getCanonicalPath()} resolves
-     * a link on Windows only when it is the last existing element of the path, not a linked folder in the middle.
+     * Tells whether a file resolves under the root, its links followed: the real path of the file, or of its nearest
+     * existing parent when the file does not exist yet, is under the real path of the root.
+     *
+     * <p>
+     * The links are resolved by the file system ({@link Path#toRealPath(LinkOption...)}), which follows a link at any
+     * depth of the path on every system. {@link File#getCanonicalPath()} is not used for this: on Windows it resolves
+     * no symbolic link before Java 24, so a link to a file outside the root would be read as a file of the root on the
+     * Java 21 runtime of the engine (ADR-0393). An element that does not exist cannot be a link; a link whose target
+     * does not exist has no real path and fails with an {@link IOException}.
+     * </p>
      *
      * @param file The file, existing or not, built from {@link #getRoot()}.
-     * @return {@code true} if the canonical path of the file and of each folder up to the root is under the root.
-     * @throws IOException If a canonical path cannot be computed.
+     * @return {@code true} if the file is the root or resolves under it.
+     * @throws IOException If the real path of the file or of its nearest existing parent cannot be read.
      */
     boolean isUnderRoot(File file) throws IOException
     {
-        boolean under = true;
         File current = file;
-        while (under && current != null && !root.equals(current))
+        Path existing = null;
+        while (existing == null && current != null && !root.equals(current))
         {
-            under = current.getCanonicalPath().startsWith(prefix);
-            current = current.getParentFile();
+            final Path path = current.toPath();
+            if (Files.exists(path, LinkOption.NOFOLLOW_LINKS))
+            {
+                existing = path;
+            }
+            else
+            {
+                current = current.getParentFile();
+            }
         }
-        return under;
+        if (existing != null)
+        {
+            return existing.toRealPath().startsWith(realRoot);
+        }
+        return current != null;
     }
 
     /**

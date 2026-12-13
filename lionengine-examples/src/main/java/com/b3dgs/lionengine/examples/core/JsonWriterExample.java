@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.LogLevel;
  * game's own text) and {@code version} (from 1), field names in lower camel case, an enum written by its name, never
  * by its ordinal. The game encodes the whole document, then gives the bytes to its storage; it reads them back with
  * {@link Configuration}, which refuses another format, a newer version and a member it did not read. Headless;
- * {@link #main()} logs the document size and the number of levels read back.
+ * {@link #main(String[])} logs the document size and the number of levels read back.
  * </p>
  *
  * @since 11.0.0
@@ -136,9 +136,11 @@ public final class JsonWriterExample
 
     /**
      * Runs the example: changes the default settings, saves them and reads them back.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         final Log log = new Log();
         log.setLevel(LogLevel.INFO);

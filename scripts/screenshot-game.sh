@@ -46,10 +46,11 @@ for tool in xvfb-run xdotool import; do
 done
 [ -d lionengine-showcase/target/classes ] || { echo "Build the showcase first (mvn -B -pl lionengine-showcase -am verify)" >&2; exit 2; }
 
-JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-25-openjdk-amd64}
-# The classes are compiled for Java 25: a shell that points JAVA_HOME at an older JDK falls back to the JDK 25 folder.
-if ! "$JAVA_HOME/bin/java" -version 2>&1 | grep -Eq 'version "(2[5-9]|[3-9][0-9])'; then
-    JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
+JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}
+# The classes are compiled for Java 21 (ADR-0393), which a later JDK runs too: a shell that points JAVA_HOME at an
+# older JDK falls back to the JDK 21 folder.
+if ! "$JAVA_HOME/bin/java" -version 2>&1 | grep -Eq 'version "(2[1-9]|[3-9][0-9])'; then
+    JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 fi
 LIST=lionengine-showcase/target/classpath.txt
 if [ ! -s "$LIST" ]; then

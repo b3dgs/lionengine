@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.platform.ThreadWorkerPool;
  * A game never uses these types: it receives its platform ready-made. They are for the author of a platform, who
  * keeps one {@link PlatformListeners}, posts a {@link PostedPlatformEvent} from the thread that sees a change of the
  * window, applies it in a {@link PlatformEventHandler} on the runtime thread, and gives loading tasks to a
- * {@link ThreadWorkerPool}. Headless; {@link #main()} logs what happened.
+ * {@link ThreadWorkerPool}. Headless; {@link #main(String[])} logs what happened.
  * </p>
  *
  * @since 11.0.0
@@ -115,7 +115,7 @@ public final class PlatformSupportExample
                 name = names.get(0);
             }
         }
-        catch (InterruptedException _)
+        catch (final InterruptedException exception)
         {
             Thread.currentThread().interrupt();
         }
@@ -127,10 +127,12 @@ public final class PlatformSupportExample
     }
 
     /**
-     * Runs the example: logs the events and the worker. A Java 25 launch entry point, without arguments.
+     * Runs the example: logs the events and the worker.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         final Log log = new Log();
         log.setLevel(LogLevel.INFO);

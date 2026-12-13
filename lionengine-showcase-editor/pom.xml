@@ -14,9 +14,9 @@
     <description>The editor launchers of the showcase games: one editor extension per game, with its resource root, its
         actions and the tile counts of its auto-tiling rules (ADR-0342)</description>
     <properties>
-        <!-- Desktop-only module (ADR-0342): Java 25 class files, like editor and showcase; excluded from the Android
+        <!-- Desktop-only module (ADR-0342), Java 21 class files like every module (ADR-0393); excluded from the Android
              build, which never compiles its sources. -->
-        <jdk.version>25</jdk.version>
+        <desktop.only>true</desktop.only>
         <radial.base-package>com.b3dgs.lionengine.showcase.editor</radial.base-package>
     </properties>
     <dependencies>

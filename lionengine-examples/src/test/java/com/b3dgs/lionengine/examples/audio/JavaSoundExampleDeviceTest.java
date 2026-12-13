@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.javasound.JavaSoundBackend;
 
 /**
- * Runs {@link JavaSoundExample#main()} on the speakers: a test that needs a sound device, outside CI (tag
+ * Runs {@link JavaSoundExample#main(String[])} on the speakers: a test that needs a sound device, outside CI (tag
  * {@code audio-device}, docs/testing.md, REQ-DOC-001, REQ-AUDIO-002).
  */
 @Tag("audio-device")
@@ -50,7 +50,7 @@ final class JavaSoundExampleDeviceTest
             new JavaSoundBackend(new InboxSpy()).close();
             opened = true;
         }
-        catch (IllegalStateException _)
+        catch (final IllegalStateException exception)
         {
             opened = false;
         }
@@ -63,6 +63,6 @@ final class JavaSoundExampleDeviceTest
     @Test
     void testMain()
     {
-        assertTimeoutPreemptively(TIMEOUT, JavaSoundExample::main);
+        assertTimeoutPreemptively(TIMEOUT, () -> JavaSoundExample.main(new String[0]));
     }
 }

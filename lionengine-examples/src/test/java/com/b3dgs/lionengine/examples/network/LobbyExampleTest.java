@@ -79,6 +79,6 @@ final class LobbyExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(LobbyExample::main);
+        assertDoesNotThrow(() -> LobbyExample.main(new String[0]));
     }
 }

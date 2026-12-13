@@ -42,9 +42,11 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * </p>
  *
  * <p>
- * Launch it on the main thread with the JVM options {@code --enable-native-access=ALL-UNNAMED
- * --sun-misc-unsafe-memory-access=allow} (they silence the JDK warnings about LWJGL), and on macOS
- * {@code -XstartOnFirstThread}, without which GLFW refuses to start.
+ * Launch it on the main thread, and on macOS with the JVM option {@code -XstartOnFirstThread}, without which GLFW
+ * refuses to start. LWJGL needs no other option on a Java 21 runtime; on a later one, launch with
+ * {@code -Djdk.util.jar.version=21}, which keeps the JNI bindings of LWJGL (they allocate nothing), and with
+ * {@code --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow}, which silence the JDK warnings
+ * (ADR-0393).
  * </p>
  *
  * @since 11.0.0
@@ -93,10 +95,12 @@ public final class MovingRectangleLwjgl
     }
 
     /**
-     * Opens the window and runs the game until the window is closed. A Java 25 launch entry point, without arguments.
+     * Opens the window and runs the game until the window is closed.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         create(new Log()).run();
     }

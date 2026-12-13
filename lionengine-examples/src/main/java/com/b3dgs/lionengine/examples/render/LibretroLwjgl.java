@@ -33,9 +33,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * The game of {@link MovingRectangleLwjgl}, with the glow loaded and registered before the platform starts, and the
  * chain {@link LibretroExample#CHAIN} in the first display request. The preset and its shader files are read from the
  * classes through {@link LibretroExample#createResources()}, by the loader and by the renderer. Launch it as
- * {@link MovingRectangleLwjgl}: on the main thread, with the JVM options
- * {@code --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow}, and on macOS
- * {@code -XstartOnFirstThread}.
+ * {@link MovingRectangleLwjgl}: on the main thread, and on macOS with the JVM option {@code -XstartOnFirstThread}.
  * </p>
  *
  * @since 11.0.0
@@ -77,10 +75,12 @@ public final class LibretroLwjgl
     }
 
     /**
-     * Opens the window and runs the game until the window is closed. A Java 25 launch entry point, without arguments.
+     * Opens the window and runs the game until the window is closed.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         create(new Log()).run();
     }

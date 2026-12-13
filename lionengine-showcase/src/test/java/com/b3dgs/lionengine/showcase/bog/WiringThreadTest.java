@@ -87,7 +87,7 @@ final class WiringThreadTest
         {
             latch.await(WAIT, TimeUnit.SECONDS);
         }
-        catch (final InterruptedException _)
+        catch (final InterruptedException exception)
         {
             Thread.currentThread().interrupt();
         }

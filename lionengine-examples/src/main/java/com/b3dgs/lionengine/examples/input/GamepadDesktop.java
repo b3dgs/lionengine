@@ -51,8 +51,7 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * SDL on a thread of its own and posts to the inbox; the update callback advances the state, then the scene
  * ({@link GamepadSquare}), which moves the square and logs each gamepad plugged in or out. Plug a gamepad in or out
  * while it runs: the marks at the top light up for the connected devices, keyboard first, then slots {@code 1} to
- * {@code 4}. Close the window to stop; the gamepads are closed after. Run with
- * {@code --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow} to avoid the warnings of the JVM.
+ * {@code 4}. Close the window to stop; the gamepads are closed after.
  * </p>
  *
  * @since 11.0.0
@@ -98,10 +97,12 @@ public final class GamepadDesktop
     }
 
     /**
-     * Opens the window and runs the game until the window is closed. A Java 25 launch entry point, without arguments.
+     * Opens the window and runs the game until the window is closed.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         try (Game game = create(new Log()))
         {

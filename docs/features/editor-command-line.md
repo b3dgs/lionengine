@@ -26,7 +26,7 @@ A developer, an agent or the CI checks every data file of a project without a wi
 
 ### Module (VALIDATED, ADR-0330 decision 7)
 
-`editor` is desktop only, headless, at the Java 25 level, excluded from the Android build (the `jdk.version` of its POM), and uses only public engine APIs; no engine module depends on it. Its main dependencies in batch 1 ([ADR-0341](../decisions/0341-command-line-of-the-editor-schema-export-and-validate.md) decision 1): `core`, `resources`, `resources-file`, `ecs`, `traits`, `dynamics`, `graphics`, `inventory`, `inventory-ui`; batch 3 adds `input-api`, `tilemap`, `render-api` and `graphics-imageio` ([ADR-0342](../decisions/0342-game-data-of-the-editor-registry-and-the-showcase-editor-launchers.md) decision 3); a later batch adds the module it uses to the row of `editor` in [`../architecture/modules.md`](../architecture/modules.md).
+`editor` is desktop only, headless, excluded from the Android build (the property `desktop.only` of its POM, ADR-0393), and uses only public engine APIs; no engine module depends on it. Its main dependencies in batch 1 ([ADR-0341](../decisions/0341-command-line-of-the-editor-schema-export-and-validate.md) decision 1): `core`, `resources`, `resources-file`, `ecs`, `traits`, `dynamics`, `graphics`, `inventory`, `inventory-ui`; batch 3 adds `input-api`, `tilemap`, `render-api` and `graphics-imageio` ([ADR-0342](../decisions/0342-game-data-of-the-editor-registry-and-the-showcase-editor-launchers.md) decision 3); a later batch adds the module it uses to the row of `editor` in [`../architecture/modules.md`](../architecture/modules.md).
 
 ### Extensions and registry
 
@@ -128,7 +128,7 @@ One command per process, on the thread that launches it: the extensions register
 
 ## Units and Android/DEX compatibility
 
-The units are those of the parameters, declared, never converted, written as annotations. `editor` is desktop only (Java 25 level, `jdk.version` 25), so the Android build leaves it out (`android/settings.gradle.kts`); it uses `java.io`, `java.nio.file` and the JDK collections, no Android check applies.
+The units are those of the parameters, declared, never converted, written as annotations. `editor` is desktop only (the property `desktop.only` of its POM), so the Android build leaves it out (`android/settings.gradle.kts`); it uses `java.io`, `java.nio.file` and the JDK collections, no Android check applies.
 
 ## Dependencies
 

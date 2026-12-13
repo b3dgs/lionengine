@@ -29,7 +29,8 @@ import com.b3dgs.lionengine.audio.PcmBuffer;
 
 /**
  * Runs the headless part of {@link JavaSoundExample} on the fake audio backend (REQ-DOC-001, REQ-AUDIO-002): the
- * desktop part, {@link JavaSoundExample#main()}, is run on a sound device by {@code JavaSoundExampleDeviceTest}.
+ * desktop part, {@link JavaSoundExample#main(String[])}, is run on a sound device by
+ * {@code JavaSoundExampleDeviceTest}.
  */
 final class JavaSoundExampleTest
 {

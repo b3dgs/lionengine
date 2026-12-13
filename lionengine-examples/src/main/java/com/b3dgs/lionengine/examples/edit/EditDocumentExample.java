@@ -46,7 +46,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * changes nothing. Undo applies the inverse of the gesture, checked the same way. The saved form is the canonical one,
  * the bytes the {@code JsonWriter} of {@code core} writes: one member or element per line, the members in their order,
  * a real number as {@code 1.5} where the file had {@code 1.50}, an integer kept an integer; the engine reads the same
- * values from it. Headless; {@link #main()} logs the hashes, the revision, the refusal and the saved file.
+ * values from it. Headless; {@link #main(String[])} logs the hashes, the revision, the refusal and the saved file.
  * </p>
  *
  * <p>
@@ -180,9 +180,11 @@ public final class EditDocumentExample
     /**
      * Runs the example: opens {@link #DUST_FILE}, applies the gesture and logs the saved file, then records the
      * gesture in a journal and replays it on the same file and on a file whose drag has changed.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         final Log log = new Log();
         log.setLevel(LogLevel.INFO);

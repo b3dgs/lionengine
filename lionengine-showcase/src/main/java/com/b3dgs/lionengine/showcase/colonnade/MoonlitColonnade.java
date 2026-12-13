@@ -45,7 +45,7 @@ public final class MoonlitColonnade
 
     /**
      * Opens the window and runs the demo, on the AWT platform or, with {@value DesktopLauncher#LWJGL_ARGUMENT}, on the
-     * LWJGL platform (ADR-0138). A Java 25 launch entry point. The demo keeps no settings.
+     * LWJGL platform (ADR-0138). The demo keeps no settings.
      *
      * @param arguments The launch arguments: {@value DesktopLauncher#AWT_ARGUMENT} (the default) or
      *            {@value DesktopLauncher#LWJGL_ARGUMENT}.
