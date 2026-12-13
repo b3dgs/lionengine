@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  *
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The sheets have cells of 32 by
- * 32 pixels, one meter: the tiles (the tileset of the Tiled level, loaded with it), the fox, the monsters and the
+ * 32 pixels, one meter: the tiles (the tileset file of the level, loaded with it), the fox, the monsters and the
  * items; the den is one cell of 64 by 96 pixels per look, a loop two cells of 128 by 120 pixels (its back and its
  * front, ADR-0312), the display icons 16 by 16, and the font is the proportional
  * file {@code fonts/proportional.fnt} (ADR-0195). The sky, the mountains, the hills, a line of far trees, the clouds
@@ -45,7 +45,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The image cache belongs to the thread that loads the assets (ADR-0018): on the desktop the loop runs on its own
  * thread, so everything the cache checks is done here, at the load and at the release, never while the game runs. The
- * Tiled level is loaded here once, and its map restored for each life.
+ * level is loaded here once, and its map restored for each life.
  * </p>
  */
 final class Assets

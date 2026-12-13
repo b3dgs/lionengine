@@ -19,7 +19,9 @@ package com.b3dgs.lionengine.showcase.editor;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.meadow.Game;
 
 /**
@@ -28,6 +30,15 @@ import com.b3dgs.lionengine.showcase.meadow.Game;
  * its actions ({@link Game#getActions()}) and its scale ({@link #PIXELS_PER_METER}, {@value #PIXELS_PER_METER}
  * pixels a meter). The folder holds object files ({@code levels/post.json}, {@code levels/light-crate.json}) but no
  * sprite sheet file, so no object file is paired with a sheet here: the object tab lets the user choose one.
+ *
+ * <p>
+ * The game data of its level (level-format.md decision 27, ADR-0390): the object kinds of the game
+ * ({@link Game#getLevelObjects()}, a monster {@link Game#MONSTER} with its value {@code kind}), and the import table
+ * with which the command {@code import} converted the Tiled map of the meadow: the Tiled objects of type
+ * {@value #MONSTER_TYPE} become monsters, those of type {@value #BODY_TYPE} the object file their property
+ * {@value #DEFINITION} names, {@code levels/post.json} or {@code levels/light-crate.json}; any other object a shape
+ * named after its type. The level has no properties.
+ * </p>
  *
  * @since 11.0.0
  */
@@ -40,6 +51,17 @@ public final class FoxHopEditor implements EditorExtension
      * its {@link Game} divided by {@link #VIEW_WIDTH}, as the play scene builds its camera.
      */
     static final double PIXELS_PER_METER = Game.WIDTH / VIEW_WIDTH;
+    /** The Tiled type of a monster. */
+    static final String MONSTER_TYPE = "monster";
+    /** The Tiled type of a rigid body. */
+    static final String BODY_TYPE = "body";
+    /** The Tiled property of a rigid body naming its object definition file. */
+    static final String DEFINITION = "definition";
+    /** The definitions of the rigid bodies, the values of {@link #DEFINITION}: files {@code levels/<name>.json}. */
+    static final String[] BODIES =
+    {
+        "post", "light-crate"
+    };
 
     /**
      * Opens the window of the editor on the data of the game, or runs a command of the command line with the
@@ -66,5 +88,22 @@ public final class FoxHopEditor implements EditorExtension
     public void register(EditorRegistry registry)
     {
         GameRegistration.register(registry, Game.class, Game.getActions(), PIXELS_PER_METER);
+        registry.setLevelObjects(Game.getLevelObjects());
+        registry.addImport(new LevelImport(MONSTER_TYPE, null, null, null, Game.MONSTER));
+        for (final String body : BODIES)
+        {
+            registry.addImport(new LevelImport(BODY_TYPE, DEFINITION, body, getBodyFile(body), null));
+        }
+    }
+
+    /**
+     * Returns the object definition file of a rigid body.
+     *
+     * @param name The name of the definition, as the Tiled property {@value #DEFINITION} gives it.
+     * @return The key of the file, {@code levels/<name>.json}.
+     */
+    static ResourceKey getBodyFile(String name)
+    {
+        return new ResourceKey("levels/" + name + ".json");
     }
 }

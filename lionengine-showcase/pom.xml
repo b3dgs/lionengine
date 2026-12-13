@@ -134,6 +134,12 @@
             <artifactId>lionengine-composition</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- level-format.md batch 13, ADR-0390: the level file of Fox Hop. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-level</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- ADR-0272, ADR-0288: the network play of Bog and Bone. -->
         <dependency>
             <groupId>${project.groupId}</groupId>

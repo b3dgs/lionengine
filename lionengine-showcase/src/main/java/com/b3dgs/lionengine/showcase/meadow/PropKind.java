@@ -34,7 +34,7 @@ enum PropKind
     /**
      * Returns the kind of a type of the level.
      *
-     * @param name The type of the Tiled object: {@code plank}, {@code lift} or {@code crate}.
+     * @param name The name of its shapes in the level: {@code plank}, {@code lift} or {@code crate}.
      * @return The kind, {@code null} if the name is no kind.
      */
     static PropKind of(String name)
@@ -49,7 +49,7 @@ enum PropKind
         return null;
     }
 
-    /** The type of the Tiled object. */
+    /** The name of its shapes in the level. */
     private final String type;
     /** The collision role. */
     private final CollisionRole role;
@@ -63,7 +63,7 @@ enum PropKind
     /**
      * Creates a kind.
      *
-     * @param type The type of the Tiled object.
+     * @param type The name of its shapes in the level.
      * @param role The collision role.
      * @param speed The speed along its course, in meters per second.
      * @param width The width, in meters, {@code 0} for the width of the rectangle of the level.
@@ -79,7 +79,7 @@ enum PropKind
     }
 
     /**
-     * Returns the type of the Tiled object.
+     * Returns the name of its shapes in the level.
      *
      * @return The type, lower case.
      */

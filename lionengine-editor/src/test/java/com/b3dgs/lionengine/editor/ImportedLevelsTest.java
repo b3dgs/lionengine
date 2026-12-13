@@ -244,8 +244,9 @@ final class ImportedLevelsTest
     }
 
     /**
-     * The maps of the three showcase games, without their game data: every object a shape, its properties reported;
-     * the two maps of the bog share their tilesets, kept by the second import.
+     * The maps of the two showcase games still in Tiled (Fox Hop's meadow is a level file of the engine since its
+     * conversion, ADR-0390), without their game data: every object a shape, its properties reported; the two maps of
+     * the bog share their tilesets, kept by the second import.
      *
      * @param folder The temporary folder.
      * @throws IOException If a file cannot be read or written.
@@ -253,24 +254,18 @@ final class ImportedLevelsTest
     @Test
     void testShowcase(@TempDir Path folder) throws IOException
     {
-        final String meadow = ImportFixture.SHOWCASE_ROOT + "meadow";
         final String hollow = ImportFixture.SHOWCASE_ROOT + "hollow";
         final String bog = ImportFixture.SHOWCASE_ROOT + "bog";
         ImportFixture.copy(ImportFixture.SHOWCASE,
                            folder,
-                           meadow + "/levels",
-                           meadow + "/images/tiles.png",
                            hollow + "/levels",
                            hollow + "/images/tiles.png",
                            bog + "/levels");
 
-        final ImportReport foxHop = check(showcase("meadow"), folder.resolve(meadow), "levels/meadow.tmj", null);
         final ImportReport hollowLevel = check(showcase("hollow"), folder.resolve(hollow), "levels/hollow.tmj", null);
         final ImportReport crossing = check(showcase("bog"), folder.resolve(bog), "levels/crossing.tmj", null);
         final ImportReport barrows = check(showcase("bog"), folder.resolve(bog), "levels/barrows.tmj", null);
 
-        assertEquals(List.of("meadow-tiles.json", "meadow.json"), written(foxHop));
-        assertTrue(foxHop.hasReview());
         assertEquals(List.of("hollow-tiles.json", "hollow.json"), written(hollowLevel));
         assertTrue(hollowLevel.hasReview());
         assertEquals(List.of("ground-tiles.json",

@@ -1,0 +1,143 @@
+{
+  "format": "lionengine.tileset",
+  "version": 1,
+  "image": "images/tiles.png",
+  "cellWidth": 32,
+  "cellHeight": 32,
+  "columns": 8,
+  "rows": 5,
+  "tiles": [
+    {
+      "tile": 0,
+      "collision": "solid"
+    },
+    {
+      "tile": 1,
+      "collision": "solid"
+    },
+    {
+      "tile": 2,
+      "collision": "solid"
+    },
+    {
+      "tile": 3,
+      "collision": "solid"
+    },
+    {
+      "tile": 4,
+      "collision": "solid"
+    },
+    {
+      "tile": 5,
+      "collision": "solid"
+    },
+    {
+      "tile": 6,
+      "collision": "solid"
+    },
+    {
+      "tile": 7,
+      "collision": "solid"
+    },
+    {
+      "tile": 8,
+      "collision": "solid"
+    },
+    {
+      "tile": 9,
+      "collision": "solid"
+    },
+    {
+      "tile": 10,
+      "collision": "solid"
+    },
+    {
+      "tile": 11,
+      "collision": "solid"
+    },
+    {
+      "tile": 12,
+      "collision": "one-way"
+    },
+    {
+      "tile": 13,
+      "collision": "one-way"
+    },
+    {
+      "tile": 14,
+      "collision": "one-way"
+    },
+    {
+      "tile": 15,
+      "collision": "solid"
+    },
+    {
+      "tile": 21,
+      "collision": "one-way"
+    },
+    {
+      "tile": 24,
+      "collision": "slope",
+      "slopeLeft": 0.0,
+      "slopeRight": 1.0
+    },
+    {
+      "tile": 25,
+      "collision": "slope",
+      "slopeLeft": 0.0,
+      "slopeRight": 0.5
+    },
+    {
+      "tile": 26,
+      "collision": "slope",
+      "slopeLeft": 0.5,
+      "slopeRight": 1.0
+    },
+    {
+      "tile": 27,
+      "collision": "slope",
+      "slopeLeft": 1.0,
+      "slopeRight": 1.0
+    },
+    {
+      "tile": 28,
+      "collision": "solid"
+    },
+    {
+      "tile": 29,
+      "collision": "solid"
+    },
+    {
+      "tile": 32,
+      "collision": "slope",
+      "slopeLeft": 0.0,
+      "slopeRight": 0.25
+    },
+    {
+      "tile": 33,
+      "collision": "slope",
+      "slopeLeft": 0.25,
+      "slopeRight": 0.5
+    },
+    {
+      "tile": 34,
+      "collision": "slope",
+      "slopeLeft": 0.5,
+      "slopeRight": 0.75
+    },
+    {
+      "tile": 35,
+      "collision": "slope",
+      "slopeLeft": 0.75,
+      "slopeRight": 1.0
+    },
+    {
+      "tile": 36,
+      "collision": "solid"
+    },
+    {
+      "tile": 37,
+      "collision": "solid"
+    }
+  ]
+}

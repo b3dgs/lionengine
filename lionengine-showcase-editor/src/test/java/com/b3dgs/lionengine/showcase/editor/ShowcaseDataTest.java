@@ -67,6 +67,8 @@ final class ShowcaseDataTest
     private static final String VALIDATE = "validate";
     /** The part of the summary of a run without error. */
     private static final String NO_ERROR = " 0 with errors, ";
+    /** The level of Fox Hop, in the folder of the game. */
+    private static final String LEVEL = "levels/meadow.json";
     /** The auto-tiling rules of Bog and Bone. */
     private static final List<String> BOG_RULES = List.of("fog", "forest", "ground", "mountains", "water");
 
@@ -207,6 +209,41 @@ final class ShowcaseDataTest
 
         assertEquals("Checked 5 files: 5 validated, 0 with errors, 0 skipped.\n0", bogResult);
         assertEquals("Checked 1 files: 1 validated, 0 with errors, 0 skipped.\n0", hollowResult);
+    }
+
+    /**
+     * Test the level of Fox Hop with its launcher (level-format.md decision 27, ADR-0390): the level file validated
+     * alone with its tileset file and the object files of its bodies, and a copy whose first monster has a kind the
+     * game does not have refused at that value, with the object kinds the launcher gives.
+     *
+     * @param temp The folder of the copy of the files of the game.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testFoxHopLevel(@TempDir Path temp) throws IOException
+    {
+        final Path game = new File(GAMES, "meadow").toPath();
+        final Path copy = temp.resolve("com/b3dgs/lionengine/showcase/meadow");
+        try (Stream<Path> files = Files.walk(game))
+        {
+            for (final Path file : files.filter(Files::isRegularFile).toList())
+            {
+                final Path target = copy.resolve(game.relativize(file).toString());
+                Files.createDirectories(target.getParent());
+                Files.copy(file, target);
+            }
+        }
+        final Path level = copy.resolve(LEVEL);
+        final String text = Files.readString(level, StandardCharsets.UTF_8);
+        Files.writeString(level, text.replaceFirst("\"hedgehog\"", "\"wolf\""), StandardCharsets.UTF_8);
+
+        final String valid = launch(validate(new File(GAMES, "meadow/" + LEVEL).getPath()), new FoxHopEditor());
+        final String wolf = launch(validate(level.toString()), new FoxHopEditor());
+
+        assertEquals("Checked 1 files: 1 validated, 0 with errors, 0 skipped.\n0", valid);
+        assertTrue(wolf.contains("$.layers[1].objects[0].values.kind"), wolf);
+        assertTrue(wolf.contains("wolf"), wolf);
+        assertTrue(wolf.endsWith("\n1"), wolf);
     }
 
     /**
