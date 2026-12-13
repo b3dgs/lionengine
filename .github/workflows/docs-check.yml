@@ -2,7 +2,7 @@
 # The code build and its structural checks are in build.yml (ADR-0012, ADR-0042). Runs once per pull request push
 # (on the merge result) and on the pushes of rewrite/v11; a push to a pull request branch is checked by its pull request.
 # The runner image has Python 3, the script needs the standard library only.
-# Actions are pinned to the commits used by the master workflow ci-cd.yml.
+# Actions are pinned to commits (docs/dependencies.md).
 name: docs-check
 
 on:
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 1
 
