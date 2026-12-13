@@ -47,7 +47,6 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.OutputFilter;
-import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
@@ -132,10 +131,8 @@ final class GameTest
     private final long[] now = new long[1];
     /** The platform. */
     private HeadlessPlatform platform;
-    /** The renderer, which implements the CRT: its textures and its filters. */
+    /** The renderer, which implements the CRT and keeps the last frame only. */
     private RecordingBackend renderer;
-    /** The frames of the game, of which the last one is kept. */
-    private LastFrameBackend presented;
     /** The audio backend. */
     private FakeAudioBackend audio;
     /** The game. */
@@ -155,7 +152,7 @@ final class GameTest
      * @param backend The renderer.
      * @return The platform.
      */
-    private static HeadlessPlatform platform(RenderBackend backend)
+    private static HeadlessPlatform platform(RecordingBackend backend)
     {
         final HeadlessPlatform created = new HeadlessPlatform(Game.WIDTH,
                                                               Game.HEIGHT,
@@ -173,9 +170,10 @@ final class GameTest
     void start()
     {
         renderer = new RecordingBackend(OutputFilter.CRT);
-        presented = new LastFrameBackend(renderer);
-        platform = platform(presented);
-        game = Game.create(platform, presented, Assets.createResources(), () -> now[0], new Log(), SEED);
+        // A test plays up to twenty minutes of the game: every frame kept is over a gigabyte (ADR-0394, ADR-0396).
+        renderer.keepLastFrames(1);
+        platform = platform(renderer);
+        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
         game.enableCrt();
         audio = new FakeAudioBackend(game.getInbox());
         game.attach(audio);
@@ -394,7 +392,7 @@ final class GameTest
     private int drawn(int layer)
     {
         int count = 0;
-        for (final RecordedCommand command : presented.getLastFrame())
+        for (final RecordedCommand command : renderer.getLastFrame())
         {
             count += command.getLayer() == layer ? 1 : 0;
         }
@@ -437,7 +435,7 @@ final class GameTest
         assertEquals(MenuScene.MAIN, menu().getPage());
         assertEquals(5, menu().size());
         assertEquals(Game.WIDTH * 2, platform.getSurfaceWidth());
-        assertFalse(presented.getLastFrame().isEmpty());
+        assertFalse(renderer.getLastFrame().isEmpty());
         assertEquals(1, audio.getStreams().size());
         final int sounds = played();
 
@@ -864,7 +862,7 @@ final class GameTest
 
         assertEquals(x, soldier().getX());
         assertEquals(time, stage().getTime());
-        assertFalse(presented.getLastFrame().isEmpty());
+        assertFalse(renderer.getLastFrame().isEmpty());
         now[0] += FRAME / 2;
         platform.iterate();
         assertEquals(x, soldier().getX());
@@ -1348,7 +1346,7 @@ final class GameTest
         assertEquals(Phase.FALLEN, stage.getPhase());
         assertTrue(stage.isOver());
         assertFalse(scene().getScreen().isOpen());
-        assertFalse(presented.getLastFrame().isEmpty());
+        assertFalse(renderer.getLastFrame().isEmpty());
         tap(Key.ENTER);
         assertInstanceOf(PlayScene.class, game.getScenes().getActive());
         tap(Key.P);
@@ -1385,7 +1383,7 @@ final class GameTest
 
         assertEquals(Phase.CLEANSED, stage.getPhase());
         assertEquals(10, stage.getKills());
-        assertFalse(presented.getLastFrame().isEmpty());
+        assertFalse(renderer.getLastFrame().isEmpty());
         tap(PointerButton.LEFT);
         assertInstanceOf(PlayScene.class, game.getScenes().getActive());
 
@@ -1404,13 +1402,13 @@ final class GameTest
         tap(Key.ENTER);
         final Stage stage = stage();
         frames(2);
-        assertTrue(presented.getLastFrame().size() > Tuning.VIEW_WIDTH);
-        final int ready = presented.getLastFrame().size();
+        assertTrue(renderer.getLastFrame().size() > Tuning.VIEW_WIDTH);
+        final int ready = renderer.getLastFrame().size();
         frames((int) (Tuning.READY_TIME * SECOND));
         stage.getRealm().addLoot(stage.getBag().create(BONE, 1), soldier().getX() + 2.0, soldier().getY(), false);
         stage.getRealm().addLoot(stage.getBag().create("gold", 1), soldier().getX() - 2.0, soldier().getY(), false);
         frames(SECOND / 2);
-        assertTrue(presented.getLastFrame().size() > 0);
+        assertTrue(renderer.getLastFrame().size() > 0);
         assertTrue(drawn(View.ACTOR_LAYER) >= 3);
         assertTrue(drawn(View.GROUND_LAYER) > 0);
         assertTrue(drawn(View.THING_LAYER) > 0);
@@ -1533,7 +1531,7 @@ final class GameTest
     private int drawn(int layer, Image image)
     {
         int count = 0;
-        for (final RecordedCommand command : presented.getLastFrame())
+        for (final RecordedCommand command : renderer.getLastFrame())
         {
             count += command.getLayer() == layer && reads(command, image) ? 1 : 0;
         }
@@ -1550,7 +1548,7 @@ final class GameTest
     private int drawnClear(int layer, Image image)
     {
         int count = 0;
-        for (final RecordedCommand command : presented.getLastFrame())
+        for (final RecordedCommand command : renderer.getLastFrame())
         {
             count += command.getLayer() == layer && reads(command, image)
                      && Math.abs(command.getAlpha() - 0.5F) < 1.0e-3F ? 1 : 0;

@@ -135,6 +135,148 @@ final class RecordingBackendTest extends RenderBackendContract
     }
 
     /**
+     * Presents a frame of a number of entries, with one effect stage per entry.
+     *
+     * @param backend The backend.
+     * @param entries The number of entries and of stages of the frame.
+     */
+    private static void present(RecordingBackend backend, int entries)
+    {
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        for (int i = 0; i < entries; i++)
+        {
+            commands.add(1, 0, 0, 8, 8);
+            commands.effect(i, new OutputFilter("game:blur", FilterKind.POST));
+        }
+        backend.present(commands);
+    }
+
+    /**
+     * Without a bound, every frame presented is kept (ADR-0396).
+     */
+    @Test
+    void testFramesKeptByDefault()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final int count = 300;
+        for (int i = 0; i < count; i++)
+        {
+            present(backend, i % 3);
+        }
+
+        assertEquals(count, backend.getFrameCount());
+        for (int i = 0; i < count; i++)
+        {
+            assertEquals(i % 3, backend.getFrame(i).size());
+            assertEquals(i % 3, backend.getStages(i).size());
+        }
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getFrame(-1));
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getFrame(count));
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getStages(-1));
+    }
+
+    /**
+     * A bound drops the frames before the last ones, at once and at each presentation: the frames keep their
+     * indexes, the count stays the number of frames presented, and a dropped frame is refused (ADR-0396).
+     */
+    @Test
+    void testKeepLastFrames()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        present(backend, 0);
+        present(backend, 1);
+        present(backend, 2);
+
+        backend.keepLastFrames(2);
+
+        assertEquals(3, backend.getFrameCount());
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getFrame(0));
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getStages(0));
+        assertEquals(1, backend.getFrame(1).size());
+        assertEquals(1, backend.getStages(1).size());
+        assertEquals(2, backend.getFrame(2).size());
+        assertEquals(2, backend.getLastFrame().size());
+
+        present(backend, 3);
+        present(backend, 4);
+
+        assertEquals(5, backend.getFrameCount());
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getFrame(2));
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getStages(2));
+        assertEquals(3, backend.getFrame(3).size());
+        assertEquals(3, backend.getStages(3).size());
+        assertEquals(4, backend.getFrame(4).size());
+        assertEquals(4, backend.getStages(4).size());
+        assertEquals(4, backend.getLastFrame().size());
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getFrame(5));
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getStages(5));
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getFrame(-1));
+    }
+
+    /**
+     * A bound of one frame keeps the last frame only, from the first presentation; the textures are not concerned
+     * (ADR-0396).
+     */
+    @Test
+    void testKeepLastFrame()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final int texture = backend.create(1, 1, new int[1]);
+        backend.keepLastFrames(1);
+
+        assertEquals(0, backend.getFrameCount());
+        assertThrows(IllegalStateException.class, backend::getLastFrame);
+
+        final int count = 1000;
+        for (int i = 1; i <= count; i++)
+        {
+            present(backend, i % 5);
+            assertEquals(i, backend.getFrameCount());
+            assertEquals(i % 5, backend.getLastFrame().size());
+            assertEquals(i % 5, backend.getFrame(i - 1).size());
+            assertEquals(i % 5, backend.getStages(i - 1).size());
+        }
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getFrame(count - 2));
+        assertTrue(backend.isAlive(texture));
+    }
+
+    /**
+     * A bound is at least one frame; a refused bound changes nothing, and a larger bound set later brings no dropped
+     * frame back (ADR-0396).
+     */
+    @Test
+    void testKeepLastFramesInvalid()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        present(backend, 1);
+        present(backend, 2);
+
+        assertThrows(IllegalArgumentException.class, () -> backend.keepLastFrames(0));
+        assertThrows(IllegalArgumentException.class, () -> backend.keepLastFrames(-1));
+        assertEquals(1, backend.getFrame(0).size());
+
+        backend.keepLastFrames(1);
+        backend.keepLastFrames(3);
+
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getFrame(0));
+        assertEquals(2, backend.getFrame(1).size());
+
+        present(backend, 3);
+        present(backend, 4);
+
+        assertEquals(4, backend.getFrameCount());
+        assertEquals(2, backend.getFrame(1).size());
+        assertEquals(3, backend.getFrame(2).size());
+        assertEquals(4, backend.getFrame(3).size());
+
+        present(backend, 0);
+
+        assertThrows(IndexOutOfBoundsException.class, () -> backend.getFrame(1));
+        assertEquals(3, backend.getFrame(2).size());
+        assertEquals(0, backend.getLastFrame().size());
+    }
+
+    /**
      * An entry and a stage added under a zoomed viewport are recorded with its zoom, those added after the reset with
      * none (ADR-0351, REQ-SPRITE-018).
      */

@@ -39,8 +39,8 @@ import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * Render backend that records the frames it presents, for headless tests of rendering code (ADR-0045, ADR-0056,
- * ADR-0131, ADR-0196, ADR-0199, ADR-0209, ADR-0245, REQ-TEST-001, REQ-SPRITE-004, REQ-SPRITE-010, REQ-SPRITE-014,
- * REQ-FILTER-005, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017, REQ-RASTER-001).
+ * ADR-0131, ADR-0196, ADR-0199, ADR-0209, ADR-0245, ADR-0396, REQ-TEST-001, REQ-SPRITE-004, REQ-SPRITE-010,
+ * REQ-SPRITE-014, REQ-FILTER-005, REQ-FILTER-009, REQ-SPRITE-016, REQ-SPRITE-017, REQ-RASTER-001).
  *
  * <p>
  * Each {@link #present(CommandBuffer)} records one frame: the list of the commands in presentation order (ascending
@@ -60,6 +60,12 @@ import com.b3dgs.lionengine.render.TextureStore;
  * test switches one off with {@link #setSupported(ColorEffect, boolean)}, to check the CPU fallback of the rendering
  * code (ADR-0056); the commands are recorded as written either way. Not thread-safe: the test drives it from one
  * thread.
+ * </p>
+ *
+ * <p>
+ * It keeps every frame it records until the test bounds them with {@link #keepLastFrames(int)} (ADR-0396): a test
+ * that presents many frames and reads the last ones only, a long play of a game, would else keep them all in memory
+ * for the life of the backend. Bounded or not, a frame keeps its index, its rank among the frames presented.
  * </p>
  *
  * @since 11.0.0
@@ -102,9 +108,9 @@ public final class RecordingBackend implements RenderBackend, TextureStore
     private final Map<OutputFilter, FilterValues> values = new HashMap<>();
     /** Color effects applied per frame, by ordinal. */
     private final boolean[] effects = new boolean[ColorEffect.values().length];
-    /** Recorded frames, oldest first. */
+    /** Recorded frames kept, oldest first. */
     private final List<List<RecordedCommand>> frames = new ArrayList<>();
-    /** Stages of the recorded frames, oldest first. */
+    /** Stages of the recorded frames kept, oldest first. */
     private final List<List<RecordedStage>> stages = new ArrayList<>();
     /** Holder of the stages read. */
     private final RenderStage stage = new RenderStage();
@@ -120,6 +126,10 @@ public final class RecordingBackend implements RenderBackend, TextureStore
     private final RenderCommand read = new RenderCommand();
     /** Last texture handle. */
     private int lastHandle;
+    /** Number of frames kept at most. */
+    private int kept = Integer.MAX_VALUE;
+    /** Number of frames dropped: the index of the oldest frame kept. */
+    private int dropped;
 
     /**
      * Creates a backend implementing {@link OutputFilter#NONE} and the given filters.
@@ -144,13 +154,38 @@ public final class RecordingBackend implements RenderBackend, TextureStore
     }
 
     /**
+     * Keeps the last frames only, from now on (ADR-0396). By default every frame is kept.
+     *
+     * <p>
+     * The frames presented before the last {@code count} ones are dropped, now and at each
+     * {@link #present(CommandBuffer)}: their commands and their stages are released. The frames keep their indexes:
+     * {@link #getFrameCount()} still counts every frame presented, and the frames kept are the last ones, from the
+     * index {@code getFrameCount() - count} when more than {@code count} frames were presented. The textures and
+     * the other records are not concerned. A bound cannot be removed: only a new backend keeps every frame.
+     * </p>
+     *
+     * @param count The number of frames kept at most, the last ones (at least {@code 1}).
+     * @throws IllegalArgumentException If {@code count} is less than {@code 1}.
+     * @since 11.0.0
+     */
+    public void keepLastFrames(int count)
+    {
+        if (count < 1)
+        {
+            throw new IllegalArgumentException("Invalid number of frames kept: " + count);
+        }
+        kept = count;
+        drop();
+    }
+
+    /**
      * Returns the number of frames presented.
      *
-     * @return The number of recorded frames.
+     * @return The number of recorded frames, those dropped after {@link #keepLastFrames(int)} included.
      */
     public int getFrameCount()
     {
-        return frames.size();
+        return dropped + frames.size();
     }
 
     /**
@@ -158,11 +193,12 @@ public final class RecordingBackend implements RenderBackend, TextureStore
      *
      * @param index The frame index, from {@code 0} for the first presented frame.
      * @return The commands of the frame in presentation order, unmodifiable.
-     * @throws IndexOutOfBoundsException If no frame has this index.
+     * @throws IndexOutOfBoundsException If no frame has this index, or if the frame is no longer kept
+     *             ({@link #keepLastFrames(int)}).
      */
     public List<RecordedCommand> getFrame(int index)
     {
-        return frames.get(index);
+        return frames.get(rank(index));
     }
 
     /**
@@ -185,11 +221,46 @@ public final class RecordingBackend implements RenderBackend, TextureStore
      *
      * @param index The frame index, from {@code 0} for the first presented frame.
      * @return The stages of the frame in running order (by ascending layer, then in the order added), unmodifiable.
-     * @throws IndexOutOfBoundsException If no frame has this index.
+     * @throws IndexOutOfBoundsException If no frame has this index, or if the frame is no longer kept
+     *             ({@link #keepLastFrames(int)}).
      */
     public List<RecordedStage> getStages(int index)
     {
-        return stages.get(index);
+        return stages.get(rank(index));
+    }
+
+    /**
+     * Returns the rank of a frame among the frames kept.
+     *
+     * @param index The frame index, from {@code 0} for the first presented frame.
+     * @return The rank in the lists of the frames kept.
+     * @throws IndexOutOfBoundsException If no frame has this index, or if the frame is no longer kept.
+     */
+    private int rank(int index)
+    {
+        if (index < 0 || index >= getFrameCount())
+        {
+            throw new IndexOutOfBoundsException("No frame " + index + ": " + getFrameCount() + " presented");
+        }
+        if (index < dropped)
+        {
+            throw new IndexOutOfBoundsException("Frame " + index + " no longer kept: the last " + kept + " are");
+        }
+        return index - dropped;
+    }
+
+    /**
+     * Drops the oldest frames beyond the number kept.
+     */
+    private void drop()
+    {
+        final int excess = frames.size() - kept;
+        if (excess > 0)
+        {
+            frames.subList(0, excess).clear();
+            stages.subList(0, excess).clear();
+            dropped += excess;
+        }
     }
 
     /**
@@ -421,6 +492,7 @@ public final class RecordingBackend implements RenderBackend, TextureStore
             frameStages.add(RecordedStage.of(commands, rank, stage));
         }
         stages.add(Collections.unmodifiableList(frameStages));
+        drop();
     }
 
     @Override
