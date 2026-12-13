@@ -29,7 +29,9 @@ import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ui.PanelLayout;
+import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
+import com.b3dgs.lionengine.tilemap.TilesetLoader;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Depth;
 import com.b3dgs.lionengine.traits.Gravity;
@@ -58,7 +60,12 @@ import com.b3dgs.lionengine.traits.Transformable;
  * not loaded), {@value WaterLoader#FORMAT}, {@value Bindings#FORMAT} (for the actions the game gives,
  * {@link EditorRegistry#addAction(com.b3dgs.lionengine.input.Action)}) and
  * {@value AutoTileRulesLoader#FORMAT} (for the tile count the game gives,
- * {@link EditorRegistry#addTileCount(com.b3dgs.lionengine.resources.ResourceKey, int)}), and the operation journal
+ * {@link EditorRegistry#addTileCount(com.b3dgs.lionengine.resources.ResourceKey, int)}),
+ * {@value TilesetLoader#FORMAT} (its image and its rules file loaded from the resource root of the file, as a sprite
+ * sheet's) and {@value LevelReader#FORMAT} (with its tileset files, its images not loaded, the schema of the level
+ * properties and the check of the values of its objects over the trait factories of the registry and the object kinds
+ * the game gives, {@link EditorRegistry#setLevelProperties(com.b3dgs.lionengine.Schema)} and
+ * {@link EditorRegistry#setLevelObjects(com.b3dgs.lionengine.Registry)}, ADR-0384), and the operation journal
  * {@value Journal#FORMAT} of the edit documents (read by {@link Journal#read(com.b3dgs.lionengine.JsonValue)}).</li>
  * </ul>
  *
@@ -66,10 +73,11 @@ import com.b3dgs.lionengine.traits.Transformable;
  * Each of these formats but the strings files is registered with the schema its reader publishes
  * ({@code getSchema()}), so the {@code schema} command writes one JSON Schema per format and one per trait factory that
  * declares a schema (editor-command-line.md, batches 2 and 3). The strings files have no schema (their keys are data).
- * The readers of the sprite sheets, the bindings and the auto-tiling rules read what the game gives when they read a
- * file, so a game extension given after this one supplies it: without it, a bindings file declares actions the game
- * does not, an auto-tiling rules file has no tile count and a sprite sheet outside its resource root misses its image,
- * each an error of the file.
+ * The readers of the sprite sheets, the tilesets, the levels, the bindings and the auto-tiling rules read what the game
+ * gives when they read a file, so a game extension given after this one supplies it: without it, a bindings file
+ * declares actions the game does not, an auto-tiling rules file has no tile count, a sprite sheet or a tileset outside
+ * its resource root misses its image, and a level misses its tileset files, refuses its properties and the registry ids
+ * of its objects, each an error of the file.
  * </p>
  *
  * @since 11.0.0
@@ -109,7 +117,7 @@ public final class EngineExtension implements EditorExtension
         registry.addFormat(ItemCatalog.FORMAT, ItemCatalog.getSchema(), file -> ItemCatalog.read(file.root()));
         registry.addFormat(PanelLayout.FORMAT, PanelLayout.getSchema(), file -> PanelLayout.read(file.root()));
         registry.addFormat(StringTable.FORMAT, file -> StringTable.read(file.root()));
-        registry.addFormat(SheetLoader.FORMAT, SheetLoader.getSchema(), new SheetReader());
+        registry.addFormat(SheetLoader.FORMAT, SheetLoader.getSchema(), SheetReader.sheets());
         registry.addFormat(BackgroundLoader.FORMAT,
                            BackgroundLoader.getSchema(),
                            file -> BackgroundLoader.load(file.resources(), file.key()));
@@ -120,6 +128,8 @@ public final class EngineExtension implements EditorExtension
                            Bindings.getSchema(),
                            file -> Bindings.read(file.root(), registry.getActions()));
         registry.addFormat(AutoTileRulesLoader.FORMAT, AutoTileRulesLoader.getSchema(), new RulesReader(registry));
+        registry.addFormat(TilesetLoader.FORMAT, TilesetLoader.getSchema(), SheetReader.tilesets());
+        registry.addFormat(LevelReader.FORMAT, LevelReader.getSchema(), new LevelFileReader(registry));
         registry.addFormat(Journal.FORMAT, Journal.getSchema(), file -> Journal.read(file.root()));
     }
 }

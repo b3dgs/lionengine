@@ -39,12 +39,16 @@ import java.nio.charset.StandardCharsets;
  * <li>{@code apply <journal> <folder>...}: applies the groups of an operation journal to the data files under the
  * folders, each checked with the engine's reader of its format, writes back the files where a group applied, one line
  * per group skipped or refused, then a summary line;</li>
+ * <li>{@code import <file> [--level <name>] [--tile-size <meters>] <folder>}: imports a Tiled map or a level of an
+ * LDtk project into a level file and its tileset files written into the folder, never over an existing file
+ * ({@link LevelImporter}), one line per property or tileset to review, then a summary line;</li>
  * <li>{@code help}: prints the usage.</li>
  * </ul>
  *
  * <p>
- * Exit code {@code 0} on success, {@code 1} when a data file is invalid or a group of a journal was not applied,
- * {@code 2} on a usage, input or output error.
+ * Exit code {@code 0} on success, {@code 1} when a data file is invalid, a group of a journal was not applied or an
+ * imported level has lines to review, {@code 2} on a usage, input or output error or a refused import, which writes
+ * nothing.
  * </p>
  *
  * <p>

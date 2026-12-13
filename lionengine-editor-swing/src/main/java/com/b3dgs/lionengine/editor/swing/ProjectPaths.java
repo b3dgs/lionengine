@@ -18,10 +18,15 @@ package com.b3dgs.lionengine.editor.swing;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.editor.ProjectFile;
+import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.resources.ResourceKey;
+
 /**
- * The names of the files of a project as the window shows them.
+ * The names of the files of a project as the window shows them, and the keys of the files a data file may name.
  */
 final class ProjectPaths
 {
@@ -71,6 +76,51 @@ final class ProjectPaths
             name = folder.getName() + SEPARATOR + relative.replace(File.separatorChar, SEPARATOR);
         }
         return name;
+    }
+
+    /**
+     * Returns the folder of the resources a data file is read with, from its key in them.
+     *
+     * @param file The data file, absolute and normalized.
+     * @param key The key of the file in the resources of its folder.
+     * @return The folder: the file without the segments of its key.
+     */
+    static File getResourceFolder(File file, ResourceKey key)
+    {
+        File folder = file;
+        final String path = key.path();
+        for (int i = 0; i < path.length(); i++)
+        {
+            if (path.charAt(i) == SEPARATOR)
+            {
+                folder = folder.getParentFile();
+            }
+        }
+        return folder.getParentFile();
+    }
+
+    /**
+     * Returns the keys of the files of a format that a data file may name: the files of the project of that format,
+     * without problem, under the folder of the resources of the data file.
+     *
+     * @param workspace The workspace.
+     * @param folder The folder of the resources of the data file ({@link #getResourceFolder(File, ResourceKey)}).
+     * @param format The format of the files.
+     * @return Their keys in the resources of the folder, in the order of the workspace; a new list.
+     */
+    static List<String> getKeys(Workspace workspace, File folder, String format)
+    {
+        final Path root = folder.toPath();
+        final List<String> keys = new ArrayList<>();
+        for (final ProjectFile data : workspace.getFiles())
+        {
+            final Path path = data.file().toPath();
+            if (format.equals(data.format()) && !data.hasProblem() && path.startsWith(root))
+            {
+                keys.add(root.relativize(path).toString().replace(File.separatorChar, SEPARATOR));
+            }
+        }
+        return keys;
     }
 
     /**

@@ -1,0 +1,222 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.editor.swing;
+
+import java.awt.CardLayout;
+import java.io.File;
+import java.util.List;
+import java.util.function.Predicate;
+
+import javax.swing.JComponent;
+import javax.swing.JPanel;
+
+import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.editor.view.LevelPreview;
+import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.ObjectLayer;
+import com.b3dgs.lionengine.tilemap.TileMap;
+
+/**
+ * The sides of the level tab that follow the selection (level-format.md "The level tab", decision 22, ADR-0389,
+ * ADR-0391): at the right, the tile palette of the selected tile layer or the palette of the definitions of the
+ * selected object layer; at the left below the layers, the inspector of the level, or the inspector of the object
+ * selected by the object tools ({@link ObjectTools}), which place the definition of the palette. Thread: the Swing
+ * event thread.
+ */
+final class LevelSides
+{
+    /** The card of the tile palette. */
+    private static final String CARD_TILES = "tiles";
+    /** The card of the palette of the definitions. */
+    private static final String CARD_DEFINITIONS = "definitions";
+    /** The card of the inspector of the level. */
+    private static final String CARD_LEVEL = "level";
+    /** The card of the inspector of the selected object. */
+    private static final String CARD_OBJECT = "object";
+
+    /** The tile palette. */
+    private final TilePalette tiles = new TilePalette();
+    /** The palette of the definitions. */
+    private final DefinitionPalette definitions = new DefinitionPalette();
+    /** The inspector of the selected object. */
+    private final ObjectInspector object;
+    /** The object and shape tools, which hold the selection. */
+    private final ObjectTools tools;
+    /** The view of the level. */
+    private final LevelPreview preview;
+    /** The cards of the palettes. */
+    private final CardLayout paletteCards = new CardLayout();
+    /** The palettes. */
+    private final JPanel palettes = new JPanel(paletteCards);
+    /** The cards of the inspectors. */
+    private final CardLayout inspectorCards = new CardLayout();
+    /** The inspectors. */
+    private final JPanel inspectors = new JPanel(inspectorCards);
+    /** {@code true} while the palette of the definitions is shown. */
+    private boolean definitionsShown;
+    /** {@code true} while the inspector of an object is shown. */
+    private boolean objectShown;
+
+    /**
+     * Creates the sides: the tile palette and the inspector of the level shown.
+     *
+     * @param inspector The inspector of the level document (never {@code null}).
+     * @param preview The view of the level (never {@code null}).
+     * @param dialogs The questions of the object tools (never {@code null}).
+     * @param workspace The workspace, which gives the registry of the editor and the resources of the file (never
+     *            {@code null}).
+     * @param file The file of the level document (never {@code null}).
+     * @param post Applies the group of a gesture through the workspace, {@code true} if the document took it (never
+     *            {@code null}).
+     * @param selected Told when the selection of the object tools changes (never {@code null}).
+     */
+    LevelSides(JComponent inspector,
+               LevelPreview preview,
+               InspectorDialogs dialogs,
+               Workspace workspace,
+               File file,
+               Predicate<LevelEdit> post,
+               Runnable selected)
+    {
+        super();
+
+        this.preview = preview;
+        object = new ObjectInspector(workspace.getRegistry(), workspace.getResources(file), post);
+        tools = new ObjectTools(preview, dialogs, definitions::getDefinition, post, selected);
+        palettes.add(tiles.getComponent(), CARD_TILES);
+        palettes.add(definitions.getComponent(), CARD_DEFINITIONS);
+        inspectors.add(inspector, CARD_LEVEL);
+        inspectors.add(object.getComponent(), CARD_OBJECT);
+    }
+
+    /**
+     * Shows the palette of the selected layer.
+     *
+     * @param layer The index of the selected layer, {@link LayerList#NO_LAYER} for none.
+     * @param files The keys of the object files offered.
+     * @param ids The registry ids of the object kinds offered.
+     */
+    void showLayer(int layer, List<String> files, List<String> ids)
+    {
+        final Level level = preview.getLevel();
+        final TileMap map = preview.getMap(layer);
+        final boolean objects = level != null
+                                && layer >= 0
+                                && layer < level.layers().size()
+                                && level.layers().get(layer) instanceof ObjectLayer;
+        tiles.show(map);
+        if (objects)
+        {
+            definitions.show(files, ids);
+        }
+        definitionsShown = objects;
+        paletteCards.show(palettes, objects ? CARD_DEFINITIONS : CARD_TILES);
+    }
+
+    /**
+     * Shows the inspector of the selection of the object tools: of the selected object, else of the level.
+     *
+     * @return The index of the layer of the selection, {@link LayerList#NO_LAYER} without selection.
+     */
+    int showSelection()
+    {
+        final LevelItem item = tools.getSelection();
+        objectShown = object.show(item, preview.getLevel());
+        inspectorCards.show(inspectors, objectShown ? CARD_OBJECT : CARD_LEVEL);
+        return item == null ? LayerList.NO_LAYER : item.layer();
+    }
+
+    /**
+     * Tells whether the palette of the definitions is shown.
+     *
+     * @return {@code true} while an object layer is selected.
+     */
+    boolean isDefinitionsShown()
+    {
+        return definitionsShown;
+    }
+
+    /**
+     * Tells whether the inspector of an object is shown.
+     *
+     * @return {@code true} while an object is selected.
+     */
+    boolean isObjectShown()
+    {
+        return objectShown;
+    }
+
+    /**
+     * Returns the tile palette.
+     *
+     * @return The palette.
+     */
+    TilePalette getTiles()
+    {
+        return tiles;
+    }
+
+    /**
+     * Returns the palette of the definitions.
+     *
+     * @return The palette.
+     */
+    DefinitionPalette getDefinitions()
+    {
+        return definitions;
+    }
+
+    /**
+     * Returns the object and shape tools.
+     *
+     * @return The tools, which hold the selection.
+     */
+    ObjectTools getTools()
+    {
+        return tools;
+    }
+
+    /**
+     * Returns the inspector of the selected object.
+     *
+     * @return The inspector.
+     */
+    ObjectInspector getObject()
+    {
+        return object;
+    }
+
+    /**
+     * Returns the palettes, at the right of the view.
+     *
+     * @return The component of the palettes.
+     */
+    JComponent getPalettes()
+    {
+        return palettes;
+    }
+
+    /**
+     * Returns the inspectors, below the layers.
+     *
+     * @return The component of the inspectors.
+     */
+    JComponent getInspectors()
+    {
+        return inspectors;
+    }
+}

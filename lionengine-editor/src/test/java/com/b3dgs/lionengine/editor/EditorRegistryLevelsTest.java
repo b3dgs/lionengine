@@ -1,0 +1,200 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.editor;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.ParameterBuilder;
+import com.b3dgs.lionengine.Registry;
+import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.resources.ResourceKey;
+
+/**
+ * Tests of the game data of levels in {@link EditorRegistry} (level-format.md batch 6, ADR-0384): the schema of the
+ * level properties, the registry of the object kinds, the import table and the sprites of the object kinds, their
+ * defaults and their refusals.
+ */
+final class EditorRegistryLevelsTest
+{
+    /** The registry id of a monster. */
+    private static final String MONSTER = "game:monster";
+    /** The registry id of a coin. */
+    private static final String COIN = "game:coin";
+    /** The Tiled type of a body. */
+    private static final String BODY = "body";
+    /** The property naming the definition of a body. */
+    private static final String DEFINITION = "definition";
+    /** The key of the object file of a post. */
+    private static final ResourceKey POST = new ResourceKey("levels/post.json");
+
+    /**
+     * Returns a schema of one integer parameter.
+     *
+     * @param name The name of the parameter.
+     * @return The schema, open.
+     */
+    private static Schema schema(String name)
+    {
+        final Schema schema = new Schema();
+        schema.integer(name).description("A value.").defaultValue(Integer.valueOf(1));
+        return schema;
+    }
+
+    /**
+     * Test the defaults of a game that gives no game data of levels: no level properties, no object kind, no import,
+     * no sprite of a kind.
+     */
+    @Test
+    void testDefaults()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+
+        assertNull(registry.getLevelProperties());
+        assertEquals(List.of(), registry.getLevelObjectIds());
+        assertNull(registry.getLevelObjectSchema(MONSTER));
+        assertNull(registry.getLevelObjectSchema(null));
+        assertEquals(List.of(), registry.getImports());
+        assertNull(registry.getKindSprite(MONSTER));
+        assertNull(registry.getKindSprite(null));
+    }
+
+    /**
+     * Test the schema of the level properties: given closed, replaced by a second call, a {@code null} refused.
+     */
+    @Test
+    void testLevelProperties()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        final Schema first = schema("timeLimit");
+        final Schema second = schema("gravity");
+        final ParameterBuilder<Integer> late = first.integer("late").description("Declared after.");
+
+        registry.setLevelProperties(first);
+
+        assertSame(first, registry.getLevelProperties());
+        assertThrows(IllegalStateException.class, late::required);
+
+        registry.setLevelProperties(second);
+
+        assertSame(second, registry.getLevelProperties());
+        assertThrows(IllegalArgumentException.class, () -> registry.setLevelProperties(null));
+        assertSame(second, registry.getLevelProperties());
+    }
+
+    /**
+     * Test the registry of the object kinds: its ids in registration order, the schema of each, none for an id
+     * registered without one or not registered, the ids following the registrations of the game; a {@code null}
+     * refused.
+     */
+    @Test
+    void testLevelObjects()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        final Registry<String> kinds = new Registry<>();
+        final Schema monster = schema("kind");
+        kinds.register(MONSTER, monster, values -> MONSTER);
+
+        registry.setLevelObjects(kinds);
+        kinds.register(COIN, values -> COIN);
+
+        assertEquals(List.of(MONSTER, COIN), registry.getLevelObjectIds());
+        assertSame(monster, registry.getLevelObjectSchema(MONSTER));
+        assertNull(registry.getLevelObjectSchema(COIN));
+        assertNull(registry.getLevelObjectSchema("game:other"));
+        assertNull(registry.getLevelObjectSchema("not an id"));
+        final List<String> ids = registry.getLevelObjectIds();
+        assertThrows(UnsupportedOperationException.class, () -> ids.add(COIN));
+        assertThrows(IllegalArgumentException.class, () -> registry.setLevelObjects(null));
+        assertEquals(List.of(MONSTER, COIN), registry.getLevelObjectIds());
+    }
+
+    /**
+     * Test the import table: entries of a type alone and of a type with the value of a property, to a file or an id,
+     * in registration order; an entry selecting the same objects refused, the table unmodifiable.
+     */
+    @Test
+    void testImports()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        final LevelImport post = new LevelImport(BODY, DEFINITION, "post", POST, null);
+        final LevelImport crate = new LevelImport(BODY, DEFINITION, "crate", new ResourceKey("levels/crate.json"), null);
+        final LevelImport body = new LevelImport(BODY, null, null, null, MONSTER);
+        final LevelImport other = new LevelImport(BODY, DEFINITION, "post", null, COIN);
+
+        registry.addImport(post);
+        registry.addImport(crate);
+        registry.addImport(body);
+
+        assertEquals(List.of(post, crate, body), registry.getImports());
+        assertThrows(IllegalArgumentException.class, () -> registry.addImport(other));
+        assertThrows(IllegalArgumentException.class, () -> registry.addImport(body));
+        assertThrows(IllegalArgumentException.class, () -> registry.addImport(null));
+        final List<LevelImport> imports = registry.getImports();
+        assertThrows(UnsupportedOperationException.class, () -> imports.add(other));
+        assertEquals(List.of(post, crate, body), registry.getImports());
+    }
+
+    /**
+     * Test the refusals of an entry of the import table: a type missing or empty, a property empty, a value without
+     * property or a property without value, an id empty, neither or both of a file and an id.
+     */
+    @Test
+    void testImportRefused()
+    {
+        assertThrows(IllegalArgumentException.class, () -> new LevelImport(null, null, null, POST, null));
+        assertThrows(IllegalArgumentException.class, () -> new LevelImport("", null, null, POST, null));
+        assertThrows(IllegalArgumentException.class, () -> new LevelImport(BODY, "", "post", POST, null));
+        assertThrows(IllegalArgumentException.class, () -> new LevelImport(BODY, null, "post", POST, null));
+        assertThrows(IllegalArgumentException.class, () -> new LevelImport(BODY, DEFINITION, null, POST, null));
+        assertThrows(IllegalArgumentException.class, () -> new LevelImport(BODY, null, null, null, ""));
+        assertThrows(IllegalArgumentException.class, () -> new LevelImport(BODY, null, null, null, null));
+        assertThrows(IllegalArgumentException.class, () -> new LevelImport(BODY, null, null, POST, MONSTER));
+        assertTrue(new LevelImport(BODY, DEFINITION, "", POST, null).value().isEmpty());
+    }
+
+    /**
+     * Test the sprites of the object kinds: none when the game gives none, the sheet and the animation it gives by the
+     * registry id, a sprite refused when incomplete or given twice.
+     */
+    @Test
+    void testKindSprites()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        final ResourceKey sheet = new ResourceKey("sheets/monster.json");
+
+        registry.addKindSprite(MONSTER, sheet, "walk");
+
+        assertEquals(new ObjectSprite(sheet, "walk"), registry.getKindSprite(MONSTER));
+        assertNull(registry.getKindSprite(COIN));
+        assertThrows(IllegalArgumentException.class, () -> registry.addKindSprite(MONSTER, sheet, "idle"));
+        assertThrows(IllegalArgumentException.class, () -> registry.addKindSprite(null, sheet, "idle"));
+        assertThrows(IllegalArgumentException.class, () -> registry.addKindSprite("", sheet, "idle"));
+        assertThrows(IllegalArgumentException.class, () -> registry.addKindSprite(COIN, null, "idle"));
+        assertThrows(IllegalArgumentException.class, () -> registry.addKindSprite(COIN, sheet, null));
+        assertThrows(IllegalArgumentException.class, () -> registry.addKindSprite(COIN, sheet, ""));
+        assertNull(registry.getKindSprite(COIN));
+        assertEquals(new ObjectSprite(sheet, "walk"), registry.getKindSprite(MONSTER));
+    }
+}

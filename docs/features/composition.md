@@ -60,6 +60,8 @@
 - `Showcase.setAudioPaused` and the `onPause` and `onResume` code of `ShowcaseActivity` are removed: the background audio pause of batch 1 replaces them (ADR-0145 decision 4 ends).
 - A game measuring its frames or deriving values from its input in the same step does it through an optional loop hook of the wiring, called at the start of each step, before the input states advance, and before and after each render (ADR-0153).
 
+Later change, 2026-12-12 ([`level-format.md`](level-format.md) batch 5, [ADR-0383](../decisions/0383-objects-of-a-level-in-composition.md), `REQ-EDIT-008`): `composition` gains `level` and builds the objects of a level of the engine format: `LevelObjects` (`new LevelObjects(resources, traits, kinds, world)`, `build(level)`) creates in the world the objects of the object layers of a level, each object file read once per build with the values of an object over it, its `Transformable` placed at the position of the object or added when its file names none, and the registry ids of the game created by the `LevelObjectKind` their factory returns from the values; every definition is read before anything is created, and the IDs are returned in the order of the level. `LevelObjects.check(resources, traits, kinds)` is the check of the values a game gives to `LevelReader.load`, a wrong value refused where the level file writes it. The tile maps of a level come from `LevelMaps` of `level` and are handed to `WorldScene` as before; example `LevelSceneExample`, the hills of `PlatformGameExample` as a level file. The other classes of this page are unchanged.
+
 ## Envisaged APIs / contracts
 
 - `platform-api`: `LifecycleListener`; `Platform.addLifecycleListener`, `removeLifecycleListener` (ADR-0146 decision 1; delivered by batch 1).

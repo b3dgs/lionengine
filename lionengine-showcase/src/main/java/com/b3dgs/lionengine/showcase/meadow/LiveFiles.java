@@ -47,9 +47,9 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * What the in-game editor of Fox Hop edits (in-game-editor.md, "The showcase game"): the three particle files, the
- * background file, the water file and the definition files of the rigid bodies of the level, with the formats the
- * editor opens them with, the reloaders that apply a change to the living emitters, background, water and bodies, and
- * the list of what the player can select.
+ * background file, the water file, the definition files of the rigid bodies of the level and the level itself
+ * (level-format.md batch 14, {@link LiveLevel}), with the formats the editor opens them with, the reloaders that apply
+ * a change to the living emitters, background, water and bodies, and the list of what the player can select.
  *
  * <p>
  * The three emitters (the dust of a run, the dust of a landing and the sparkles of the coins) belong to the game and
@@ -135,7 +135,7 @@ final class LiveFiles implements LiveReloader
 
     /**
      * Registers the reloaders of the formats: the three emitters of the game, the background and the water of the game,
-     * and this object for the bodies.
+     * and this object for the bodies; the level has its own ({@link LiveLevel#register}).
      *
      * @param editor The editor.
      * @param particles The particles of the game.
@@ -193,6 +193,14 @@ final class LiveFiles implements LiveReloader
     }
 
     /**
+     * Has the reloader of the bodies bound again at the next step: the level built its bodies again.
+     */
+    void rebind()
+    {
+        bound = null;
+    }
+
+    /**
      * Applies a document to the bodies, a refusal logged.
      *
      * @param document The document of a body definition file.
@@ -239,18 +247,25 @@ final class LiveFiles implements LiveReloader
      * view (the pointer selects the last listed entry that holds it, so every other entry wins over the background, and
      * a press on the sky or on any place without an object opens its page), then the water, as an object whose box
      * goes from its surface to the bottom of the view (a press in the water opens its page, any object listed after it
-     * wins over it), then the living rigid bodies with their boxes, then the three effects at the place of their
+     * wins over it), then the living rigid bodies with their boxes, then the monsters of the level with the key of the
+     * level ({@link LiveLevel#expose}), then the three effects at the place of their
      * emitter, the dust of a run at the feet of the fox and listed last: the pointer selects the last entry that holds
      * it, so the dust of a run wins over the puff of the landing that put the fox on the ground. The list is cleared
      * first.
      *
      * @param objects The list.
+     * @param level The follower of the level of the game, which lists its monsters.
      * @param actors The actors of the stage.
      * @param particles The particles of the game.
      * @param raster The raster effects, which give the surface of the water.
      * @param view The view of the camera, which gives the box of the background and of the water.
      */
-    static void expose(LiveObjects objects, Actors actors, Particles particles, Raster raster, ViewTransform view)
+    static void expose(LiveObjects objects,
+                       LiveLevel level,
+                       Actors actors,
+                       Particles particles,
+                       Raster raster,
+                       ViewTransform view)
     {
         objects.clear();
         final double left = view.toWorldX(0.0);
@@ -286,6 +301,7 @@ final class LiveFiles implements LiveReloader
                                   2.0 * box.getHalfHeight());
             }
         }
+        level.expose(objects, actors);
         objects.addEffect(Dust.LANDING_FILE,
                           LANDING,
                           particles.getDust().getLandingEmitter().getX(),

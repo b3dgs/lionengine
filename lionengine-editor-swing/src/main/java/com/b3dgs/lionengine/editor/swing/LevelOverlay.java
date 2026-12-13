@@ -1,0 +1,257 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.editor.swing;
+
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+
+import javax.swing.JComponent;
+import javax.swing.JLayer;
+import javax.swing.plaf.LayerUI;
+
+import com.b3dgs.lionengine.editor.view.LevelPreview;
+import com.b3dgs.lionengine.level.Level;
+
+/**
+ * The overlay of the view of a level (level-format.md "The level view" and "The level tab", decisions 19 and 22,
+ * ADR-0389, ADR-0391): drawn by Swing over the frame of the engine, outside its render commands, through the
+ * conversions of the {@link LevelPreview} as the last frame drew the level. It draws the bounds of the level, its grid
+ * of cells when the grid is shown, the cells of the tile gesture in progress (the cells crossed by a paint or an erase,
+ * the rectangle of a fill), the object layers ({@link ObjectOverlay}: the shapes, the markers, the selection and the
+ * gesture of the object tools), and the cell under the pointer. Thread: the Swing event thread.
+ */
+@SuppressWarnings("serial")
+final class LevelOverlay extends LayerUI<ViewPanel>
+{
+    /** The color of the lines of the grid. */
+    static final Color GRID = new Color(0xFF, 0xFF, 0xFF, 0x50);
+    /** The color of the bounds of the level and of the cell under the pointer. */
+    static final Color MARK = SheetOverlay.MARK;
+    /** The color filling the cells of the gesture in progress. */
+    static final Color PENDING = SheetOverlay.CURRENT;
+    /** The smallest side of a cell for which the grid is drawn, in AWT units. */
+    private static final int MIN_GRID_CELL = 4;
+
+    /** The view of the level. */
+    private final transient LevelPreview preview;
+    /** The tile tools. */
+    private final transient TilePainter painter;
+    /** Tells whether the grid is shown. */
+    private final transient BooleanSupplier gridShown;
+    /** The overlay of the object layers. */
+    private final transient ObjectOverlay objects;
+    /** The cell under the pointer, {@code null} if none. */
+    private Point hover;
+
+    /**
+     * Creates the overlay of a view.
+     *
+     * @param preview The view of the level (never {@code null}).
+     * @param painter The tile tools, whose gesture is drawn (never {@code null}).
+     * @param tools The object and shape tools, whose selection and gesture are drawn (never {@code null}).
+     * @param grid Tells whether the grid is shown (never {@code null}).
+     */
+    LevelOverlay(LevelPreview preview, TilePainter painter, ObjectTools tools, BooleanSupplier grid)
+    {
+        super();
+
+        this.preview = preview;
+        this.painter = painter;
+        gridShown = grid;
+        objects = new ObjectOverlay(preview, tools);
+    }
+
+    /**
+     * Returns a view under this overlay.
+     *
+     * @param view The view of the level.
+     * @return The layer of the view and the overlay.
+     */
+    JComponent over(ViewPanel view)
+    {
+        return new JLayer<>(view, this);
+    }
+
+    /**
+     * Sets the cell under the pointer.
+     *
+     * @param cell The column and the row of the cell, {@code null} for none.
+     */
+    void setHover(Point cell)
+    {
+        hover = cell;
+    }
+
+    /**
+     * Returns the cell under the pointer.
+     *
+     * @return The column and the row of the cell, {@code null} for none.
+     */
+    Point getHover()
+    {
+        return hover;
+    }
+
+    /**
+     * Returns the bounds of a cell of the level in the component of a view, as the last frame drew the level.
+     *
+     * @param view The view of the level.
+     * @param tx The column, from {@code 0} on the left.
+     * @param ty The row, from {@code 0} at the bottom.
+     * @return The bounds, in AWT units of the component; {@code null} without a level shown.
+     */
+    Rectangle getCellBounds(ViewPanel view, int tx, int ty)
+    {
+        return getArea(view, new Rectangle(tx, ty, 1, 1));
+    }
+
+    /**
+     * Returns the bounds of a rectangle of cells in the component of a view, as the last frame drew the level.
+     *
+     * @param view The view of the level.
+     * @param cells The rectangle of cells, from its bottom-left cell.
+     * @return The bounds, in AWT units of the component; {@code null} without a level shown.
+     */
+    Rectangle getArea(ViewPanel view, Rectangle cells)
+    {
+        final Level level = preview.getLevel();
+        Rectangle area = null;
+        if (level != null)
+        {
+            area = getArea(view, level, cells);
+        }
+        return area;
+    }
+
+    /**
+     * Returns the bounds of a rectangle of cells of a level in the component of a view.
+     *
+     * @param view The view of the level.
+     * @param level The level shown.
+     * @param cells The rectangle of cells, from its bottom-left cell.
+     * @return The bounds, in AWT units of the component.
+     */
+    private Rectangle getArea(ViewPanel view, Level level, Rectangle cells)
+    {
+        final double size = level.tileSize();
+        final int left = view.toComponentX(preview.toFrameX(cells.x * size));
+        final int right = view.toComponentX(preview.toFrameX((cells.x + cells.width) * size));
+        final int top = view.toComponentY(preview.toFrameY((cells.y + cells.height) * size));
+        final int bottom = view.toComponentY(preview.toFrameY(cells.y * size));
+        return new Rectangle(left, top, right - left, bottom - top);
+    }
+
+    @Override
+    public void paint(Graphics graphics, JComponent component)
+    {
+        super.paint(graphics, component);
+        final ViewPanel view = (ViewPanel) ((JLayer<?>) component).getView();
+        final Level level = preview.getLevel();
+        if (level != null)
+        {
+            final Graphics2D g = (Graphics2D) graphics.create();
+            try
+            {
+                final Rectangle bounds = getArea(view, level, new Rectangle(0, 0, level.width(), level.height()));
+                if (gridShown.getAsBoolean())
+                {
+                    paintGrid(g, view, level, bounds);
+                }
+                g.setColor(MARK);
+                g.drawRect(bounds.x, bounds.y, bounds.width - 1, bounds.height - 1);
+                paintGesture(g, view, level);
+                objects.paint(g, view, level);
+                final Point cell = hover;
+                if (cell != null)
+                {
+                    final Rectangle outline = getArea(view, level, new Rectangle(cell.x, cell.y, 1, 1));
+                    g.setColor(MARK);
+                    g.drawRect(outline.x, outline.y, outline.width - 1, outline.height - 1);
+                }
+            }
+            finally
+            {
+                g.dispose();
+            }
+        }
+    }
+
+    /**
+     * Paints the lines between the cells of the level, when a cell is large enough.
+     *
+     * @param g The graphics.
+     * @param view The view.
+     * @param level The level shown.
+     * @param bounds The bounds of the level in the component.
+     */
+    private void paintGrid(Graphics2D g, ViewPanel view, Level level, Rectangle bounds)
+    {
+        final Rectangle cell = getArea(view, level, new Rectangle(0, 0, 1, 1));
+        if (cell.width >= MIN_GRID_CELL && cell.height >= MIN_GRID_CELL)
+        {
+            g.setColor(GRID);
+            final Rectangle clip = bounds.intersection(new Rectangle(0, 0, view.getWidth(), view.getHeight()));
+            final double size = level.tileSize();
+            for (int tx = 1; tx < level.width(); tx++)
+            {
+                final int x = view.toComponentX(preview.toFrameX(tx * size));
+                if (x >= clip.x && x < clip.x + clip.width)
+                {
+                    g.drawLine(x, clip.y, x, clip.y + clip.height - 1);
+                }
+            }
+            for (int ty = 1; ty < level.height(); ty++)
+            {
+                final int y = view.toComponentY(preview.toFrameY(ty * size));
+                if (y >= clip.y && y < clip.y + clip.height)
+                {
+                    g.drawLine(clip.x, y, clip.x + clip.width - 1, y);
+                }
+            }
+        }
+    }
+
+    /**
+     * Paints the cells of the tile gesture in progress, filled.
+     *
+     * @param g The graphics.
+     * @param view The view.
+     * @param level The level shown.
+     */
+    private void paintGesture(Graphics2D g, ViewPanel view, Level level)
+    {
+        g.setColor(PENDING);
+        final Rectangle fill = painter.getFill();
+        if (fill != null)
+        {
+            final Rectangle area = getArea(view, level, fill);
+            g.fillRect(area.x, area.y, area.width, area.height);
+        }
+        final List<Point> stroke = painter.getStroke();
+        for (int i = 0; i < stroke.size(); i++)
+        {
+            final Point point = stroke.get(i);
+            final Rectangle cell = getArea(view, level, new Rectangle(point.x, point.y, 1, 1));
+            g.fillRect(cell.x, cell.y, cell.width, cell.height);
+        }
+    }
+}

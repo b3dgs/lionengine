@@ -17,8 +17,9 @@
 
 /**
  * Headless engine editor (ADR-0330, ADR-0334, ADR-0337): the editor registry that the engine and each game fill
- * through their {@link com.b3dgs.lionengine.editor.EditorExtension}, and the command line ({@code schema},
- * {@code validate}) of {@link com.b3dgs.lionengine.editor.EditorLauncher}. Desktop only; no user interface toolkit; no
- * engine module depends on it.
+ * through their {@link com.b3dgs.lionengine.editor.EditorExtension}, the command line ({@code schema},
+ * {@code validate}, {@code apply}, {@code import}) of {@link com.b3dgs.lionengine.editor.EditorLauncher}, and the
+ * importers of Tiled maps and LDtk levels ({@link com.b3dgs.lionengine.editor.LevelImporter}). Desktop only; no user
+ * interface toolkit; no engine module depends on it.
  */
 package com.b3dgs.lionengine.editor;

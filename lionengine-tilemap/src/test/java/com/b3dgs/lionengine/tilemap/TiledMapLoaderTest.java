@@ -833,8 +833,8 @@ final class TiledMapLoaderTest
 
     /**
      * The tileset property {@code autotile}, of type {@code string} (also the default type) or {@code file}, names
-     * the rules file relative to the map that holds the tileset; the rules are set on the tileset; other properties
-     * are ignored.
+     * the rules file relative to the map that holds the tileset; the rules are set on the tileset, which keeps the key
+     * of their file; other properties are ignored.
      *
      * @param type The type field of the property.
      */
@@ -859,12 +859,13 @@ final class TiledMapLoaderTest
         assertEquals(2, rules.size());
         assertEquals(4, rules.getTile(0));
         assertEquals(5, rules.getTile(1));
+        assertEquals(new ResourceKey("maps/rules/ground.json"), map.getTileset().getAutoTileRulesKey());
         assertEquals(0, provider.getUnclosed());
         map.close();
     }
 
     /**
-     * Without the property {@code autotile}, the tileset has no rules.
+     * Without the property {@code autotile}, the tileset has no rules and no key of a rules file.
      */
     @Test
     void testNoAutoTile()
@@ -872,6 +873,7 @@ final class TiledMapLoaderTest
         final TileMap map = load(withProperties("{\"name\": \"other\", \"type\": \"string\", \"value\": \"x\"}"));
 
         assertSame(AutoTileRules.NONE, map.getTileset().getAutoTileRules());
+        assertNull(map.getTileset().getAutoTileRulesKey());
         map.close();
     }
 
@@ -897,6 +899,7 @@ final class TiledMapLoaderTest
                                                "{\"firstgid\": 1, \"source\": \"../tilesets/ground.tsj\"}"));
 
         assertEquals(3, map.getTileset().getAutoTileRules().getTile(0));
+        assertEquals(new ResourceKey("rules/ground.json"), map.getTileset().getAutoTileRulesKey());
         map.close();
     }
 

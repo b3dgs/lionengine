@@ -299,6 +299,12 @@
             <artifactId>lionengine-multiplayer</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- REQ-EDIT-008, ADR-0380: the level format example (examples.level). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-level</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- REQ-EDIT-007, ADR-0343: the edit document example (examples.edit). -->
         <dependency>
             <groupId>${project.groupId}</groupId>

@@ -181,15 +181,15 @@ final class Stage
         actors.addSystem(new PropSystem(actors), PropSystem.SLOT);
         actors.addSystem(stepSeconds -> resolve(), CONTACT_SLOT);
         actors.getCollision().addTileContactListener(this::onTileContact);
-        for (final Level.Spawn spawn : level.getSpawns())
-        {
-            actors.addMonster(spawn.kind(), spawn.x(), spawn.y());
-        }
+        final Physics physics = actors.getPhysics();
+        final long[] objects = level.build(actors.getWorld(),
+                                           physics.getRegistry(),
+                                           LevelKinds.create(actors::addMonster));
+        physics.add(level, objects);
         for (final Level.Placement place : level.getPlacements())
         {
             actors.addProp(place);
         }
-        actors.getPhysics().add(level);
         for (final Level.Loop loop : level.getLoops())
         {
             actors.addLoop(loop);

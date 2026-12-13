@@ -19,6 +19,9 @@ package com.b3dgs.lionengine.showcase.editor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -26,9 +29,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.editor.EditorExtension;
+import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.showcase.meadow.Game;
 
 /**
  * Tests the game data the editor launchers give for the object tab (REQ-EDIT-012, object-editors.md batch 8, decisions
@@ -90,5 +99,54 @@ final class ShowcaseGameDataTest
         assertEquals(32.0, registry.getPixelsPerMeter(), EXACT);
         assertNull(registry.getObjectSprite(new ResourceKey("levels/post.json")));
         assertNull(registry.getObjectSprite(new ResourceKey("levels/light-crate.json")));
+    }
+
+    /**
+     * Test the game data of the level of Fox Hop (level-format.md decision 27, ADR-0390): no level property, the object
+     * kind of its monsters with the choice of their kind, and the import table of its Tiled map, the monsters by their
+     * type, the rigid bodies by the value of their property {@code definition}.
+     */
+    @Test
+    void testFoxHopLevel()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+
+        new FoxHopEditor().register(registry);
+
+        assertNull(registry.getLevelProperties());
+        assertEquals(List.of("foxhop:monster"), registry.getLevelObjectIds());
+        final Schema monster = registry.getLevelObjectSchema(Game.MONSTER);
+        assertEquals(1, monster.getCount());
+        final Parameter<?> kind = monster.get(0);
+        assertEquals("kind", kind.getName());
+        assertEquals(List.of("hedgehog", "beetle", "bee", "bat"), kind.getChoices());
+        assertEquals(List.of(new LevelImport("monster", null, null, null, Game.MONSTER),
+                             new LevelImport("body", "definition", "post", new ResourceKey("levels/post.json"), null),
+                             new LevelImport("body",
+                                             "definition",
+                                             "light-crate",
+                                             new ResourceKey("levels/light-crate.json"),
+                                             null)),
+                     registry.getImports());
+    }
+
+    /**
+     * Test that the scale of the launcher of Fox Hop meets the tiles of its level in the window (level-format.md batch
+     * 14): the cells of its tileset file are {@link FoxHopEditor#PIXELS_PER_METER} pixels, the tiles of the level one
+     * meter, so the grid of the level tab falls on the tiles, as the camera of the game draws them.
+     *
+     * @throws IOException If the tileset file cannot be read.
+     */
+    @Test
+    void testFoxHopLevelScale() throws IOException
+    {
+        final JsonValue tileset;
+        try (InputStream stream = Game.class.getResourceAsStream("levels/meadow-tiles.json"))
+        {
+            tileset = new JsonReader().read(stream.readAllBytes(), "levels/meadow-tiles.json");
+        }
+
+        assertEquals(FoxHopEditor.PIXELS_PER_METER, tileset.asObject().get("cellWidth").asDouble(), EXACT);
+        assertEquals(FoxHopEditor.PIXELS_PER_METER, tileset.asObject().get("cellHeight").asDouble(), EXACT);
     }
 }

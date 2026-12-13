@@ -24,16 +24,22 @@ import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.graphics.imageio.ImageIoDecoder;
 import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
- * Reads a sprite sheet definition file ({@value SheetLoader#FORMAT}) with the {@link SheetLoader} of the engine, which
- * also checks the frames and the grid against the image: the image is loaded from the resources of the file, by an
+ * Reads a file that puts a sheet in a {@link SheetGroup}, with the loader of the engine, which also checks the frames
+ * or the tiles and the grid against the image: a sprite sheet definition file ({@value SheetLoader#FORMAT}) with the
+ * {@link SheetLoader} ({@link #sheets()}), a tileset file ({@value TilesetLoader#FORMAT}) with the
+ * {@link TilesetLoader} ({@link #tilesets()}, ADR-0384). The image is loaded from the resources of the file, by an
  * image cache over a {@link HeadlessTextures}, with the decoders of the engine for {@code png} and {@code gif} and the
  * {@link ImageIoDecoder} for {@code jpg}, {@code jpeg} and {@code bmp}.
  *
  * <p>
- * An image that is missing, cannot be read or cannot be decoded is an error of the file, located at its
- * {@value #IMAGE} member. The image is released after the check.
+ * A resource the file names (its image, the rules file of a tileset) that is missing or cannot be read is an error of
+ * the file, located at the member that names it ({@link KeyErrors}); an image that cannot be decoded is an error
+ * located at its {@value #IMAGE} member. The image is released after the check.
  * </p>
  */
 final class SheetReader implements FormatReader
@@ -44,28 +50,72 @@ final class SheetReader implements FormatReader
     private static final String[] IMAGE_IO = {"jpg", "jpeg", "bmp"};
 
     /**
-     * Creates the reader.
+     * Returns the reader of the sprite sheet files.
+     *
+     * @return The reader, over the {@link SheetLoader}.
      */
-    SheetReader()
+    static SheetReader sheets()
     {
-        super();
+        return new SheetReader((resources, group, key) -> new SheetLoader(resources).load(group, key));
     }
 
-    @Override
-    public void read(DataFile file)
+    /**
+     * Returns the reader of the tileset files.
+     *
+     * @return The reader, over the {@link TilesetLoader}.
+     */
+    static SheetReader tilesets()
     {
-        final ImageCache cache = new ImageCache(file.resources(), new HeadlessTextures());
+        return new SheetReader((resources, group, key) -> new TilesetLoader(resources).load(group, key));
+    }
+
+    /** The loader of the format. */
+    private final Loader loader;
+
+    /**
+     * Creates the reader.
+     *
+     * @param loader The loader of the format.
+     */
+    private SheetReader(Loader loader)
+    {
+        super();
+
+        this.loader = loader;
+    }
+
+    /**
+     * Creates a sheet group over headless textures, its images decoded by the decoders of the engine for {@code png}
+     * and {@code gif} and the {@link ImageIoDecoder} for {@code jpg}, {@code jpeg} and {@code bmp}: the group of a
+     * check, or of an import (level-format.md decision 14).
+     *
+     * @param resources The resources the images are read from.
+     * @return The group, owned by the caller, who releases it ({@link SheetGroup#release()}).
+     */
+    static SheetGroup group(Resources resources)
+    {
+        final ImageCache cache = new ImageCache(resources, new HeadlessTextures());
         final ImageIoDecoder decoder = new ImageIoDecoder();
         for (final String extension : IMAGE_IO)
         {
             cache.setDecoder(extension, decoder);
         }
-        final SheetGroup group = new SheetGroup(cache);
+        return new SheetGroup(cache);
+    }
+
+    @Override
+    public void read(DataFile file)
+    {
+        final SheetGroup group = group(file.resources());
         try
         {
-            new SheetLoader(file.resources()).load(group, file.key());
+            loader.load(file.resources(), group, file.key());
         }
-        catch (final ResourceException | ImageDecodingException exception)
+        catch (final ResourceException exception)
+        {
+            throw KeyErrors.of(file.root(), exception);
+        }
+        catch (final ImageDecodingException exception)
         {
             final DefinitionException error = new DefinitionException(exception.getMessage(),
                                                                       image(file.root()),
@@ -94,5 +144,21 @@ final class SheetReader implements FormatReader
             value = root.asObject().get(IMAGE);
         }
         return value == null ? root : value;
+    }
+
+    /**
+     * Loads a file of the format into a group.
+     */
+    @FunctionalInterface
+    private interface Loader
+    {
+        /**
+         * Loads a file into a group.
+         *
+         * @param resources The resources of the file.
+         * @param group The group receiving the sheet.
+         * @param key The key of the file.
+         */
+        void load(Resources resources, SheetGroup group, ResourceKey key);
     }
 }

@@ -131,7 +131,43 @@ final class ObjectDefinitionExampleTest
     }
 
     /**
-     * The run creates every bomb.
+     * A placed bomb has the values of the level over the parameters of the file, the others as the file gives them.
+     */
+    @Test
+    void testPlaced()
+    {
+        final World world = new World();
+        final TraitStorage<Fuse> fuses = world.register(TraitExample.FUSE);
+        final TraitStorage<Spot> spots = world.register(ObjectDefinitionExample.SPOT);
+        final TraitFactoryRegistry registry = ObjectDefinitionExample.createRegistry(world, fuses, spots);
+
+        final long id = ObjectDefinitionExample.readPlaced(registry, ObjectDefinitionExample.PLACED).create();
+        world.flush();
+
+        assertEquals(7, fuses.get(id).getStepsLeft());
+        assertEquals(2.5, spots.get(id).getX(), EPSILON);
+        assertEquals(1.0, spots.get(id).getY(), EPSILON);
+    }
+
+    /**
+     * A value of the placed bomb refused by the factory is located in the level.
+     */
+    @Test
+    void testPlacedValueRefused()
+    {
+        final TraitFactoryRegistry registry = createRegistry();
+        final String placed = ObjectDefinitionExample.PLACED.replace("\"steps\": 7", "\"steps\": 0");
+
+        final DefinitionException error = assertThrows(DefinitionException.class,
+                                                       () -> ObjectDefinitionExample.readPlaced(registry, placed));
+
+        assertEquals(ObjectDefinitionExample.LEVEL, error.getSource());
+        assertEquals(4, error.getLine());
+        assertEquals("steps", error.getParameter());
+    }
+
+    /**
+     * The run creates every bomb and the placed one.
      */
     @Test
     void testRun()
@@ -139,6 +175,6 @@ final class ObjectDefinitionExampleTest
         final Log log = new Log();
         log.setLevel(LogLevel.INFO);
 
-        assertEquals(ObjectDefinitionExample.BOMBS, ObjectDefinitionExample.run(log));
+        assertEquals(ObjectDefinitionExample.BOMBS + 1, ObjectDefinitionExample.run(log));
     }
 }

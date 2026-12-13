@@ -48,10 +48,12 @@ import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ui.PanelLayout;
+import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
+import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
  * Tests of the editor registry: the formats, their readers and schemas, the names refused, and the extension of the
@@ -224,6 +226,8 @@ final class EditorRegistryTest
                              "lionengine.water",
                              Bindings.FORMAT,
                              AutoTileRulesLoader.FORMAT,
+                             TilesetLoader.FORMAT,
+                             LevelReader.FORMAT,
                              Journal.FORMAT),
                      registry.getFormats());
         assertSame(ObjectDefinition.getSchema(), registry.getSchema(ObjectDefinition.FORMAT));
@@ -236,6 +240,8 @@ final class EditorRegistryTest
         assertSame(WaterLoader.getSchema(), registry.getSchema(WaterLoader.FORMAT));
         assertSame(Bindings.getSchema(), registry.getSchema(Bindings.FORMAT));
         assertSame(AutoTileRulesLoader.getSchema(), registry.getSchema(AutoTileRulesLoader.FORMAT));
+        assertSame(TilesetLoader.getSchema(), registry.getSchema(TilesetLoader.FORMAT));
+        assertSame(LevelReader.getSchema(), registry.getSchema(LevelReader.FORMAT));
         assertSame(Journal.getSchema(), registry.getSchema(Journal.FORMAT));
         assertEquals(registry.getTraits().getIds().size(), registry.getWorld().getTraitTypeCount());
     }

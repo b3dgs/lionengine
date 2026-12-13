@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.editor.swing;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -35,6 +36,12 @@ final class FakeDialogs implements Dialogs
     private List<File> folders = List.of();
     /** The journal chosen. */
     private File journal;
+    /** The source of an import chosen. */
+    private File source;
+    /** The folder of an import chosen. */
+    private File folder;
+    /** The texts typed, in the order asked; a question beyond them cancelled. */
+    private final List<String> texts = new ArrayList<>();
 
     /**
      * Creates the dialogs, cancelling every question.
@@ -85,6 +92,29 @@ final class FakeDialogs implements Dialogs
     }
 
     /**
+     * Sets the source and the folder of an import chosen.
+     *
+     * @param source The source, {@code null} to cancel.
+     * @param folder The folder, {@code null} to cancel.
+     */
+    void setImport(File source, File folder)
+    {
+        this.source = source;
+        this.folder = folder;
+    }
+
+    /**
+     * Sets the texts typed.
+     *
+     * @param typed The texts, in the order asked.
+     */
+    void setTexts(String... typed)
+    {
+        texts.clear();
+        texts.addAll(Arrays.asList(typed));
+    }
+
+    /**
      * Returns the questions and messages.
      *
      * @return The calls, as {@code kind text}.
@@ -126,6 +156,33 @@ final class FakeDialogs implements Dialogs
     {
         calls.add("journal");
         return journal;
+    }
+
+    @Override
+    public File chooseImport()
+    {
+        calls.add("import");
+        return source;
+    }
+
+    @Override
+    public File chooseImportFolder(File offered)
+    {
+        calls.add("importFolder " + offered.getName());
+        return folder;
+    }
+
+    @Override
+    public String askText(String question, String text)
+    {
+        calls.add("text " + question + " " + text);
+        return texts.isEmpty() ? null : texts.remove(0);
+    }
+
+    @Override
+    public void showReport(String text)
+    {
+        calls.add("report " + text);
     }
 
     @Override

@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.editor.swing;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,7 +28,6 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.ObjectSprite;
-import com.b3dgs.lionengine.editor.ProjectFile;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.ObjectPreview;
 import com.b3dgs.lionengine.graphics.SheetLoader;
@@ -61,8 +59,6 @@ final class SpriteChoice
     static final String NO_ANIMATION = "No animation in ";
     /** The member of the animations of a sheet file. */
     private static final String ANIMATIONS = "animations";
-    /** The separator of the segments of a key. */
-    private static final char SLASH = '/';
 
     /**
      * Returns a file as the workspace names it.
@@ -73,27 +69,6 @@ final class SpriteChoice
     private static File normalize(File file)
     {
         return file.getAbsoluteFile().toPath().normalize().toFile();
-    }
-
-    /**
-     * Returns the folder of the resources a data file is read with, from its key in them.
-     *
-     * @param file The data file, absolute and normalized.
-     * @param key The key of the file in the resources of its folder.
-     * @return The folder: the file without the segments of its key.
-     */
-    private static File getFolder(File file, ResourceKey key)
-    {
-        File folder = file;
-        final String path = key.path();
-        for (int i = 0; i < path.length(); i++)
-        {
-            if (path.charAt(i) == SLASH)
-            {
-                folder = folder.getParentFile();
-            }
-        }
-        return folder.getParentFile();
     }
 
     /** The workspace. */
@@ -139,7 +114,7 @@ final class SpriteChoice
         this.state = state;
         this.dialogs = dialogs;
         final ResourceKey key = document.getKey();
-        folder = getFolder(this.file, key);
+        folder = ProjectPaths.getResourceFolder(this.file, key);
         final ObjectSprite launcher = workspace.getRegistry().getObjectSprite(key);
         given = launcher != null;
         sprite = given ? launcher : state.getObjectSprite(this.file);
@@ -237,17 +212,7 @@ final class SpriteChoice
      */
     List<String> getSheets()
     {
-        final Path root = folder.toPath();
-        final List<String> sheets = new ArrayList<>();
-        for (final ProjectFile data : workspace.getFiles())
-        {
-            final Path path = data.file().toPath();
-            if (SheetLoader.FORMAT.equals(data.format()) && !data.hasProblem() && path.startsWith(root))
-            {
-                sheets.add(root.relativize(path).toString().replace(File.separatorChar, SLASH));
-            }
-        }
-        return sheets;
+        return ProjectPaths.getKeys(workspace, folder, SheetLoader.FORMAT);
     }
 
     /**

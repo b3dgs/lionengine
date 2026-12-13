@@ -18,7 +18,7 @@
     </properties>
     <dependencies>
         <!-- ADR-0330 decision 7, ADR-0349: the dependencies of phase E2;
-             level comes with phase E5, network with E6. -->
+             level comes with phase E5 (ADR-0382), network with E6. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-core</artifactId>
@@ -57,6 +57,12 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-ui</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- The groups of the gestures on a level document (ADR-0382). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-level</artifactId>
             <version>${project.version}</version>
         </dependency>
         <!-- Steady-state allocation measure (AllocationMeasure) of the core test JAR (ADR-0045). -->

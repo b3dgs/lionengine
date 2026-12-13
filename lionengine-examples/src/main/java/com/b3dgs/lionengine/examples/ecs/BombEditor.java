@@ -21,10 +21,16 @@ import java.util.Map;
 
 import javax.swing.JLabel;
 
+import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.Registry;
+import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.Unit;
+import com.b3dgs.lionengine.composition.LevelObjectKind;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.swing.CustomInspector;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.input.Action;
@@ -54,15 +60,29 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * file and the animation it is drawn with
  * ({@link EditorRegistry#addObjectSprite(ResourceKey, ResourceKey, String)}, {@link #SPRITE_OBJECT}): the object tab
  * of the editor then shows the object over its sprite, its shapes at the scale of the game. A game that gives no
- * sprite lets the user choose one in the tab. A game that wants its own component in the
- * inspector registers the name of an inspector ({@link #INSPECTOR}, for its bindings file) and gives the Swing
- * component of that name to the launcher ({@link #getInspectors()}).
+ * sprite lets the user choose one in the tab. A game with levels of the engine format ({@code lionengine.level}) gives
+ * the game data of its levels (level-format.md batch 6, ADR-0384): the resource root its levels name their tileset and
+ * object files from ({@link #ROOT}, beside {@link #EDITOR_ROOT}, the project of the editor examples, whose sheet names
+ * its image beside it), the schema of its level properties ({@link EditorRegistry#setLevelProperties(Schema)},
+ * {@link #getLevelProperties()}) and the registry of its object kinds with the schemas of their values
+ * ({@link EditorRegistry#setLevelObjects(Registry)}, {@link #getLevelObjects()}: {@value #COIN} and
+ * {@value #RUNNER}): the command {@code validate} and the edit documents then check every level of the examples, a
+ * wrong value at its line, without calling a factory of the game. Its import table
+ * ({@link EditorRegistry#addImport(LevelImport)}, level-format.md batch 7) gives the objects of its Tiled maps their
+ * object kinds: the {@value #PLAYER} of {@code composition/hills/hills.tmj} becomes a runner, each {@value #COIN_TYPE}
+ * of {@code tutorial/platformer/levels/level.tmj} a coin; the command {@code import} then writes their levels, the
+ * other objects shapes. The schemas are those the examples
+ * {@code examples.level.LevelFileExample} and {@code examples.composition.LevelSceneExample} read their levels
+ * with, declared here again since a package of the examples uses only itself and its ancestors (ADR-0037). A game
+ * that wants its own component in the inspector registers the name of an inspector ({@link #INSPECTOR}, for its
+ * bindings file) and gives the Swing component of that name to the launcher ({@link #getInspectors()}).
  * </p>
  *
  * <pre>
  * java -cp &lt;class path&gt; com.b3dgs.lionengine.examples.ecs.BombEditor &lt;folder&gt;
  * java -cp &lt;class path&gt; com.b3dgs.lionengine.examples.ecs.BombEditor validate &lt;folder&gt;
  * java -cp &lt;class path&gt; com.b3dgs.lionengine.examples.ecs.BombEditor apply &lt;journal&gt; &lt;folder&gt;
+ * java -cp &lt;class path&gt; com.b3dgs.lionengine.examples.ecs.BombEditor import &lt;map&gt; &lt;folder&gt;
  * </pre>
  *
  * @since 11.0.0
@@ -73,7 +93,14 @@ public final class BombEditor implements EditorExtension
     public static final Action LIGHT = new Action(0, "light", ActionKind.DIGITAL);
     /** The actions the game declares. */
     public static final List<Action> ACTIONS = List.of(LIGHT);
-    /** The scale of the game, in logical pixels per meter of its camera at zoom 1: a tile of 16 pixels is a meter. */
+    /**
+     * The scale of the game, in logical pixels per meter of its camera at zoom 1: a tile of 16 pixels is a meter, as
+     * the cells of the hills level ({@code composition/level/hills.json}) and the sprite of the hero are drawn. Kept at
+     * 16 by level-format.md batch 14: a launcher gives one scale to its whole project, and 32 would draw the hills and
+     * the hero twice as large as their game does. The 32-pixel cells of the meadow files of the examples
+     * ({@code level/meadow.json}) then span two cells of the grid of the level tab here; their own tests and
+     * {@code LevelPreviewExample} give the scale 32.
+     */
     public static final double PIXELS_PER_METER = 16.0;
     /** The object file of the editor examples the game draws with a sprite, in their project folder. */
     public static final String SPRITE_OBJECT = "objects/hero.json";
@@ -81,6 +108,18 @@ public final class BombEditor implements EditorExtension
     public static final String SPRITE_SHEET = "hero.json";
     /** The animation of {@link #SPRITE_SHEET} that {@link #SPRITE_OBJECT} is drawn with. */
     public static final String SPRITE_ANIMATION = "walk";
+    /** The resource root of the examples, the one their levels and tilesets name their files from. */
+    public static final String ROOT = "com/b3dgs/lionengine/examples";
+    /** The resource root of the project of the editor examples, its files named from it. */
+    public static final String EDITOR_ROOT = ROOT + "/editor";
+    /** The registry id of the coin of the level of {@code examples.level.LevelFileExample}. */
+    public static final String COIN = "examples:coin";
+    /** The registry id of the runner of the level of {@code examples.composition.LevelSceneExample}. */
+    public static final String RUNNER = "examples:runner";
+    /** The Tiled type of the start of {@code composition/hills/hills.tmj}, imported as a {@value #RUNNER}. */
+    public static final String PLAYER = "player";
+    /** The Tiled type of a coin of {@code tutorial/platformer/levels/level.tmj}, imported as a {@value #COIN}. */
+    public static final String COIN_TYPE = "coin";
     /** The name of the inspector of the bindings file of the game, bound to its Swing component. */
     public static final String INSPECTOR = "bomb:bindings";
     /** The bindings file of the game, as it would be stored under {@code resources}. */
@@ -93,12 +132,49 @@ public final class BombEditor implements EditorExtension
           }
         }""";
 
+    /** The default time to finish a level, in seconds. */
+    private static final int TIME_LIMIT = 120;
+    /** The default speed of a runner, in meters per second. */
+    private static final double RUNNER_SPEED = 6.0;
+    /**
+     * The schema of the values of a runner: the one {@code examples.composition.LevelSceneExample} registers, its
+     * speed in meters per second.
+     */
+    private static final Schema RUNNER_SCHEMA = new Schema();
+
+    static
+    {
+        RUNNER_SCHEMA.real("speed")
+                     .description("Speed of the run to the right.")
+                     .unit(Unit.METERS_PER_SECOND)
+                     .min(0.0)
+                     .defaultValue(Double.valueOf(RUNNER_SPEED));
+        RUNNER_SCHEMA.close();
+    }
+
+    /**
+     * Returns the schema of the level properties of the examples, a new one at each call: the time to finish a level,
+     * as {@code examples.level.LevelFileExample} reads it.
+     *
+     * @return The schema, open.
+     */
+    public static Schema getLevelProperties()
+    {
+        final Schema properties = new Schema();
+        properties.integer("timeLimit")
+                  .description("Time to finish the level.")
+                  .unit(Unit.SECONDS)
+                  .min(1)
+                  .defaultValue(Integer.valueOf(TIME_LIMIT));
+        return properties;
+    }
+
     /**
      * Opens the window of the editor on the folders of the game, or runs a command of the editor with the extension of
      * the game, then exits with its code.
      *
      * @param args The folders of a project (none opens the window), or the command ({@code schema}, {@code validate},
-     *            {@code apply} or {@code help}) and its arguments.
+     *            {@code apply}, {@code import} or {@code help}) and its arguments.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
@@ -114,6 +190,34 @@ public final class BombEditor implements EditorExtension
     public static Map<String, CustomInspector> getInspectors()
     {
         return Map.of(INSPECTOR, (model, row) -> new JLabel("Bindings of " + model.getFile().getName()));
+    }
+
+    /**
+     * Returns the object kinds of the levels of the examples, for the editor: their ids and the schemas of their
+     * values. The editor never calls their factories.
+     *
+     * @return The registry of {@value #COIN} and {@value #RUNNER}, a new one at each call.
+     */
+    public static Registry<LevelObjectKind> getLevelObjects()
+    {
+        final Schema coin = new Schema();
+        coin.integer("points").description("Points given when taken.").min(1).defaultValue(Integer.valueOf(1));
+        final Registry<LevelObjectKind> kinds = new Registry<>();
+        kinds.register(COIN, coin, BombEditor::notBuilt);
+        kinds.register(RUNNER, RUNNER_SCHEMA, BombEditor::notBuilt);
+        return kinds;
+    }
+
+    /**
+     * The factory of the object kinds given to the editor, which reads their schemas and never builds them.
+     *
+     * @param values The values of an object.
+     * @return Never.
+     * @throws UnsupportedOperationException Always.
+     */
+    private static LevelObjectKind notBuilt(Configuration values)
+    {
+        throw new UnsupportedOperationException("The editor reads the schemas of the object kinds only");
     }
 
     /**
@@ -140,5 +244,11 @@ public final class BombEditor implements EditorExtension
         registry.addObjectSprite(new ResourceKey(SPRITE_OBJECT),
                                  new ResourceKey(SPRITE_SHEET),
                                  SPRITE_ANIMATION);
+        registry.addRoot(ROOT);
+        registry.addRoot(EDITOR_ROOT);
+        registry.setLevelProperties(getLevelProperties());
+        registry.setLevelObjects(getLevelObjects());
+        registry.addImport(new LevelImport(PLAYER, null, null, null, RUNNER));
+        registry.addImport(new LevelImport(COIN_TYPE, null, null, null, COIN));
     }
 }

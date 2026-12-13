@@ -28,7 +28,10 @@ import org.junit.jupiter.api.Test;
  * (REQ-EDIT-001, REQ-EDIT-010, ADR-0337 decision 1, editor-command-line.md batch 1): no file has an error.
  *
  * <p>
- * The test runs in the folder of this module, beside the one of the examples in the repository.
+ * The test runs in the folder of this module, beside the one of the examples in the repository. The levels and the
+ * tilesets of the examples name their files from the resource root of the examples and their levels name the object
+ * kinds and the level properties of the examples, so the command runs with the game data of the examples
+ * ({@link ExamplesGame}, ADR-0384); the engine alone refuses them.
  * </p>
  */
 final class ExamplesDataTest
@@ -44,12 +47,15 @@ final class ExamplesDataTest
     {
         assertTrue(EXAMPLES.isDirectory(), EXAMPLES.getAbsolutePath());
 
-        final Launch launch = Launch.engine("validate", EXAMPLES.getPath());
+        final Launch launch = Launch.run(new String[]
+        {
+            "validate", EXAMPLES.getPath()
+        }, new EngineExtension(), new ExamplesGame());
 
         assertEquals("", launch.err());
         assertTrue(launch.out().startsWith("Checked "), launch.out());
         assertTrue(launch.out().contains(" 0 with errors"), launch.out());
-        assertTrue(launch.out().contains(": 14 validated"), launch.out());
+        assertTrue(launch.out().contains(": 20 validated"), launch.out());
         assertEquals(CommandLine.SUCCESS, launch.code(), launch.out());
     }
 }

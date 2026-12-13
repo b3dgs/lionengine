@@ -114,6 +114,17 @@ import com.b3dgs.lionengine.ui.UiTheme;
  * </ul>
  *
  * <p>
+ * <b>Level mode</b> (ADR-0385). When the game set its level on its {@link LiveObjects}
+ * ({@link LiveObjects#setLevel(ResourceKey, List)}) before opening the interface, listing each object of the
+ * level with the key of the level and its index in the order of the level, the selection of such an object shows the
+ * page of the level instead of the page of its file: a press held and moved more than
+ * {@value com.b3dgs.lionengine.ui.ListBox#DRAG_DISTANCE} pixels drags the object and its release posts one move; a
+ * press on no entry sets a point where a button of the page places one of the definitions the game offers, in the last
+ * object layer; a button removes the selected object. Each gesture is one group of the document of the level
+ * ({@link LevelEdits}), followed in the game by its {@link LevelReloader}.
+ * </p>
+ *
+ * <p>
  * The bar and the page of the inspector are drawn over a background filled in the tooltip color of the theme
  * ({@link UiTheme#getTooltipColor()}), which covers the game under them.
  * </p>

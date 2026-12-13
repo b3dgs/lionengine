@@ -121,6 +121,19 @@ final class DataFiles
     }
 
     /**
+     * Returns the key of a file in the resources of its resource root, as {@link #locate(File, File, List)} finds it.
+     *
+     * @param file The file.
+     * @param fallback The folder serving the file when no folder holding it is a resource root.
+     * @param roots The resource roots of the registry.
+     * @return The key of the file.
+     */
+    static ResourceKey key(File file, File fallback, List<String> roots)
+    {
+        return new ResourceKey(locate(file, fallback, roots).key());
+    }
+
+    /**
      * Finds the resource root of a data file and its key in it.
      *
      * @param file The file.

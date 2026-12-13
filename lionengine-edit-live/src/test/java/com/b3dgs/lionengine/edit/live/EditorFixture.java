@@ -45,8 +45,8 @@ import com.b3dgs.lionengine.ui.UiTheme;
 import com.b3dgs.lionengine.ui.Widget;
 
 /**
- * An editor with its interface for the tests: the files of {@link LiveTesting}, a file of every parameter type and the
- * file of {@link GroupLists} (not listed: a test lists it), a font of 8 by 8 glyphs in memory, the recording backend,
+ * An editor with its interface for the tests: the files of {@link LiveTesting}, a file of every parameter type, the
+ * file of {@link GroupLists} and the level of {@link LevelFiles} (not listed: a test lists them), a font of 8 by 8 glyphs in memory, the recording backend,
  * an inbox delivered by the test, and the entries the game exposes: the file of every type (a box of 2 by 2 m at
  * (2, 1)), the crate (a box of 1 by 1 m at (2, 1), listed after it) and the dust (an effect at (5, 1)).
  *
@@ -211,6 +211,7 @@ final class EditorFixture implements AutoCloseable
     {
         files.put(ALL, LiveTesting.bytes(ALL_FILE));
         files.put(GroupLists.KEY, LiveTesting.bytes(GroupLists.FILE));
+        files.put(LevelFiles.KEY, LiveTesting.bytes(LevelFiles.FILE));
         final int width = GLYPH * CHARACTERS.length();
         files.put(FONT_IMAGE, PngWriter.rgba(width, GLYPH, new int[width * GLYPH]).write());
         final Resources resources = new Resources(files);
@@ -225,7 +226,8 @@ final class EditorFixture implements AutoCloseable
                                 List.of(LiveTesting.PARTICLES,
                                         LiveTesting.objects(traits.registry),
                                         ALL_FORMAT,
-                                        GroupLists.EDIT_FORMAT),
+                                        GroupLists.EDIT_FORMAT,
+                                        LevelFiles.FORMAT),
                                 new SaveStore(storage),
                                 new Log());
         objects.addObject(ALL, ALL_ID, 2.0, 1.0, 2.0, 2.0);

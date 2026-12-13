@@ -73,6 +73,27 @@ import com.b3dgs.lionengine.Schema;
  * </p>
  *
  * <p>
+ * <b>Values of a placed object</b> (REQ-EDIT-008, ADR-0333, ADR-0379). {@link #read(JsonValue, TraitFactoryRegistry,
+ * JsonObject)} reads the file with values given over its own, such as the {@code values} of an object of a level:
+ * </p>
+ *
+ * <pre>
+ * {"game:health": {"points": 5}}
+ * </pre>
+ *
+ * <p>
+ * Each member of the values is the registry id of a trait the file names, its value the parameters of that trait that
+ * differ from the file, merged over them member by member ({@link JsonObject#merge(JsonObject, JsonObject)}): a
+ * member replaces the parameter of the same name, an object merged with the object of the file at any depth, any
+ * other value (an array included) replacing it whole; a member the file does not give is added, and every other
+ * parameter stays as the file gives it, or at its default when the file does not give it either. The factory of the
+ * trait reads the merged parameters once, through its schema, as for the file alone. A trait the file does not name
+ * is refused. An error about a value of the values (its type, its range, a member no factory reads) is located at that
+ * value, in its own document: the source, line, column and path of the level, not of the file. The file and the
+ * values are not changed, and nothing is created until {@link #create()}.
+ * </p>
+ *
+ * <p>
  * <b>Creation.</b> {@link #create()} creates a pending object and adds its traits, in file order, through the
  * {@link TraitStorage}s of the registry: the object and its traits appear together at the next {@link World#flush()}
  * (or at the flush ending the current {@link World#update(double)}), like any other create and add. The returned ID is
@@ -106,6 +127,8 @@ public final class ObjectDefinition
 
     /** Error: one trait type named twice in a file. */
     static final String ERROR_REPEATED_TYPE = "Trait type already given by ";
+    /** Error start: a trait of the values not named by the file, followed by the source of the file. */
+    static final String ERROR_NOT_IN_FILE = "Trait not named by the object definition ";
 
     /** Description of the traits. */
     private static final String TRAITS_DESCRIPTION = "Trait registry id to the parameter object of its factory.";
@@ -187,6 +210,93 @@ public final class ObjectDefinition
         }
         file.checkAllRead();
         return new ObjectDefinition(registry.getWorld(), entries);
+    }
+
+    /**
+     * Reads an object definition file with the values of a placed object over its own (REQ-EDIT-008, ADR-0333,
+     * ADR-0379).
+     *
+     * <p>
+     * As {@link #read(JsonValue, TraitFactoryRegistry)}, each trait named in {@code values} read by its factory from
+     * the parameters of the file with the values merged over them, member by member
+     * ({@link JsonObject#merge(JsonObject, JsonObject)}); the other traits read from the file alone. Empty values give
+     * the same definition as the file alone. Changes nothing in the world, the file or the values.
+     * </p>
+     *
+     * @param root The root value of the file, read by {@link JsonReader} (never {@code null}).
+     * @param registry The trait factories of the world the objects are created in (never {@code null}).
+     * @param values The values: trait registry ids of the file to the parameters that differ from it, usually a member
+     *            of another document such as a level, whose locations the errors about a value name (never
+     *            {@code null}).
+     * @return The definition.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If a factory returns {@code null}.
+     * @throws DefinitionException If the file is not a valid object definition for this registry, a member of the
+     *             values names no trait of the file (located at its value, naming its id), or the parameters of a trait
+     *             with its values are invalid (located at the faulty value, in the file or in the values).
+     * @since 11.0.0
+     */
+    public static ObjectDefinition read(JsonValue root, TraitFactoryRegistry registry, JsonObject values)
+    {
+        if (root == null || registry == null || values == null)
+        {
+            throw new IllegalArgumentException("Object definition root, registry and values must not be null");
+        }
+        return read(overlay(root.asObject(), values), registry);
+    }
+
+    /**
+     * Returns the root of a file with values merged over its traits.
+     *
+     * @param file The root of the file.
+     * @param values The values, by trait registry id.
+     * @return The root with the merged traits; {@code file} itself when the values are empty, or when its traits are
+     *         missing or not all objects, which the read refuses.
+     * @throws DefinitionException If a member of the values names no trait of the file.
+     */
+    private static JsonObject overlay(JsonObject file, JsonObject values)
+    {
+        final JsonValue member = file.get(TRAITS);
+        JsonObject result = file;
+        if (values.size() > 0 && member != null && member.getKind() == JsonValue.Kind.OBJECT)
+        {
+            final JsonObject traits = member.asObject();
+            if (checkNamed(file, traits, values))
+            {
+                result = file.with(TRAITS, JsonObject.merge(traits, values));
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Checks that each member of the values names a trait of the file.
+     *
+     * @param file The root of the file, for the error.
+     * @param traits The traits of the file.
+     * @param values The values.
+     * @return {@code true} if each trait of the file the values name is an object, {@code false} if one is not, which
+     *         the read refuses.
+     * @throws DefinitionException If a member of the values names no trait of the file.
+     */
+    private static boolean checkNamed(JsonObject file, JsonObject traits, JsonObject values)
+    {
+        boolean objects = true;
+        final int count = values.size();
+        for (int i = 0; i < count; i++)
+        {
+            final String id = values.getKey(i);
+            final JsonValue trait = traits.get(id);
+            if (trait == null)
+            {
+                throw new DefinitionException(ERROR_NOT_IN_FILE + file.getSource(), values.getValue(i), id, null);
+            }
+            if (trait.getKind() != JsonValue.Kind.OBJECT)
+            {
+                objects = false;
+            }
+        }
+        return objects;
     }
 
     /**

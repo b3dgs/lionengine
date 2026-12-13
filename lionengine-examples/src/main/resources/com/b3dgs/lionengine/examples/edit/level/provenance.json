@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-12",
+  "comment": "Level file of the engine format lionengine.level (features/level-format.md batch 12, ADR-0385), written by hand in the layout of its writer: a yard of 8 by 4 tiles, a tile layer whose rows go from the bottom row over the tileset composition/level/tiles.json of the examples (batch 5), and an object layer of two crates of the object file composition/level/crate.json of the examples, the first one named. Read by LevelEditExample, whose in-game editor moves the first crate and sets a cell while the game runs."
+}

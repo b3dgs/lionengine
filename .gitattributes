@@ -1,6 +1,10 @@
 # Shell scripts run in Git Bash on Windows: they must keep Unix line endings whatever core.autocrlf says.
 *.sh text eol=lf
 
+# JSON data files are written by the engine's writers with Unix line endings, and tests compare them byte for byte with
+# what the writers give (the level and tileset files, ADR-0380, ADR-0388): keep them so on Windows checkouts.
+*.json text eol=lf
+
 # Documents with generated regions (ADR-0218): scripts/merge-docs.py merges the text outside the regions and keeps the
 # regions of the current branch, which scripts/update-branch.py then regenerates (it also configures the driver in the
 # clone; without it, git falls back to its ordinary text merge). Never merge=union. scripts/generate-docs.py --check

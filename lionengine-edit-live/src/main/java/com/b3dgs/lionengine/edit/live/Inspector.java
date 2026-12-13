@@ -41,7 +41,8 @@ import com.b3dgs.lionengine.ui.Widget;
  * time the file is shown ({@link PageBuilder}), kept for the next times. The widgets follow the document at each new
  * revision. Each change of a widget posts a group of one operation at once; the changes of one widget during one
  * gesture (from the press of the pointer or of a direction to the step where nothing is held) are posted to merge into
- * one undo step. After a refusal the widgets show the document again. Runtime thread only.
+ * one undo step. After a refusal the widgets show the document again. The level of the game, in the level mode, shows
+ * the page of the {@link LevelMode} instead of the page of its file (ADR-0385). Runtime thread only.
  * </p>
  */
 final class Inspector implements UiListener
@@ -58,6 +59,8 @@ final class Inspector implements UiListener
     private final UiScreen screen;
     /** The builder of the pages of the files. */
     private final PageBuilder builder;
+    /** The level mode, which builds the page of the level. */
+    private final LevelMode level;
     /** The empty page under the page of the file. */
     private final Page base;
     /** The pages of the files built, by key. */
@@ -79,11 +82,13 @@ final class Inspector implements UiListener
      * @param traits The registry of the traits, {@code null} if none.
      * @param touch {@code true} on touch.
      * @param row The height of a row.
+     * @param level The level mode.
      */
-    Inspector(LiveEditor editor, UiScreen screen, TraitFactoryRegistry traits, boolean touch, int row)
+    Inspector(LiveEditor editor, UiScreen screen, TraitFactoryRegistry traits, boolean touch, int row, LevelMode level)
     {
         this.editor = editor;
         this.screen = screen;
+        this.level = level;
         builder = new PageBuilder(editor, screen, traits, touch, row);
         refusals = editor.getRefusalCount();
         base = new Page(screen);
@@ -182,6 +187,10 @@ final class Inspector implements UiListener
         {
             screen.closePage();
         }
+        else
+        {
+            level.activate(widget);
+        }
     }
 
     /**
@@ -208,7 +217,7 @@ final class Inspector implements UiListener
             FilePage file = files.get(key);
             if (file == null)
             {
-                file = builder.build(key, document);
+                file = level.isLevel(key) ? level.build(builder) : builder.build(key, document);
                 files.put(key, file);
             }
             file.refresh(document);

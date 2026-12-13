@@ -63,6 +63,37 @@ interface Dialogs
     File chooseJournal();
 
     /**
+     * Asks for a Tiled map or an LDtk project to import into a level (level-format.md decision 18, ADR-0391).
+     *
+     * @return The file, {@code null} when cancelled.
+     */
+    File chooseImport();
+
+    /**
+     * Asks for the folder receiving the files of an imported level.
+     *
+     * @param folder The folder offered first.
+     * @return The folder, {@code null} when cancelled.
+     */
+    File chooseImportFolder(File folder);
+
+    /**
+     * Asks a text: the identifier of an LDtk level, the tile size of an imported level.
+     *
+     * @param question The question.
+     * @param text The text offered first.
+     * @return The text typed, {@code null} when cancelled.
+     */
+    String askText(String question, String text);
+
+    /**
+     * Shows the report of an import: what it wrote and the lines left to review.
+     *
+     * @param text The report, one line per line.
+     */
+    void showReport(String text);
+
+    /**
      * Shows the text of the about box.
      *
      * @param text The text.

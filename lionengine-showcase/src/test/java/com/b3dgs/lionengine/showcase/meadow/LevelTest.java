@@ -22,15 +22,19 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.level.LevelObject;
+import com.b3dgs.lionengine.level.LevelShape;
+import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -38,8 +42,6 @@ import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 import com.b3dgs.lionengine.tilemap.Tileset;
-import com.b3dgs.lionengine.tilemap.TiledLevel;
-import com.b3dgs.lionengine.tilemap.TiledObject;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -89,6 +91,24 @@ final class LevelTest
     static Assets load()
     {
         return new Assets(Assets.createResources(), new RecordingBackend().getTextureStore());
+    }
+
+    /**
+     * Creates a level over a map, with one object layer.
+     *
+     * @param map The map, giving the size of the level.
+     * @param objects The objects of its object layer.
+     * @param shapes The shapes of its object layer.
+     * @return The level.
+     */
+    static com.b3dgs.lionengine.level.Level level(TileMap map, List<LevelObject> objects, List<LevelShape> shapes)
+    {
+        return new com.b3dgs.lionengine.level.Level(map.getWidth(),
+                                                    map.getHeight(),
+                                                    1.0,
+                                                    List.of(new ObjectLayer("objects", objects, shapes)),
+                                                    null,
+                                                    null);
     }
 
     /** The renderer holding the textures of the assets. */
@@ -564,18 +584,24 @@ final class LevelTest
     void testRefused()
     {
         final TileMap map = assets.getMap();
-        final TiledObject start = new TiledObject("", "start", 1.0, 1.0, 0.0, 0.0, Map.of());
-        final TiledObject den = new TiledObject("", "den", 5.0, 1.0, 2.0, 3.0, Map.of());
-        final TiledObject bird = new TiledObject("", "monster", 3.0, 1.0, 0.0, 0.0, Map.of("kind", "bird"));
+        final LevelShape start = new LevelShape("start", LevelShape.Kind.POINT, List.of(1.0, 1.0));
+        final LevelShape den = new LevelShape("den", LevelShape.Kind.RECTANGLE, List.of(5.0, 1.0, 2.0, 3.0));
+        final byte[] values = "{\"kind\": \"bird\"}".getBytes(StandardCharsets.UTF_8);
+        final LevelObject bird = new LevelObject(null,
+                                                 Game.MONSTER,
+                                                 null,
+                                                 3.0,
+                                                 1.0,
+                                                 new JsonReader().read(values, "bird").asObject());
 
-        final TiledLevel noStart = new TiledLevel(map, List.of(den));
-        final TiledLevel twoDens = new TiledLevel(map, List.of(start, den, den));
-        final TiledLevel unknown = new TiledLevel(map, List.of(start, den, bird));
+        final com.b3dgs.lionengine.level.Level noStart = level(map, List.of(), List.of(den));
+        final com.b3dgs.lionengine.level.Level twoDens = level(map, List.of(), List.of(start, den, den));
+        final com.b3dgs.lionengine.level.Level unknown = level(map, List.of(bird), List.of(start, den));
 
-        assertThrows(IllegalArgumentException.class, () -> new Level(noStart));
-        assertThrows(IllegalArgumentException.class, () -> new Level(twoDens));
-        assertThrows(IllegalArgumentException.class, () -> new Level(unknown));
-        assertEquals(0, new Level(new TiledLevel(map, List.of(start, den))).getSpawns().size());
+        assertThrows(IllegalArgumentException.class, () -> new Level(noStart, map));
+        assertThrows(IllegalArgumentException.class, () -> new Level(twoDens, map));
+        assertThrows(IllegalArgumentException.class, () -> new Level(unknown, map));
+        assertEquals(0, new Level(level(map, List.of(), List.of(start, den)), map).getSpawns().size());
     }
 
     /**

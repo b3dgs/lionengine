@@ -28,6 +28,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.JLabel;
@@ -35,6 +36,9 @@ import javax.swing.JLabel;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.Operation;
@@ -43,11 +47,13 @@ import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 import com.b3dgs.lionengine.examples.editor.ObjectPreviewExample;
 import com.b3dgs.lionengine.examples.editor.SheetPreviewExample;
+import com.b3dgs.lionengine.examples.level.LevelFileExample;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.file.FileProvider;
@@ -55,7 +61,8 @@ import com.b3dgs.lionengine.resources.file.FileProvider;
 /**
  * Tests of {@link BombEditor}: with the extension of the game, the command {@code validate} checks the object
  * definition and bindings files of the game and the command {@code apply} applies a journal to them; without it, the
- * engine does not know their trait ids and actions.
+ * engine does not know their trait ids and actions. The command {@code import} turns the Tiled maps of the examples
+ * into levels with the import table of the game.
  */
 final class BombEditorTest
 {
@@ -63,6 +70,10 @@ final class BombEditorTest
     private static final String VALIDATE = "validate";
     /** The apply command. */
     private static final String APPLY = "apply";
+    /** The import command. */
+    private static final String IMPORT = "import";
+    /** The data files of the examples, from the folder of this module. */
+    private static final String EXAMPLES = "src/main/resources/" + BombEditor.ROOT;
     /** The pointer of the steps of the fuse. */
     private static final String STEPS = "/traits/example:fuse/steps";
 
@@ -217,6 +228,161 @@ final class BombEditorTest
         assertEquals(new ResourceKey(SheetPreviewExample.HERO), sprite.sheet());
         assertEquals(ObjectPreviewExample.WALK, sprite.animation());
         assertNull(registry.getObjectSprite(new ResourceKey(ObjectDefinitionExample.SOURCE)));
+    }
+
+    /**
+     * The scale of the launcher meets the tiles of the hills level (level-format.md batch 14): the cells of the tileset
+     * file of {@code composition/level/hills.json} are as many pixels as the launcher gives a meter, so the grid of the
+     * level tab falls on its tiles. The cells of the meadow files of the examples are 32 pixels, and the scale their
+     * own tests and {@code LevelPreviewExample} give them, since one launcher gives one scale to every file of its
+     * project.
+     *
+     * @throws IOException If the tileset file cannot be read.
+     */
+    @Test
+    void testScaleMeetsHills() throws IOException
+    {
+        final Path tileset = Path.of(EXAMPLES, "composition/level/tiles.json");
+        final Path meadow = Path.of(EXAMPLES, "tilemap/tileset/meadow.json");
+        final JsonReader reader = new JsonReader();
+
+        assertEquals(BombEditor.PIXELS_PER_METER,
+                     reader.read(Files.readAllBytes(tileset), "tiles.json").asObject().get("cellWidth").asDouble(),
+                     0.0);
+        assertEquals(2.0 * BombEditor.PIXELS_PER_METER,
+                     reader.read(Files.readAllBytes(meadow), "meadow.json").asObject().get("cellWidth").asDouble(),
+                     0.0);
+    }
+
+    /**
+     * Describes the parameters of a schema, to compare two schemas declared apart.
+     *
+     * @param schema The schema.
+     * @return Per parameter its name, type, unit, bounds and default value.
+     */
+    private static List<String> describe(Schema schema)
+    {
+        final List<String> parameters = new ArrayList<>();
+        for (int i = 0; i < schema.getCount(); i++)
+        {
+            final Parameter<?> parameter = schema.get(i);
+            parameters.add(parameter.getName() + ' ' + parameter.getType() + ' ' + parameter.getUnit() + ' '
+                           + parameter.getMin() + ' ' + parameter.getMax() + ' ' + parameter.getDefault() + ' '
+                           + parameter.getDescription());
+        }
+        return parameters;
+    }
+
+    /**
+     * Test the game data of the levels of the examples (level-format.md batch 6, ADR-0384): the schema of the level
+     * properties and of the coin, those of {@link LevelFileExample}; the object kinds of the coin and the runner; the
+     * resource roots.
+     */
+    @Test
+    void testLevelGameData()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        new BombEditor().register(registry);
+
+        assertEquals(describe(LevelFileExample.PROPERTIES), describe(registry.getLevelProperties()));
+        assertEquals(List.of(LevelFileExample.COIN, BombEditor.RUNNER), registry.getLevelObjectIds());
+        assertEquals(describe(LevelFileExample.COIN_SCHEMA),
+                     describe(registry.getLevelObjectSchema(LevelFileExample.COIN)));
+        assertEquals("speed", registry.getLevelObjectSchema(BombEditor.RUNNER).get(0).getName());
+        assertEquals(LevelFileExample.ROOT, BombEditor.ROOT);
+        assertEquals(List.of(BombEditor.ROOT, BombEditor.EDITOR_ROOT), registry.getRoots());
+        assertEquals(List.of(new LevelImport(BombEditor.PLAYER, null, null, null, BombEditor.RUNNER),
+                             new LevelImport(BombEditor.COIN_TYPE, null, null, null, BombEditor.COIN)),
+                     registry.getImports());
+    }
+
+    /**
+     * Test the command {@code import} with the launcher (level-format.md batch 7): the start of {@code hills.tmj} a
+     * runner, the coins of the platformer's {@code level.tmj} coins, its goal named otherwise than its type left to
+     * review (exit code 1); the files written into a folder of the resource root of the examples validated.
+     *
+     * @param folder The folder holding the copy of the maps under the resource root of the examples.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testImport(@TempDir Path folder) throws IOException
+    {
+        final Path root = folder.resolve(BombEditor.ROOT);
+        for (final String file : List.of("composition/hills/hills.tmj",
+                                         "composition/hills/hills.tsj",
+                                         "composition/hills/tiles.png",
+                                         "tutorial/platformer/levels/level.tmj",
+                                         "tutorial/platformer/levels/meadow.tsj",
+                                         "tutorial/platformer/images/tiles.png"))
+        {
+            Files.createDirectories(root.resolve(file).getParent());
+            Files.copy(Path.of(EXAMPLES, file), root.resolve(file));
+        }
+        final Path out = Files.createDirectories(root.resolve("imported"));
+        final ByteArrayOutputStream hills = new ByteArrayOutputStream();
+        final ByteArrayOutputStream level = new ByteArrayOutputStream();
+        final ByteArrayOutputStream check = new ByteArrayOutputStream();
+
+        final int hillsCode = launch(hills, new String[]
+        {
+            IMPORT, root.resolve("composition/hills/hills.tmj").toString(), out.toString()
+        }, new EngineExtension(), new BombEditor());
+        final int levelCode = launch(level, new String[]
+        {
+            IMPORT, root.resolve("tutorial/platformer/levels/level.tmj").toString(), out.toString()
+        }, new EngineExtension(), new BombEditor());
+        final int checkCode = launch(check, new String[]
+        {
+            VALIDATE, out.toString()
+        }, new EngineExtension(), new BombEditor());
+
+        assertEquals(0, hillsCode, hills.toString(StandardCharsets.UTF_8));
+        assertEquals(1, levelCode, level.toString(StandardCharsets.UTF_8));
+        assertTrue(level.toString(StandardCharsets.UTF_8).contains("goal \"den\": name = den"), level.toString());
+        final String hillsLevel = Files.readString(out.resolve("hills.json"), StandardCharsets.UTF_8);
+        assertTrue(hillsLevel.contains("\"id\": \"" + BombEditor.RUNNER + "\""), hillsLevel);
+        final String coins = Files.readString(out.resolve("level.json"), StandardCharsets.UTF_8);
+        assertEquals(12, coins.split("\"id\": \"" + BombEditor.COIN + "\"", -1).length - 1, coins);
+        assertEquals(0, checkCode, check.toString(StandardCharsets.UTF_8));
+        assertTrue(check.toString(StandardCharsets.UTF_8).contains("Checked 4 files: 4 validated, 0 with errors"),
+                   check.toString(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Test every data file of the examples with the launcher: the levels and the tilesets validated with the others,
+     * none with an error; without the launcher, the levels and the tilesets miss the files they name from the
+     * resource root of the examples.
+     */
+    @Test
+    void testExamplesLevels()
+    {
+        final ByteArrayOutputStream game = new ByteArrayOutputStream();
+        final ByteArrayOutputStream engine = new ByteArrayOutputStream();
+
+        final int code = launch(game,
+                                new String[]
+                                {
+                                    VALIDATE, EXAMPLES
+                                },
+                                new EngineExtension(),
+                                new BombEditor());
+        final int without = launch(engine,
+                                   new String[]
+                                   {
+                                       VALIDATE, EXAMPLES
+                                   },
+                                   new EngineExtension());
+
+        final String text = game.toString(StandardCharsets.UTF_8);
+        assertTrue(text.startsWith("Checked "), text);
+        assertTrue(text.contains(": 20 validated, 0 with errors"), text);
+        assertEquals(0, code, text);
+        final String errors = engine.toString(StandardCharsets.UTF_8);
+        assertTrue(errors.contains("level" + File.separator + "meadow.json:9:18: MISSING: tilemap/tileset/meadow.json"),
+                   errors);
+        assertTrue(errors.contains(": 20 validated, 5 with errors"), errors);
+        assertEquals(1, without, errors);
     }
 
     /**

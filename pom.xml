@@ -58,6 +58,7 @@
         <module>lionengine-audio-codec-adplug</module>
         <module>lionengine-audio-codec-adlmidi</module>
         <module>lionengine-graphics-imageio</module>
+        <module>lionengine-level</module>
         <module>lionengine-edit</module>
         <module>lionengine-edit-live</module>
         <module>lionengine-editor</module>

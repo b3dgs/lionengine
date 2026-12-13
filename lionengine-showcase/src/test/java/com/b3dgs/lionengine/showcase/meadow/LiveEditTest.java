@@ -114,6 +114,10 @@ final class LiveEditTest
     private static final int BODIES = 4;
     /** The light crates of the level. */
     private static final int CRATES = 3;
+    /** The monsters of the level, listed with its key. */
+    private static final int MONSTERS = 12;
+    /** The definitions offered to place: the four kinds of monster and the two rigid bodies. */
+    private static final int DEFINITIONS = 6;
     /** The effects the game lists: the two dusts and the sparkles. */
     private static final int EFFECTS = 3;
     /** Layers the interface of the editor draws over its own, above the one of its outline. */
@@ -426,7 +430,8 @@ final class LiveEditTest
     }
 
     /**
-     * The interface lists the background first, then the water, the four bodies of the level and the three effects.
+     * The interface lists the background first, then the water, the four bodies of the level, its twelve monsters with
+     * the key of the level and their index in it, and the three effects.
      */
     @Test
     void testExposed()
@@ -438,7 +443,7 @@ final class LiveEditTest
 
         assertTrue(interfaceEntries() > 0L);
         final LiveEditing editing = (LiveEditing) game.getEditing();
-        assertEquals(BACKGROUND + WATER + BODIES + EFFECTS, editing.getObjects().getCount());
+        assertEquals(BACKGROUND + WATER + BODIES + MONSTERS + EFFECTS, editing.getObjects().getCount());
         assertEquals(Backdrop.FILE, editing.getObjects().getFile(0));
         assertFalse(editing.getObjects().isEffect(0));
         final ViewTransform view = ((PlayScene) game.getScenes().getActive()).getCamera().getViewTransform(1.0);
@@ -452,10 +457,19 @@ final class LiveEditTest
         assertEquals(surface - bottom, editing.getObjects().getHeight(BACKGROUND), EPSILON);
         assertEquals((surface + bottom) / 2.0, editing.getObjects().getY(BACKGROUND), EPSILON);
         assertFalse(editing.getObjects().isEffect(BACKGROUND + WATER));
-        assertTrue(editing.getObjects().isEffect(BACKGROUND + WATER + BODIES));
-        assertEquals(Dust.LANDING_FILE, editing.getObjects().getFile(BACKGROUND + WATER + BODIES));
-        assertEquals(Sparkles.FILE, editing.getObjects().getFile(BACKGROUND + WATER + BODIES + 1));
-        assertEquals(Dust.RUN_FILE, editing.getObjects().getFile(BACKGROUND + WATER + BODIES + 2));
+        final int monsters = BACKGROUND + WATER + BODIES;
+        for (int i = monsters; i < monsters + MONSTERS; i++)
+        {
+            assertEquals(Level.MEADOW, editing.getObjects().getFile(i));
+            assertFalse(editing.getObjects().isEffect(i));
+            assertNull(game.getAssets().getLevel().getObjects().get((int) editing.getObjects().getId(i)).file());
+        }
+        assertEquals(Level.MEADOW, editing.getObjects().getLevel());
+        assertEquals(DEFINITIONS, editing.getObjects().getDefinitions().size());
+        assertTrue(editing.getObjects().isEffect(monsters + MONSTERS));
+        assertEquals(Dust.LANDING_FILE, editing.getObjects().getFile(monsters + MONSTERS));
+        assertEquals(Sparkles.FILE, editing.getObjects().getFile(monsters + MONSTERS + 1));
+        assertEquals(Dust.RUN_FILE, editing.getObjects().getFile(monsters + MONSTERS + 2));
     }
 
     /**

@@ -47,8 +47,10 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * neighbors of a destroyed cell, and {@link TileMap#autoTile()}, {@link TileMap#autoTile(int, int, int, int)} and
  * {@link TileMap#place(int, int, int)} to the cells they visit, {@link AutoTileRules#NONE} by default (no cell
  * changes); the rules may shape the cells by terrain (REQ-MAP-018, ADR-0318). The Tiled loader sets the rules named by
- * the tileset property {@code autotile}; a map built in code receives them with
- * {@link #setAutoTileRules(AutoTileRules)} (ADR-0032).
+ * the tileset property {@code autotile}, a tileset file of the engine those named by its member {@code autoTileRules}
+ * ({@link TilesetDefinition#apply(Tileset)}), and the tileset keeps the key of that rules file
+ * ({@link #getAutoTileRulesKey()}), so that a writer names it again (REQ-MAP-020, ADR-0388); a map built in code
+ * receives them with {@link #setAutoTileRules(AutoTileRules)} (ADR-0032), with no key.
  * </p>
  *
  * <p>
@@ -110,6 +112,8 @@ public final class Tileset
     private final SheetGroup group;
     /** The auto-tiling rules, checked against the tiles. */
     private AutoTileRules autoTileRules = AutoTileRules.NONE;
+    /** The key of the file the auto-tiling rules were read from, {@code null} for none. */
+    private ResourceKey autoTileRulesKey;
     /** The collision property of each tile, indexed by tile. */
     private final TileCollision[] collisions;
     /** The height of the surface at the left edge of each slope tile, indexed by tile, {@code 0} for other tiles. */
@@ -191,8 +195,25 @@ public final class Tileset
     }
 
     /**
+     * Returns the key of the {@code lionengine.autotile} file the auto-tiling rules were read from, given by the loader
+     * that set them: the Tiled loader for the property {@code autotile} of a tileset, a tileset file of the engine for
+     * its member {@code autoTileRules} (REQ-MAP-020, ADR-0388).
+     *
+     * @return The key, {@code null} if the rules were not read from a file: none, set in code
+     *         ({@link #setAutoTileRules(AutoTileRules)}), or the terrain rules of a Tiled wang set.
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public ResourceKey getAutoTileRulesKey()
+    {
+        checkOpen();
+        return autoTileRulesKey;
+    }
+
+    /**
      * Sets the auto-tiling rules applied to the neighbors of a destroyed cell, in the update phase; the next
-     * {@link TileMap#destroy(int, int)} uses them.
+     * {@link TileMap#destroy(int, int)} uses them. They come from no file: the key of the rules file is cleared
+     * ({@link #getAutoTileRulesKey()}).
      *
      * @param rules The rules (never {@code null}; {@link AutoTileRules#NONE} for none), each tile below
      *            {@link #getTileCount()}: the tiles of the rules, of the terrains and of the variants.
@@ -201,6 +222,21 @@ public final class Tileset
      * @throws IllegalStateException If the map is closed.
      */
     public void setAutoTileRules(AutoTileRules rules)
+    {
+        setAutoTileRules(rules, null);
+    }
+
+    /**
+     * Sets the auto-tiling rules with the key of the file they were read from, for the loaders.
+     *
+     * @param rules The rules (never {@code null}; {@link AutoTileRules#NONE} for none), each tile below
+     *            {@link #getTileCount()}.
+     * @param key The key of the rules file, {@code null} for rules that come from no file.
+     * @throws IllegalArgumentException If {@code rules} is {@code null} or names a tile outside the tileset; nothing
+     *             is changed.
+     * @throws IllegalStateException If the map is closed.
+     */
+    void setAutoTileRules(AutoTileRules rules, ResourceKey key)
     {
         checkOpen();
         if (rules == null)
@@ -217,6 +253,7 @@ public final class Tileset
                                                + ')');
         }
         autoTileRules = rules;
+        autoTileRulesKey = key;
     }
 
     /**

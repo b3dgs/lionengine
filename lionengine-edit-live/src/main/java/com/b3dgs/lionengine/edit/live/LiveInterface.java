@@ -47,8 +47,9 @@ import com.b3dgs.lionengine.ui.Widget;
  * <p>
  * Only the top page of a screen is updated and drawn, so the bar and the inspector have a screen each. The bar reads
  * the pointer only, copied into an input of its own; the inspector reads the whole input. A press that neither takes
- * selects the entry under the pointer. Runtime thread only; allocates nothing per update and frame while nothing
- * changes.
+ * selects the entry under the pointer, then goes to the level mode ({@link LevelMode}, ADR-0385), which drags an
+ * object of the level or sets the point of placing. Runtime thread only; allocates nothing per update and frame while
+ * nothing changes.
  * </p>
  */
 final class LiveInterface implements AutoCloseable
@@ -64,6 +65,8 @@ final class LiveInterface implements AutoCloseable
     private final Shapes shapes;
     /** The selection. */
     private final ObjectPicker picker;
+    /** The level mode. */
+    private final LevelMode level;
     /** The inspector. */
     private final Inspector inspector;
     /** The controls bar. */
@@ -99,8 +102,9 @@ final class LiveInterface implements AutoCloseable
         panel = new UiScreen(theme, cache, textures);
         shapes = new Shapes(textures);
         picker = new ObjectPicker(objects);
+        level = new LevelMode(editor, objects, picker, panel);
         back = theme.getTooltipColor();
-        inspector = new Inspector(editor, panel, objects.getTraits(), touch, row);
+        inspector = new Inspector(editor, panel, objects.getTraits(), touch, row, level);
         bar = new ControlsBar(editor, inspector, controls, row);
         controls.setListener(bar);
         panel.setListener(inspector);
@@ -123,6 +127,7 @@ final class LiveInterface implements AutoCloseable
         {
             taken = inspector.update(input, seconds) || taken;
             select(input, view, taken);
+            level.refresh();
             bar.refresh();
         }
         final boolean pointed = input.isPrimaryPressed() || input.isPrimaryHeld() || input.isPrimaryReleased();
@@ -130,7 +135,8 @@ final class LiveInterface implements AutoCloseable
     }
 
     /**
-     * Selects the entry under a press that no screen took, and shows its file; the selection follows the file shown.
+     * Selects the entry under a press that no screen took, and shows its file, or the level in the level mode; the
+     * selection follows the file shown.
      *
      * @param input The input of the step.
      * @param view The view of the camera.
@@ -141,11 +147,13 @@ final class LiveInterface implements AutoCloseable
         if (!taken && input.isPrimaryPressed() && input.isPointerInside())
         {
             picker.select(view, input.getPointerX(), input.getPointerY());
-            inspector.show(picker.getFile());
+            inspector.show(level.press(view, input.getPointerX(), input.getPointerY()));
         }
+        level.drag(input, view);
         if (inspector.getShown() == null)
         {
             picker.clear();
+            level.clear();
         }
     }
 
@@ -166,6 +174,7 @@ final class LiveInterface implements AutoCloseable
             background(commands, panel, 0);
         }
         picker.draw(commands, shapes, view);
+        level.draw(commands, shapes, view);
         panel.render(commands, layer + 1);
         controls.render(commands, layer + 1);
     }
@@ -244,6 +253,16 @@ final class LiveInterface implements AutoCloseable
     ObjectPicker getPicker()
     {
         return picker;
+    }
+
+    /**
+     * Returns the level mode.
+     *
+     * @return The level mode.
+     */
+    LevelMode getLevel()
+    {
+        return level;
     }
 
     @Override

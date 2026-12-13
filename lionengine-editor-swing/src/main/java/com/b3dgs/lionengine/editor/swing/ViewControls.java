@@ -33,8 +33,9 @@ import com.b3dgs.lionengine.editor.view.EngineView;
  * The controls every view of the editor shares (desktop-editor.md decision 14, object-editors.md decision 14,
  * ADR-0366, ADR-0374): play and pause, one step, the time scale (1, 1/2, 1/4), the whole zoom from {@value #MIN_ZOOM}
  * to {@value #MAX_ZOOM} and the background color; a tab adds the controls of its own preview between the time scale
- * and the zoom ({@link #add(JComponent)}). Their values are the editor's own state for the life of the tab, never
- * written in a game file. Thread: the Swing event thread.
+ * and the zoom ({@link #add(JComponent)}). A preview without a background of its own (a level, whose backgrounds are
+ * those of its file, ADR-0389) has no background button. Their values are the editor's own state for the life of the
+ * tab, never written in a game file. Thread: the Swing event thread.
  */
 final class ViewControls
 {
@@ -66,8 +67,6 @@ final class ViewControls
     {
         EngineView.SCALE_NORMAL, EngineView.SCALE_HALF, EngineView.SCALE_QUARTER
     };
-    /** The controls after those added by a tab: the zoom and the background. */
-    private static final int LAST_CONTROLS = 2;
     /** Opaque bits of a color. */
     private static final int OPAQUE = 0xFF000000;
     /** The color bits of a color. */
@@ -109,6 +108,8 @@ final class ViewControls
     private final JComboBox<String> scale = new JComboBox<>(LABELS);
     /** The zoom. */
     private final JSpinner zoom = new JSpinner(new SpinnerNumberModel(MIN_ZOOM, MIN_ZOOM, MAX_ZOOM, 1));
+    /** The controls after those added by a tab: the zoom, and the background when there is one. */
+    private final int lastControls;
 
     /**
      * Creates the controls of a view; {@link #bind()} binds their actions.
@@ -118,8 +119,9 @@ final class ViewControls
      * @param setZoom Sets the zoom of the preview, from {@value #MIN_ZOOM} to {@value #MAX_ZOOM} (never
      *            {@code null}).
      * @param background Gives the background of the preview, {@code 0xRRGGBB}, or a negative value for none, the
-     *            {@code NO_BACKGROUND} of the previews (never {@code null}).
-     * @param setBackground Sets the background of the preview, {@code 0xRRGGBB} (never {@code null}).
+     *            {@code NO_BACKGROUND} of the previews; {@code null} for a preview without background: no background
+     *            button.
+     * @param setBackground Sets the background of the preview, {@code 0xRRGGBB}; {@code null} with {@code background}.
      */
     ViewControls(EngineView view,
                  InspectorDialogs dialogs,
@@ -141,7 +143,15 @@ final class ViewControls
         bar.add(step);
         bar.add(scale);
         bar.add(zoom);
-        bar.add(color);
+        if (background == null)
+        {
+            lastControls = 1;
+        }
+        else
+        {
+            bar.add(color);
+            lastControls = 2;
+        }
     }
 
     /**
@@ -166,7 +176,7 @@ final class ViewControls
      */
     void add(JComponent control)
     {
-        bar.add(control, bar.getComponentCount() - LAST_CONTROLS);
+        bar.add(control, bar.getComponentCount() - lastControls);
     }
 
     /**

@@ -405,7 +405,7 @@ final class PageBuilder
      * @param rows The rows.
      * @param id The id of the page, prefix of the ids of the buttons added.
      */
-    private void fill(FilePage file, Page page, List<Widget> rows, String id)
+    void fill(FilePage file, Page page, List<Widget> rows, String id)
     {
         final int room = getCapacity() - 1;
         Page current = page;

@@ -16,10 +16,14 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.LiveFrontEnd;
@@ -72,6 +76,8 @@ final class LiveEditing implements Editing
     private final LiveFiles files;
     /** What the player can select. */
     private final LiveObjects objects;
+    /** The follower of the level of the game. */
+    private final LiveLevel level;
     /** The input of the interface, filled from the mouse at each step. */
     private final UiInput input = new UiInput();
     /** The theme of the widgets, over the font of the game. */
@@ -110,7 +116,21 @@ final class LiveEditing implements Editing
         this.frontEnd = frontEnd;
         files = new LiveFiles(game.getResources(), log);
         objects = files.createObjects();
+        level = new LiveLevel(game.getAssets().getLevel(), files, game.getResources());
+        objects.setLevel(Level.MEADOW, LiveLevel.createDefinitions());
         theme = new UiTheme(game.getAssets().getFont());
+    }
+
+    /**
+     * Returns the edit formats of the editor: those of the files, and the level format.
+     *
+     * @return The formats.
+     */
+    private List<EditFormat> formats()
+    {
+        final List<EditFormat> formats = new ArrayList<>(files.getFormats());
+        formats.add(level.getFormat());
+        return formats;
     }
 
     @Override
@@ -127,14 +147,16 @@ final class LiveEditing implements Editing
                 editor = new LiveEditor(EditProfile.DEVELOPMENT,
                                         game.getInbox(),
                                         game.getResources(),
-                                        files.getFormats(),
+                                        formats(),
                                         game.getStore(),
                                         log);
                 files.register(editor,
                                game.getParticles(),
                                game.getBackdrop().getBackground(),
                                game.getRaster().getWater());
+                level.register(editor);
                 files.bind(editor, stage.getActors());
+                level.bind(stage.getActors());
             }
         }
     }
@@ -147,6 +169,7 @@ final class LiveEditing implements Editing
         {
             final Actors actors = stage.getActors();
             files.bind(editor, actors);
+            level.bind(actors);
             final boolean held = frontEnd == LiveFrontEnd.TOUCH
                                  && gesture.update(game.getInput(), game.getControls().getTouch(), seconds);
             if (game.getControls().wasEdit() || held && !editor.isInterfaceOpen())
@@ -156,7 +179,7 @@ final class LiveEditing implements Editing
             if (editor.isInterfaceOpen())
             {
                 view = camera.getViewTransform(1.0);
-                LiveFiles.expose(objects, actors, game.getParticles(), game.getRaster(), view);
+                LiveFiles.expose(objects, level, actors, game.getParticles(), game.getRaster(), view);
                 fill();
                 editor.update(input, view, seconds);
                 actors.getWorld().flush();
@@ -181,6 +204,7 @@ final class LiveEditing implements Editing
         else
         {
             LiveFiles.expose(objects,
+                             level,
                              actors,
                              game.getParticles(),
                              game.getRaster(),
@@ -236,6 +260,7 @@ final class LiveEditing implements Editing
             final LiveEditor closing = editor;
             editor = null;
             closing.close();
+            level.close();
         }
     }
 

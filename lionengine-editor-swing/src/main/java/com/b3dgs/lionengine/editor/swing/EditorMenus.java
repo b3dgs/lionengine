@@ -35,10 +35,11 @@ import javax.swing.KeyStroke;
 
 /**
  * The menus of the window (desktop-editor.md, "Menus and keys", ADR-0363): File (open a project, recent projects,
- * close, save, save all, export the journal, quit), Edit (undo, redo of the document shown), View (the light and the
- * dark theme, the file tree and the problems shown), Help (about, with the FlatLaf notice). Open, close, save, save
- * all, quit, undo and redo have the usual keys of the system, with the menu shortcut key of the toolkit (Ctrl on Linux
- * and Windows, Command on macOS); redo is that key with Shift and Z on macOS, with Y elsewhere.
+ * close, save, save all, export the journal, import a level (ADR-0391), quit), Edit (undo, redo of the document
+ * shown), View (the light and the dark theme, the file tree and the problems shown), Help (about, with the FlatLaf
+ * notice). Open, close, save, save all, quit, undo and redo have the usual keys of the system, with the menu shortcut
+ * key of the toolkit (Ctrl on Linux and Windows, Command on macOS); redo is that key with Shift and Z on macOS, with Y
+ * elsewhere.
  */
 final class EditorMenus
 {
@@ -60,6 +61,8 @@ final class EditorMenus
     static final String SAVE_ALL = "saveAll";
     /** The name of the item exporting the journal. */
     static final String JOURNAL = "journal";
+    /** The name of the item importing a level. */
+    static final String IMPORT = "import";
     /** The name of the item closing the window. */
     static final String QUIT = "quit";
     /** The name of the item undoing. */
@@ -140,6 +143,7 @@ final class EditorMenus
         items.get(SAVE).setEnabled(shell.canSave());
         items.get(SAVE_ALL).setEnabled(shell.hasChanges());
         items.get(JOURNAL).setEnabled(project);
+        items.get(IMPORT).setEnabled(project);
         items.get(UNDO).setEnabled(shell.canUndo());
         items.get(REDO).setEnabled(shell.canRedo());
         final EditorState state = shell.getState();
@@ -161,7 +165,7 @@ final class EditorMenus
      * Returns an item.
      *
      * @param name The name of the item: {@code open}, {@code close}, {@code save}, {@code saveAll}, {@code journal},
-     *            {@code quit}, {@code undo}, {@code redo}, {@code light}, {@code dark}, {@code tree},
+     *            {@code import}, {@code quit}, {@code undo}, {@code redo}, {@code light}, {@code dark}, {@code tree},
      *            {@code problems} or {@code about}.
      * @return The item.
      */
@@ -207,6 +211,7 @@ final class EditorMenus
         file.add(item(SAVE, "Save", key(KeyEvent.VK_S, 0), shell::save));
         file.add(item(SAVE_ALL, "Save all", key(KeyEvent.VK_S, InputEvent.SHIFT_DOWN_MASK), shell::saveAll));
         file.add(item(JOURNAL, "Export journal...", null, shell::exportJournal));
+        file.add(item(IMPORT, "Import level...", null, shell::importLevel));
         file.addSeparator();
         file.add(item(QUIT, "Quit", key(KeyEvent.VK_Q, 0), quit));
         return file;
