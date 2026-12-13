@@ -100,6 +100,12 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   (`jfr print --events jdk.ObjectAllocationSample --stack-depth 14`). A probe that drives frames through
   `InboxSpy.deliverAll()` measures its copy of the list (about 40 bytes per frame): drive them with a
   `ManualLoopDriver` that delivers nothing.
+- The 32-bit Windows JVM of the job `architectures (windows-x86)` is the client VM: it compiles with C1 only and
+  removes no allocation by escape analysis, so an allocation test fails there for an object the C2 compiler hides
+  everywhere else (ADR-0394: `StringBuilder.appendCodePoint` makes a `char[2]` for a code point outside the Basic
+  Multilingual Plane, 16 bytes per call there). Reproduce on any machine with
+  `JAVA_TOOL_OPTIONS=-XX:TieredStopAtLevel=1 mvn -B -pl lionengine-<module> -am verify`, then remove the object; never
+  loosen the test or ask for the server VM.
 - No Java 22 to 25 construct compiles in any module, on any JDK (`--release 21`, ADR-0393): name a `catch` parameter (`final ... exception`, not
   `_`), keep `super(...)` the first statement of a constructor, give an example its `main(String[] args)` (the launcher
   of a JDK 21 does not start a `main()` without arguments, which still compiles), and do not use `java.lang.foreign`.
