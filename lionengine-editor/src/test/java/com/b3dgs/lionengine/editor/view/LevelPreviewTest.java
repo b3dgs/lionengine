@@ -609,6 +609,34 @@ final class LevelPreviewTest
     }
 
     /**
+     * A hidden layer draws nothing, by its name, kept across a reload; shown again, drawn again (ADR-0389).
+     *
+     * @throws IOException If the level cannot be read.
+     */
+    @Test
+    void testHiddenLayer() throws IOException
+    {
+        final EditDocument document = open();
+        final LevelPreview preview = preview(document);
+        final int tiles = count(render(preview), 0, 0, CELL);
+        assertTrue(tiles > 0);
+        assertTrue(preview.isLayerVisible("ground"));
+
+        preview.setLayerVisible("ground", false);
+        assertFalse(preview.isLayerVisible("ground"));
+        assertTrue(preview.isLayerVisible("things"));
+        assertEquals(0, count(render(preview), 0, 0, CELL));
+        assertTrue(preview.reload(document));
+        assertEquals(0, count(render(preview), 0, 0, CELL));
+
+        preview.setLayerVisible("ground", true);
+        assertEquals(tiles, count(render(preview), 0, 0, CELL));
+        assertThrows(IllegalArgumentException.class, () -> preview.setLayerVisible(null, false));
+        preview.close();
+        assertThrows(IllegalStateException.class, () -> preview.setLayerVisible("ground", false));
+    }
+
+    /**
      * The view centered on the level; the zoom divides the frame of the camera about the center, enlarged by the
      * viewport; the conversions and the cells follow.
      *

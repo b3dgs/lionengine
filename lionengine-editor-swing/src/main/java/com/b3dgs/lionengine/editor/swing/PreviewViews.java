@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.editor.view.LevelPreview;
 import com.b3dgs.lionengine.editor.view.ObjectPreview;
 import com.b3dgs.lionengine.editor.view.ParticlePreview;
 import com.b3dgs.lionengine.editor.view.SheetPreview;
@@ -32,9 +33,9 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
 
 /**
- * The views of the tabs with a preview (ADR-0366, ADR-0374, ADR-0375): a {@link ViewPanel} of the logical frame size
- * of the registry of the workspace, whose scene is the preview of an opened document, started on a clock. Thread: the
- * Swing event thread, which creates the scene (the owner of its image cache, ADR-0055).
+ * The views of the tabs with a preview (ADR-0366, ADR-0374, ADR-0375, ADR-0389): a {@link ViewPanel} of the logical
+ * frame size of the registry of the workspace, whose scene is the preview of an opened document, started on a clock.
+ * Thread: the Swing event thread, which creates the scene (the owner of its image cache, ADR-0055).
  */
 final class PreviewViews
 {
@@ -117,6 +118,39 @@ final class PreviewViews
                 return new ObjectPreview(document, registry, resources, backend.getTextureStore(), width, height);
             }
             catch (final DefinitionException exception)
+            {
+                throw new IllegalArgumentException(exception.getMessage(), exception);
+            }
+        }, clock, new Log());
+    }
+
+    /**
+     * Creates the view of a level document, running its {@link LevelPreview} over the registry of the workspace (its
+     * trait factories, the scale of the game, the schema of its level properties, the sprites of its objects), the
+     * files the level names read from the resources of the file ({@link Workspace#getResources(File)}).
+     *
+     * @param workspace The workspace.
+     * @param file The file of the level document, opened.
+     * @param clock The clock of the loop of the view.
+     * @return The view.
+     * @throws IllegalArgumentException If the preview cannot be created (the reader refuses the level or a tileset file
+     *             of its tile layers, a tileset file is missing), with the message of the refusal; nothing is left
+     *             open then.
+     */
+    static ViewPanel level(Workspace workspace, File file, Clock clock)
+    {
+        final EditDocument document = workspace.getDocument(file);
+        final EditorRegistry registry = workspace.getRegistry();
+        final Resources resources = workspace.getResources(file);
+        final int width = registry.getLogicalWidth();
+        final int height = registry.getLogicalHeight();
+        return new ViewPanel(registry, backend ->
+        {
+            try
+            {
+                return new LevelPreview(document, registry, resources, backend.getTextureStore(), width, height);
+            }
+            catch (final DefinitionException | ResourceException exception)
             {
                 throw new IllegalArgumentException(exception.getMessage(), exception);
             }

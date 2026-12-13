@@ -1,0 +1,378 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.editor.swing;
+
+import java.io.File;
+import java.util.List;
+
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JSplitPane;
+
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.edit.live.LevelEdits;
+import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.editor.view.LevelPreview;
+import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.runtime.Clock;
+import com.b3dgs.lionengine.tilemap.TilesetLoader;
+
+/**
+ * The tab of a level file (level-format.md "The level tab", decisions 22 and 23, REQ-EDIT-012, ADR-0389), on the
+ * pattern of the object tab: at the left the list of the layers ({@link LayerList}) above the inspector of the level;
+ * in the middle the view of its {@link LevelPreview} under the bar of its {@link LevelControls}, with its overlay and
+ * its scroll bars ({@link LevelCanvas}), above the refusal of the last reload or gesture; at the right the tile
+ * palette of the selected tile layer ({@link TilePalette}).
+ *
+ * <p>
+ * Every gesture (a paint, an erase or a fill of the tools, a layer added, removed, renamed or moved, the level resized)
+ * is one group of {@link LevelEdits} over the document at its current revision, applied through the workspace and
+ * undone as one; a group the document refuses changes nothing and is shown below the view as {@value #NOT_APPLIED}
+ * followed by its message. After each group, undo or redo applied to the document, {@link #reload(EditDocument)} gives
+ * the view the document, then shows the layers, the palette and the scroll bars again. The view is iterated by the
+ * {@link ViewTimer} of the shell while the tab is shown, and closed with the tab. Thread: the Swing event thread.
+ * </p>
+ */
+final class LevelTab implements PreviewTab
+{
+    /** The name of the content of the tab. */
+    static final String NAME_LEVEL = "level";
+    /** The text before the message of a refusal of the view. */
+    static final String REFUSED = ParticleTab.REFUSED;
+    /** The text before the message of a gesture the document refused. */
+    static final String NOT_APPLIED = SheetTab.NOT_APPLIED;
+
+    /**
+     * Creates the tab of a level document: its inspector below the list of its layers, beside the view of its
+     * {@link LevelPreview} ({@link PreviewViews#level(Workspace, File, Clock)}) and its tile palette.
+     *
+     * @param inspector The inspector of the document.
+     * @param workspace The workspace, which applies the groups of the gestures.
+     * @param file The file of the level document, opened.
+     * @param dialogs The questions of the controls and of the list of the layers.
+     * @param clock The clock of the loop of the view.
+     * @return The tab, named {@link #NAME_LEVEL}.
+     * @throws IllegalArgumentException If the preview cannot be created (the reader refuses the level, a tileset file
+     *             is missing), with the message of the refusal; nothing is left open then.
+     */
+    static LevelTab open(JComponent inspector, Workspace workspace, File file, InspectorDialogs dialogs, Clock clock)
+    {
+        final ViewPanel view = PreviewViews.level(workspace, file, clock);
+        final LevelTab tab = new LevelTab(inspector, view, workspace, file, dialogs);
+        tab.bind();
+        return tab;
+    }
+
+    /**
+     * Returns the level tab of a content of a tab.
+     *
+     * @param content The content.
+     * @return The level tab, {@code null} if the content is not one.
+     */
+    static LevelTab of(JComponent content)
+    {
+        return TabContents.getTab(content) instanceof final LevelTab level ? level : null;
+    }
+
+    /** The inspector. */
+    private final JComponent inspector;
+    /** The view. */
+    private final ViewPanel view;
+    /** The scene of the view. */
+    private final LevelPreview preview;
+    /** The workspace, which applies the groups of the gestures. */
+    private final Workspace workspace;
+    /** The file of the document. */
+    private final File file;
+    /** The tile palette. */
+    private final TilePalette palette;
+    /** The list of the layers. */
+    private final LayerList layers;
+    /** The controls. */
+    private final LevelControls controls;
+    /** The view with its overlay, its scroll bars and its tools. */
+    private final LevelCanvas canvas;
+    /** The label of the refusal. */
+    private final JLabel refusal = new JLabel();
+    /** The content: the layers and the inspector, the view and the palette. */
+    private final JSplitPane split;
+
+    /**
+     * Creates the tab.
+     *
+     * @param inspector The inspector of the document.
+     * @param view The view of the preview.
+     * @param workspace The workspace.
+     * @param file The file of the document.
+     * @param dialogs The questions of the controls and of the list of the layers.
+     */
+    private LevelTab(JComponent inspector, ViewPanel view, Workspace workspace, File file, InspectorDialogs dialogs)
+    {
+        this.inspector = inspector;
+        this.view = view;
+        this.workspace = workspace;
+        this.file = file;
+        preview = (LevelPreview) view.getView().getScene();
+        palette = new TilePalette();
+        layers = new LayerList(preview, dialogs, this::getTilesets, this::post, this::showPalette);
+        controls = new LevelControls(view.getView(), dialogs, this::setZoom);
+        canvas = new LevelCanvas(view, palette, controls::getTool, layers::getLayer, controls::isGrid, this::post);
+        view.setName(ParticleTab.NAME_VIEW);
+        refusal.setName(ParticleTab.NAME_REFUSAL);
+        refusal.setVisible(false);
+        final JSplitPane left = new JSplitPane(JSplitPane.VERTICAL_SPLIT, layers.getComponent(), inspector);
+        split = TabContents.createSplit(left,
+                                        controls.getComponent(),
+                                        null,
+                                        canvas.createCenter(palette.getComponent()),
+                                        refusal);
+        split.setName(NAME_LEVEL);
+    }
+
+    /**
+     * Asks the new size of the level and resizes it, anchored at its bottom-left corner: the rows of every tile layer
+     * cut or filled with empty cells in the same group.
+     *
+     * @return {@code true} if the level was resized.
+     */
+    boolean resize()
+    {
+        final Level level = preview.getLevel();
+        final LevelEdit edit = level == null ? null : controls.askSize(level);
+        return edit != null && post(edit);
+    }
+
+    /**
+     * Applies the group of a gesture through the workspace, built over the document at its current revision; a
+     * refusal is shown below the view.
+     *
+     * @param edit The gesture.
+     * @return {@code true} if the document took a group.
+     */
+    boolean post(LevelEdit edit)
+    {
+        final EditDocument document = workspace.getDocument(file);
+        boolean applied = false;
+        try
+        {
+            final OperationGroup group = document == null ? null : edit.create(new LevelEdits(document.getRoot()));
+            if (group != null)
+            {
+                workspace.apply(file, group);
+                applied = true;
+            }
+        }
+        catch (final DefinitionException | ResourceException | IllegalArgumentException exception)
+        {
+            refuse(exception);
+        }
+        return applied;
+    }
+
+    /**
+     * Shows a group refused below the view.
+     *
+     * @param refused The refusal of the document or of the gesture.
+     */
+    private void refuse(RuntimeException refused)
+    {
+        showRefusal(NOT_APPLIED + refused.getMessage());
+    }
+
+    /**
+     * Gives the view the document as it is now, then shows the layers, the palette and the scroll bars again; shows
+     * the refusal, or hides the last one.
+     *
+     * @param document The document of the level file.
+     * @return {@code true} if the view follows the document.
+     */
+    @Override
+    public boolean reload(EditDocument document)
+    {
+        final boolean reloaded = preview.reload(document);
+        showRefusal(reloaded ? null : REFUSED + preview.getRefusal());
+        layers.show();
+        canvas.update();
+        return reloaded;
+    }
+
+    /**
+     * Closes the view: its loop, its scene and its platform.
+     */
+    @Override
+    public void close()
+    {
+        view.close();
+    }
+
+    /**
+     * Returns the content of the tab.
+     *
+     * @return The split of the layers and the inspector, and of the view and the palette, named {@link #NAME_LEVEL}.
+     */
+    @Override
+    public JComponent getComponent()
+    {
+        return split;
+    }
+
+    /**
+     * Returns the inspector.
+     *
+     * @return The inspector of the document.
+     */
+    @Override
+    public JComponent getInspector()
+    {
+        return inspector;
+    }
+
+    /**
+     * Returns the view.
+     *
+     * @return The view of the preview.
+     */
+    @Override
+    public ViewPanel getView()
+    {
+        return view;
+    }
+
+    /**
+     * Returns the scene of the preview.
+     *
+     * @return The preview.
+     */
+    LevelPreview getPreview()
+    {
+        return preview;
+    }
+
+    /**
+     * Returns the list of the layers.
+     *
+     * @return The list.
+     */
+    LayerList getLayers()
+    {
+        return layers;
+    }
+
+    /**
+     * Returns the tile palette.
+     *
+     * @return The palette.
+     */
+    TilePalette getPalette()
+    {
+        return palette;
+    }
+
+    /**
+     * Returns the controls.
+     *
+     * @return The controls.
+     */
+    LevelControls getControls()
+    {
+        return controls;
+    }
+
+    /**
+     * Returns the view with its overlay, its scroll bars and its tools.
+     *
+     * @return The view of the tab.
+     */
+    LevelCanvas getCanvas()
+    {
+        return canvas;
+    }
+
+    /**
+     * Returns the label of the refusal.
+     *
+     * @return The label, shown while the last reload or the last gesture is refused.
+     */
+    JLabel getRefusal()
+    {
+        return refusal;
+    }
+
+    /**
+     * Returns the tileset files a tile layer may name.
+     *
+     * @return Their keys in the resources of the level file, the tileset files of the project without problem under
+     *         its resource folder; empty once the document is closed.
+     */
+    List<String> getTilesets()
+    {
+        final EditDocument document = workspace.getDocument(file);
+        List<String> keys = List.of();
+        if (document != null)
+        {
+            final File folder = ProjectPaths.getResourceFolder(file.getAbsoluteFile().toPath().normalize().toFile(),
+                                                               document.getKey());
+            keys = ProjectPaths.getKeys(workspace, folder, TilesetLoader.FORMAT);
+        }
+        return keys;
+    }
+
+    /**
+     * Binds the actions of the parts and shows the layers.
+     */
+    private void bind()
+    {
+        palette.bind();
+        layers.bind();
+        controls.bind(this::resize, canvas::repaint);
+        canvas.bind();
+        showRefusal(preview.getRefusal() == null ? null : REFUSED + preview.getRefusal());
+        layers.show();
+    }
+
+    /**
+     * Sets the zoom of the view, the scroll bars following.
+     *
+     * @param zoom The zoom.
+     */
+    private void setZoom(int zoom)
+    {
+        canvas.getNavigation().setZoom(zoom);
+    }
+
+    /**
+     * Shows in the palette the tileset of the selected layer.
+     */
+    private void showPalette()
+    {
+        palette.show(preview.getMap(layers.getLayer()));
+    }
+
+    /**
+     * Shows a refusal below the view, or hides it.
+     *
+     * @param message The message, {@code null} to hide the label.
+     */
+    private void showRefusal(String message)
+    {
+        refusal.setText(message == null ? "" : message);
+        refusal.setVisible(message != null);
+    }
+}

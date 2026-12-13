@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.editor.view;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
@@ -225,15 +226,17 @@ final class LevelContent
     }
 
     /**
-     * Draws the level shown: its backgrounds, its layers from the bottom (a tile layer by its map, an object layer by
-     * the sprites of its objects), its emitters, then the outlines of the collision shapes of its objects.
+     * Draws the level shown: its backgrounds, its layers from the bottom but the hidden ones (a tile layer by its map,
+     * an object layer by the sprites of its objects), its emitters, then the outlines of the collision shapes of its
+     * objects.
      *
      * @param buffer The buffer of the frame, under the viewport of the frame.
      * @param frame The frame.
      * @param shapes The shapes of the view.
      * @param alpha The presentation factor.
+     * @param visible The visibility of the layers by their name, a layer not named drawn.
      */
-    void render(CommandBuffer buffer, LevelFrame frame, Shapes shapes, double alpha)
+    void render(CommandBuffer buffer, LevelFrame frame, Shapes shapes, double alpha, Map<String, Boolean> visible)
     {
         if (level != null)
         {
@@ -242,11 +245,13 @@ final class LevelContent
             final int count = layers.size();
             for (int i = 0; i < count; i++)
             {
-                if (layers.get(i) instanceof final ObjectLayer objects)
+                final LevelLayer layer = layers.get(i);
+                final boolean shown = visible.getOrDefault(layer.name(), Boolean.TRUE).booleanValue();
+                if (shown && layer instanceof final ObjectLayer objects)
                 {
                     renderObjects(buffer, frame, firstObjects[i], objects.objects(), alpha);
                 }
-                else
+                else if (shown)
                 {
                     tiles.render(buffer, i, frame);
                 }

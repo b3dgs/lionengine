@@ -603,8 +603,8 @@ final class EditorShell implements WorkspaceListener
     /**
      * Returns the content of the tab of an opened document: its inspector, beside the view of its preview for a format
      * of the table of {@link TabContents} (a particle file, ADR-0366; a sprite sheet file, ADR-0374; an object file,
-     * ADR-0375), started by the timer of the views; the inspector alone, the refusal shown, if the preview cannot be
-     * created.
+     * ADR-0375; a level file, ADR-0389), started by the timer of the views; the inspector alone, the refusal shown, if
+     * the preview cannot be created.
      *
      * @param file The opened file.
      * @param inspector The inspector of its document.

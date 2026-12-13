@@ -16,7 +16,9 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.composition.LevelObjects;
@@ -99,6 +101,14 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * </p>
  *
  * <p>
+ * <b>Hidden layers</b> (level-format.md "The level tab", ADR-0389). A layer of the level can be hidden by its name
+ * ({@link #setLayerVisible(String, boolean)}), the editor's own state, never written in the file: a hidden tile layer
+ * draws no tile, a hidden object layer no sprite; the outlines of the collision shapes of its objects stay drawn, the
+ * debug drawing covering the whole world of the view. A layer keeps its state across the reloads while it keeps its
+ * name.
+ * </p>
+ *
+ * <p>
  * Thread: the runtime thread of its view, the Swing event thread in the desktop editor, which must be the thread of
  * its creation (the owner of its image cache, ADR-0055). Not thread-safe. {@link #close()} removes the objects and
  * releases the maps, the sheets, the backgrounds, the emitters, their images and the texture of the shapes.
@@ -131,6 +141,8 @@ public final class LevelPreview implements ViewScene
     private final LevelFrame frame;
     /** Shapes of the outlines. */
     private final Shapes shapes;
+    /** Visibility of the layers by their name, a layer not named drawn. */
+    private final Map<String, Boolean> layersVisible = new HashMap<>();
     /** Refusal of the last level asked, {@code null} if it is shown. */
     private RuntimeException refusal;
     /** {@code true} once closed. */
@@ -318,6 +330,39 @@ public final class LevelPreview implements ViewScene
     }
 
     /**
+     * Shows or hides a layer of the level in the next frames, by its name: the editor's own state, never written in
+     * the file (ADR-0389). A hidden tile layer draws no tile, a hidden object layer no sprite; the outlines of the
+     * collision shapes of its objects stay drawn. A name no layer has is kept, and applies to a layer that takes it
+     * later.
+     *
+     * @param name The name of the layer (never {@code null}).
+     * @param visible {@code true} to draw the layer, {@code false} to hide it.
+     * @throws IllegalArgumentException If the name is {@code null}.
+     * @throws IllegalStateException If the preview is closed.
+     */
+    public void setLayerVisible(String name, boolean visible)
+    {
+        checkOpen();
+        if (name == null)
+        {
+            throw new IllegalArgumentException("Layer name must not be null");
+        }
+        layersVisible.put(name, Boolean.valueOf(visible));
+    }
+
+    /**
+     * Tells whether a layer is drawn.
+     *
+     * @param name The name of the layer.
+     * @return {@code false} if the layer of that name is hidden ({@link #setLayerVisible(String, boolean)}),
+     *         {@code true} otherwise, by default.
+     */
+    public boolean isLayerVisible(String name)
+    {
+        return layersVisible.getOrDefault(name, Boolean.TRUE).booleanValue();
+    }
+
+    /**
      * Moves the center of the view, without a sweep: the next frame shows it.
      *
      * @param x The horizontal coordinate of the center, in meters.
@@ -495,7 +540,7 @@ public final class LevelPreview implements ViewScene
     {
         checkOpen();
         buffer.setViewport(frame.getViewport());
-        content.render(buffer, frame, shapes, alpha);
+        content.render(buffer, frame, shapes, alpha, layersVisible);
         buffer.resetViewport();
     }
 

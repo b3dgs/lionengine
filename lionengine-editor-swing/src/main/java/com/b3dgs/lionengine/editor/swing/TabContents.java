@@ -34,12 +34,13 @@ import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
+import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.runtime.Clock;
 
 /**
  * The contents of the tabs of the documents: the inspector of a document, the tab of a document whose format has a
  * preview (its inspector beside the view of its preview: a particle file, ADR-0366; a sprite sheet file, ADR-0374; an
- * object definition file, ADR-0375), and a file shown read-only as text.
+ * object definition file, ADR-0375; a level file, ADR-0389), and a file shown read-only as text.
  *
  * <p>
  * The inspector of a document is an {@link InspectorPanel} over the {@link InspectorModel} of the document
@@ -52,7 +53,7 @@ import com.b3dgs.lionengine.runtime.Clock;
  * <p>
  * The tabs with a preview are chosen by the format of their document in one table (object-editors.md "Reuse of phase
  * E3"): {@value ParticleLoader#FORMAT} gives a {@link ParticleTab}, {@value SheetLoader#FORMAT} a {@link SheetTab},
- * {@value ObjectDefinition#FORMAT} an {@link ObjectTab}.
+ * {@value ObjectDefinition#FORMAT} an {@link ObjectTab}, {@value LevelReader#FORMAT} a {@link LevelTab}.
  * </p>
  */
 final class TabContents
@@ -81,12 +82,16 @@ final class TabContents
                 ParticleTab.open(inspector, workspace, file, dialogs, clock);
         final TabFactory sheet = (inspector, workspace, file, dialogs, clock, state) ->
                 SheetTab.open(inspector, workspace, file, dialogs, clock);
+        final TabFactory level = (inspector, workspace, file, dialogs, clock, state) ->
+                LevelTab.open(inspector, workspace, file, dialogs, clock);
         return Map.of(ParticleLoader.FORMAT,
                       particles,
                       SheetLoader.FORMAT,
                       sheet,
                       ObjectDefinition.FORMAT,
-                      ObjectTab::open);
+                      ObjectTab::open,
+                      LevelReader.FORMAT,
+                      level);
     }
 
     /**
@@ -114,7 +119,7 @@ final class TabContents
      *
      * @param document The document, {@code null} for none.
      * @return {@code true} for a format of the table of the tabs: {@value ParticleLoader#FORMAT},
-     *         {@value SheetLoader#FORMAT}, {@value ObjectDefinition#FORMAT}.
+     *         {@value SheetLoader#FORMAT}, {@value ObjectDefinition#FORMAT}, {@value LevelReader#FORMAT}.
      */
     static boolean hasPreview(EditDocument document)
     {
@@ -135,7 +140,7 @@ final class TabContents
      * @return The tab, found again from its content by {@link #getTab(JComponent)}.
      * @throws IllegalArgumentException If the file is not opened or its format has no preview, or the preview cannot be
      *             created (a particle definition that asks for a frame beyond the first, a sheet whose image cannot
-     *             be read); nothing is left open then.
+     *             be read, a level whose tileset file is missing); nothing is left open then.
      */
     static PreviewTab createPreview(JComponent inspector,
                                     Workspace workspace,

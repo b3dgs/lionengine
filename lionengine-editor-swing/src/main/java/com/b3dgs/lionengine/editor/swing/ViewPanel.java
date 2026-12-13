@@ -143,6 +143,34 @@ final class ViewPanel extends JComponent
     }
 
     /**
+     * Returns the horizontal position in the component of a point of the logical frame, as painted: the reverse of
+     * {@link #toFrameX(int)}.
+     *
+     * @param frameX The position in pixels of the logical frame, from its left.
+     * @return The position in the component, in AWT units, rounded down.
+     */
+    int toComponentX(double frameX)
+    {
+        final int scale = fit(getWidth(), getHeight(), logicalWidth, logicalHeight);
+        final int left = (getWidth() - logicalWidth * scale) / 2;
+        return left + (int) Math.floor(frameX * scale);
+    }
+
+    /**
+     * Returns the vertical position in the component of a point of the logical frame, as painted: the reverse of
+     * {@link #toFrameY(int)}.
+     *
+     * @param frameY The position in pixels of the logical frame, from its top.
+     * @return The position in the component, in AWT units, rounded down.
+     */
+    int toComponentY(double frameY)
+    {
+        final int scale = fit(getWidth(), getHeight(), logicalWidth, logicalHeight);
+        final int top = (getHeight() - logicalHeight * scale) / 2;
+        return top + (int) Math.floor(frameY * scale);
+    }
+
+    /**
      * Runs one frame of the view and repaints it; nothing once the view is closed or its loop stopped or failed.
      */
     void iterate()
