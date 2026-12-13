@@ -24,7 +24,8 @@ import java.util.Locale;
  * <p>
  * A weapon is a pattern of shots: how long to wait between two shots, the direction of each bullet, its speed, its
  * life (the speed and the life make the range), its length and the damage it does to a foe. The bolts follow the power
- * of the moth (one, two or three, {@link Stage}); the others have a fixed pattern. Each weapon has its own bullet
+ * of the moth (one, two or three, {@link Stage}); the pattern of a weapon found grows with the power too, its full
+ * pattern at the largest power, so that a weapon taken shoots at the power the moth has. Each weapon has its own bullet
  * and its own icon in the effects sheet, for the pickup and for the display.
  * </p>
  */
@@ -32,9 +33,12 @@ enum Weapon
 {
     /** The bolts: the base weapon, a long cyan beam, the number of bolts following the power of the moth. */
     BOLT(Tuning.RELOAD, 1, Tuning.BOLT_SPEED, Tuning.BOLT_LIFE, Tuning.BOLT_WIDTH),
-    /** The spread: five short orange bullets in a fan ahead, of a shorter range. */
+    /** The spread: three to five short orange bullets in a fan ahead, of a shorter range. */
     SPREAD(0.32, 1, 20.0, 0.5, 0.5),
-    /** The all-round: four green bullets, ahead, up and down at an angle, and behind; each hurts twice. */
+    /**
+     * The all-round: green bullets ahead and behind, then ahead, up and down at an angle, then all four; each hurts
+     * twice.
+     */
     AROUND(0.4, 2, 18.0, 0.8, 0.5);
 
     /** Cell of the bolt in the effects sheet. */
@@ -45,17 +49,44 @@ enum Weapon
     private static final int ICON_CELL = 17;
     /** Degrees per radian. */
     private static final double DEGREES = 180.0 / Math.PI;
-    /** Directions of the bullets of each weapon, in degrees counter-clockwise from straight ahead, by ordinal. */
-    private static final double[][] ANGLES =
+    /**
+     * Directions of the bullets of each weapon at each power, in degrees counter-clockwise from straight ahead, by
+     * ordinal then power minus one. The bolts are shot by {@link Stage} from the power, one bullet straight ahead here.
+     */
+    private static final double[][][] ANGLES =
     {
         {
-            0.0
+            {
+                0.0
+            },
+            {
+                0.0
+            },
+            {
+                0.0
+            }
         },
         {
-            -24.0, -12.0, 0.0, 12.0, 24.0
+            {
+                -12.0, 0.0, 12.0
+            },
+            {
+                -18.0, -6.0, 6.0, 18.0
+            },
+            {
+                -24.0, -12.0, 0.0, 12.0, 24.0
+            }
         },
         {
-            0.0, 45.0, -45.0, 180.0
+            {
+                0.0, 180.0
+            },
+            {
+                0.0, 45.0, -45.0
+            },
+            {
+                0.0, 45.0, -45.0, 180.0
+            }
         }
     };
 
@@ -151,46 +182,50 @@ enum Weapon
     }
 
     /**
-     * Returns the number of bullets of the pattern.
+     * Returns the number of bullets of the pattern at a power.
      *
+     * @param power The power of the moth, from {@code 1} to {@link Tuning#MAX_POWER}.
      * @return The bullets of a shot, at least one.
      */
-    int getCount()
+    int getCount(int power)
     {
-        return ANGLES[ordinal()].length;
+        return ANGLES[ordinal()][power - 1].length;
     }
 
     /**
      * Returns the direction of a bullet.
      *
-     * @param index The bullet, from {@code 0} to {@link #getCount()} excluded.
+     * @param power The power of the moth, from {@code 1} to {@link Tuning#MAX_POWER}.
+     * @param index The bullet, from {@code 0} to {@link #getCount(int)} excluded.
      * @return The angle, in degrees counter-clockwise from straight ahead (to the right).
      */
-    double getAngle(int index)
+    double getAngle(int power, int index)
     {
-        return ANGLES[ordinal()][index];
+        return ANGLES[ordinal()][power - 1][index];
     }
 
     /**
      * Returns the horizontal velocity of a bullet.
      *
+     * @param power The power of the moth.
      * @param index The bullet.
      * @return The velocity, in meters per second, positive to the right.
      */
-    double getVelocityX(int index)
+    double getVelocityX(int power, int index)
     {
-        return speed * Math.cos(getAngle(index) / DEGREES);
+        return speed * Math.cos(getAngle(power, index) / DEGREES);
     }
 
     /**
      * Returns the vertical velocity of a bullet.
      *
+     * @param power The power of the moth.
      * @param index The bullet.
      * @return The velocity, in meters per second, positive up.
      */
-    double getVelocityY(int index)
+    double getVelocityY(int power, int index)
     {
-        return speed * Math.sin(getAngle(index) / DEGREES);
+        return speed * Math.sin(getAngle(power, index) / DEGREES);
     }
 
     /**

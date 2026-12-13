@@ -101,8 +101,8 @@ final class StringsTest
             {
                 assertFalse(strings.get(settings.getMazeKey()).isEmpty(), settings.getMazeKey());
                 settings.cycleMaze(1);
-                settings.switchSide();
-                assertFalse(strings.get(settings.getSideKey()).isEmpty(), settings.getSideKey());
+                settings.cycleSide(1);
+                assertFalse(strings.getChoice(settings.getSide()).isEmpty(), settings.getSide().name());
             }
             for (final String key : PLAY)
             {

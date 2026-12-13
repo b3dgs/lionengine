@@ -38,6 +38,8 @@ final class Paddle
     private final double face;
     /** Length across the court. */
     private double length = Tuning.NORMAL_LENGTH;
+    /** {@code 1} if it faces player 2 (the paddle of player 1), {@code -1} otherwise. */
+    private final int direction;
     /** Smoothness of the motion. */
     private Settings.Smoothness smoothness = Settings.Smoothness.OFF;
     /** Position of the center across the court. */
@@ -64,6 +66,7 @@ final class Paddle
     Paddle(double x, int direction)
     {
         this.x = x;
+        this.direction = direction;
         face = x + direction * Tuning.PADDLE_HALF_THICKNESS;
     }
 
@@ -253,6 +256,16 @@ final class Paddle
     double getFace()
     {
         return face;
+    }
+
+    /**
+     * Returns the direction the paddle faces along the court.
+     *
+     * @return {@code 1} for the paddle of player 1, which faces player 2, {@code -1} for the other one.
+     */
+    int getDirection()
+    {
+        return direction;
     }
 
     /**

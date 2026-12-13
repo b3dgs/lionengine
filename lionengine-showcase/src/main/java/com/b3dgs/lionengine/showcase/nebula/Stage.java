@@ -31,9 +31,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * its last bolt bursts and scores, a rock breaking into two pebbles and every eighth foe leaving a spark; a spark
  * taken raises the power of the moth, from one bolt to two, then three. A foe shot down also drops, at random from
  * the seed, the pickup of a weapon, the spread or the all-round, which the moth takes by touching it: the weapon
- * lasts until the moth is hurt, the bolts then being back. A foe or an orb touching the moth costs it a shield, a
- * power and its weapon, and makes it safe for a while. The flight ends when the waves are over and the sky is empty,
- * or when the last shield is lost. The events and the bursts of a step tell the scene what to play and show.
+ * shoots at the power the moth has ({@link Weapon}) and lasts until the moth is hurt, the bolts then being back. A
+ * foe or an orb touching the moth costs it a shield, a power and its weapon, and makes it safe for a while. The
+ * flight ends when the waves are over and the sky is empty, or when the last shield is lost. The events and the
+ * bursts of a step tell the scene what to play and show.
  * </p>
  */
 final class Stage
@@ -242,9 +243,9 @@ final class Stage
         }
         else
         {
-            for (int i = 0; i < weapon.getCount(); i++)
+            for (int i = 0; i < weapon.getCount(power); i++)
             {
-                sky.addBolt(x, y, weapon, weapon.getVelocityX(i), weapon.getVelocityY(i));
+                sky.addBolt(x, y, weapon, weapon.getVelocityX(power, i), weapon.getVelocityY(power, i));
             }
         }
         reload.start(weapon.getReload(), false);

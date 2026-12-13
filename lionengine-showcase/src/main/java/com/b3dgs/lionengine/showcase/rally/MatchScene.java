@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.rally;
 
 import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.lionengine.Timer;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.MenuInput;
 
@@ -31,6 +32,13 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * or the wall. A point shakes the court and flashes the screen; the end of a match does it longer, in the color of
  * the winner. {@code TAB} turns the court at any time, and the keys follow the new view; {@code ESCAPE} goes back to
  * the menu, as does a click or {@code ENTER} once the match is won.
+ * </p>
+ *
+ * <p>
+ * In the demo ({@link Settings.Mode#CPU_VS_CPU}) the computer plays both paddles and the input moves neither: a click,
+ * {@code ENTER} or the serve key goes back to the menu at any time, and a new match starts
+ * {@value Tuning#DEMO_RESTART} seconds after the end of one. The system cursor is hidden during a match and shown
+ * again in the menu.
  * </p>
  */
 final class MatchScene implements Scene
@@ -58,6 +66,8 @@ final class MatchScene implements Scene
     private final Trail trail = new Trail();
     /** {@code true} while the paddle of player 1 follows the mouse. */
     private boolean mouse;
+    /** Time left before the next match of the demo, running once a match of the demo is over. */
+    private final Timer restart = new Timer();
 
     /**
      * Creates the scene.
@@ -75,7 +85,17 @@ final class MatchScene implements Scene
     @Override
     public void enter()
     {
+        start();
+        game.setCursorVisible(false);
+    }
+
+    /**
+     * Starts a match with the current settings.
+     */
+    private void start()
+    {
         final Settings settings = game.getSettings();
+        restart.stop();
         match.start(settings);
         hud.prepare(settings);
         game.getCourt().setView(settings.getView());
@@ -89,10 +109,8 @@ final class MatchScene implements Scene
     {
         game.getCourt().update(stepSeconds);
         final Controls controls = game.getControls();
-        if (controls.getInput().wasPressed(Controls.BACK) || match.isOver() && isAgainAsked(controls))
-        {
-            game.showMenu();
-        }
+        final boolean demo = game.getSettings().getMode().isDemo();
+        leave(controls, demo, stepSeconds);
         if (controls.getInput().wasPressed(Controls.ROTATE))
         {
             final Settings settings = game.getSettings();
@@ -109,12 +127,35 @@ final class MatchScene implements Scene
         game.getSounds().play(events);
         if ((events & Match.EVENT_OVER) != 0)
         {
+            if (demo)
+            {
+                restart.start(Tuning.DEMO_RESTART, false);
+            }
             final int color = match.getWinner() == Match.FIRST ? Hud.CYAN : Hud.MAGENTA;
             game.getCourt().impact(Tuning.END_SHAKE, Tuning.END_EFFECT, color);
         }
         else if ((events & Match.EVENT_GOAL) != 0)
         {
             game.getCourt().impact(Tuning.SHAKE, Tuning.POINT_EFFECT, NO_TINT);
+        }
+    }
+
+    /**
+     * Goes back to the menu when the player asks, and starts the next match of the demo once its delay is over.
+     *
+     * @param controls The input.
+     * @param demo {@code true} in the demo.
+     * @param stepSeconds The step duration, in seconds.
+     */
+    private void leave(Controls controls, boolean demo, double stepSeconds)
+    {
+        if (controls.getInput().wasPressed(Controls.BACK) || (demo || match.isOver()) && isAgainAsked(controls))
+        {
+            game.showMenu();
+        }
+        if (demo && restart.update(stepSeconds) > 0)
+        {
+            start();
         }
     }
 
@@ -135,7 +176,7 @@ final class MatchScene implements Scene
     }
 
     /**
-     * Tells whether the player asks to leave the end of the match.
+     * Tells whether the player asks to leave the end of the match, or the demo at any time.
      *
      * @param controls The input.
      * @return {@code true} on a click, {@code ENTER}, the serve key or {@code A} of the first gamepad.
@@ -148,12 +189,31 @@ final class MatchScene implements Scene
     }
 
     /**
-     * Reads the input of player 1: the mouse, the first gamepad, and the keyboard when it is not the second player's.
+     * Reads the input of player 1: the mouse, the first gamepad, and the keyboard when it is not the second player's;
+     * nothing in the demo, where the computer plays it.
      *
      * @param controls The input.
      * @param paddle The paddle of player 1, given its input.
      */
     private void readFirst(Controls controls, Paddle paddle)
+    {
+        if (game.getSettings().getMode().isDemo())
+        {
+            paddle.clear();
+        }
+        else
+        {
+            readPlayer(controls, paddle);
+        }
+    }
+
+    /**
+     * Reads the input of player 1 when it is a human.
+     *
+     * @param controls The input.
+     * @param paddle The paddle of player 1, given its input.
+     */
+    private void readPlayer(Controls controls, Paddle paddle)
     {
         final boolean keyboard = game.getSettings().getMode() != Settings.Mode.TWO_PLAYERS;
         final double move = strongest(keyboard ? controls.getMove() : 0.0, controls.getPadMove());
@@ -270,7 +330,8 @@ final class MatchScene implements Scene
     @Override
     public void exit()
     {
-        // The match holds nothing of its own: the images belong to the game.
+        // The match holds nothing else of its own: the images belong to the game.
+        game.setCursorVisible(true);
     }
 
     @Override

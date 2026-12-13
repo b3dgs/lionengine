@@ -34,7 +34,8 @@ import com.b3dgs.lionengine.resources.file.FileStorageProvider;
  *
  * <p>
  * The wiring of a desktop game: create the platform with the logical frame size and the first display request (a
- * window twice the frame, {@link DisplayOptions#initialRequest(int, int)}), give the window the title and
+ * full window over the desktop, {@link DisplayOptions#desktopRequest(int, int)}, which the settings file of the game
+ * replaces when it holds a choice), give the window the title and
  * the icon of the game ({@link GameIcon}, ADR-0187), attach its render backend, create the game,
  * attach the input of the platform to its input state, and open Java Sound on the loop's inbox; without a sound device
  * the game plays silently. The game then runs until the window is closed or the player quits.

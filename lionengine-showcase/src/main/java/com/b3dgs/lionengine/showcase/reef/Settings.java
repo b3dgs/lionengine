@@ -26,7 +26,8 @@ import com.b3dgs.lionengine.showcase.SettingsReader;
  * Game options chosen in the menu: who plays, the side, the jellies, the maze, the difficulty, the lives, the volumes
  * and the keys of the two players. The display options belong to
  * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in the settings file of the game between two runs
- * (REQ-SAVE-006, ADR-0193): the options by their name, the difficulty by the name of its constant, then the keys.
+ * (REQ-SAVE-006, ADR-0193): the options by their name, the side and the difficulty by the name of their constant,
+ * then the keys.
  *
  * <p>
  * Keys: four per player, in the order of {@link Direction#MOVES} (up, left, down, right), player 1 first: slot
@@ -50,14 +51,10 @@ final class Settings implements SettingsContent
     {
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"
     };
-    /** Key of the text of the normal side. */
-    private static final String PUFFER = "side.puffer";
-    /** Key of the text of the reverse side. */
-    private static final String JELLY = "side.jelly";
     /** Member of the settings file: the number of players. */
     private static final String MEMBER_PLAYERS = "players";
-    /** Member of the settings file: whether the players are the jellies. */
-    private static final String MEMBER_REVERSE = "reverse";
+    /** Member of the settings file: the side of the players, by its name. */
+    private static final String MEMBER_SIDE = "side";
     /** Member of the settings file: the number of jellies. */
     private static final String MEMBER_HUNTERS = "hunters";
     /** Member of the settings file: the maze. */
@@ -106,8 +103,8 @@ final class Settings implements SettingsContent
     private final KeySlots keys = new KeySlots(Key.UP, Key.LEFT, Key.DOWN, Key.RIGHT, Key.W, Key.A, Key.S, Key.D);
     /** Number of players. */
     private int players = 1;
-    /** {@code true} in the reverse mode: the players are jellies. */
-    private boolean reverse;
+    /** Side of the players. */
+    private Side side = Side.PUFFER;
     /** Number of jellies. */
     private int hunters = Tuning.DEFAULT_HUNTERS;
     /** Maze: a crafted layout, or {@link #RANDOM_MAZE}. */
@@ -134,8 +131,8 @@ final class Settings implements SettingsContent
     {
         writer.name(MEMBER_PLAYERS)
               .value(players)
-              .name(MEMBER_REVERSE)
-              .value(reverse)
+              .name(MEMBER_SIDE)
+              .value(side.name())
               .name(MEMBER_HUNTERS)
               .value(hunters)
               .name(MEMBER_MAZE)
@@ -155,7 +152,7 @@ final class Settings implements SettingsContent
     public void read(SettingsReader reader)
     {
         players = reader.getInt(MEMBER_PLAYERS, players, 1, Round.MAX_PLAYERS);
-        reverse = reader.getBoolean(MEMBER_REVERSE, reverse);
+        side = reader.getEnum(MEMBER_SIDE, Side.class, side);
         hunters = reader.getInt(MEMBER_HUNTERS, hunters, Tuning.MIN_HUNTERS, Tuning.MAX_HUNTERS);
         maze = reader.getInt(MEMBER_MAZE, maze, 0, RANDOM_MAZE);
         difficulty = reader.getEnum(MEMBER_DIFFICULTY, Difficulty.class, difficulty);
@@ -176,11 +173,14 @@ final class Settings implements SettingsContent
     }
 
     /**
-     * Switches between the puffer and the jellies.
+     * Changes the side of the players: the puffer, the jellies, then the spectator.
+     *
+     * @param step {@code 1} for the next side, {@code -1} for the previous one.
      */
-    void switchSide()
+    void cycleSide(int step)
     {
-        reverse = !reverse;
+        final Side[] values = Side.values();
+        side = values[Math.floorMod(side.ordinal() + step, values.length)];
     }
 
     /**
@@ -265,23 +265,13 @@ final class Settings implements SettingsContent
     }
 
     /**
-     * Tells whether the players are the jellies.
+     * Returns the side of the players.
      *
-     * @return {@code true} in the reverse mode.
+     * @return The side.
      */
-    boolean isReverse()
+    Side getSide()
     {
-        return reverse;
-    }
-
-    /**
-     * Returns the key of the text of the side of the players.
-     *
-     * @return The key, {@code side.puffer} or {@code side.jelly}.
-     */
-    String getSideKey()
-    {
-        return reverse ? JELLY : PUFFER;
+        return side;
     }
 
     /**

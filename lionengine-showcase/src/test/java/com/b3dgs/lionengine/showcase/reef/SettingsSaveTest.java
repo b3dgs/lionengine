@@ -363,7 +363,7 @@ final class SettingsSaveTest
     void testValueNoLongerOffered()
     {
         saves.put(NAME,
-                  "{\"format\": \"showcase.reef.settings\", \"version\": 1, \"players\": 9, \"reverse\": \"yes\","
+                  "{\"format\": \"showcase.reef.settings\", \"version\": 1, \"players\": 9, \"side\": \"BOTH\","
                         + " \"hunters\": 2, \"maze\": 99, \"difficulty\": \"IMPOSSIBLE\", \"lives\": 5,"
                         + " \"music\": 11, \"effects\": 2,"
                         + " \"keys\": [\"KEY_UP\", \"KEY_UP\", \"KEY_UP\", \"KEY_UP\","
@@ -374,7 +374,7 @@ final class SettingsSaveTest
 
         assertEquals(9, saves.getWarnings(), saves.getMessages().toString());
         assertEquals(1, game.getSettings().getPlayers());
-        assertFalse(game.getSettings().isReverse());
+        assertEquals(Side.PUFFER, game.getSettings().getSide());
         assertEquals(2, game.getSettings().getHunters());
         assertEquals(0, game.getSettings().getMaze());
         assertEquals(Difficulty.NORMAL, game.getSettings().getDifficulty());

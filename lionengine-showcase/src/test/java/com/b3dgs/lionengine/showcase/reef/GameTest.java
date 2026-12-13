@@ -239,7 +239,7 @@ final class GameTest
     {
         tap(Key.UP, 5);
         tap(Key.RIGHT);
-        assertTrue(game.getSettings().isReverse());
+        assertEquals(Side.JELLY, game.getSettings().getSide());
         tap(Key.DOWN, 5);
         final Round round = play();
         assertTrue(round.isReverse());
@@ -257,6 +257,40 @@ final class GameTest
             left += pearl ? 1 : 0;
         }
         assertTrue(left < pearls - 5, "Pearls eaten by the computer: " + (pearls - left));
+    }
+
+    /**
+     * As a spectator the computer plays both sides: the puffer eats pearls by itself, the arrows move nothing, and no
+     * player scores (ADR-0378).
+     */
+    @Test
+    void testSpectator()
+    {
+        tap(Key.UP, 5);
+        tap(Key.LEFT);
+        assertEquals(Side.SPECTATOR, game.getSettings().getSide());
+        tap(Key.DOWN, 5);
+        final Round round = play();
+        assertTrue(round.isSpectator());
+        assertEquals(0, round.getPlayers());
+        int total = 0;
+        for (final boolean pearl : round.getPearls())
+        {
+            total += pearl ? 1 : 0;
+        }
+
+        game.getInput().press(Key.LEFT);
+        frames(SECOND * 3);
+        game.getInput().release(Key.LEFT);
+
+        assertTrue(round.getTime() > 0.0);
+        assertEquals(0, round.getScore(0));
+        int pearls = 0;
+        for (final boolean pearl : round.getPearls())
+        {
+            pearls += pearl ? 1 : 0;
+        }
+        assertTrue(pearls < total, "Pearls eaten by the computer");
     }
 
     /**

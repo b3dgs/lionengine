@@ -20,6 +20,7 @@
     "option.p2_right": "J2 DIREITA",
     "side.puffer": "BAIACU",
     "side.jelly": "ÁGUA-VIVA",
+    "side.spectator": "ESPECTADOR",
     "maze.coral": "CORAL",
     "maze.wreck": "NAUFRÁGIO",
     "maze.trench": "FOSSA",
@@ -41,6 +42,7 @@
     "hud.resume": "P: CONTINUAR   ESC: MENU",
     "hud.eat": "COMA TODAS AS PÉROLAS!",
     "hud.hunt": "PEGUE O PUFF!",
+    "hud.watch": "O COMPUTADOR JOGA DOS DOIS LADOS",
     "board.p1": "J1",
     "board.p2": "J2"
   }

@@ -91,6 +91,8 @@ final class Hud
     private static final String EAT = "hud.eat";
     /** Key of the hint at the start, for the jellies. */
     private static final String HUNT = "hud.hunt";
+    /** Key of the hint of a spectator. */
+    private static final String WATCH = "hud.watch";
     /** Separator of a label and its number. */
     private static final char SPACE = ' ';
     /** Capacity of the number buffer. */
@@ -129,7 +131,10 @@ final class Hud
     void render(Round round, boolean paused)
     {
         band(0, TOP);
-        text.draw(label(P1, round.getScore(0)), MARGIN, TEXT_Y, 2, Board.PLAYER1);
+        if (round.getPlayers() > 0)
+        {
+            text.draw(label(P1, round.getScore(0)), MARGIN, TEXT_Y, 2, Board.PLAYER1);
+        }
         if (round.getPlayers() > 1)
         {
             text.drawRight(label(P2, round.getScore(1)), (double) Game.WIDTH - MARGIN, TEXT_Y, 2, Board.PLAYER2);
@@ -163,7 +168,7 @@ final class Hud
         final RoundState state = round.getState();
         if (state == RoundState.READY)
         {
-            message(READY, round.isReverse() ? HUNT : EAT, MenuScene.GOLD);
+            message(READY, hint(round), MenuScene.GOLD);
         }
         else if (state == RoundState.CLEARED)
         {
@@ -173,6 +178,26 @@ final class Hud
         {
             message(round.isReverse() ? ESCAPED : OVER, BACK, MenuScene.CORAL);
         }
+    }
+
+    /**
+     * Returns the key of the hint at the start of a level.
+     *
+     * @param round The game.
+     * @return The hint of the side of the players.
+     */
+    private static String hint(Round round)
+    {
+        final String hint;
+        if (round.isSpectator())
+        {
+            hint = WATCH;
+        }
+        else
+        {
+            hint = round.isReverse() ? HUNT : EAT;
+        }
+        return hint;
     }
 
     /**

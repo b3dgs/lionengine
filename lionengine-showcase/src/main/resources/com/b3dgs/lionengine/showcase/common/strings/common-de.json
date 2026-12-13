@@ -29,7 +29,7 @@
     "value.on": "AN",
     "value.off": "AUS",
     "display.windowed": "FENSTER",
-    "display.full_window": "RANDLOSES FENSTER",
+    "display.full_window": "RANDLOS",
     "display.full_screen": "VOLLBILD",
     "display.desktop": "DESKTOP",
     "gamepad.seat": "GAMEPAD {0}: {1}",

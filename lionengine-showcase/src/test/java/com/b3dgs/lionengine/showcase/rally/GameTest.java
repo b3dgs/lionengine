@@ -468,7 +468,7 @@ final class GameTest
         effective = platform.getEffectiveResult().effective();
         assertEquals(ScreenMode.FULL_SCREEN, effective.screenMode());
         assertEquals(LARGE, effective.displayMode());
-        assertEquals("1920X1080", game.getDisplay().getResolutionLabel(game.getStrings()));
+        assertEquals("1920X1080@60", game.getDisplay().getResolutionLabel(game.getStrings()));
     }
 
     /**
@@ -517,6 +517,37 @@ final class GameTest
         input.release(Key.UP);
         frames(1);
         assertTrue(match.getFirstScore() + match.getSecondScore() > 0, "A point within 7 s");
+    }
+
+    /**
+     * The demo mode plays a match with no input, starts a new one a few seconds after its end, and {@code ENTER} goes
+     * back to the menu (ADR-0378).
+     */
+    @Test
+    void testDemo()
+    {
+        choose(MenuOption.MODE);
+        tap(Key.RIGHT);
+        tap(Key.RIGHT);
+        assertEquals(Settings.Mode.CPU_VS_CPU, game.getSettings().getMode());
+        assertEquals("CPU VS CPU", MenuOption.MODE.getValue(game));
+        assertTrue(MenuOption.DIFFICULTY.isActive(game));
+        choose(MenuOption.PLAY);
+        tap(Key.ENTER);
+        final Match match = getMatch();
+        for (int i = 0; i < 100_000 && !match.isOver(); i++)
+        {
+            frames(1);
+        }
+        assertTrue(match.isOver(), "The demo plays a whole match");
+
+        frames((int) (Tuning.DEMO_RESTART * 60.0) + 2);
+        assertFalse(match.isOver());
+        assertEquals(0, match.getFirstScore() + match.getSecondScore());
+        assertInstanceOf(MatchScene.class, game.getScenes().getActive());
+
+        tap(Key.ENTER);
+        assertInstanceOf(MenuScene.class, game.getScenes().getActive());
     }
 
     /**

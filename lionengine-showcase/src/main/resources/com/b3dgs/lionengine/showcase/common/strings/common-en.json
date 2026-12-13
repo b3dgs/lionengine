@@ -29,7 +29,7 @@
     "value.on": "ON",
     "value.off": "OFF",
     "display.windowed": "WINDOWED",
-    "display.full_window": "FULL WINDOW",
+    "display.full_window": "BORDERLESS",
     "display.full_screen": "FULL SCREEN",
     "display.desktop": "DESKTOP",
     "gamepad.seat": "PAD {0}: {1}",

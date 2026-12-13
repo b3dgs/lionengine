@@ -107,6 +107,10 @@ final class Hud
     private static final String YOU = "you";
     /** The computer, in the keys of its texts. */
     private static final String CPU = "cpu";
+    /** The computer as player 1 in the demo, in the keys of its texts. */
+    private static final String CPU1 = "cpu1";
+    /** The computer as player 2 in the demo, in the keys of its texts. */
+    private static final String CPU2 = "cpu2";
     /** No hint. */
     private static final String NONE = "";
 
@@ -153,6 +157,12 @@ final class Hud
             setLabels(P1, P2);
             firstHint = format(SERVE_CLICK, firstLabel);
             secondHint = format(SERVE_KEY, secondLabel, serve);
+        }
+        else if (mode.isDemo())
+        {
+            setLabels(CPU1, CPU2);
+            firstHint = NONE;
+            secondHint = NONE;
         }
         else
         {

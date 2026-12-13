@@ -94,7 +94,7 @@ final class MenuScene implements Scene, UiListener
     /** Key of the help line while a key is captured. */
     private static final String CAPTURE = "menu.capture";
     /** Where the options are put. */
-    private static final MenuLayout LAYOUT = new MenuLayout(2, 104, 22, 170, 470);
+    private static final MenuLayout LAYOUT = new MenuLayout(2, 104, 22, 160, 480);
     /** Scale of the title. */
     private static final int TITLE_SCALE = 6;
     /** Top of the title. */
