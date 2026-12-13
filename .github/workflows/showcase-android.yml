@@ -5,6 +5,8 @@
 # six games of the CI. Moonlit Colonnade has no Android activity (ADR-0304). The APK is signed with the debug key of the
 # runner: it installs on a device that allows applications from unknown sources (adb install or the file itself), and
 # a later build signed with another debug key replaces it only after the earlier one is uninstalled.
+# The cache has a key of its own, not the one of the android job of build.yml, which downloads more (the scheme is
+# described at the top of build.yml).
 name: showcase-android
 
 on:
@@ -36,15 +38,18 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - name: Restore the cache
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
             ~/.m2/repository
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: android-${{ hashFiles('**/pom.xml', 'android/**/*.kts', 'android/gradle/**') }}
-          restore-keys: android-
+          key: showcase-android-${{ hashFiles('**/pom.xml', 'android/**/*.kts', 'android/gradle/**') }}
+          restore-keys: |
+            showcase-android-${{ hashFiles('**/pom.xml', 'android/**/*.kts', 'android/gradle/**') }}-partial-
+            showcase-android-
 
       - name: Java and Maven
         uses: ./.github/actions/setup-build
@@ -88,3 +93,14 @@ jobs:
           path: ${{ runner.temp }}/apk/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      # Saved here and not by a post step, which a failed job skips (the scheme is described in build.yml).
+      - name: Save the cache, also after a failure or a cancellation
+        if: always() && steps.cache.outputs.cache-primary-key != '' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.cache.outputs.cache-primary-key }}${{ job.status != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}
