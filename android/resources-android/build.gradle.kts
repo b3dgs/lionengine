@@ -15,7 +15,7 @@ val engineVersion = gradle.extra["lionengine.version"] as String
 
 android {
     namespace = "com.b3dgs.lionengine.resources.android"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         minSdk = 26

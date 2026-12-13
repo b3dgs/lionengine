@@ -1,7 +1,7 @@
 # Versions of the Android verification build (ADR-0012, ADR-0044). Every entry has its row in
 # docs/dependencies.md; a bump is an ordinary dependency change recorded there and in docs/android-compatibility.md.
 [versions]
-android-gradle-plugin = "9.2.1"
+android-gradle-plugin = "9.5.3"
 desugar-jdk-libs = "2.1.5"
 androidx-test-runner = "1.7.0"
 androidx-test-ext-junit = "1.3.0"
