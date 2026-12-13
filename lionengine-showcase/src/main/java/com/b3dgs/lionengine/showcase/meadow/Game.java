@@ -19,7 +19,9 @@ package com.b3dgs.lionengine.showcase.meadow;
 import java.util.List;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.composition.LevelObjectKind;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
@@ -54,6 +56,8 @@ public final class Game extends ShowcaseGame
     public static final int WIDTH = 640;
     /** Logical frame height in pixels. */
     public static final int HEIGHT = 360;
+    /** Registry id of a monster placed in the level, an object kind of {@link #getLevelObjects()}. */
+    public static final String MONSTER = LevelKinds.MONSTER;
 
     /** Name of the game: its package, the folder of its settings file. */
     private static final String NAME = "meadow";
@@ -100,6 +104,20 @@ public final class Game extends ShowcaseGame
     public static List<Action> getActions()
     {
         return Controls.bindings(new Settings()).getActions();
+    }
+
+    /**
+     * Returns the object kinds the level places by registry id, with the schemas of their values: the editor launcher
+     * of the game gives them to the editor, which checks and imports the objects of the level with them
+     * (level-format.md decision 27, ADR-0390). The game creates its monsters through kinds of the same ids and schemas.
+     *
+     * @return The object kinds, {@link #MONSTER} with its value {@code kind}; their factories read the values, and the
+     *         kinds they return refuse to create an object.
+     * @since 11.0.0
+     */
+    public static Registry<LevelObjectKind> getLevelObjects()
+    {
+        return LevelKinds.create(LevelKinds.NOT_BUILT);
     }
 
     /**

@@ -17,7 +17,8 @@
 package com.b3dgs.lionengine.showcase.meadow;
 
 /**
- * The tiles of the tileset {@code levels/meadow.tsj}, 32 by 32 pixels, one meter each, as the level uses them.
+ * The tiles of the tileset file {@code levels/meadow-tiles.json}, 32 by 32 pixels, one meter each, as the level uses
+ * them.
  *
  * <p>
  * The ground joins its neighbors: grass on top when nothing solid is above, dirt under it, with a rounded edge on a

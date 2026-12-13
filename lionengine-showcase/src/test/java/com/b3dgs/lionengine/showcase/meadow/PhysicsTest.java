@@ -25,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -33,10 +32,12 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.dynamics.BodyType;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.level.LevelObject;
+import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.physics.ConvexShape;
 import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.tilemap.TiledLevel;
-import com.b3dgs.lionengine.tilemap.TiledObject;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -245,12 +246,13 @@ final class PhysicsTest
     @Test
     void testMissingDefinition()
     {
-        final TiledObject start = new TiledObject("", "start", 1.0, 1.0, 0.0, 0.0, Map.of());
-        final TiledObject den = new TiledObject("", "den", 5.0, 1.0, 2.0, 3.0, Map.of());
-        final TiledObject body = new TiledObject("", "body", 3.0, 2.0, 0.0, 0.0, Map.of("definition", "missing"));
-        final TiledLevel tiled = new TiledLevel(assets.getMap(), List.of(start, den, body));
+        final LevelShape start = new LevelShape("start", LevelShape.Kind.POINT, List.of(1.0, 1.0));
+        final LevelShape den = new LevelShape("den", LevelShape.Kind.RECTANGLE, List.of(5.0, 1.0, 2.0, 3.0));
+        final LevelObject body = new LevelObject(new ResourceKey("levels/missing.json"), null, null, 3.0, 2.0, null);
+        final TileMap map = assets.getMap();
+        final com.b3dgs.lionengine.level.Level level = LevelTest.level(map, List.of(body), List.of(start, den));
 
-        assertThrows(ResourceException.class, () -> new Level(tiled));
+        assertThrows(ResourceException.class, () -> new Level(level, map));
     }
 
     /**

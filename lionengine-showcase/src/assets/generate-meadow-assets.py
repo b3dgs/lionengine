@@ -13,7 +13,7 @@ image row per screen row, and repeat side by side; the palette of the tiles hold
 The sprites and the tiles are drawn part by part and lit from the top left by shading.py of the same folder: each part
 is a small volume that drops a shadow on the parts below it. The 5 by 7 glyphs of the font come from the Neon Rally
 script of the same folder, given a dark outline here; the tone shapes come from the Pearl Puff script. The level
-itself, levels/meadow.tmj with its tileset levels/meadow.tsj, is edited in Tiled.
+itself, levels/meadow.json with its tileset file levels/meadow-tiles.json, is edited with the editor of the engine.
 """
 import importlib.util
 import math

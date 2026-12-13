@@ -130,15 +130,17 @@ final class ShowcaseRoundTripTest
             roundTrip(files, games.get(folder), counts);
         }
 
-        assertEquals(Map.of("lionengine.autotile", 6,
-                            "lionengine.background", 1,
-                            "lionengine.items", 1,
-                            "lionengine.object", 2,
-                            "lionengine.panel", 3,
-                            "lionengine.particles", 26,
-                            "lionengine.sheet", 31,
-                            "lionengine.strings", 42,
-                            "lionengine.water", 1),
+        assertEquals(Map.ofEntries(Map.entry("lionengine.autotile", Integer.valueOf(6)),
+                                   Map.entry("lionengine.background", Integer.valueOf(1)),
+                                   Map.entry("lionengine.items", Integer.valueOf(1)),
+                                   Map.entry("lionengine.level", Integer.valueOf(1)),
+                                   Map.entry("lionengine.object", Integer.valueOf(2)),
+                                   Map.entry("lionengine.panel", Integer.valueOf(3)),
+                                   Map.entry("lionengine.particles", Integer.valueOf(26)),
+                                   Map.entry("lionengine.sheet", Integer.valueOf(31)),
+                                   Map.entry("lionengine.strings", Integer.valueOf(42)),
+                                   Map.entry("lionengine.tileset", Integer.valueOf(1)),
+                                   Map.entry("lionengine.water", Integer.valueOf(1))),
                      counts);
     }
 }

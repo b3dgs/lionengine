@@ -167,8 +167,9 @@ final class Actors implements FollowLookup
      * @param kind The kind.
      * @param x The horizontal center, in meters.
      * @param y The bottom, in meters.
+     * @return The ID of the monster, pending.
      */
-    void addMonster(Kind kind, double x, double y)
+    long addMonster(Kind kind, double x, double y)
     {
         final double width = kind == Kind.BEE ? 0.7 : 0.8;
         final double height = kind.isWalker() ? 0.7 : 0.6;
@@ -180,6 +181,7 @@ final class Actors implements FollowLookup
             addGravity(id);
             jumpables.add(id);
         }
+        return id;
     }
 
     /**
