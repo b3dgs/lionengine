@@ -34,19 +34,27 @@ import com.b3dgs.lionengine.level.Level;
 
 /**
  * The view of the level tab and what the pointer does in it (level-format.md "The level tab", decisions 22 and 23,
- * ADR-0389): the view of the {@link LevelPreview} under its {@link LevelOverlay}, with the scroll bars of its
- * {@link LevelNavigation}. The left button runs the selected tool on the selected layer ({@link TilePainter}), the
- * gesture applied as one group at the release; the middle button drags the level; the cell under the pointer is
- * outlined. Thread: the Swing event thread.
+ * ADR-0389, ADR-0391): the view of the {@link LevelPreview} under its {@link LevelOverlay}, with the scroll bars of its
+ * {@link LevelNavigation}. The left button runs the selected tool on the selected layer, a tile tool by the
+ * {@link TilePainter}, an object or shape tool by the {@link ObjectTools}, each gesture applied as one group; the
+ * positions of the object tools snap to half a tile unless the menu shortcut key of the system is held; the middle
+ * button drags the level; the cell under the pointer is outlined. While the view has the focus, {@code Delete} removes
+ * the selected object or shape and {@code Escape} drops the gesture ({@link LevelKeys}). Thread: the Swing event
+ * thread.
  */
 final class LevelCanvas
 {
+    /** The distance a point may be from a shape or a point to pick it, in AWT units. */
+    static final int PICK = 6;
+
     /** The view. */
     private final ViewPanel view;
     /** The view of the level. */
     private final LevelPreview preview;
     /** The tile tools. */
     private final TilePainter painter;
+    /** The object and shape tools. */
+    private final ObjectTools tools;
     /** The overlay. */
     private final LevelOverlay overlay;
     /** The navigation. */
@@ -65,6 +73,7 @@ final class LevelCanvas
      *
      * @param view The view of the level preview (never {@code null}).
      * @param palette The palette (never {@code null}).
+     * @param tools The object and shape tools (never {@code null}).
      * @param tool Gives the selected tool (never {@code null}).
      * @param layer Gives the index of the selected layer (never {@code null}).
      * @param grid Tells whether the grid is shown (never {@code null}).
@@ -72,6 +81,7 @@ final class LevelCanvas
      */
     LevelCanvas(ViewPanel view,
                 TilePalette palette,
+                ObjectTools tools,
                 Supplier<LevelTool> tool,
                 IntSupplier layer,
                 BooleanSupplier grid,
@@ -80,12 +90,13 @@ final class LevelCanvas
         super();
 
         this.view = view;
+        this.tools = tools;
         this.tool = tool;
         this.layer = layer;
         this.post = post;
         preview = (LevelPreview) view.getView().getScene();
         painter = new TilePainter(preview, palette);
-        overlay = new LevelOverlay(preview, painter, grid);
+        overlay = new LevelOverlay(preview, painter, tools, grid);
         navigation = new LevelNavigation(preview, view);
         layered = overlay.over(view);
     }
@@ -100,6 +111,7 @@ final class LevelCanvas
         final MouseAdapter pointer = new Pointer(this);
         view.addMouseListener(pointer);
         view.addMouseMotionListener(pointer);
+        LevelKeys.bind(view, this::remove, this::cancel);
         navigation.bind();
         return this;
     }
@@ -120,18 +132,44 @@ final class LevelCanvas
     }
 
     /**
+     * Starts a gesture of the selected tool on the selected layer at a point of the view, by a single click, the
+     * positions snapped.
+     *
+     * @param x The horizontal position in the view, in AWT units.
+     * @param y The vertical position in the view, in AWT units.
+     * @return {@code true} if a gesture started, a tile was picked, an item was selected or a group was applied.
+     */
+    boolean press(int x, int y)
+    {
+        return press(x, y, 1, false);
+    }
+
+    /**
      * Starts a gesture of the selected tool on the selected layer at a point of the view.
      *
      * @param x The horizontal position in the view, in AWT units.
      * @param y The vertical position in the view, in AWT units.
-     * @return {@code true} if a gesture started or a tile was picked.
+     * @param clicks The number of clicks of the press, {@code 2} for a double click.
+     * @param free {@code true} if the positions of the object tools do not snap to half a tile.
+     * @return {@code true} if a gesture started, a tile was picked, an item was selected or a group was applied.
      */
-    boolean press(int x, int y)
+    boolean press(int x, int y, int clicks, boolean free)
     {
-        final Point cell = toCell(x, y);
-        final boolean pressed = cell != null && painter.press(tool.get(), layer.getAsInt(), cell.x, cell.y);
+        final LevelTool pressed = tool.get();
+        final boolean done;
+        if (pressed.isTiles())
+        {
+            final Point cell = toCell(x, y);
+            done = cell != null && painter.press(pressed, layer.getAsInt(), cell.x, cell.y);
+        }
+        else
+        {
+            tools.point(toMetersX(x), toMetersY(y), free);
+            done = preview.getLevel() != null
+                   && tools.press(pressed, layer.getAsInt(), toMetersX(x), toMetersY(y), getTolerance(x), clicks);
+        }
         layered.repaint();
-        return pressed;
+        return done;
     }
 
     /**
@@ -142,12 +180,24 @@ final class LevelCanvas
      */
     void drag(int x, int y)
     {
+        drag(x, y, false);
+    }
+
+    /**
+     * Continues the gesture to a point of the view.
+     *
+     * @param x The horizontal position in the view, in AWT units.
+     * @param y The vertical position in the view, in AWT units.
+     * @param free {@code true} if the positions of the object tools do not snap to half a tile.
+     */
+    void drag(int x, int y, boolean free)
+    {
         final Point cell = toCell(x, y);
         if (cell != null)
         {
             painter.drag(cell.x, cell.y);
         }
-        hover(x, y);
+        hover(x, y, free);
     }
 
     /**
@@ -159,15 +209,54 @@ final class LevelCanvas
      */
     boolean release(int x, int y)
     {
+        return release(x, y, false);
+    }
+
+    /**
+     * Ends the gesture at a point of the view and applies its group.
+     *
+     * @param x The horizontal position in the view, in AWT units.
+     * @param y The vertical position in the view, in AWT units.
+     * @param free {@code true} if the positions of the object tools do not snap to half a tile.
+     * @return {@code true} if a group was applied to the document.
+     */
+    boolean release(int x, int y, boolean free)
+    {
         boolean applied = false;
         if (painter.isActive())
         {
-            drag(x, y);
+            drag(x, y, free);
             final LevelEdit edit = painter.release();
             applied = edit != null && post.test(edit);
         }
+        else if (tools.isActive() && preview.getLevel() != null)
+        {
+            applied = tools.release(toMetersX(x), toMetersY(y), free);
+        }
         layered.repaint();
         return applied;
+    }
+
+    /**
+     * Removes the selected object or shape, one group.
+     *
+     * @return {@code true} if it was removed.
+     */
+    boolean remove()
+    {
+        final boolean removed = tools.remove();
+        layered.repaint();
+        return removed;
+    }
+
+    /**
+     * Drops the gesture in progress and the shape in progress.
+     */
+    void cancel()
+    {
+        painter.cancel();
+        tools.cancel();
+        layered.repaint();
     }
 
     /**
@@ -178,6 +267,22 @@ final class LevelCanvas
      */
     void hover(int x, int y)
     {
+        hover(x, y, false);
+    }
+
+    /**
+     * Outlines the cell under a point of the view, and follows it with the shape in progress.
+     *
+     * @param x The horizontal position in the view, in AWT units.
+     * @param y The vertical position in the view, in AWT units.
+     * @param free {@code true} if the positions of the object tools do not snap to half a tile.
+     */
+    void hover(int x, int y, boolean free)
+    {
+        if (preview.getLevel() != null)
+        {
+            tools.point(toMetersX(x), toMetersY(y), free);
+        }
         final Point cell = toCell(x, y);
         final Level level = preview.getLevel();
         final boolean inside = cell != null
@@ -202,6 +307,7 @@ final class LevelCanvas
     void update()
     {
         painter.cancel();
+        tools.update();
         navigation.update();
         layered.repaint();
     }
@@ -244,9 +350,10 @@ final class LevelCanvas
      */
     private void pressed(MouseEvent event)
     {
+        view.requestFocusInWindow();
         if (SwingUtilities.isLeftMouseButton(event))
         {
-            press(event.getX(), event.getY());
+            press(event.getX(), event.getY(), event.getClickCount(), isFree(event));
         }
         else if (SwingUtilities.isMiddleMouseButton(event))
         {
@@ -263,7 +370,7 @@ final class LevelCanvas
     {
         if (SwingUtilities.isLeftMouseButton(event))
         {
-            drag(event.getX(), event.getY());
+            drag(event.getX(), event.getY(), isFree(event));
         }
         else if (SwingUtilities.isMiddleMouseButton(event))
         {
@@ -281,12 +388,45 @@ final class LevelCanvas
     {
         if (SwingUtilities.isLeftMouseButton(event))
         {
-            release(event.getX(), event.getY());
+            release(event.getX(), event.getY(), isFree(event));
         }
         else if (SwingUtilities.isMiddleMouseButton(event))
         {
             navigation.release();
         }
+    }
+
+    /**
+     * Returns the horizontal position of the level under a point of the view.
+     *
+     * @param x The horizontal position in the view, in AWT units.
+     * @return The position, in meters.
+     */
+    private double toMetersX(int x)
+    {
+        return preview.toMetersX(view.toFrameX(x));
+    }
+
+    /**
+     * Returns the vertical position of the level under a point of the view.
+     *
+     * @param y The vertical position in the view, in AWT units.
+     * @return The position, in meters.
+     */
+    private double toMetersY(int y)
+    {
+        return preview.toMetersY(view.toFrameY(y));
+    }
+
+    /**
+     * Returns the distance a point of the view may be from a shape or a point to pick it.
+     *
+     * @param x The horizontal position in the view, in AWT units.
+     * @return The distance of {@value #PICK} AWT units, in meters.
+     */
+    private double getTolerance(int x)
+    {
+        return Math.abs(toMetersX(x + PICK) - toMetersX(x));
     }
 
     /**
@@ -320,6 +460,18 @@ final class LevelCanvas
     private static boolean isBelow(Point cell, Level level)
     {
         return cell.x < level.width() && cell.y < level.height();
+    }
+
+    /**
+     * Tells whether the positions of a gesture do not snap: the menu shortcut key of the system held (Ctrl, Command on
+     * macOS).
+     *
+     * @param event The event of the pointer.
+     * @return {@code true} if the key is held.
+     */
+    private static boolean isFree(MouseEvent event)
+    {
+        return SheetTab.isRemove(event.getModifiersEx());
     }
 
     /**
@@ -363,7 +515,7 @@ final class LevelCanvas
         @Override
         public void mouseMoved(MouseEvent event)
         {
-            canvas.hover(event.getX(), event.getY());
+            canvas.hover(event.getX(), event.getY(), isFree(event));
         }
 
         @Override

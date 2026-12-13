@@ -146,7 +146,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | E2 | [`background-file.md`](background-file.md) | 6 | 1 (2026-12-11, ADR-0355), 2 (2026-12-11, ADR-0356), 3 (2026-12-11), 4 (2026-12-11), 5 (2026-12-11, ADR-0357), 6 (2026-12-11) | none |
 | E3 | [`desktop-editor.md`](desktop-editor.md) | 8 | 1 to 8 (2026-12-11 to 2026-12-12, ADR-0361, ADR-0360, ADR-0362, ADR-0363, ADR-0364, ADR-0365, ADR-0366, ADR-0367) | none; next: the page of phase E4 |
 | E4 | [`object-editors.md`](object-editors.md) | 8 | 1 to 8 (2026-12-12, ADR-0372, ADR-0370, ADR-0371, ADR-0373, ADR-0374, ADR-0375, ADR-0376, ADR-0377 (batch 2, renumbered from 0369, which the base took)) | none; next: the page of phase E5 |
-| E5 | [`level-format.md`](level-format.md) | 14 | 1 (2026-12-12, ADR-0388), 2 (2026-12-12, ADR-0379), 3 (2026-12-12, ADR-0380), 4 (2026-12-12, ADR-0381), 5 (2026-12-12, ADR-0383), 6 (2026-12-12, ADR-0384), 7 (2026-12-12, ADR-0386), 8 (2026-12-12, ADR-0382), 9 (2026-12-12, ADR-0387), 10 (2026-12-12, ADR-0389), 12 (2026-12-12, ADR-0385), 13 (2026-12-13, ADR-0390) | 11, 14 (validated on 2026-12-12); next: batch 11 |
+| E5 | [`level-format.md`](level-format.md) | 14 | 1 (2026-12-12, ADR-0388), 2 (2026-12-12, ADR-0379), 3 (2026-12-12, ADR-0380), 4 (2026-12-12, ADR-0381), 5 (2026-12-12, ADR-0383), 6 (2026-12-12, ADR-0384), 7 (2026-12-12, ADR-0386), 8 (2026-12-12, ADR-0382), 9 (2026-12-12, ADR-0387), 10 (2026-12-12, ADR-0389), 11 (2026-12-13, ADR-0391), 12 (2026-12-12, ADR-0385), 13 (2026-12-13, ADR-0390) | 14 (validated on 2026-12-12); next: batch 14 |
 
 <!-- generated:end batch-status -->
 

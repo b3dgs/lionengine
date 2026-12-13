@@ -17,12 +17,15 @@
 package com.b3dgs.lionengine.editor.swing;
 
 import java.awt.Component;
+import java.awt.Dimension;
 import java.io.File;
 import java.util.Arrays;
 import java.util.List;
 
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
@@ -37,6 +40,11 @@ final class SwingDialogs implements Dialogs
     {
         "Save", "Discard", "Cancel"
     };
+
+    /** The width of the report of an import, in AWT units. */
+    private static final int REPORT_WIDTH = 640;
+    /** The height of the report of an import, in AWT units. */
+    private static final int REPORT_HEIGHT = 320;
 
     /** The window. */
     private final Component parent;
@@ -121,6 +129,57 @@ final class SwingDialogs implements Dialogs
             file = chooser.getSelectedFile();
         }
         return file;
+    }
+
+    @Override
+    public File chooseImport()
+    {
+        final JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Import a level");
+        chooser.setFileFilter(new FileNameExtensionFilter("Tiled map or LDtk project (*.tmj, *.ldtk)", "tmj", "ldtk"));
+        File file = null;
+        if (chooser.showOpenDialog(parent) == JFileChooser.APPROVE_OPTION)
+        {
+            file = chooser.getSelectedFile();
+        }
+        return file;
+    }
+
+    @Override
+    public File chooseImportFolder(File folder)
+    {
+        final JFileChooser chooser = new JFileChooser(folder);
+        chooser.setDialogTitle("Folder receiving the level and its tilesets");
+        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        File chosen = null;
+        if (chooser.showDialog(parent, "Import") == JFileChooser.APPROVE_OPTION)
+        {
+            chosen = chooser.getSelectedFile();
+        }
+        return chosen;
+    }
+
+    @Override
+    public String askText(String question, String text)
+    {
+        final Object typed = JOptionPane.showInputDialog(parent,
+                                                         question,
+                                                         TITLE,
+                                                         JOptionPane.QUESTION_MESSAGE,
+                                                         null,
+                                                         null,
+                                                         text);
+        return typed == null ? null : typed.toString();
+    }
+
+    @Override
+    public void showReport(String text)
+    {
+        final JTextArea area = new JTextArea(text);
+        area.setEditable(false);
+        final JScrollPane scroll = new JScrollPane(area);
+        scroll.setPreferredSize(new Dimension(REPORT_WIDTH, REPORT_HEIGHT));
+        JOptionPane.showMessageDialog(parent, scroll, TITLE, JOptionPane.INFORMATION_MESSAGE);
     }
 
     @Override

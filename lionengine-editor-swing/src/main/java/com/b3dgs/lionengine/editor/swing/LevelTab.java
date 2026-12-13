@@ -24,6 +24,7 @@ import javax.swing.JLabel;
 import javax.swing.JSplitPane;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.LevelEdits;
@@ -35,15 +36,18 @@ import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
- * The tab of a level file (level-format.md "The level tab", decisions 22 and 23, REQ-EDIT-012, ADR-0389), on the
- * pattern of the object tab: at the left the list of the layers ({@link LayerList}) above the inspector of the level;
- * in the middle the view of its {@link LevelPreview} under the bar of its {@link LevelControls}, with its overlay and
- * its scroll bars ({@link LevelCanvas}), above the refusal of the last reload or gesture; at the right the tile
- * palette of the selected tile layer ({@link TilePalette}).
+ * The tab of a level file (level-format.md "The level tab", decisions 22 and 23, REQ-EDIT-012, ADR-0389, ADR-0391), on
+ * the pattern of the object tab: at the left the list of the layers ({@link LayerList}) above the inspector of the
+ * level, or of the selected object ({@link ObjectInspector}); in the middle the view of its {@link LevelPreview} under
+ * the bar of its {@link LevelControls}, with its overlay and its scroll bars ({@link LevelCanvas}), above the refusal
+ * of the last reload or gesture; at the right the tile palette of the selected tile layer ({@link TilePalette}), or the
+ * definitions of the selected object layer ({@link DefinitionPalette}).
  *
  * <p>
- * Every gesture (a paint, an erase or a fill of the tools, a layer added, removed, renamed or moved, the level resized)
- * is one group of {@link LevelEdits} over the document at its current revision, applied through the workspace and
+ * Every gesture (a paint, an erase or a fill of the tile tools; an object or a shape selected and moved, placed,
+ * added or removed by the object tools ({@link ObjectTools}); a value of the selected object changed or reset; a
+ * layer added, removed, renamed or moved; the level resized) is one group of {@link LevelEdits} over the document at
+ * its current revision, applied through the workspace and
  * undone as one; a group the document refuses changes nothing and is shown below the view as {@value #NOT_APPLIED}
  * followed by its message. After each group, undo or redo applied to the document, {@link #reload(EditDocument)} gives
  * the view the document, then shows the layers, the palette and the scroll bars again. The view is iterated by the
@@ -101,8 +105,8 @@ final class LevelTab implements PreviewTab
     private final Workspace workspace;
     /** The file of the document. */
     private final File file;
-    /** The tile palette. */
-    private final TilePalette palette;
+    /** The palettes, the object tools and the inspector of the selected object. */
+    private final LevelSides sides;
     /** The list of the layers. */
     private final LayerList layers;
     /** The controls. */
@@ -130,18 +134,26 @@ final class LevelTab implements PreviewTab
         this.workspace = workspace;
         this.file = file;
         preview = (LevelPreview) view.getView().getScene();
-        palette = new TilePalette();
+        sides = new LevelSides(inspector, preview, dialogs, workspace, file, this::post, this::showSelection);
         layers = new LayerList(preview, dialogs, this::getTilesets, this::post, this::showPalette);
         controls = new LevelControls(view.getView(), dialogs, this::setZoom);
-        canvas = new LevelCanvas(view, palette, controls::getTool, layers::getLayer, controls::isGrid, this::post);
+        canvas = new LevelCanvas(view,
+                                 sides.getTiles(),
+                                 sides.getTools(),
+                                 controls::getTool,
+                                 layers::getLayer,
+                                 controls::isGrid,
+                                 this::post);
         view.setName(ParticleTab.NAME_VIEW);
         refusal.setName(ParticleTab.NAME_REFUSAL);
         refusal.setVisible(false);
-        final JSplitPane left = new JSplitPane(JSplitPane.VERTICAL_SPLIT, layers.getComponent(), inspector);
+        final JSplitPane left = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
+                                               layers.getComponent(),
+                                               sides.getInspectors());
         split = TabContents.createSplit(left,
                                         controls.getComponent(),
                                         null,
-                                        canvas.createCenter(palette.getComponent()),
+                                        canvas.createCenter(sides.getPalettes()),
                                         refusal);
         split.setName(NAME_LEVEL);
     }
@@ -210,6 +222,7 @@ final class LevelTab implements PreviewTab
         showRefusal(reloaded ? null : REFUSED + preview.getRefusal());
         layers.show();
         canvas.update();
+        showSelection();
         return reloaded;
     }
 
@@ -282,7 +295,17 @@ final class LevelTab implements PreviewTab
      */
     TilePalette getPalette()
     {
-        return palette;
+        return sides.getTiles();
+    }
+
+    /**
+     * Returns the palettes, the object tools and the inspector of the selected object.
+     *
+     * @return The sides of the tab.
+     */
+    LevelSides getSides()
+    {
+        return sides;
     }
 
     /**
@@ -323,13 +346,36 @@ final class LevelTab implements PreviewTab
      */
     List<String> getTilesets()
     {
+        return getKeys(TilesetLoader.FORMAT);
+    }
+
+    /**
+     * Returns the object files an object may name.
+     *
+     * @return Their keys in the resources of the level file, the object files of the project without problem under its
+     *         resource folder; empty once the document is closed.
+     */
+    List<String> getObjectFiles()
+    {
+        return getKeys(ObjectDefinition.FORMAT);
+    }
+
+    /**
+     * Returns the files of a format a level may name.
+     *
+     * @param format The format.
+     * @return Their keys in the resources of the level file, the files of the project without problem under its
+     *         resource folder; empty once the document is closed.
+     */
+    private List<String> getKeys(String format)
+    {
         final EditDocument document = workspace.getDocument(file);
         List<String> keys = List.of();
         if (document != null)
         {
             final File folder = ProjectPaths.getResourceFolder(file.getAbsoluteFile().toPath().normalize().toFile(),
                                                                document.getKey());
-            keys = ProjectPaths.getKeys(workspace, folder, TilesetLoader.FORMAT);
+            keys = ProjectPaths.getKeys(workspace, folder, format);
         }
         return keys;
     }
@@ -339,7 +385,7 @@ final class LevelTab implements PreviewTab
      */
     private void bind()
     {
-        palette.bind();
+        sides.getTiles().bind();
         layers.bind();
         controls.bind(this::resize, canvas::repaint);
         canvas.bind();
@@ -358,11 +404,24 @@ final class LevelTab implements PreviewTab
     }
 
     /**
-     * Shows in the palette the tileset of the selected layer.
+     * Shows the palette of the selected layer: the tileset of a tile layer, the definitions of an object layer.
      */
     private void showPalette()
     {
-        palette.show(preview.getMap(layers.getLayer()));
+        sides.showLayer(layers.getLayer(), getObjectFiles(), workspace.getRegistry().getLevelObjectIds());
+    }
+
+    /**
+     * Shows the inspector of the selection, its layer selected in the list of the layers.
+     */
+    private void showSelection()
+    {
+        final int layer = sides.showSelection();
+        if (layer != LayerList.NO_LAYER && layer != layers.getLayer())
+        {
+            layers.select(layer);
+        }
+        canvas.repaint();
     }
 
     /**

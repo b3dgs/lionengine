@@ -33,10 +33,11 @@ import com.b3dgs.lionengine.level.Level;
 
 /**
  * The overlay of the view of a level (level-format.md "The level view" and "The level tab", decisions 19 and 22,
- * ADR-0389): drawn by Swing over the frame of the engine, outside its render commands, through the conversions of the
- * {@link LevelPreview} as the last frame drew the level. It draws the bounds of the level, its grid of cells when the
- * grid is shown, the cells of the tile gesture in progress (the cells crossed by a paint or an erase, the rectangle of
- * a fill), and the cell under the pointer. Thread: the Swing event thread.
+ * ADR-0389, ADR-0391): drawn by Swing over the frame of the engine, outside its render commands, through the
+ * conversions of the {@link LevelPreview} as the last frame drew the level. It draws the bounds of the level, its grid
+ * of cells when the grid is shown, the cells of the tile gesture in progress (the cells crossed by a paint or an erase,
+ * the rectangle of a fill), the object layers ({@link ObjectOverlay}: the shapes, the markers, the selection and the
+ * gesture of the object tools), and the cell under the pointer. Thread: the Swing event thread.
  */
 @SuppressWarnings("serial")
 final class LevelOverlay extends LayerUI<ViewPanel>
@@ -56,6 +57,8 @@ final class LevelOverlay extends LayerUI<ViewPanel>
     private final transient TilePainter painter;
     /** Tells whether the grid is shown. */
     private final transient BooleanSupplier gridShown;
+    /** The overlay of the object layers. */
+    private final transient ObjectOverlay objects;
     /** The cell under the pointer, {@code null} if none. */
     private Point hover;
 
@@ -64,15 +67,17 @@ final class LevelOverlay extends LayerUI<ViewPanel>
      *
      * @param preview The view of the level (never {@code null}).
      * @param painter The tile tools, whose gesture is drawn (never {@code null}).
+     * @param tools The object and shape tools, whose selection and gesture are drawn (never {@code null}).
      * @param grid Tells whether the grid is shown (never {@code null}).
      */
-    LevelOverlay(LevelPreview preview, TilePainter painter, BooleanSupplier grid)
+    LevelOverlay(LevelPreview preview, TilePainter painter, ObjectTools tools, BooleanSupplier grid)
     {
         super();
 
         this.preview = preview;
         this.painter = painter;
         gridShown = grid;
+        objects = new ObjectOverlay(preview, tools);
     }
 
     /**
@@ -174,6 +179,7 @@ final class LevelOverlay extends LayerUI<ViewPanel>
                 g.setColor(MARK);
                 g.drawRect(bounds.x, bounds.y, bounds.width - 1, bounds.height - 1);
                 paintGesture(g, view, level);
+                objects.paint(g, view, level);
                 final Point cell = hover;
                 if (cell != null)
                 {

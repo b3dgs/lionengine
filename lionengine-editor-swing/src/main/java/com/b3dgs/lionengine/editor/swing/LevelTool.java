@@ -16,10 +16,13 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
+import com.b3dgs.lionengine.level.LevelShape;
+
 /**
- * The tools of the level tab (level-format.md "The level tab", decision 22, ADR-0389): what a press, a drag and a
- * release of the left button do in the view. Each gesture is one group of the level document, applied through the
- * workspace at the release.
+ * The tools of the level tab (level-format.md "The level tab", decision 22, ADR-0389, ADR-0391): what a press, a drag
+ * and a release of the left button do in the view. Each gesture is one group of the level document, applied through
+ * the workspace: the tile tools on a tile layer ({@link TilePainter}), the object and shape tools on an object layer
+ * ({@link ObjectTools}).
  */
 enum LevelTool
 {
@@ -30,19 +33,65 @@ enum LevelTool
     /** Paints the selected tile in every cell of the rectangle from the press to the release. */
     FILL("Fill"),
     /** Selects the tile and the orientation of the cell pressed. */
-    PICK("Pick");
+    PICK("Pick"),
+    /** Selects the object or the shape under the pointer, a drag moving it or the point of the shape pressed. */
+    SELECT("Select"),
+    /** Places the selected definition at the pointer. */
+    PLACE("Place"),
+    /** Adds a point at the pointer. */
+    POINT("Point", LevelShape.Kind.POINT),
+    /** Adds the rectangle of a drag, from one corner to the other. */
+    RECTANGLE("Rectangle", LevelShape.Kind.RECTANGLE),
+    /** Adds a polygon of the points clicked, ended by a double click. */
+    POLYGON("Polygon", LevelShape.Kind.POLYGON),
+    /** Adds a polyline of the points clicked, ended by a double click. */
+    POLYLINE("Polyline", LevelShape.Kind.POLYLINE);
 
     /** The label shown. */
     private final String label;
+    /** The kind of the shape the tool adds, {@code null} for another tool. */
+    private final LevelShape.Kind shape;
 
     /**
-     * Creates a tool.
+     * Creates a tool that adds no shape.
      *
      * @param label The label shown.
      */
     LevelTool(String label)
     {
+        this(label, null);
+    }
+
+    /**
+     * Creates a tool.
+     *
+     * @param label The label shown.
+     * @param shape The kind of the shape the tool adds, {@code null} for another tool.
+     */
+    LevelTool(String label, LevelShape.Kind shape)
+    {
         this.label = label;
+        this.shape = shape;
+    }
+
+    /**
+     * Tells whether the tool works on the cells of a tile layer.
+     *
+     * @return {@code true} for {@link #PAINT}, {@link #ERASE}, {@link #FILL} and {@link #PICK}.
+     */
+    boolean isTiles()
+    {
+        return ordinal() <= PICK.ordinal();
+    }
+
+    /**
+     * Returns the kind of the shape the tool adds.
+     *
+     * @return The kind, {@code null} for a tool that adds no shape.
+     */
+    LevelShape.Kind getShape()
+    {
+        return shape;
     }
 
     @Override

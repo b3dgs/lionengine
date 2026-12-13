@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.runtime.Clock;
  * The content of the window over a {@link Workspace} (desktop-editor.md, "The shell", ADR-0363): the file tree on the
  * left, the tabs of the documents in the middle and the problems at the bottom, split by resizable dividers; and the
  * actions of the menus (open a project, open a file, save, save all, close, undo and redo of the document shown,
- * export the journal, the question on closing).
+ * export the journal, import a level (ADR-0391), the question on closing).
  *
  * <p>
  * Every change goes through the workspace: its listener updates the tree, the problems and the tabs. The questions
@@ -344,6 +344,27 @@ final class EditorShell implements WorkspaceListener
                 dialogs.showError(exception);
             }
         }
+    }
+
+    /**
+     * Imports a Tiled map or an LDtk level into the level format from the menu ({@link LevelImports}), the report
+     * shown; then, when the level is written under a folder of the project, opens the project again so that it lists
+     * the new files (after the question on its changed documents) and opens the level.
+     *
+     * @return {@code true} if the level was imported and opened.
+     */
+    boolean importLevel()
+    {
+        final File level = workspace == null ? null : LevelImports.importLevel(registry, dialogs);
+        final List<File> folders = workspace == null ? List.of() : workspace.getFolders();
+        final boolean opened = level != null
+                               && ProjectPaths.getFolder(folders, level) != null
+                               && openProject(folders);
+        if (opened)
+        {
+            openFile(level);
+        }
+        return opened;
     }
 
     /**

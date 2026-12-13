@@ -41,11 +41,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.PlatformRequirement;
+import com.b3dgs.lionengine.editor.view.LevelMarker;
 
 /**
  * Test the tab of a level file in a window (level-format.md "The level tab", ADR-0389): the window opens the meadow
  * level of the examples, the view of its preview is iterated by the timer of the shell while its tab is shown; a drag
- * painting a row with the tile picked in the palette is one group, undone as one; a layer added from its button.
+ * painting a row with the tile picked in the palette is one group, undone as one; a layer added from its button; the
+ * hills imported from the menu of the window and the level written opened (ADR-0391).
  */
 @Tag("platform")
 final class LevelWindowTest
@@ -172,5 +174,38 @@ final class LevelWindowTest
         dialogs.setSave(Answer.DISCARD);
         assertTrue(onEdt(() -> Boolean.valueOf(window.close())).booleanValue());
         assertFalse(onEdt(() -> Boolean.valueOf(window.getShell().getViews().isRunning())).booleanValue());
+    }
+
+    /**
+     * Test the import of the hills from the menu of a window: the report shown, the level written opened in its tab,
+     * its view running, with the runner the import table names.
+     *
+     * @param temp The project and the folder of the editor's state.
+     * @throws Exception If the event thread fails or times out.
+     */
+    @Test
+    void testImport(@TempDir Path temp) throws Exception
+    {
+        final Path project = temp.resolve("project");
+        final File map = LevelFiles.copyHills(project);
+        final File state = temp.resolve("user").resolve(EditorState.FILE).toFile();
+        final File level = Projects.getFile(project, LevelFiles.HILLS_LEVEL);
+        dialogs.setImport(map, project.toFile());
+        dialogs.setTexts("1.0");
+        final LevelTab tab = onEdt(() ->
+        {
+            window = EditorWindow.open(LevelFiles.hillsRegistry(), List.of(), state, frame -> dialogs);
+            window.getShell().setInspectorDialogs(component -> questions);
+            window.getShell().openProject(List.of(project.toFile()));
+            window.getMenus().getItem(EditorMenus.IMPORT).doClick(0);
+            return LevelTab.of(window.getShell().getTabs().getContent(level));
+        });
+
+        assertTrue(tab != null && level.isFile(), dialogs.getCalls()::toString);
+        assertTrue(await(() -> Boolean.valueOf(tab.getView().getView().getSteps() >= STEPS)));
+        final List<LevelMarker> markers = onEdt(() -> tab.getPreview().getMarkers());
+        assertEquals(1, markers.size());
+        assertEquals(LevelFiles.RUNNER, markers.get(0).object().id());
+        assertTrue(dialogs.getCalls().stream().anyMatch(call -> call.startsWith("report Imported")));
     }
 }

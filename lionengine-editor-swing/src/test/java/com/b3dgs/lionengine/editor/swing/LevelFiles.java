@@ -35,11 +35,12 @@ import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.LevelImport;
 
 /**
  * What the tests of the level tab share: the meadow level of the examples copied into a folder with the files it
- * names, a level whose tileset has auto-tiling rules, the rows of a list and the view of a tab painted with its
- * overlay.
+ * names, a level whose tileset has auto-tiling rules, the Tiled map of the hills of the examples and the registry of
+ * its game, the rows of a list and the view of a tab painted with its overlay.
  */
 final class LevelFiles
 {
@@ -63,6 +64,16 @@ final class LevelFiles
     static final int PATH_WIDTH = 6;
     /** The height of the level of the auto-tiling, in tiles. */
     static final int PATH_HEIGHT = 3;
+    /** The Tiled map of the hills, copied at the root of a folder. */
+    static final String HILLS = "hills.tmj";
+    /** The level imported from the hills. */
+    static final String HILLS_LEVEL = "hills.json";
+    /** The object kind of the runner of the hills. */
+    static final String RUNNER = "examples:runner";
+    /** The folder of the hills in the examples. */
+    private static final String HILLS_FOLDER = "composition/hills/";
+    /** The files of the hills, from their folder in the examples. */
+    private static final List<String> HILLS_FILES = List.of(HILLS, "hills.tsj", "tiles.png");
     /** The files the meadow level needs, from the examples. */
     private static final List<String> FILES = List.of(MEADOW,
                                                       MEADOW_TILESET,
@@ -157,6 +168,42 @@ final class LevelFiles
         registry.setLevelProperties(properties);
         registry.setPixelsPerMeter(MEADOW_PIXELS_PER_METER);
         return registry;
+    }
+
+    /**
+     * Returns a registry filled with the extension of the engine modules and the game data of the hills, as the game of
+     * the import example gives them: its object kind {@value #RUNNER} with the schema of its values, and its import
+     * table, the Tiled objects of type {@code player} imported as runners.
+     *
+     * @return The registry.
+     */
+    static EditorRegistry hillsRegistry()
+    {
+        final EditorRegistry registry = Projects.engine();
+        final Schema runner = new Schema();
+        runner.real("speed").description("Speed of the run.").min(0.0).defaultValue(Double.valueOf(1.0));
+        final Registry<Object> kinds = new Registry<>();
+        kinds.register(RUNNER, runner, LevelFiles::notBuilt);
+        registry.setLevelObjects(kinds);
+        registry.addImport(new LevelImport("player", null, null, null, RUNNER));
+        return registry;
+    }
+
+    /**
+     * Copies the Tiled map of the hills of the examples, its tileset and its image, at the root of a folder.
+     *
+     * @param folder The folder receiving them.
+     * @return The map of the copy.
+     * @throws IOException If a file cannot be copied.
+     */
+    static File copyHills(Path folder) throws IOException
+    {
+        Files.createDirectories(folder);
+        for (final String name : HILLS_FILES)
+        {
+            Files.copy(new File(EXAMPLES, HILLS_FOLDER + name).toPath(), folder.resolve(name));
+        }
+        return Projects.getFile(folder, HILLS);
     }
 
     /**
