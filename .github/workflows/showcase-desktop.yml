@@ -5,7 +5,10 @@
 # game on the AWT platform and "<Name>-OpenGL" on the LWJGL platform (ADR-0138). The archive is a .tar.gz on Linux and
 # macOS (it keeps the executable bits) and a .zip on Windows, inside the artifact zip of GitHub.
 # The images are not signed: macOS asks to open the application with a right click the first time, Windows SmartScreen
-# may ask to confirm. The macOS runner is Apple silicon (arm64); the Linux and Windows runners are x64.
+# may ask to confirm. The macOS runner is Apple silicon (arm64); the systems linux and windows are x64.
+# The package has the architecture of the JDK that makes it (ADR-0393, ADR-0394): windows-x86 is made by the 32-bit
+# BellSoft Liberica JDK 21 on the 64-bit Windows runner, windows-arm64 and linux-arm64 by Temurin 21 on the ARM64
+# runners of GitHub. The choice "all" makes the six packages; a system whose runner GitHub does not have waits.
 name: showcase-desktop
 
 on:
@@ -33,6 +36,9 @@ on:
           - linux
           - windows
           - macos
+          - windows-x86
+          - windows-arm64
+          - linux-arm64
 
 permissions:
   contents: read
@@ -41,28 +47,39 @@ jobs:
   systems:
     runs-on: ubuntu-latest
     outputs:
-      runners: ${{ steps.runners.outputs.runners }}
+      systems: ${{ steps.systems.outputs.systems }}
     steps:
-      - name: Runners of the chosen systems
-        id: runners
+      # Each system: its runner, and the distribution and architecture of its JDK (empty: the one of the runner).
+      - name: Runner and JDK of the chosen systems
+        id: systems
         env:
           SYSTEM: ${{ inputs.system }}
         run: |
+          linux='{"name":"linux","runner":"ubuntu-latest","distribution":"temurin","architecture":""}'
+          windows='{"name":"windows","runner":"windows-latest","distribution":"temurin","architecture":""}'
+          macos='{"name":"macos","runner":"macos-latest","distribution":"temurin","architecture":""}'
+          windows_x86='{"name":"windows-x86","runner":"windows-latest","distribution":"liberica","architecture":"x86"}'
+          windows_arm64='{"name":"windows-arm64","runner":"windows-11-arm","distribution":"temurin","architecture":""}'
+          linux_arm64='{"name":"linux-arm64","runner":"ubuntu-24.04-arm","distribution":"temurin","architecture":""}'
           case "$SYSTEM" in
-            linux) runners='["ubuntu-latest"]' ;;
-            windows) runners='["windows-latest"]' ;;
-            macos) runners='["macos-latest"]' ;;
-            *) runners='["ubuntu-latest","windows-latest","macos-latest"]' ;;
+            linux) systems="[$linux]" ;;
+            windows) systems="[$windows]" ;;
+            macos) systems="[$macos]" ;;
+            windows-x86) systems="[$windows_x86]" ;;
+            windows-arm64) systems="[$windows_arm64]" ;;
+            linux-arm64) systems="[$linux_arm64]" ;;
+            *) systems="[$linux,$windows,$macos,$windows_x86,$windows_arm64,$linux_arm64]" ;;
           esac
-          echo "runners=$runners" >> "$GITHUB_OUTPUT"
+          echo "systems=$systems" >> "$GITHUB_OUTPUT"
 
   package:
     needs: systems
+    name: package (${{ matrix.system.name }})
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(needs.systems.outputs.runners) }}
-    runs-on: ${{ matrix.runner }}
+        system: ${{ fromJSON(needs.systems.outputs.systems) }}
+    runs-on: ${{ matrix.system.runner }}
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -70,6 +87,8 @@ jobs:
         with:
           fetch-depth: 1
 
+      # The key names the runner, not the JDK: the Maven repository holds the same files for every architecture (the
+      # natives of every system are dependencies), so windows and windows-x86 share one cache.
       - name: Restore the cache
         id: cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -82,6 +101,9 @@ jobs:
 
       - name: Java and Maven
         uses: ./.github/actions/setup-build
+        with:
+          distribution: ${{ matrix.system.distribution }}
+          architecture: ${{ matrix.system.architecture }}
 
       - name: Package the game
         id: package

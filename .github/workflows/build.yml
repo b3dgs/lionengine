@@ -10,6 +10,8 @@
 # android/ Gradle build (ADR-0012, ADR-0044, docs/android-compatibility.md). The benchmarks run in a workflow of their
 # own, benchmark.yml, which no pull request starts (ADR-0269).
 # The jdk25 job runs the tests on JDK 25, the other jobs on JDK 21, the minimum (ADR-0393).
+# The architectures job runs the default build of the desktop jobs on Windows x86 (a 32-bit JDK on a 64-bit Windows
+# runner), Windows ARM64 and Linux ARM64 (ADR-0394); the merge job does not wait for it.
 # The merge job squash-merges the pull request of an agent once linux, android, jdk25 and both desktop jobs pass
 # (docs/change-process.md), on its pull_request event or in a build started with the input pull_request after
 # update-agent-branches.yml has merged the base into its branch (ADR-0219).
@@ -262,6 +264,71 @@ jobs:
 
       - name: Java and Maven
         uses: ./.github/actions/setup-build
+
+      - name: Build and tests
+        run: mvn -B -ntp verify
+
+      # The cache is saved here and not by a post step, which a failed job skips (see the top of this file).
+      - name: Save the cache, also after a failure or a cancellation
+        if: always() && steps.cache.outputs.cache-primary-key != '' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.cache.outputs.cache-primary-key }}${{ job.status != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+
+  architectures:
+    # The other desktop systems a game is made for (ADR-0393, ADR-0394): the same default build and tests as the
+    # desktop jobs, on JDK 21.
+    # - windows-x86: the 32-bit BellSoft Liberica JDK 21 on a 64-bit Windows runner (no other distribution has a 32-bit
+    #   JDK 21, and GitHub has no 32-bit runner); Maven and every test JVM are then 32-bit processes, which load the
+    #   32-bit natives of LWJGL and of the codecs.
+    # - windows-arm64 and linux-arm64: Temurin 21 on the ARM64 runners of GitHub.
+    # Not needed by the merge job: a system is made blocking once its job has been seen green (REQ-SUPPORT-001).
+    name: architectures (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: windows-x86
+            os: windows-latest
+            distribution: liberica
+            architecture: x86
+          - system: windows-arm64
+            os: windows-11-arm
+            distribution: temurin
+            architecture: ''
+          - system: linux-arm64
+            os: ubuntu-24.04-arm
+            distribution: temurin
+            architecture: ''
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    if: ${{ !inputs.after_merge }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+
+      - name: Restore the cache
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ github.job }}-${{ matrix.system }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ github.job }}-${{ matrix.system }}-${{ hashFiles('**/pom.xml') }}-partial-
+            maven-${{ github.job }}-${{ matrix.system }}-
+
+      - name: Java and Maven
+        uses: ./.github/actions/setup-build
+        with:
+          distribution: ${{ matrix.distribution }}
+          architecture: ${{ matrix.architecture }}
+
+      - name: Java runtime of the build
+        shell: bash
+        run: java -XshowSettings:properties -version 2>&1 | grep -E 'os\.arch|java\.vendor =|java\.runtime\.version|sun\.arch'
 
       - name: Build and tests
         run: mvn -B -ntp verify
