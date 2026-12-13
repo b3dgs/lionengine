@@ -263,7 +263,8 @@ several documents. To find the stale mentions, grep before editing, for example
   blocking since ADR-0152) of the same run pass. The benchmarks do not run on a pull request: a batch that
   touches a benchmarked path starts the workflow `benchmark.yml` by hand on its branch to read them (ADR-0269). A pull request of
   documentation only (`docs/`, `.claude/`, `local-agents/`, root Markdown files) runs no `build.yml`:
-  `.github/workflows/auto-merge-agent-prs.yml` merges it after `check-docs.py`. Merge by hand only if the CI cannot;
+  `.github/workflows/auto-merge-agent-prs.yml` merges it after `check-docs.py`. Merge by hand only if the CI cannot
+  (a macOS runner that GitHub does not provide, with every other job green: `AGENTS.md` section 6);
   close only if the pull request must not be merged.
 - [ ] After the merge: the head branch is gone, and the `build` run of `rewrite/v11` for the merge commit is green with no
   cancelled job (it runs `linux` only; `desktop` and `android` ran on the pull request), and the `benchmark` run of
