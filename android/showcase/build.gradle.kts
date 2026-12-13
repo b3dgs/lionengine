@@ -182,7 +182,7 @@ val showcaseAssets = tasks.register<ShowcaseAssets>("showcaseAssets") {
 
 android {
     namespace = "com.b3dgs.lionengine.showcase.android"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "com.b3dgs.lionengine.showcase.android"

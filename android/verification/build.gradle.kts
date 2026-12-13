@@ -40,7 +40,7 @@ val sharedModules = gradle.extra["lionengine.sharedModules"] as List<String>
 
 android {
     namespace = "com.b3dgs.lionengine.android.verification"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "com.b3dgs.lionengine.android.verification"

@@ -18,7 +18,7 @@ val junitVersion = gradle.extra["lionengine.junitVersion"] as String
 
 android {
     namespace = "com.b3dgs.lionengine.audio.android"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         minSdk = 26
