@@ -180,7 +180,8 @@ jobs:
     steps:
       # The check is named after its tier, "required (standard)" or "required (full)" (ADR-0395): the last one
       # started on the head commit counts, so the full build a label started replaces the standard one before it. A
-      # skipped one is not a result: the run of a label other than "full-build" skips every job.
+      # skipped one is not a result: the run of a label other than "full-build" skips every job. A build whose
+      # "changes" job started after the last required check is still running: its required check is waited for.
       - name: Wait for the required check of the build of the pull request (every job of its tier, ADR-0395)
         run: |
           while true; do
@@ -189,10 +190,15 @@ jobs:
               exit 1
             fi
             result=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100" \
-              --jq '.check_runs[] | select((.name | test("^required \\((standard|full)\\)$")) and .conclusion != "skipped")
+              --jq '.check_runs[]
+                    | select((.name == "changes" or (.name | test("^required \\((standard|full)\\)$")))
+                             and .conclusion != "skipped")
                     | "\(.started_at) \(.name): \(.status) \(.conclusion)"' | sort | tail -n 1 | cut -d' ' -f2-)
             case "$result" in
-              *": completed success")
+              "changes: completed success")
+                echo "Build running: its required check has not started"
+                ;;
+              "required "*": completed success")
                 echo "Passed: $result"
                 break
                 ;;

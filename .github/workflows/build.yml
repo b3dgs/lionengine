@@ -683,14 +683,16 @@ jobs:
           esac
           status=0
           check() {
+            local job="$1"
+            local result="$2"
+            local expected=skipped
             case " $wanted " in
-              *" $1 "*) expected=success ;;
-              *) expected=skipped ;;
+              *" $job "*) expected=success ;;
             esac
-            if [ "$2" = "$expected" ]; then
-              echo "$1: $2"
+            if [ "$result" = "$expected" ]; then
+              echo "$job: $result"
             else
-              echo "::error::The $1 job ended with $2; the $TIER tier needs $expected."
+              echo "::error::The $job job ended with $result; the $TIER tier needs $expected."
               status=1
             fi
           }
