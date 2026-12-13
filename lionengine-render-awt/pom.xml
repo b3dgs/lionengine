@@ -58,8 +58,11 @@
                 <configuration>
                     <!-- ADR-0300: the entries the allocation tests measure are drawn by the pixel loops, which
                          allocate nothing whatever the compiler does; without escape analysis, an object that only
-                         the C2 compiler would remove fails every run instead of some (the rule of ADR-0206). -->
-                    <argLine>@{argLine} ${awt.escapeAnalysis}</argLine>
+                         the C2 compiler would remove fails every run instead of some (the rule of ADR-0206).
+                         ADR-0394: a JVM without the C2 compiler (the client VM of a 32-bit Windows JDK) has no such
+                         option and no escape analysis either, so it ignores the option instead of refusing to
+                         start. -->
+                    <argLine>@{argLine} -XX:+IgnoreUnrecognizedVMOptions ${awt.escapeAnalysis}</argLine>
                 </configuration>
             </plugin>
         </plugins>

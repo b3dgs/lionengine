@@ -285,6 +285,7 @@ jobs:
     #   32-bit natives of LWJGL and of the codecs.
     #   That JVM is the client VM, which compiles with C1 only: an allocation test fails here for an object that the
     #   C2 compiler removes on the other systems, and the object is then removed from the code (ADR-0394 decision 4).
+    #   Its heap is 256 MB by default and it has no option of the C2 compiler (ADR-0394 decision 7).
     # - windows-arm64 and linux-arm64: Temurin 21 on the ARM64 runners of GitHub.
     # Blocking: the three systems are claimed supported for the headless build (REQ-SUPPORT-001), the merge job needs
     # this job. When GitHub has no windows-11-arm runner, the rule of the missing macOS runner applies (AGENTS.md).

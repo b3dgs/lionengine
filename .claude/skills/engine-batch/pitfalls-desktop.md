@@ -106,6 +106,12 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   Multilingual Plane, 16 bytes per call there). Reproduce on any machine with
   `JAVA_TOOL_OPTIONS=-XX:TieredStopAtLevel=1 mvn -B -pl lionengine-<module> -am verify`, then remove the object; never
   loosen the test or ask for the server VM.
+- The same JVM gives its heap 256 MB by default and has no option of the C2 compiler (ADR-0394 decision 7). A test
+  that keeps something per round of `AllocationMeasure.steadyState` (whose number of rounds depends on the machine)
+  ends the test JVM there with `NoClassDefFoundError: ... ExceptionUtils`, an out of memory in disguise: present the
+  frames of a measured loop to a backend that keeps none (`GameWiringTest`), and reproduce with
+  `JAVA_TOOL_OPTIONS=-Xmx256m`. A C2 option in an `argLine` (`-XX:-DoEscapeAnalysis`) stops that JVM from starting
+  unless `-XX:+IgnoreUnrecognizedVMOptions` precedes it (the property `tests.noEscapeAnalysis` of the aggregator).
 - No Java 22 to 25 construct compiles in any module, on any JDK (`--release 21`, ADR-0393): name a `catch` parameter (`final ... exception`, not
   `_`), keep `super(...)` the first statement of a constructor, give an example its `main(String[] args)` (the launcher
   of a JDK 21 does not start a `main()` without arguments, which still compiles), and do not use `java.lang.foreign`.
