@@ -57,7 +57,7 @@ For an already scoped task, implement only the requested scope. Use the default 
 
 ## 4. Java code requirements
 
-- Use Java 21 in every module, built and tested on JDK 21 ([ADR-0393](docs/decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md)): no language feature or API of Java 22 or later (unnamed variables `_`, statements before `super(...)`, a `main` without `String[]`, `java.lang.foreign`), subject to the Android/DEX compatibility constraints defined in ADR-0001 and ADR-0044.
+- Use Java 21 in every module: Java 21 is the minimum of the build, of the tests and of a game, a later JDK builds and runs them too, and the CI tests JDK 21 and JDK 25 ([ADR-0393](docs/decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md)): no language feature or API of Java 22 or later (unnamed variables `_`, statements before `super(...)`, a `main` without `String[]`, `java.lang.foreign`), subject to the Android/DEX compatibility constraints defined in ADR-0001 and ADR-0044.
 - Provide complete Javadoc for public APIs: description, `@param`, `@return`, `@throws`, `@since`, and `@deprecated` where relevant (see `docs/documentation.md`).
 - Document invariants, units, coordinate conventions, resource ownership and lifecycle rules.
 - Avoid public classes without a clear responsibility.
@@ -99,7 +99,7 @@ At the end, provide:
 
 When documentation was changed, run `python3 -I scripts/check-docs.py` and report its result. A pull request that is behind `rewrite/v11` or conflicts is updated with `python3 -I scripts/update-branch.py` (it merges the base, regenerates the generated regions and re-runs the structural checks); resolve by hand only what it reports as a real conflict. A change coming from a decision packet ([`docs/templates/DECISION-PACKET-TEMPLATE.md`](docs/templates/DECISION-PACKET-TEMPLATE.md)) is applied only as far as the packet states decisions as taken.
 
-Never claim a test was run if it was not. Report each command run and its result; never use a skip flag to make a change pass, and never invent another command. Build and test commands (ADR-0042, ADR-0393, JDK 21 and Maven 3.9; the build refuses another JDK):
+Never claim a test was run if it was not. Report each command run and its result; never use a skip flag to make a change pass, and never invent another command. Build and test commands (ADR-0042, ADR-0393, JDK 21 or later and Maven 3.9; the CI runs them on JDK 21, and the tests again on JDK 25):
 
 | Goal | Command |
 |---|---|

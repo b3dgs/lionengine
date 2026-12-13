@@ -9,7 +9,8 @@
 # The android job runs the Android/DEX verification of the
 # android/ Gradle build (ADR-0012, ADR-0044, docs/android-compatibility.md). The benchmarks run in a workflow of their
 # own, benchmark.yml, which no pull request starts (ADR-0269).
-# The merge job squash-merges the pull request of an agent once linux, android and both desktop jobs pass
+# The jdk25 job runs the tests on JDK 25, the other jobs on JDK 21, the minimum (ADR-0393).
+# The merge job squash-merges the pull request of an agent once linux, android, jdk25 and both desktop jobs pass
 # (docs/change-process.md), on its pull_request event or in a build started with the input pull_request after
 # update-agent-branches.yml has merged the base into its branch (ADR-0219).
 # Java and Maven are set up by the local action .github/actions/setup-build.
@@ -167,6 +168,42 @@ jobs:
       - name: Website snippets and pages (ADR-0350)
         run: python3 -I scripts/check-website.py
 
+  jdk25:
+    # JDK 25 beside the minimum, blocking (ADR-0393): the other jobs build, test and package on JDK 21, what the 32-bit
+    # systems need; this one builds the same Java 21 class files with JDK 25 and runs every test on it, the platform
+    # tests included. From JDK 24 the profile lwjgl-later-jdk of the aggregator gives the test JVMs the options LWJGL
+    # needs there. No Sonar analysis and no structural check: the linux job has them.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: ${{ !inputs.after_merge }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+
+      - name: Cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ github.job }}-
+            maven-
+
+      - name: Java 25 and Maven
+        uses: ./.github/actions/setup-build
+        with:
+          java-version: '25'
+
+      - name: OpenGL driver for the platform tests of platform-lwjgl (Mesa llvmpipe under Xvfb, ADR-0124)
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -q
+          sudo apt-get -o Acquire::Retries=3 install -y -q --no-install-recommends libgl1 libglx-mesa0 libgl1-mesa-dri
+
+      - name: Build and tests on JDK 25, including the platform tests (Xvfb display)
+        run: xvfb-run -a mvn -B -ntp verify -Pplatform-tests
+
   desktop:
     # Blocking since ADR-0152: Windows and macOS are claimed supported (REQ-SUPPORT-001), the headless build and
     # tests having been green on both; a failure here fails the run and keeps the merge job from merging.
@@ -300,13 +337,13 @@ jobs:
 
   merge:
     # Squash-merge of an agent pull request (branches packet/*, claude/* and ccr-*, authors in the allow-list) once
-    # the linux job (build, tests, Sonar quality gate, documentation and structural checks), the android job and the
-    # two desktop jobs (Windows and macOS, ADR-0152) passed on its merge result. A pull request of documentation
+    # the linux job (build, tests, Sonar quality gate, documentation and structural checks), the android job, the
+    # jdk25 job (ADR-0393) and the two desktop jobs (Windows and macOS, ADR-0152) passed on its merge result. A pull request of documentation
     # only starts no build: auto-merge-agent-prs.yml merges it, as it merges the local/* pull requests on their label
     # and a draft made ready. Keep the allow-list the same as in auto-merge-agent-prs.yml.
     # In a dispatched build with the input pull_request, merge-agent-pr.yml reads the pull request by its number and
     # checks the same rules, and that its head is the commit built.
-    needs: [linux, android, desktop]
+    needs: [linux, android, desktop, jdk25]
     if: >
       (github.event_name == 'pull_request' &&
        !github.event.pull_request.draft &&

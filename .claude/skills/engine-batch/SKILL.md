@@ -35,8 +35,9 @@ Every step below is a checklist item: do it, do not restate it in the report.
 
 ## 1. Session setup (cloud container)
 
-1. `export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 PATH=/usr/lib/jvm/java-21-openjdk-amd64/bin:$PATH`: the build refuses
-   another JDK (ADR-0393), and the default `java` of a container may be a later one.
+1. `export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 PATH=/usr/lib/jvm/java-21-openjdk-amd64/bin:$PATH`: JDK 21 is the
+   minimum and what the CI jobs build on (ADR-0393). A JDK 25 builds and tests too, and the CI job `jdk25` does: a batch
+   that changes the build, a JVM option or the LWJGL modules runs `mvn -B verify` and the platform tests on both.
 2. If `~/.mavenrc` is missing, write it and `~/.m2/settings.xml`: the port of the agent proxy changes during a session
    (three ports in one session, 2026-12-11), and a port fixed in `settings.xml` then fails every download and the
    Sonar scanner ("Call to URL [https://api.sonarcloud.io/analysis/engine] failed: null"). Maven 3.9 reads `<port>`
@@ -120,8 +121,8 @@ Code pitfalls met before (all modules):
   sub-folder with its own `provenance.json` and serve it first, `new Resources(new ClassPathProvider(loader, sub), new
   ClassPathProvider(loader, root))`; a folder record covers one source, so generated PNG files beside hand-made JSON
   files would each need a `<file>.provenance.json` (inventory-ui batch 3, 2026-12-04).
-- On Windows `File.getCanonicalPath()` resolves no symbolic link on the JDK 21 of the build and of the packages (it does
-  from Java 24 only): a check that a file stays under a root compares real paths (`Path.toRealPath()` of the file, or of
+- On Windows `File.getCanonicalPath()` resolves no symbolic link on a JDK 21, the minimum of the engine (it does from
+  Java 24 only): a check that a file stays under a root compares real paths (`Path.toRealPath()` of the file, or of
   its nearest existing parent, against the real path of the root, as `FileRoot.isUnderRoot`), never canonical paths
   (ADR-0393, 2026-12-13: two tests of `resources-file` failed on the Windows job only).
 - A test of an object that holds a file open (`ArchiveProvider`, a `URLClassLoader` over a JAR) closes it in an
@@ -262,7 +263,8 @@ several documents. To find the stale mentions, grep before editing, for example
   regions and re-runs the structural checks; then `mvn -B verify` when it says the merge brought code, and push. Only
   its exit code 2 (a real conflict, listed) needs a hand resolution.
 - [ ] The `merge` job of `build.yml` merges it (branches `claude/*`, `packet/*`, `ccr-*`) once the `linux` job (build, tests,
-  Sonar quality gate, documentation and structural checks), the `android` job and the two `desktop` jobs (Windows, macOS;
+  Sonar quality gate, documentation and structural checks), the `android` job, the `jdk25` job (the tests on JDK 25,
+  ADR-0393) and the two `desktop` jobs (Windows, macOS;
   blocking since ADR-0152) of the same run pass. The benchmarks do not run on a pull request: a batch that
   touches a benchmarked path starts the workflow `benchmark.yml` by hand on its branch to read them (ADR-0269). A pull request of
   documentation only (`docs/`, `.claude/`, `local-agents/`, root Markdown files) runs no `build.yml`:

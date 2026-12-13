@@ -49,7 +49,7 @@ Notice that the rules (`Level`, `Coins`, `Area`, `Patrol`) and the drawing (`Lev
 
 ## Run it
 
-You need JDK 21 and Maven 3.9, and a display. From the root of the repository, build once, then start the class:
+You need JDK 21 or later and Maven 3.9, and a display. From the root of the repository, build once, then start the class:
 
 ```bash
 mvn -B -q install -DskipTests

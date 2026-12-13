@@ -67,7 +67,7 @@
                 <configuration>
                     <!-- ADR-0124, ADR-0164: -XstartOnFirstThread on macOS for the window tests (profile
                          macos-first-thread of the aggregator); LWJGL needs no option on JDK 21 (ADR-0393). -->
-                    <argLine>@{argLine} ${lwjgl.firstThread}</argLine>
+                    <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread}</argLine>
                 </configuration>
             </plugin>
         </plugins>

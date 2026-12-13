@@ -491,6 +491,10 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- ADR-0164, ADR-0393: the LWJGL options of the aggregator (none before JDK 24). -->
+                    <argLine>@{argLine} ${lwjgl.jvmArgs}</argLine>
+                </configuration>
                 <!-- ADR-0164: on macOS the tests tagged "lwjgl" open GLFW windows, which need -XstartOnFirstThread,
                      while the AWT tests keep a JVM without it: there the default execution leaves them out and the
                      execution lwjgl-first-thread runs them in a JVM of their own (profile macos-first-thread of the
@@ -510,7 +514,7 @@
                         <configuration>
                             <skip>${lwjgl.firstThreadSkip}</skip>
                             <groups>lwjgl</groups>
-                            <argLine>@{argLine} ${lwjgl.firstThread}</argLine>
+                            <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread}</argLine>
                             <reportsDirectory>${project.build.directory}/surefire-reports-lwjgl</reportsDirectory>
                         </configuration>
                     </execution>

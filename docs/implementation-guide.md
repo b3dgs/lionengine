@@ -27,7 +27,7 @@ Read this page before writing Java in the engine. Every rule below is enforced b
 
 ## 2. Commands
 
-JDK 21 and Maven 3.9 (the build refuses another JDK: the tests run on the Java runtime the games ship with, [ADR-0393](decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md)). From the repository root:
+JDK 21 or later and Maven 3.9 (JDK 21 is the minimum and the runtime the 32-bit games ship with; the CI builds on it and runs the tests again on JDK 25, [ADR-0393](decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md)). From the repository root:
 
 | Goal | Command |
 |---|---|

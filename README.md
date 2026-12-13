@@ -57,7 +57,7 @@ The detail, area by area, with what works today: [`docs/engine-features.md`](doc
 
 ## Quick start
 
-You need JDK 21 and Maven 3.9 (Python 3 for the checks). Three steps to a running game:
+You need JDK 21 or later and Maven 3.9 (Python 3 for the checks). Three steps to a running game:
 
 ```bash
 git clone -b rewrite/v11 https://github.com/b3dgs/lionengine.git

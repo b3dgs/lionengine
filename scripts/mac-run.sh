@@ -39,6 +39,13 @@ else
     MAC=0
     FIRST_THREAD=""
 fi
+# ADR-0393: LWJGL needs no JVM option on a JDK before 24. From JDK 24 the first option keeps its JNI bindings (the
+# multi-release JAR read as JDK 21 reads it) and the two others silence the JDK warnings; a JDK 21 refuses the last.
+JOPTS=""
+JAVA_FEATURE="$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java\.specification\.version = //p')"
+if [ "${JAVA_FEATURE:-21}" -ge 24 ]; then
+    JOPTS="-Djdk.util.jar.version=21 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"
+fi
 STEPS="$OUT/steps.md"
 ANSWERS="$OUT/answers.md"
 FAILED=0
@@ -432,25 +439,25 @@ maven "2 platform-awt" 1200 -pl lionengine-platform-awt verify -Pplatform-tests
 say "Step 3: OQ-190, LwjglPlatform and input-glfw"
 maven "3a platform-lwjgl" 1200 -pl lionengine-platform-lwjgl verify -Pplatform-tests
 LWJGL_CP="$(classpath lionengine-platform-lwjgl "$OUT/logs/cp-lwjgl.txt")"
-probe "3b glfw-probe" "$LWJGL_CP" GlfwProbe.java $FIRST_THREAD
+probe "3b glfw-probe" "$LWJGL_CP" GlfwProbe.java $JOPTS $FIRST_THREAD
 maven "3c input-glfw" 1200 -pl lionengine-input-glfw verify -Pplatform-tests
 
 EXAMPLES_CP="$(classpath lionengine-examples "$OUT/logs/cp-examples.txt")"
 SHOWCASE_CP="$(classpath lionengine-showcase "$OUT/logs/cp-showcase.txt")"
 EX=com.b3dgs.lionengine.examples
-launch "3d MovingRectangleLwjgl" 12 $FIRST_THREAD -cp "$EXAMPLES_CP" $EX.render.MovingRectangleLwjgl
+launch "3d MovingRectangleLwjgl" 12 $JOPTS $FIRST_THREAD -cp "$EXAMPLES_CP" $EX.render.MovingRectangleLwjgl
 ask "3d frame" "MovingRectangleLwjgl: frame sharp and scaled FIT, resize rescales, Cmd+M pauses, close button stops it; what does Cmd+Q do?"
-launch "3d CrtLwjgl" 12 $FIRST_THREAD -cp "$EXAMPLES_CP" $EX.render.CrtLwjgl
+launch "3d CrtLwjgl" 12 $JOPTS $FIRST_THREAD -cp "$EXAMPLES_CP" $EX.render.CrtLwjgl
 ask "3d crt" "CrtLwjgl: the CRT look as on Linux (curvature, scanlines)?"
-launch "3d InputLwjgl" 12 $FIRST_THREAD -cp "$EXAMPLES_CP" $EX.input.InputLwjgl
+launch "3d InputLwjgl" 12 $JOPTS $FIRST_THREAD -cp "$EXAMPLES_CP" $EX.input.InputLwjgl
 ask "3d keys" "InputLwjgl: which engine key does each physical key give, on a US layout and on a non-US one (AZERTY)? Keys released after Cmd+Tab?"
-launch "3d NeonRally-lwjgl" 15 $FIRST_THREAD -cp "$SHOWCASE_CP" com.b3dgs.lionengine.showcase.rally.NeonRally --lwjgl
+launch "3d NeonRally-lwjgl" 15 $JOPTS $FIRST_THREAD -cp "$SHOWCASE_CP" com.b3dgs.lionengine.showcase.rally.NeonRally --lwjgl
 ask "3d full-screen" "NeonRally --lwjgl: FULL_SCREEN and back, the desktop mode back at the close, the display modes offered by the settings?"
-launch "3d MovingRectangleDesktop" 12 -cp "$EXAMPLES_CP" $EX.render.MovingRectangleDesktop
+launch "3d MovingRectangleDesktop" 12 $JOPTS -cp "$EXAMPLES_CP" $EX.render.MovingRectangleDesktop
 ask "3d icon" "Window and Dock icon of MovingRectangleDesktop and MovingRectangleLwjgl: the game's icon, or the default one?"
 if [ "$MAC" -eq 1 ]; then
     say "3e: MovingRectangleLwjgl without -XstartOnFirstThread (an error is expected)"
-    run_logged 60 "$OUT/logs/3e no-first-thread.log" java -cp "$EXAMPLES_CP" $EX.render.MovingRectangleLwjgl
+    run_logged 60 "$OUT/logs/3e no-first-thread.log" java $JOPTS -cp "$EXAMPLES_CP" $EX.render.MovingRectangleLwjgl
     record "3e no-first-thread" "EXIT $?" "$(grep -m1 -E 'Exception|Error' "$OUT/logs/3e no-first-thread.log" | tr '|' '/')"
 else
     record "3e no-first-thread" "NOT RUN" "macOS only"
@@ -460,11 +467,11 @@ ask "3f monitors" "Optional: window dragged to a monitor of another scale: frame
 say "Step 4: OQ-189, physical gamepads"
 if [ "$GAMEPAD" -eq 1 ]; then
     maven "4a input-sdl gamepad" 1200 -pl lionengine-input-sdl verify -Pgamepad-device-tests
-    launch "4b GamepadDesktop" 20 -cp "$EXAMPLES_CP" $EX.input.GamepadDesktop
+    launch "4b GamepadDesktop" 20 $JOPTS -cp "$EXAMPLES_CP" $EX.input.GamepadDesktop
     ask "4b awt" "GamepadDesktop (AWT): slot mark lit, square moved by the left stick, unplug and plug again followed, focus away and back?"
-    launch "4c GamepadLwjgl" 20 $FIRST_THREAD -cp "$EXAMPLES_CP" $EX.input.GamepadLwjgl
+    launch "4c GamepadLwjgl" 20 $JOPTS $FIRST_THREAD -cp "$EXAMPLES_CP" $EX.input.GamepadLwjgl
     ask "4c glfw" "GamepadLwjgl (GLFW): the same checks?"
-    launch "4d NeonRally-awt" 20 -cp "$SHOWCASE_CP" com.b3dgs.lionengine.showcase.rally.NeonRally
+    launch "4d NeonRally-awt" 20 $JOPTS -cp "$SHOWCASE_CP" com.b3dgs.lionengine.showcase.rally.NeonRally
     ask "4d games" "NeonRally on AWT and with --lwjgl, played with the gamepad: works? Connection (USB or Bluetooth) and model?"
 else
     record "4 gamepads" "NOT RUN" "needs a physical gamepad: --gamepad"

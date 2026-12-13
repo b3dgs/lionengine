@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Packages one showcase game for the desktop of the machine that runs it (ADR-0310): a folder that plays the game
 # without an installed Java and without an IDE. The workflow showcase-desktop.yml runs it on Linux, Windows (Git Bash)
-# and macOS runners; it also runs on a developer machine with JDK 21 and Maven 3.9 (ADR-0393). The package is made for
-# the system of the machine and the architecture of the JDK that runs the script (JAVA_HOME, or the java of the PATH):
-# a 32-bit JDK 21 on 64-bit Windows makes the Windows x86 package.
+# and macOS runners; it also runs on a developer machine with JDK 21 or later and Maven 3.9 (ADR-0393). The package is
+# made for the system of the machine and carries the runtime of the JDK that runs the script (JAVA_HOME, or the java
+# of the PATH), with its architecture: a 32-bit JDK 21 on 64-bit Windows makes the Windows x86 package.
 #
 #   scripts/package-showcase.sh GAME [--output DIR] [--skip-build]
 #
@@ -103,7 +103,8 @@ for natives in "$LIB"/*-natives-*.jar; do
 done
 
 # The JDK modules the JARs use, plus the locale data of the six languages of the games (ADR-0204). The classes of the
-# multi-release JARs (LWJGL) are read as the Java 21 runtime of the package loads them.
+# multi-release JARs (LWJGL) are read as a Java 21 runtime loads them, which a later runtime does too with the option
+# below.
 # jdeps prints its warnings (split packages of the LWJGL JARs) before the list, on the same output: keep the last line.
 MODULES="$(jdeps --multi-release 21 --ignore-missing-deps --print-module-deps --class-path "$LIB/*" "$LIB"/*.jar \
     | tail -n 1 | tr -d '\r')"
@@ -115,8 +116,21 @@ if [ "$SYSTEM" = "linux" ]; then
     ICON=(--icon "lionengine-showcase/src/main/resources/$FOLDER/images/icon.png")
 fi
 
-# The second launcher: the same game on the LWJGL platform, which needs the first thread on macOS (ADR-0164). LWJGL
-# needs no other JVM option on the Java 21 runtime of the package (ADR-0393).
+# ADR-0393: LWJGL needs no JVM option on a runtime before Java 24. From Java 24 the first option keeps its JNI
+# bindings, which allocate nothing (the multi-release JARs read as Java 21 reads them), and the two others silence the
+# warnings of the JDK about JNI and sun.misc.Unsafe; a Java 21 runtime refuses the last one and would not start.
+JAVA_FEATURE="$("$JAVA" -XshowSettings:properties -version 2>&1 \
+    | sed -n 's/^ *java\.specification\.version = //p' | tr -d '\r')"
+LATER=""
+JAVA_OPTIONS=()
+if [ "${JAVA_FEATURE:-21}" -ge 24 ]; then
+    LATER="-Djdk.util.jar.version=21 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow "
+    JAVA_OPTIONS=(--java-options "-Djdk.util.jar.version=21" --java-options "--enable-native-access=ALL-UNNAMED"
+        --java-options "--sun-misc-unsafe-memory-access=allow")
+fi
+
+# The second launcher: the same game on the LWJGL platform, which needs the first thread on macOS (ADR-0164); its
+# options replace those of the first launcher, so they are repeated.
 # It is left out where LWJGL publishes no natives for the system and architecture.
 OPENGL=()
 if ls "$LIB"/lwjgl-*-"$NATIVES".jar > /dev/null 2>&1; then
@@ -124,7 +138,7 @@ if ls "$LIB"/lwjgl-*-"$NATIVES".jar > /dev/null 2>&1; then
     {
         echo "arguments=--lwjgl"
         if [ "$SYSTEM" = "macos" ]; then
-            echo "java-options=-XstartOnFirstThread"
+            echo "java-options=${LATER}-XstartOnFirstThread"
         fi
     } > "$PROPERTIES"
     OPENGL=(--add-launcher "$NAME-OpenGL=$PROPERTIES")
@@ -145,6 +159,7 @@ jpackage --type app-image \
     --add-modules "$MODULES" \
     --jlink-options "--strip-debug --no-man-pages --no-header-files --include-locales=en,fr,es,de,pt,it" \
     ${OPENGL[@]+"${OPENGL[@]}"} \
+    ${JAVA_OPTIONS[@]+"${JAVA_OPTIONS[@]}"} \
     ${ICON[@]+"${ICON[@]}"} \
     --dest "$IMAGE"
 

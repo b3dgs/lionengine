@@ -275,7 +275,7 @@
                          macos-first-thread of the aggregator); LWJGL needs no option on JDK 21 (ADR-0393). ADR-0208: no
                          escape analysis, so that an allocation of a frame is measured whatever the JIT compiler
                          inlines. -->
-                    <argLine>@{argLine} ${lwjgl.firstThread} -XX:-DoEscapeAnalysis</argLine>
+                    <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread} -XX:-DoEscapeAnalysis</argLine>
                 </configuration>
             </plugin>
         </plugins>

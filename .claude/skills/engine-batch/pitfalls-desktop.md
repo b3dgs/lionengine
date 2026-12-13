@@ -88,16 +88,19 @@ a test that opens a window. Part of the engine-batch skill ([`SKILL.md`](SKILL.m
   `-XX:ActiveProcessorCount=2` (one C2 thread, as on a 3-processor runner) and a second test JVM beside it, over a few
   dozen runs; `-XX:+UnlockDiagnosticVMOptions -XX:+LogCompilation` names a call the compiler refused to inline.
   The benchmark profile of the module turns escape analysis back on, so that Java2D is timed as a game runs it.
-- On the JDK 21 of the build (ADR-0393, 2026-12-13) the LWJGL 3.4.3 binding calls are JNI methods and allocate nothing:
-  `LwjglGlfw` and `LwjglSdl` call the bindings directly, and no JVM option is passed (a JDK 21 refuses
-  `--sun-misc-unsafe-memory-access=allow`). On a JDK 25 runtime the multi-release JAR of LWJGL makes each call through
-  FFM and allocates a `MemorySegment` that only C2 removes (ADR-0206, ADR-0208: 80,000 bytes per round of
-  `SdlGamepadsNativeTest`), which is why the build refuses a later JDK. The allocation tests of `input-sdl` and
+- On a JDK 21 (ADR-0393, 2026-12-13) the LWJGL 3.4.3 binding calls are JNI methods and allocate nothing: `LwjglGlfw`
+  and `LwjglSdl` call the bindings directly, and no JVM option is passed (a JDK 21 refuses
+  `--sun-misc-unsafe-memory-access=allow`). On a JDK 25 the multi-release JAR of LWJGL makes each call through FFM and
+  allocates a `MemorySegment` that only C2 removes (ADR-0206, ADR-0208: 80,000 bytes per round of
+  `SdlGamepadsNativeTest`): from JDK 24 the profile `lwjgl-later-jdk` of the aggregator adds
+  `-Djdk.util.jar.version=21` (the JVM reads the multi-release JARs as JDK 21 does, so LWJGL keeps JNI) and the two
+  options that silence the JDK warnings, through the property `lwjgl.jvmArgs`; a new test JVM or launcher that loads
+  LWJGL takes that property, never the options themselves. The allocation tests of `input-sdl` and
   `platform-lwjgl` still run with `-XX:-DoEscapeAnalysis`; find an allocating call with JFR under `-Xint -XX:-UseTLAB`
   (`jfr print --events jdk.ObjectAllocationSample --stack-depth 14`). A probe that drives frames through
   `InboxSpy.deliverAll()` measures its copy of the list (about 40 bytes per frame): drive them with a
   `ManualLoopDriver` that delivers nothing.
-- No Java 22 to 25 construct compiles in any module (ADR-0393): name a `catch` parameter (`final ... exception`, not
+- No Java 22 to 25 construct compiles in any module, on any JDK (`--release 21`, ADR-0393): name a `catch` parameter (`final ... exception`, not
   `_`), keep `super(...)` the first statement of a constructor, give an example its `main(String[] args)` (the launcher
   of a JDK 21 does not start a `main()` without arguments, which still compiles), and do not use `java.lang.foreign`.
 - A test of `examples` or `showcase` that opens a GLFW window carries the tag `lwjgl` beside `platform` (ADR-0164, 2026-12-03):

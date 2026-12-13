@@ -1,7 +1,7 @@
 # Desktop packages of one showcase game (ADR-0310): started by hand only (Actions, showcase-desktop, Run workflow), it
 # runs scripts/package-showcase.sh on a runner of each chosen system and uploads an application image that plays the
 # game without an installed Java and without an IDE: a runtime linked by jlink with the JDK modules the game uses
-# (JDK 21, ADR-0393), the JARs of the game with the LWJGL natives of that system only, and two native launchers, the
+# (the JDK 21 of setup-build, ADR-0393), the JARs of the game with the LWJGL natives of that system only, and two native launchers, the
 # game on the AWT platform and "<Name>-OpenGL" on the LWJGL platform (ADR-0138). The archive is a .tar.gz on Linux and
 # macOS (it keeps the executable bits) and a .zip on Windows, inside the artifact zip of GitHub.
 # The images are not signed: macOS asks to open the application with a right click the first time, Windows SmartScreen

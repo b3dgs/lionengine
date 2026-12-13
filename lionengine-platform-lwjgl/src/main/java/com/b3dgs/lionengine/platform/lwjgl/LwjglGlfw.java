@@ -43,8 +43,9 @@ import com.b3dgs.lionengine.render.opengl.Gl;
  * </p>
  *
  * <p>
- * The calls of each frame (events, close flag, swap) are the LWJGL bindings: on the Java 21 runtime of the engine
- * LWJGL makes them through its JNI methods, which allocate nothing (ADR-0393; {@code LwjglFrameAllocationTest}).
+ * The calls of each frame (events, close flag, swap) are the LWJGL bindings: on a Java 21 runtime, and on a later one
+ * started with {@code -Djdk.util.jar.version=21}, LWJGL makes them through its JNI methods, which allocate nothing
+ * (ADR-0393; {@code LwjglFrameAllocationTest}).
  * </p>
  */
 final class LwjglGlfw implements Glfw

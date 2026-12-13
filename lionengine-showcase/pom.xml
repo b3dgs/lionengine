@@ -268,7 +268,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <!-- ADR-0204: the tests in English. -->
-                    <argLine>@{argLine} ${showcase.testLocale}</argLine>
+                    <argLine>@{argLine} ${lwjgl.jvmArgs} ${showcase.testLocale}</argLine>
                 </configuration>
                 <!-- ADR-0164: on macOS the tests tagged "lwjgl" open GLFW windows, which need -XstartOnFirstThread,
                      while the AWT tests keep a JVM without it: there the default execution leaves them out and the
@@ -289,7 +289,7 @@
                         <configuration>
                             <skip>${lwjgl.firstThreadSkip}</skip>
                             <groups>lwjgl</groups>
-                            <argLine>@{argLine} ${lwjgl.firstThread} ${showcase.testLocale}</argLine>
+                            <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread} ${showcase.testLocale}</argLine>
                             <reportsDirectory>${project.build.directory}/surefire-reports-lwjgl</reportsDirectory>
                         </configuration>
                     </execution>

@@ -1,10 +1,17 @@
-# Java and Maven of every build job (ADR-0042, ADR-0393: JDK 21, Maven 3.9), in one place: build.yml and
+# Java and Maven of every build job (ADR-0042, ADR-0393: JDK 21, the minimum, unless the job asks for a later one;
+# Maven 3.9), in one place: build.yml and
 # auto-merge-agent-prs.yml used to repeat these steps in each job.
 # The Maven distribution is cached, so that a hit downloads nothing from Maven Central; a miss downloads it and
 # retries twice when Maven Central limits the rate (HTTP 429), after 60 s then 180 s.
 # Actions are pinned to commits (docs/dependencies.md).
 name: Set up the build tools
-description: JDK 21 (Temurin) and Maven 3.9.14, with the Maven distribution cached and its download retried
+description: JDK 21 or the one asked (Temurin) and Maven 3.9.14, with the Maven distribution cached and its download retried
+
+inputs:
+  java-version:
+    description: Feature version of the JDK; 21 is the minimum of the engine (ADR-0393)
+    required: false
+    default: '21'
 
 runs:
   using: composite
@@ -13,7 +20,7 @@ runs:
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
       with:
         distribution: temurin
-        java-version: 21
+        java-version: ${{ inputs.java-version }}
 
     - name: Maven distribution cache (no download from Maven Central on a hit)
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9

@@ -39,9 +39,9 @@ import org.lwjgl.sdl.SDL_GamepadDeviceEvent;
  *
  * <p>
  * The two calls the gamepad thread makes in its loop, {@code SDL_WaitEventTimeout} and {@code SDL_RumbleGamepad}, are
- * the LWJGL bindings: on the Java 21 runtime of the engine LWJGL makes them through its JNI methods, with primitive
- * arguments and results, so that a call allocates nothing, compiled or not (ADR-0030, ADR-0393;
- * {@code SdlGamepadsNativeTest}).
+ * the LWJGL bindings: on a Java 21 runtime, and on a later one started with {@code -Djdk.util.jar.version=21}, LWJGL
+ * makes them through its JNI methods, with primitive arguments and results, so that a call allocates nothing, compiled
+ * or not (ADR-0030, ADR-0393; {@code SdlGamepadsNativeTest}).
  * </p>
  */
 final class LwjglSdl implements SdlBackend
