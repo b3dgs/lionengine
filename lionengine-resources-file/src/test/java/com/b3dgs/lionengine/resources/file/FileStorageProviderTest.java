@@ -334,6 +334,68 @@ final class FileStorageProviderTest extends WritableProviderContract
     }
 
     /**
+     * A folder of the root that is a link to a folder that does not exist is refused by writing, and its target is not
+     * created: such a link has no real path (ADR-0393: the links are resolved by the file system, not by the
+     * canonical path, which resolves none on Windows before Java 24).
+     */
+    @Test
+    void testLinkWithoutTargetRefused()
+    {
+        final FileStorageProvider provider = createStorage();
+        final File absent = new File(folder, "absent");
+        assumeTrue(createLink(new File(provider.getRoot(), "saves"), absent), "Symbolic links not available");
+
+        assertEquals(ResourceException.Reason.INACCESSIBLE,
+                     assertThrows(ResourceException.class, () -> provider.openWrite(SLOT)).getReason());
+        assertFalse(provider.has(SLOT));
+        assertFalse(absent.exists());
+    }
+
+    /**
+     * A root reached through a link is a root as another: its files resolve under its real path, so they are written,
+     * read and deleted, and a link out of it is still refused.
+     *
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testRootBehindLink() throws IOException
+    {
+        final File real = new File(folder, "real");
+        Files.createDirectories(real.toPath());
+        final File outside = new File(folder, "outside");
+        writeFile(new File(outside, "secret.json"), bytes("secret"));
+        final File linked = new File(folder, "linked");
+        assumeTrue(createLink(linked, real), "Symbolic links not available");
+        final FileStorageProvider provider = new FileStorageProvider(linked);
+        assumeTrue(createLink(new File(real, "out"), outside), "Symbolic links not available");
+        final ResourceKey secret = new ResourceKey("out/secret.json");
+
+        write(provider, SLOT, bytes("saved"));
+        assertArrayEquals(bytes("saved"), readAll(provider.open(SLOT)));
+        assertTrue(new File(real, SLOT.path()).isFile());
+        assertEquals(ResourceException.Reason.INACCESSIBLE,
+                     assertThrows(ResourceException.class, () -> provider.open(secret)).getReason());
+        assertTrue(provider.delete(SLOT));
+        assertFalse(provider.has(SLOT));
+    }
+
+    /**
+     * The root is under itself, and a file that is not built from the root is not under it.
+     *
+     * @throws IOException If a real path cannot be read.
+     */
+    @Test
+    void testUnderRoot() throws IOException
+    {
+        final FileRoot files = new FileRoot(folder);
+
+        assertTrue(files.isUnderRoot(files.getRoot()));
+        assertTrue(files.isUnderRoot(new File(files.getRoot(), "absent/file.json")));
+        assertFalse(files.isUnderRoot(new File("absent-and-relative.json")));
+        assertFalse(files.isUnderRoot(folder.getAbsoluteFile().getParentFile()));
+    }
+
+    /**
      * A link that stays under the root is followed for reading and deleted as a link.
      */
     @Test

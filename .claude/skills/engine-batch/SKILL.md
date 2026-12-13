@@ -120,8 +120,10 @@ Code pitfalls met before (all modules):
   sub-folder with its own `provenance.json` and serve it first, `new Resources(new ClassPathProvider(loader, sub), new
   ClassPathProvider(loader, root))`; a folder record covers one source, so generated PNG files beside hand-made JSON
   files would each need a `<file>.provenance.json` (inventory-ui batch 3, 2026-12-04).
-- On Windows `File.getCanonicalPath()` resolves a link only as the last existing element of a path: a check that a file
-  stays under a root canonicalizes each folder on the way, not the file alone (save-data batch 2, 2026-12-05).
+- On Windows `File.getCanonicalPath()` resolves no symbolic link on the JDK 21 of the build and of the packages (it does
+  from Java 24 only): a check that a file stays under a root compares real paths (`Path.toRealPath()` of the file, or of
+  its nearest existing parent, against the real path of the root, as `FileRoot.isUnderRoot`), never canonical paths
+  (ADR-0393, 2026-12-13: two tests of `resources-file` failed on the Windows job only).
 - A test of an object that holds a file open (`ArchiveProvider`, a `URLClassLoader` over a JAR) closes it in an
   `@AfterEach`: on the Windows `desktop` job the `@TempDir` that holds the file cannot be deleted otherwise, and the
   test fails (resources batch 4, 2026-12-06).
