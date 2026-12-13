@@ -669,7 +669,9 @@ public final class EditorRegistry
 
     /**
      * Adds an entry of the import table of the game (level-format.md decision 15, ADR-0384), which the importers of
-     * Tiled maps and LDtk levels read to give an imported object its definition.
+     * Tiled maps and LDtk levels read to give an imported object its definition ({@link LevelImporter}, ADR-0386): an
+     * object takes the first entry of its type whose property has the value of the entry, else the first entry of its
+     * type alone, in registration order.
      *
      * @param entry The entry (never {@code null}).
      * @throws IllegalArgumentException If the entry is {@code null}, or an entry of the same type, property and value

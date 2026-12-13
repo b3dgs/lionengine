@@ -25,7 +25,9 @@ import com.b3dgs.lionengine.Unit;
  * (level-format.md batch 6, ADR-0384), for the tests that check every data file of the examples: the resource root of
  * the examples, where the levels and the tilesets name their files, and the one of the project of the editor examples,
  * where a sprite sheet names its image beside it; the schema of the level properties of {@code LevelFileExample} and the
- * object kinds of {@code LevelFileExample} and {@code LevelSceneExample}, with the schemas of their values. The editor
+ * object kinds of {@code LevelFileExample} and {@code LevelSceneExample}, with the schemas of their values; the import
+ * table of their Tiled maps (level-format.md batch 7): the {@value #PLAYER} of {@code hills.tmj} a runner, the
+ * {@value #COIN_TYPE} of the platformer's {@code level.tmj} a coin. The editor
  * module cannot depend on the examples, which depend on it: these schemas restate those of the examples, which
  * {@code BombEditorTest} checks over the same files with the launcher of the examples.
  */
@@ -39,6 +41,10 @@ final class ExamplesGame implements EditorExtension
     static final String COIN = "examples:coin";
     /** The registry id of a runner of {@code LevelSceneExample}. */
     static final String RUNNER = "examples:runner";
+    /** The Tiled type of the start of {@code hills.tmj}, imported as a runner. */
+    static final String PLAYER = "player";
+    /** The Tiled type of a coin of {@code level.tmj}, imported as a coin. */
+    static final String COIN_TYPE = "coin";
 
     /**
      * Creates the extension.
@@ -72,5 +78,7 @@ final class ExamplesGame implements EditorExtension
         kinds.register(COIN, coin, values -> COIN);
         kinds.register(RUNNER, runner, values -> RUNNER);
         registry.setLevelObjects(kinds);
+        registry.addImport(new LevelImport(PLAYER, null, null, null, RUNNER));
+        registry.addImport(new LevelImport(COIN_TYPE, null, null, null, COIN));
     }
 }

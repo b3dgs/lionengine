@@ -84,16 +84,29 @@ final class SheetReader implements FormatReader
         this.loader = loader;
     }
 
-    @Override
-    public void read(DataFile file)
+    /**
+     * Creates a sheet group over headless textures, its images decoded by the decoders of the engine for {@code png}
+     * and {@code gif} and the {@link ImageIoDecoder} for {@code jpg}, {@code jpeg} and {@code bmp}: the group of a
+     * check, or of an import (level-format.md decision 14).
+     *
+     * @param resources The resources the images are read from.
+     * @return The group, owned by the caller, who releases it ({@link SheetGroup#release()}).
+     */
+    static SheetGroup group(Resources resources)
     {
-        final ImageCache cache = new ImageCache(file.resources(), new HeadlessTextures());
+        final ImageCache cache = new ImageCache(resources, new HeadlessTextures());
         final ImageIoDecoder decoder = new ImageIoDecoder();
         for (final String extension : IMAGE_IO)
         {
             cache.setDecoder(extension, decoder);
         }
-        final SheetGroup group = new SheetGroup(cache);
+        return new SheetGroup(cache);
+    }
+
+    @Override
+    public void read(DataFile file)
+    {
+        final SheetGroup group = group(file.resources());
         try
         {
             loader.load(file.resources(), group, file.key());

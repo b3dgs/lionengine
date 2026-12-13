@@ -46,6 +46,7 @@ import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
@@ -59,7 +60,8 @@ import com.b3dgs.lionengine.resources.file.FileProvider;
 /**
  * Tests of {@link BombEditor}: with the extension of the game, the command {@code validate} checks the object
  * definition and bindings files of the game and the command {@code apply} applies a journal to them; without it, the
- * engine does not know their trait ids and actions.
+ * engine does not know their trait ids and actions. The command {@code import} turns the Tiled maps of the examples
+ * into levels with the import table of the game.
  */
 final class BombEditorTest
 {
@@ -67,6 +69,8 @@ final class BombEditorTest
     private static final String VALIDATE = "validate";
     /** The apply command. */
     private static final String APPLY = "apply";
+    /** The import command. */
+    private static final String IMPORT = "import";
     /** The data files of the examples, from the folder of this module. */
     private static final String EXAMPLES = "src/main/resources/" + BombEditor.ROOT;
     /** The pointer of the steps of the fuse. */
@@ -263,6 +267,61 @@ final class BombEditorTest
         assertEquals("speed", registry.getLevelObjectSchema(BombEditor.RUNNER).get(0).getName());
         assertEquals(LevelFileExample.ROOT, BombEditor.ROOT);
         assertEquals(List.of(BombEditor.ROOT, BombEditor.EDITOR_ROOT), registry.getRoots());
+        assertEquals(List.of(new LevelImport(BombEditor.PLAYER, null, null, null, BombEditor.RUNNER),
+                             new LevelImport(BombEditor.COIN_TYPE, null, null, null, BombEditor.COIN)),
+                     registry.getImports());
+    }
+
+    /**
+     * Test the command {@code import} with the launcher (level-format.md batch 7): the start of {@code hills.tmj} a
+     * runner, the coins of the platformer's {@code level.tmj} coins, its goal named otherwise than its type left to
+     * review (exit code 1); the files written into a folder of the resource root of the examples validated.
+     *
+     * @param folder The folder holding the copy of the maps under the resource root of the examples.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testImport(@TempDir Path folder) throws IOException
+    {
+        final Path root = folder.resolve(BombEditor.ROOT);
+        for (final String file : List.of("composition/hills/hills.tmj",
+                                         "composition/hills/hills.tsj",
+                                         "composition/hills/tiles.png",
+                                         "tutorial/platformer/levels/level.tmj",
+                                         "tutorial/platformer/levels/meadow.tsj",
+                                         "tutorial/platformer/images/tiles.png"))
+        {
+            Files.createDirectories(root.resolve(file).getParent());
+            Files.copy(Path.of(EXAMPLES, file), root.resolve(file));
+        }
+        final Path out = Files.createDirectories(root.resolve("imported"));
+        final ByteArrayOutputStream hills = new ByteArrayOutputStream();
+        final ByteArrayOutputStream level = new ByteArrayOutputStream();
+        final ByteArrayOutputStream check = new ByteArrayOutputStream();
+
+        final int hillsCode = launch(hills, new String[]
+        {
+            IMPORT, root.resolve("composition/hills/hills.tmj").toString(), out.toString()
+        }, new EngineExtension(), new BombEditor());
+        final int levelCode = launch(level, new String[]
+        {
+            IMPORT, root.resolve("tutorial/platformer/levels/level.tmj").toString(), out.toString()
+        }, new EngineExtension(), new BombEditor());
+        final int checkCode = launch(check, new String[]
+        {
+            VALIDATE, out.toString()
+        }, new EngineExtension(), new BombEditor());
+
+        assertEquals(0, hillsCode, hills.toString(StandardCharsets.UTF_8));
+        assertEquals(1, levelCode, level.toString(StandardCharsets.UTF_8));
+        assertTrue(level.toString(StandardCharsets.UTF_8).contains("goal \"den\": name = den"), level.toString());
+        final String hillsLevel = Files.readString(out.resolve("hills.json"), StandardCharsets.UTF_8);
+        assertTrue(hillsLevel.contains("\"id\": \"" + BombEditor.RUNNER + "\""), hillsLevel);
+        final String coins = Files.readString(out.resolve("level.json"), StandardCharsets.UTF_8);
+        assertEquals(12, coins.split("\"id\": \"" + BombEditor.COIN + "\"", -1).length - 1, coins);
+        assertEquals(0, checkCode, check.toString(StandardCharsets.UTF_8));
+        assertTrue(check.toString(StandardCharsets.UTF_8).contains("Checked 4 files: 4 validated, 0 with errors"),
+                   check.toString(StandardCharsets.UTF_8));
     }
 
     /**

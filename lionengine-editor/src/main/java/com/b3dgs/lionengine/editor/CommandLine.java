@@ -25,10 +25,11 @@ import java.util.Arrays;
  * "Syntax").
  *
  * <p>
- * Commands: {@code schema <folder>}, {@code validate <path>...}, {@code apply <journal> <folder>...}, {@code help}.
- * Exit codes: {@link #SUCCESS}, {@link #INVALID} (a data file is invalid, a group of a journal was not applied),
- * {@link #USAGE} (no command, an unknown command, missing or extra arguments, a missing path, a file that cannot be
- * read or written). The usage goes to the standard error, except for
+ * Commands: {@code schema <folder>}, {@code validate <path>...}, {@code apply <journal> <folder>...},
+ * {@code import <file> [--level <name>] [--tile-size <meters>] <folder>}, {@code help}. Exit codes: {@link #SUCCESS},
+ * {@link #INVALID} (a data file is invalid, a group of a journal was not applied, an imported level has lines to
+ * review), {@link #USAGE} (no command, an unknown command, missing or extra arguments, a missing path, a file that
+ * cannot be read or written, an import refused). The usage goes to the standard error, except for
  * {@code help}, which writes it to the standard output.
  * </p>
  */
@@ -48,8 +49,12 @@ final class CommandLine
           validate <path>...  Checks each data file (*.json) of the files and folders with its format reader.
           apply <journal> <folder>...
                               Applies the groups of an operation journal to the data files under the folders.
+          import <file> [--level <name>] [--tile-size <meters>] <folder>
+                              Imports a Tiled map (*.tmj) or a level of an LDtk project (*.ldtk) into a level file
+                              and its tileset files in the folder, never over an existing file.
           help                Prints this usage.
-        Exit codes: 0 success, 1 an invalid data file or a group not applied, 2 a usage, input or output error.""";
+        Exit codes: 0 success, 1 an invalid data file, a group not applied or an imported level to review, 2 a usage,
+        input or output error or an import refused, nothing written.""";
 
     /** The schema command. */
     private static final String SCHEMA = "schema";
@@ -57,6 +62,8 @@ final class CommandLine
     private static final String VALIDATE = "validate";
     /** The apply command. */
     private static final String APPLY = "apply";
+    /** The import command. */
+    private static final String IMPORT = "import";
     /** The help command. */
     private static final String HELP_COMMAND = "help";
 
@@ -73,6 +80,36 @@ final class CommandLine
     {
         final String command = args.length > 0 ? args[0] : "";
         final int code;
+        if (HELP_COMMAND.equals(command) && args.length == 1)
+        {
+            out.println(HELP);
+            code = SUCCESS;
+        }
+        else
+        {
+            code = runCommand(command, args, registry, out, err);
+        }
+        return code;
+    }
+
+    /**
+     * Runs a command other than {@code help}.
+     *
+     * @param command The command.
+     * @param args The arguments: the command, then its arguments.
+     * @param registry The registry, filled by the extensions.
+     * @param out The standard output.
+     * @param err The standard error.
+     * @return The exit code, {@link #USAGE} with the usage on the standard error for an unknown command or a wrong
+     *         number of arguments.
+     */
+    private static int runCommand(String command,
+                                  String[] args,
+                                  EditorRegistry registry,
+                                  PrintStream out,
+                                  PrintStream err)
+    {
+        final int code;
         if (SCHEMA.equals(command) && args.length == 2)
         {
             code = new SchemaCommand(registry, out, err).run(new File(args[1]));
@@ -85,10 +122,9 @@ final class CommandLine
         {
             code = new ApplyCommand(registry, out, err).run(args[1], Arrays.asList(args).subList(2, args.length));
         }
-        else if (HELP_COMMAND.equals(command) && args.length == 1)
+        else if (IMPORT.equals(command) && args.length > 2)
         {
-            out.println(HELP);
-            code = SUCCESS;
+            code = new ImportCommand(registry, out, err).run(Arrays.asList(args).subList(1, args.length));
         }
         else
         {

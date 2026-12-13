@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.swing.CustomInspector;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.input.Action;
@@ -66,7 +67,11 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * {@link #getLevelProperties()}) and the registry of its object kinds with the schemas of their values
  * ({@link EditorRegistry#setLevelObjects(Registry)}, {@link #getLevelObjects()}: {@value #COIN} and
  * {@value #RUNNER}): the command {@code validate} and the edit documents then check every level of the examples, a
- * wrong value at its line, without calling a factory of the game. The schemas are those the examples
+ * wrong value at its line, without calling a factory of the game. Its import table
+ * ({@link EditorRegistry#addImport(LevelImport)}, level-format.md batch 7) gives the objects of its Tiled maps their
+ * object kinds: the {@value #PLAYER} of {@code composition/hills/hills.tmj} becomes a runner, each {@value #COIN_TYPE}
+ * of {@code tutorial/platformer/levels/level.tmj} a coin; the command {@code import} then writes their levels, the
+ * other objects shapes. The schemas are those the examples
  * {@code examples.level.LevelFileExample} and {@code examples.composition.LevelSceneExample} read their levels
  * with, declared here again since a package of the examples uses only itself and its ancestors (ADR-0037). A game
  * that wants its own component in the inspector registers the name of an inspector ({@link #INSPECTOR}, for its
@@ -77,6 +82,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * java -cp &lt;class path&gt; com.b3dgs.lionengine.examples.ecs.BombEditor &lt;folder&gt;
  * java -cp &lt;class path&gt; com.b3dgs.lionengine.examples.ecs.BombEditor validate &lt;folder&gt;
  * java -cp &lt;class path&gt; com.b3dgs.lionengine.examples.ecs.BombEditor apply &lt;journal&gt; &lt;folder&gt;
+ * java -cp &lt;class path&gt; com.b3dgs.lionengine.examples.ecs.BombEditor import &lt;map&gt; &lt;folder&gt;
  * </pre>
  *
  * @since 11.0.0
@@ -103,6 +109,10 @@ public final class BombEditor implements EditorExtension
     public static final String COIN = "examples:coin";
     /** The registry id of the runner of the level of {@code examples.composition.LevelSceneExample}. */
     public static final String RUNNER = "examples:runner";
+    /** The Tiled type of the start of {@code composition/hills/hills.tmj}, imported as a {@value #RUNNER}. */
+    public static final String PLAYER = "player";
+    /** The Tiled type of a coin of {@code tutorial/platformer/levels/level.tmj}, imported as a {@value #COIN}. */
+    public static final String COIN_TYPE = "coin";
     /** The name of the inspector of the bindings file of the game, bound to its Swing component. */
     public static final String INSPECTOR = "bomb:bindings";
     /** The bindings file of the game, as it would be stored under {@code resources}. */
@@ -157,7 +167,7 @@ public final class BombEditor implements EditorExtension
      * the game, then exits with its code.
      *
      * @param args The folders of a project (none opens the window), or the command ({@code schema}, {@code validate},
-     *            {@code apply} or {@code help}) and its arguments.
+     *            {@code apply}, {@code import} or {@code help}) and its arguments.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
@@ -231,5 +241,7 @@ public final class BombEditor implements EditorExtension
         registry.addRoot(EDITOR_ROOT);
         registry.setLevelProperties(getLevelProperties());
         registry.setLevelObjects(getLevelObjects());
+        registry.addImport(new LevelImport(PLAYER, null, null, null, RUNNER));
+        registry.addImport(new LevelImport(COIN_TYPE, null, null, null, COIN));
     }
 }
