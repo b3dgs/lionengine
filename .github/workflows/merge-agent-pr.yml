@@ -1,6 +1,6 @@
 # Squash-merge of one agent pull request, called by the two workflows that decide when it may be merged:
-# - build.yml, job "merge", once the linux, android, jdk25, desktop and architectures jobs passed on the merge result (a pull request that changes
-#   more than documentation);
+# - build.yml, job "merge", once its required job passed on the merge result, every job of the tier of the build
+#   (ADR-0395; a pull request that changes more than documentation);
 # - auto-merge-agent-prs.yml, job "merge", for a pull request of documentation only, a local/* pull request on its
 #   label and a draft made ready.
 # - build.yml, job "merge", in a build started by workflow_dispatch with the input pull_request: the build of an
@@ -29,8 +29,8 @@
 # - A merge made with the workflow token starts no workflow on the target branch (GitHub rule): after the merge of a
 #   pull request that changes more than documentation, the job starts build.yml on the target branch by
 #   workflow_dispatch, the one event the workflow token may trigger, with after_merge true: rewrite/v11 is then
-#   built and analyzed by Sonar (linux job); desktop, architectures and android, which ran on the merge result of the
-#   pull request, are skipped. It starts benchmark.yml on the target branch the same way, the benchmark trend job, which no pull
+#   built and analyzed by Sonar (linux job, the tier after-merge); the other jobs, which ran on the merge result of
+#   the pull request in its tier, are skipped. It starts benchmark.yml on the target branch the same way, the benchmark trend job, which no pull
 #   request runs (ADR-0269). After a merge that changes the tutorial website or the examples it includes, it starts
 #   website.yml on the target branch the same way, which builds and deploys the site (ADR-0350).
 # - Pull requests that accept an ADR or validate a requirement are merged too (owner decision of 2026-11-22): an

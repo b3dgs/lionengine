@@ -262,17 +262,22 @@ several documents. To find the stale mentions, grep before editing, for example
 - [ ] Behind `rewrite/v11` or conflicting: `python3 -I scripts/update-branch.py` merges the base, regenerates the generated
   regions and re-runs the structural checks; then `mvn -B verify` when it says the merge brought code, and push. Only
   its exit code 2 (a real conflict, listed) needs a hand resolution.
-- [ ] The `merge` job of `build.yml` merges it (branches `claude/*`, `packet/*`, `ccr-*`) once the `linux` job (build, tests,
-  Sonar quality gate, documentation and structural checks), the `android` job, the `jdk25` job (the tests on JDK 25,
-  ADR-0393), the two `desktop` jobs (Windows, macOS; blocking since ADR-0152) and the three `architectures` jobs
-  (Windows x86 on a 32-bit JDK, Windows ARM64, Linux ARM64; blocking since ADR-0394) of the same run pass. The benchmarks do not run on a pull request: a batch that
+- [ ] The `merge` job of `build.yml` merges it (branches `claude/*`, `packet/*`, `ccr-*`) once the check `required` of the
+  same run passes: every job of the tier of the build (ADR-0395). Standard tier: the `linux` job (build, tests, Sonar
+  quality gate, documentation and structural checks), the `android` job and `desktop (windows-latest)`. Full tier, when
+  the pull request changes a path of `.github/full-build-paths.txt` or carries the label `full-build`: also
+  `desktop (macos-latest)`, `jdk25` and the four `architectures` jobs (Windows x86 and Linux x86 on a 32-bit JDK,
+  Windows ARM64, Linux ARM64). Check the tier before the push with
+  `git diff --name-only origin/rewrite/v11... | python3 -I scripts/build-tier.py`; add the label `full-build` when the
+  scope is platform related (timing, memory, file paths, natives, a JVM option, a fix of the gate) and the tier comes
+  out standard. The benchmarks do not run on a pull request: a batch that
   touches a benchmarked path starts the workflow `benchmark.yml` by hand on its branch to read them (ADR-0269). A pull request of
   documentation only (`docs/`, `.claude/`, `local-agents/`, root Markdown files) runs no `build.yml`:
   `.github/workflows/auto-merge-agent-prs.yml` merges it after `check-docs.py`. Merge by hand only if the CI cannot
   (a macOS runner that GitHub does not provide, with every other job green: `AGENTS.md` section 6);
   close only if the pull request must not be merged.
 - [ ] After the merge: the head branch is gone, and the `build` run of `rewrite/v11` for the merge commit is green with no
-  cancelled job (it runs `linux` only; `desktop` and `android` ran on the pull request), and the `benchmark` run of
+  cancelled job (it runs `linux` only; the other jobs of the tier ran on the pull request), and the `benchmark` run of
   that commit (`benchmark.yml`) has its report. A Maven Central
   429 in a setup step is not a code failure: re-run the failed jobs once. A branch ruleset can refuse the deletion (HTTP
   422 "Cannot delete this branch" in the merge job log, a warning only): report it, do not work around it.

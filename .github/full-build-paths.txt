@@ -1,0 +1,46 @@
+# Paths whose change runs the full tier of build.yml on a pull request (ADR-0395): every system and JDK the engine
+# claims, instead of the standard tier (docs-check, linux, android, Windows x64).
+# Read by scripts/build-tier.py, the only reader: one pattern per line, matched against the whole path of each changed
+# file (old and new path of a renamed file), case-sensitive; "*" matches any characters, "/" included. A line that
+# matches no file of the repository fails "python3 -I scripts/build-tier.py --check" (linux job).
+# Add a path when its code behaves differently on another system, architecture, JDK or JVM; remove none without an ADR.
+
+# The build itself: what is compiled, with which options, dependencies, natives and JVM arguments, on which runner.
+pom.xml
+*/pom.xml
+.mvn/*
+.github/*
+android/*
+scripts/build-tier.py
+scripts/package-showcase.sh
+scripts/mac-run.sh
+
+# The core every module depends on: the worker pool and the thread confinement, and in its test JAR the allocation
+# measure every allocation test uses (its results depend on the JIT compiler, ADR-0394).
+lionengine-core/*
+
+# The loop and its clock.
+lionengine-runtime/*
+
+# Windows, displays, OpenGL contexts and the natives of LWJGL.
+lionengine-platform-*
+
+# Renderers and their contracts: Java2D, OpenGL drivers, shaders.
+lionengine-render-*
+
+# Input adapters and their contracts: AWT, GLFW, the SDL natives.
+lionengine-input-*
+
+# Audio backends, the mixer and the codecs with their natives.
+lionengine-audio-*
+
+# Files of the system: paths, separators, case, archives.
+lionengine-resources-file/*
+lionengine-resources-archive/*
+
+# Sockets and their threads.
+lionengine-network/*
+
+# The desktop image decoder (ImageIO) and the Swing editor (fonts and look and feel of the system).
+lionengine-graphics-imageio/*
+lionengine-editor-swing/*
