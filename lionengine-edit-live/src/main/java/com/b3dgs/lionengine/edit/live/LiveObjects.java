@@ -17,8 +17,10 @@
 package com.b3dgs.lionengine.edit.live;
 
 import java.util.Arrays;
+import java.util.List;
 
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
+import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -45,6 +47,17 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * {@link #clear()}; the selection of the editor names its entry by file, id and kind, so a list built again keeps it.
  * The objects and effects stay the game's: the editor keeps their keys and ids, never the objects. Runtime thread only;
  * listing allocates only when the arrays grow, moving and clearing allocate nothing.
+ * </p>
+ *
+ * <p>
+ * <b>A level</b> (ADR-0385, decision 25 of the level format). A game that follows its level with a
+ * {@link LevelReloader} sets it before it opens the interface ({@link #setLevel(ResourceKey, List)}), with the
+ * definitions it offers to place, and lists each object of the level with the key of the level file and, as id, the
+ * index of the object in the order of the level (its object layers from the bottom, the objects of each layer in order:
+ * the order of the IDs its builder returns), its box centered on the object. The interface then selects, drags, removes
+ * and places the objects of the level ({@link LiveEditor}). The game lists them again after each reload
+ * ({@link LevelGame#setLevel(com.b3dgs.lionengine.level.Level, long[])}): an object moved keeps its index, so its
+ * selection is kept.
  * </p>
  *
  * @since 11.0.0
@@ -76,6 +89,10 @@ public final class LiveObjects
 
     /** The registry of the traits, {@code null} if none. */
     private final TraitFactoryRegistry traits;
+    /** The key of the level, {@code null} if none. */
+    private ResourceKey level;
+    /** The definitions offered to place in the level. */
+    private List<LevelObject> definitions = List.of();
     /** The files of the entries. */
     private ResourceKey[] files = new ResourceKey[CAPACITY];
     /** The ids of the entries. */
@@ -119,6 +136,54 @@ public final class LiveObjects
     public TraitFactoryRegistry getTraits()
     {
         return traits;
+    }
+
+    /**
+     * Sets the level whose objects the game lists, and the definitions it offers to place in it: the level mode of the
+     * interface opened after it, as described in the class documentation.
+     *
+     * @param key The key of the level file the game loaded, the file the entries of its objects name (never
+     *            {@code null}).
+     * @param definitions The objects the game offers to place, each placed with its definition, name and values at the
+     *            point chosen, its position replaced (never {@code null}, no {@code null} element, empty for none);
+     *            copied.
+     * @throws IllegalArgumentException If an argument is {@code null} or a definition is {@code null}.
+     */
+    public void setLevel(ResourceKey key, List<LevelObject> definitions)
+    {
+        if (key == null || definitions == null)
+        {
+            throw new IllegalArgumentException("Key and definitions must not be null");
+        }
+        for (int i = 0; i < definitions.size(); i++)
+        {
+            if (definitions.get(i) == null)
+            {
+                throw new IllegalArgumentException("Definition must not be null: " + i);
+            }
+        }
+        level = key;
+        this.definitions = List.copyOf(definitions);
+    }
+
+    /**
+     * Returns the level.
+     *
+     * @return The key of the level file set, {@code null} if none.
+     */
+    public ResourceKey getLevel()
+    {
+        return level;
+    }
+
+    /**
+     * Returns the definitions offered to place in the level.
+     *
+     * @return The definitions set with the level, none before; unmodifiable.
+     */
+    public List<LevelObject> getDefinitions()
+    {
+        return definitions;
     }
 
     /**
