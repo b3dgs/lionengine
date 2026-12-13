@@ -102,12 +102,13 @@ final class SpriteChoice
      */
     SpriteChoice(Workspace workspace, File file, ObjectPreview preview, EditorState state, InspectorDialogs dialogs)
     {
+        super();
+
         final EditDocument document = workspace.getDocument(file);
         if (document == null)
         {
             throw new IllegalArgumentException("Not opened: " + file);
         }
-        super();
         this.workspace = workspace;
         this.file = normalize(file);
         this.preview = preview;

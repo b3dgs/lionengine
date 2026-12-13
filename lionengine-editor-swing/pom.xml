@@ -13,9 +13,9 @@
     <name>LionEngine Editor Swing</name>
     <description>Desktop editor on Swing and FlatLaf: the window over the editor workspace</description>
     <properties>
-        <!-- Desktop-only module: Java 25 class files are allowed (ADR-0044, ADR-0330 decision 7); excluded from Android
-             builds. -->
-        <jdk.version>25</jdk.version>
+        <!-- Desktop-only module (ADR-0044, ADR-0330 decision 7), Java 21 class files like every module (ADR-0393);
+             excluded from Android builds. -->
+        <desktop.only>true</desktop.only>
         <radial.base-package>com.b3dgs.lionengine.editor.swing</radial.base-package>
         <!-- ADR-0363 (desktop-editor.md decision 16): the tests that open no window run in the default build with AWT
              headless; the tests tagged "platform" open the window and run in the platform-tests profile. -->

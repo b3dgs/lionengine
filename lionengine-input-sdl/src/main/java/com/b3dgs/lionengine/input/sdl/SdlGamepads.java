@@ -62,9 +62,8 @@ import com.b3dgs.lionengine.platform.Platform;
  * </p>
  *
  * <p>
- * The JVM needs {@code --enable-native-access=ALL-UNNAMED} to load the natives of LWJGL without a warning, and
- * {@code --sun-misc-unsafe-memory-access=allow} to silence the warning of its memory access on JDK 25. One adapter at a
- * time per process: SDL has one event queue.
+ * The JVM needs no option to load the natives of LWJGL on the Java 21 runtime of the engine (ADR-0393). One adapter at
+ * a time per process: SDL has one event queue.
  * </p>
  *
  * <p>
@@ -204,7 +203,7 @@ public final class SdlGamepads implements AutoCloseable
         {
             thread.join();
         }
-        catch (InterruptedException _)
+        catch (final InterruptedException exception)
         {
             Thread.currentThread().interrupt();
         }

@@ -1,7 +1,7 @@
 ---
 title: Ouvrir la fenêtre et jouer
 description: Créer la fenêtre, câbler la boucle de jeu, lancer le jeu et tester le jeu entier sans écran.
-source: f8c1dde92bed
+source: 8cbc82847ef9
 examples:
   - TicTacToeDesktop
   - TicTacToeScene
@@ -36,7 +36,7 @@ L'ordre compte :
 
 ## Le lancer
 
-Il vous faut le JDK 25, Maven 3.9 et un écran. Depuis la racine du dépôt, construisez une fois, puis démarrez la classe :
+Il vous faut le JDK 21, Maven 3.9 et un écran. Depuis la racine du dépôt, construisez une fois, puis démarrez la classe :
 
 ```bash
 mvn -B -q install -DskipTests

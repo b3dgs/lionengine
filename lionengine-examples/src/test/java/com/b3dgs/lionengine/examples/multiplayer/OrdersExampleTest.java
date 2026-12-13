@@ -45,6 +45,6 @@ final class OrdersExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(OrdersExample::main);
+        assertDoesNotThrow(() -> OrdersExample.main(new String[0]));
     }
 }

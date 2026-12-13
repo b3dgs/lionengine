@@ -26,9 +26,8 @@ import com.b3dgs.lionengine.Log;
  * <p>
  * The left and right arrows (or {@code A} and {@code D}) move the camera sideways, the up and down arrows (or {@code W}
  * and {@code S}) forward and back, page-up and page-down (or {@code E} and {@code Q}) up and down. The wiring is that
- * of {@link DepthLwjgl}. Close the window to stop. Launch it on the main thread with the JVM options {@code
- * --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow}, and on macOS {@code -XstartOnFirstThread},
- * without which GLFW refuses to start.
+ * of {@link DepthLwjgl}. Close the window to stop. Launch it on the main thread, and on macOS with the JVM option
+ * {@code -XstartOnFirstThread}, without which GLFW refuses to start.
  * </p>
  *
  * @since 11.0.0
@@ -57,10 +56,12 @@ public final class DepthSceneLwjgl
     }
 
     /**
-     * Opens the window and runs the game until the window is closed. A Java 25 launch entry point, without arguments.
+     * Opens the window and runs the game until the window is closed.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         create(new Log()).run();
     }

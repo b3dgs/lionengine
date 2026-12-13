@@ -53,8 +53,9 @@ import com.b3dgs.lionengine.audio.PcmSource;
  *
  * <p>
  * Natives: the game adds the sc68 natives of its platforms, {@code com.b3dgs:sc68} with the classifier
- * {@code natives-linux}, {@code natives-linux-arm64}, {@code natives-macos} or {@code natives-windows} on the desktop,
- * the AAR {@code android} on Android. Without them, creating a decoder throws an {@link UnsatisfiedLinkError}.
+ * {@code natives-linux}, {@code natives-linux-arm64}, {@code natives-linux-arm32}, {@code natives-linux-x86},
+ * {@code natives-macos}, {@code natives-windows}, {@code natives-windows-arm64} or {@code natives-windows-x86} on the
+ * desktop, the AAR {@code android} on Android. Without them, creating a decoder throws an {@link UnsatisfiedLinkError}.
  * </p>
  *
  * <p>

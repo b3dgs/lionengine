@@ -88,6 +88,6 @@ final class InterpolationExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(InterpolationExample::main);
+        assertDoesNotThrow(() -> InterpolationExample.main(new String[0]));
     }
 }

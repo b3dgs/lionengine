@@ -236,6 +236,6 @@ final class EditDocumentExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(EditDocumentExample::main);
+        assertDoesNotThrow(() -> EditDocumentExample.main(new String[0]));
     }
 }

@@ -167,8 +167,7 @@ How to run it ([ADR-0166](decisions/0166-mac-run-script-and-hosted-macos-workflo
 - Launch the AWT games as the [README](../README.md) says (`exec:java`). `exec:java` cannot give a game the first thread of the process, so launch an example or a game on the LWJGL platform with `java` instead. The commands below are helpers to confirm on the run:
   - `mvn -B install`;
   - `mvn -B -q -pl lionengine-examples dependency:build-classpath -Dmdep.includeScope=runtime -Dmdep.outputFile=/tmp/examples-cp.txt`, and the same for `lionengine-showcase` into `/tmp/showcase-cp.txt`;
-  - `JOPTS="--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"`;
-  - `java $JOPTS -XstartOnFirstThread -cp "lionengine-examples/target/classes:$(cat /tmp/examples-cp.txt)" com.b3dgs.lionengine.examples.render.MovingRectangleLwjgl`.
+  - `java -XstartOnFirstThread -cp "lionengine-examples/target/classes:$(cat /tmp/examples-cp.txt)" com.b3dgs.lionengine.examples.render.MovingRectangleLwjgl`.
 
 ### 1. Baseline
 
@@ -200,7 +199,7 @@ How to run it ([ADR-0166](decisions/0166-mac-run-script-and-hosted-macos-workflo
   - `LwjglInputWindowTest` is disabled on macOS: the AWT robot and a GLFW window cannot share a JVM there ([ADR-0167](decisions/0167-macos-test-skips-awt-and-glfw-and-screen-size.md)); the input is checked by hand in 3d.
 
   The `AwtInputWindowTest` and `AwtPlatformWindowTest` of `-am` run too.
-- 3b. GLFW video modes, for `OQ-174`. This is a throwaway single-file program, never committed. Run it with `java $JOPTS -XstartOnFirstThread`, the `lwjgl` and `lwjgl-glfw` JARs and their macOS natives on the class path. Between `glfwInit` and `glfwTerminate`, it prints:
+- 3b. GLFW video modes, for `OQ-174`. This is a throwaway single-file program, never committed. Run it with `java -XstartOnFirstThread`, the `lwjgl` and `lwjgl-glfw` JARs and their macOS natives on the class path. Between `glfwInit` and `glfwTerminate`, it prints:
   - `glfwGetVideoMode` and every `glfwGetVideoModes` of the primary monitor;
   - `glfwGetMonitorContentScale`;
   - the window size and the framebuffer size of a hidden 320 by 240 window.
@@ -213,7 +212,7 @@ How to run it ([ADR-0166](decisions/0166-mac-run-script-and-hosted-macos-workflo
 
   The modes are read in the constructor, before any window exists. Where the scale comes from there is TO BE DEFINED.
 - 3c. `mvn -B -pl lionengine-input-glfw -am verify -Pplatform-tests`. Its robot test `GlfwInputWindowTest` is disabled on macOS (ADR-0167); the module's other tests run.
-- 3d. By hand, launched with `java $JOPTS -XstartOnFirstThread`. Record yes or no, with a note, for each item:
+- 3d. By hand, launched with `java -XstartOnFirstThread`. Record yes or no, with a note, for each item:
   - `MovingRectangleLwjgl`:
     - the frame sharp and scaled with `FIT`;
     - a resize rescaling it;

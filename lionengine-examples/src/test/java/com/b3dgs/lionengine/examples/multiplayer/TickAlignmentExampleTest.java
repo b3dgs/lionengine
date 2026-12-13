@@ -55,6 +55,6 @@ final class TickAlignmentExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(TickAlignmentExample::main);
+        assertDoesNotThrow(() -> TickAlignmentExample.main(new String[0]));
     }
 }

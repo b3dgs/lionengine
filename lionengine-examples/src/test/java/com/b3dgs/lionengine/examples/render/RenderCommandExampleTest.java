@@ -46,6 +46,6 @@ final class RenderCommandExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(RenderCommandExample::main);
+        assertDoesNotThrow(() -> RenderCommandExample.main(new String[0]));
     }
 }

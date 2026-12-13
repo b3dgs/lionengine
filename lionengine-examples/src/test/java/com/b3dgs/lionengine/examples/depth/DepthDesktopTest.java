@@ -128,7 +128,7 @@ final class DepthDesktopTest
                 }
             });
         }
-        catch (final InterruptedException _)
+        catch (final InterruptedException exception)
         {
             Thread.currentThread().interrupt();
         }
@@ -182,7 +182,7 @@ final class DepthDesktopTest
                 }
             }
         }
-        catch (final InterruptedException _)
+        catch (final InterruptedException exception)
         {
             Thread.currentThread().interrupt();
         }

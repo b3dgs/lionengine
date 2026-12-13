@@ -90,6 +90,6 @@ final class NetworkInputExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(NetworkInputExample::main);
+        assertDoesNotThrow(() -> NetworkInputExample.main(new String[0]));
     }
 }

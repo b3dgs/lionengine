@@ -102,12 +102,12 @@ public final class LevelImporter
      */
     public LevelImporter(EditorRegistry registry)
     {
+        super();
+
         if (registry == null)
         {
             throw new IllegalArgumentException("Registry must not be null");
         }
-        super();
-
         this.registry = registry;
     }
 

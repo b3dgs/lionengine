@@ -48,8 +48,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * bindings file of {@link InputExample} decides which keys and buttons play it ({@code SPACE} or {@code UP} jumps, the
  * left {@code CONTROL} or the left mouse button fires at the mouse position, {@code LEFT}/{@code A} and
  * {@code RIGHT}/{@code D} walk). Nothing but an empty frame is drawn; the hero is logged. Close the window to stop.
- * Launch it as {@code MovingRectangleLwjgl}: the main thread, the JVM options
- * {@code --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow}, and on macOS
+ * Launch it as {@code MovingRectangleLwjgl}: the main thread, and on macOS the JVM option
  * {@code -XstartOnFirstThread}.
  * </p>
  *
@@ -97,10 +96,12 @@ public final class InputLwjgl
     }
 
     /**
-     * Opens the window and runs the game until the window is closed. A Java 25 launch entry point, without arguments.
+     * Opens the window and runs the game until the window is closed.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         create(new Log()).run();
     }

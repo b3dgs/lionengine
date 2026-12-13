@@ -53,6 +53,6 @@ final class PlatformSupportExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(PlatformSupportExample::main);
+        assertDoesNotThrow(() -> PlatformSupportExample.main(new String[0]));
     }
 }

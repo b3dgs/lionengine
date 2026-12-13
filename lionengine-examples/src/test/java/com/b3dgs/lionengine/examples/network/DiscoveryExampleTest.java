@@ -84,6 +84,6 @@ final class DiscoveryExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(DiscoveryExample::main);
+        assertDoesNotThrow(() -> DiscoveryExample.main(new String[0]));
     }
 }

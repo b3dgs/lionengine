@@ -78,6 +78,6 @@ final class PingExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(PingExample::main);
+        assertDoesNotThrow(() -> PingExample.main(new String[0]));
     }
 }

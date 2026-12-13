@@ -125,7 +125,7 @@ final class MusicTest
         {
             latch.await(10L, TimeUnit.SECONDS);
         }
-        catch (final InterruptedException _)
+        catch (final InterruptedException exception)
         {
             Thread.currentThread().interrupt();
         }

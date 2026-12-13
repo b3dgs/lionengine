@@ -116,7 +116,7 @@ final class SoundCheckDesktopTest
                 }
             }
         }
-        catch (final InterruptedException _)
+        catch (final InterruptedException exception)
         {
             Thread.currentThread().interrupt();
         }

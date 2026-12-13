@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Packages one showcase game for the desktop of the machine that runs it (ADR-0310): a folder that plays the game
 # without an installed Java and without an IDE. The workflow showcase-desktop.yml runs it on Linux, Windows (Git Bash)
-# and macOS runners; it also runs on a developer machine with JDK 25 and Maven 3.9.
+# and macOS runners; it also runs on a developer machine with JDK 21 and Maven 3.9 (ADR-0393). The package is made for
+# the system of the machine and the architecture of the JDK that runs the script (JAVA_HOME, or the java of the PATH):
+# a 32-bit JDK 21 on 64-bit Windows makes the Windows x86 package.
 #
 #   scripts/package-showcase.sh GAME [--output DIR] [--skip-build]
 #
@@ -12,7 +14,8 @@
 # Steps: Maven builds lionengine-showcase and the modules it needs (no tests: build.yml runs them) and copies its
 # runtime dependencies; the LWJGL natives of other systems and architectures are removed; jdeps lists the JDK modules
 # the JARs use; jpackage links a runtime of those modules only (jlink) and writes an application image with two
-# launchers: the game on the AWT platform, and "<Name>-OpenGL" on the LWJGL platform (argument --lwjgl, ADR-0138).
+# launchers: the game on the AWT platform, and "<Name>-OpenGL" on the LWJGL platform (argument --lwjgl, ADR-0138);
+# the second one only where LWJGL has natives (it has none for Linux x86, ADR-0393).
 # The archive is a .zip on Windows and a .tar.gz elsewhere, which keeps the executable bits and the links of macOS.
 # Written for bash 3.2 too (macOS): an empty array is expanded with ${A[@]+"${A[@]}"} under set -u.
 set -euo pipefail
@@ -25,7 +28,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --output) shift; OUT="$1" ;;
         --skip-build) BUILD=0 ;;
-        -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
         -*) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
         *) GAME="$1" ;;
     esac
@@ -46,18 +49,24 @@ MAIN="com.b3dgs.lionengine.showcase.$MAIN"
 FOLDER="${MAIN%.*}"
 FOLDER="${FOLDER//.//}"
 
-# The system and architecture of this machine, as the classifiers of the LWJGL natives name them.
+# The system of this machine and the architecture of the JDK that packages (its runtime is the one linked into the
+# package), as the classifiers of the LWJGL natives name them.
 case "$(uname -s)" in
     Linux*) SYSTEM="linux" ;;
     Darwin*) SYSTEM="macos" ;;
     MINGW*|MSYS*|CYGWIN*) SYSTEM="windows" ;;
     *) echo "Unsupported system $(uname -s)" >&2; exit 2 ;;
 esac
-case "$(uname -m)" in
-    arm64|aarch64) NATIVES="natives-$SYSTEM-arm64" ;;
-    *) NATIVES="natives-$SYSTEM" ;;
+JAVA="java"
+[ -z "${JAVA_HOME:-}" ] || JAVA="$JAVA_HOME/bin/java"
+JDK_ARCH="$("$JAVA" -XshowSettings:properties -version 2>&1 | sed -n 's/^ *os\.arch = //p' | tr -d '\r')"
+case "$JDK_ARCH" in
+    amd64|x86_64) NATIVES="natives-$SYSTEM"; ARCH="x86_64" ;;
+    aarch64) NATIVES="natives-$SYSTEM-arm64"; ARCH="arm64" ;;
+    x86|i386) NATIVES="natives-$SYSTEM-x86"; ARCH="x86" ;;
+    arm) NATIVES="natives-$SYSTEM-arm32"; ARCH="arm32" ;;
+    *) echo "Unsupported JDK architecture '$JDK_ARCH'" >&2; exit 2 ;;
 esac
-ARCH="$(uname -m)"
 
 [ -n "$OUT" ] || OUT="$ROOT/target/showcase-package"
 mkdir -p "$OUT"
@@ -93,9 +102,10 @@ for natives in "$LIB"/*-natives-*.jar; do
     esac
 done
 
-# The JDK modules the JARs use, plus the locale data of the six languages of the games (ADR-0204).
+# The JDK modules the JARs use, plus the locale data of the six languages of the games (ADR-0204). The classes of the
+# multi-release JARs (LWJGL) are read as the Java 21 runtime of the package loads them.
 # jdeps prints its warnings (split packages of the LWJGL JARs) before the list, on the same output: keep the last line.
-MODULES="$(jdeps --multi-release 25 --ignore-missing-deps --print-module-deps --class-path "$LIB/*" "$LIB"/*.jar \
+MODULES="$(jdeps --multi-release 21 --ignore-missing-deps --print-module-deps --class-path "$LIB/*" "$LIB"/*.jar \
     | tail -n 1 | tr -d '\r')"
 MODULES="$MODULES,jdk.localedata"
 echo "JDK modules: $MODULES"
@@ -104,16 +114,23 @@ ICON=()
 if [ "$SYSTEM" = "linux" ]; then
     ICON=(--icon "lionengine-showcase/src/main/resources/$FOLDER/images/icon.png")
 fi
-JAVA_OPTIONS=(--java-options "--enable-native-access=ALL-UNNAMED" --java-options "--sun-misc-unsafe-memory-access=allow")
 
-# The second launcher: the same game on the LWJGL platform, which needs the first thread on macOS (ADR-0164).
-PROPERTIES="$OUT/opengl.properties"
-{
-    echo "arguments=--lwjgl"
-    if [ "$SYSTEM" = "macos" ]; then
-        echo "java-options=--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -XstartOnFirstThread"
-    fi
-} > "$PROPERTIES"
+# The second launcher: the same game on the LWJGL platform, which needs the first thread on macOS (ADR-0164). LWJGL
+# needs no other JVM option on the Java 21 runtime of the package (ADR-0393).
+# It is left out where LWJGL publishes no natives for the system and architecture.
+OPENGL=()
+if ls "$LIB"/lwjgl-*-"$NATIVES".jar > /dev/null 2>&1; then
+    PROPERTIES="$OUT/opengl.properties"
+    {
+        echo "arguments=--lwjgl"
+        if [ "$SYSTEM" = "macos" ]; then
+            echo "java-options=-XstartOnFirstThread"
+        fi
+    } > "$PROPERTIES"
+    OPENGL=(--add-launcher "$NAME-OpenGL=$PROPERTIES")
+else
+    echo "No LWJGL natives for $NATIVES: the package has the AWT launcher only"
+fi
 
 IMAGE="$OUT/image"
 rm -rf "$IMAGE"
@@ -127,8 +144,7 @@ jpackage --type app-image \
     --main-class "$MAIN" \
     --add-modules "$MODULES" \
     --jlink-options "--strip-debug --no-man-pages --no-header-files --include-locales=en,fr,es,de,pt,it" \
-    --add-launcher "$NAME-OpenGL=$PROPERTIES" \
-    "${JAVA_OPTIONS[@]}" \
+    ${OPENGL[@]+"${OPENGL[@]}"} \
     ${ICON[@]+"${ICON[@]}"} \
     --dest "$IMAGE"
 

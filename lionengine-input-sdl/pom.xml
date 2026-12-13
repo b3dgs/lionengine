@@ -13,9 +13,9 @@
     <name>LionEngine Input SDL</name>
     <description>Desktop gamepad adapter on SDL3 through LWJGL</description>
     <properties>
-        <!-- Desktop-only module: Java 25 class files are allowed (ADR-0044); excluded from Android builds, where
+        <!-- Desktop-only module (ADR-0044), Java 21 class files (ADR-0393); excluded from Android builds, where
              input-android reads the gamepads (ADR-0033, ADR-0121). -->
-        <jdk.version>25</jdk.version>
+        <desktop.only>true</desktop.only>
         <radial.base-package>com.b3dgs.lionengine.input.sdl</radial.base-package>
     </properties>
     <dependencies>
@@ -41,8 +41,8 @@
             <artifactId>lwjgl-sdl</artifactId>
             <version>${lwjgl.version}</version>
         </dependency>
-        <!-- ADR-0121: the natives of Linux, macOS and Windows, x64 and arm64, at runtime: LWJGL loads the one of the
-             running system. -->
+        <!-- ADR-0121, ADR-0393: the natives of Linux (x64, arm64, arm32), macOS (x64, arm64) and Windows (x64, arm64,
+             x86), at runtime: LWJGL loads the one of the running system. LWJGL publishes none for Linux x86. -->
         <dependency>
             <groupId>org.lwjgl</groupId>
             <artifactId>lwjgl</artifactId>
@@ -55,6 +55,13 @@
             <artifactId>lwjgl</artifactId>
             <version>${lwjgl.version}</version>
             <classifier>natives-linux-arm64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl</artifactId>
+            <version>${lwjgl.version}</version>
+            <classifier>natives-linux-arm32</classifier>
             <scope>runtime</scope>
         </dependency>
         <dependency>
@@ -87,6 +94,13 @@
         </dependency>
         <dependency>
             <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl</artifactId>
+            <version>${lwjgl.version}</version>
+            <classifier>natives-windows-x86</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.lwjgl</groupId>
             <artifactId>lwjgl-sdl</artifactId>
             <version>${lwjgl.version}</version>
             <classifier>natives-linux</classifier>
@@ -97,6 +111,13 @@
             <artifactId>lwjgl-sdl</artifactId>
             <version>${lwjgl.version}</version>
             <classifier>natives-linux-arm64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl-sdl</artifactId>
+            <version>${lwjgl.version}</version>
+            <classifier>natives-linux-arm32</classifier>
             <scope>runtime</scope>
         </dependency>
         <dependency>
@@ -125,6 +146,13 @@
             <artifactId>lwjgl-sdl</artifactId>
             <version>${lwjgl.version}</version>
             <classifier>natives-windows-arm64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.lwjgl</groupId>
+            <artifactId>lwjgl-sdl</artifactId>
+            <version>${lwjgl.version}</version>
+            <classifier>natives-windows-x86</classifier>
             <scope>runtime</scope>
         </dependency>
         <!-- ADR-0045: the InputDevice contract suite and the fake device of the input-api test JAR. -->
@@ -149,10 +177,10 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- ADR-0121, ADR-0164: the LWJGL options of the aggregator; SDL needs no first thread.
-                         ADR-0206: without escape analysis, an object of the gamepad thread that only the C2 compiler
-                         removes fails the allocation tests in every run, not in the runs where it is not removed. -->
-                    <argLine>@{argLine} ${lwjgl.jvmArgs} -XX:-DoEscapeAnalysis</argLine>
+                    <!-- ADR-0206: without escape analysis, an object of the gamepad thread that only the C2 compiler
+                         removes fails the allocation tests in every run, not in the runs where it is not removed.
+                         LWJGL needs no option on JDK 21 (ADR-0393), and SDL no first thread. -->
+                    <argLine>@{argLine} -XX:-DoEscapeAnalysis</argLine>
                 </configuration>
             </plugin>
         </plugins>

@@ -85,6 +85,6 @@ final class ChatExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(ChatExample::main);
+        assertDoesNotThrow(() -> ChatExample.main(new String[0]));
     }
 }

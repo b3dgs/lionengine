@@ -80,10 +80,12 @@ public final class DesertRunDesktop
     }
 
     /**
-     * Opens the window and runs the game until the window is closed. A Java 25 launch entry point, without arguments.
+     * Opens the window and runs the game until the window is closed.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         create(new Log()).run();
     }

@@ -32,8 +32,7 @@ import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
  * The game of {@link MovingRectangleLwjgl}, with the interlace registered and the CRT tuned before the platform starts,
  * and the chain {@link CrtExample#CHAIN} in the first display request. The shaders of the interlace are read from the
  * classes through {@link CrtExample#createResources()}. Launch it as {@link MovingRectangleLwjgl}: on the main thread,
- * with the JVM options {@code --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow}, and on macOS
- * {@code -XstartOnFirstThread}.
+ * and on macOS with the JVM option {@code -XstartOnFirstThread}.
  * </p>
  *
  * @since 11.0.0
@@ -75,10 +74,12 @@ public final class CrtLwjgl
     }
 
     /**
-     * Opens the window and runs the game until the window is closed. A Java 25 launch entry point, without arguments.
+     * Opens the window and runs the game until the window is closed.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         create(new Log()).run();
     }

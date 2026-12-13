@@ -200,7 +200,7 @@ final class FakeSdl implements SdlBackend
         {
             next = events.poll(timeoutMillis, TimeUnit.MILLISECONDS);
         }
-        catch (InterruptedException _)
+        catch (final InterruptedException exception)
         {
             Thread.currentThread().interrupt();
         }

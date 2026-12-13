@@ -31,7 +31,8 @@
             <artifactId>sc68</artifactId>
             <version>${sc68.version}</version>
         </dependency>
-        <!-- ADR-0358: the natives of the desktop systems of CI, for the tests only (never shipped by this module). -->
+        <!-- ADR-0358: the natives of the desktop systems (ADR-0393), for the tests only (never shipped by this
+             module). -->
         <dependency>
             <groupId>com.b3dgs</groupId>
             <artifactId>sc68</artifactId>
@@ -60,6 +61,34 @@
             <classifier>natives-windows</classifier>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>sc68</artifactId>
+            <version>${sc68.version}</version>
+            <classifier>natives-linux-arm32</classifier>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>sc68</artifactId>
+            <version>${sc68.version}</version>
+            <classifier>natives-linux-x86</classifier>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>sc68</artifactId>
+            <version>${sc68.version}</version>
+            <classifier>natives-windows-arm64</classifier>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>sc68</artifactId>
+            <version>${sc68.version}</version>
+            <classifier>natives-windows-x86</classifier>
+            <scope>test</scope>
+        </dependency>
         <!-- ADR-0045: the AudioDecoderContract suite and FakeAudioBackend of the audio-api test JAR. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
@@ -85,16 +114,4 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <!-- ADR-0358: the sc68 natives load through JNI, a restricted method of JDK 25. -->
-                    <argLine>@{argLine} --enable-native-access=ALL-UNNAMED</argLine>
-                </configuration>
-            </plugin>
-        </plugins>
-    </build>
 </project>

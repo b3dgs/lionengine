@@ -13,9 +13,9 @@
     <name>LionEngine Examples</name>
     <description>Minimal and demonstration applications, headless first, compiled and run by the build</description>
     <properties>
-        <!-- The desktop examples use the desktop-only modules, whose class files are Java 25 (ADR-0044); the examples
-             are never part of an Android build. -->
-        <jdk.version>25</jdk.version>
+        <!-- The desktop examples use the desktop-only modules (ADR-0044); the examples are never part of an Android
+             build. Java 21 class files like every module (ADR-0393). -->
+        <desktop.only>true</desktop.only>
         <radial.base-package>com.b3dgs.lionengine.examples</radial.base-package>
     </properties>
     <dependencies>
@@ -110,6 +110,34 @@
             <scope>runtime</scope>
         </dependency>
         <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>sc68</artifactId>
+            <version>${sc68.version}</version>
+            <classifier>natives-linux-arm32</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>sc68</artifactId>
+            <version>${sc68.version}</version>
+            <classifier>natives-linux-x86</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>sc68</artifactId>
+            <version>${sc68.version}</version>
+            <classifier>natives-windows-arm64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>sc68</artifactId>
+            <version>${sc68.version}</version>
+            <classifier>natives-windows-x86</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-audio-codec-adplug</artifactId>
             <version>${project.version}</version>
@@ -145,6 +173,34 @@
             <scope>runtime</scope>
         </dependency>
         <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adplug</artifactId>
+            <version>${adplug.version}</version>
+            <classifier>natives-linux-arm32</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adplug</artifactId>
+            <version>${adplug.version}</version>
+            <classifier>natives-linux-x86</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adplug</artifactId>
+            <version>${adplug.version}</version>
+            <classifier>natives-windows-arm64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adplug</artifactId>
+            <version>${adplug.version}</version>
+            <classifier>natives-windows-x86</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-audio-codec-adlmidi</artifactId>
             <version>${project.version}</version>
@@ -177,6 +233,34 @@
             <artifactId>adlmidi</artifactId>
             <version>${adlmidi.version}</version>
             <classifier>natives-windows</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adlmidi</artifactId>
+            <version>${adlmidi.version}</version>
+            <classifier>natives-linux-arm32</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adlmidi</artifactId>
+            <version>${adlmidi.version}</version>
+            <classifier>natives-linux-x86</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adlmidi</artifactId>
+            <version>${adlmidi.version}</version>
+            <classifier>natives-windows-arm64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs</groupId>
+            <artifactId>adlmidi</artifactId>
+            <version>${adlmidi.version}</version>
+            <classifier>natives-windows-x86</classifier>
             <scope>runtime</scope>
         </dependency>
         <dependency>
@@ -407,10 +491,6 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <!-- ADR-0121, ADR-0164: the LWJGL options of the aggregator. -->
-                    <argLine>@{argLine} ${lwjgl.jvmArgs}</argLine>
-                </configuration>
                 <!-- ADR-0164: on macOS the tests tagged "lwjgl" open GLFW windows, which need -XstartOnFirstThread,
                      while the AWT tests keep a JVM without it: there the default execution leaves them out and the
                      execution lwjgl-first-thread runs them in a JVM of their own (profile macos-first-thread of the
@@ -430,7 +510,7 @@
                         <configuration>
                             <skip>${lwjgl.firstThreadSkip}</skip>
                             <groups>lwjgl</groups>
-                            <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread}</argLine>
+                            <argLine>@{argLine} ${lwjgl.firstThread}</argLine>
                             <reportsDirectory>${project.build.directory}/surefire-reports-lwjgl</reportsDirectory>
                         </configuration>
                     </execution>

@@ -115,7 +115,7 @@ final class DesertRunDesktopTest
                 }
             }
         }
-        catch (final InterruptedException _)
+        catch (final InterruptedException exception)
         {
             Thread.currentThread().interrupt();
         }

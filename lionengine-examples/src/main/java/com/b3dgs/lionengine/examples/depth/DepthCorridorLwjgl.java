@@ -27,9 +27,8 @@ import com.b3dgs.lionengine.Log;
  * The left and right arrows (or {@code A} and {@code D}) narrow and widen the corridor, page-down and page-up (or
  * {@code Q} and {@code E}) lower and raise the camera, the down and up arrows (or {@code S} and {@code W}) shorten and
  * lengthen the reference depth; the three values are drawn at the top of the frame. The wiring is that of {@link
- * DepthLwjgl}. Close the window to stop. Launch it on the main thread with the JVM options {@code
- * --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow}, and on macOS {@code -XstartOnFirstThread},
- * without which GLFW refuses to start.
+ * DepthLwjgl}. Close the window to stop. Launch it on the main thread, and on macOS with the JVM option
+ * {@code -XstartOnFirstThread}, without which GLFW refuses to start.
  * </p>
  *
  * @since 11.0.0
@@ -58,10 +57,12 @@ public final class DepthCorridorLwjgl
     }
 
     /**
-     * Opens the window and runs the game until the window is closed. A Java 25 launch entry point, without arguments.
+     * Opens the window and runs the game until the window is closed.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         create(new Log()).run();
     }

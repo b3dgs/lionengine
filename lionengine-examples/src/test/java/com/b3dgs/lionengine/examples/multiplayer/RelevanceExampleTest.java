@@ -85,6 +85,6 @@ final class RelevanceExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(RelevanceExample::main);
+        assertDoesNotThrow(() -> RelevanceExample.main(new String[0]));
     }
 }

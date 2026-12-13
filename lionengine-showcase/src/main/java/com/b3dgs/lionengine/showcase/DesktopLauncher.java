@@ -55,8 +55,7 @@ import com.b3dgs.lionengine.resources.file.FileStorageProvider;
  * GLFW and the gamepads of SDL ({@link Showcase#attachGamepads(java.util.List)}, hot-plug included); a machine
  * without the SDL natives plays without gamepads. Both platforms offer the standard CRT in the settings of the games
  * ({@link Showcase#enableCrt()}), on the GPU on LWJGL and on the CPU on AWT. The LWJGL
- * platform runs the loop on the thread that starts the game, the main thread: launch with the JVM options
- * {@code --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow}, and on macOS
+ * platform runs the loop on the thread that starts the game, the main thread: on macOS, launch with the JVM option
  * {@code -XstartOnFirstThread}.
  * </p>
  *

@@ -43,8 +43,8 @@ import com.b3dgs.lionengine.render.opengl.Gl;
  * </p>
  *
  * <p>
- * The calls of each frame (events, close flag, swap) go through {@link GlfwFrameCalls}, bound by {@link #init()},
- * which allocate nothing (ADR-0208).
+ * The calls of each frame (events, close flag, swap) are the LWJGL bindings: on the Java 21 runtime of the engine
+ * LWJGL makes them through its JNI methods, which allocate nothing (ADR-0393; {@code LwjglFrameAllocationTest}).
  * </p>
  */
 final class LwjglGlfw implements Glfw
@@ -78,8 +78,6 @@ final class LwjglGlfw implements Glfw
     private GLFWErrorCallback errors;
     /** Description of the last error reported by GLFW, empty if none. */
     private String error = "";
-    /** The calls of each frame, bound by {@link #init()}. */
-    private GlfwFrameCalls frameCalls;
 
     /**
      * Creates the access to GLFW; nothing is initialized.
@@ -117,7 +115,6 @@ final class LwjglGlfw implements Glfw
         {
             throw new IllegalStateException("GLFW already in use: one LWJGL platform at a time");
         }
-        frameCalls = new GlfwFrameCalls();
         // The error code is not kept: the description names the error.
         final GLFWErrorCallback callback = GLFWErrorCallback.create((code, description) ->
         {
@@ -367,13 +364,13 @@ final class LwjglGlfw implements Glfw
     @Override
     public void pollEvents()
     {
-        frameCalls.pollEvents();
+        GLFW.glfwPollEvents();
     }
 
     @Override
     public boolean takeCloseRequest(long window)
     {
-        final boolean requested = frameCalls.windowShouldClose(window);
+        final boolean requested = GLFW.glfwWindowShouldClose(window);
         if (requested)
         {
             GLFW.glfwSetWindowShouldClose(window, false);
@@ -384,7 +381,7 @@ final class LwjglGlfw implements Glfw
     @Override
     public void swapBuffers(long window)
     {
-        frameCalls.swapBuffers(window);
+        GLFW.glfwSwapBuffers(window);
     }
 
     @Override

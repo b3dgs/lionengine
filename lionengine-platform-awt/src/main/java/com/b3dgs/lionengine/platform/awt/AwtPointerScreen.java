@@ -57,6 +57,8 @@ class AwtPointerScreen
      *
      * @return The position in AWT units, {@code null} without a pointer to read.
      */
+    // The refusal is the answer of a platform without pointer, given as null: nothing to log or rethrow (S1166)
+    @SuppressWarnings("java:S1166")
     Point getPointer()
     {
         try
@@ -64,7 +66,7 @@ class AwtPointerScreen
             final PointerInfo info = MouseInfo.getPointerInfo();
             return info == null ? null : info.getLocation();
         }
-        catch (UnsupportedOperationException _)
+        catch (final UnsupportedOperationException exception)
         {
             // No pointer to read on this platform
             return null;
@@ -107,6 +109,8 @@ class AwtPointerScreen
      * @param x The horizontal position in AWT units.
      * @param y The vertical position in AWT units.
      */
+    // The refusal of the robot is remembered and the pointer left where it is: nothing to log or rethrow (S1166)
+    @SuppressWarnings("java:S1166")
     synchronized void movePointer(int x, int y)
     {
         if (robot == null && !refused)
@@ -115,7 +119,7 @@ class AwtPointerScreen
             {
                 robot = new Robot();
             }
-            catch (AWTException | SecurityException | UnsupportedOperationException _)
+            catch (final AWTException | SecurityException | UnsupportedOperationException exception)
             {
                 // Robot refused: remembered so that it is not created again
                 refused = true;

@@ -64,7 +64,7 @@ One thread, the main thread, creates the platform, starts it and runs the loop: 
 
 ## Units and Android/DEX compatibility
 
-Logical-frame pixels for the commands; device pixels for the surface, the window size, the geometry and the cursor positions given to the input listeners; screen coordinates of GLFW inside the module only; seconds and hertz for the pacing. `platform-lwjgl` is desktop only (Java 25 class files, left out of the Android builds, ADR-0044). The new `GlContext` method in `render-opengl` is shared code with no new JDK API (lint, D8 and R8 with the module).
+Logical-frame pixels for the commands; device pixels for the surface, the window size, the geometry and the cursor positions given to the input listeners; screen coordinates of GLFW inside the module only; seconds and hertz for the pacing. `platform-lwjgl` is desktop only (left out of the Android builds, ADR-0044; Java 21 class files like every module, ADR-0393). The new `GlContext` method in `render-opengl` is shared code with no new JDK API (lint, D8 and R8 with the module).
 
 ## Dependencies
 
@@ -84,7 +84,7 @@ Batch 1, names and details chosen within ADR-0124:
 
 - `platform-lwjgl` (`com.b3dgs.lionengine.platform.lwjgl`): `LwjglPlatform` (public); package-private `Glfw` (the seam of the GLFW calls), `LwjglGlfw`, `LwjglGl` (its shader and program functions in its base `LwjglProgramGl` since frame-capture batch 1, so that no class passes 50 methods), `LwjglWindow`, `LwjglDisplay`, `LwjglEvents`, `LwjglContext` (the event, the listener lists and the worker pool are the shared types of `platform-api` since ADR-0154); test fixtures `FakeGlfw` and `LwjglFixtures`.
 - Checked in the cloud container: Linux x64 under Xvfb, Mesa 25.2.8 llvmpipe (OpenGL 4.5 compatibility context, GLSL 4.50, the `#version 120` shaders compiled), GLFW 3.5.1 (bundled by LWJGL 3.4.3); the AWT and OpenGL renderers equal within 2 units per channel on every pixel of the parity frame, sharp, bilinear and with a custom post filter.
-- The module's Surefire configuration passes `--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow` (property `lwjgl.jvmArgs` of the aggregator), and `-XstartOnFirstThread` through the profile `macos-first-thread` of the aggregator, active on macOS only; since ADR-0164 the LWJGL tests of `examples` and `showcase` (tag `lwjgl`) run there in a JVM of their own with that option, the AWT tests keeping a JVM without it ([`../testing.md`](../testing.md)).
+- The module's Surefire configuration passes `-XstartOnFirstThread` through the profile `macos-first-thread` of the aggregator, active on macOS only, and no option for LWJGL, which needs none on JDK 21 ([ADR-0393](../decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md): the property `lwjgl.jvmArgs` and its two JDK 25 options are gone); since ADR-0164 the LWJGL tests of `examples` and `showcase` (tag `lwjgl`) run there in a JVM of their own with that option, the AWT tests keeping a JVM without it ([`../testing.md`](../testing.md)).
 - Gaps found: no keyboard or mouse on this platform yet (done by batch 3); `FULL_SCREEN` fell back to `FULL_WINDOW` and one display mode was offered (done by batch 2); on Wayland, which GLFW 3.5 prefers when available, the compositor places the window (GLFW reports the position it cannot set as an error, kept for diagnosis); a window on macOS and Windows is not run by the CI (`OQ-190`).
 
 Batch 2, names and details chosen within ADR-0127:

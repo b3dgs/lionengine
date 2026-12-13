@@ -224,9 +224,11 @@ public final class DiscoveryExample
 
     /**
      * Runs the example on a platform that needs no multicast lock, as the desktop, and logs its outcome.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         final Log log = new Log();
         log.setLevel(LogLevel.INFO);

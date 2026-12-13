@@ -35,7 +35,8 @@ Every step below is a checklist item: do it, do not restate it in the report.
 
 ## 1. Session setup (cloud container)
 
-1. `export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64`.
+1. `export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 PATH=/usr/lib/jvm/java-21-openjdk-amd64/bin:$PATH`: the build refuses
+   another JDK (ADR-0393), and the default `java` of a container may be a later one.
 2. If `~/.mavenrc` is missing, write it and `~/.m2/settings.xml`: the port of the agent proxy changes during a session
    (three ports in one session, 2026-12-11), and a port fixed in `settings.xml` then fails every download and the
    Sonar scanner ("Call to URL [https://api.sonarcloud.io/analysis/engine] failed: null"). Maven 3.9 reads `<port>`

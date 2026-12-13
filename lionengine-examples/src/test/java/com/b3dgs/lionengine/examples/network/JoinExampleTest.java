@@ -77,6 +77,6 @@ final class JoinExampleTest
     @Test
     void testMain()
     {
-        assertDoesNotThrow(JoinExample::main);
+        assertDoesNotThrow(() -> JoinExample.main(new String[0]));
     }
 }

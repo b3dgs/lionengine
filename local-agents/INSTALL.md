@@ -31,7 +31,7 @@ In PowerShell, then **close it and open a new one**:
 
 ```powershell
 winget install --id Git.Git -e
-winget install --id EclipseAdoptium.Temurin.25.JDK -e
+winget install --id EclipseAdoptium.Temurin.21.JDK -e
 winget install --id Python.Python.3.13 -e      # if the id is unknown: winget search Python.Python
 winget install --id Anthropic.ClaudeCode -e    # or: irm https://claude.ai/install.ps1 | iex
 
@@ -42,7 +42,7 @@ $p = [Environment]::GetEnvironmentVariable('Path','User')
 [Environment]::SetEnvironmentVariable('Path', "$p;C:\tools\apache-maven-3.9.14\bin", 'User')
 
 # JAVA_HOME (the Temurin installer may not set it)
-$jdk = (Get-ChildItem 'C:\Program Files\Eclipse Adoptium' -Directory | Where-Object Name -like 'jdk-25*' | Select-Object -First 1).FullName
+$jdk = (Get-ChildItem 'C:\Program Files\Eclipse Adoptium' -Directory | Where-Object Name -like 'jdk-21*' | Select-Object -First 1).FullName
 [Environment]::SetEnvironmentVariable('JAVA_HOME', $jdk, 'User')
 
 git config --global core.longpaths true
@@ -54,7 +54,7 @@ Open **Git Bash** (Start menu) and check:
 git --version && java -version && mvn -v && python --version && claude --version
 ```
 
-Five versions must print: Java 25 and Maven 3.9.x. Links if you prefer installers: [Git for Windows](https://git-scm.com/download/win), [Temurin 25](https://adoptium.net/installation/windows/), [Maven](https://maven.apache.org/download.cgi), [Python](https://www.python.org/downloads/windows/), [Claude Code setup](https://code.claude.com/docs/en/setup). Git for Windows must be installed: without it Claude Code falls back to a PowerShell tool, and the worker's command allow-list is written for its Bash tool (if Claude Code does not find Git Bash, set `CLAUDE_CODE_GIT_BASH_PATH` to its `bash.exe`, see the Claude Code setup page).
+Five versions must print: Java 21 and Maven 3.9.x. Links if you prefer installers: [Git for Windows](https://git-scm.com/download/win), [Temurin 21](https://adoptium.net/installation/windows/), [Maven](https://maven.apache.org/download.cgi), [Python](https://www.python.org/downloads/windows/), [Claude Code setup](https://code.claude.com/docs/en/setup). Git for Windows must be installed: without it Claude Code falls back to a PowerShell tool, and the worker's command allow-list is written for its Bash tool (if Claude Code does not find Git Bash, set `CLAUDE_CODE_GIT_BASH_PATH` to its `bash.exe`, see the Claude Code setup page).
 
 Get the repository, in Git Bash (keep the path short):
 

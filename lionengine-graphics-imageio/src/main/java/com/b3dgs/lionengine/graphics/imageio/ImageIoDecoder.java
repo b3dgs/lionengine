@@ -106,12 +106,12 @@ public final class ImageIoDecoder implements ImageDecoder
      */
     public ImageIoDecoder(int maxPixels)
     {
+        super();
+
         if (maxPixels <= 0)
         {
             throw new IllegalArgumentException(ERROR_LIMIT + maxPixels);
         }
-        super();
-
         this.maxPixels = maxPixels;
     }
 

@@ -24,7 +24,7 @@ Any engine behavior; the first release itself (artifacts go to Maven Central, sn
 3. **Build configuration:** JUnit 6, latest stable release (ADR-0050); JaCoCo; Javadoc with doclint `all` failing on warnings; sources and Javadoc JARs; compiler release for shared modules `--release 21` (ADR-0044); desktop-only modules use 25.
 4. **Android build** (`android/`, Gradle, ADR-0012): consumes the Maven artifacts of the shared modules, a verification module that really runs D8 on them, core library desugaring enabled. Lint `NewApi` is an error (the batch verifies the setting is accepted by the Android Gradle Plugin version used), and the shared modules' platform tests run on an emulator of the Android minimum (API 21 at the time of the batch, ADR-0044; API 26 since ADR-0162). The batch records the D8/R8, Android Gradle Plugin, JDK and emulator image versions and the first R8 release-build result in [`../android-compatibility.md`](../android-compatibility.md).
 5. **Checks run in CI** (GitHub Actions, adapted from `master` `ci-cd.yml`):
-   - Maven build and tests on JDK 25, Linux (blocking); Windows and macOS (non-blocking at this batch, blocking since ADR-0152) (`REQ-SUPPORT-001`);
+   - Maven build and tests on JDK 21 (JDK 25 until ADR-0393), Linux (blocking); Windows and macOS (non-blocking at this batch, blocking since ADR-0152) (`REQ-SUPPORT-001`);
    - `radial-encapsulation-maven-plugin` with `maxViolations` 0 in every module;
    - a module-dependency check: each module's declared dependencies are within its row of `modules.md`; test-scope dependencies only on the test JARs of modules it already depends on, and on `test-support` when `test-support` does not depend on it (ADR-0045);
    - `python3 -I scripts/check-docs.py` (already present);
@@ -64,14 +64,14 @@ Decisions of the batch:
 - parent `b3dgs-parent` 3.0.0-SNAPSHOT, with the snapshot repository declared in the aggregator to resolve it (ADR-0051, resolving `OQ-167`; checkstyle 14.1.0);
 - JUnit 6.1.3, the latest stable release, pinned in the aggregator (ADR-0050, resolving `OQ-166`);
 - the parent's compile-scope `slf4j-api` restricted to tests (REQ-CORE-006) and `b3dgs-buildtools` to `provided`, so that neither ships;
-- `-Xlint:all -Werror`; enforcer rule JDK 25 or later;
+- `-Xlint:all -Werror`; enforcer rule JDK 21 (JDK 25 or later until ADR-0393);
 - a test JAR in every module (ADR-0045);
 - `maven.javadoc.skip` in each module without a public type, removed by the batch that adds its first one (javadoc refuses an empty module).
 
 Parent update (2026-12-07, [`ADR-0234`](../decisions/0234-parent-pom-reduced-to-what-the-engine-uses.md)): the parent is reduced to what the engine uses and no longer gives `slf4j-api` and `b3dgs-buildtools` to the modules, so the aggregator no longer sets their scope; checkstyle stays at 14.1.0 with the same rules; no OSGi manifest in the engine JARs.
 
 Android/DEX batch (2026-11-25, pull request #909): the `android/` Gradle build and the `android` job of `build.yml`, described with their commands, versions and results in [`../android-compatibility.md`](../android-compatibility.md), section "Android verification job". Decisions of the batch:
-- the shared modules are read from the aggregator `pom.xml`: every module without a `jdk.version` override, except `test-support`;
+- the shared modules are read from the aggregator `pom.xml`: every module whose POM does not set `desktop.only` (a `jdk.version` override until ADR-0393), except `test-support`;
 - lint `NewApi` runs on a library module (`api-lint`) compiling the shared sources, because lint does not analyze the bytecode of dependencies; D8 and R8 run on the Maven artifacts in an application module (`verification`), which checks the DEX content of its APKs;
 - the instrumentation harness of the emulator tests is AndroidX Test with JUnit 4 (ADR-0050 leaves the choice to this batch; recorded in [`../dependencies.md`](../dependencies.md)); the device tests take the cases and expected values of the JVM tests;
 - the Android Gradle Plugin stays at the 9.2.1 baseline of ADR-0012;

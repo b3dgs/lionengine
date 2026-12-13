@@ -1,7 +1,7 @@
 ---
 title: Le plan
 description: Ce que fait le jeu de plates-formes, comment ses classes s'assemblent, et comment le lancer.
-source: 796edeaf8a14
+source: 9013600ff952
 examples:
   - Platformer
   - PlatformerDesktop
@@ -50,7 +50,7 @@ Remarquez que les règles (`Level`, `Coins`, `Area`, `Patrol`) et le dessin (`Le
 
 ## Le lancer
 
-Il faut le JDK 25, Maven 3.9 et un écran. Depuis la racine du dépôt, construisez une fois, puis lancez la classe :
+Il faut le JDK 21, Maven 3.9 et un écran. Depuis la racine du dépôt, construisez une fois, puis lancez la classe :
 
 ```bash
 mvn -B -q install -DskipTests

@@ -19,6 +19,7 @@ This repository is a game built on LionEngine `<engine version>`. The engine liv
 
 - Use **only** classes and methods you found in the engine's code, sources/Javadoc artifacts or API index. Never rely on your knowledge of other engines or of earlier LionEngine versions; their APIs differ.
 - Start from the closest engine example and copy its structure.
+- Compile the game for Java 21 and build and run it on a JDK 21, the runtime of the engine and of its packages (engine ADR-0393): no Java 22 or later construct (an unnamed variable `_`, a statement before `super(...)`, `java.lang.foreign`), and a `public static void main(String[] args)`, which a JDK 21 needs to start the game.
 - After each change: compile, run the headless tests, and run the game scenario if one exists. A method that does not compile does not exist: search for the right one, do not invent a replacement.
 - Respect engine conventions: world in meters with Y up, time in seconds, speeds in m/s, angles in degrees; pixels only at presentation; game state changes only in the update step; randomness from the world's seeded generator; input through actions.
 - If the engine lacks a needed capability, **do not patch around it in the game and do not edit the engine from a game task**. Stop that part of the work and open an *engine change request*: a GitHub issue in the engine repository with the template `engine_change_request.md` (need, triggering code, pinned version) (ADR-0023). A temporary workaround is written only if the owner asks for one, and it is marked in the code with the issue link.

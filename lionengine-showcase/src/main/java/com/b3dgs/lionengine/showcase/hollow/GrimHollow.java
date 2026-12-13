@@ -40,7 +40,7 @@ public final class GrimHollow
 
     /**
      * Opens the window and runs the game, on the AWT platform or, with {@value DesktopLauncher#LWJGL_ARGUMENT}, on the
-     * LWJGL platform (ADR-0138). A Java 25 launch entry point.
+     * LWJGL platform (ADR-0138).
      *
      * @param arguments The launch arguments: {@value DesktopLauncher#AWT_ARGUMENT} (the default) or
      *            {@value DesktopLauncher#LWJGL_ARGUMENT}.

@@ -41,8 +41,8 @@ import com.b3dgs.lionengine.network.UdpTransport;
  * result for the same conditions, seed included. Over a real network, the same loop runs on
  * {@code UdpTransport.open(UdpTransport.DEFAULT_PORT)} for the host and
  * {@code UdpTransport.open(UdpTransport.EPHEMERAL_PORT)} for the client, with {@code System::nanoTime}, the client
- * sending to the host's IP literal ({@link NetAddress#parse(String, int)}). Headless; {@link #main()} logs a run on a
- * perfect link and one on a laggy link.
+ * sending to the host's IP literal ({@link NetAddress#parse(String, int)}). Headless; {@link #main(String[])} logs a
+ * run on a perfect link and one on a laggy link.
  * </p>
  *
  * @since 11.0.0
@@ -60,7 +60,7 @@ public final class PingExample
     private static final double NANOS_PER_SECOND = 1e9;
     /** Duration of a step, in nanoseconds. */
     private static final long STEP_NANOS = Math.round(NANOS_PER_SECOND / STEPS_PER_SECOND);
-    /** Steps of the runs of {@link #main()}: ten seconds. */
+    /** Steps of the runs of {@link #main(String[])}: ten seconds. */
     private static final int MAIN_STEPS = 600;
     /** Bytes of a ping: its number and its sending time. */
     private static final int PING_BYTES = Integer.BYTES + Long.BYTES;
@@ -141,11 +141,12 @@ public final class PingExample
     }
 
     /**
-     * Runs the example: ten seconds of pings on a perfect link, then on a laggy link. A Java 25 launch entry point,
-     * without arguments.
+     * Runs the example: ten seconds of pings on a perfect link, then on a laggy link.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         final Log log = new Log();
         log.setLevel(LogLevel.INFO);

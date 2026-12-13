@@ -112,10 +112,12 @@ public final class NetworkInputExample
     }
 
     /**
-     * Runs the example over the LAN conditions and logs its outcome. A Java 25 launch entry point, without arguments.
+     * Runs the example over the LAN conditions and logs its outcome.
+     *
+     * @param args Unused.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main()
+    public static void main(String[] args)
     {
         final Log log = new Log();
         log.setLevel(LogLevel.INFO);

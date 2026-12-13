@@ -57,7 +57,7 @@ The detail, area by area, with what works today: [`docs/engine-features.md`](doc
 
 ## Quick start
 
-You need JDK 25+ and Maven 3.9 (Python 3 for the checks). Three steps to a running game:
+You need JDK 21 and Maven 3.9 (Python 3 for the checks). Three steps to a running game:
 
 ```bash
 git clone -b rewrite/v11 https://github.com/b3dgs/lionengine.git
@@ -86,7 +86,7 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 <details>
 <summary>More ways to play: OpenGL, debug overlay, Android, no Java at all</summary>
 
-- **OpenGL with gamepads**: add `-Dexec.args=--lwjgl` (the LWJGL platform). Set `MAVEN_OPTS="--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"` to silence the JDK warnings of the native libraries. On macOS it needs `-XstartOnFirstThread`, so launch it from an IDE; it is unverified there, as are physical gamepads.
+- **OpenGL with gamepads**: add `-Dexec.args=--lwjgl` (the LWJGL platform). On macOS it needs `-XstartOnFirstThread`, so launch it from an IDE; it is unverified there, as are physical gamepads.
 - **Debug overlay**: add `--debug` to the arguments of Fox Hop, then press `F3` in play (frame times, draw calls, memory, collision boxes, log console; desktop only). The same argument gives the in-game editor: `F4` in play opens and closes it (not in a packaged game).
 - **CRT look**: both platforms offer a CRT setting in the menus.
 - **Android**: the application `android/showcase` runs the six games from the same code, by touch or gamepad ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build; `BogAndBoneAndroid` for Bog and Bone).
