@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.tilemap.TileCollision;
 
 /**
  * Tests of {@link TilesetFileExample}: the tileset file of the examples read, its sheet shared by two maps, its
- * properties on the tileset of each, and the tileset of a map written as the same text (REQ-MAP-020, ADR-0378).
+ * properties on the tileset of each, and the tileset of a map written as the same text (REQ-MAP-020, ADR-0388).
  */
 final class TilesetFileExampleTest
 {

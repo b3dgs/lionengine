@@ -49,7 +49,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * changes); the rules may shape the cells by terrain (REQ-MAP-018, ADR-0318). The Tiled loader sets the rules named by
  * the tileset property {@code autotile}, a tileset file of the engine those named by its member {@code autoTileRules}
  * ({@link TilesetDefinition#apply(Tileset)}), and the tileset keeps the key of that rules file
- * ({@link #getAutoTileRulesKey()}), so that a writer names it again (REQ-MAP-020, ADR-0378); a map built in code
+ * ({@link #getAutoTileRulesKey()}), so that a writer names it again (REQ-MAP-020, ADR-0388); a map built in code
  * receives them with {@link #setAutoTileRules(AutoTileRules)} (ADR-0032), with no key.
  * </p>
  *
@@ -197,7 +197,7 @@ public final class Tileset
     /**
      * Returns the key of the {@code lionengine.autotile} file the auto-tiling rules were read from, given by the loader
      * that set them: the Tiled loader for the property {@code autotile} of a tileset, a tileset file of the engine for
-     * its member {@code autoTileRules} (REQ-MAP-020, ADR-0378).
+     * its member {@code autoTileRules} (REQ-MAP-020, ADR-0388).
      *
      * @return The key, {@code null} if the rules were not read from a file: none, set in code
      *         ({@link #setAutoTileRules(AutoTileRules)}), or the terrain rules of a Tiled wang set.

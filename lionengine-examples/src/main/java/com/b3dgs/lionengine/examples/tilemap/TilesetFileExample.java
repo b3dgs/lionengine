@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.tilemap.TilesetWriter;
 
 /**
  * Loads a tileset file of the engine, creates two maps over its sheet, and writes the tileset of a map back to a file
- * (REQ-MAP-020, REQ-DEF-001, ADR-0028, ADR-0378).
+ * (REQ-MAP-020, REQ-DEF-001, ADR-0028, ADR-0388).
  *
  * <p>
  * The file {@link #TILESET} ({@code "format": "lionengine.tileset"}) names the image of the tiles by its resource key

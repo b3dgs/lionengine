@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Tests of {@link TilesetWriter}: a definition written then read again is equal, in the one layout of the JSON writer,
  * with only the members that differ from their default, the same bytes at each write (REQ-MAP-020, REQ-EDIT-008,
- * ADR-0378).
+ * ADR-0388).
  */
 final class TilesetWriterTest
 {

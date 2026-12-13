@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.graphics.AnimationLoop;
 
 /**
  * The parameters of a tileset file, declared once: names, types, units, ranges and requirements, read by
- * {@link TilesetLoader} (REQ-MAP-020, REQ-EDIT-002, ADR-0331, ADR-0378).
+ * {@link TilesetLoader} (REQ-MAP-020, REQ-EDIT-002, ADR-0331, ADR-0388).
  *
  * <p>
  * The image and its grid have the members of a sheet file, but {@code columns} and {@code rows} are required: the

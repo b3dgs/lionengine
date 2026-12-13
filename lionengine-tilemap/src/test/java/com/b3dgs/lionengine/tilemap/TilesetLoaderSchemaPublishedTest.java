@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.Schema;
 
 /**
  * Tests of {@link TilesetLoader#getSchema()}: the schema published for the tools is the one the reader reads through
- * (REQ-MAP-020, REQ-EDIT-002, ADR-0331, ADR-0378).
+ * (REQ-MAP-020, REQ-EDIT-002, ADR-0331, ADR-0388).
  */
 final class TilesetLoaderSchemaPublishedTest
 {

@@ -83,7 +83,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * image; it is read by an {@link AutoTileRulesLoader} with the same JSON reader, its tiles checked against the
  * {@code tilecount} of the tileset, and set on the tileset of the map
  * ({@link Tileset#setAutoTileRules(AutoTileRules)}), which keeps the key of the file
- * ({@link Tileset#getAutoTileRulesKey()}, ADR-0378). A missing rules file raises its
+ * ({@link Tileset#getAutoTileRulesKey()}, ADR-0388). A missing rules file raises its
  * {@link com.b3dgs.lionengine.resources.ResourceException}, an invalid one its {@link DefinitionException}; both before
  * the sheet enters the group.
  * </p>

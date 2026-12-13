@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Tests of {@link TilesetDefinition}: the properties of a tileset file set on the tileset of each map created over
  * its sheet, a tileset shared by two maps, the definition of the tileset of a map, its equality, and the key of the
- * rules file kept by a {@link Tileset} (REQ-MAP-020, ADR-0028, ADR-0378).
+ * rules file kept by a {@link Tileset} (REQ-MAP-020, ADR-0028, ADR-0388).
  */
 final class TilesetDefinitionTest
 {

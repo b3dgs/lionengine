@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.graphics.SheetGrid;
 /**
  * Writes a tileset file of the engine ({@value TilesetLoader#FORMAT}, version {@value TilesetLoader#VERSION}) from its
  * definition, the bytes {@link TilesetLoader} reads back to an equal definition (REQ-MAP-020, REQ-EDIT-008, ADR-0190,
- * ADR-0378).
+ * ADR-0388).
  *
  * <p>
  * The file is written in the one layout of the {@link JsonWriter} of {@code core}, one member or element per line, its

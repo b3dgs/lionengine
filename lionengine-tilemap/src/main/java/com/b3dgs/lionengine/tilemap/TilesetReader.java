@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Reads the root of a tileset file through the parameters of {@link TilesetSchema} into a {@link TilesetDefinition},
- * its rules file read by an {@link AutoTileRulesLoader} (REQ-MAP-020, ADR-0378): every value checked, each error a
+ * its rules file read by an {@link AutoTileRulesLoader} (REQ-MAP-020, ADR-0388): every value checked, each error a
  * {@link DefinitionException} at the place of the value.
  */
 final class TilesetReader

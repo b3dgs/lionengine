@@ -48,7 +48,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Tests of {@link TilesetLoader}: every member of the {@code lionengine.tileset} file and its default, every refusal at
  * its file, line and path, the rules file, and the sheet put in a group under the key of the file once, before which
- * every check is made (REQ-MAP-020, REQ-DEF-001, REQ-DEF-002, ADR-0028, ADR-0378).
+ * every check is made (REQ-MAP-020, REQ-DEF-001, REQ-DEF-002, ADR-0028, ADR-0388).
  */
 final class TilesetLoaderTest
 {

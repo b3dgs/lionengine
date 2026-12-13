@@ -1,4 +1,4 @@
-# ADR-0378 — The tileset file of the engine: `lionengine.tileset`, `TilesetLoader`, `TilesetDefinition`, `TilesetWriter`, and the key of the rules file of a `Tileset`
+# ADR-0388 — The tileset file of the engine: `lionengine.tileset`, `TilesetLoader`, `TilesetDefinition`, `TilesetWriter`, and the key of the rules file of a `Tileset`
 
 - Status: ACCEPTED
 - Date: 2026-12-12

@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Binds the completeness suite of the schemas to the tileset file ({@link TilesetSchema}, REQ-MAP-020, REQ-EDIT-002,
- * ADR-0331 decision 6, ADR-0378): the reader reads every declared parameter, and only those. The heights of a slope
+ * ADR-0331 decision 6, ADR-0388): the reader reads every declared parameter, and only those. The heights of a slope
  * are read on a slope tile only, so the binding gives a slope tile with an animation; the rules file of the written
  * key exists.
  */

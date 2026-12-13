@@ -5,5 +5,5 @@
   "author": "LionEngine project",
   "license": "GPL-3.0-or-later",
   "date": "2026-12-12",
-  "comment": "Tileset file of the example TilesetFileExample (features/level-format.md batch 1, ADR-0378), written by hand in the layout of TilesetWriter: meadow.json (lionengine.tileset) names the image tutorial/platformer/images/tiles.png of the examples, 8 by 4 tiles of 32 pixels, and gives the tiles 0 to 11 and 22 solid, 12 to 14 one-way, the slopes 24 (0 to 1), 25 (0 to 0.5) and 26 (0.5 to 1), and the flower 16 an animation of the tiles 16 and 17; served under the key tilemap/tileset/meadow.json."
+  "comment": "Tileset file of the example TilesetFileExample (features/level-format.md batch 1, ADR-0388), written by hand in the layout of TilesetWriter: meadow.json (lionengine.tileset) names the image tutorial/platformer/images/tiles.png of the examples, 8 by 4 tiles of 32 pixels, and gives the tiles 0 to 11 and 22 solid, 12 to 14 one-way, the slopes 24 (0 to 1), 25 (0 to 0.5) and 26 (0.5 to 1), and the flower 16 an animation of the tiles 16 and 17; served under the key tilemap/tileset/meadow.json."
 }

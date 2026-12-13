@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Reads a tileset file of the engine, {@code "format": "lionengine.tileset"}, {@code "version": 1}, and puts its sheet
  * in a {@link SheetGroup} under the key of the file, the id a {@link TileMap} is created over (REQ-MAP-020,
- * REQ-DEF-001, REQ-DEF-002, ADR-0028, ADR-0032, ADR-0378).
+ * REQ-DEF-001, REQ-DEF-002, ADR-0028, ADR-0032, ADR-0388).
  *
  * <p>
  * Members: {@code format} and {@code version} (ADR-0032); the image and its grid, as a sheet file gives them ({@link
