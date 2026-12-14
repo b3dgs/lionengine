@@ -6,6 +6,8 @@
 
 Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
 
+Start a game with the [Desktop and Android sample project](https://github.com/b3dgs/sample-project), a minimal LionEngine v11 game loop with a black initial frame.
+
 [![Build](https://github.com/b3dgs/lionengine/actions/workflows/build.yml/badge.svg?branch=rewrite%2Fv11)](https://github.com/b3dgs/lionengine/actions/workflows/build.yml)
 [![Dev](https://img.shields.io/badge/dev-v11.0.0%20SNAPSHOT-yellow.svg)](https://github.com/b3dgs/lionengine/milestone/35)
 [![License](https://img.shields.io/github/license/b3dgs/lionengine)](/LICENSE)
