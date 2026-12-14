@@ -1,5 +1,5 @@
-# Paths whose change runs the full tier of build.yml on a pull request (ADR-0395): every system and JDK the engine
-# claims, instead of the standard tier (docs-check, linux, android, Windows x64).
+# Paths whose change runs the full tier of build.yml on a pull request (ADR-0395, ADR-0397): every system and JDK it
+# claims. ADR-0397 permits only the tested Android instrumentation exception in build-tier.py.
 # Read by scripts/build-tier.py, the only reader: one pattern per line, matched against the whole path of each changed
 # file (old and new path of a renamed file), case-sensitive; "*" matches any characters, "/" included. A line that
 # matches no file of the repository fails "python3 -I scripts/build-tier.py --check" (linux job).
@@ -12,6 +12,8 @@ pom.xml
 .github/*
 android/*
 scripts/build-tier.py
+scripts/ci*.py
+scripts/test-ci.py
 scripts/package-showcase.sh
 scripts/mac-run.sh
 

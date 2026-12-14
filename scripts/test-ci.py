@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""Exercise the change planner, the blocking checks and the advisory reports. No SDK or network needed."""
+
+import json
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import tempfile
+import textwrap
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
+TIER = runpy.run_path(str(ROOT / "scripts/build-tier.py"))
+MAVEN = runpy.run_path(str(ROOT / "scripts/ci-maven.py"))
+TREND = runpy.run_path(str(ROOT / "scripts/ci-trend.py"))
+GAME = "lionengine-showcase/src/main/java/com/b3dgs/lionengine/showcase/"
+EXAMPLE = "lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/"
+DEVICE = "android/verification/src/androidTest/java/Probe.java"
+
+
+def planned(*paths, stage="all"):
+    return TIER["plan"](list(paths), stage)[0]
+
+
+class ScopeTest(unittest.TestCase):
+    def test_rollout(self):
+        path = GAME.replace("/main/", "/test/") + "bog/WiringThreadTest.java"
+        effective, candidate = TIER["plan"]([path], "observe")
+        self.assertEqual("complete", effective["android"])
+        self.assertNotIn("games", effective)
+        self.assertEqual("omit", candidate["android"])
+        self.assertEqual(["bog"], planned(path, stage="games")["games"])
+        self.assertNotIn("modules", planned(path, stage="android"))
+        self.assertEqual("omit", planned(path, stage="android")["android"])
+        self.assertEqual("full", planned(path, stage="typo")["tier"])
+
+    def test_fail_closed(self):
+        for path in ["pom.xml", "lionengine-ui/pom.xml", ".github/actions/tool", ".mvn/maven.config",
+                     "lionengine-core/src/test/java/Test.java", "lionengine-render-awt/test", "unknown", "a\nb",
+                     "android/verification/build.gradle.kts", "scripts/ci-maven.py"]:
+            with self.subTest(path=path):
+                self.assertEqual("full", planned(GAME + "bog/Menu.java", path)["tier"])
+        self.assertEqual("full", planned()["tier"])
+        self.assertEqual([], TIER["changed_files"]("bad", "bad"))
+
+    def test_git_rename_and_multi_commit_push(self):
+        base, head = "1" * 40, "2" * 40
+        result = subprocess.CompletedProcess("git", 0, stdout=b"lionengine-runtime/A\0docs/A\0")
+        with patch("subprocess.run", return_value=result) as git:
+            paths = TIER["changed_files"](base, head)
+            self.assertIn("--no-renames", git.call_args.args[0])
+            self.assertIn(base + "..." + head, git.call_args.args[0])
+            self.assertEqual("full", planned(*paths)["tier"])
+            TIER["changed_files"](base, head, push=True)
+            self.assertEqual([base, head], git.call_args.args[0][-3:-1])
+            result.stdout = b"truncated"
+            self.assertEqual([], TIER["changed_files"](base, head))
+
+    def test_affected_consumers_and_published_fixtures(self):
+        plan = planned("lionengine-physics/src/main/java/Shape.java", "README.md")
+        self.assertTrue({"tilemap", "traits", "dynamics", "examples", "editor"} <= set(plan["modules"]))
+        self.assertEqual(TIER["GAMES"], set(plan["games"]))
+        self.assertNotIn("audio-mixer", plan["modules"])
+        fixtures = planned("lionengine-physics/src/test/java/Fake.java")
+        self.assertIn("traits", fixtures["modules"])
+        self.assertEqual([], fixtures["games"])
+        self.assertIn("editor-swing", planned(EXAMPLE + "SomeExample.java")["modules"])
+
+    def test_game_and_shared_data(self):
+        self.assertTrue(TIER["isolated_games"]())
+        self.assertEqual(["meadow"], planned(GAME + "meadow/Assets.java")["games"])
+        data = GAME.replace("/java/", "/resources/")
+        self.assertEqual(["bog", "meadow"], planned(GAME + "meadow/View.java", data + "bog/tile.png")["games"])
+        for shared in (GAME + "Display.java", data + "common/font.png", GAME + "newgame/Game.java"):
+            self.assertEqual(TIER["GAMES"], set(planned(shared)["games"]))
+
+    def test_cross_game_reference_and_unknown_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for sub in ("main/java", "test/java", "main/resources"):
+                (root / sub / TIER["SHOWCASE"] / "bog").mkdir(parents=True)
+            folder = root / "main/java" / TIER["SHOWCASE"]
+            self.assertTrue(TIER["independent_packages"](root))
+            source = folder / "bog/Map.java"
+            source.write_text("import com.b3dgs.lionengine.showcase.meadow.Hero;")
+            self.assertFalse(TIER["independent_packages"](root))
+            source.write_text('String asset = "showcase/meadow/tiles.png";')
+            self.assertFalse(TIER["independent_packages"](root))
+            source.write_text("")
+            (folder / "newgame").mkdir()
+            self.assertFalse(TIER["independent_packages"](root))
+            with patch.dict(TIER["impact"].__globals__, isolated_games=lambda: False):
+                self.assertNotIn("games", planned(GAME + "bog/Map.java"))
+
+    def test_android_sources(self):
+        for path in (GAME + "meadow/Assets.java", EXAMPLE + "graphics/DesertRun.java",
+                     EXAMPLE.replace("/java/", "/resources/") + "graphics/desert/image.png",
+                     "lionengine-ecs/src/test/java/com/b3dgs/lionengine/ecs/StepHarness.java",
+                     "lionengine-ui/src/main/java/Widget.java"):
+            self.assertEqual("complete", planned(path)["android"], path)
+        with self.assertRaises(ValueError):
+            TIER["java_list"]('sources.set(listOf("com/demo/One.java", dynamic))', "sources")
+        for path in (GAME + "meadow/FoxHop.java", EXAMPLE + "desktop/Window.java",
+                     "lionengine-ecs/src/test/java/com/b3dgs/lionengine/ecs/PrivateTest.java",
+                     "lionengine-editor/src/main/java/Window.java", "scripts/check-modules.py"):
+            self.assertEqual("omit", planned(path)["android"], path)
+        fixture = "lionengine-test-support/src/main/java/RecordingBackend.java"
+        self.assertEqual("compatibility", planned(fixture)["android"])
+        self.assertEqual("complete", planned(fixture, GAME + "bog/Map.java")["android"])
+
+    def test_device_tests_only_relax_their_own_trigger(self):
+        self.assertEqual("full", planned(DEVICE, stage="modules")["tier"])
+        self.assertEqual("standard", planned(DEVICE)["tier"])
+        self.assertEqual("complete", planned(DEVICE)["android"])
+        self.assertEqual("full", planned(DEVICE, "lionengine-runtime/src/main/java/A.java")["tier"])
+        self.assertEqual("full", planned("android/verification/src/main/java/A.java")["tier"])
+
+
+class SelectionTest(unittest.TestCase):
+    def test_scope_and_negative_controls(self):
+        plan = planned(GAME + "meadow/View.java")
+        required, excluded = MAVEN["selection"](ROOT, plan, True)
+        self.assertIn(("render-awt", "com.b3dgs.lionengine.render.awt.AwtLinesTest"), required)
+        self.assertIn(("render-awt", "com.b3dgs.lionengine.render.awt.AwtFrameAllocationTest"), required)
+        self.assertIn(("showcase", "com.b3dgs.lionengine.showcase.meadow.GameTest"), required)
+        self.assertIn(("showcase", "com.b3dgs.lionengine.showcase.bog.LaunchTest"), required)
+        self.assertIn("com/b3dgs/lionengine/showcase/bog/BalanceTest.java", excluded)
+        self.assertNotIn("com/b3dgs/lionengine/showcase/ShowcaseStringsTest.java", excluded)
+        self.assertTrue(any(module == "showcase-editor" for module, _ in required))
+        headless, _ = MAVEN["selection"](ROOT, plan, False)
+        self.assertNotIn(("showcase", "com.b3dgs.lionengine.showcase.bog.LaunchTest"), headless)
+        window = ("examples", "com.b3dgs.lionengine.examples.input.InputLwjglTest")
+        self.assertNotIn(window, headless)
+        self.assertIn(window, required)
+
+    def test_observation_detects_missed_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("showcase", "ui"):
+                source = root / ("lionengine-" + name) / "src/test/java" / name
+                source.mkdir(parents=True)
+                (source / "ExampleTest.java").touch()
+            reports = root / "lionengine-ui/target/surefire-reports"
+            reports.mkdir(parents=True)
+            (reports / "TEST-ui.ExampleTest.xml").write_text('<testsuite tests="1" failures="1"/>')
+            seen = MAVEN["compare_candidate"](root, {"modules": ["showcase"]}, False, {}, set())
+            self.assertEqual(["ui.ExampleTest"], seen["missed_failures"])
+            self.assertEqual(1, seen["reports"])
+
+    def test_missing_and_unexpected_suite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reports = root / "lionengine-ui/target/surefire-reports"
+            reports.mkdir(parents=True)
+            required = {("ui", "ui.ButtonTest")}
+            with self.assertRaises(ValueError):
+                MAVEN["check_reports"](root, required, set())
+            xml = reports / "TEST-ui.ButtonTest.xml"
+            for value in ['<testsuite tests="0"/>', '<testsuite tests="2" skipped="2"/>']:
+                xml.write_text(value, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    MAVEN["check_reports"](root, required, set())
+            xml.write_text('<testsuite tests="2"/>', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                MAVEN["check_reports"](root, required, set(), MAVEN["reports"](root))
+            MAVEN["check_reports"](root, required, set())
+            with self.assertRaises(ValueError):
+                MAVEN["check_reports"](root, required, {"ui/ButtonTest.java"})
+
+
+class WorkflowTest(unittest.TestCase):
+    def test_android_steps(self):
+        body = BUILD.split("      - name: Check the Android steps against the plan", 1)[1]
+        script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n      - name:", 1)[0])
+        for scope, emulator, api, expected in [
+            ("complete", "skipped", "success", 1), ("complete", "success", "success", 0),
+            ("compatibility", "skipped", "success", 0), ("compatibility", "success", "success", 1),
+            ("compatibility", "skipped", "skipped", 1), ("omit", "skipped", "success", 1)
+        ]:
+            env = dict(os.environ, SCOPE=scope, EMULATOR=emulator, API=api, COMPATIBILITY="success")
+            result = subprocess.run(["bash", "-ec", script], env=env, capture_output=True)
+            self.assertEqual(expected, result.returncode, (scope, emulator, api))
+
+    def test_required_script(self):
+        body = BUILD.split("      - name: Every job of the tier passed", 1)[1]
+        script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n  timing:", 1)[0])
+        for tier, scope, android, expected in [
+            ("standard", "complete", "skipped", 1), ("standard", "compatibility", "failure", 1),
+            ("standard", "omit", "success", 1), ("standard", "omit", "skipped", 0),
+            ("standard", "complete", "success", 0), ("standard", "compatibility", "success", 0),
+            ("full", "omit", "skipped", 1), ("full", "complete", "success", 0),
+            ("after-merge", "omit", "skipped", 0), ("standard", "", "skipped", 1),
+        ]:
+            extra = "success" if tier == "full" else "skipped"
+            env = dict(os.environ, TIER=tier, ANDROID_SCOPE=scope, ANDROID=android, LINUX="success",
+                       DESKTOP="skipped" if tier == "after-merge" else "success", JDK25=extra, ARCHITECTURES=extra)
+            result = subprocess.run(["bash", "-ec", script], env=env, capture_output=True)
+            self.assertEqual(expected, result.returncode, (tier, scope, android, result.stdout, result.stderr))
+
+    def test_labels_gate_and_dispatch(self):
+        body = BUILD.split("      - name: Tier of the build", 1)[1]
+        script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n  linux:", 1)[0])
+        with tempfile.TemporaryDirectory() as tmp:
+            for event, after, pr, green, expected in [
+                ("workflow_dispatch", "false", "", "old", "full"),
+                ("workflow_dispatch", "true", "", "old", "after-merge"),
+                ("schedule", "", "", "old", "full"), ("schedule", "", "", "new", "none"),
+                ("pull_request", "", "12", "", "full"), ("workflow_dispatch", "false", "12", "", "full"),
+                ("push", "", "", "", "full")
+            ]:
+                path = Path(tmp, "out")
+                path.write_text("", encoding="utf-8")
+                reply = json.dumps({"head": {"sha": "new"}, "labels": [{"name": "full-build"}]}) if pr else green
+                env = dict(os.environ, GITHUB_EVENT_NAME=event, GITHUB_REF="refs/heads/rewrite/v11",
+                           GITHUB_REPOSITORY="sample/test", GITHUB_SHA="new", PR_HEAD="new",
+                           PULL_REQUEST=pr, AFTER_MERGE=after, BEFORE="", GITHUB_OUTPUT=str(path),
+                           GITHUB_STEP_SUMMARY=tmp + "/summary", REPLY=reply)
+                subprocess.run(["bash", "-ec", 'gh() { echo "$REPLY"; }\n' + script], cwd=ROOT, env=env,
+                               check=True, capture_output=True)
+                output = dict(line.split("=", 1) for line in path.read_text().splitlines())
+                self.assertEqual(expected, output["tier"])
+                self.assertEqual(expected, json.loads(output["plan"])["tier"])
+                self.assertEqual("complete" if expected == "full" else "omit", output["android"])
+
+
+class TimingTest(unittest.TestCase):
+    def test_failure_is_preserved_and_artifact_sanitized(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            executable = Path(tmp, "mvn")
+            executable.write_text("#!/bin/sh\necho private-output\nexit 17\n", encoding="utf-8")
+            executable.chmod(0o700)
+            env = dict(os.environ, PATH=tmp, RUNNER_TEMP=tmp, CI_PLAN='{"tier":"full"}',
+                       GITHUB_STEP_SUMMARY=tmp + "/summary")
+            result = subprocess.run([sys.executable, "-I", "scripts/ci-maven.py", "verify", "-Dsecret=private-arg"],
+                                    cwd=ROOT, env=env, capture_output=True)
+            self.assertEqual(17, result.returncode, result.stderr)
+            self.assertIn(b"private-output", result.stdout)
+            artifact = Path(tmp, "ci-maven.json").read_text()
+            self.assertNotIn("private-", artifact)
+            self.assertEqual(17, json.loads(artifact)["exit_code"])
+
+    def test_serial_and_parallel(self):
+        events = [(1, "[INFO] --- compiler:3:compile (run) @ lionengine-ui ---"),
+                  (3, "[INFO] --- surefire:3:test (first) @ lionengine-ui ---"),
+                  (4, "[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0\r\n"),
+                  (5, "[INFO] --- surefire:3:test (second) @ lionengine-ui ---"),
+                  (7, "[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 1"),
+                  (8, "[INFO] --- sonar:1:sonar (run) @ lionengine-ui ---"),
+                  (76, "[INFO] Reactor Summary for LionEngine"),
+                  (76, "[INFO] LionEngine UI ........ SUCCESS [01:15 min]"),
+                  (76, "[INFO] LionEngine Core ..... SUCCESS [  3.542 s]")]
+        names = {"LionEngine UI": "lionengine-ui", "LionEngine Core": "lionengine-core"}
+        data = MAVEN["measurements"](events, names, False)
+        ui = data["modules"]["lionengine-ui"]
+        self.assertEqual(68, data["sonar_s"])
+        self.assertEqual(7, ui["elapsed_s"])
+        self.assertEqual(5, ui["tests"])
+        self.assertEqual(5, ui["goals_s"]["surefire"])
+        parallel = MAVEN["measurements"](events, names, True)
+        self.assertEqual(0, parallel["sonar_s"])
+        self.assertEqual(3.542, parallel["modules"]["lionengine-core"]["elapsed_s"])
+        self.assertEqual({}, parallel["modules"]["lionengine-ui"]["goals_s"])
+        self.assertEqual(0, MAVEN["measurements"](events[:2], names, False)["sonar_s"])
+
+    def test_runner_and_elapsed_time(self):
+        def job(name, start, end):
+            return dict(name=name, started_at=f"2026-12-14T01:00:{start}Z", completed_at=f"2026-12-14T01:00:{end}Z",
+                        conclusion="success", steps=[])
+        jobs = [job("linux", 10, 40), job("desktop (windows-latest)", 10, 35),
+                job("required (standard)", 42, 44), job("merge", 45, 50)]
+        run = dict(created_at="2026-12-14T01:00:00Z", id=1, head_sha="sha")
+        now = TREND["cost"](run, jobs, "standard")
+        self.assertEqual((10, 44, 57), (now["queue_s"], now["elapsed_s"], now["runner_s"]))
+        self.assertIsNone(TREND["cost"](run, jobs, "full"))
+        self.assertIn("| elapsed_s | 44 | 44.0 | 44 |", TREND["describe"](now, [now] * 10))
+
+
+if __name__ == "__main__":
+    unittest.main()

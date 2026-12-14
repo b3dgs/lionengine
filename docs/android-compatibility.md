@@ -1,6 +1,6 @@
 # Android/DEX compatibility checklist
 
-**Status: VALIDATED — operational procedure applying REQ-TECH-006 and REQ-TECH-007 (ADR-0001). Minimum API 26 (Android 8.0, ADR-0162; API 21 until 2026-12-03, ADR-0012), DEX through a separate Gradle module, core library desugaring on. Shared level: Java 21 (`--release 21`, ADR-0044), tested by the Android verification job on an API 26 emulator on every pull request; items marked verified below are tested, every other item is `not compatible yet` until checked.**
+**Status: VALIDATED — operational procedure applying REQ-TECH-006 and REQ-TECH-007 (ADR-0001). Minimum API 26 (Android 8.0, ADR-0162; API 21 until 2026-12-03, ADR-0012), DEX through a separate Gradle module, core library desugaring on. Shared level: Java 21 (`--release 21`, ADR-0044), tested by the Android verification job on an API 26 emulator in complete Android verification (ADR-0397); items marked verified below are tested, every other item is `not compatible yet` until checked.**
 
 Java compilation alone is not proof of DEX compatibility. Verification is continuous, not a final step.
 
@@ -27,7 +27,7 @@ Observed in `master` `java/lionengine-core-android/build.gradle` on 2026-11-22: 
 
 ## Java features and APIs at API 26
 
-Shared level: Java 21 source and target (ADR-0044). Verified means built with D8 and run on an API 26 emulator (debug build, desugaring `desugar_jdk_libs` 2.1.5) by the probes of the Android verification job (`LanguageProbeTest`, `LibraryProbeTest`), which run again on every pull request. Everything else is **not compatible yet** until checked with the procedure above.
+Shared level: Java 21 source and target (ADR-0044). Verified means built with D8 and run on an API 26 emulator (debug build, desugaring `desugar_jdk_libs` 2.1.5) by the probes of the Android verification job (`LanguageProbeTest`, `LibraryProbeTest`), which run again in complete Android verification. Everything else is **not compatible yet** until checked with the procedure above.
 
 ### Forbidden in shared code (observed failures)
 
@@ -51,7 +51,7 @@ Also avoided as a precaution (same family, not tested): the sequenced methods of
 
 What API 26 has natively, where the earlier minimum needed core library desugaring or a D8 backport: `java.util.stream`, `Optional`, `java.util.function` and the default methods of the collections (`Map.putIfAbsent`, `Map.getOrDefault`, `Collection.removeIf`, API 24), `java.time`, `java.util.Base64`, `java.nio.file` and `String.join` (API 26), `Math.floorDiv` and `Math.floorMod` on `int` and `long`, `Double.hashCode`, `SplittableRandom` (API 24), `Integer.toUnsignedString` (API 26). What still comes from core library desugaring or the backports of D8 on API 26, which is why desugaring stays on (ADR-0162): the Java 9 and later library, `List.of`, `Map.of`, `Set.of`, `List.copyOf`, `Set.copyOf`, `Map.copyOf`, `Stream.toList()`, `String.isBlank()`, `strip()`, `repeat()`, `Math.clamp`. The probes check the result, not the mechanism.
 
-First by the owner (ADR-0044), and run by the probes of the Android verification job on every pull request:
+First by the owner (ADR-0044), and run by the probes of every complete Android verification.
 - Lambdas, `var`, nestmates, switch expressions, text blocks, records, sealed classes.
 - Pattern matching for `switch` on types, records, guards and `null`.
 - `List.of`, `Map.of`, `Set.of`, `Stream.toList()`, `Math.clamp`.
@@ -155,7 +155,9 @@ Nothing here is verified yet, so every item is **not compatible yet** until it i
 
 ## Android verification job (ADR-0012, ADR-0044, ADR-0162)
 
-Where: the Gradle build in `android/` and the `android` job of `.github/workflows/build.yml`, blocking, on every pull request that changes more than documentation and every direct push of `rewrite/v11`; the build started after a merge skips it, since it ran on the merge result of the pull request. It consumes the modules installed in the local Maven repository by `mvn -B -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true` (the tests, checkstyle and the Javadoc run in the `linux` job of the same run; the modules are installed in parallel, which is safe without tests).
+The `android` job of `.github/workflows/build.yml` runs the Gradle build in `android/`. The [test plan](testing.md#test-selection-and-ci-timings) of each engine pull request and direct push to `rewrite/v11` selects the blocking Android checks (ADR-0397). Compatibility includes lint, JVM tests, D8 and R8, assembly of the APKs and test APKs, and the compiled Android API index. Complete verification adds the API 26 emulator, including the Showcase development editor case. Every full build requires complete verification. The Linux build after automatic merge leaves Android to the pull request.
+
+The job consumes the modules installed in the local Maven repository by `mvn -B -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true` (the tests, checkstyle and the Javadoc run in the `linux` job of the same run; the modules are installed in parallel, which is safe without tests).
 
 **Android modules** compile against `android.jar` and live in the Gradle build itself (ADR-0037): `android/platform-android` (Android library, minimum API 26, Java 21, desugaring on) depends on the installed `platform-api` and `render-opengl` and holds the platform object `AndroidPlatform` with its OpenGL ES 2.0 surface (ADR-0114), the Wi-Fi multicast lock capability (`AndroidMulticastLock`, ADR-0110) and the hardware keyboard capability (ADR-0293); its manifest is merged into the game's. `android/resources-android` (`AssetProvider`) and `android/graphics-android` (`BitmapFactoryDecoder`), Android libraries with the same settings, depend on the installed `resources` and `graphics` (ADR-0116). `android/input-android` (`AndroidInput`), an Android library with the same settings, depends on the installed `input-api` and on `platform-android` (the input listener hook, ADR-0122); its plain-Java parts have JVM unit tests (JUnit 6 at the version of the aggregator `pom.xml`, ADR-0050). `android/audio-android` (`AndroidAudioBackend`), an Android library with the same settings, depends on the installed `audio-api` and `audio-mixer` (ADR-0126); its plain-Java parts have JVM unit tests too. The Gradle application `android/examples` runs the Android examples (ADR-0114); its lint runs with `NewApi` as an error and its debug APK is built by the job. The Gradle application `android/showcase` runs the showcase games (ADR-0145): the task `sharedShowcase` copies the sources of `lionengine-showcase`, its desktop launchers excepted, and compiles them there at the shared level, so the game code is linted with `NewApi` as an error and dexed like a game's; a copied source importing a desktop package fails the task.
 

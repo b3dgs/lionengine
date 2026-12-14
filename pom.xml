@@ -248,6 +248,32 @@
         </plugins>
     </build>
     <profiles>
+        <!-- ADR-0397: the three launchers opt in to this execution. Their dependencies are already in the
+             reactor, including the test JARs. No second Maven invocation after verify. -->
+        <profile>
+            <id>ci-editor</id>
+            <build>
+                <pluginManagement>
+                    <plugins>
+                        <plugin>
+                            <artifactId>maven-dependency-plugin</artifactId>
+                            <executions>
+                                <execution>
+                                    <id>editor-classpath</id>
+                                    <phase>package</phase>
+                                    <goals>
+                                        <goal>build-classpath</goal>
+                                    </goals>
+                                    <configuration>
+                                        <outputFile>${project.build.directory}/classpath.txt</outputFile>
+                                    </configuration>
+                                </execution>
+                            </executions>
+                        </plugin>
+                    </plugins>
+                </pluginManagement>
+            </build>
+        </profile>
         <!-- ADR-0124, ADR-0164: on macOS GLFW runs on the first thread of the process only, which the java launcher
              gives to main() with -XstartOnFirstThread; Surefire runs the tests on that thread. Modules whose tests all
              open GLFW (platform-lwjgl, input-glfw) pass the option to their only test JVM; examples and showcase,

@@ -1,0 +1,2 @@
+index: - [`ADR-0397`](0397-ci-test-selection-and-build-timings.md) — Select standard CI tests and Android verification by impact, keep full gates, generate editor classpaths in one build and report per-module timings
+supersession: | [`ADR-0397`](0397-ci-test-selection-and-build-timings.md) | [`ADR-0395`](0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md) decisions 1 to 4 (in part) | standard test selection, conditional Android verification and the exception for Android instrumentation tests |

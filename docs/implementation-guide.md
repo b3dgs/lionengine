@@ -31,7 +31,7 @@ JDK 21 or later and Maven 3.9 (JDK 21 is the minimum and the runtime the 32-bit 
 
 | Goal | Command |
 |---|---|
-| Everything the CI checks | `mvn -B verify`, then `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py`, `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py` |
+| Local verification and structural checks | `mvn -B verify`, then `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py`, `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py` |
 | One module and what it needs | `mvn -B -pl lionengine-<module> -am verify` |
 | With the platform tests (tag `platform`: real windows, need a display), as the Linux CI jobs run them | `mvn -B verify -Pplatform-tests`; on Linux without a display, `xvfb-run -a mvn -B verify -Pplatform-tests` |
 | With the tests that need a sound device too (tag `audio-device`, ADR-0070): a desktop with a display and a sound device, never CI | `mvn -B verify -Paudio-device-tests` |
@@ -40,6 +40,7 @@ JDK 21 or later and Maven 3.9 (JDK 21 is the minimum and the runtime the 32-bit 
 | Tests of one module | `mvn -B -pl lionengine-<module> -am test` |
 | Checkstyle only (fast) | `mvn -B validate` |
 | Android/DEX: lint `NewApi` on the shared sources, JVM tests of the Android modules, D8 and R8 builds of the installed modules, the test APKs, the Android examples and the Android showcase (Android SDK needed, `ANDROID_HOME` set) | `mvn -B install`, then the Gradle tasks and the API index check of [`android-compatibility.md`](android-compatibility.md), "Android verification job", line "Commands" (the one place that lists them) |
+| CI scope and timings ([ADR-0397](decisions/0397-ci-test-selection-and-build-timings.md)) | `python3 -I scripts/build-tier.py --check` and `python3 -I scripts/test-ci.py` on Linux with Bash and jq. See [testing.md](testing.md#test-selection-and-ci-timings) for the rollout and rollback. |
 | Android/DEX: the device tests and Java feature probes on an API 26 emulator or device (CI job `android`) | in `android/`: `./gradlew :verification:connectedDebugAndroidTest :showcase:connectedDebugAndroidTest` |
 | Sonar analysis (needs the owner's token) | `mvn -B verify -Psonar -Dsonar.host.url=https://sonarcloud.io -Dsonar.organization=b3dgs -Dsonar.projectKey=b3dgs_lionengine -Dsonar.token=<token>` |
 | Sonar check before the first push (token from `SONAR_TOKEN`, or injected by the agent proxy of a cloud session) | `python3 -I scripts/check-sonar.py` (`--keep` leaves its SonarCloud analysis branch): analyzes the working tree on the branch `precheck/<git branch>`, prints the open issues that `rewrite/v11` does not have (same rule, file and message) as `rule file:line message` and exits `1` if any remain |

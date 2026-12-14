@@ -269,8 +269,8 @@ several documents. To find the stale mentions, grep before editing, for example
 - [ ] For [Codex branches](../../../docs/agent-workflow.md#codex-pull-requests), report the checks and leave the pull request open for manual merge. The automatic merge and runner exceptions below apply only to eligible branches.
 - [ ] The `merge` job of `build.yml` merges it (branches `claude/*`, `packet/*`, `ccr-*`) once the check `required` of the
   same run passes: every job of the tier of the build (ADR-0395). Standard tier: the `linux` job (build, tests, Sonar
-  quality gate, documentation and structural checks), the `android` job and `desktop (windows-latest)`. Full tier, when
-  the pull request changes a path of `.github/full-build-paths.txt` or carries the label `full-build`: also
+  quality gate, documentation and structural checks), `desktop (windows-latest)` and [Android as planned](../../../docs/testing.md#test-selection-and-ci-timings) (ADR-0397). Full tier, when
+  the pull request matches a full rule, has uncertain impact or carries the label `full-build`, runs all suites, complete Android,
   `desktop (macos-latest)`, `jdk25` and the four `architectures` jobs (Windows x86 and Linux x86 on a 32-bit JDK,
   Windows ARM64, Linux ARM64). Check the tier before the push with
   `git diff --name-only origin/rewrite/v11... | python3 -I scripts/build-tier.py`; add the label `full-build` when the
