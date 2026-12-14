@@ -7,8 +7,8 @@
 # build of the merged branch; its notes hold the rules of the merge):
 # - build.yml, job "merge": a pull request of an agent branch (packet/*, claude/*, ccr-*) that changes more than
 #   documentation, once the "required" job of that same run passes on its merge result: every job of the tier of
-#   the build (ADR-0395; "linux", "android" and the Windows "desktop" job in the standard tier, also the macOS one,
-#   "jdk25" and the four "architectures" jobs in the full tier). "linux" fails with
+#   the build (ADR-0395, ADR-0397). Standard runs Linux, Windows and Android as planned. Full adds macOS,
+#   "jdk25" and the four "architectures" jobs and requires complete Android. "linux" fails with
 #   the build, the tests, the Sonar quality gate (its build runs the analysis), the documentation check or a
 #   structural check, "android" when the shared modules fail lint NewApi, D8, R8 or the API 26 emulator tests
 #   (ADR-0044). Nothing is built twice and no job waits for another workflow.

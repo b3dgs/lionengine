@@ -488,6 +488,10 @@
     </dependencies>
     <build>
         <plugins>
+            <!-- The ci-editor profile of the aggregator writes this launcher's classpath. -->
+            <plugin>
+                <artifactId>maven-dependency-plugin</artifactId>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>

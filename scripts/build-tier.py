@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tier of the build of a change (ADR-0395): "full" when a changed file is platform sensitive, else "standard".
+"""Build tier, test scope and Android verification of a change (ADR-0395 and ADR-0397).
 
 The platform-sensitive paths are the patterns of .github/full-build-paths.txt, the one place that lists them.
 
@@ -9,11 +9,21 @@ Usage:
                                                      "full": the caller could not tell what changed.
   python3 -I scripts/build-tier.py --check           fails when a pattern matches no file of the repository.
 
+  python3 -I scripts/build-tier.py --plan < changed-files   print the JSON test plan (ADR-0397).
+  python3 -I scripts/build-tier.py --plan BASE HEAD [--push]   plan a PR or a two-commit push range.
+  CI_SCOPE controls the rollout stage. The plain command prints the effective tier for the same stage.
+
 Standard library only.
 """
 
 import fnmatch
+import functools
+import json
 import os
+from pathlib import Path
+import re
+import runpy
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,15 +45,250 @@ def first_match(path, listed):
     return None
 
 
-def tier(paths, listed):
-    """Returns the tier of changed paths and its reason."""
-    if not paths:
-        return "full", "no changed file listed"
+# Each rollout stage adds one kind of selection. The complete candidate plan is always printed.
+STAGES = ("observe", "games", "android", "modules", "all")
+GAMES = {"bog", "colonnade", "hollow", "meadow", "nebula", "rally", "reef"}
+SHOWCASE = "com/b3dgs/lionengine/showcase/"
+# Editor checks use example and Showcase files directly. The AWT allocation regression of ADR-0253
+# also appeared on a game-only change. Preserve those tests even when the graph has no changed producer.
+ALWAYS = {"edit", "edit-live", "editor", "editor-swing", "showcase-editor", "examples", "showcase", "render-awt"}
+INSTRUMENTATION = re.compile(r"android/(?:verification|showcase)/src/androidTest/.+")
+ANDROID = ("omit", "compatibility", "complete")
+
+
+def changed_files(base, head, push=False):
+    """Use immutable commits. --no-renames gives both paths and avoids the changed-files API limits."""
+    if not all(re.fullmatch(r"[a-f0-9]{40}", sha) for sha in (base, head)):
+        return []
+    comparison = [base, head] if push else [base + "..." + head]
+    result = subprocess.run(["git", "diff", "--no-renames", "--name-only", "-z", *comparison, "--"],
+                            cwd=ROOT, capture_output=True, check=False)
+    if result.returncode or not result.stdout.endswith(b"\0"):
+        return []
+    try:
+        return result.stdout[:-1].decode("utf-8").split("\0")
+    except UnicodeDecodeError:
+        return []
+
+
+@functools.lru_cache(maxsize=1)
+def graph():
+    """Use the same compile and test edges as the structural check. Keep published test fixtures separate."""
+    checker = runpy.run_path(os.path.join(ROOT, "scripts", "check-modules.py"))
+    modules, listed = checker["read_modules"](ROOT)
+    if not modules or set(modules) != set(listed):
+        raise ValueError("the module list and POMs disagree")
+    consumers = {name: set() for name in modules}
+    fixtures = {name: set() for name in modules}
+    for owner, deps in modules.items():
+        for dependency, kind, _ in deps:
+            consumers[dependency].add(owner)
+            if kind == "test-jar":
+                fixtures[dependency].add(owner)
+    return consumers, fixtures, checker["read_desktop_only"](ROOT)
+
+
+def downstream(changed, consumers):
+    """Return all transitive consumers, including test dependencies and the changed modules."""
+    affected = set(changed)
+    pending = list(affected)
+    while pending:
+        for module in consumers[pending.pop()] - affected:
+            affected.add(module)
+            pending.append(module)
+    return affected
+
+
+@functools.lru_cache(maxsize=1)
+def android_inputs():
+    """Gradle copies some desktop sources and assets and consumes Maven test artifacts."""
+    android = Path(ROOT, "android")
+    showcase = (android / "showcase/build.gradle.kts").read_text(encoding="utf-8")
+    examples = (android / "examples/build.gradle.kts").read_text(encoding="utf-8")
+    launchers = java_list(showcase, "desktop")
+    copied = java_list(examples, "sources")
+    assets = re.findall(r'folders\.put\("[^"]+", "(com/[^"]+)"\)', examples)
+    gradle = "\n".join(p.read_text(encoding="utf-8") for p in android.glob("*/build.gradle.kts"))
+    test_jars = set(re.findall(r":lionengine-([\w-]+):[^\n\"]+:tests", gradle))
+    harness = re.findall(r'"lionengine-([\w-]+)" to "(com/[^"]+\.java)"', gradle)
+    music = re.findall(r'val path = "(com/[^"]+\.java)"\s+sources\.from\(repositoryRoot\.resolve\('
+                       r'"lionengine-([\w-]+)/src/test/java/\$path"', gradle)
+    if (not assets or len(assets) != examples.count("folders.put(") or not test_jars or not harness
+            or gradle.count("/src/test/") != 1 + len(music)
+            or 'val testKit = "lionengine-test-support"' not in (android / "settings.gradle.kts").read_text(encoding="utf-8")):
+        raise ValueError("unrecognized Android sources or test dependencies")
+    device = {(module, "test/java/" + path) for module, path in harness}
+    device.update((module, "test/java/" + path) for path, module in music)
+    return launchers, copied, tuple(folder + "/" for folder in assets), test_jars, device
+
+
+def java_list(gradle, name):
+    """Refuse a change to the shape of the Gradle lists instead of silently omitting new inputs."""
+    source = re.sub(r"//[^\n]*", "", gradle)
+    matches = re.findall(r"\b" + name + r"\.set\(\s*listOf\(([^()]*)\),?\s*\)", source)
+    if len(matches) != 1:
+        raise ValueError(f"unrecognized Android {name} list")
+    files = set()
+    for entry in matches[0].strip().rstrip(",").split(","):
+        match = re.fullmatch(r'"(com/[\w/]+\.java)"', entry.strip())
+        if not match:
+            raise ValueError(f"unrecognized Android {name} entry")
+        files.add(match[1])
+    return files
+
+
+def android_level(module, source, desktop, inputs):
+    """Return an index in ANDROID, in increasing order of coverage."""
+    launchers, copied, assets, test_jars, device = inputs
+    if source.startswith("test/"):
+        # Android verification copies specific benchmark and codec fixtures into device tests.
+        if (module, source) in device:
+            return 2
+        return int(module in test_jars)
+    if module == "test-support":
+        return 1
+    if module == "showcase":
+        return 0 if source.removeprefix("main/java/") in launchers else 2
+    if module == "examples":
+        if source.startswith("main/java/"):
+            return 2 if source.removeprefix("main/java/") in copied else 0
+        if source.startswith("main/resources/"):
+            return 2 if source.removeprefix("main/resources/").startswith(assets) else 0
+        return 2
+    return 0 if module in desktop else 2
+
+
+@functools.lru_cache(maxsize=1)
+def isolated_games():
+    """Read the game boundaries once per planning run."""
+    return independent_packages(Path(ROOT, "lionengine-showcase/src"))
+
+
+def independent_packages(base):
+    """A new game folder or a cross-game reference invalidates the package-based optimization."""
+    references = re.compile(r"(?:lionengine\.showcase\.|showcase/)(" + "|".join(sorted(GAMES)) + r")[./]")
+    for tree in ("main/java", "test/java", "main/resources", "test/resources"):
+        root = base / tree / SHOWCASE
+        if not root.is_dir():
+            if tree == "test/resources":
+                continue
+            return False
+        for folder in root.iterdir():
+            if not folder.is_dir() or folder.name == "common":
+                continue
+            if folder.name not in GAMES:
+                return False
+            for source in folder.rglob("*.java" if tree.endswith("java") else "*.json"):
+                if set(references.findall(source.read_text(encoding="utf-8"))) - {folder.name}:
+                    return False
+    return True
+
+
+def game_folder(source):
+    """An unrecognized, common or shared path belongs to every game."""
+    match = re.fullmatch(r"(?:main|test)/(?:java|resources)/" + SHOWCASE + r"([^/]+)/.+", source)
+    if match and match[1] in GAMES:
+        return {match[1]}
+    return GAMES
+
+
+def full(reason):
+    return {"tier": "full", "android": "complete", "reason": reason}
+
+
+def impact(paths, listed, instrumentation=False):
+    """Combine the requirements of every path. Never narrow a change with an uncertain scope."""
+    consumers, fixtures, desktop = graph()
+    inputs = android_inputs()
+    level = 0
+    device_tests = False
+    production = set()
+    tests = set()
+    games = set()
     for path in paths:
+        if path.startswith(("docs/", ".claude/", "local-agents/", "website/")) or (
+                "/" not in path and path.endswith(".md")):
+            continue
         pattern = first_match(path, listed)
-        if pattern is not None:
-            return "full", f"{path} matches {pattern}"
-    return "standard", f"none of the {len(paths)} changed file(s) is platform sensitive"
+        if pattern:
+            if instrumentation and pattern == "android/*" and INSTRUMENTATION.fullmatch(path):
+                level = 2
+                device_tests = True
+                continue
+            return full(f"matched {pattern}")
+        if path == "scripts/check-modules.py":
+            continue
+        match = re.fullmatch(r"lionengine-([a-z0-9-]+)/src/((?:main|test)/(?:java|resources)/.+|assets/.+)", path)
+        if not match or match[1] not in consumers:
+            return full("unrecognized path")
+        module, source = match.groups()
+        level = max(level, android_level(module, source, desktop, inputs))
+        if module == "showcase":
+            games.update(game_folder(source))
+        elif source.startswith("test/"):
+            tests.add(module)
+            tests.update(fixtures[module])
+        else:
+            production.add(module)
+    affected = downstream(production, consumers) | tests
+    if "showcase" in affected:
+        games.update(GAMES)
+    if device_tests:
+        category = "instrumentation"
+    elif production:
+        category = "engine"
+    elif games:
+        category = "shared" if games == GAMES else "game"
+    else:
+        category = "tests" if tests else "checker"
+    result = {"tier": "standard", "android": ANDROID[level], "category": category,
+              "modules": sorted(affected | ALWAYS), "reason": "changed modules, consumers and integration checks"}
+    if isolated_games():
+        result["games"] = sorted(games)
+    else:
+        result["reason"] = "game boundaries changed, running all Showcase tests"
+    return result
+
+
+def plan(paths, stage):
+    """Return the effective plan and the candidate to compare with the current coverage."""
+    if not paths or any(not p.isprintable() or "\\" in p or ".." in p.split("/") for p in paths):
+        return full("missing or ambiguous change list"), None
+    if stage not in STAGES:
+        return full("unknown rollout stage"), None
+    candidate = impact(paths, patterns(), instrumentation=True)
+    if candidate["tier"] == "full":
+        return candidate, None
+    if stage != "all" and any(INSTRUMENTATION.fullmatch(p) for p in paths):
+        return full("instrumentation exception under observation"), candidate
+    effective = dict(candidate, stage=stage)
+    if stage == "observe":
+        effective.pop("games", None)
+    if stage in ("observe", "games"):
+        effective["android"] = "complete"
+    if stage not in ("modules", "all"):
+        effective.pop("modules")
+    return effective, candidate
+
+
+def write_plan(paths, stage):
+    effective, candidate = plan(paths, stage)
+    if candidate and all(effective.get(k) == v for k, v in candidate.items()):
+        candidate = None
+    if candidate:
+        effective["candidate"] = candidate
+    print(json.dumps(effective, separators=(",", ":")))
+    if "GITHUB_STEP_SUMMARY" in os.environ:
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+            print("### Test scope", file=summary)
+            print(f"Rollout stage `{stage if stage in STAGES else 'unknown'}`", file=summary)
+            for name, value in (("Current", effective), ("Candidate", candidate)):
+                if not value:
+                    continue
+                print(f"\n**{name}** · {value['reason']} · Android `{value['android']}`", file=summary)
+                for key in ("modules", "games"):
+                    selected = ", ".join(value[key]) if key in value else "all"
+                    print(f"- {key.capitalize()} — {selected or 'common and smoke tests'}", file=summary)
 
 
 def repository_files():
@@ -65,6 +310,15 @@ def check(listed):
             errors.append(f"pattern listed twice: {pattern}")
         if not any(fnmatch.fnmatchcase(path, pattern) for path in files):
             errors.append(f"pattern matching no file: {pattern}")
+    graph()
+    launchers, copied, assets, _, device = android_inputs()
+    inputs = [Path(ROOT, "lionengine-showcase/src/main/java", path) for path in launchers]
+    inputs.extend(Path(ROOT, "lionengine-examples/src/main/java", path) for path in copied)
+    inputs.extend(Path(ROOT, "lionengine-examples/src/main/resources", path) for path in assets)
+    inputs.extend(Path(ROOT, "lionengine-" + name, "src", path) for name, path in device)
+    errors.extend(f"missing Android input: {path}" for path in inputs if not path.exists())
+    if not isolated_games():
+        print("Game boundaries changed. All Showcase tests will run.")
     return sorted(set(errors))
 
 
@@ -79,13 +333,20 @@ def main(arguments):
             return 1
         print(f"OK: {len(listed)} pattern(s) of the full build, each matching a file.")
         return 0
-    if arguments:
+    stage = os.environ.get("CI_SCOPE") or "observe"
+    if arguments[:1] == ["--plan"] and (len(arguments) == 3 or len(arguments) == 4 and arguments[3] == "--push"):
+        write_plan(changed_files(arguments[1], arguments[2], len(arguments) == 4), stage)
+        return 0
+    if arguments and arguments != ["--plan"]:
         print(__doc__, file=sys.stderr)
         return 2
     paths = [line.strip() for line in sys.stdin if line.strip()]
-    result, reason = tier(paths, listed)
-    print(reason, file=sys.stderr)
-    print(result)
+    if arguments:
+        write_plan(paths, stage)
+    else:
+        result, _ = plan(paths, stage)
+        print(result["reason"], file=sys.stderr)
+        print(result["tier"])
     return 0
 
 

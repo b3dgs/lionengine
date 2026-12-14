@@ -38,10 +38,10 @@ A desktop system is *supported* once a blocking job of `build.yml` runs the head
 
 | System | Check of `build.yml` (runner) | Tier | JDK of the job | What the job runs | Platforms a game has | Package (`showcase-desktop.yml`) | State |
 |---|---|---|---|---|---|---|---|
-| Linux x64 | `linux` (`ubuntu-latest`) | standard | Temurin 21 | `mvn -B verify -Pplatform-tests` under Xvfb: every test, the platform tests included; Sonar and the structural checks | AWT, LWJGL (OpenGL, GPU filters, SDL gamepads) | `linux` | supported, blocking |
+| Linux x64 | `linux` (`ubuntu-latest`) | standard | Temurin 21 | `mvn -B verify -Pplatform-tests,ci-editor` under Xvfb with the planned suites, platform tests, Sonar and structural checks | AWT, LWJGL (OpenGL, GPU filters, SDL gamepads) | `linux` | supported, blocking |
 | Linux x64 on JDK 25 | `jdk25` (`ubuntu-latest`) | full | Temurin 25 | `mvn -B verify -Pplatform-tests` under Xvfb | as Linux x64 | none | supported, blocking |
 | Windows x64 | `desktop (windows-latest)` | standard | Temurin 21 | `mvn -B verify` | AWT, LWJGL | `windows` | supported, blocking |
-| Android (API 26 emulator) | `android` (`ubuntu-latest`) | standard | Temurin 21 | lint `NewApi`, D8, R8, the instrumentation tests ([`android-compatibility.md`](android-compatibility.md)) | Android | `showcase-android.yml` | supported, blocking |
+| Android | `android` (`ubuntu-latest`) | conditional in standard, complete in full | Temurin 21 | compatibility and, for complete, API 26 instrumentation ([`android-compatibility.md`](android-compatibility.md)) | Android | `showcase-android.yml` | supported, blocking |
 | macOS ARM64 | `desktop (macos-latest)` | full | Temurin 21 | `mvn -B verify` | AWT; LWJGL unverified (`OQ-190`) | `macos` | supported, blocking (by hand when GitHub has no macOS runner) |
 | Windows x86 (32-bit) | `architectures (windows-x86)` (`windows-latest`, x64) | full | BellSoft Liberica 21, 32-bit, client VM (C1 compiler only) | `mvn -B verify` in 32-bit JVMs with the 32-bit natives | AWT, LWJGL | `windows-x86` | supported, blocking |
 | Windows ARM64 | `architectures (windows-arm64)` (`windows-11-arm`) | full | Temurin 21 | `mvn -B verify` | AWT, LWJGL | `windows-arm64` | supported, blocking (by hand when GitHub has no `windows-11-arm` runner) |
@@ -50,11 +50,57 @@ A desktop system is *supported* once a blocking job of `build.yml` runs the head
 | macOS x64 | none | none | Temurin 21 exists | nothing | AWT; LWJGL natives present, unverified | none | not tested |
 | Linux ARM32 | none: GitHub hosts no 32-bit ARM runner | none | BellSoft Liberica 21 exists | nothing | AWT, LWJGL (natives present, never run) | none | targeted, not tested (`OQ-278`) |
 
-- The tier of a build is chosen by the job `changes` and told by the name of its check `required (standard)` or `required (full)`, which passes only when every job of the tier passed ([ADR-0395](decisions/0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md)). The paths that make a pull request full are the list [`../.github/full-build-paths.txt`](../.github/full-build-paths.txt); `python3 -I scripts/build-tier.py < files` tells the tier of a list of changed files, and `--check` that every pattern still matches a file. A defect that only a system of the full tier shows, in a file the list does not name, is found by the daily gate of `rewrite/v11` ([`change-process.md`](change-process.md)).
+- The tier of a build is chosen by the job `changes` and told by the name of its check `required (standard)` or `required (full)`, which passes only when every job of the tier passed ([ADR-0395](decisions/0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md)). The [plan](#test-selection-and-ci-timings) applies the full rules of [`../.github/full-build-paths.txt`](../.github/full-build-paths.txt); `python3 -I scripts/build-tier.py < files` tells the tier of a list of changed files, and `--check` that every pattern still matches a file. A defect that only a system of the full tier shows, in a file the list does not name, is found by the daily gate of `rewrite/v11` ([`change-process.md`](change-process.md)).
 - Linux x86 is claimed for the AWT platform only. A test that loads the real natives of LWJGL calls `LwjglNatives.assume()` (test JAR of `input-sdl`) first: it is skipped where LWJGL ships no natives for the system, which is Linux x86 alone, read from the class path and checked by `LwjglNativesTest` on every system (`SdlGamepadsNativeTest`, and `testHeadless` of `GamepadDesktopTest` and `GamepadLwjglTest`). Its job runs a 32-bit JVM on 64-bit Linux: a 32-bit Linux installation is not tested. That JVM is the server VM (C2 compiler), unlike the 32-bit Windows one.
-- The platform tests (tag `platform`: windows, OpenGL, input) run on Linux x64 only. On the other systems the claim covers the headless build: every module compiles, and every test of the default build passes, the native codecs and the SDL natives included.
+- The platform tests (tag `platform`: windows, OpenGL, input) run on Linux x64 only. On the other systems the claim covers the headless build: every module compiles and the full tier runs all default tests, including the native codecs and SDL natives.
 - BellSoft Liberica is the JDK of the 32-bit systems because no other distribution has a 32-bit JDK 21, and none has a later one for Windows x86 ([ADR-0393](decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md)). The Windows x86 job runs it on 64-bit Windows: a 32-bit Windows installation is not tested.
 - The 32-bit Windows JVM is the client VM, which compiles with C1 only and removes no allocation by escape analysis: its job is where an allocation test fails for an object the C2 compiler hides on the other systems ([ADR-0394](decisions/0394-ci-jobs-and-packages-of-windows-x86-windows-arm64-and-linux-arm64.md) decision 4). The same shows locally on a 64-bit JDK with `JAVA_TOOL_OPTIONS=-XX:TieredStopAtLevel=1`. Its heap is 256 MB by default, and no test JVM sets another size: a test keeps no memory per round of a measure, whose number of rounds depends on the machine (`GameWiringTest` presents its frames to a backend that keeps none), and a test that plays minutes of a game does not keep its frames: `RecordingBackend` keeps every frame for its life (1,120 MB for twenty minutes of the game `hollow`), so such a test bounds them with `RecordingBackend.keepLastFrames(1)` ([ADR-0396](decisions/0396-bounded-frame-history-of-the-recording-backend.md); `GameTest` of the game `hollow`). `JAVA_TOOL_OPTIONS=-Xmx256m` shows such a test on any JDK, as `NoClassDefFoundError: ... ExceptionUtils` or `OutOfMemoryError` in the test JVM. It has no option of the C2 compiler: the modules that turn escape analysis off (`platform-lwjgl`, `input-sdl`, `render-awt`) put `-XX:+IgnoreUnrecognizedVMOptions` before `-XX:-DoEscapeAnalysis` (decision 7).
+
+## Test selection and CI timings
+
+[ADR-0397](decisions/0397-ci-test-selection-and-build-timings.md) keeps the required checks and changes how much work a standard build needs. The `changes` job compares immutable commits, including deletions and both sides of renames. A pull request uses the merge base. A branch push uses the full pushed range. The highest applicable level wins. A missing range or unknown path selects full. A failed planner blocks the build.
+
+| Change | Standard desktop tests | Android |
+|---|---|---|
+| Private test or `scripts/check-modules.py` | Owning suite, test JAR consumers and integration checks | Omit if unused by Android |
+| JVM test inputs such as `test-support` | Affected modules and consumers | Compatibility |
+| One or more isolated games | Changed games, shared checks, all launcher smoke tests and editor round trips | Complete for shipped code and assets |
+| Common game data or uncertain isolation | Every game | Complete for shipped inputs |
+| Engine sources | Changed modules and transitive consumers, including contracts and affected games | Complete for shared production code |
+| Android instrumentation tests alone as a full trigger | Standard tests for the rest of the change | Complete |
+
+The plan reads the Maven graph and Gradle copy rules. Gradle copies some example and game sources and assets even though Maven marks those projects desktop-only. Device test inputs need complete verification. [Compatibility](android-compatibility.md) includes lint, JVM tests, D8, R8, APK assembly and the Android API index. Complete adds the API 26 emulator. Every planned job and Android step is blocking.
+
+Both standard desktop jobs compile all sources, including tests. Keep examples, editing and editor suites, the AWT renderer (allocation regressions in ADR-0253), shared game checks and platform probes in their existing profiles. Linux keeps the structural checks, all data validation and the Sonar gate when available. `scripts/ci-maven.py` supplies exact Surefire exclusions for ordinary suites and checks fresh reports against the plan. Empty modules, missing expected test classes or ignored exclusions fail the job. A class can still use JUnit assumptions. New game folders or detected cross-game references restore all game tests.
+
+### Rollout and rollback
+
+The repository variable `CI_SCOPE` sets the stage. An unset variable means `observe`. Unknown values select full. The plan summary shows both active work and any narrower candidate. Each Maven report compares the candidate exclusions with fresh Surefire results and lists failures the candidate would have missed. A partial build can only report on classes that ran.
+
+| Stage | Change from the previous stage |
+|---|---|
+| `observe` | Measure with all current jobs and tests |
+| `games` | Select isolated game tests |
+| `android` | Allow Android omission or compatibility alone |
+| `modules` | Select affected module suites |
+| `all` | Permit only `android/{verification,showcase}/src/androidTest/` to relax its own full trigger |
+
+Reproduce the candidate on the checked-out revision with the same base and head. These commands need Bash, jq and Python 3 on Linux. For a push, append `--push` to the plan command.
+
+```bash
+python3 -I scripts/build-tier.py --check
+python3 -I scripts/test-ci.py
+export CI_PLAN="$(CI_SCOPE=all python3 -I scripts/build-tier.py --plan "$(git rev-parse origin/rewrite/v11)" "$(git rev-parse HEAD)")"
+export RUNNER_TEMP="$(mktemp -d)"
+xvfb-run -a python3 -I scripts/ci-maven.py -B -ntp verify -Pplatform-tests,ci-editor
+```
+
+Compare complete and selected runs of the same commit on comparable runners and caches, alternating the order. Include Windows. Check failures, new-code coverage, elapsed time to the required result and total runner minutes. Advance one stage after repeatable improvement in one time measure without material regression in the other, successful planned coverage and no known missed failure. Ten minutes for the standard median is a target. If a failure escapes, return to the last safe stage or `observe`, add `full-build` to the affected pull request and add a regression test before restoring the rule. A manual full run, the daily gate, the release gate and the unfiltered Linux run after automatic merge stay independent of these settings.
+
+### Reading a report
+
+- Each Maven job writes a step summary and a `ci-timings-*` artifact. `ci-maven.json` gives the plan, exclusions, runner, Java version, cache hit, Maven reactor times, test counts and slowest classes. Serial goal durations are estimates between log events. The final Sonar scan is separate from the last module. The dependency goal in the three launcher projects includes classpath preparation. Parallel Android install times overlap. Failed builds can leave partial data.
+- After `required`, the advisory `timing` job writes `ci-trend.json` with job and step times, including data validation, Gradle and the emulator. Queue time runs to the first job start. Elapsed time runs to the required result. Runner time sums the build jobs through that result, excluding reporting and merging. The comparison samples up to 30 recent successful runs of the same event, keeping first attempts of the same tier and scope. The p90 needs ten samples. Reruns have no comparison. Engine performance trends stay in `benchmark.yml`.
 
 ## Envisaged test matrix
 
@@ -93,15 +139,17 @@ A desktop system is *supported* once a blocking job of `build.yml` runs the head
 
 ### Running the editor commands (REQ-EDIT-001, REQ-EDIT-010)
 
-The editor commands `schema`, `validate` and `apply` ([`features/editor-command-line.md`](features/editor-command-line.md)) run headless, from a class path that Maven writes after the build; the `linux` job of `build.yml` runs them in its step "Data files of examples and showcase" after the build, and fails on exit code `1` (an invalid data file) or `2` (a usage or read error). The engine launcher `com.b3dgs.lionengine.editor.EditorLauncher` checks `examples` and the showcase folders without a game launcher (`common`, `colonnade`); each showcase game launcher of `showcase-editor` checks its folder (`rally`, `reef`, `meadow`, `nebula`, `hollow`, `bog`: `NeonRallyEditor`, `PearlPuffEditor`, `FoxHopEditor`, `StarMothEditor`, `GrimHollowEditor`, `BogAndBoneEditor`), one game per launcher run. A folder is walked for `*.json` only: the `*.autotile` rules files are named on the command line ([`OQ-275`](open-questions.md)). Example, from the root of the repository:
+The editor commands `schema`, `validate` and `apply` ([`features/editor-command-line.md`](features/editor-command-line.md)) run headless, from a class path that Maven writes during `package` with `-Pci-editor`. The `linux` job of `build.yml` runs `validate` in its step "Data files of examples and showcase" after the build, and fails on exit code `1` (an invalid data file) or `2` (a usage or read error). `com.b3dgs.lionengine.examples.ecs.BombEditor` checks `examples`. The engine launcher `com.b3dgs.lionengine.editor.EditorLauncher` checks the showcase folders without a game launcher (`common`, `colonnade`); each showcase game launcher of `showcase-editor` checks its folder (`rally`, `reef`, `meadow`, `nebula`, `hollow`, `bog`: `NeonRallyEditor`, `PearlPuffEditor`, `FoxHopEditor`, `StarMothEditor`, `GrimHollowEditor`, `BogAndBoneEditor`), one game per launcher run. A folder is walked for `*.json` only: the `*.autotile` rules files are named on the command line ([`OQ-275`](open-questions.md)). Example, from the root of the repository:
 
 ```bash
-mvn -B -q -pl lionengine-editor,lionengine-showcase-editor -am test-compile dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
+mvn -B verify -Pci-editor
+examples="lionengine-examples/target/classes:$(cat lionengine-examples/target/classpath.txt)"
 engine="lionengine-editor/target/classes:$(cat lionengine-editor/target/classpath.txt)"
 games="lionengine-showcase-editor/target/classes:$(cat lionengine-showcase-editor/target/classpath.txt)"
 data=lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase
 java -cp "$engine" com.b3dgs.lionengine.editor.EditorLauncher schema target/schemas
-java -cp "$engine" com.b3dgs.lionengine.editor.EditorLauncher validate lionengine-examples/src "$data/common" "$data/colonnade"
+java -cp "$examples" com.b3dgs.lionengine.examples.ecs.BombEditor validate lionengine-examples/src
+java -cp "$engine" com.b3dgs.lionengine.editor.EditorLauncher validate "$data/common" "$data/colonnade"
 java -cp "$games" com.b3dgs.lionengine.showcase.editor.BogAndBoneEditor validate "$data/bog" "$data"/bog/levels/*.autotile
 ```
 

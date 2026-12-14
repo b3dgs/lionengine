@@ -13,11 +13,11 @@
 # The architectures job runs the default build of the desktop jobs on Windows x86 and Linux x86 (a 32-bit JDK on a
 # 64-bit runner), Windows ARM64 and Linux ARM64 (ADR-0394, ADR-0395).
 #
-# Two tiers (ADR-0395), chosen once by the changes job:
-# - standard: linux, android and desktop (windows-latest). The build of a pull request that changes nothing platform
+# Two tiers (ADR-0395, ADR-0397), chosen once by the changes job:
+# - standard: linux, desktop (windows-latest) and Android as planned. The build of a pull request that changes nothing platform
 #   sensitive.
 # - full: the standard jobs, desktop (macos-latest), jdk25 and the four architectures jobs. The build of a pull request
-#   that changes a path of .github/full-build-paths.txt (read by scripts/build-tier.py) or carries the label
+#   that matches a full-build rule (scripts/build-tier.py) or carries the label
 #   "full-build" (adding the label starts the build again), of a build started by hand, and of the gate.
 # The gate is the full tier on rewrite/v11: every day when rewrite/v11 has a commit since the last green gate, and
 # when the workflow is started by hand on rewrite/v11. A red gate opens the issue "Full build gate failed on
@@ -82,7 +82,7 @@ on:
     inputs:
       after_merge:
         description: >-
-          Build after an auto-merge: linux (with Sonar) only; desktop and android already ran on the merge result of
+          Build after an auto-merge: linux (with Sonar) only. The planned checks ran on the merge result of
           the pull request (merge-agent-pr.yml starts benchmark.yml beside it)
         type: boolean
         default: false
@@ -131,6 +131,9 @@ jobs:
       pull-requests: read
     outputs:
       tier: ${{ steps.tier.outputs.tier }}
+      plan: ${{ steps.tier.outputs.plan }}
+      group: ${{ steps.tier.outputs.group }}
+      android: ${{ steps.tier.outputs.android }}
       desktop: ${{ steps.tier.outputs.desktop }}
       gate: ${{ steps.tier.outputs.gate }}
       last_green: ${{ steps.tier.outputs.last_green }}
@@ -139,11 +142,16 @@ jobs:
       AFTER_MERGE: ${{ inputs.after_merge }}
       PULL_REQUEST: ${{ github.event.pull_request.number || inputs.pull_request }}
       BEFORE: ${{ github.event.before }}
+      PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      PR_BASE: ${{ github.event.pull_request.base.sha }}
+      CI_SCOPE: ${{ vars.CI_SCOPE || 'observe' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 1
+          # Immutable Git ranges include both sides of renames and have no REST file-count cap.
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - name: Tier of the build
@@ -156,24 +164,26 @@ jobs:
               -f branch=rewrite/v11 -f status=success -F per_page=100 \
               --jq '[.workflow_runs[] | select(.display_title == "full build gate")][0].head_sha // empty'
           }
-          # The tier of a pull request: its label, else its files (old and new path of a renamed one). A failed
-          # listing fails the step; the files API pages up to 3,000 files.
+          plan_range() {
+            plan=$(python3 -I scripts/build-tier.py --plan "$@")
+            tier=$(jq -er .tier <<< "$plan")
+            reason=$(jq -er .reason <<< "$plan")
+          }
           pull_request_tier() {
-            if ! [[ "$PULL_REQUEST" =~ ^[0-9]+$ ]]; then
-              echo "::error::Not a pull request number: $PULL_REQUEST"
+            [[ "$PULL_REQUEST" =~ ^[0-9]+$ ]] || return 1
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST")
+            if [ "$(jq -r .head.sha <<< "$pr")" != "$PR_HEAD" ]; then
+              echo "::error::The pull request head changed before planning."
               return 1
             fi
-            labels=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST" --jq '.labels[].name')
-            if printf '%s\n' "$labels" | grep -qx 'full-build'; then
+            if jq -e 'any(.labels[]; .name == "full-build")' <<< "$pr" >/dev/null; then
               reason='the pull request carries the label full-build'
               tier=full
-              return 0
+            else
+              plan_range "${PR_BASE:-$(jq -er .base.sha <<< "$pr")}" "$PR_HEAD"
             fi
-            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST/files?per_page=100" \
-              --jq '.[] | .filename, (.previous_filename // empty)')
-            tier=$(printf '%s\n' "$files" | python3 -I scripts/build-tier.py 2> "$RUNNER_TEMP/reason.txt")
-            reason=$(cat "$RUNNER_TEMP/reason.txt")
           }
+          plan=
           gate=false
           green=
           case "$GITHUB_EVENT_NAME" in
@@ -208,22 +218,7 @@ jobs:
               pull_request_tier
               ;;
             push)
-              # A merge by hand. The compare API lists 300 files at most: at that number, or without the commit
-              # before the push, the tier is full.
-              if [ -z "$BEFORE" ] || [ -z "${BEFORE//0/}" ]; then
-                tier=full
-                reason='a push without a commit before it'
-              else
-                files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" \
-                  --jq '.files[] | .filename, (.previous_filename // empty)')
-                if [ "$(printf '%s\n' "$files" | wc -l)" -ge 300 ]; then
-                  tier=full
-                  reason='a push of 300 files or more'
-                else
-                  tier=$(printf '%s\n' "$files" | python3 -I scripts/build-tier.py 2> "$RUNNER_TEMP/reason.txt")
-                  reason=$(cat "$RUNNER_TEMP/reason.txt")
-                fi
-              fi
+              plan_range "$BEFORE" "$GITHUB_SHA" --push
               ;;
             *)
               echo "::error::No tier for the event $GITHUB_EVENT_NAME"
@@ -235,7 +230,16 @@ jobs:
             standard|after-merge|none) desktop='["windows-latest"]' ;;
             *) echo "::error::Not a tier: $tier"; exit 1 ;;
           esac
+          if [ -z "$plan" ]; then
+            android=omit
+            if [ "$tier" = full ]; then android=complete; fi
+            plan=$(jq -cn --arg tier "$tier" --arg android "$android" --arg reason "$reason" \
+              '{tier:$tier,android:$android,reason:$reason}')
+          fi
           {
+            echo "plan=$plan"
+            echo "group=$(jq -er '[.category // .tier, .stage // "unfiltered", .android] | join("-")' <<< "$plan")"
+            echo "android=$(jq -er .android <<< "$plan")"
             echo "tier=$tier"
             echo "desktop=$desktop"
             echo "gate=$gate"
@@ -252,6 +256,7 @@ jobs:
     if: needs.changes.outputs.tier != 'none'
     runs-on: ubuntu-latest
     env:
+      CI_PLAN: ${{ needs.changes.outputs.plan }}
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       PULL_REQUEST: ${{ inputs.pull_request }}
     steps:
@@ -280,11 +285,13 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 install -y -q --no-install-recommends libgl1 libglx-mesa0 libgl1-mesa-dri
 
       - name: Build, checkstyle, package rule, tests including the platform tests (Xvfb display), Javadoc, Sonar
+        env:
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
         run: |
-          profiles=platform-tests
+          profiles=platform-tests,ci-editor
           sonar=()
           if [ -n "$SONAR_TOKEN" ]; then
-            profiles=platform-tests,sonar
+            profiles=platform-tests,ci-editor,sonar
             sonar=(-Dsonar.host.url=https://sonarcloud.io -Dsonar.organization=b3dgs
                    -Dsonar.projectKey=b3dgs_lionengine -Dsonar.qualitygate.wait=true -Dsonar.token="$SONAR_TOKEN")
             # A dispatched build of an agent pull request is analysed as that pull request, as on its pull_request
@@ -294,18 +301,19 @@ jobs:
                       -Dsonar.pullrequest.base=rewrite/v11)
             fi
           fi
-          xvfb-run -a mvn -B -ntp verify -P"$profiles" "${sonar[@]}"
+          xvfb-run -a python3 -I scripts/ci-maven.py -B -ntp verify -P"$profiles" "${sonar[@]}"
 
       # The data files of examples and showcase are checked by the editor command `validate` (REQ-EDIT-001,
       # REQ-EDIT-010, ADR-0342): the launcher of the examples (BombEditor, which gives the game data of their levels,
       # ADR-0384) on the examples, the engine launcher on the showcase folders without a game launcher, each game
       # launcher on its folder. A *.autotile rules file is named, never walked (OQ-275). Exit code 1
-      # (an invalid data file) or 2 (a usage or read error) fails the step. The goal is test-compile, not compile: the
-      # reactor then resolves the test JARs of the modules (lionengine-core tests) from their test classes.
+      # (an invalid data file) or 2 (a usage or read error) fails the step. The ci-editor profile writes the
+      # three classpaths during package, when all upstream test JARs are available.
       - name: Data files of examples and showcase (editor validate, REQ-EDIT-001, REQ-EDIT-010)
         run: |
-          mvn -B -ntp -q -pl lionengine-editor,lionengine-showcase-editor,lionengine-examples -am test-compile \
-              dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
+          for module in lionengine-editor lionengine-examples lionengine-showcase-editor; do
+            test -s "$module/target/classpath.txt"
+          done
           engine="lionengine-editor/target/classes:$(cat lionengine-editor/target/classpath.txt)"
           examples="lionengine-examples/target/classes:$(cat lionengine-examples/target/classpath.txt)"
           games="lionengine-showcase-editor/target/classes:$(cat lionengine-showcase-editor/target/classpath.txt)"
@@ -348,10 +356,20 @@ jobs:
       - name: Website snippets and pages (ADR-0350)
         run: python3 -I scripts/check-website.py
 
-      - name: Paths of the full build (ADR-0395)
-        run: python3 -I scripts/build-tier.py --check
+      - name: Check the build paths, selection and timing scripts (ADR-0395 and ADR-0397)
+        run: |
+          python3 -I scripts/build-tier.py --check
+          python3 -I scripts/test-ci.py
 
-      # The cache is saved here and not by a post step, which a failed job skips (see the top of this file).
+      - name: Upload Maven timings
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ci-timings-linux
+          path: ${{ runner.temp }}/ci-maven.json
+          if-no-files-found: warn
+
       - name: Save the cache, also after a failure or a cancellation
         if: always() && steps.cache.outputs.cache-primary-key != '' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -365,6 +383,8 @@ jobs:
     # tests included. From JDK 24 the profile lwjgl-later-jdk of the aggregator gives the test JVMs the options LWJGL
     # needs there. No Sonar analysis and no structural check: the linux job has them. Full tier (ADR-0395).
     needs: changes
+    env:
+      CI_PLAN: ${{ needs.changes.outputs.plan }}
     if: needs.changes.outputs.tier == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -395,9 +415,19 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 install -y -q --no-install-recommends libgl1 libglx-mesa0 libgl1-mesa-dri
 
       - name: Build and tests on JDK 25, including the platform tests (Xvfb display)
-        run: xvfb-run -a mvn -B -ntp verify -Pplatform-tests
+        env:
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        run: xvfb-run -a python3 -I scripts/ci-maven.py -B -ntp verify -Pplatform-tests
 
-      # The cache is saved here and not by a post step, which a failed job skips (see the top of this file).
+      - name: Upload Maven timings
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ci-timings-jdk25
+          path: ${{ runner.temp }}/ci-maven.json
+          if-no-files-found: warn
+
       - name: Save the cache, also after a failure or a cancellation
         if: always() && steps.cache.outputs.cache-primary-key != '' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -411,6 +441,8 @@ jobs:
     # Windows in the standard and the full tier, macOS in the full tier only (ADR-0395): the changes job gives the
     # systems of the tier.
     needs: changes
+    env:
+      CI_PLAN: ${{ needs.changes.outputs.plan }}
     if: contains(fromJSON('["standard", "full"]'), needs.changes.outputs.tier)
     strategy:
       fail-fast: false
@@ -437,9 +469,22 @@ jobs:
         uses: ./.github/actions/setup-build
 
       - name: Build and tests
-        run: mvn -B -ntp verify
+        env:
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
+          "$python" -I scripts/ci-maven.py -B -ntp verify
 
-      # The cache is saved here and not by a post step, which a failed job skips (see the top of this file).
+      - name: Upload Maven timings
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ci-timings-desktop-${{ matrix.os }}
+          path: ${{ runner.temp }}/ci-maven.json
+          if-no-files-found: warn
+
       - name: Save the cache, also after a failure or a cancellation
         if: always() && steps.cache.outputs.cache-primary-key != '' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -466,6 +511,8 @@ jobs:
     # missing macOS runner applies (AGENTS.md).
     name: architectures (${{ matrix.system }})
     needs: changes
+    env:
+      CI_PLAN: ${{ needs.changes.outputs.plan }}
     if: needs.changes.outputs.tier == 'full'
     strategy:
       fail-fast: false
@@ -529,9 +576,22 @@ jobs:
           java -XX:+PrintFlagsFinal -version 2>/dev/null | grep -E ' MaxHeapSize | ThreadStackSize '
 
       - name: Build and tests
-        run: mvn -B -ntp verify
+        env:
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
+          "$python" -I scripts/ci-maven.py -B -ntp verify
 
-      # The cache is saved here and not by a post step, which a failed job skips (see the top of this file).
+      - name: Upload Maven timings
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ci-timings-arch-${{ matrix.system }}
+          path: ${{ runner.temp }}/ci-maven.json
+          if-no-files-found: warn
+
       - name: Save the cache, also after a failure or a cancellation
         if: always() && steps.cache.outputs.cache-primary-key != '' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -543,9 +603,11 @@ jobs:
     # Android/DEX verification (ADR-0012, ADR-0044, REQ-TECH-006, REQ-TECH-007), blocking: the modules installed by
     # Maven are checked by lint NewApi from their sources, dexed by D8 (debug) and R8 (release), and run on an API 26
     # emulator by the instrumentation tests of android/verification. Commands: docs/android-compatibility.md.
-    # In the standard and the full tier (ADR-0395): any change of shared Java can break lint NewApi or DEX.
+    # Shared production code gets complete Android verification. JVM-only fixtures do not need a device.
     needs: changes
-    if: contains(fromJSON('["standard", "full"]'), needs.changes.outputs.tier)
+    env:
+      CI_PLAN: ${{ needs.changes.outputs.plan }}
+    if: needs.changes.outputs.android != 'omit'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -573,9 +635,12 @@ jobs:
       # The tests, checkstyle and the Javadoc run in the linux job: this build only installs the modules (main and
       # test JARs) for Gradle, the modules in parallel (it runs no test, so nothing depends on their order).
       - name: Install the engine modules in the local Maven repository
-        run: mvn -B -ntp -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true
+        env:
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        run: python3 -I scripts/ci-maven.py -B -ntp -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true
 
       - name: Lint NewApi on the shared sources, JVM tests of the Android modules, D8 and R8 builds, DEX content, test APKs, Android examples and showcase
+        id: compatibility
         working-directory: android
         run: >
           ./gradlew --no-daemon
@@ -592,9 +657,11 @@ jobs:
 
       # ADR-0114: the rows of the API index naming an Android module, checked against the classes Gradle compiled.
       - name: API index of the Android modules and examples
+        id: api
         run: python3 -I scripts/check-api-index.py --android
 
       - name: Enable KVM for the emulator
+        if: needs.changes.outputs.android == 'complete'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -602,6 +669,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Instrumentation tests on an API 26 emulator
+        id: emulator
+        if: needs.changes.outputs.android == 'complete'
         # reactivecircus/android-emulator-runner v2.38.0
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
@@ -622,6 +691,19 @@ jobs:
             adb logcat -d -s lionengine:I | grep median || true
             ./gradlew --no-daemon :showcase:connectedDebugAndroidTest
             ./gradlew --no-daemon :showcase:connectedDebugAndroidTest -Pshowcase.develop=true -Pandroid.testInstrumentationRunnerArguments.class=com.b3dgs.lionengine.showcase.android.ShowcaseActivityTest#testFoxHopEditor
+
+      - name: Check the Android steps against the plan
+        env:
+          SCOPE: ${{ needs.changes.outputs.android }}
+          COMPATIBILITY: ${{ steps.compatibility.outcome }}
+          API: ${{ steps.api.outcome }}
+          EMULATOR: ${{ steps.emulator.outcome }}
+        run: |
+          test "$COMPATIBILITY" = success && test "$API" = success || exit 1
+          case "$SCOPE/$EMULATOR" in
+            compatibility/skipped|complete/success) ;;
+            *) echo "::error::Android checks do not match the plan"; exit 1 ;;
+          esac
 
       - name: Upload the lint, DEX and test reports
         if: always()
@@ -645,7 +727,15 @@ jobs:
             android/showcase/build/outputs/androidTest-results/
           if-no-files-found: ignore
 
-      # The cache is saved here and not by a post step, which a failed job skips (see the top of this file).
+      - name: Upload Maven timings
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ci-timings-android
+          path: ${{ runner.temp }}/ci-maven.json
+          if-no-files-found: warn
+
       - name: Save the cache, also after a failure or a cancellation
         if: always() && steps.cache.outputs.cache-primary-key != '' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -669,17 +759,19 @@ jobs:
       TIER: ${{ needs.changes.outputs.tier }}
       LINUX: ${{ needs.linux.result }}
       ANDROID: ${{ needs.android.result }}
+      ANDROID_SCOPE: ${{ needs.changes.outputs.android }}
       DESKTOP: ${{ needs.desktop.result }}
       JDK25: ${{ needs.jdk25.result }}
       ARCHITECTURES: ${{ needs.architectures.result }}
     steps:
       - name: Every job of the tier passed, and no other job ran
         run: |
-          case "$TIER" in
-            full) wanted='linux android desktop jdk25 architectures' ;;
-            standard) wanted='linux android desktop' ;;
-            after-merge) wanted='linux' ;;
-            *) echo "::error::Not a tier: $TIER"; exit 1 ;;
+          case "$TIER/$ANDROID_SCOPE" in
+            full/complete) wanted='linux android desktop jdk25 architectures' ;;
+            standard/complete|standard/compatibility) wanted='linux android desktop' ;;
+            standard/omit) wanted='linux desktop' ;;
+            after-merge/omit) wanted='linux' ;;
+            *) echo "::error::Invalid tier and Android scope"; exit 1 ;;
           esac
           status=0
           check() {
@@ -702,6 +794,34 @@ jobs:
           check jdk25 "$JDK25"
           check architectures "$ARCHITECTURES"
           exit $status
+
+  timing:
+    name: timing (${{ needs.changes.outputs.group }})
+    # Read-only and outside the required result. The artifact includes step times for Gradle and the emulator.
+    needs: [changes, required]
+    if: >-
+      ${{ !cancelled() && contains(fromJSON('["success","failure"]'), needs.required.result) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Time to the required check and runner minutes
+        env:
+          TIER: ${{ needs.changes.outputs.tier }}
+          GROUP: ${{ needs.changes.outputs.group }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/ci-trend.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ci-trend
+          path: ${{ runner.temp }}/ci-trend.json
 
   gate-report:
     # The gate made visible (ADR-0395): a red gate opens the issue "Full build gate failed on rewrite/v11" with the
@@ -766,7 +886,7 @@ jobs:
   merge:
     # Squash-merge of an agent pull request (branches packet/*, claude/* and ccr-*, authors in the allow-list) once
     # the required job passed on its merge result: in the standard tier the linux job (build, tests, Sonar quality
-    # gate, documentation and structural checks), the android job and the Windows desktop job; in the full tier also
+    # gate, documentation and structural checks), Android as planned and the Windows desktop job; in the full tier also
     # the macOS desktop job (ADR-0152), the jdk25 job (ADR-0393) and the four architectures jobs (Windows x86,
     # Windows ARM64, Linux ARM64, ADR-0394; Linux x86, ADR-0395). A pull request of documentation
     # only starts no build: auto-merge-agent-prs.yml merges it, as it merges the local/* pull requests on their label
