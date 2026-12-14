@@ -172,6 +172,7 @@ final class SoldierTest
 
         orders.move(1.0, 1.0, false);
         steps(1);
+        assertEquals(Facing.UP_RIGHT, fighter.getFacing());
         assertEquals(Tuning.WALK_SPEED, Math.hypot(motion.getVelocityX(), motion.getVelocityY()), DELTA);
 
         orders.move(0.0, 1.0, false);

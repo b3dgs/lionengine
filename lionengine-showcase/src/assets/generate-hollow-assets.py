@@ -13,7 +13,7 @@ and without generative image or audio model, so the assets share the license of 
 The level is a Tiled map of three tile layers over one tileset: "ground" (grass, dirt, ash, planks, furrows), "things"
 (what stands on the ground: trunks, rocks, walls, fences; the solid ones stop the walkers) and "tops" (tree tops, wall
 tops, peaks: drawn over the walkers), with an object layer of the start, the first monsters and their lairs. The
-soldier, the skeleton and the goblin face down, right and up. The 5 by 7 glyphs of the font come from the Neon Rally
+fighters use five views, mirrored in play for eight directions. The 5 by 7 glyphs of the font come from the Neon Rally
 script of the same folder, given a dark outline here; the tone shapes come from the Pearl Puff script.
 
 The tiles, the characters, the items and the panels are drawn part by part and lit from the top left by shading.py of
@@ -1433,16 +1433,21 @@ CENTER = 24
 SHADOW = (14, 12, 16, 96)
 INK = (24, 18, 26, 255)
 DOWN, SIDE, UP = "down", "side", "up"
-FACINGS = (DOWN, SIDE, UP)
+DOWN_RIGHT, UP_RIGHT = "down-right", "up-right"
+DIAGONAL_VIEWS = (DOWN_RIGHT, UP_RIGHT)
+FRONT = (DOWN, DOWN_RIGHT)
+BACK = (UP, UP_RIGHT)
+FACINGS = (DOWN, SIDE, UP, DOWN_RIGHT, UP_RIGHT)
 SOLDIER, SKELETON, GOBLIN_KIND = "soldier", "skeleton", "goblin"
 HEIGHTS = {SOLDIER: 30, SKELETON: 30, GOBLIN_KIND: 24}
 # Weapon angle in degrees (0 right, 90 up) of each facing: at rest, then for the three frames of an attack.
-REST = {DOWN: 105, SIDE: 32, UP: 75}
-SWING = {DOWN: (150, 255, 310), SIDE: (125, 8, -42), UP: (10, 60, 112)}
+REST = {DOWN: 105, SIDE: 32, UP: 75, DOWN_RIGHT: 121, UP_RIGHT: 57}
+SWING = {DOWN: (150, 255, 310), SIDE: (125, 8, -42), UP: (10, 60, 112),
+         DOWN_RIGHT: (117, -45, -62), UP_RIGHT: (27, 45, 80)}
 
 
 # Angle of a bow or a crossbow that shoots, by facing.
-AIM = {DOWN: 270, SIDE: 0, UP: 90}
+AIM = {DOWN: 270, SIDE: 0, UP: 90, DOWN_RIGHT: 315, UP_RIGHT: 45}
 # The weapons the soldier holds: a blade (length, blade, edge, guard), an axe (length, size of the head, two heads),
 # a bow or a crossbow.
 HELD = {"fist": None,
@@ -1565,8 +1570,18 @@ def bare_head(cv, facing, x, top):
     draw = cv.paint()
     draw.chord([x, top - 1, x + 12, top + 9], 180, 360, fill=HAIR)
     draw.line([(x + 3, top + 1), (x + 7, top + 1)], fill=shade(HAIR, 1.4))
-    if facing == UP:
+    if facing == DOWN_RIGHT:
+        draw.rectangle([x, top + 4, x + 2, top + 8], fill=HAIR)
+        draw.point((x + 9, top + 8), fill=SKIN_DARK)
+        draw.line([(x + 6, top + 10), (x + 9, top + 10)], fill=SKIN_DARK)
+        draw = cv.flat()
+        draw.point([(x + 6, top + 7), (x + 11, top + 7)], fill=INK)
+    elif facing in BACK:
         draw.ellipse([x, top, x + 12, top + 11], fill=HAIR)
+        if facing == UP_RIGHT:
+            draw.rectangle([x + 10, top + 5, x + 11, top + 8], fill=SKIN)
+            draw.point((x + 10, top + 7), fill=SKIN_DARK)
+            x -= 1
         draw.line([(x + 4, top + 2), (x + 4, top + 8)], fill=shade(HAIR, 1.4))
         draw.line([(x + 8, top + 3), (x + 8, top + 9)], fill=shade(HAIR, 0.7))
         draw.line([(x + 2, top + 5), (x + 2, top + 9)], fill=shade(HAIR, 0.7))
@@ -1589,38 +1604,48 @@ def helm(cv, facing, x, top):
     draw = cv.part(depth=4, cast=1)
     draw.chord([x, top - 1, x + 12, top + 10], 180, 360, fill=STEEL)
     draw.rectangle([x, top + 4, x + 12, top + 5], fill=STEEL_DARK)
-    if facing == UP:
+    if facing in BACK:
         draw.ellipse([x, top, x + 12, top + 11], fill=STEEL)
+    elif facing == DOWN_RIGHT:
+        draw.rectangle([x + 8, top + 4, x + 9, top + 8], fill=STEEL_DARK)
     elif facing == DOWN:
         draw.rectangle([x + 5, top + 4, x + 7, top + 8], fill=STEEL_DARK)
     else:
         draw.rectangle([x + 9, top + 4, x + 10, top + 8], fill=STEEL_DARK)
     draw = cv.paint()
-    if facing == UP:
-        draw.line([(x + 6, top), (x + 6, top + 10)], fill=STEEL_DARK)
+    if facing in BACK:
+        seam = x + (3 if facing == UP_RIGHT else 6)
+        draw.line([(seam, top), (seam, top + 10)], fill=STEEL_DARK)
         draw.line([(x + 1, top + 8), (x + 11, top + 8)], fill=STEEL_DARK)
     else:
         draw.point([(x + 2, top + 4), (x + 10, top + 4)] if facing == DOWN else [(x + 2, top + 4), (x + 6, top + 4)],
                    fill=STEEL_LIGHT)
     draw = cv.flat()
+    if facing in DIAGONAL_VIEWS:
+        draw.line([(x + 3, top - 1), (x + 7, top - 2)], fill=CRIMSON)
     draw.line([(x + 6, top - 2), (x + 6, top - 1)], fill=CRIMSON)
     draw.point((x + 6, top - 2), fill=tone(CRIMSON, 1))
+
+
+def torso_offset(facing):
+    """Offset of the breast or spine from the middle of a turned torso."""
+    return {DOWN_RIGHT: 2, UP_RIGHT: -2}.get(facing, 0)
 
 
 def tunic(cv, facing, box):
     """The clothes of the soldier under its armor: a plain tunic and a belt."""
     left, top, right, bottom = box
-    middle = (left + right) // 2
+    middle = (left + right) // 2 + torso_offset(facing)
     draw = cv.part(depth=3, cast=1)
     draw.rectangle(box, fill=CLOTH)
     draw = cv.paint()
     draw.rectangle([left, bottom - 2, right, bottom - 1], fill=LEATHER_DARK)
-    if facing == DOWN:
+    if facing in FRONT:
         draw.line([(middle - 1, top), (middle, top + 2)], fill=CLOTH_DARK)
         draw.line([(middle + 2, top), (middle + 1, top + 2)], fill=CLOTH_DARK)
         draw.point([(left + 2, top + 5), (right - 2, top + 6), (left + 3, top + 6)], fill=CLOTH_DARK)
         draw.point((middle, bottom - 2), fill=STEEL)
-    elif facing == UP:
+    elif facing in BACK:
         draw.line([(middle, top + 1), (middle, bottom - 3)], fill=CLOTH_DARK)
     else:
         draw.line([(left + 2, top + 3), (left + 2, bottom - 3)], fill=CLOTH_DARK)
@@ -1630,7 +1655,7 @@ def armor(cv, style, facing, box):
     """The armor of the soldier over its tunic: boiled leather with straps and studs, or mail under a crimson
     surcoat."""
     left, top, right, bottom = box
-    middle = (left + right) // 2
+    middle = (left + right) // 2 + torso_offset(facing)
     draw = cv.part(depth=3, cast=1)
     if style == "chain_mail":
         draw.rectangle(box, fill=STEEL)
@@ -1641,11 +1666,11 @@ def armor(cv, style, facing, box):
         draw.rectangle([left + 2, top + 2, right - 2, bottom - 3], fill=CRIMSON)
         draw.rectangle([left, bottom - 2, right, bottom - 1], fill=LEATHER_DARK)
         draw.rectangle([left, top, right, top + 1], fill=STEEL_LIGHT)
-        if facing == DOWN:
+        if facing in FRONT:
             draw.point((middle, bottom - 2), fill=GOLD)
             draw.point([(middle, top + 4), (middle + 1, top + 4), (middle, top + 6), (middle + 1, top + 6),
                         (middle - 1, top + 5), (middle + 2, top + 5)], fill=GOLD_DARK)
-        elif facing == UP:
+        elif facing in BACK:
             draw.line([(middle, top + 3), (middle, bottom - 4)], fill=CRIMSON_DARK)
     else:
         draw.rectangle(box, fill=LEATHER)
@@ -1672,7 +1697,15 @@ def head(cv, kind, facing, x, top):
         draw = cv.part(depth=5, cast=2)
         draw.ellipse([x, top, x + 12, top + 10], fill=BONE)
         draw.rectangle([x + 3, top + 8, x + 9, top + 12], fill=BONE)
-        if facing == UP:
+        if facing == DOWN_RIGHT:
+            draw.rectangle([x + 5, top + 8, x + 11, top + 12], fill=BONE)
+            draw = cv.flat()
+            draw.rectangle([x + 5, top + 4, x + 7, top + 6], fill=CAVITY)
+            draw.rectangle([x + 10, top + 4, x + 11, top + 6], fill=CAVITY)
+            draw.point([(x + 6, top + 5), (x + 11, top + 5)], fill=EMBER)
+            draw.point([(x + 9, top + 8), (x + 7, top + 11), (x + 9, top + 11)], fill=CAVITY)
+        elif facing in BACK:
+            x += torso_offset(facing)
             draw = cv.paint()
             draw.line([(x + 6, top + 2), (x + 6, top + 8)], fill=BONE_DARK)
             draw.point([(x + 5, top + 5), (x + 4, top + 6)], fill=BONE_DARK)
@@ -1691,14 +1724,27 @@ def head(cv, kind, facing, x, top):
             draw.point((x + 8, top + 5), fill=EMBER)
         return
     draw = cv.part(depth=2, cast=0)
-    if facing == SIDE:
+    if facing in DIAGONAL_VIEWS:
+        draw.polygon([(x + 3, top + 5), (x - 5, top + 2), (x + 2, top + 9)], fill=GOBLIN_DARK)
+        draw.polygon([(x + 10, top + 4), (x + 14, top), (x + 11, top + 7)], fill=GOBLIN_DARK)
+    elif facing == SIDE:
         draw.polygon([(x + 2, top + 4), (x - 4, top + 1), (x + 3, top + 8)], fill=GOBLIN_DARK)
     else:
         draw.polygon([(x + 1, top + 4), (x - 5, top + 1), (x + 1, top + 8)], fill=GOBLIN_DARK)
         draw.polygon([(x + 11, top + 4), (x + 17, top + 1), (x + 11, top + 8)], fill=GOBLIN_DARK)
     draw = cv.part(depth=5, cast=2)
     draw.ellipse([x, top, x + 12, top + 10], fill=GOBLIN)
-    if facing == DOWN:
+    if facing == DOWN_RIGHT:
+        draw = cv.paint()
+        draw.line([(x + 4, top + 2), (x + 7, top + 3)], fill=GOBLIN_DARK)
+        draw.line([(x + 9, top + 6), (x + 11, top + 7)], fill=GOBLIN_LIGHT)
+        draw = cv.flat()
+        draw.rectangle([x + 5, top + 4, x + 7, top + 5], fill=YELLOW)
+        draw.rectangle([x + 10, top + 4, x + 11, top + 5], fill=YELLOW)
+        draw.point([(x + 7, top + 5), (x + 11, top + 5)], fill=INK)
+        draw.line([(x + 6, top + 8), (x + 10, top + 8)], fill=INK)
+        draw.point((x + 7, top + 9), fill=BONE_LIGHT)
+    elif facing == DOWN:
         draw = cv.paint()
         draw.line([(x + 2, top + 3), (x + 4, top + 3)], fill=GOBLIN_DARK)
         draw.line([(x + 8, top + 3), (x + 10, top + 3)], fill=GOBLIN_DARK)
@@ -1732,7 +1778,7 @@ def torso(cv, kind, facing, box):
     if kind == SKELETON:
         draw.rectangle(box, fill=RUST_DARK)
         draw = cv.paint()
-        middle = (left + right) // 2
+        middle = (left + right) // 2 + torso_offset(facing)
         if facing != SIDE:
             draw.line([(middle, top), (middle, bottom)], fill=BONE)
             for y in range(top + 1, bottom - 2, 3):
@@ -1772,14 +1818,15 @@ def shield(cv, style, facing, x, y):
         draw = cv.paint()
         draw.line([(x + 1, y - 4), (x + 1, y + 5)], fill=rim)
         return
+    width = 3 if facing in DIAGONAL_VIEWS else 4
     draw = cv.part(depth=3, cast=1)
-    draw.rounded_rectangle([x - 4, y - 5, x + 4, y + 5], radius=3, fill=base if facing == DOWN else dark)
+    draw.rounded_rectangle([x - width, y - 5, x + width, y + 5], radius=3, fill=base if facing in FRONT else dark)
     draw = cv.paint()
-    if facing == DOWN and not iron:
+    if facing in FRONT and not iron:
         draw.line([(x - 1, y - 4), (x - 1, y + 4)], fill=WOOD_DARK)
         draw.line([(x + 2, y - 4), (x + 2, y + 4)], fill=WOOD_DARK)
-    draw.rounded_rectangle([x - 4, y - 5, x + 4, y + 5], radius=3, outline=rim)
-    if facing == DOWN:
+    draw.rounded_rectangle([x - width, y - 5, x + width, y + 5], radius=3, outline=rim)
+    if facing in FRONT:
         draw = cv.part(depth=1.5, cast=1)
         draw.rectangle([x - 1, y - 1, x + 1, y + 1], fill=CRIMSON if iron else GOLD_DARK)
     else:
@@ -1799,8 +1846,17 @@ def flash(image):
                 pixels[x, y] = WHITE
 
 
+def lean_offset(facing, lean):
+    """Project the lunge or recoil along the facing in image coordinates."""
+    if facing in DIAGONAL_VIEWS:
+        lean = round(lean / math.sqrt(2))
+    dx = lean if facing == SIDE or facing in DIAGONAL_VIEWS else 0
+    dy = lean if facing in FRONT else -lean if facing in BACK else 0
+    return dx, dy
+
+
 def figure(kind, facing, pose, frame, part=None, style=None, flat=False):
-    """One frame of a figure standing on the bottom middle of its cell, facing down, right or up: each limb, the
+    """One frame of a figure standing on the bottom middle of its cell, in one of five views: each limb, the
     body and the head are volumes lit from the top left, the far limbs a shade darker. A monster is drawn whole; of
     the soldier, only the asked part is drawn, in the given style (the item worn). flat: the figure alone in its
     flat colors, outlined, to be turned and lit afterwards."""
@@ -1814,24 +1870,25 @@ def figure(kind, facing, pose, frame, part=None, style=None, flat=False):
     arm, hand_color, leg, foot = limb_colors(kind)
     bob = 1 if (pose == "idle" and frame == 1) or (pose == "walk" and frame % 2 == 1) else 0
     lean = {"attack": (-1, 2, 1)[frame] if pose == "attack" else 0, "hurt": -2}.get(pose, 0)
-    dx = lean if facing == SIDE else 0
-    dy = lean if facing == DOWN else -lean if facing == UP else 0
+    diagonal = facing in DIAGONAL_VIEWS
+    dx, dy = lean_offset(facing, lean)
     cx = CENTER + dx
     top = FEET - height + bob + dy
     hips = FEET - 9 + min(0, dy)
     lift_left = 3 if pose == "walk" and frame == 0 else 0
     lift_right = 3 if pose == "walk" and frame == 2 else 0
-    angle = REST[facing] + (25 if pose == "hurt" else 0)
+    recoil = -12 if diagonal else 25
+    angle = REST[facing] + (recoil if pose == "hurt" else 0)
     length = 13 if kind != GOBLIN_KIND else 11
     raised = 0
     shooting = kind == SOLDIER and style in ("short_bow", "crossbow")
     if pose == "attack":
         angle = SWING[facing][frame]
         length += 2 if frame == 1 else 0
-        raised = (-5, -1, 2)[frame] if facing != UP else (-3, -7, -9)[frame]
+        raised = (-5, -1, 2)[frame] if facing not in BACK else (-3, -7, -9)[frame]
         if shooting:
             angle = AIM[facing]
-            raised = -2 if facing != UP else -6
+            raised = -2 if facing not in BACK else -6
 
     def arms(hand):
         if kind == SOLDIER:
@@ -1879,13 +1936,23 @@ def figure(kind, facing, pose, frame, part=None, style=None, flat=False):
         draw.line([(cx, top + 13), hand], fill=arm, width=3)
         fist(on(WEAPON), hand)
     else:
-        mirror = 1 if facing == DOWN else -1
-        limb(cx - 5, cx - 2, lift_left, 0, False)
-        limb(cx + 1, cx + 4, lift_right, 0, True)
+        mirror = 1 if facing in FRONT else -1
         swing = {0: 2, 2: -2}.get(frame, 0) if pose == "walk" else 0
-        hand = (cx - 8 * mirror, top + 18 + raised + swing)
-        other = (cx + 8 * mirror, top + 18 - swing)
-        if facing == UP:
+        stride = swing * mirror if diagonal else 0
+        limb(cx - 5 - stride, cx - 2 - stride, lift_left + int(facing == UP_RIGHT), int(diagonal), False)
+        limb(cx + 1 + stride, cx + 4 + stride, lift_right + int(facing == DOWN_RIGHT), int(diagonal), True)
+        if diagonal:
+            # Extend the near arm across the chest and keep the far hand above the shoulder.
+            reach = 0
+            if pose == "attack":
+                reach = (0, 9, 6)[frame] if facing == DOWN_RIGHT else (0, 0, 3)[frame]
+                raised = (-5, -2, 0)[frame] if facing == DOWN_RIGHT else -3
+            hand = (cx - 6 * mirror + swing + reach, top + 18 + raised + swing + mirror)
+            other = (cx + 6 * mirror - swing + 2, top + 17 - swing - mirror)
+        else:
+            hand = (cx - 8 * mirror, top + 18 + raised + swing)
+            other = (cx + 8 * mirror, top + 18 - swing)
+        if facing in BACK:
             arms(hand)
         sides = (((cx - 6 * mirror, top + 13), hand), ((cx + 6 * mirror, top + 13), other))
         for start, end in sides:
@@ -1896,13 +1963,17 @@ def figure(kind, facing, pose, frame, part=None, style=None, flat=False):
                 elbow = ((start[0] + end[0]) // 2, (start[1] + end[1]) // 2)
                 draw = cell.part(depth=1.5, cast=0, shift=-1 if start[0] > cx else 0)
                 draw.line([start, elbow], fill=sleeve(style), width=3)
-        trunk((cx - 6, top + 11, cx + 5, hips))
-        skull(cx - 6)
+        inset = int(diagonal)
+        trunk((cx - 6 + inset, top + 11, cx + 5 - inset, hips))
+        skull(cx - 6 + inset)
         if part == SHIELD:
             shield(cell, style, facing, other[0], other[1] - 1)
-        if facing == DOWN:
+        if facing == DOWN_RIGHT:
+            draw = on(WEAPON).part(depth=1.5, cast=1)
+            draw.line([sides[0][0], hand], fill=arm, width=3)
+        if facing in FRONT:
             arms(hand)
-        fist(on(WEAPON if facing == DOWN else BODY), hand)
+        fist(on(WEAPON if facing in FRONT else BODY), hand)
         fist(on(BODY), other)
     cell.outline(OUTLINE)
     if flat:
@@ -1959,9 +2030,9 @@ POSES = (("idle", 2), ("walk", 4), ("attack", 3), ("hurt", 1))
 
 
 def character(kind, part=None, style=None):
-    """The sheet of a figure: 10 columns by 4 rows of 48 by 48 cells. Rows 0 to 2 face down, right and up, each with
-    two idle frames, four walking, three attacking and one hurt; row 3 holds the four frames of the fall."""
-    image = sheet(CHARACTER_COLUMNS, 4)
+    """The sheet of a figure: one row per view with two idle frames, four walking, three attacking and one hurt.
+    The last row holds the four frames of the fall."""
+    image = sheet(CHARACTER_COLUMNS, len(FACINGS) + 1)
     for row, facing in enumerate(FACINGS):
         column = 0
         for pose, count in POSES:
@@ -1970,7 +2041,7 @@ def character(kind, part=None, style=None):
                       CHARACTER_COLUMNS)
                 column += 1
     for frame in range(4):
-        paste(image, 3 * CHARACTER_COLUMNS + frame, fallen(kind, frame, part, style), CHARACTER_COLUMNS)
+        paste(image, len(FACINGS) * CHARACTER_COLUMNS + frame, fallen(kind, frame, part, style), CHARACTER_COLUMNS)
     return image
 
 
@@ -1997,8 +2068,8 @@ def character_sheet(kind, comment, templates=None, cell=CELL, pivot=(CENTER, FEE
             animations[pose + "-" + facing] = {"frames": frames, "frameDuration": durations[pose],
                                                "loop": "loop" if pose in ("idle", "walk") else "once"}
             column += count
-    animations["die"] = {"frames": [3 * CHARACTER_COLUMNS + frame for frame in range(4)], "frameDuration": 0.14,
-                         "loop": "once"}
+    fall = len(FACINGS) * CHARACTER_COLUMNS
+    animations["die"] = {"frames": list(range(fall, fall + 4)), "frameDuration": 0.14, "loop": "once"}
     definition = {"format": "lionengine.sheet", "version": 1, "comment": comment,
                   "image": "images/" + kind + ".png", "cellWidth": cell, "cellHeight": cell,
                   "pivotX": pivot[0], "pivotY": pivot[1], "animations": animations}
@@ -2053,20 +2124,21 @@ def troll(facing, pose, frame, flat=False):
     cell = lit(BIG)
     bob = 1 if (pose == "idle" and frame == 1) or (pose == "walk" and frame % 2 == 1) else 0
     lean = {"attack": (-2, 3, 1)[frame] if pose == "attack" else 0, "hurt": -3}.get(pose, 0)
-    dx = lean if facing == SIDE else 0
-    dy = lean if facing == DOWN else -lean if facing == UP else 0
+    diagonal = facing in DIAGONAL_VIEWS
+    dx, dy = lean_offset(facing, lean)
     cx = BIG_CENTER + dx
     top = BIG_FEET - 42 + bob + dy
     hips = BIG_FEET - 12 + min(0, dy)
     lift_left = 4 if pose == "walk" and frame == 0 else 0
     lift_right = 4 if pose == "walk" and frame == 2 else 0
-    angle = REST[facing] + (25 if pose == "hurt" else 0)
+    recoil = -12 if diagonal else 25
+    angle = REST[facing] + (recoil if pose == "hurt" else 0)
     length = 19
     raised = 0
     if pose == "attack":
         angle = SWING[facing][frame]
         length += 3 if frame == 1 else 0
-        raised = (-8, -2, 3)[frame] if facing != UP else (-5, -10, -13)[frame]
+        raised = (-8, -2, 3)[frame] if facing not in BACK else (-5, -10, -13)[frame]
     foot = shade(TROLL_DARK, 0.8)
 
     def limb(left, right, lift, back, reach, far):
@@ -2118,13 +2190,22 @@ def troll(facing, pose, frame, flat=False):
         draw.line([(cx - 1, top + 15), hand], fill=TROLL_DARK, width=6)
         paw(hand)
     else:
-        mirror = 1 if facing == DOWN else -1
-        limb(cx - 9, cx - 3, lift_left, 1, 0, False)
-        limb(cx + 2, cx + 8, lift_right, 0, 1, True)
+        mirror = 1 if facing in FRONT else -1
         swing = {0: 3, 2: -3}.get(frame, 0) if pose == "walk" else 0
-        hand = (cx - 15 * mirror, top + 30 + raised + swing)
-        other = (cx + 15 * mirror, top + 30 - swing)
-        if facing == UP:
+        stride = swing * mirror if diagonal else 0
+        limb(cx - 9 - stride, cx - 3 - stride, lift_left + 2 * (facing == UP_RIGHT), 1, int(diagonal), False)
+        limb(cx + 2 + stride, cx + 8 + stride, lift_right + 2 * (facing == DOWN_RIGHT), 0, 1 + int(diagonal), True)
+        if diagonal:
+            reach = 0
+            if pose == "attack":
+                reach = (0, 13, 9)[frame] if facing == DOWN_RIGHT else (0, -2, 3)[frame]
+                raised = (-8, -4, -6)[frame] if facing == DOWN_RIGHT else (-5, -10, -13)[frame]
+            hand = (cx - 11 * mirror + swing + reach, top + 29 + raised + swing + 2 * mirror)
+            other = (cx + 12 * mirror - swing + 3, top + 28 - swing - 2 * mirror)
+        else:
+            hand = (cx - 15 * mirror, top + 30 + raised + swing)
+            other = (cx + 15 * mirror, top + 30 - swing)
+        if facing in BACK:
             club(cell, hand, angle, length)
         for start, end in (((cx - 11 * mirror, top + 15), hand), ((cx + 11 * mirror, top + 15), other)):
             draw = cell.part(depth=3, cast=0, shift=-1 if start[0] > cx else 0)
@@ -2132,38 +2213,46 @@ def troll(facing, pose, frame, flat=False):
         draw = cell.part(depth=8, cast=1)
         draw.ellipse([cx - 13, top + 9, cx + 12, hips + 4], fill=TROLL)
         draw = cell.paint()
-        if facing == DOWN:
-            draw.ellipse([cx - 7, top + 18, cx + 6, hips + 2], fill=TROLL_LIGHT)
-            draw.point((cx, hips - 3), fill=TROLL_DARK)
-            draw.line([(cx - 6, top + 16), (cx - 2, top + 17)], fill=TROLL_DARK)
-            draw.line([(cx + 1, top + 17), (cx + 5, top + 16)], fill=TROLL_DARK)
+        # The belly turns toward the viewer on the way down, the spine away on the way up.
+        mid = cx + 2 * torso_offset(facing)
+        if facing in FRONT:
+            draw.ellipse([mid - 7, top + 18, mid + 6, hips + 2], fill=TROLL_LIGHT)
+            draw.point((mid, hips - 3), fill=TROLL_DARK)
+            draw.line([(mid - 6, top + 16), (mid - 2, top + 17)], fill=TROLL_DARK)
+            draw.line([(mid + 1, top + 17), (mid + 5, top + 16)], fill=TROLL_DARK)
         else:
-            draw.line([(cx, top + 14), (cx, hips - 2)], fill=TROLL_DARK)
-            draw.point([(cx - 6, top + 19), (cx + 5, top + 22), (cx - 4, top + 25), (cx + 7, top + 17)],
+            draw.line([(mid, top + 14), (mid, hips - 2)], fill=TROLL_DARK)
+            draw.point([(mid - 6, top + 19), (mid + 5, top + 22), (mid - 4, top + 25), (mid + 7, top + 17)],
                        fill=TROLL_DARK)
         cloth(cx - 10, cx + 9)
+        mid = cx + (3 if diagonal else 0)
         draw = cell.part(depth=2, cast=0)
-        draw.polygon([(cx - 6, top + 5), (cx - 12, top + 2), (cx - 6, top + 9)], fill=TROLL_DARK)
-        draw.polygon([(cx + 5, top + 5), (cx + 11, top + 2), (cx + 5, top + 9)], fill=TROLL_DARK)
+        draw.polygon([(mid - 6, top + 5), (mid - 12, top + 2), (mid - 6, top + 9)], fill=TROLL_DARK)
+        draw.polygon([(mid + 5, top + 5), (mid + 11, top + 2), (mid + 5, top + 9)], fill=TROLL_DARK)
         draw = cell.part(depth=6, cast=2)
-        draw.ellipse([cx - 7, top, cx + 6, top + 13], fill=TROLL)
-        if facing == DOWN:
+        draw.ellipse([mid - 7, top, mid + 6, top + 13], fill=TROLL)
+        if facing in FRONT:
+            if diagonal:
+                mid += 2
             draw = cell.paint()
-            draw.line([(cx - 5, top + 5), (cx + 4, top + 5)], fill=TROLL_DARK, width=2)
-            draw.point([(cx - 1, top + 9), (cx, top + 9)], fill=TROLL_DARK)
+            draw.line([(mid - 5, top + 5), (mid + 4, top + 5)], fill=TROLL_DARK, width=2)
+            draw.point([(mid - 1, top + 9), (mid, top + 9)], fill=TROLL_DARK)
             draw = cell.flat()
-            draw.rectangle([cx - 5, top + 7, cx - 3, top + 8], fill=YELLOW)
-            draw.rectangle([cx + 2, top + 7, cx + 4, top + 8], fill=YELLOW)
-            draw.point([(cx - 4, top + 8), (cx + 3, top + 8)], fill=INK)
-            draw.line([(cx - 4, top + 11), (cx + 3, top + 11)], fill=INK)
-            draw.rectangle([cx - 5, top + 9, cx - 4, top + 11], fill=BONE_LIGHT)
-            draw.rectangle([cx + 3, top + 9, cx + 4, top + 11], fill=BONE_LIGHT)
-            draw.point([(cx - 4, top + 11), (cx + 4, top + 11)], fill=BONE_DARK)
+            draw.rectangle([mid - 5, top + 7, mid - 3, top + 8], fill=YELLOW)
+            draw.rectangle([mid + 2, top + 7, mid + 4, top + 8], fill=YELLOW)
+            draw.point([(mid - 4, top + 8), (mid + 3, top + 8)], fill=INK)
+            draw.line([(mid - 4, top + 11), (mid + 3, top + 11)], fill=INK)
+            draw.rectangle([mid - 5, top + 9, mid - 4, top + 11], fill=BONE_LIGHT)
+            draw.rectangle([mid + 3, top + 9, mid + 4, top + 11], fill=BONE_LIGHT)
+            draw.point([(mid - 4, top + 11), (mid + 4, top + 11)], fill=BONE_DARK)
+            if diagonal:
+                draw = cell.part(depth=3, cast=1)
+                draw.line([(cx - 11, top + 15), hand], fill=TROLL_DARK, width=6)
             club(cell, hand, angle, length)
         else:
             draw = cell.paint()
-            draw.line([(cx - 2, top + 4), (cx + 1, top + 4)], fill=TROLL_DARK)
-            draw.point([(cx - 4, top + 8), (cx + 3, top + 7)], fill=TROLL_DARK)
+            draw.line([(mid - 2, top + 4), (mid + 1, top + 4)], fill=TROLL_DARK)
+            draw.point([(mid - 4, top + 8), (mid + 3, top + 7)], fill=TROLL_DARK)
         paw(hand)
         paw(other)
     cell.outline(OUTLINE)
@@ -2203,7 +2292,7 @@ def troll_fallen(frame):
 
 def troll_image():
     """The sheet of the troll: laid out as the other figures, in cells of 64 by 64."""
-    image = sheet(CHARACTER_COLUMNS, 4, BIG)
+    image = sheet(CHARACTER_COLUMNS, len(FACINGS) + 1, BIG)
     for row, facing in enumerate(FACINGS):
         column = 0
         for pose, count in POSES:
@@ -2211,7 +2300,7 @@ def troll_image():
                 paste(image, row * CHARACTER_COLUMNS + column, troll(facing, pose, frame), CHARACTER_COLUMNS)
                 column += 1
     for frame in range(4):
-        paste(image, 3 * CHARACTER_COLUMNS + frame, troll_fallen(frame), CHARACTER_COLUMNS)
+        paste(image, len(FACINGS) * CHARACTER_COLUMNS + frame, troll_fallen(frame), CHARACTER_COLUMNS)
     return image
 
 
@@ -4340,7 +4429,7 @@ def main():
                lit=True, date="2026-12-10")
 
     write_json(SHEETS, "soldier.json", character_sheet(
-        SOLDIER, "The soldier, bare: 10 columns by 4 rows of 48 by 48 pixels; rows face down, right and up. The "
+        SOLDIER, "The soldier, bare: five views in 48 by 48 cells, then one row for the fall. The "
                  "images worn_<item>.png share this layout and are drawn over or under it."))
     write_json(SHEETS, "troll.json", character_sheet(
         TROLL_KIND, "The troll, laid out as the soldier in cells of 64 by 64 pixels.", None, BIG,

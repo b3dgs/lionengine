@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.showcase.hollow;
 
 /**
- * The side a fighter faces. The sheets draw three of them: the left is the right mirrored.
+ * The side a fighter faces. The sheets draw five views and mirror the three rightward views.
  */
 enum Facing
 {
@@ -28,25 +28,44 @@ enum Facing
     /** Toward the top of the screen. */
     UP("up", false),
     /** Toward the left. */
-    LEFT(RIGHT.label, true);
+    LEFT(RIGHT.label, true),
+    /** Toward the bottom right. */
+    DOWN_RIGHT("down-right", false),
+    /** Toward the bottom left. */
+    DOWN_LEFT(DOWN_RIGHT.label, true),
+    /** Toward the top right. */
+    UP_RIGHT("up-right", false),
+    /** Toward the top left. */
+    UP_LEFT(UP_RIGHT.label, true);
+
+    /** Tangent of half a 45 degree sector. */
+    private static final double LIMIT = Math.sqrt(2.0) - 1.0;
 
     /**
      * Returns the side of a direction.
      *
      * @param x The horizontal part of the direction, positive to the right.
      * @param y The vertical part of the direction, positive up.
-     * @return The side of its longest part; right or left when both are as long.
+     * @return The nearest of eight directions, or right for a zero vector.
      */
     static Facing of(double x, double y)
     {
         final Facing facing;
-        if (Math.abs(x) >= Math.abs(y))
+        if (Math.abs(y) <= Math.abs(x) * LIMIT)
         {
             facing = x < 0.0 ? LEFT : RIGHT;
         }
-        else
+        else if (Math.abs(x) <= Math.abs(y) * LIMIT)
         {
             facing = y < 0.0 ? DOWN : UP;
+        }
+        else if (y < 0.0)
+        {
+            facing = x < 0.0 ? DOWN_LEFT : DOWN_RIGHT;
+        }
+        else
+        {
+            facing = x < 0.0 ? UP_LEFT : UP_RIGHT;
         }
         return facing;
     }
