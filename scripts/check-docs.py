@@ -18,7 +18,8 @@ Checks:
   8. no French accented character in the checked Markdown files (AGENTS.md section 0:
      repository content is English whatever the language of the request);
   9. every generated region of the shared documents is valid and equal to what its sources give
-     (scripts/generate-docs.py, ADR-0218): a stale or hand-edited region fails.
+     (scripts/generate-docs.py, ADR-0218): a stale or hand-edited region fails;
+ 10. every skill has an entry named after its folder for both tools (.agents/skills, .claude/skills).
 """
 import glob
 import importlib.util
@@ -65,8 +66,18 @@ def main(root):
     root = os.path.abspath(root)
     errors = []
     md_files = [os.path.join(root, name) for name in ENTRY_FILES if os.path.isfile(os.path.join(root, name))]
+    skills = {}
     for provider in (".agents", ".claude"):
-        md_files.extend(glob.glob(os.path.join(glob.escape(root), provider, "skills", "*", "SKILL.md")))
+        md_files.extend(glob.glob(os.path.join(glob.escape(root), provider, "skills", "*", "*.md")))
+        entries = glob.glob(os.path.join(glob.escape(root), provider, "skills", "*", "SKILL.md"))
+        skills[provider] = {os.path.basename(os.path.dirname(entry)) for entry in entries}
+        for entry in entries:
+            name = os.path.basename(os.path.dirname(entry))
+            if not re.search(r"\A---\n(?:.*\n)*?name: " + re.escape(name) + r"\n(?:.*\n)*?---\n", read(entry)):
+                errors.append(f"skill header without 'name: {name}': {os.path.relpath(entry, root)}")
+    # Codex reads .agents/skills, Claude Code .claude/skills: every skill has an entry in both.
+    for name in sorted(skills[".agents"] ^ skills[".claude"]):
+        errors.append(f"skill present for one tool only (.agents/skills and .claude/skills): {name}")
     for dirpath, dirnames, filenames in os.walk(os.path.join(root, "docs")):
         dirnames[:] = [d for d in dirnames if not d.startswith(".")]
         for name in filenames:

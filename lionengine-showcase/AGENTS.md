@@ -1,13 +1,14 @@
 # Working on showcase games
 
-Read the [repository rules](../AGENTS.md), especially sections 1, 3 and 8. This file applies to work on the showcase. Limit searches to the game and shared code the task involves.
+The [repository rules](../AGENTS.md) apply, especially sections 1, 3 and 8: they are already in your context, do not read them again. This file adds the rules of work on the showcase. Limit searches to the game and shared code the task involves; the traps earlier games met are in the [showcase notes](../.claude/skills/engine-batch/pitfalls-showcase.md).
 
 ## From brief to first level
 
-- Start from the [game development guide](../docs/game-development-guide.md) and [API index](../docs/api-index.md). For a new game use the [showcase checklist](../.agents/skills/showcase-creation/SKILL.md). For a change to an existing game, read its feature page and decisions first.
+- Start from the [game development guide](../docs/game-development-guide.md) and [API index](../docs/api-index.md). For a new game use the [showcase checklist](../.claude/skills/showcase-creation/SKILL.md). For a change to an existing game, read its feature page and decisions first.
 - Define a short path the player can complete. Include the starting screen, actions, feedback, objective and restart. Keep deterministic simulation and tests independent of the window, sound device and artwork.
 - Use the existing game launchers and resource conventions. Verify each engine capability against the code or a compiled example. Record a gap using the [engine change request](../.github/ISSUE_TEMPLATE/engine_change_request.md) if needed.
-- Check every changed menu and HUD in all six languages. Preserve placeholder keys and font coverage. If a target moves, check the tap coordinates in `ShowcaseActivityTest` on Android. Report whether its device tests ran.
+- Texts (root section 8, ADR-0204): the games use `GameStrings` and the characters of `GameText.CHARACTERS` (capitals, with the accented capitals of the six languages), and offer the language in their options, kept in their settings, the language of the system on a first run. Their tests check that every language has every key of English with the same placeholders and only font characters (`ShowcaseStringsTest`), and that each label of the game has its text.
+- Check every changed menu and HUD in all six languages. If a target moves, check the tap coordinates in `ShowcaseActivityTest` on Android. Report whether its device tests ran.
 
 ## Art, animation and sound
 

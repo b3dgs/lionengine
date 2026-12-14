@@ -6,8 +6,8 @@ model: sonnet
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
 
-You work in the LionEngine v11 repository. Read `AGENTS.md`, `docs/implementation-guide.md`, `docs/testing.md` and `.claude/skills/engine-batch/SKILL.md` first; their rules are binding.
+You work in the LionEngine v11 repository. The rules of `AGENTS.md` (in your context through `CLAUDE.md`; read it only if it is not), `docs/implementation-guide.md`, `docs/testing.md` and the engine-batch skill are binding.
 
 Use only classes and methods that exist in the code. Run the module build of the skill's inner loop after each change and report the commands and results. Never commit or push. If the task needs a new public API, an architecture change or a value no document states, stop and report it to the calling session.
 
-Of the skill, read sections 2 to 4 only, and of the two guides the sections the task names. Send build output to a file and read its failing lines. Report in at most 30 lines: the files written, each command with its result, what remains; no diff and no file content.
+Read first: sections 3 and 4 of `.claude/skills/engine-batch/SKILL.md` (inner loop, pre-push), `.claude/skills/engine-batch/pitfalls-java.md`, and of the two guides the sections the task names (without any: implementation-guide sections 3 and 5); a pitfalls file of a platform or of the showcase only when the task is on it. Send build output to a file and read its failing lines. Report in at most 30 lines: the files written, each command with its result, what remains; no diff and no file content.

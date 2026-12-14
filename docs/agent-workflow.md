@@ -19,15 +19,17 @@ Describe what the user should be able to do, what must stay unchanged and what a
 
 The first response should distinguish the owner's choices from proposals. In this example, ask about unresolved controls and art direction together, recommend options, and describe a test for defeat and restart. Respect the requested review point. A planning request alone does not authorize implementation.
 
-| Task | Checklist |
-|---|---|
-| Divide a large request into reviewable batches | [project-orchestration](../.agents/skills/project-orchestration/SKILL.md) |
-| Change engine code and examples | [engine-development](../.agents/skills/engine-development/SKILL.md) |
-| Build a playable showcase from a game idea | [showcase-creation](../.agents/skills/showcase-creation/SKILL.md) |
-| Review sprites, animation, HUD or renderer output | [graphics-improvement](../.agents/skills/graphics-improvement/SKILL.md) |
-| Diagnose a build or change CI | [ci-improvement](../.agents/skills/ci-improvement/SKILL.md) |
+| Task | Skill | Text |
+|---|---|---|
+| Divide a large request into reviewable batches | `project-orchestration` | [checklist](../.claude/skills/project-orchestration/SKILL.md), [Codex entry](../.agents/skills/project-orchestration/SKILL.md) |
+| Change engine code and examples | `engine-batch` | [checklist](../.claude/skills/engine-batch/SKILL.md), [Codex entry](../.agents/skills/engine-batch/SKILL.md) |
+| Build a playable showcase from a game idea | `showcase-creation` | [checklist](../.claude/skills/showcase-creation/SKILL.md), [Codex entry](../.agents/skills/showcase-creation/SKILL.md) |
+| Review sprites, animation, HUD or renderer output | `graphics-improvement` | [checklist](../.claude/skills/graphics-improvement/SKILL.md), [Codex entry](../.agents/skills/graphics-improvement/SKILL.md) |
+| Diagnose a build or change CI | `ci-improvement` | [checklist](../.claude/skills/ci-improvement/SKILL.md), [Codex entry](../.agents/skills/ci-improvement/SKILL.md) |
 
-In Codex, invoke a discovered skill by name, for example `$showcase-creation`. In any client, open the linked Markdown directly. Keep one session for related batches. For a handover use the [batch prompt](templates/BATCH-PROMPT-TEMPLATE.md) and the committed state.
+Each skill has the same name in both tools: `$showcase-creation` in Codex (`.agents/skills/`), `/showcase-creation` in Claude Code (`.claude/skills/`), and both tools also load one from its description. A skill has one text, in `.claude/skills/`, which the builds ignore as documentation; its Codex entry in `.agents/skills/` only links to it (a change under `.agents/` or of `lionengine-showcase/AGENTS.md` starts a full build), and `scripts/check-docs.py` fails when a skill has no entry for one tool. In any other client, open the checklist directly. Keep one session for related batches. For a handover use the [batch prompt](templates/BATCH-PROMPT-TEMPLATE.md) and the committed state.
+
+Token cost of the instructions: `AGENTS.md` is in the context of every session and subagent, a skill only costs its description until it is used, and a file a skill links is read only by the task it names. So a rule every task needs goes to `AGENTS.md` in one sentence, a step of one kind of task to its skill, a lesson met once to the pitfalls file of its platform (`.claude/skills/engine-batch/`), and no instruction asks an agent to read `AGENTS.md` again. A nested `AGENTS.md` (`lionengine-showcase/`, `website/`) holds what only its folder needs; a `CLAUDE.md` beside it imports it, so that Claude Code loads it when it reads a file of the folder, as Codex does when started there.
 
 To delegate a large approved task, the owner can add a sentence such as "Use subagents sequentially, choose the strongest available model for the initial review and cheaper models for routine work, and leave the PR open for me." The lead reports which models actually ran.
 
@@ -92,7 +94,7 @@ Claude Code can delegate token-heavy, well-specified work to local models and re
 - Give the agent the exact files to read: each batch of a feature page and each next-batch prompt lists them (the sections of the feature page, the ADRs, the closest classes, one example), rather than "the documentation" or the whole code base.
 - Every default value an implementation needs is in an ADR and in the feature file; an agent that cannot find one stops and asks instead of choosing.
 - Keep `AGENTS.md` short and link to the details.
-- For an engine batch Claude Code loads the [engine-batch skill](../.claude/skills/engine-batch/SKILL.md) and other agents read the same file. It covers the build loop, the pre-push sequence and links to the Android and desktop notes. Read those notes only for affected platforms. Update the checklist in the same pull request when its instructions change.
+- For an engine batch Claude Code loads the [engine-batch skill](../.claude/skills/engine-batch/SKILL.md) and other agents read the same file. It covers the order of the work, the build loop and the pre-push sequence, and links to the notes of earlier batches (Java code, showcase, Android, desktop, environment setup), each read only by a batch it concerns. Update the checklist in the same pull request when its instructions change.
 - Require the compile/test loop after every change; the compiler catches invented APIs cheaply.
 
 ## Rules that never depend on the agent
