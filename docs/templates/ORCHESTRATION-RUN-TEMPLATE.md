@@ -58,4 +58,4 @@ Acceptance (checked before the report):
 - [ ] `python3 -I scripts/check-modules.py`, `check-api-index.py`, `check-provenance.py` and `check-docs.py` report OK; `python3 -I scripts/generate-docs.py` was run if documents changed.
 - [ ] `python3 -I scripts/check-sonar.py` reports nothing new, or a Sonar fix batch ran and the checks above were repeated.
 - [ ] One pull request against `rewrite/v11` (never `master`); its description holds a report per batch and the token log (batch, model, tokens; total).
-- [ ] Watch the applicable checks and fix failures on the same branch. Leave [Codex pull requests](../agent-workflow.md#codex-pull-requests) for manual merge.
+- [ ] CI watched until green, a failure fixed on the same branch; the pull request is merged by the workflows ([Codex notes](../agent-workflow.md#codex-pull-requests)) and the `build` run of `rewrite/v11` for the merge commit is green.

@@ -5,7 +5,7 @@
 #
 # Two workflows merge, each through merge-agent-pr.yml (the merge itself, the deletion of the head branch and the
 # build of the merged branch; its notes hold the rules of the merge):
-# - build.yml, job "merge": a pull request of an agent branch (packet/*, claude/*, ccr-*) that changes more than
+# - build.yml, job "merge": a pull request of an agent branch (packet/*, claude/*, codex/*, ccr-*) that changes more than
 #   documentation, once the "required" job of that same run passes on its merge result: every job of the tier of
 #   the build (ADR-0395, ADR-0397). Standard runs Linux, Windows and Android as planned. Full adds macOS,
 #   "jdk25" and the four "architectures" jobs and requires complete Android. "linux" fails with
@@ -59,7 +59,7 @@ jobs:
       - name: Remove the label cloud-reviewed
         run: gh pr edit "$URL" --remove-label cloud-reviewed
 
-  # Agent branches packet/*, claude/* and ccr-* (Claude Code cloud sessions) on every event but "labeled";
+  # Agent branches packet/*, claude/*, codex/* and ccr-* (Claude Code and Codex sessions) on every event but "labeled";
   # local-agent branches local/* only on the label "cloud-reviewed" added by an allow-listed account (ADR-0053).
   verify:
     if: >
@@ -67,7 +67,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       contains(fromJSON('["claude[bot]", "DjThunder", "b3dgs"]'), github.event.pull_request.user.login) &&
       (((startsWith(github.head_ref, 'packet/') || startsWith(github.head_ref, 'claude/') ||
-         startsWith(github.head_ref, 'ccr-')) &&
+         startsWith(github.head_ref, 'codex/') || startsWith(github.head_ref, 'ccr-')) &&
         github.event.action != 'labeled') ||
        (startsWith(github.head_ref, 'local/') &&
         github.event.action == 'labeled' &&

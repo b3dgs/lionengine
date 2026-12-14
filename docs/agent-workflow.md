@@ -109,11 +109,11 @@ Claude Code can delegate token-heavy, well-specified work to local models and re
 
 ## Codex pull requests
 
-Use a `codex/<topic>` branch from `origin/rewrite/v11`. Sign each commit and open the requested pull request against `rewrite/v11`. Follow the [review and signing rules](change-process.md#auto-merge-during-the-tuning-phase-optional). Verify the signature on GitHub and report the checks on the latest revision.
+Codex follows the mission flow of [`../AGENTS.md`](../AGENTS.md) section 6, as Claude Code does (owner decision of 2026-12-14): a `codex/<topic>` branch from `origin/rewrite/v11`, the batches committed and tested locally, one pull request against `rewrite/v11` when they are done, merged when its checks are green.
 
-- [docs-check](../.github/workflows/docs-check.yml) runs on pull requests. [build](../.github/workflows/build.yml) uses base branch and path filters. A change confined to documentation and agent instructions (`docs/`, `.claude/`, `.agents/`, `local-agents/`, `website/`, root Markdown, the `AGENTS.md` and `CLAUDE.md` of `lionengine-showcase/`) skips that build. Check the expected tier with [build-tier.py](../scripts/build-tier.py) for changes that start a build.
-- The [automatic merge eligibility check](../.github/workflows/auto-merge-agent-prs.yml), the build's merge job and the [merge workflow](../.github/workflows/merge-agent-pr.yml) exclude `codex/*`. The `cloud-reviewed` label is for `local/*` (REQ-AGENT-004). Leave Codex PRs open for manual review and merge, including when a runner is unavailable.
-- The [branch update workflow](../.github/workflows/update-agent-branches.yml) also excludes `codex/*`. Check the base again before delivery. If behind, follow the update procedure below on the same branch and rerun affected checks. Never change prefix to obtain automatic merge.
+- Sign each commit ([signing rules](change-process.md#auto-merge-during-the-tuning-phase-optional)) and verify the signature on GitHub: one unsigned commit blocks the merge.
+- The workflows and the branch ruleset treat `codex/*` as `claude/*`: [build](../.github/workflows/build.yml) and its merge job, the [merge of a documentation pull request](../.github/workflows/auto-merge-agent-prs.yml), the [merge workflow](../.github/workflows/merge-agent-pr.yml) and the [branch update](../.github/workflows/update-agent-branches.yml). They act on a pull request opened by an allow-listed account (the owner's, which Codex uses). Check the expected tier with [build-tier.py](../scripts/build-tier.py).
+- When every check is green and no workflow merged (an author outside the allow-list, a client that cannot wait for the checks), report the checks of the latest revision and leave the merge to the owner; never change the prefix or merge over a red or missing check. The runner exception of `AGENTS.md` section 6 applies as for any agent. The label `cloud-reviewed` stays for `local/*` only (REQ-AGENT-004).
 
 ## Running batches in parallel
 

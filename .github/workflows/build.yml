@@ -893,7 +893,7 @@ jobs:
           fi
 
   merge:
-    # Squash-merge of an agent pull request (branches packet/*, claude/* and ccr-*, authors in the allow-list) once
+    # Squash-merge of an agent pull request (branches packet/*, claude/*, codex/* and ccr-*, authors in the allow-list) once
     # the required job passed on its merge result: in the standard tier the linux job (build, tests, Sonar quality
     # gate, documentation and structural checks), Android as planned and the Windows desktop job; in the full tier also
     # the macOS desktop job (ADR-0152), the jdk25 job (ADR-0393) and the four architectures jobs (Windows x86,
@@ -912,10 +912,10 @@ jobs:
         github.event.pull_request.head.repo.full_name == github.repository &&
         contains(fromJSON('["claude[bot]", "DjThunder", "b3dgs"]'), github.event.pull_request.user.login) &&
         (startsWith(github.head_ref, 'packet/') || startsWith(github.head_ref, 'claude/') ||
-         startsWith(github.head_ref, 'ccr-'))) ||
+         startsWith(github.head_ref, 'codex/') || startsWith(github.head_ref, 'ccr-'))) ||
        (github.event_name == 'workflow_dispatch' && inputs.pull_request != '' &&
         (startsWith(github.ref_name, 'packet/') || startsWith(github.ref_name, 'claude/') ||
-         startsWith(github.ref_name, 'ccr-'))))
+         startsWith(github.ref_name, 'codex/') || startsWith(github.ref_name, 'ccr-'))))
     permissions:
       actions: write
       contents: write
