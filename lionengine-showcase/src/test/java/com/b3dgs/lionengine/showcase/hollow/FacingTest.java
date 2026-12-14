@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests of the sides a fighter faces: the side of a direction and the mirrored left (REQ-DOC-001, ADR-0183).
+ * Tests of the sides a fighter faces: the side of a direction and the eight sheet rows (REQ-DOC-001, ADR-0183).
  */
 final class FacingTest
 {
@@ -57,7 +57,7 @@ final class FacingTest
     }
 
     /**
-     * The sheets draw five views and mirror the three rightward views.
+     * Westward rows are distinct and reflected at draw time.
      */
     @Test
     void testLabels()
@@ -65,9 +65,9 @@ final class FacingTest
         assertEquals("down", Facing.DOWN.getLabel());
         assertEquals("side", Facing.RIGHT.getLabel());
         assertEquals("up", Facing.UP.getLabel());
-        assertEquals(Facing.RIGHT.getLabel(), Facing.LEFT.getLabel());
-        assertEquals(Facing.UP_RIGHT.getLabel(), Facing.UP_LEFT.getLabel());
-        assertEquals(Facing.DOWN_RIGHT.getLabel(), Facing.DOWN_LEFT.getLabel());
+        assertEquals("left", Facing.LEFT.getLabel());
+        assertEquals("up-left", Facing.UP_LEFT.getLabel());
+        assertEquals("down-left", Facing.DOWN_LEFT.getLabel());
         assertTrue(Facing.UP_LEFT.isMirrored());
         assertTrue(Facing.DOWN_LEFT.isMirrored());
         assertFalse(Facing.UP_RIGHT.isMirrored());

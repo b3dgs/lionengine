@@ -53,15 +53,20 @@ final class Puppet
     {
         BODY, ARMOR, HEAD, SHIELD, WEAPON
     };
-    /** Layer order in profile. */
-    private static final int[] SIDE =
+    /** The right arm is nearer when facing east. */
+    private static final int[] EAST =
     {
         SHIELD, BODY, ARMOR, HEAD, WEAPON
     };
-    /** Layer order when the soldier shows its back. */
-    private static final int[] BACK =
+    /** The shield arm is nearer when facing west. */
+    private static final int[] WEST =
     {
         WEAPON, BODY, ARMOR, HEAD, SHIELD
+    };
+    /** Both hands are beyond the torso when facing north. */
+    private static final int[] NORTH =
+    {
+        WEAPON, SHIELD, BODY, ARMOR, HEAD
     };
     /** Blinks of a safe soldier, per second. */
     private static final double BLINK = 14.0;
@@ -112,13 +117,7 @@ final class Puppet
         final double x = brush.interpolate(position.getPreviousX(), position.getX());
         final double feet = brush.interpolate(position.getPreviousY(), position.getY()) - Tuning.BODY_HEIGHT * HALF;
         final boolean dimmed = isDimmed(fighter);
-        final int[] order = switch (facing)
-        {
-            case DOWN, DOWN_LEFT, DOWN_RIGHT -> FRONT;
-            case LEFT, RIGHT -> SIDE;
-            case UP, UP_LEFT, UP_RIGHT -> BACK;
-        };
-        for (final int layer : order)
+        for (final int layer : layers(facing))
         {
             if (images[layer] != null)
             {
@@ -138,6 +137,23 @@ final class Puppet
                 }
             }
         }
+    }
+
+    /**
+     * Orders the equipment according to which arm is nearest the viewer.
+     *
+     * @param facing The direction of the soldier.
+     * @return The layers from back to front.
+     */
+    private static int[] layers(Facing facing)
+    {
+        return switch (facing)
+        {
+            case DOWN -> FRONT;
+            case UP -> NORTH;
+            case RIGHT, DOWN_RIGHT, UP_RIGHT -> EAST;
+            case LEFT, DOWN_LEFT, UP_LEFT -> WEST;
+        };
     }
 
     /**
