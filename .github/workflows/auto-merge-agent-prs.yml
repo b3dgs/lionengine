@@ -12,7 +12,8 @@
 #   the build, the tests, the Sonar quality gate (its build runs the analysis), the documentation check or a
 #   structural check, "android" when the shared modules fail lint NewApi, D8, R8 or the API 26 emulator tests
 #   (ADR-0044). Nothing is built twice and no job waits for another workflow.
-# - this workflow: a pull request of documentation only (docs/, .claude/, local-agents/, website/ and root Markdown files: it
+# - this workflow: a pull request of documentation only (docs/, .claude/, .agents/, local-agents/, website/, root Markdown files and the
+#   AGENTS.md and CLAUDE.md of lionengine-showcase: it
 #   starts no build.yml run, see its paths-ignore), after the documentation check; and the two events that start no
 #   build.yml run, a local/* pull request labeled "cloud-reviewed" (ADR-0053) and a draft made ready. For these two
 #   events, when the pull request changes more than documentation, the "verify" job builds the merge result of that
@@ -104,7 +105,7 @@ jobs:
           # A failed listing fails the step: an empty list would count as documentation only. The files API pages up
           # to 3,000 files; gh pr diff refuses a pull request of more than 300 (HTTP 406).
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files?per_page=100" --jq '.[].filename')
-          if printf '%s\n' "$files" | grep -qvE '^(docs/|\.claude/|local-agents/|website/|[^/]+\.md$)'; then
+          if printf '%s\n' "$files" | grep -qvE '^(docs/|\.claude/|\.agents/|local-agents/|website/|[^/]+\.md$|lionengine-showcase/(AGENTS|CLAUDE)\.md$)'; then
             echo "build=true" >> "$GITHUB_OUTPUT"
             if [ "$ACTION" = "labeled" ] || [ "$ACTION" = "ready_for_review" ]; then
               echo "late=true" >> "$GITHUB_OUTPUT"

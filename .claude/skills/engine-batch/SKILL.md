@@ -151,8 +151,8 @@ several documents. To find the stale mentions, grep before editing, for example
   comes out standard. The benchmarks do not run on a pull request: a batch that touches a benchmarked path starts the
   workflow `benchmark.yml` by hand on its branch to read them (ADR-0269).
 - [ ] Merge: the `merge` job of `build.yml` merges a `claude/*`, `packet/*` or `ccr-*` branch once the check `required`
-  of the same run passes. A pull request of documentation only (`docs/`, `.claude/`, `local-agents/`, `website/`, root
-  Markdown files) runs no `build.yml`: `.github/workflows/auto-merge-agent-prs.yml` merges it after `check-docs.py`.
+  of the same run passes. A pull request of documentation only (`docs/`, `.claude/`, `.agents/`, `local-agents/`, `website/`, root
+  Markdown files, the `AGENTS.md` and `CLAUDE.md` of the showcase) runs no `build.yml`: `.github/workflows/auto-merge-agent-prs.yml` merges it after `check-docs.py`.
   A [`codex/*` branch](../../../docs/agent-workflow.md#codex-pull-requests) is never merged by a workflow: report its
   checks and leave it open. Merge by hand only in the runner case of `AGENTS.md` section 6; close only if the pull
   request must not be merged.

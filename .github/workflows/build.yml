@@ -6,8 +6,9 @@
 # Keep Xvfb alive between GLFW clients on both JDKs. A server reset after the last disconnect can
 # race the next window test. The -s option replaces the default screen arguments, so retain them.
 # The documentation check runs in docs-check.yml, and in the linux job for the merge job; a change of documentation
-# and agent instructions only (docs/, .claude/, local-agents/, website/ and root Markdown files, the list of the paths-ignore
-# below, of benchmark.yml and of the detection in auto-merge-agent-prs.yml: keep the three the same) starts no build.
+# and agent instructions only (docs/, .claude/, .agents/, local-agents/, website/, root Markdown files and the AGENTS.md and
+# CLAUDE.md of lionengine-showcase, the list of the paths-ignore below, of benchmark.yml, of the detection in
+# auto-merge-agent-prs.yml and of scripts/build-tier.py: keep the four the same) starts no build.
 # The android job runs the Android/DEX verification of the
 # android/ Gradle build (ADR-0012, ADR-0044, docs/android-compatibility.md). The benchmarks run in a workflow of their
 # own, benchmark.yml, which no pull request starts (ADR-0269).
@@ -57,6 +58,9 @@ on:
     paths-ignore:
       - 'docs/**'
       - '.claude/**'
+      - '.agents/**'
+      - 'lionengine-showcase/AGENTS.md'
+      - 'lionengine-showcase/CLAUDE.md'
       - 'local-agents/**'
       - 'website/**'
       - '*.md'
@@ -69,6 +73,9 @@ on:
     paths-ignore:
       - 'docs/**'
       - '.claude/**'
+      - '.agents/**'
+      - 'lionengine-showcase/AGENTS.md'
+      - 'lionengine-showcase/CLAUDE.md'
       - 'local-agents/**'
       - 'website/**'
       - '*.md'

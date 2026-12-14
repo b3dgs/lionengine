@@ -70,6 +70,13 @@ class ScopeTest(unittest.TestCase):
         self.assertEqual([], fixtures["games"])
         self.assertIn("editor-swing", planned(EXAMPLE + "SomeExample.java")["modules"])
 
+    def test_agent_instructions_are_documentation(self):
+        code = "lionengine-physics/src/main/java/Shape.java"
+        instructions = (".agents/skills/engine-batch/SKILL.md", ".claude/skills/engine-batch/SKILL.md",
+                        "lionengine-showcase/AGENTS.md", "lionengine-showcase/CLAUDE.md", "website/CLAUDE.md")
+        self.assertEqual(planned(code), planned(code, *instructions))
+        self.assertEqual("full", planned(code, "lionengine-physics/AGENTS.md")["tier"])
+
     def test_game_and_shared_data(self):
         self.assertTrue(TIER["isolated_games"]())
         self.assertEqual(["meadow"], planned(GAME + "meadow/Assets.java")["games"])

@@ -19,6 +19,9 @@ on:
     paths-ignore:
       - 'docs/**'
       - '.claude/**'
+      - '.agents/**'
+      - 'lionengine-showcase/AGENTS.md'
+      - 'lionengine-showcase/CLAUDE.md'
       - 'local-agents/**'
       - 'website/**'
       - '*.md'
