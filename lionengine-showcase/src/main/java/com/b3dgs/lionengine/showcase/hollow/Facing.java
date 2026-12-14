@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.showcase.hollow;
 
 /**
- * The side a fighter faces. The sheets draw five views and mirror the three rightward views.
+ * The side a fighter faces. Westward rows have their own grips and are reflected at draw time.
  */
 enum Facing
 {
@@ -28,15 +28,15 @@ enum Facing
     /** Toward the top of the screen. */
     UP("up", false),
     /** Toward the left. */
-    LEFT(RIGHT.label, true),
+    LEFT("left", true),
     /** Toward the bottom right. */
     DOWN_RIGHT("down-right", false),
     /** Toward the bottom left. */
-    DOWN_LEFT(DOWN_RIGHT.label, true),
+    DOWN_LEFT("down-left", true),
     /** Toward the top right. */
     UP_RIGHT("up-right", false),
     /** Toward the top left. */
-    UP_LEFT(UP_RIGHT.label, true);
+    UP_LEFT("up-left", true);
 
     /** Tangent of half a 45 degree sector. */
     private static final double LIMIT = Math.sqrt(2.0) - 1.0;

@@ -60,8 +60,8 @@ final class PoseTest
     {
         assertEquals("idle-down", Pose.IDLE.getAnimation(Facing.DOWN));
         assertEquals("walk-side", Pose.WALK.getAnimation(Facing.RIGHT));
-        assertEquals("walk-side", Pose.WALK.getAnimation(Facing.LEFT));
-        assertEquals("walk-down-right", Pose.WALK.getAnimation(Facing.DOWN_LEFT));
+        assertEquals("walk-left", Pose.WALK.getAnimation(Facing.LEFT));
+        assertEquals("walk-down-left", Pose.WALK.getAnimation(Facing.DOWN_LEFT));
         assertEquals("attack-up-right", Pose.ATTACK.getAnimation(Facing.UP_RIGHT));
         assertEquals("attack-up", Pose.ATTACK.getAnimation(Facing.UP));
         assertEquals("hurt-down", Pose.HURT.getAnimation(Facing.DOWN));
@@ -72,7 +72,7 @@ final class PoseTest
     }
 
     /**
-     * All layers worn by the soldier use the same cells, including the two diagonal rows and the fall.
+     * All layers worn by the soldier use the same cells, including the four diagonal rows and the fall.
      */
     @Test
     void testLayers()

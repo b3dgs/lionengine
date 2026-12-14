@@ -113,6 +113,8 @@ final class Assets
     static final ResourceKey MUSIC = new ResourceKey("sounds/music.ogg");
     /** Layer of the texts and of the display. */
     static final int TEXT_LAYER = 10;
+    /** Maximum page side in pixels to pack all eight views and equipment layers together. */
+    private static final int ATLAS_SIZE = 2560;
 
     /** Sheet of the soldier. */
     private static final ResourceKey SOLDIER = new ResourceKey("sheets/soldier.json");
@@ -278,7 +280,7 @@ final class Assets
     Assets(Resources resources, TextureStore textures)
     {
         cache = new ImageCache(resources, textures);
-        atlas = cache.pack(listPacked());
+        atlas = cache.pack(listPacked(), ATLAS_SIZE);
         sheets = new SheetGroup(cache);
         final SheetLoader loader = new SheetLoader(resources);
         soldierSheet = loader.load(sheets, SOLDIER);

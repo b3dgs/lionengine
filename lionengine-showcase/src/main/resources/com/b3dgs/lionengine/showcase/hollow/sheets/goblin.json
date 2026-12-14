@@ -178,12 +178,114 @@
       "frameDuration": 0.2,
       "loop": "once"
     },
-    "die": {
+    "idle-left": {
       "frames": [
         50,
-        51,
+        51
+      ],
+      "frameDuration": 0.45,
+      "loop": "loop"
+    },
+    "walk-left": {
+      "frames": [
         52,
-        53
+        53,
+        54,
+        55
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "attack-left": {
+      "frames": [
+        56,
+        57,
+        58
+      ],
+      "frameDuration": 0.1,
+      "loop": "once"
+    },
+    "hurt-left": {
+      "frames": [
+        59
+      ],
+      "frameDuration": 0.2,
+      "loop": "once"
+    },
+    "idle-down-left": {
+      "frames": [
+        60,
+        61
+      ],
+      "frameDuration": 0.45,
+      "loop": "loop"
+    },
+    "walk-down-left": {
+      "frames": [
+        62,
+        63,
+        64,
+        65
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "attack-down-left": {
+      "frames": [
+        66,
+        67,
+        68
+      ],
+      "frameDuration": 0.1,
+      "loop": "once"
+    },
+    "hurt-down-left": {
+      "frames": [
+        69
+      ],
+      "frameDuration": 0.2,
+      "loop": "once"
+    },
+    "idle-up-left": {
+      "frames": [
+        70,
+        71
+      ],
+      "frameDuration": 0.45,
+      "loop": "loop"
+    },
+    "walk-up-left": {
+      "frames": [
+        72,
+        73,
+        74,
+        75
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "attack-up-left": {
+      "frames": [
+        76,
+        77,
+        78
+      ],
+      "frameDuration": 0.1,
+      "loop": "once"
+    },
+    "hurt-up-left": {
+      "frames": [
+        79
+      ],
+      "frameDuration": 0.2,
+      "loop": "once"
+    },
+    "die": {
+      "frames": [
+        80,
+        81,
+        82,
+        83
       ],
       "frameDuration": 0.14,
       "loop": "once"
