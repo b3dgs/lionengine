@@ -17,7 +17,7 @@ Describe what the user should be able to do, what must stay unchanged and what a
 
 > Plan a horizontal shooter for the showcase. Start with one playable encounter, an animated menu, music that loops and a restart after defeat. Show me the first scene before adding stages.
 
-The first response should distinguish the owner's choices from proposals. In this example, ask about unresolved controls and art direction together, recommend options, and describe a test for defeat and restart. Respect the requested review point. A planning request alone does not authorize implementation.
+The first response should distinguish the owner's choices from proposals. In this example, ask about unresolved controls and art direction together, recommend options, and describe a test for defeat and restart. Respect the requested review point. A planning request alone does not authorize implementation; a request to implement follows the mission flow of [`../AGENTS.md`](../AGENTS.md) section 6, whatever the tool: local batches on one branch, one pull request when they are done and tested, merged when green.
 
 | Task | Skill | Text |
 |---|---|---|
