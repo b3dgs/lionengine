@@ -277,6 +277,19 @@ final class MonsterSystemTest
     }
 
     /**
+     * The monster keeps its diagonal facing while chasing the soldier across open ground.
+     */
+    @Test
+    void testDiagonalChase()
+    {
+        final long id = add(Kind.SKELETON, soldier().getX() + 2.0, soldier().getY() + 2.0, 10.0);
+        steps(2);
+        final Fighter fighter = stage.getRealm().getFighter(id);
+        assertEquals(Pose.WALK, fighter.getPose());
+        assertEquals(Facing.DOWN_LEFT, fighter.getFacing());
+    }
+
+    /**
      * During the ready pause the monsters do not see the soldier.
      */
     @Test

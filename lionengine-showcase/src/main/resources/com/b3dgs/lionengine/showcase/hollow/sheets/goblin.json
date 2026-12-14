@@ -110,12 +110,80 @@
       "frameDuration": 0.2,
       "loop": "once"
     },
-    "die": {
+    "idle-down-right": {
       "frames": [
         30,
-        31,
+        31
+      ],
+      "frameDuration": 0.45,
+      "loop": "loop"
+    },
+    "walk-down-right": {
+      "frames": [
         32,
-        33
+        33,
+        34,
+        35
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "attack-down-right": {
+      "frames": [
+        36,
+        37,
+        38
+      ],
+      "frameDuration": 0.1,
+      "loop": "once"
+    },
+    "hurt-down-right": {
+      "frames": [
+        39
+      ],
+      "frameDuration": 0.2,
+      "loop": "once"
+    },
+    "idle-up-right": {
+      "frames": [
+        40,
+        41
+      ],
+      "frameDuration": 0.45,
+      "loop": "loop"
+    },
+    "walk-up-right": {
+      "frames": [
+        42,
+        43,
+        44,
+        45
+      ],
+      "frameDuration": 0.12,
+      "loop": "loop"
+    },
+    "attack-up-right": {
+      "frames": [
+        46,
+        47,
+        48
+      ],
+      "frameDuration": 0.1,
+      "loop": "once"
+    },
+    "hurt-up-right": {
+      "frames": [
+        49
+      ],
+      "frameDuration": 0.2,
+      "loop": "once"
+    },
+    "die": {
+      "frames": [
+        50,
+        51,
+        52,
+        53
       ],
       "frameDuration": 0.14,
       "loop": "once"

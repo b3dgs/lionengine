@@ -36,8 +36,7 @@ final class FacingTest
     }
 
     /**
-     * The side of a direction is the one of its longest part; right or left when both are as long, and right for no
-     * direction.
+     * Each side covers 45 degrees. A zero direction faces right.
      */
     @Test
     void testOf()
@@ -46,18 +45,19 @@ final class FacingTest
         assertEquals(Facing.LEFT, Facing.of(-1.0, 0.0));
         assertEquals(Facing.UP, Facing.of(0.0, 1.0));
         assertEquals(Facing.DOWN, Facing.of(0.0, -1.0));
-        assertEquals(Facing.RIGHT, Facing.of(2.0, 1.0));
-        assertEquals(Facing.LEFT, Facing.of(-2.0, -1.0));
-        assertEquals(Facing.UP, Facing.of(1.0, 2.0));
-        assertEquals(Facing.DOWN, Facing.of(-1.0, -2.0));
-        assertEquals(Facing.RIGHT, Facing.of(1.0, 1.0));
-        assertEquals(Facing.LEFT, Facing.of(-1.0, 1.0));
-        assertEquals(Facing.RIGHT, Facing.of(1.0, -1.0));
+        assertEquals(Facing.RIGHT, Facing.of(1.0, 0.41));
+        assertEquals(Facing.UP_RIGHT, Facing.of(1.0, 0.42));
+        assertEquals(Facing.UP_RIGHT, Facing.of(0.42, 1.0));
+        assertEquals(Facing.UP, Facing.of(0.41, 1.0));
+        assertEquals(Facing.UP_RIGHT, Facing.of(1.0, 1.0));
+        assertEquals(Facing.UP_LEFT, Facing.of(-1.0, 1.0));
+        assertEquals(Facing.DOWN_RIGHT, Facing.of(1.0, -1.0));
+        assertEquals(Facing.DOWN_LEFT, Facing.of(-1.0, -1.0));
         assertEquals(Facing.RIGHT, Facing.of(0.0, 0.0));
     }
 
     /**
-     * The sheets draw three sides: the left is the right mirrored.
+     * The sheets draw five views and mirror the three rightward views.
      */
     @Test
     void testLabels()
@@ -66,6 +66,12 @@ final class FacingTest
         assertEquals("side", Facing.RIGHT.getLabel());
         assertEquals("up", Facing.UP.getLabel());
         assertEquals(Facing.RIGHT.getLabel(), Facing.LEFT.getLabel());
+        assertEquals(Facing.UP_RIGHT.getLabel(), Facing.UP_LEFT.getLabel());
+        assertEquals(Facing.DOWN_RIGHT.getLabel(), Facing.DOWN_LEFT.getLabel());
+        assertTrue(Facing.UP_LEFT.isMirrored());
+        assertTrue(Facing.DOWN_LEFT.isMirrored());
+        assertFalse(Facing.UP_RIGHT.isMirrored());
+        assertFalse(Facing.DOWN_RIGHT.isMirrored());
         assertTrue(Facing.LEFT.isMirrored());
         assertFalse(Facing.RIGHT.isMirrored());
         assertFalse(Facing.UP.isMirrored());

@@ -48,21 +48,20 @@ final class Puppet
     private static final int SHIELD = 3;
     /** Layer: the weapon. */
     private static final int WEAPON = 4;
-    /** Order of the layers for each side faced, by ordinal: down, right, up, left. */
-    private static final int[][] ORDERS =
+    /** Layer order when the soldier shows its front. */
+    private static final int[] FRONT =
     {
-        {
-            BODY, ARMOR, HEAD, SHIELD, WEAPON
-        },
-        {
-            SHIELD, BODY, ARMOR, HEAD, WEAPON
-        },
-        {
-            WEAPON, BODY, ARMOR, HEAD, SHIELD
-        },
-        {
-            SHIELD, BODY, ARMOR, HEAD, WEAPON
-        }
+        BODY, ARMOR, HEAD, SHIELD, WEAPON
+    };
+    /** Layer order in profile. */
+    private static final int[] SIDE =
+    {
+        SHIELD, BODY, ARMOR, HEAD, WEAPON
+    };
+    /** Layer order when the soldier shows its back. */
+    private static final int[] BACK =
+    {
+        WEAPON, BODY, ARMOR, HEAD, SHIELD
     };
     /** Blinks of a safe soldier, per second. */
     private static final double BLINK = 14.0;
@@ -113,7 +112,13 @@ final class Puppet
         final double x = brush.interpolate(position.getPreviousX(), position.getX());
         final double feet = brush.interpolate(position.getPreviousY(), position.getY()) - Tuning.BODY_HEIGHT * HALF;
         final boolean dimmed = isDimmed(fighter);
-        for (final int layer : ORDERS[facing.ordinal()])
+        final int[] order = switch (facing)
+        {
+            case DOWN, DOWN_LEFT, DOWN_RIGHT -> FRONT;
+            case LEFT, RIGHT -> SIDE;
+            case UP, UP_LEFT, UP_RIGHT -> BACK;
+        };
+        for (final int layer : order)
         {
             if (images[layer] != null)
             {
