@@ -5,14 +5,15 @@
 #
 # Two workflows merge, each through merge-agent-pr.yml (the merge itself, the deletion of the head branch and the
 # build of the merged branch; its notes hold the rules of the merge):
-# - build.yml, job "merge": a pull request of an agent branch (packet/*, claude/*, ccr-*) that changes more than
+# - build.yml, job "merge": a pull request of an agent branch (packet/*, claude/*, codex/*, ccr-*) that changes more than
 #   documentation, once the "required" job of that same run passes on its merge result: every job of the tier of
 #   the build (ADR-0395, ADR-0397). Standard runs Linux, Windows and Android as planned. Full adds macOS,
 #   "jdk25" and the four "architectures" jobs and requires complete Android. "linux" fails with
 #   the build, the tests, the Sonar quality gate (its build runs the analysis), the documentation check or a
 #   structural check, "android" when the shared modules fail lint NewApi, D8, R8 or the API 26 emulator tests
 #   (ADR-0044). Nothing is built twice and no job waits for another workflow.
-# - this workflow: a pull request of documentation only (docs/, .claude/, local-agents/, website/ and root Markdown files: it
+# - this workflow: a pull request of documentation only (docs/, .claude/, .agents/, local-agents/, website/, root Markdown files and the
+#   AGENTS.md and CLAUDE.md of lionengine-showcase: it
 #   starts no build.yml run, see its paths-ignore), after the documentation check; and the two events that start no
 #   build.yml run, a local/* pull request labeled "cloud-reviewed" (ADR-0053) and a draft made ready. For these two
 #   events, when the pull request changes more than documentation, the "verify" job builds the merge result of that
@@ -58,7 +59,7 @@ jobs:
       - name: Remove the label cloud-reviewed
         run: gh pr edit "$URL" --remove-label cloud-reviewed
 
-  # Agent branches packet/*, claude/* and ccr-* (Claude Code cloud sessions) on every event but "labeled";
+  # Agent branches packet/*, claude/*, codex/* and ccr-* (Claude Code and Codex sessions) on every event but "labeled";
   # local-agent branches local/* only on the label "cloud-reviewed" added by an allow-listed account (ADR-0053).
   verify:
     if: >
@@ -66,7 +67,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       contains(fromJSON('["claude[bot]", "DjThunder", "b3dgs"]'), github.event.pull_request.user.login) &&
       (((startsWith(github.head_ref, 'packet/') || startsWith(github.head_ref, 'claude/') ||
-         startsWith(github.head_ref, 'ccr-')) &&
+         startsWith(github.head_ref, 'codex/') || startsWith(github.head_ref, 'ccr-')) &&
         github.event.action != 'labeled') ||
        (startsWith(github.head_ref, 'local/') &&
         github.event.action == 'labeled' &&
@@ -104,7 +105,7 @@ jobs:
           # A failed listing fails the step: an empty list would count as documentation only. The files API pages up
           # to 3,000 files; gh pr diff refuses a pull request of more than 300 (HTTP 406).
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files?per_page=100" --jq '.[].filename')
-          if printf '%s\n' "$files" | grep -qvE '^(docs/|\.claude/|local-agents/|website/|[^/]+\.md$)'; then
+          if printf '%s\n' "$files" | grep -qvE '^(docs/|\.claude/|\.agents/|local-agents/|website/|[^/]+\.md$|lionengine-showcase/(AGENTS|CLAUDE)\.md$)'; then
             echo "build=true" >> "$GITHUB_OUTPUT"
             if [ "$ACTION" = "labeled" ] || [ "$ACTION" = "ready_for_review" ]; then
               echo "late=true" >> "$GITHUB_OUTPUT"

@@ -17,17 +17,19 @@ Describe what the user should be able to do, what must stay unchanged and what a
 
 > Plan a horizontal shooter for the showcase. Start with one playable encounter, an animated menu, music that loops and a restart after defeat. Show me the first scene before adding stages.
 
-The first response should distinguish the owner's choices from proposals. In this example, ask about unresolved controls and art direction together, recommend options, and describe a test for defeat and restart. Respect the requested review point. A planning request alone does not authorize implementation.
+The first response should distinguish the owner's choices from proposals. In this example, ask about unresolved controls and art direction together, recommend options, and describe a test for defeat and restart. Respect the requested review point. A planning request alone does not authorize implementation; a request to implement follows the mission flow of [`../AGENTS.md`](../AGENTS.md) section 6, whatever the tool: local batches on one branch, one pull request when they are done and tested, merged when green.
 
-| Task | Checklist |
-|---|---|
-| Divide a large request into reviewable batches | [project-orchestration](../.agents/skills/project-orchestration/SKILL.md) |
-| Change engine code and examples | [engine-development](../.agents/skills/engine-development/SKILL.md) |
-| Build a playable showcase from a game idea | [showcase-creation](../.agents/skills/showcase-creation/SKILL.md) |
-| Review sprites, animation, HUD or renderer output | [graphics-improvement](../.agents/skills/graphics-improvement/SKILL.md) |
-| Diagnose a build or change CI | [ci-improvement](../.agents/skills/ci-improvement/SKILL.md) |
+| Task | Skill | Text |
+|---|---|---|
+| Divide a large request into reviewable batches | `project-orchestration` | [checklist](../.claude/skills/project-orchestration/SKILL.md), [Codex entry](../.agents/skills/project-orchestration/SKILL.md) |
+| Change engine code and examples | `engine-batch` | [checklist](../.claude/skills/engine-batch/SKILL.md), [Codex entry](../.agents/skills/engine-batch/SKILL.md) |
+| Build a playable showcase from a game idea | `showcase-creation` | [checklist](../.claude/skills/showcase-creation/SKILL.md), [Codex entry](../.agents/skills/showcase-creation/SKILL.md) |
+| Review sprites, animation, HUD or renderer output | `graphics-improvement` | [checklist](../.claude/skills/graphics-improvement/SKILL.md), [Codex entry](../.agents/skills/graphics-improvement/SKILL.md) |
+| Diagnose a build or change CI | `ci-improvement` | [checklist](../.claude/skills/ci-improvement/SKILL.md), [Codex entry](../.agents/skills/ci-improvement/SKILL.md) |
 
-In Codex, invoke a discovered skill by name, for example `$showcase-creation`. In any client, open the linked Markdown directly. Keep one session for related batches. For a handover use the [batch prompt](templates/BATCH-PROMPT-TEMPLATE.md) and the committed state.
+Each skill has the same name in both tools: `$showcase-creation` in Codex (`.agents/skills/`), `/showcase-creation` in Claude Code (`.claude/skills/`), and both tools also load one from its description. A skill has one text, in `.claude/skills/`; its Codex entry in `.agents/skills/` only links to it, and `scripts/check-docs.py` fails when a skill has no entry for one tool. In any other client, open the checklist directly. Keep one session for related batches. For a handover use the [batch prompt](templates/BATCH-PROMPT-TEMPLATE.md) and the committed state.
+
+Token cost of the instructions: `AGENTS.md` is in the context of every session and subagent, a skill only costs its description until it is used, and a file a skill links is read only by the task it names. So a rule every task needs goes to `AGENTS.md` in one sentence, a step of one kind of task to its skill, a lesson met once to the pitfalls file of its platform (`.claude/skills/engine-batch/`), and no instruction asks an agent to read `AGENTS.md` again. A nested `AGENTS.md` (`lionengine-showcase/`, `website/`) holds what only its folder needs; a `CLAUDE.md` beside it imports it, so that Claude Code loads it when it reads a file of the folder, as Codex does when started there.
 
 To delegate a large approved task, the owner can add a sentence such as "Use subagents sequentially, choose the strongest available model for the initial review and cheaper models for routine work, and leave the PR open for me." The lead reports which models actually ran.
 
@@ -92,7 +94,7 @@ Claude Code can delegate token-heavy, well-specified work to local models and re
 - Give the agent the exact files to read: each batch of a feature page and each next-batch prompt lists them (the sections of the feature page, the ADRs, the closest classes, one example), rather than "the documentation" or the whole code base.
 - Every default value an implementation needs is in an ADR and in the feature file; an agent that cannot find one stops and asks instead of choosing.
 - Keep `AGENTS.md` short and link to the details.
-- For an engine batch Claude Code loads the [engine-batch skill](../.claude/skills/engine-batch/SKILL.md) and other agents read the same file. It covers the build loop, the pre-push sequence and links to the Android and desktop notes. Read those notes only for affected platforms. Update the checklist in the same pull request when its instructions change.
+- For an engine batch Claude Code loads the [engine-batch skill](../.claude/skills/engine-batch/SKILL.md) and other agents read the same file. It covers the order of the work, the build loop and the pre-push sequence, and links to the notes of earlier batches (Java code, showcase, Android, desktop, environment setup), each read only by a batch it concerns. Update the checklist in the same pull request when its instructions change.
 - Require the compile/test loop after every change; the compiler catches invented APIs cheaply.
 
 ## Rules that never depend on the agent
@@ -107,11 +109,11 @@ Claude Code can delegate token-heavy, well-specified work to local models and re
 
 ## Codex pull requests
 
-Use a `codex/<topic>` branch from `origin/rewrite/v11`. Sign each commit and open the requested pull request against `rewrite/v11`. Follow the [review and signing rules](change-process.md#auto-merge-during-the-tuning-phase-optional). Verify the signature on GitHub and report the checks on the latest revision.
+Codex follows the mission flow of [`../AGENTS.md`](../AGENTS.md) section 6, as Claude Code does (owner decision of 2026-12-14): a `codex/<topic>` branch from `origin/rewrite/v11`, the batches committed and tested locally, one pull request against `rewrite/v11` when they are done, merged when its checks are green.
 
-- [docs-check](../.github/workflows/docs-check.yml) runs on pull requests. [build](../.github/workflows/build.yml) uses base branch and path filters. A change confined to `docs/` or root Markdown skips that build. The filters do not exclude `.agents/skills/` or `lionengine-showcase/AGENTS.md`. Check the expected tier with [build-tier.py](../scripts/build-tier.py) for changes that start a build.
-- The [automatic merge eligibility check](../.github/workflows/auto-merge-agent-prs.yml), the build's merge job and the [merge workflow](../.github/workflows/merge-agent-pr.yml) exclude `codex/*`. The `cloud-reviewed` label is for `local/*` (REQ-AGENT-004). Leave Codex PRs open for manual review and merge, including when a runner is unavailable.
-- The [branch update workflow](../.github/workflows/update-agent-branches.yml) also excludes `codex/*`. Check the base again before delivery. If behind, follow the update procedure below on the same branch and rerun affected checks. Never change prefix to obtain automatic merge.
+- Sign each commit ([signing rules](change-process.md#auto-merge-during-the-tuning-phase-optional)) and verify the signature on GitHub: one unsigned commit blocks the merge.
+- The workflows and the branch ruleset treat `codex/*` as `claude/*`: [build](../.github/workflows/build.yml) and its merge job, the [merge of a documentation pull request](../.github/workflows/auto-merge-agent-prs.yml), the [merge workflow](../.github/workflows/merge-agent-pr.yml) and the [branch update](../.github/workflows/update-agent-branches.yml). They act on a pull request opened by an allow-listed account (the owner's, which Codex uses). Check the expected tier with [build-tier.py](../scripts/build-tier.py).
+- When every check is green and no workflow merged (an author outside the allow-list, a client that cannot wait for the checks), report the checks of the latest revision and leave the merge to the owner; never change the prefix or merge over a red or missing check. The runner exception of `AGENTS.md` section 6 applies as for any agent. The label `cloud-reviewed` stays for `local/*` only (REQ-AGENT-004).
 
 ## Running batches in parallel
 

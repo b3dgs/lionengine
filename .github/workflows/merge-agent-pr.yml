@@ -102,7 +102,7 @@ jobs:
             *) echo "::error::Pull request $NUMBER: author $author is not in the allow-list."; exit 1 ;;
           esac
           case "$head_ref" in
-            packet/*|claude/*|ccr-*) ;;
+            packet/*|claude/*|codex/*|ccr-*) ;;
             *) echo "::error::Pull request $NUMBER: branch $head_ref is not an agent branch."; exit 1 ;;
           esac
           if [ "$state" != "open" ] || [ "$draft" != "false" ] || [ "$repo" != "$GITHUB_REPOSITORY" ] ||

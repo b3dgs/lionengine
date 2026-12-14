@@ -1,5 +1,5 @@
 # Branch update of the agent pull requests that conflict with rewrite/v11 (ADR-0218 decision 6, step 2; ADR-0219).
-# After a merge into rewrite/v11, every open agent pull request (branches packet/*, claude/* and ccr-*, authors in the
+# After a merge into rewrite/v11, every open agent pull request (branches packet/*, claude/*, codex/* and ccr-*, authors in the
 # allow-list, not a draft, from this repository) that GitHub reports in conflict gets the base merged into its branch
 # by scripts/update-branch.py: the merge driver of the documents with generated regions, then their regeneration and
 # the structural checks; the merge commit goes to the branch signed by GitHub (ADR-0261). A conflict the script
@@ -62,7 +62,7 @@ jobs:
           candidates=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=rewrite/v11&per_page=100" --jq '
             .[] | select(.draft == false and .head.repo.full_name == env.GITHUB_REPOSITORY and
                          (.user.login | IN("claude[bot]", "DjThunder", "b3dgs")) and
-                         (.head.ref | startswith("packet/") or startswith("claude/") or startswith("ccr-")))
+                         (.head.ref | startswith("packet/") or startswith("claude/") or startswith("codex/") or startswith("ccr-")))
                 | .number')
           pulls="[]"
           for number in $candidates; do

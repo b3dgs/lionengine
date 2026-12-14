@@ -54,7 +54,7 @@ Requirements use stable `REQ-*` identifiers. Decisions use `ADR-NNNN`. Open ques
 
 ## Automated check
 
-The check covers Markdown under `docs/`, the root README, AGENTS and CLAUDE files, the showcase instructions and each `SKILL.md` one directory below `.agents/skills/` or `.claude/skills/`. Link new entry points from the [agent workflow](agent-workflow.md). Only pages under `docs/` require a status line.
+The check covers Markdown under `docs/`, the root README, AGENTS and CLAUDE files, the showcase instructions and each Markdown file one directory below `.agents/skills/` or `.claude/skills/`; a skill needs a `SKILL.md` named after its folder for both tools. Link new entry points from the [agent workflow](agent-workflow.md). Only pages under `docs/` require a status line.
 
 `python3 -I scripts/check-docs.py` (also run by the `docs-check` workflow) verifies: relative links, orphan files, undefined or duplicate `REQ-*`/`OQ-*`/`ADR-*`, consistency between `requirements.md` and `traceability.md`, the `Status:` line of each document, that every feature page is linked from `engine-features.md`, and that every generated region equals what its sources give (below). It must pass before any documentation change is merged.
 

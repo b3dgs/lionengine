@@ -6,8 +6,9 @@
 # Keep Xvfb alive between GLFW clients on both JDKs. A server reset after the last disconnect can
 # race the next window test. The -s option replaces the default screen arguments, so retain them.
 # The documentation check runs in docs-check.yml, and in the linux job for the merge job; a change of documentation
-# and agent instructions only (docs/, .claude/, local-agents/, website/ and root Markdown files, the list of the paths-ignore
-# below, of benchmark.yml and of the detection in auto-merge-agent-prs.yml: keep the three the same) starts no build.
+# and agent instructions only (docs/, .claude/, .agents/, local-agents/, website/, root Markdown files and the AGENTS.md and
+# CLAUDE.md of lionengine-showcase, the list of the paths-ignore below, of benchmark.yml, of the detection in
+# auto-merge-agent-prs.yml and of scripts/build-tier.py: keep the four the same) starts no build.
 # The android job runs the Android/DEX verification of the
 # android/ Gradle build (ADR-0012, ADR-0044, docs/android-compatibility.md). The benchmarks run in a workflow of their
 # own, benchmark.yml, which no pull request starts (ADR-0269).
@@ -57,6 +58,9 @@ on:
     paths-ignore:
       - 'docs/**'
       - '.claude/**'
+      - '.agents/**'
+      - 'lionengine-showcase/AGENTS.md'
+      - 'lionengine-showcase/CLAUDE.md'
       - 'local-agents/**'
       - 'website/**'
       - '*.md'
@@ -69,6 +73,9 @@ on:
     paths-ignore:
       - 'docs/**'
       - '.claude/**'
+      - '.agents/**'
+      - 'lionengine-showcase/AGENTS.md'
+      - 'lionengine-showcase/CLAUDE.md'
       - 'local-agents/**'
       - 'website/**'
       - '*.md'
@@ -886,7 +893,7 @@ jobs:
           fi
 
   merge:
-    # Squash-merge of an agent pull request (branches packet/*, claude/* and ccr-*, authors in the allow-list) once
+    # Squash-merge of an agent pull request (branches packet/*, claude/*, codex/* and ccr-*, authors in the allow-list) once
     # the required job passed on its merge result: in the standard tier the linux job (build, tests, Sonar quality
     # gate, documentation and structural checks), Android as planned and the Windows desktop job; in the full tier also
     # the macOS desktop job (ADR-0152), the jdk25 job (ADR-0393) and the four architectures jobs (Windows x86,
@@ -905,10 +912,10 @@ jobs:
         github.event.pull_request.head.repo.full_name == github.repository &&
         contains(fromJSON('["claude[bot]", "DjThunder", "b3dgs"]'), github.event.pull_request.user.login) &&
         (startsWith(github.head_ref, 'packet/') || startsWith(github.head_ref, 'claude/') ||
-         startsWith(github.head_ref, 'ccr-'))) ||
+         startsWith(github.head_ref, 'codex/') || startsWith(github.head_ref, 'ccr-'))) ||
        (github.event_name == 'workflow_dispatch' && inputs.pull_request != '' &&
         (startsWith(github.ref_name, 'packet/') || startsWith(github.ref_name, 'claude/') ||
-         startsWith(github.ref_name, 'ccr-'))))
+         startsWith(github.ref_name, 'codex/') || startsWith(github.ref_name, 'ccr-'))))
     permissions:
       actions: write
       contents: write
