@@ -3,6 +3,8 @@
 # display of xvfb-run, with OpenGL through Mesa llvmpipe for the LWJGL platform (ADR-0124), and the SonarCloud analysis
 # in the same build when the token is available; the desktop jobs (Windows and macOS, blocking since ADR-0152) run
 # the default build without them.
+# Keep Xvfb alive between GLFW clients on both JDKs. A server reset after the last disconnect can
+# race the next window test. The -s option replaces the default screen arguments, so retain them.
 # The documentation check runs in docs-check.yml, and in the linux job for the merge job; a change of documentation
 # and agent instructions only (docs/, .claude/, local-agents/, website/ and root Markdown files, the list of the paths-ignore
 # below, of benchmark.yml and of the detection in auto-merge-agent-prs.yml: keep the three the same) starts no build.
@@ -301,7 +303,7 @@ jobs:
                       -Dsonar.pullrequest.base=rewrite/v11)
             fi
           fi
-          xvfb-run -a python3 -I scripts/ci-maven.py -B -ntp verify -P"$profiles" "${sonar[@]}"
+          xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python3 -I scripts/ci-maven.py -B -ntp verify -P"$profiles" "${sonar[@]}"
 
       # The data files of examples and showcase are checked by the editor command `validate` (REQ-EDIT-001,
       # REQ-EDIT-010, ADR-0342): the launcher of the examples (BombEditor, which gives the game data of their levels,
@@ -417,7 +419,7 @@ jobs:
       - name: Build and tests on JDK 25, including the platform tests (Xvfb display)
         env:
           CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
-        run: xvfb-run -a python3 -I scripts/ci-maven.py -B -ntp verify -Pplatform-tests
+        run: xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python3 -I scripts/ci-maven.py -B -ntp verify -Pplatform-tests
 
       - name: Upload Maven timings
         if: always()
