@@ -135,7 +135,25 @@ Framework: JUnit 6 (Jupiter), the latest stable release, 6.1.3, pinned in the ag
 
 ## Looking at a game
 
-A visual change to a showcase game (a sprite, a tile, a particle effect, a draw order, a menu, a heads-up display) is looked at before it is reported done, in addition to its tests: `scripts/screenshot-game.sh` starts a game on a virtual display of 1280 by 800 pixels (`xvfb-run`), focuses its window and clicks its bottom-right pixel (no window manager runs there, and without the click the keys do not reach the window), plays a list of steps (`wait:`, `key:`, `down:`, `up:`, `click:X,Y`, `shot:FILE.png`) sent with `xdotool`, and saves screenshots taken with ImageMagick (`import`). The agent then reads the images and states in its report what they show; the images are not committed and nothing is compared, so it is a check, not a test. The game runs from the `target/classes` folders of the modules, never from the engine JARs of `~/.m2`, which may be older: build the modules first. The display is drawn by the software pipeline of Java2D, with no sound, and a still image does not show a motion: `ffmpeg -f x11grab` records one when needed. The cloud environment installs `xdotool` in its setup script; `xvfb-run`, ImageMagick and `ffmpeg` come with the image. Android is not covered: the device tests and a phone are.
+For a visual change to a showcase game, inspect the result in addition to running tests. Record a baseline before editing. Repeat the same sequence after rebuilding, using a separate output directory. For example, from the repository root with a desktop JDK, Xvfb, xdotool and ImageMagick:
+
+```bash
+mvn -B -pl lionengine-showcase -am verify
+shots=$(mktemp -d)
+scripts/screenshot-game.sh meadow "$shots/play.png" shot:"$shots/menu.png" key:Return wait:4 down:Right wait:1 up:Right
+```
+
+Open both images and check `$shots/play.png.log`. In Fox Hop the first image should show the menu and the second the game with the fox, terrain and HUD. Report what you saw. For another game, use its alias or fully qualified main class and its controls. The [script](../scripts/screenshot-game.sh) accepts `wait:`, `key:`, `down:`, `up:`, `click:X,Y` and `shot:FILE.png`. It focuses the window on a 1280 by 800 display and clicks its bottom-right pixel so it receives keys without a window manager.
+
+The script uses the current modules' `target/classes` and the external dependencies in `lionengine-showcase/target/classpath.txt`. On a fresh checkout, install the reactor with `mvn -B install` first so Maven can resolve sibling modules. Refresh the list after dependency changes with `(cd lionengine-showcase && mvn -B dependency:build-classpath -Dmdep.outputFile=target/classpath.txt)`. Set `JAVA_HOME` to the desktop JDK if the system Java is headless.
+
+This sequence exercises AWT. For OpenGL use the [desktop launch instructions](../README.md) with `-Dexec.args=--lwjgl` on a display. For automated comparisons after installing the reactor, run the window and example suites on Linux:
+
+```bash
+xvfb-run -a -s '-screen 0 1280x1024x24 -noreset' mvn -B -pl lionengine-platform-awt,lionengine-platform-lwjgl,lionengine-examples -Pplatform-tests -Dgroups=platform test
+```
+
+`-noreset` keeps the display available between GLFW windows. Confirm that `LwjglRenderWindowTest` and `DesktopRendererParityTest` ran. Screenshots taken at different times can differ even with the same keys. For motion, inspect several frames or record with `ffmpeg -f x11grab`. Software rendering and silent playback do not measure physical GPU performance or sound quality. Android needs its own device checks.
 
 ## Measured budgets
 

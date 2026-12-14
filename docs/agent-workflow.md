@@ -4,12 +4,32 @@
 
 Both the engine and the game are built with the same two kinds of agents:
 
-- **Cloud agents** (chat, Claude Code in the cloud): strong reasoning, large context, no access to local hardware.
+- **Cloud agents** (Codex, Claude Code in the cloud): strong reasoning, large context, no access to local hardware.
 - **Local agents**: run on the owner's machines, possibly smaller models and smaller context, access to local GPUs and files (for example local sprite generation).
 
 ## Principle: the repository is the shared memory
 
 No agent relies on a conversation history. Everything an agent needs is in the repository: `AGENTS.md`, requirements, ADRs, `open-questions.md`, batch files, the API index and the examples. When one agent stops and another continues, the hand-off is a commit plus a batch file, not a chat summary.
+
+## Starting from a brief
+
+Describe what the user should be able to do, what must stay unchanged and what a good result looks like. The agent turns that into the existing batch or run template. Here is one possible request.
+
+> Plan a horizontal shooter for the showcase. Start with one playable encounter, an animated menu, music that loops and a restart after defeat. Show me the first scene before adding stages.
+
+The first response should distinguish the owner's choices from proposals. In this example, ask about unresolved controls and art direction together, recommend options, and describe a test for defeat and restart. Respect the requested review point. A planning request alone does not authorize implementation.
+
+| Task | Checklist |
+|---|---|
+| Divide a large request into reviewable batches | [project-orchestration](../.agents/skills/project-orchestration/SKILL.md) |
+| Change engine code and examples | [engine-development](../.agents/skills/engine-development/SKILL.md) |
+| Build a playable showcase from a game idea | [showcase-creation](../.agents/skills/showcase-creation/SKILL.md) |
+| Review sprites, animation, HUD or renderer output | [graphics-improvement](../.agents/skills/graphics-improvement/SKILL.md) |
+| Diagnose a build or change CI | [ci-improvement](../.agents/skills/ci-improvement/SKILL.md) |
+
+In Codex, invoke a discovered skill by name, for example `$showcase-creation`. In any client, open the linked Markdown directly. Keep one session for related batches. For a handover use the [batch prompt](templates/BATCH-PROMPT-TEMPLATE.md) and the committed state.
+
+To delegate a large approved task, the owner can add a sentence such as "Use subagents sequentially, choose the strongest available model for the initial review and cheaper models for routine work, and leave the PR open for me." The lead reports which models actually ran.
 
 ## Suggested split
 
@@ -24,7 +44,24 @@ No agent relies on a conversation history. Everything an agent needs is in the r
 
 ## Cloud model routing
 
-Cloud work is routed to the smallest Claude model that fits the task (owner request of 2026-11-28). The session model is chosen when the session starts, so each next-batch prompt names its recommended model, and a session delegates sub-tasks to the subagents of `.claude/agents/` (`docs-checker` on Haiku, `test-writer` on Sonnet). A task that turns out harder than its tier (an unstated decision, a new public API, a failing check it cannot explain) stops and is handed to the next tier up instead of being forced.
+Choose by responsibility and available capabilities. A recommendation in a batch prompt does not change the running session's model. Respect the owner's model, budget and delegation choices.
+
+### Codex
+
+For a large, open-ended brief use the strongest available reasoning model for planning and critical review when requested. Delegate only when authorized. If the owner explicitly requests model selection, choose from the models and effort levels the session actually offers. Otherwise keep the inherited model.
+
+| Assignment | Suggested capability and effort |
+|---|---|
+| Known edits, checks, localization, bounded tests | Efficient model, low or medium |
+| Implement a validated contract or investigate a CI failure | Coding model, medium or high |
+| Compare captures and evaluate animation | Vision-capable model, high |
+| Resolve cross-module risks or review a difficult change | Strong reasoning model, high or higher |
+
+Give each worker the exact files, constraints and acceptance checks. When evidence contradicts the plan, return the problem to the lead for investigation. Escalating model capability cannot settle an owner decision. If the host lacks delegation, the lead can execute the plan directly.
+
+### Claude Code
+
+Claude Code work is routed to the smallest Claude model that fits the task (owner request of 2026-11-28). The session model is chosen when the session starts, so each next-batch prompt names its recommended model, and a session delegates sub-tasks to the subagents of `.claude/agents/` (`docs-checker` on Haiku, `test-writer` on Sonnet). A task that turns out harder than its tier (an unstated decision, a new public API, a failing check it cannot explain) stops and is handed to the next tier up instead of being forced.
 
 | Model | Tasks |
 |---|---|
@@ -43,7 +80,7 @@ Prompts follow [`templates/BATCH-PROMPT-TEMPLATE.md`](templates/BATCH-PROMPT-TEM
 | `xhigh` | The first public API of a module, an ADR with several options, resource ownership, threading or determinism rules, or a cross-module change |
 | `max` | Only when the owner asks, or for an investigation a `high` or `xhigh` session could not close (a failure it cannot explain) |
 
-The subagents carry their effort in their definition: `docs-checker` `low`, `test-writer` `medium`.
+The Claude Code subagents carry their effort in their definition: `docs-checker` `low`, `test-writer` `medium`.
 
 ## Delegation to local agents
 
@@ -55,7 +92,7 @@ Claude Code can delegate token-heavy, well-specified work to local models and re
 - Give the agent the exact files to read: each batch of a feature page and each next-batch prompt lists them (the sections of the feature page, the ADRs, the closest classes, one example), rather than "the documentation" or the whole code base.
 - Every default value an implementation needs is in an ADR and in the feature file; an agent that cannot find one stops and asks instead of choosing.
 - Keep `AGENTS.md` short and link to the details.
-- Claude Code agents load the project skill `.claude/skills/engine-batch/SKILL.md` for a batch: checklists for the order of the work, the fast build loop with measured times, the pre-push sequence and the pitfalls met in earlier batches (those of the Android and of the OpenGL and window code in two files read only by the batches that touch them). It links to the documents instead of restating them; when they change, update it in the same pull request.
+- For an engine batch Claude Code loads the [engine-batch skill](../.claude/skills/engine-batch/SKILL.md) and other agents read the same file. It covers the build loop, the pre-push sequence and links to the Android and desktop notes. Read those notes only for affected platforms. Update the checklist in the same pull request when its instructions change.
 - Require the compile/test loop after every change; the compiler catches invented APIs cheaply.
 
 ## Rules that never depend on the agent
@@ -65,8 +102,16 @@ Claude Code can delegate token-heavy, well-specified work to local models and re
 - CI results (build, tests, dependency rules, Android/DEX, compiled examples) decide whether a batch is accepted, not the agent's own report. A pull request runs the standard build, or the full build when it changes a platform-sensitive path or carries the label `full-build` ([ADR-0395](decisions/0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md), [`../AGENTS.md`](../AGENTS.md) section 6): a prompt whose scope is platform related says so on its line "Build tier", and the agent adds the label. An open issue `Full build gate failed on rewrite/v11` is fixed before any other batch starts.
 - Every pull request is reviewed by a person or by an independent agent that did not write it.
 - Every branch starts from `origin/rewrite/v11` and every pull request targets `rewrite/v11`, the default branch; never `master`, the previous engine line ([`../AGENTS.md`](../AGENTS.md) section 6).
-- Before the first push of a pull request, the agent runs `mvn -B verify`, the structural checks and `python3 -I scripts/check-sonar.py` (a SonarCloud branch analysis of the working tree compared with the open issues of `rewrite/v11`, [`implementation-guide.md`](implementation-guide.md) section 5) and fixes what they report, so that Sonar findings never need a second push; every push starts the full CI. In a cloud session the SonarCloud token is a network secret of the environment, injected by the proxy (the script sends a placeholder).
-- The auto-merge workflow merges agent pull requests and deletes their head branch ([`change-process.md`](change-process.md)); an agent asked to let it merge does not merge by hand. A pull request merged by hand while the workflow waits is detected: the workflow then neither merges nor starts a second build of `rewrite/v11`.
+- Before the first push of a pull request, the agent runs `mvn -B verify`, the structural checks and `python3 -I scripts/check-sonar.py` (a SonarCloud branch analysis of the working tree compared with the open issues of `rewrite/v11`, [`implementation-guide.md`](implementation-guide.md) section 5) and fixes what they report. The scanner uses `SONAR_TOKEN` or a proxy-injected secret where configured. Report a blocked analysis separately from a clean result.
+- The auto-merge workflow merges eligible agent pull requests and deletes their head branch ([`change-process.md`](change-process.md)); an agent asked to let it merge does not merge by hand. A pull request merged by hand while the workflow waits is detected: the workflow then neither merges nor starts a second build of `rewrite/v11`.
+
+## Codex pull requests
+
+Use a `codex/<topic>` branch from `origin/rewrite/v11`. Sign each commit and open the requested pull request against `rewrite/v11`. Follow the [review and signing rules](change-process.md#auto-merge-during-the-tuning-phase-optional). Verify the signature on GitHub and report the checks on the latest revision.
+
+- [docs-check](../.github/workflows/docs-check.yml) runs on pull requests. [build](../.github/workflows/build.yml) uses base branch and path filters. A change confined to `docs/` or root Markdown skips that build. The filters do not exclude `.agents/skills/` or `lionengine-showcase/AGENTS.md`. Check the expected tier with [build-tier.py](../scripts/build-tier.py) for changes that start a build.
+- The [automatic merge eligibility check](../.github/workflows/auto-merge-agent-prs.yml), the build's merge job and the [merge workflow](../.github/workflows/merge-agent-pr.yml) exclude `codex/*`. The `cloud-reviewed` label is for `local/*` (REQ-AGENT-004). Leave Codex PRs open for manual review and merge, including when a runner is unavailable.
+- The [branch update workflow](../.github/workflows/update-agent-branches.yml) also excludes `codex/*`. Check the base again before delivery. If behind, follow the update procedure below on the same branch and rerun affected checks. Never change prefix to obtain automatic merge.
 
 ## Running batches in parallel
 
@@ -83,13 +128,15 @@ Rules of [ADR-0218](decisions/0218-generated-shared-documents-reserved-ids-and-p
 
 Rules of [ADR-0309](decisions/0309-single-session-orchestration-with-local-subagents.md) (accepted 2026-12-10), for a list of related requests handled unattended in one session. The prompt blocks are in [`templates/ORCHESTRATION-RUN-TEMPLATE.md`](templates/ORCHESTRATION-RUN-TEMPLATE.md).
 
-- **One orchestrator, one branch, one pull request.** The orchestrator owns one branch (`claude/...`, or as the session is told) and one final pull request against `rewrite/v11`. It splits the request into batches and runs each as a local subagent on the smallest model that fits (Cloud model routing above), one after the other by default. Child cloud sessions are not used: their replies wait on a permission prompt with nobody there.
+- **One orchestrator, one branch, one pull request.** The orchestrator owns one branch (`claude/...` for Claude Code or `codex/...` for Codex) and one final pull request against `rewrite/v11`. It splits the request into batches and runs each as a local subagent on the smallest model that fits (Cloud model routing above), one after the other by default. Child cloud sessions are not used: their replies wait on a permission prompt with nobody there.
 - **Mode.** The run starts with `Mode: sequential` or `Mode: parallel (max N)`, chosen by the owner from the daily token budget. In parallel mode each subagent runs in its own git worktree (subagent isolation `worktree`), only when the declared sets are disjoint and the IDs reserved (`python3 -I scripts/dispatch-check.py`, "Running batches in parallel"); the orchestrator merges the commits into the branch one at a time, in a fixed order, and re-runs the module build after each merge.
 - **Subagents commit, never push.** Each returns a short report. The orchestrator reads it, pushes the branch as a backup (no pull request yet; CI does not run on branch pushes), sends a gap to a later batch and an ADR conflict to a documentation batch. A subagent may iterate with `-o` (offline) and `-Dtest` filters, but the final build of each batch is the full command.
 - **Final pass.** `mvn -B verify`, the four structural checks, `python3 -I scripts/generate-docs.py` if documents changed, `python3 -I scripts/check-sonar.py` (and a Sonar fix batch if it reports issues), then one pull request and its CI watch; a CI failure is fixed on the same branch.
-- **Token log.** The orchestrator records the token count of each subagent (from its completion notice) and puts the per-batch list and the total in the pull request description, to compare with the one-pull-request-per-batch flow.
+- **Token log.** Record per-batch token counts from completion notices and the total in the pull request description. Mark missing counts as unknown and any partial total as incomplete.
 - **Manual mode.** The owner can paste the same prompt blocks into any session; the orchestrator only automates the chaining.
 - **Trade-off.** One CI run, no update-branch churn on the generated documents and one pre-push and watch cost, against one larger pull request to review: keep one commit per batch and a report per batch in the description. It complements the one-batch-per-pull-request flow and the local agents; it does not replace them.
+
+For a host where workers share a checkout, use sequential mode. Parallel implementation under ADR-0309 requires isolated worktrees and a successful dispatch check. In Codex Cloud, use the existing checkout unless the user explicitly requests worktrees. If the requested isolation or signing is unavailable, tell the owner and propose sequential implementation by the lead. Do not have workers change branches or run competing builds in a shared checkout.
 
 Pitfalls met:
 
