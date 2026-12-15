@@ -98,6 +98,8 @@ final class ControlsBar implements UiListener
     private final Label statusLabel = new Label(STATUS, "");
     /** The refusals shown. */
     private int refusals;
+    /** The notices shown. */
+    private int notices;
 
     /**
      * Creates the bar and opens its page on its screen.
@@ -135,11 +137,13 @@ final class ControlsBar implements UiListener
         page.add(statusLabel);
         screen.open(page);
         refusals = editor.getRefusalCount();
+        notices = editor.getNoticeCount();
+        statusLabel.setLabel(editor.getNotice());
     }
 
     /**
      * Shows the state of the editor: the label of the pause button, undo and redo enabled when the file shown can,
-     * the message of a new refusal.
+     * the message of a new refusal or the new notice of the editor.
      */
     void refresh()
     {
@@ -152,6 +156,11 @@ final class ControlsBar implements UiListener
         {
             refusals = editor.getRefusalCount();
             statusLabel.setLabel(message(editor.getLastRefusal()));
+        }
+        if (editor.getNoticeCount() != notices)
+        {
+            notices = editor.getNoticeCount();
+            statusLabel.setLabel(editor.getNotice());
         }
     }
 

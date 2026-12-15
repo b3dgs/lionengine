@@ -407,6 +407,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0398`](0398-the-default-branch-is-main.md) — The default branch is `main`; `master` is deleted, the previous engine line being the tag `v10.0.0`
 - [`ADR-0399`](0399-a-full-build-job-without-a-runner-is-optional.md) — A full-build job that gets no runner (macOS desktop, Windows ARM64) is optional: the required check passes it with a warning, a job that ran its build and failed still fails
 - [`ADR-0400`](0400-stream-transport-over-tcp-in-network.md) — A stream transport over TCP in `network` (`StreamTransport`): datagrams framed by their length on TCP connections, peers named by their host and announced port, answers through the connection a peer opened (for `adb forward`), the protocol of `network` unchanged above it, at most 64 connections, nothing blocking (ACCEPTED, 2026-12-15).
+- [`ADR-0401`](0401-listeners-remote-groups-and-notice-of-the-live-editor.md) — Listeners, remote groups and a notice line for `LiveEditor`: `LiveListener` told of every group applied with its origin and of every remote group refused, `postRemote(JournalGroup)` applied by the replay rule and refused for a format with no reloader, `setNotice` shown in the status line of the controls bar (ACCEPTED, 2026-12-15).
 
 <!-- generated:end accepted-decisions -->
 

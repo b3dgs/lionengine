@@ -176,12 +176,13 @@ Decided on 2026-12-15: the owner took every recommended option. The ADR of the b
 Validated on 2026-12-15 (every recommended option). Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
 - Batch 1, a stream transport in `network` (2026-12-15, [ADR-0400](../decisions/0400-stream-transport-over-tcp-in-network.md), ACCEPTED, decision 3, option A; `REQ-NET-018` written): the public `StreamTransport` (`open(port, maxPayload)`, `open(local, maxPayload)`, `MAX_CONNECTIONS` 64) and its package-private `StreamConnection`. The opening side writes `0x4C 0x53` and the port it listens on, so the accepting side names the connection by its host and that port; a datagram to a peer goes through any open connection named by it, so the answer to a device behind `adb forward` goes back through the forwarded connection. Datagrams framed by their length on two bytes; an oversized one skipped across reads and counted; a datagram that does not fit in the 64 KiB output buffer counted and never sent in part; a connection refused, reset or closed drops its bytes without error, as a lost datagram (the `Transport` contract). Tests: `StreamContractTest` (the 18 tests of `TransportContract` on `127.0.0.1`), `StreamTransportTest` (a `NetworkClient` over TCP joining a `NetworkServer` that listens on UDP and TCP, both ways of reliable messages; framing in parts; a wrong opening; a peer closed and a new connection; 64 connections and the 65th closed; a full output buffer; the wildcard address); the example `StreamTransportExample` and its test. Found: a test must accept connections while it opens many (the listen backlog of 50 fills otherwise); the TCP way runs in the device test of batch 7.
+- Batch 2, the groups told to a listener and a notice line in `edit-live` (2026-12-15, [ADR-0401](../decisions/0401-listeners-remote-groups-and-notice-of-the-live-editor.md), ACCEPTED, decisions 9 and 12, option A): the public `LiveListener` (`applied(document, group, remote)` after each group applied, its reloaders called; `refused(key, group, refusal)` for a remote group refused; a local refusal told to nobody), `LiveEditor.addListener` and `removeListener`, `postRemote(JournalGroup)` (applied at the start of a turn by a one-group replay of the journal, journaled with the revision and hash before it, refused with `Format not edited by the game: <format>` when no reloader is registered for it or `Group not applied: <reason>`), `getDocuments()`, `getJournalGroups()`, `isReloaded(format)`, `setNotice(text)` and `getNotice()` (the status line of the controls bar). Gap found: the page envisaged `post` taking the origin of a group; a remote group also carries the base hash the replay rule needs, so it has its own method (ADR-0401, option B rejected). Tests: `LiveListenerTest` (7), `LiveInterfaceTest.testNotice`; the example `LiveListenerExample` and its test; `LiveEditExample` unchanged.
 
 ## Acceptance criteria
 
 - [ ] `REQ-EDIT-005` covered for the session: development builds only, off unless the game enables it, the pairing code, the packaging check of a release build (batches 3, 6, 7 and 8).
 - [ ] `OQ-273` answered and closed by the ADR of batch 3.
-- [ ] The engine change requests implemented by batches 1 and 2, the requirement of the stream transport written.
+- [x] The engine change requests implemented by batches 1 and 2, the requirement of the stream transport written.
 - [ ] API reviewed in the pull request of each batch.
 - [ ] Automated tests added and passing, the `platform` tests under `-Pplatform-tests`, the device test in the Android job.
 - [ ] Complete Javadoc.
@@ -195,6 +196,6 @@ phase: E6
 modules: new `edit-session`; `editor`, `editor-swing`; batch 1 `network`; batch 2 `edit-live`; `examples`; batches 6 and 7 `showcase`, `showcase-editor`, `android/showcase`
 requirements: REQ-EDIT-005, REQ-EDIT-004, REQ-EDIT-007, REQ-NET-002
 batches: 8
-done: 1 (2026-12-15, ADR-0400)
-remaining: 2 to 8; next: batch 2 (the groups told to a listener and a notice line, in edit-live)
+done: 1 (2026-12-15, ADR-0400), 2 (2026-12-15, ADR-0401)
+remaining: 3 to 8; next: batch 3 (the session, in the new module edit-session)
 -->

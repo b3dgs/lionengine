@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Journal;
+import com.b3dgs.lionengine.edit.JournalGroup;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -136,6 +137,16 @@ import com.b3dgs.lionengine.ui.UiTheme;
  * </p>
  *
  * <p>
+ * <b>Session</b> (ADR-0335 decision 4, ADR-0401). The session through which the desktop editor follows the game posts
+ * the groups of the window with {@link #postRemote(JournalGroup)}: delivered as the other changes, applied by the
+ * replay rule of the journal (as any group when its base is the hash of the document, otherwise only if all its
+ * {@code test} operations pass), and refused for a format with no reloader. Each {@link LiveListener} is told of every
+ * group applied and of every remote group refused; {@link #getDocuments()}, {@link #getJournalGroups()} and
+ * {@link #isReloaded(String)} describe the documents to the session, and {@link #setNotice(String)} shows a line of
+ * the session (the pairing code) where the controls bar shows a refusal.
+ * </p>
+ *
+ * <p>
  * <b>Journal.</b> Every change applied, undo and redo included, is added in order to the journal of the run, which
  * starts empty. {@link #save()} writes it to the save store under {@link #JOURNAL} ({@value #JOURNAL_PATH}), replacing
  * the journal of the previous save; {@link #close()} saves it too. The command {@code apply} of the editor writes it to
@@ -178,6 +189,8 @@ public final class LiveEditor
 
     /** Message of a refused change, followed by the key. */
     private static final String REFUSED = "Edit refused: ";
+    /** Message of a missing group. */
+    private static final String ERROR_GROUP = "Group must not be null";
     /** Message of a closed editor. */
     private static final String CLOSED = "Editor closed";
 
@@ -211,6 +224,8 @@ public final class LiveEditor
     private final Journal runJournal = new Journal();
     /** The simulation of the game. */
     private final Simulation simulation = new Simulation();
+    /** The listeners of the groups applied. */
+    private final List<LiveListener> listeners = new ArrayList<>();
     /** {@code true} once closed; read by the posts of any thread. */
     private volatile boolean editorClosed;
     /** The last refusal, {@code null} if none. */
@@ -219,6 +234,10 @@ public final class LiveEditor
     private int refusals;
     /** The interface, {@code null} while closed. */
     private LiveInterface ui;
+    /** The notice line, empty if none. */
+    private String notice = "";
+    /** The number of notices set. */
+    private int notices;
 
     /**
      * Creates an editor, running, with an empty journal.
@@ -349,7 +368,7 @@ public final class LiveEditor
         checkKey(key);
         if (group == null)
         {
-            throw new IllegalArgumentException("Group must not be null");
+            throw new IllegalArgumentException(ERROR_GROUP);
         }
         return !editorClosed && inbox.post(() -> deliverApply(key, group, merge));
     }
@@ -378,6 +397,118 @@ public final class LiveEditor
     {
         checkKey(key);
         return !editorClosed && inbox.post(() -> deliverHistory(key, false));
+    }
+
+    /**
+     * Posts a group made outside the game, by the desktop editor attached to it: delivered as {@link #post}, applied by
+     * the replay rule of the journal, refused for a format with no reloader, and told to the listeners as remote. Any
+     * thread.
+     *
+     * @param group The group, with the key of its document and the hash it was made on (never {@code null}).
+     * @return {@code true} if the inbox accepted it, {@code false} if it is full or the editor closed.
+     * @throws IllegalArgumentException If {@code group} is {@code null} or its key is not a resource key.
+     */
+    public boolean postRemote(JournalGroup group)
+    {
+        if (group == null)
+        {
+            throw new IllegalArgumentException(ERROR_GROUP);
+        }
+        final ResourceKey key = new ResourceKey(group.getDocument());
+        return !editorClosed && inbox.post(() -> deliverRemote(key, group));
+    }
+
+    /**
+     * Adds a listener of the groups applied, called after those added before it. Runtime thread.
+     *
+     * @param listener The listener (never {@code null}).
+     * @throws IllegalArgumentException If {@code null}.
+     */
+    public void addListener(LiveListener listener)
+    {
+        if (listener == null)
+        {
+            throw new IllegalArgumentException("Listener must not be null");
+        }
+        listeners.add(listener);
+    }
+
+    /**
+     * Removes a listener; nothing happens if it was not added. Runtime thread.
+     *
+     * @param listener The listener.
+     */
+    public void removeListener(LiveListener listener)
+    {
+        listeners.remove(listener);
+    }
+
+    /**
+     * Returns the documents opened. Runtime thread.
+     *
+     * @return The documents, in no particular order; a copy (never {@code null}).
+     */
+    public List<EditDocument> getDocuments()
+    {
+        return documents.list();
+    }
+
+    /**
+     * Returns the groups of the journal of the run. Runtime thread.
+     *
+     * @return The groups, in the order they were applied; an unmodifiable copy (never {@code null}).
+     */
+    public List<JournalGroup> getJournalGroups()
+    {
+        return runJournal.getGroups();
+    }
+
+    /**
+     * Tells whether a format has a reloader, so that the game follows its files.
+     *
+     * @param format The name of the format.
+     * @return {@code true} if a reloader was registered for it and the editor is not closed.
+     */
+    public boolean isReloaded(String format)
+    {
+        return reloaders.containsKey(format);
+    }
+
+    /**
+     * Shows a notice in the line of the controls bar that shows the refusals, such as the pairing code of the
+     * session; a later refusal replaces it, a later notice replaces the refusal. Runtime thread.
+     *
+     * @param text The notice, empty to clear it (never {@code null}).
+     * @throws IllegalArgumentException If {@code null}.
+     */
+    public void setNotice(String text)
+    {
+        if (text == null)
+        {
+            throw new IllegalArgumentException("Notice must not be null");
+        }
+        notice = text;
+        notices++;
+    }
+
+    /**
+     * Returns the notice.
+     *
+     * @return The last notice set, empty if none.
+     */
+    public String getNotice()
+    {
+        return notice;
+    }
+
+    /**
+     * Returns the number of notices set, so that the controls bar shows a new one.
+     *
+     * @return The number of calls of {@link #setNotice(String)}.
+     */
+    int getNoticeCount()
+    {
+        return notices;
     }
 
     /**
@@ -655,6 +786,7 @@ public final class LiveEditor
                 editorClosed = true;
                 documents.clear();
                 reloaders.clear();
+                listeners.clear();
             }
         }
     }
@@ -685,6 +817,7 @@ public final class LiveEditor
                 final EditDocument document = getDocument(key);
                 runJournal.apply(document, group, merge);
                 reload(document);
+                notifyApplied(document, false);
             }
             catch (final DefinitionException | ResourceException exception)
             {
@@ -710,6 +843,7 @@ public final class LiveEditor
                 {
                     takeBack(document, undo);
                     reload(document);
+                    notifyApplied(document, false);
                 }
                 else
                 {
@@ -720,6 +854,81 @@ public final class LiveEditor
             {
                 report(key, exception);
             }
+        }
+    }
+
+    /**
+     * Applies a remote group delivered by the inbox by the replay rule, then calls the reloaders and the listeners.
+     *
+     * @param key The key of its document.
+     * @param group The group.
+     */
+    private void deliverRemote(ResourceKey key, JournalGroup group)
+    {
+        if (!editorClosed)
+        {
+            RuntimeException refusal;
+            try
+            {
+                final EditDocument document = getDocument(key);
+                if (reloaders.containsKey(document.getFormat()))
+                {
+                    refusal = applyRemote(document, group);
+                }
+                else
+                {
+                    refusal = new IllegalStateException(RemoteGroups.NOT_EDITED + document.getFormat());
+                }
+            }
+            catch (final DefinitionException | ResourceException exception)
+            {
+                refusal = exception;
+            }
+            if (refusal != null)
+            {
+                report(key, refusal);
+                for (int i = 0; i < listeners.size(); i++)
+                {
+                    listeners.get(i).refused(key, group, refusal);
+                }
+            }
+        }
+    }
+
+    /**
+     * Applies a remote group to its document by the replay rule; once applied, adds it to the journal of the run, calls
+     * the reloaders and the listeners.
+     *
+     * @param document The document of the group, whose format has a reloader.
+     * @param group The group.
+     * @return {@code null} if applied, otherwise the refusal.
+     */
+    private RuntimeException applyRemote(EditDocument document, JournalGroup group)
+    {
+        final int revision = document.getRevision();
+        final String base = document.getHash();
+        final RuntimeException refusal = RemoteGroups.apply(document, group);
+        if (refusal == null)
+        {
+            runJournal.add(new JournalGroup(group.getDocument(), revision, base, group.getGroup()));
+            reload(document);
+            notifyApplied(document, true);
+        }
+        return refusal;
+    }
+
+    /**
+     * Tells the listeners of the last group of the journal of the run, just applied to a document.
+     *
+     * @param document The document.
+     * @param remote {@code true} for a remote group.
+     */
+    private void notifyApplied(EditDocument document, boolean remote)
+    {
+        final JournalGroup group = runJournal.get(runJournal.size() - 1);
+        for (int i = 0; i < listeners.size(); i++)
+        {
+            listeners.get(i).applied(document, group, remote);
         }
     }
 

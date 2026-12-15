@@ -177,3 +177,5 @@
 + REQ-EDIT-012 | Tests | level-format batch 14 (2026-12-13): `ShowcaseGameDataTest.testFoxHopLevelScale` (the scale of `FoxHopEditor` meets the cells of the meadow tileset), `BombEditorTest.testScaleMeetsHills` (the scale of `BombEditor` meets the hills of the examples); the meadow opened in the window of its launcher and the in-game editor open on it looked at under `xvfb-run` with screenshots (checks, not tests)
 + REQ-DOC-001 | ADR | ADR-0392
 + REQ-DOC-001 | Tests | level-format batch 14 (2026-12-13): the recipe "Extending the editor for a game" of `docs/game-development-guide.md` gains the game data of levels and the in-game follower (step 5), and a recipe loads a level of the engine's format; the names it gives are checked by `scripts/check-api-index.py` and its examples are compiled
++ REQ-EDIT-004 | Tests | editor-attachment batch 2 (2026-12-15): `LiveListenerTest` (the groups applied told to a listener with their origin, a remote group applied by the replay rule or refused, a format with no reloader refused) and `LiveInterfaceTest.testNotice`
++ REQ-EDIT-004 | ADR | ADR-0401
