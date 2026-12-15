@@ -179,3 +179,5 @@
 + REQ-DOC-001 | Tests | level-format batch 14 (2026-12-13): the recipe "Extending the editor for a game" of `docs/game-development-guide.md` gains the game data of levels and the in-game follower (step 5), and a recipe loads a level of the engine's format; the names it gives are checked by `scripts/check-api-index.py` and its examples are compiled
 + REQ-EDIT-004 | Tests | editor-attachment batch 2 (2026-12-15): `LiveListenerTest` (the groups applied told to a listener with their origin, a remote group applied by the replay rule or refused, a format with no reloader refused) and `LiveInterfaceTest.testNotice`
 + REQ-EDIT-004 | ADR | ADR-0401
++ REQ-EDIT-005 | Tests | editor-attachment batch 3 (2026-12-15): `GameSessionTest` of `edit-session` (the session off until started, the pairing code of six digits, a wrong code refused and a new code after five, a second editor refused, the hello and the journal, groups both ways with no echo, the refusals, a text in parts, the controls, the end), `SessionProtocolTest`, `SessionSocketTest` (UDP and TCP on `127.0.0.1`), `EditSessionExampleTest`
++ REQ-EDIT-005 | ADR | ADR-0402

@@ -51,7 +51,7 @@ GAMES = {"bog", "colonnade", "hollow", "meadow", "nebula", "rally", "reef"}
 SHOWCASE = "com/b3dgs/lionengine/showcase/"
 # Editor checks use example and Showcase files directly. The AWT allocation regression of ADR-0253
 # also appeared on a game-only change. Preserve those tests even when the graph has no changed producer.
-ALWAYS = {"edit", "edit-live", "editor", "editor-swing", "showcase-editor", "examples", "showcase", "render-awt"}
+ALWAYS = {"edit", "edit-live", "edit-session", "editor", "editor-swing", "showcase-editor", "examples", "showcase", "render-awt"}
 INSTRUMENTATION = re.compile(r"android/(?:verification|showcase)/src/androidTest/.+")
 ANDROID = ("omit", "compatibility", "complete")
 

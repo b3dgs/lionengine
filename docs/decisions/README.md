@@ -408,6 +408,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0399`](0399-a-full-build-job-without-a-runner-is-optional.md) — A full-build job that gets no runner (macOS desktop, Windows ARM64) is optional: the required check passes it with a warning, a job that ran its build and failed still fails
 - [`ADR-0400`](0400-stream-transport-over-tcp-in-network.md) — A stream transport over TCP in `network` (`StreamTransport`): datagrams framed by their length on TCP connections, peers named by their host and announced port, answers through the connection a peer opened (for `adb forward`), the protocol of `network` unchanged above it, at most 64 connections, nothing blocking (ACCEPTED, 2026-12-15).
 - [`ADR-0401`](0401-listeners-remote-groups-and-notice-of-the-live-editor.md) — Listeners, remote groups and a notice line for `LiveEditor`: `LiveListener` told of every group applied with its origin and of every remote group refused, `postRemote(JournalGroup)` applied by the replay rule and refused for a format with no reloader, `setNotice` shown in the status line of the controls bar (ACCEPTED, 2026-12-15).
+- [`ADR-0402`](0402-edit-session-module-protocol-and-pairing.md) — The `edit-session` module: the session of the desktop editor attached to a running game, the game as server and the editor as its only client, a six-digit pairing code compared in constant time and redrawn after five wrong ones, texts of JSON in parts of 32 KiB with eight in flight, groups both ways with no echo, the controls of the simulation (ACCEPTED, 2026-12-15).
 
 <!-- generated:end accepted-decisions -->
 
@@ -572,6 +573,7 @@ Every ADR keeps `Status: ACCEPTED` and its text unchanged as history, so the sta
 | [`ADR-0396`](0396-bounded-frame-history-of-the-recording-backend.md) | [`ADR-0394`](0394-ci-jobs-and-packages-of-windows-x86-windows-arm64-and-linux-arm64.md) decision 7 (in part) | `LastFrameBackend` of the tests of the game `hollow`: `RecordingBackend.keepLastFrames(1)` |
 | [`ADR-0397`](0397-ci-test-selection-and-build-timings.md) | [`ADR-0395`](0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md) decisions 1 to 4 (in part) | standard test selection, conditional Android verification and the exception for Android instrumentation tests |
 | [`ADR-0399`](0399-a-full-build-job-without-a-runner-is-optional.md) | [`ADR-0395`](0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md) decision 3 (in part) | a full-build job that gets no runner (macOS desktop, Windows ARM64) passes the required check with a warning |
+| [`ADR-0402`](0402-edit-session-module-protocol-and-pairing.md) | [`ADR-0330`](0330-engine-editor-scope-and-organization.md) decision 7 (in part) | the session of the desktop editor in a module `edit-session` of its own, not in `edit-live` |
 
 <!-- generated:end supersession-map -->
 

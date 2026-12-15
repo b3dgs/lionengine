@@ -401,6 +401,12 @@
             <artifactId>lionengine-edit-live</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0402: the session of the desktop editor attached to a running game (examples.edit). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-edit-session</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- REQ-EDIT-012, ADR-0334 decision 5: the editor launcher of a game (examples.editor). -->
         <dependency>
             <groupId>${project.groupId}</groupId>

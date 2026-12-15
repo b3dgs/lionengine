@@ -202,6 +202,8 @@ final class LiveListenerTest
         other.addListener(seen);
         assertFalse(other.isReloaded(LiveTesting.PARTICLES.name()));
         assertTrue(editor.isReloaded(LiveTesting.PARTICLES.name()));
+        assertTrue(other.getReloadedFormats().isEmpty());
+        assertEquals(List.of(LiveTesting.PARTICLES.name()), editor.getReloadedFormats());
         final String base = other.getDocument(LiveTesting.DUST).getHash();
         assertTrue(other.postRemote(remote(base, LiveTesting.rate(LiveTesting.NEW_RATE))));
         assertTrue(other.postRemote(new JournalGroup(LiveTesting.CRATE.path(), 0, base, LiveTesting.speed(1.0))));

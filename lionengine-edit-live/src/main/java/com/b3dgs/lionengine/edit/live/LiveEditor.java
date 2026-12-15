@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.edit.live;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -472,6 +473,18 @@ public final class LiveEditor
     public boolean isReloaded(String format)
     {
         return reloaders.containsKey(format);
+    }
+
+    /**
+     * Returns the formats that have a reloader, the formats whose files the game follows. Runtime thread.
+     *
+     * @return The names of the formats, sorted; a copy (never {@code null}, empty once closed).
+     */
+    public List<String> getReloadedFormats()
+    {
+        final List<String> formats = new ArrayList<>(reloaders.keySet());
+        Collections.sort(formats);
+        return formats;
     }
 
     /**
