@@ -518,8 +518,8 @@ jobs:
     #   platform only, and the tests that load the SDL natives of LWJGL are skipped there by an assumption on the
     #   natives of the system (LwjglNatives of their test sources), nowhere else.
     # Full tier (ADR-0395), blocking there: the four systems are claimed supported for the headless build
-    # (REQ-SUPPORT-001), the required job needs this job. When GitHub has no windows-11-arm runner, the rule of the
-    # missing macOS runner applies (AGENTS.md).
+    # (REQ-SUPPORT-001), the required job needs this job. When GitHub has no windows-11-arm runner, the required job
+    # treats it as optional, as the macOS desktop job (ADR-0399).
     name: architectures (${{ matrix.system }})
     needs: changes
     env:
@@ -766,7 +766,10 @@ jobs:
     if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.tier != 'none' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read
     env:
+      GH_TOKEN: ${{ github.token }}
       TIER: ${{ needs.changes.outputs.tier }}
       LINUX: ${{ needs.linux.result }}
       ANDROID: ${{ needs.android.result }}
@@ -785,6 +788,32 @@ jobs:
             *) echo "::error::Invalid tier and Android scope"; exit 1 ;;
           esac
           status=0
+          # A job of a runner GitHub often lacks (ADR-0399): desktop (macos-latest) and architectures
+          # (windows-arm64). When such a job ended without running its step "Build and tests" (no runner, job
+          # cancelled by GitHub), it is reported as a warning and its matrix job counts as passed, provided every
+          # other job of the same matrix passed. A job of them that ran its build and failed still fails the tier.
+          unavailable() {
+            local matrix="$1"
+            local jobs url filter
+            url="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100"
+            filter=".jobs[] | select(.name | startswith(\"$matrix (\"))
+              | [.name, (.conclusion // \"none\"), ([.steps[]? | select(.name == \"Build and tests\"
+                  and (.conclusion == \"success\" or .conclusion == \"failure\"))] | length)] | @tsv"
+            jobs=$(gh api "$url" --jq "$filter") || return 1
+            [ -n "$jobs" ] || return 1
+            local name conclusion built found=1
+            while IFS=$'\t' read -r name conclusion built; do
+              [ "$conclusion" = success ] && continue
+              case "$name" in
+                'desktop (macos-latest)'|'architectures (windows-arm64)') ;;
+                *) return 1 ;;
+              esac
+              [ "$built" = 0 ] || return 1
+              echo "::warning::$name ended with $conclusion without running its build (no runner): optional, ADR-0399."
+              found=0
+            done <<< "$jobs"
+            return $found
+          }
           check() {
             local job="$1"
             local result="$2"
@@ -794,6 +823,9 @@ jobs:
             esac
             if [ "$result" = "$expected" ]; then
               echo "$job: $result"
+            elif [ "$expected" = success ] && [ "$job" != linux ] && [ "$job" != android ] && [ "$job" != jdk25 ] &&
+                 unavailable "$job"; then
+              echo "$job: passed, but for a job without a runner"
             else
               echo "::error::The $job job ended with $result; the $TIER tier needs $expected."
               status=1

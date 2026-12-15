@@ -1,0 +1,2 @@
+index: - [`ADR-0399`](0399-a-full-build-job-without-a-runner-is-optional.md) — A full-build job that gets no runner (macOS desktop, Windows ARM64) is optional: the required check passes it with a warning, a job that ran its build and failed still fails
+supersession: | [`ADR-0399`](0399-a-full-build-job-without-a-runner-is-optional.md) | [`ADR-0395`](0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md) decision 3 (in part) | a full-build job that gets no runner (macOS desktop, Windows ARM64) passes the required check with a warning |
