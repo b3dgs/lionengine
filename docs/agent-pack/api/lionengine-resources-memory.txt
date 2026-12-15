@@ -1,0 +1,13 @@
+# lionengine-resources-memory: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.resources.memory
+
+final class MemoryProvider implements ResourceProvider
+  MemoryProvider()
+  boolean has(ResourceKey key)
+  InputStream open(ResourceKey key)
+  boolean isWritable()
+  OutputStream openWrite(ResourceKey key)
+  List<ResourceKey> list(String folder)
+  boolean delete(ResourceKey key)

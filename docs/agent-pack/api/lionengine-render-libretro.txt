@@ -1,0 +1,13 @@
+# lionengine-render-libretro: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.render.libretro
+
+final class LibretroException extends RuntimeException
+  LibretroException(String message, ResourceKey file, int line)
+  LibretroException(String message, ResourceKey file, int line, Throwable cause)
+  ResourceKey getFile()
+  int getLine()
+final class LibretroShaders
+  static CustomFilter loadPreset(Resources resources, ResourceKey preset, OutputFilter filter)
+  static CustomFilter loadShader(Resources resources, ResourceKey shader, OutputFilter filter)

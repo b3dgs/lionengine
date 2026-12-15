@@ -1,0 +1,213 @@
+# lionengine-ui: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.ui
+
+final class Button extends Widget
+  Button(String id, CharSequence label)
+  Button(String id, CharSequence label, Page page)
+  boolean hasTargetPage()
+  Page getTargetPage()
+final class Choice extends Widget
+  Choice(String id, CharSequence label, CharSequence... values)
+  int getCount()
+  int getIndex()
+  void setIndex(int index)
+enum Direction
+  UP, DOWN, LEFT, RIGHT
+final class Gauge extends Widget
+  static final int THEME_COLOR
+  Gauge(String id, CharSequence label)
+  double getFraction()
+  void setFraction(double fraction)
+  int getColor()
+  void setColor(int argb)
+record Icon(ResourceKey key, int x, int y, int width, int height)
+final class ImageButton extends Widget
+  ImageButton(String id, CharSequence label)
+  ImageButton(String id, CharSequence label, Page page)
+  boolean hasTargetPage()
+  Page getTargetPage()
+  Icon getIcon()
+  void setIcon(Icon icon)
+  CharSequence getHint()
+  void setHint(CharSequence hint)
+final class Label extends Widget
+  Label(String id, CharSequence label)
+final class ListBox extends Widget
+  static final int DRAG_DISTANCE
+  ListBox(String id, ListRows rows, int rowHeight)
+  ListRows getRows()
+  int getRowHeight()
+  int getVisibleRows()
+  int getSelected()
+  int getFirstVisible()
+  void setSelected(int index)
+interface ListRows
+  int size()
+  void get(int index, StringBuilder builder)
+record NineSlice(ResourceKey key, int left, int top, int right, int bottom)
+final class Page
+  Page(UiScreen screen)
+  UiScreen getScreen()
+  void add(Widget widget)
+  List<Widget> getWidgets()
+  Axis getAxis()
+  void setAxis(Axis axis)
+  boolean isWrap()
+  void setWrap(boolean wrap)
+  void link(Widget widget, Direction direction, Widget target)
+  void column(int x, int y, int width, int rowHeight, int spacing)
+  void row(int x, int y, int columnWidth, int height, int spacing)
+  void grid(int x, int y, int columns, int cellWidth, int cellHeight, int spacing)
+  int getColumns()
+  Widget getFocus()
+  enum Axis
+    VERTICAL, HORIZONTAL
+final class Slider extends Widget
+  Slider(String id, CharSequence label, int min, int max)
+  Slider(String id, CharSequence label, int min, int max, int step)
+  int getMin()
+  int getMax()
+  int getStep()
+  int getValue()
+  void setValue(int value)
+final class Stepper extends Widget
+  static final double NO_MIN
+  static final double NO_MAX
+  Stepper(String id, CharSequence label, double step)
+  Stepper(String id, CharSequence label, double min, double max, double step)
+  double getMin()
+  double getMax()
+  double getStep()
+  double getValue()
+  void setValue(double value)
+final class Toggle extends Widget
+  Toggle(String id, CharSequence label, CharSequence offText, CharSequence onText)
+  boolean isOn()
+  void setOn(boolean on)
+final class UiInput
+  static final int MAX_SHORTCUTS
+  UiInput()
+  void setPointer(double x, double y, boolean inside, boolean hover)
+  double getPointerX()
+  double getPointerY()
+  boolean isPointerInside()
+  boolean isPointerHover()
+  void setPrimary(boolean pressed, boolean down, boolean released)
+  boolean isPrimaryPressed()
+  boolean isPrimaryHeld()
+  boolean isPrimaryReleased()
+  void setHeld(Direction direction, boolean down)
+  boolean isHeld(Direction direction)
+  void setConfirmPressed(boolean pressed)
+  boolean isConfirmPressed()
+  void setBackPressed(boolean pressed)
+  boolean isBackPressed()
+  void addShortcut(int code)
+  void clearShortcuts()
+  int getShortcutCount()
+  int getShortcut(int index)
+interface UiListener
+  default void onFocused(Widget widget)
+  default void onActivated(Widget widget)
+  default void onChanged(Widget widget)
+  default void onBack(Page page)
+final class UiScreen implements AutoCloseable
+  static final double DEFAULT_REPEAT_DELAY
+  static final double DEFAULT_REPEAT_INTERVAL
+  static final double DEFAULT_TOOLTIP_DELAY
+  UiScreen(UiTheme theme, ImageCache cache, TextureStore textures)
+  UiTheme getTheme()
+  void setListener(UiListener listener)
+  void setRepeat(double delaySeconds, double intervalSeconds)
+  double getRepeatDelay()
+  double getRepeatInterval()
+  void setTooltipDelay(double seconds)
+  double getTooltipDelay()
+  void setTooltipBounds(int x, int y, int width, int height)
+  void open(Page page)
+  void closePage()
+  Page getPage()
+  boolean update(UiInput input, double seconds)
+  void render(CommandBuffer commands, int layer)
+  void close()
+final class UiTheme
+  static final int NO_FILL
+  static final int DEFAULT_TEXT_NORMAL
+  static final int DEFAULT_TEXT_FOCUSED
+  static final int DEFAULT_TEXT_PRESSED
+  static final int DEFAULT_TEXT_DISABLED
+  static final int DEFAULT_FILL_FOCUSED
+  static final int DEFAULT_FILL_PRESSED
+  static final int DEFAULT_MARKER_COLOR
+  static final int DEFAULT_PADDING
+  static final int DEFAULT_SCALE
+  static final int DEFAULT_TRACK_COLOR
+  static final int DEFAULT_KNOB_COLOR
+  static final int DEFAULT_KNOB_WIDTH
+  static final int DEFAULT_SELECTION_COLOR
+  static final int DEFAULT_HINT_COLOR
+  static final int DEFAULT_DISABLED_ICON_TINT
+  static final int DEFAULT_TOOLTIP_COLOR
+  static final int DEFAULT_GAUGE_BACK_COLOR
+  static final int DEFAULT_GAUGE_COLOR
+  UiTheme(BitmapFont font)
+  BitmapFont getFont()
+  int getScale()
+  UiTheme withScale(int scale)
+  int getPadding()
+  UiTheme withPadding(int pixels)
+  int getTextColor(WidgetState state)
+  UiTheme withTextColor(WidgetState state, int argb)
+  int getFillColor(WidgetState state)
+  UiTheme withFillColor(WidgetState state, int argb)
+  boolean hasMarkers()
+  int getMarkerColor()
+  UiTheme withMarkers(boolean shown, int argb)
+  int getTrackColor()
+  int getKnobColor()
+  UiTheme withSliderColors(int trackArgb, int knobArgb)
+  int getKnobWidth()
+  UiTheme withKnobWidth(int pixels)
+  int getSelectionColor()
+  UiTheme withSelectionColor(int argb)
+  NineSlice getImage(WidgetState state)
+  UiTheme withImage(WidgetState state, NineSlice image)
+  UiTheme withoutImage(WidgetState state)
+  int getHintColor()
+  UiTheme withHintColor(int argb)
+  int getDisabledIconTint()
+  UiTheme withDisabledIconTint(int argb)
+  int getTooltipColor()
+  UiTheme withTooltipColor(int argb)
+  NineSlice getTooltipImage()
+  UiTheme withTooltipImage(NineSlice image)
+  UiTheme withoutTooltipImage()
+  int getGaugeBackColor()
+  int getGaugeColor()
+  UiTheme withGaugeColors(int backArgb, int gaugeArgb)
+abstract class Widget
+  static final int NO_SHORTCUT
+  final String getId()
+  final int getX()
+  final int getY()
+  final int getWidth()
+  final int getHeight()
+  final void setBounds(int x, int y, int width, int height)
+  final CharSequence getLabel()
+  final void setLabel(CharSequence label)
+  final CharSequence getValueText()
+  final void setValueText(CharSequence text)
+  final boolean isEnabled()
+  final void setEnabled(boolean enabled)
+  final boolean isVisible()
+  final void setVisible(boolean visible)
+  final CharSequence getTooltip()
+  final void setTooltip(CharSequence text)
+  final int getShortcut()
+  final void setShortcut(int code)
+  final boolean isFocusable()
+  final Page getPage()
+enum WidgetState
+  NORMAL, FOCUSED, PRESSED, DISABLED

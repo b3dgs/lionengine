@@ -1,0 +1,234 @@
+# lionengine-render-api: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.render
+
+enum BlendMode
+  NORMAL, ADDITIVE, MULTIPLY
+interface ColorCapability
+  boolean isSupported(ColorEffect effect)
+enum ColorEffect
+  TINT, ALPHA
+final class CommandBuffer
+  static final int NO_TINT
+  static final int NO_NORMAL_MAP
+  static final int NO_RASTER
+  CommandBuffer(int logicalWidth, int logicalHeight, int capacity)
+  void clear()
+  void setViewport(Viewport viewport)
+  void resetViewport()
+  CommandBuffer add(int texture, int x, int y, int width, int height)
+  CommandBuffer position(float x, float y)
+  CommandBuffer scale(float x, float y)
+  CommandBuffer rotation(float degrees)
+  CommandBuffer pivot(float x, float y)
+  CommandBuffer tint(int argb)
+  CommandBuffer alpha(float alpha)
+  CommandBuffer layer(int layer)
+  CommandBuffer blend(BlendMode mode)
+  CommandBuffer normalMap(int texture)
+  CommandBuffer raster(int indexMap, int linePalette)
+  CommandBuffer lines(LineTable table, int width, WrapMode wrap)
+  void effect(int layer, OutputFilter filter)
+  void lighting(int layer, int ambient)
+  CommandBuffer light(float x, float y, float radius, int color, float intensity)
+  CommandBuffer lightHeight(float height)
+  void lineScroll(int layer, LineTable table)
+  int getStageCount()
+  void readStage(int rank, RenderStage target)
+  int size()
+  int getCapacity()
+  int getEntry(int rank)
+  int getTexture(int entry)
+  int getSourceX(int entry)
+  int getSourceY(int entry)
+  int getSourceWidth(int entry)
+  int getSourceHeight(int entry)
+  float getX(int entry)
+  float getY(int entry)
+  float getScaleX(int entry)
+  float getScaleY(int entry)
+  float getRotation(int entry)
+  float getPivotX(int entry)
+  float getPivotY(int entry)
+  int getTint(int entry)
+  float getAlpha(int entry)
+  int getLayer(int entry)
+  BlendMode getBlend(int entry)
+  int getNormalMap(int entry)
+  int getViewportX(int entry)
+  int getViewportY(int entry)
+  int getViewportWidth(int entry)
+  int getViewportHeight(int entry)
+  void read(int rank, RenderCommand target)
+interface CpuFilter
+  void apply(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int targetHeight)
+  default void setParameter(String name, float value)
+interface CustomFilter
+  OutputFilter getFilter()
+  ResourceKey getFragmentShader()
+  default ResourceKey getVertexShader()
+  default List<FilterParameter> getParameters()
+  default List<FilterPass> getPasses()
+  CpuFilter getCpuFilter()
+enum FilterKind
+  SCALING, POST
+record FilterParameter(String name, float defaultValue, float minimum, float maximum)
+  static final int MAX_NAME
+  static final FilterParameter CRT_SCANLINE
+  static final FilterParameter CRT_MASK
+  static final FilterParameter CRT_CURVATURE
+  static final FilterParameter CRT_VIGNETTE
+  static List<FilterParameter> standard(OutputFilter filter)
+  boolean accepts(float value)
+record FilterPass(Format format, ResourceKey shader, ResourceKey vertexShader, PassScale scale, boolean linear, int frameCountModulo, String alias)
+  static List<FilterPass> check(CustomFilter filter)
+  enum Format
+    ENGINE, LIBRETRO
+final class FilterValues
+  static final FilterValues NONE
+  FilterValues(List<FilterParameter> parameters)
+  List<FilterParameter> getParameters()
+  int indexOf(String name)
+  float getValue(int index)
+  float getValue(String name)
+  void setValue(String name, float value)
+  String toString()
+record FrameScaling(ScalingPolicy policy, int x, int y, int width, int height, double scaleX, double scaleY)
+  static FrameScaling of(ScalingPolicy policy, int logicalWidth, int logicalHeight, int surfaceWidth, int surfaceHeight)
+enum FrameSource
+  LOGICAL, SURFACE
+final class Hqx implements CpuFilter
+  static final int PATTERNS
+  static final int EDGE_STATES
+  static final int SLOT_BASE
+  static final int CENTER
+  static final int MIN_SCALE
+  static final int MAX_SCALE
+  static int scaleOf(OutputFilter filter, double scaleX, double scaleY)
+  Hqx(int scale)
+  int getScale()
+  int getRule(int pattern, int edges, int pixel)
+  void apply(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int targetHeight)
+final class LineTable
+  static final int ONE
+  LineTable(int lines)
+  void set(int line, int sourceRow, int start, int step)
+  int getLineCount()
+  int getSourceRow(int line)
+  int getStart(int line)
+  int getStep(int line)
+record OutputFilter(String id, FilterKind kind)
+  static final OutputFilter NONE
+  static final OutputFilter BILINEAR
+  static final OutputFilter HQ2X
+  static final OutputFilter HQ3X
+  static final OutputFilter CRT
+  OutputFilter fallback()
+  boolean isStandard()
+record PassScale(Type typeX, float x, Type typeY, float y)
+  static final PassScale OUTPUT_SIZE
+  static final PassScale SOURCE_SIZE
+  static PassScale source(float factor)
+  static PassScale output(float factor)
+  static PassScale absolute(int width, int height)
+  int width(int sourceWidth, int outputWidth)
+  int height(int sourceHeight, int outputHeight)
+  enum Type
+    SOURCE, OUTPUT, ABSOLUTE
+final class RasterResources
+  static final int MAX_COLORS
+  static void checkIndexMap(int x, int y, int width, int height, int colors, byte[] slots)
+  static void checkLinePalette(int colors, int lines, int[] rgb)
+interface RenderBackend extends ColorCapability
+  TextureStore getTextureStore()
+  boolean isSupported(OutputFilter filter)
+  void register(CustomFilter filter)
+  List<FilterParameter> getParameters(OutputFilter filter)
+  void setParameter(OutputFilter filter, String name, float value)
+  float getParameter(OutputFilter filter, String name)
+  void present(CommandBuffer commands)
+  default void capture(FrameSource source, int[] target)
+  default int getDrawCalls()
+final class RenderCommand
+  RenderCommand()
+  int getTexture()
+  int getSourceX()
+  int getSourceY()
+  int getSourceWidth()
+  int getSourceHeight()
+  float getX()
+  float getY()
+  float getScaleX()
+  float getScaleY()
+  float getRotation()
+  float getPivotX()
+  float getPivotY()
+  int getTint()
+  float getAlpha()
+  int getLayer()
+  BlendMode getBlend()
+  int getNormalMap()
+  int getIndexMap()
+  int getLinePalette()
+  LineTable getLineTable()
+  int getLineWidth()
+  WrapMode getLineWrap()
+  int getViewportX()
+  int getViewportY()
+  int getViewportWidth()
+  int getViewportHeight()
+  float getViewportZoom()
+final class RenderStage
+  RenderStage()
+  int getLayer()
+  StageKind getKind()
+  OutputFilter getFilter()
+  LineTable getLineTable()
+  int getAmbient()
+  int getLightCount()
+  float getLightX(int light)
+  float getLightY(int light)
+  float getLightRadius(int light)
+  int getLightColor(int light)
+  float getLightIntensity(int light)
+  float getLightHeight(int light)
+  int getViewportX()
+  int getViewportY()
+  int getViewportWidth()
+  int getViewportHeight()
+  float getViewportZoom()
+enum ScalingPolicy
+  FIT, INTEGER, STRETCH
+final class Shapes implements AutoCloseable
+  static final int WHITE
+  Shapes(TextureStore textures)
+  Shapes color(int argb)
+  Shapes width(float pixels)
+  Shapes layer(int value)
+  Shapes blend(BlendMode mode)
+  int getColor()
+  float getWidth()
+  int getLayer()
+  BlendMode getBlend()
+  int getTexture()
+  void line(CommandBuffer commands, float x1, float y1, float x2, float y2)
+  void fillRectangle(CommandBuffer commands, float x, float y, float rectangleWidth, float rectangleHeight)
+  void rectangle(CommandBuffer commands, float x, float y, float rectangleWidth, float rectangleHeight)
+  void fillCircle(CommandBuffer commands, float x, float y, float radius)
+  void circle(CommandBuffer commands, float x, float y, float radius)
+  void close()
+enum StageKind
+  EFFECT, LIGHTING, LINE_SCROLL
+interface TextureStore
+  int create(int width, int height, int[] argb)
+  default int createIndexMap(int x, int y, int width, int height, int colors, byte[] slots)
+  default int createLinePalette(int colors, int lines, int[] rgb)
+  default void update(int linePalette)
+  void prepare(int texture)
+  void release(int texture)
+record Viewport(int x, int y, int width, int height, float zoom)
+  static final float NO_ZOOM
+  Viewport(int x, int y, int width, int height)
+enum WrapMode
+  REPEAT, CLAMP

@@ -1,0 +1,63 @@
+# lionengine-resources: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.resources
+
+final class ClassPathProvider implements ResourceProvider
+  ClassPathProvider(ClassLoader loader, String root)
+  boolean has(ResourceKey key)
+  InputStream open(ResourceKey key)
+  boolean isWritable()
+  OutputStream openWrite(ResourceKey key)
+final class ResourceException extends RuntimeException
+  ResourceException(ResourceKey key, Reason reason, Throwable cause)
+  ResourceKey getKey()
+  Reason getReason()
+  enum Reason
+    MISSING, INACCESSIBLE
+record ResourceKey(String path)
+  String getExtension()
+  String toString()
+interface ResourceProvider
+  boolean has(ResourceKey key)
+  InputStream open(ResourceKey key)
+  boolean isWritable()
+  OutputStream openWrite(ResourceKey key)
+  default List<ResourceKey> list(String folder)
+  default boolean delete(ResourceKey key)
+final class Resources
+  Resources(ResourceProvider... providers)
+  boolean exists(ResourceKey key)
+  InputStream open(ResourceKey key)
+  byte[] readBytes(ResourceKey key, int limit)
+  boolean isWritable()
+  OutputStream openWrite(ResourceKey key)
+  List<ResourceKey> list(String folder)
+  boolean delete(ResourceKey key)
+interface SaveDecoder<T>
+  T decode(ResourceKey key, byte[] data)
+final class SaveStore
+  static final String BACKUP_SUFFIX
+  static final int DEFAULT_READ_LIMIT
+  static final int MAX_READ_LIMIT
+  SaveStore(ResourceProvider provider)
+  SaveStore(ResourceProvider provider, int readLimit)
+  void write(ResourceKey key, byte[] data)
+  <T> T read(ResourceKey key, SaveDecoder<T> decoder)
+  boolean isLastReadFromBackup()
+  List<ResourceKey> list(String folder)
+  boolean delete(ResourceKey key)
+final class StreamProvider implements ResourceProvider
+  StreamProvider()
+  void register(ResourceKey key, StreamSupplier supplier)
+  boolean has(ResourceKey key)
+  InputStream open(ResourceKey key)
+  boolean isWritable()
+  OutputStream openWrite(ResourceKey key)
+interface StreamSupplier
+  InputStream open()throws IOException
+final class StringTableLoader
+  StringTableLoader(Resources resources)
+  StringTableLoader(Resources resources, JsonReader reader)
+  StringTable load(ResourceKey key)
+  StringTable load(ResourceKey key, PluralRule rule)

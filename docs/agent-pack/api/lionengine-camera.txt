@@ -1,0 +1,126 @@
+# lionengine-camera: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.camera
+
+final class Camera
+  static final Easing DEFAULT_ZOOM_CURVE
+  static final double DEFAULT_ZOOM
+  static final double DEFAULT_ZOOM_MIN
+  static final double DEFAULT_ZOOM_MAX
+  static final int DEFAULT_SHAKE_SEED
+  Camera(int frameWidth, int frameHeight, double viewWidth)
+  void setFrameSize(int width, int height)
+  int getFrameWidth()
+  int getFrameHeight()
+  void setViewWidth(double width)
+  double getViewWidth()
+  void setPosition(double x, double y)
+  void translate(double dx, double dy)
+  double getX()
+  double getY()
+  void capture()
+  CameraFollow getFollow()
+  CameraView getView()
+  void setBounds(double minX, double minY, double maxX, double maxY)
+  void clearBounds()
+  boolean hasBounds()
+  double getBoundsMinX()
+  double getBoundsMinY()
+  double getBoundsMaxX()
+  double getBoundsMaxY()
+  void update(double stepSeconds)
+  void snap()
+  void setZoom(double zoom)
+  void zoomTo(double target, double durationSeconds)
+  void zoomTo(double target, double durationSeconds, Easing curve)
+  void zoomTo(double target, double durationSeconds, Easing curve, double anchorX, double anchorY)
+  boolean isZooming()
+  double getZoomTarget()
+  double getZoom()
+  void setZoomRange(double min, double max)
+  double getZoomMin()
+  double getZoomMax()
+  void shake(double amplitudeMeters, double frequencyHz, double durationSeconds)
+  boolean isShaking()
+  double getShakeAmplitude()
+  void reseed(int seed)
+  int getShakeSeed()
+  double getPixelsPerMeter()
+  ViewTransform getViewTransform(double alpha)
+  ViewTransform getViewTransform(double alpha, boolean includeShake)
+  ViewRectangle getViewRectangle(double alpha)
+  int getPixelX(double alpha)
+  int getPixelY(double alpha)
+final class CameraFollow
+  static final long NO_TARGET
+  static final double DEFAULT_TIME_CONSTANT
+  static final double DEFAULT_SNAP_DISTANCE
+  static final double DEFAULT_DEAD_ZONE
+  static final double DEFAULT_OFFSET
+  void setLookup(FollowLookup lookup)
+  void start(long key)
+  void stop()
+  boolean isActive()
+  long getKey()
+  void setTimeConstant(double seconds)
+  double getTimeConstant()
+  void setSnapDistance(double meters)
+  double getSnapDistance()
+  void setDeadZone(double width, double height)
+  double getDeadZoneWidth()
+  double getDeadZoneHeight()
+  void setOffset(double x, double y)
+  double getOffsetX()
+  double getOffsetY()
+final class CameraView
+  double getScale(double alpha)
+  double getOffsetX(double alpha)
+  double getOffsetY(double alpha)
+  double getPickingOffsetX(double alpha)
+  double getPickingOffsetY(double alpha)
+  double getLeft(double alpha)
+  double getBottom(double alpha)
+  double getWidth(double alpha)
+  double getHeight(double alpha)
+interface FollowLookup
+  int POSITION_LENGTH
+  boolean locate(long key, double[] position)
+final class Projection
+  static final double DEFAULT_ZOOM
+  static final double DEFAULT_NEAR_RATIO
+  static final double DEFAULT_FAR_RATIO
+  Projection(int frameWidth, int frameHeight, double viewWidth)
+  int getFrameWidth()
+  int getFrameHeight()
+  double getViewWidth()
+  double getPixelsPerUnit()
+  void setReferenceDepth(double depth)
+  double getReferenceDepth()
+  void setRange(double near, double far)
+  double getNear()
+  double getFar()
+  void setVanishingPoint(double x, double y)
+  double getVanishingX()
+  double getVanishingY()
+  void setZoom(double zoom)
+  double getZoom()
+  void setCamera(double x, double y, double z)
+  void setCamera(Camera camera, double alpha, double z)
+  double getCameraX()
+  double getCameraY()
+  double getCameraZ()
+  double getDistance(double z)
+  boolean isVisible(double z)
+  double getScale(double z)
+  double getScaleAtDistance(double distance)
+  double toScreenX(double x, double z)
+  double toScreenY(double y, double z)
+  double toWorldX(double screenX, double z)
+  double toWorldY(double screenY, double z)
+record ViewRectangle(double x, double y, double width, double height)
+record ViewTransform(double scale, double offsetX, double offsetY)
+  double toScreenX(double worldX)
+  double toScreenY(double worldY)
+  double toWorldX(double screenX)
+  double toWorldY(double screenY)

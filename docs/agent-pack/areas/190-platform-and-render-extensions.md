@@ -1,0 +1,75 @@
+# Platform and render extensions
+
+**Status: VALIDATED — generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate with `python3 -I scripts/generate-docs.py`.**
+
+## Set the title and the icon of the desktop window
+
+- Module: `platform-api` (capability), `platform-awt`, `platform-lwjgl`
+- Types: `WindowAppearance`, `WindowIcon`, `Platform`
+- Example: `MovingRectangleDesktop`, `MovingRectangleLwjgl`
+- Since: 11.0.0
+
+`platform.getCapability(WindowAppearance.class)` is `null` on a platform without a window of its own (Android: the manifest); `setTitle(String)` and `setIcon(new WindowIcon(width, height, argb))` (straight-alpha pixels, copied; decode your image with the `graphics` decoders) before `start` or while running, on the runtime thread; applied at the window opening or the next frame; the icon is ignored on macOS and Wayland; until the game sets one the window shows `WindowIcon.getEngineIcon()`, the engine icon, also the default Android launcher icon of `platform-android` (REQ-PLATFORM-003, ADR-0139, ADR-0187)
+
+## Hide the system cursor over the desktop window and draw the game's own
+
+- Module: `platform-api` (capability), `platform-awt`, `platform-lwjgl`
+- Types: `SystemCursor`, `Platform`, `Shapes`
+- Example: `CursorExample`
+- Since: 11.0.0
+
+`platform.getCapability(SystemCursor.class)` is `null` where the system draws no cursor (Android, libretro, the headless platform): draw none; `setVisible(false)` before `start` or while running, on the runtime thread, applied when the window opens or at the next frame boundary, kept across the screen modes; hidden over the content of the window only (the title bar and the borders keep it), the pointer still absolute (no captured cursor, no relative motion); draw the cursor at `InputState.getPointerX(0)`, `getPointerY(0)` when `isPointerInside(0)`, on the top layer; `isVisible()` reads the value back; tests: `SystemCursorContract` and `FakeSystemCursor` (it records the requests) of the `platform-api` test JAR (REQ-PLATFORM-004, ADR-0272, ADR-0277)
+
+## Capture the mouse to the desktop window and steer by its relative motion
+
+- Module: `platform-api` (capability), `platform-awt`, `platform-lwjgl`
+- Types: `PointerCapture`, `Platform`, `PresentationGeometry`
+- Example: `PointerCaptureExample`
+- Since: 11.0.0
+
+`platform.getCapability(PointerCapture.class)` is `null` where there is no mouse to hold (Android, libretro, the headless platform): follow the absolute pointer of `InputState`; `setCaptured(true)` while playing, `setCaptured(false)` on the pause, the menu and the end, so that `ESCAPE` always frees the pointer; captured, the system cursor is not drawn and the pointer stays in the window while it has the focus; once per step `takeMotionX()`, `takeMotionY()` give the motion since the last call in device pixels, Y down, divided by `PresentationGeometry.scaleX()`, `scaleY()` for logical-frame pixels; the absolute positions of the input mean nothing while captured; LWJGL `GLFW_CURSOR_DISABLED` at the frame boundary, AWT the pointer read at each take and moved back to the middle of the canvas by `java.awt.Robot`; tests: `PointerCaptureContract` and `FakePointerCapture` (it records the requests, `move(x, y)` gives motion) of the `platform-api` test JAR (REQ-PLATFORM-004, ADR-0306)
+
+## Know whether the player can type: a hardware keyboard attached (Android)
+
+- Module: `platform-api` (capability), `platform-android`
+- Types: `HardwareKeyboard`, `Platform`
+- Example: `NameEntryExample`
+- Since: 11.0.0
+
+`platform.getCapability(HardwareKeyboard.class)` is `null` where a keyboard is always there or the platform cannot tell (AWT, LWJGL, libretro, the headless platform): take it as a keyboard being there; on Android `isAttached()` is `true` while a typing keyboard (`KEYBOARD_QWERTY`) is attached and not hidden, and follows a keyboard plugged in or out at once (configuration changes heard by the platform, nothing posted to the inbox, nothing for the activity to forward); ask it on the runtime thread when a page opens or at each step, it allocates nothing; on Android the typed text comes from a hardware keyboard only (ADR-0205), so offer a typed line (a name, an address, a chat) only while it is `true`; no on-screen keyboard; tests: `HardwareKeyboardContract` and `FakeHardwareKeyboard` (`setAttached`) of the `platform-api` test JAR, set with `HeadlessPlatform.setCapability` (REQ-PLATFORM-005, ADR-0291, ADR-0293)
+
+## Write a platform: share its worker pool, its close, focus and lifecycle listeners and the events it posts
+
+- Module: `platform-api`
+- Types: `ThreadWorkerPool`, `PlatformListeners`, `PostedPlatformEvent`, `PlatformEventHandler`, `PlatformEvent`
+- Example: `PlatformSupportExample`
+- Since: 11.0.0
+
+For platform authors, not for games (ADR-0154): one `PlatformListeners` per platform, `new PostedPlatformEvent(handler, kind, width, height)` posted to the inbox and applied by the handler on the runtime thread, `new ThreadWorkerPool(workers)` closed when the loop ends
+
+## Write a render backend: read the entries of a frame in drawing order
+
+- Module: `render-api`
+- Types: `CommandBuffer`, `RenderCommand`, `RenderStage`, `StageKind`
+- Example: `RenderCommandExample`
+- Since: 11.0.0
+
+For backend authors, not for games (ADR-0156): keep one `RenderCommand`; each frame, for `rank` from `0` to `commands.size()`, `commands.read(rank, command)` fills it with the entry (by ascending layer, then the order added) after one check of the rank, then `command.getTexture()`, `getSourceX()` to `getSourceHeight()`, `getX()`, `getY()`, `getScaleX()`, `getScaleY()`, `getRotation()`, `getPivotX()`, `getPivotY()`, `getTint()`, `getAlpha()`, `getLayer()`, `getBlend()` (combine the entry with the frame by its `BlendMode`, ADR-0196) and `getViewportX()` to `getViewportHeight()` (the whole logical frame when no viewport was set); the checked getters of the buffer (`getEntry(rank)`, then `getX(entry)` and the others) give the same values one by one; nothing allocated (REQ-SPRITE-010); the effect stages (ADR-0209): keep one `RenderStage`, for `rank` from `0` to `commands.getStageCount()`, `commands.readStage(rank, stage)` gives its layer, its filter and its viewport, by ascending layer then the order added; run a stage after every entry of a layer up to its own and before the first entry of a higher layer, those left after the last entry, and skip one whose filter is not supported (REQ-FILTER-009); `stage.getKind()` tells an `EFFECT` from a `LIGHTING`, whose `getAmbient()` and lights (`getLightCount()`, `getLightX(i)` to `getLightIntensity(i)`, `getLightHeight(i)`, read from the buffer without a copy) give the light map of ADR-0209 that multiplies the frame inside the viewport (REQ-SPRITE-016); `command.getNormalMap()` (`CommandBuffer.NO_NORMAL_MAP` for none) gives the normal map of an entry, whose normals the backend draws into a normal image read by the lightings, `D = 1` where none is drawn (ADR-0223, REQ-SPRITE-017)
+
+## Write a render backend: hold the index maps and line palettes of the rasters and draw the entries that name them
+
+- Module: `render-api` (tests: `test-support`)
+- Types: `TextureStore`, `RasterResources`, `RenderCommand`, `RecordedIndexMap`, `RecordedLinePalette`
+- Example: *(the example of raster-effects batch 4)*
+- Since: 11.0.0
+
+For backend authors, not for games (ADR-0245, ADR-0247): implement `createIndexMap`, `createLinePalette` and `update` of `TextureStore` in the handle space of the textures, checking the arguments with `RasterResources.checkIndexMap` and `checkLinePalette` (the same refusals in every backend; `RasterResources.MAX_COLORS` is `255`); keep the slots shared read-only and the color array of the caller, read at each present (CPU) or uploaded once after each `update` (GPU); `prepare` and `release` apply to both. At the present, after `commands.read(rank, command)`, `command.getIndexMap()` and `getLinePalette()` give the raster of an entry (the buffer has no getter per entry for it): it applies when both are alive and have the same number of colors, otherwise the entry is drawn without it. A store that holds none keeps the default methods, which throw `UnsupportedOperationException`. The contract `RasterBackendContract` of the `render-api` test JAR checks the rules and, on a backend that captures the pixels it draws, every formula; `RecordingBackend` records each resource as a `RecordedIndexMap` or a `RecordedLinePalette` (REQ-RASTER-001)
+
+## Write a render backend: draw the entries and the stages given a line table
+
+- Module: `render-api` (tests: `test-support`)
+- Types: `LineTable`, `WrapMode`, `RenderCommand`, `RenderStage`, `StageKind`, `RecordedLineTable`
+- Example: *(the example of perspective-floor batch 4)*
+- Since: 11.0.0
+
+For backend authors (ADR-0256, ADR-0258): an entry whose `command.getLineTable()` is not `null` is drawn line by line instead of as a quad, over `getLineWidth()` pixels from the left edge of its position and one row per line of the table from its top edge, both rounded down; the pixel `x` of the line `r` shows the column `floor((table.getStart(r) + x * table.getStep(r)) / LineTable.ONE)` of the row `table.getSourceRow(r)` of its source rectangle, computed in `long`, taken modulo the width of the rectangle (`WrapMode.REPEAT`) or kept inside it (`CLAMP`) by `getLineWrap()`; a row outside the rectangle draws nothing; its tint, alpha, blend mode, layer and viewport apply, its scale, rotation, pivot, normal map and raster do not; a stage whose `getKind()` is `StageKind.LINE_SCROLL` replaces, inside its viewport, each line of the logical frame drawn so far by the frame line its row of `stage.getLineTable()` names, walked the same way with `x` the column of the logical frame, rows and columns kept inside the viewport (the buffer refuses a table of fewer lines than the logical frame); the recording backend copies the tables at the present (`RecordedCommand.getLineTable()`, `RecordedStage.lineTable()`, equal to `RecordedLineTable.of(table)`)

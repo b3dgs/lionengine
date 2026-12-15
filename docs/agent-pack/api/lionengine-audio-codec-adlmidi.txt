@@ -1,0 +1,29 @@
+# lionengine-audio-codec-adlmidi: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.audio.codec.adlmidi
+
+final class AdlMidiDecoder implements AudioStreamDecoder
+  static final int DEFAULT_SAMPLE_RATE
+  static final int DEFAULT_MAX_FRAMES
+  static final int BLOCK_FRAMES
+  static final int MAX_FILE_BYTES
+  static final int DEFAULT_BANK
+  static final int BANK_FILE
+  static List<String> getExtensions()
+  static int getBanks()
+  static String getBankName(int bank)
+  AdlMidiDecoder(String extension)
+  AdlMidiDecoder(String extension, int bank, AdlMidiEmulator emulator, int sampleRate, int maxFrames)
+  AdlMidiDecoder(String extension, byte[] bankFile, AdlMidiEmulator emulator, int sampleRate, int maxFrames)
+  String getExtension()
+  int getBank()
+  AdlMidiEmulator getEmulator()
+  int getSampleRate()
+  int getMaxFrames()
+  PcmBuffer decode(InputStream input)throws IOException
+  PcmBuffer decode(InputStream input, int track)throws IOException
+  PcmSource open(InputStream input)throws IOException
+  PcmSource open(InputStream input, int track)throws IOException
+enum AdlMidiEmulator
+  NUKED, DOSBOX, OPAL

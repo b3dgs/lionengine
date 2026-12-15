@@ -1,0 +1,248 @@
+# lionengine-traits: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.traits
+
+final class Collidable
+  static final int DEFAULT_LAYER
+  static final int ALL_LAYERS
+  static final TraitType<Collidable> TYPE
+  static final TraitFactory<Collidable> FACTORY
+  Collidable()
+  double getWidth()
+  double getHeight()
+  void setSize(double width, double height)
+  boolean isCircle()
+  double getRadius()
+  void setRadius(double radius)
+  double getOffsetX()
+  double getOffsetY()
+  void setOffset(double offsetX, double offsetY)
+  int getLayer()
+  void setLayer(int layer)
+  int getMask()
+  void setMask(int mask)
+  boolean isTrigger()
+  void setTrigger(boolean trigger)
+  boolean isSwept()
+  void setSwept(boolean swept)
+  CollisionRole getRole()
+  void setRole(CollisionRole role)
+interface CollisionListener
+  default void onEnter(long objectA, long objectB)
+  default void onExit(long objectA, long objectB)
+enum CollisionRole
+  NONE, SOLID, PLATFORM, PUSHABLE
+final class CollisionSystem implements GameSystem
+  static final int SLOT
+  static final long NO_OBJECT
+  CollisionSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<Collidable> collidables)
+  CollisionSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<Collidable> collidables, TraitStorage<?>[] excluded)
+  CollisionSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<Collidable> collidables, double cellSize, TraitStorage<?>[] excluded)
+  CollisionSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<Collidable> collidables, TraitStorage<Movable> movables, TraitStorage<Jumpable> jumpables, ShapeQuery tiles)
+  CollisionSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<Collidable> collidables, TraitStorage<Movable> movables, TraitStorage<Jumpable> jumpables, double cellSize, TraitStorage<?>[] excluded)
+  Query getQuery()
+  Query getTileQuery()
+  ShapeQuery getShapeQuery()
+  void setShapeQuery(ShapeQuery tiles)
+  ShapeQuery getPlatformQuery()
+  void setPlatformQuery(ShapeQuery platforms)
+  SlopeQuery getSlopeQuery()
+  void setSlopeQuery(SlopeQuery slopes)
+  SolidBodies getSolidBodies()
+  void setSolidBodies(SolidBodies bodies)
+  void addTileContactListener(TileContactListener listener)
+  void removeTileContactListener(TileContactListener listener)
+  void addSolidContactListener(SolidContactListener listener)
+  void removeSolidContactListener(SolidContactListener listener)
+  double getCellSize()
+  void addListener(CollisionListener listener)
+  void removeListener(CollisionListener listener)
+  int getPairCount()
+  long getObjectA(int pair)
+  long getObjectB(int pair)
+  long castRay(double x, double y, double dx, double dy, int mask, RayHit hit)
+  void update(double stepSeconds)
+enum ContactSide
+  ABOVE, BELOW, LEFT, RIGHT, INSIDE
+  static ContactSide of(Transformable first, Collidable firstBox, Transformable second, Collidable secondBox, double tolerance)
+final class Depth
+  static final double DEFAULT_ANCHOR
+  static final TraitType<Depth> TYPE
+  static final TraitFactory<Depth> FACTORY
+  Depth()
+  double getZ()
+  void setZ(double z)
+  double getPreviousZ()
+  void setPreviousZ(double previousZ)
+  double getAnchorX()
+  double getAnchorY()
+  void setAnchor(double anchorX, double anchorY)
+final class DepthCaptureSystem implements GameSystem
+  static final int SLOT
+  DepthCaptureSystem(World world, TraitStorage<Depth> depths)
+  DepthCaptureSystem(World world, TraitStorage<Depth> depths, TraitStorage<?>[] excluded)
+  Query getQuery()
+  void update(double stepSeconds)
+final class Gravity
+  static final TraitType<Gravity> TYPE
+  static final TraitFactory<Gravity> FACTORY
+  Gravity()
+  double getAcceleration()
+  void setAcceleration(double acceleration)
+  double getTerminalVelocity()
+  void setTerminalVelocity(double terminalVelocity)
+final class GravitySystem implements GameSystem
+  static final int SLOT
+  GravitySystem(World world, TraitStorage<Movable> movables, TraitStorage<Gravity> gravities)
+  GravitySystem(World world, TraitStorage<Movable> movables, TraitStorage<Gravity> gravities, TraitStorage<?>[] excluded)
+  Query getQuery()
+  void update(double stepSeconds)
+final class JumpSystem implements GameSystem
+  static final int SLOT
+  JumpSystem(World world, TraitStorage<Movable> movables, TraitStorage<Jumpable> jumpables)
+  JumpSystem(World world, TraitStorage<Movable> movables, TraitStorage<Jumpable> jumpables, TraitStorage<?>[] excluded)
+  Query getQuery()
+  void update(double stepSeconds)
+final class Jumpable
+  static final double DEFAULT_COYOTE_TIME
+  static final double DEFAULT_JUMP_BUFFER
+  static final double DEFAULT_CUT_FACTOR
+  static final TraitType<Jumpable> TYPE
+  static final TraitFactory<Jumpable> FACTORY
+  Jumpable()
+  double getImpulse()
+  void setImpulse(double impulse)
+  boolean isGrounded()
+  void setGrounded(boolean grounded)
+  boolean isJumpHeld()
+  void setJumpHeld(boolean jumpHeld)
+  double getCoyoteRemaining()
+  double getBufferRemaining()
+  double getCoyoteTime()
+  void setCoyoteTime(double coyoteTime)
+  double getJumpBuffer()
+  void setJumpBuffer(double jumpBuffer)
+  double getCutFactor()
+  void setCutFactor(double cutFactor)
+  boolean isVariableHeight()
+  void setVariableHeight(boolean variableHeight)
+final class Lifetime
+  static final TraitType<Lifetime> TYPE
+  static final TraitFactory<Lifetime> FACTORY
+  Lifetime()
+  double getDuration()
+  void setDuration(double duration)
+final class LifetimeSystem implements GameSystem
+  static final int SLOT
+  LifetimeSystem(World world, TraitStorage<Lifetime> lifetimes)
+  LifetimeSystem(World world, TraitStorage<Lifetime> lifetimes, TraitStorage<?>[] excluded)
+  Query getQuery()
+  void update(double stepSeconds)
+final class Movable
+  static final TraitType<Movable> TYPE
+  static final TraitFactory<Movable> FACTORY
+  Movable()
+  double getVelocityX()
+  double getVelocityY()
+  void setVelocity(double velocityX, double velocityY)
+  double getMaxSpeed()
+  void setMaxSpeed(double maxSpeed)
+final class MovementSystem implements GameSystem
+  static final int SLOT
+  MovementSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<Movable> movables)
+  MovementSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<Movable> movables, TraitStorage<?>[] excluded)
+  Query getQuery()
+  void update(double stepSeconds)
+final class NeighbourGrid
+  NeighbourGrid(double x, double y, double width, double height, double cellSize, int capacity)
+  void build(TraitReader<Transformable> flock)
+  int getCount()
+  int getCapacity()
+interface SolidBodies
+  int MAX_CORNERS
+  int getSolidCount()
+  long getSolidId(int index)
+  int getSolidLayer(int index)
+  int getSolidMask(int index)
+  void getSolidBoxes(int index, Box previous, Box end)
+  int getSolidOutline(int index, double[] previous, double[] end)
+  boolean push(int index, long mover, double velocityX, double pointX, double pointY)
+interface SolidContactListener
+  default void onSolidContact(long object, long solid, TileSide side)
+  default void onCrushed(long object, long solid)
+final class Steerer
+  static final TraitType<Steerer> TYPE
+  static final TraitFactory<Steerer> FACTORY
+  Steerer()
+  double getMaxAcceleration()
+  void setMaxAcceleration(double maxAcceleration)
+  double getWanderAngle()
+  void setWanderAngle(double wanderAngle)
+  int getPathIndex()
+  void setPathIndex(int pathIndex)
+final class Steering
+  Steering()
+  void start(Transformable transformable, Movable movable, Steerer steerer, double stepSeconds)
+  void seek(double x, double y, double weight)
+  void flee(double x, double y, double radius, double weight)
+  void arrive(double x, double y, double slowingRadius, double weight)
+  void pursue(double x, double y, double velocityX, double velocityY, double maxPrediction, double weight)
+  void evade(double x, double y, double velocityX, double velocityY, double maxPrediction, double radius, double weight)
+  void wander(double distance, double radius, double jitter, RandomSource random, double weight)
+  boolean follow(double[] points, int count, double reachRadius, double slowingRadius, double weight)
+  void separate(TraitReader<Transformable> flock, double radius, double weight)
+  void separate(NeighbourGrid grid, double radius, double weight)
+  void align(TraitReader<Transformable> positions, TraitReader<Movable> velocities, double radius, double weight)
+  void align(NeighbourGrid grid, TraitReader<Movable> velocities, double radius, double weight)
+  void cohere(TraitReader<Transformable> flock, double radius, double weight)
+  void cohere(NeighbourGrid grid, double radius, double weight)
+  void avoid(RayCaster caster, ShapeQuery shapes, CollisionSystem objects, int mask, double lookAhead, double minimum, double weight)
+  void apply()
+interface TileContactListener
+  void onTileContact(long object, TileSide side, Box shape)
+enum TileSide
+  LEFT, RIGHT, FLOOR, CEILING
+final class TrackRider
+  static final TraitType<TrackRider> TYPE
+  static final TraitFactory<TrackRider> FACTORY
+  TrackRider()
+  double getGravity()
+  void setGravity(double gravity)
+  double getGripSpeed()
+  void setGripSpeed(double gripSpeed)
+  boolean isRiding()
+  Track getTrack()
+  double getDistance()
+  double getSpeed()
+  double getAngle()
+  void leave()
+final class TrackSystem implements GameSystem
+  static final int SLOT
+  static final double REACH
+  TrackSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<Movable> movables, TraitStorage<Collidable> collidables, TraitStorage<TrackRider> riders)
+  TrackSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<Movable> movables, TraitStorage<Collidable> collidables, TraitStorage<TrackRider> riders, TraitStorage<?>[] excluded)
+  void addTrack(Track track)
+  void removeTrack(Track track)
+  int getTrackCount()
+  Query getQuery()
+  void update(double stepSeconds)
+final class TransformCaptureSystem implements GameSystem
+  static final int SLOT
+  TransformCaptureSystem(World world, TraitStorage<Transformable> transformables)
+  TransformCaptureSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<?>[] excluded)
+  Query getQuery()
+  void update(double stepSeconds)
+final class Transformable
+  static final TraitType<Transformable> TYPE
+  static final TraitFactory<Transformable> FACTORY
+  Transformable()
+  double getX()
+  double getY()
+  void setPosition(double x, double y)
+  double getWidth()
+  double getHeight()
+  void setSize(double width, double height)
+  double getPreviousX()
+  double getPreviousY()
+  void setPreviousPosition(double previousX, double previousY)

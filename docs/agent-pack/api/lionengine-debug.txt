@@ -1,0 +1,83 @@
+# lionengine-debug: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.debug
+
+interface AllocationCounter
+  long getAllocatedBytes()
+final class BodyOutlines
+  static final int DEFAULT_SOLID
+  static final int DEFAULT_SENSOR
+  BodyOutlines(World world, TraitStorage<Transformable> transformables, TraitStorage<RigidBody> bodies)
+  void setColors(int solidColor, int sensorColor)
+  int getSolidColor()
+  int getSensorColor()
+  int draw(CommandBuffer commands, Shapes shapes, ViewTransform view, double alpha)
+final class CollisionBoxes
+  static final int DEFAULT_SOLID
+  static final int DEFAULT_TRIGGER
+  CollisionBoxes(World world, TraitStorage<Transformable> transformables, TraitStorage<Collidable> collidables)
+  void setColors(int solidColor, int triggerColor)
+  int getSolidColor()
+  int getTriggerColor()
+  int draw(CommandBuffer commands, Shapes shapes, ViewTransform view, double alpha)
+final class DebugOverlay
+  static final int DEFAULT_LAYER
+  static final int DEFAULT_MARGIN
+  static final double DEFAULT_BUDGET_SECONDS
+  static final int BACKGROUND
+  static final int TEXT
+  static final int WARNING
+  static final int ERROR
+  static final int WITHIN_BUDGET
+  static final int OVER_BUDGET
+  static final int BUDGET_LINE
+  static final int MAX_BARS
+  static final int GRAPH_HEIGHT
+  static final int PADDING
+  static final int STAT_LINES
+  DebugOverlay(BitmapFont font, Shapes shapes, FrameStats stats, LogConsole console)
+  void setVisible(boolean value)
+  boolean isVisible()
+  void setAllocationCounter(AllocationCounter value)
+  AllocationCounter getAllocationCounter()
+  void setLayer(int value)
+  int getLayer()
+  void setPosition(int left, int top)
+  int getX()
+  int getY()
+  void setBudget(double seconds)
+  double getBudget()
+  void draw(CommandBuffer commands, RenderBackend backend)
+final class FrameStats
+  static final int DEFAULT_FRAMES
+  static final int MAX_FRAMES
+  FrameStats()
+  FrameStats(int frames)
+  void step()
+  void frame(double elapsedSeconds)
+  void clear()
+  int getCapacity()
+  int getCount()
+  double getSeconds(int age)
+  int getSteps(int age)
+  double getTotalSeconds()
+  double getAverageSeconds()
+  double getMaxSeconds()
+  double getFramesPerSecond()
+  double getStepsPerSecond()
+final class LogConsole implements LogSink
+  static final int DEFAULT_LINES
+  static final int DEFAULT_COLUMNS
+  static final int MAX_LINES
+  static final int MAX_COLUMNS
+  LogConsole(LogSink next)
+  LogConsole(int lines, int columns, LogSink next)
+  synchronized void write(LogLevel level, CharSequence message, Throwable error)
+  synchronized void clear()
+  int getCapacity()
+  int getColumns()
+  LogSink getNext()
+  synchronized int getLineCount()
+  synchronized LogLevel getLevel(int index)
+  synchronized void appendLine(int index, StringBuilder target)

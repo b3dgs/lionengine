@@ -1,0 +1,9 @@
+# lionengine-graphics-imageio: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.graphics.imageio
+
+final class ImageIoDecoder implements ImageDecoder
+  ImageIoDecoder()
+  ImageIoDecoder(int maxPixels)
+  PixelBuffer decode(InputStream input)throws IOException

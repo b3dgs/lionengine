@@ -1,0 +1,13 @@
+# lionengine-audio-codec-ogg: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.audio.codec.ogg
+
+final class OggVorbisDecoder implements AudioStreamDecoder
+  static final int DEFAULT_MAX_FRAMES
+  static final int BLOCK_FRAMES
+  OggVorbisDecoder()
+  OggVorbisDecoder(int maxFrames)
+  int getMaxFrames()
+  PcmBuffer decode(InputStream input)throws IOException
+  PcmSource open(InputStream input)throws IOException
