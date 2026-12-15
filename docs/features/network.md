@@ -6,7 +6,7 @@
 - Roadmap phase: Phase 5, see `roadmap.md` (needs only `core` and `test-support`, so it may start earlier if a game needs it)
 - Flow: B of [`change-process.md`](../change-process.md) (new module `network`); ADRs written and accepted
 - Affected modules: `network`, `test-support`, `examples`; `platform-api` and `platform-android` (multicast lock capability, batch 7)
-- Requirements: `REQ-NET-001` to `REQ-NET-017`
+- Requirements: `REQ-NET-001` to `REQ-NET-017`; `REQ-NET-018` (the stream transport, ADR-0400, added by batch 1 of [`editor-attachment.md`](editor-attachment.md))
 - Applicable ADRs: [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0020`](../decisions/0020-no-reflection-factory-registry-and-capability-lookup.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0038`](../decisions/0038-network-model-server-authority-snapshots-prediction.md), [`ADR-0039`](../decisions/0039-network-protocol-transport-sessions-and-defaults.md)
 - Open questions involved: `OQ-183` (the access of `multiplayer` to unreliable messages of more than one datagram, raised by batch 6, resolved by [`ADR-0115`](../decisions/0115-multiplayer-deltas-fragments-relevance-and-convergence.md)); `OQ-184` (resolved by ADR-0117: `multiplayer`'s `Host` holds the multicast lock; a game using `network` alone holds it itself); the Android verification of the socket APIs by the Android job (ADR-0044)
 
@@ -35,6 +35,7 @@ Replication of ECS objects, prediction and interpolation (`multiplayer`); NAT tr
 | Default port | 19880, configurable in `[1024, 65535]`; clients bind an ephemeral port |
 | Datagram payload | at most 1,200 bytes by default, configurable in `[512, 1472]` |
 | Loopback | `LoopbackNetwork` links in-process transports, no socket; delivers at the next poll |
+| TCP (ADR-0400, `REQ-NET-018`) | `StreamTransport` carries the same datagrams over TCP connections, each framed by its length on two bytes, for links that forward TCP only (`adb forward`): the opening side announces the port it listens on, an answer goes through the connection the peer opened, at most 64 connections, an oversized datagram skipped and counted; a server takes it beside its UDP transport (`addTransport`) |
 | Conditions | `ConditionedTransport` wraps any transport with `NetworkConditions`: latency (s), jitter (s), loss, duplication and reordering ratios in `[0, 1]`, seed; deterministic for a seed and a time sequence |
 
 ### Packets (`REQ-NET-003`, `REQ-NET-015`)

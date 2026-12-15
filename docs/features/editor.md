@@ -24,7 +24,7 @@ An editor of the data the engine reads, built on the public contracts of the eng
 
 ## Phases and their feature pages
 
-Each phase can be used on its own ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 10). The pages of phases E1 and E2 exist ([`parameter-schemas.md`](parameter-schemas.md), [`editor-command-line.md`](editor-command-line.md), [`edit-documents.md`](edit-documents.md) and [`in-game-editor.md`](in-game-editor.md)), the page of phase E3 is validated ([`desktop-editor.md`](desktop-editor.md)), the page of phase E4 is validated ([`object-editors.md`](object-editors.md)), the page of phase E5 is written and validated ([`level-format.md`](level-format.md)), and the page of phase E6 is written and proposed ([`editor-attachment.md`](editor-attachment.md)); each later page is written, from [`../templates/FEATURE-TEMPLATE.md`](../templates/FEATURE-TEMPLATE.md), before its phase starts, and its batches then start from it.
+Each phase can be used on its own ([ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 10). The pages of phases E1 and E2 exist ([`parameter-schemas.md`](parameter-schemas.md), [`editor-command-line.md`](editor-command-line.md), [`edit-documents.md`](edit-documents.md) and [`in-game-editor.md`](in-game-editor.md)), the page of phase E3 is validated ([`desktop-editor.md`](desktop-editor.md)), the page of phase E4 is validated ([`object-editors.md`](object-editors.md)), the page of phase E5 is written and validated ([`level-format.md`](level-format.md)), and the page of phase E6 is written and validated ([`editor-attachment.md`](editor-attachment.md)); each later page is written, from [`../templates/FEATURE-TEMPLATE.md`](../templates/FEATURE-TEMPLATE.md), before its phase starts, and its batches then start from it.
 
 | Phase | Content | Feature page | Modules | Requirements | Open questions |
 |---|---|---|---|---|---|
@@ -35,7 +35,7 @@ Each phase can be used on its own ([ADR-0330](../decisions/0330-engine-editor-sc
 | E3 | The Swing shell, the views of the engine, inspectors generated from the schemas, the particle editor | [`desktop-editor.md`](desktop-editor.md) (validated on 2026-12-11, done on 2026-12-12) | `editor`, `editor-swing`, possibly `platform-awt` | `REQ-EDIT-006`, `REQ-EDIT-012` | `OQ-270`, `OQ-271` |
 | E4 | Object definitions, sprite sheets and animations, collision preview | [`object-editors.md`](object-editors.md) (validated on 2026-12-12) | `editor`, `editor-swing`; engine changes in `ecs` and `debug` (its batches 1 and 2) | `REQ-EDIT-012`, `REQ-EDIT-006` | none |
 | E5 | The level format, the level editor, the Tiled and LDtk importers (`import`) | [`level-format.md`](level-format.md) (validated on 2026-12-12, done on 2026-12-13) | `level`, `editor`, `editor-swing`, `edit-live`; engine changes in `tilemap` (a tileset file), `ecs` (the values of a placed object) and `composition` (building a level's objects, [ADR-0333](../decisions/0333-engine-native-level-format.md)) | `REQ-EDIT-008`, `REQ-EDIT-003` (levels), `REQ-EDIT-010` (`import`) | `OQ-272` (answered by decisions 2 to 4 of the page, closed by the ADR of its batch 3) |
-| E6 | The desktop editor attached to a running game, in development builds | [`editor-attachment.md`](editor-attachment.md) (proposed on 2026-12-15) | `edit-live`, `network`, `editor` | `REQ-EDIT-005` (session) | `OQ-273` |
+| E6 | The desktop editor attached to a running game, in development builds | [`editor-attachment.md`](editor-attachment.md) (validated on 2026-12-15) | `edit-live`, `network`, `editor` | `REQ-EDIT-005` (session) | `OQ-273` |
 | E7 | The player editor; the agent server and the commands `apply` and `render`; the distribution of the editor | planned: `player-editor.md`, `editor-agents.md`, `editor-distribution.md` | `edit-live`, `editor` | `REQ-EDIT-005` (player profile), `REQ-EDIT-010`, `REQ-EDIT-011` | none |
 | later | Playtest bots | a later ADR first | `editor` | none yet | none |
 
@@ -116,5 +116,5 @@ modules: planned `level`, `edit`, `edit-live`, `editor`, `editor-swing` (overvie
 requirements: REQ-EDIT-001 to REQ-EDIT-012
 batches: phases E0 to E7 (one feature page each)
 done: E0 (2026-12-10, ADR-0330 to ADR-0337 accepted), E1 (2026-12-10; ADR-0341 and ADR-0342 accepted on 2026-12-11), E2 (2026-12-11, pull requests #1329 and #1331; ADR-0343 to ADR-0349 and ADR-0354), E3 (2026-12-12, ADR-0360 to ADR-0367), E4 (2026-12-12, ADR-0370 to ADR-0377), E5 (2026-12-13, ADR-0379 to ADR-0392)
-remaining: E6 to E7; next: the owner's validation of the page of phase E6 ([`editor-attachment.md`](editor-attachment.md), proposed on 2026-12-15)
+remaining: E6 to E7; next: the batches of phase E6 ([`editor-attachment.md`](editor-attachment.md), validated on 2026-12-15)
 -->
