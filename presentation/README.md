@@ -18,9 +18,25 @@ win when they differ. The figures of the second slide are those of 2026-12-15.
 
 ## Format
 
-Each file is a [Marp](https://marp.app/) deck: plain Markdown, slides separated by `---`, the look set in the
-front-matter, and the speaker notes in HTML comments (each starts with the time at which its slide begins). The images
-are those of [`docs/images/`](../docs/images/) and the logo of the repository root, by relative path.
+Each file is a [Marp](https://marp.app/) deck: plain Markdown, slides separated by `---`, and the speaker notes in HTML
+comments (each starts with the time at which its slide begins). The images are those of
+[`docs/images/`](../docs/images/) and [`docs/logo/`](../docs/logo/README.md), by relative path.
+
+## Template
+
+The look is the theme [`theme/lionengine.css`](theme/lionengine.css), named by `theme: lionengine` in the front-matter
+of a deck:
+
+- the title of a slide (its `# heading`, one line) sits in a band at the top left, at the same place on every slide
+  whatever the height of the content, with the badge of [`docs/logo/`](../docs/logo/README.md) at the top right
+  (`header: '![](../docs/logo/lionengine-badge.svg)'`); the full logo is on the title slide only;
+- the content starts under the band, on a light tinted background; tables and code blocks are white;
+- a slide with `<!-- _class: lead -->` is a title or closing slide: centered, without the band;
+- `<div class="cols">` makes two columns, `<div class="shots">` a grid of three images per row.
+
+A new deck starts from [`theme/template.md`](theme/template.md), which shows each layout: copy it into this folder and
+change the `../../` of its image paths to `../`. The export passes the theme with `--theme-set theme`; in
+"Marp for VS Code", add `presentation/theme/lionengine.css` to the setting `markdown.marp.themes` to preview it.
 
 ## Export
 
@@ -32,13 +48,13 @@ Extract the artifact whole: the HTML files read their images from the folders be
 The same export on a machine, with Node.js and a Chrome or Chromium browser, from the repository root:
 
 ```bash
-scripts/export-presentation.sh <output-folder>
+presentation/export.sh <output-folder>
 ```
 
 For a PowerPoint file, from this folder (the Marp CLI version is the one pinned in the script):
 
 ```bash
-npx @marp-team/marp-cli@4.5.1 --no-stdin agentic-coding.en.md --pptx --allow-local-files
+npx @marp-team/marp-cli@4.5.1 --no-stdin agentic-coding.en.md --theme-set theme --pptx --allow-local-files
 ```
 
 `--allow-local-files` lets the export read the images. Add `--pptx-editable` for a PowerPoint whose text can be edited

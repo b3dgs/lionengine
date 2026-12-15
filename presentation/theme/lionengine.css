@@ -1,0 +1,149 @@
+/* @theme lionengine */
+/*
+ * Template of the LionEngine decks (Marp): import the default theme, then fix the layout of every slide.
+ * - The title (the "# heading" of a slide) sits in a band at the top left, at the same place on every slide,
+ *   whatever the height of the content; a title is one line.
+ * - The content starts right under the band, on a light tinted background; tables and code blocks are white.
+ * - A slide with the class "lead" (<!-- _class: lead -->) is a title or closing slide: centered, no band.
+ * Helpers: <div class="cols"> for two columns, <div class="shots"> for a grid of three images per row.
+ */
+@import 'default';
+
+:root {
+  --accent: #b5651d;
+  --accent-light: #f0a030;
+  --ink: #2a2622;
+  --band-height: 92px;
+  --content-tint: #fbf9f5;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: calc(var(--band-height) + 26px) 60px 56px;
+  font-size: 26px;
+  color: var(--ink);
+  background-color: var(--content-tint);
+  background-image:
+    linear-gradient(#ffffff, #ffffff),
+    radial-gradient(circle at 100% 100%, rgba(240, 160, 48, 0.08), rgba(240, 160, 48, 0) 46%);
+  background-repeat: no-repeat;
+  background-size: 100% var(--band-height), 100% 100%;
+}
+
+section h1 {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--band-height);
+  margin: 0;
+  padding: 0 130px 0 60px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  border-bottom: 4px solid var(--accent-light);
+  color: var(--accent);
+  font-size: 38px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+section h2 {
+  color: var(--accent);
+  font-size: 28px;
+}
+
+/* The badge, top right of the band (front-matter: header: '![](../docs/logo/lionengine-badge.svg)'). */
+section header {
+  position: absolute;
+  top: 0;
+  right: 40px;
+  left: auto;
+  height: var(--band-height);
+  padding: 0;
+  display: flex;
+  align-items: center;
+}
+
+section header img {
+  height: 64px;
+}
+
+section footer {
+  font-size: 14px;
+  color: #9a9186;
+}
+
+section table {
+  font-size: 21px;
+}
+
+section th,
+section td,
+section tr {
+  background-color: #ffffff;
+}
+
+section th {
+  color: var(--accent);
+}
+
+section code {
+  font-size: 0.85em;
+  background-color: rgba(181, 101, 29, 0.1);
+}
+
+section pre {
+  font-size: 18px;
+  background-color: #ffffff;
+  border: 1px solid #e6dccc;
+}
+
+section pre code {
+  background-color: transparent;
+}
+
+section blockquote {
+  font-size: 24px;
+  color: #6b6258;
+  border-left: 5px solid var(--accent-light);
+}
+
+section .cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+}
+
+section .shots img {
+  width: 31%;
+  margin: 2px;
+}
+
+/* Title and closing slides. */
+section.lead {
+  justify-content: center;
+  text-align: center;
+  padding: 60px;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(240, 160, 48, 0.11), rgba(240, 160, 48, 0) 60%);
+  background-size: 100% 100%;
+}
+
+section.lead h1 {
+  position: static;
+  display: block;
+  height: auto;
+  padding: 0;
+  border-bottom: none;
+  margin: 16px 0 22px;
+  font-size: 60px;
+  white-space: normal;
+  overflow: visible;
+}
+
+section.lead header {
+  display: none;
+}

@@ -1,31 +1,19 @@
 ---
 marp: true
-theme: default
+theme: lionengine
 size: 16:9
 paginate: true
 lang: fr
 title: Le développement agentique sur LionEngine
 description: Comment LionEngine v11 est spécifié, construit, vérifié et fusionné avec des agents de développement
+header: '![](../docs/logo/lionengine-badge.svg)'
 footer: LionEngine v11 - développement agentique
-style: |
-  section { font-size: 26px; padding: 50px 60px; }
-  h1 { color: #b5651d; font-size: 44px; }
-  h2 { color: #b5651d; font-size: 28px; }
-  section.lead { text-align: center; justify-content: center; }
-  section.lead h1 { font-size: 60px; }
-  table { font-size: 21px; }
-  code { font-size: 0.85em; }
-  pre { font-size: 18px; }
-  blockquote { font-size: 24px; color: #555; }
-  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
-  .shots img { width: 31%; margin: 2px; }
-  footer { font-size: 14px; color: #999; }
 ---
 
 <!-- _class: lead -->
 <!-- _paginate: false -->
 
-![w:180](../logo.png)
+![w:480](../docs/logo/lionengine-vector.svg)
 
 # Le développement agentique sur LionEngine
 
@@ -39,7 +27,7 @@ mon moteur de jeu 2D en Java.
 Ce n'est pas une présentation sur un outil ou sur un modèle. Elle porte sur le processus autour des agents :
 comment j'écris ce que je veux, comment le travail est découpé, ce qui décide qu'un changement est accepté,
 et comment plusieurs agents travaillent en même temps sans se marcher dessus.
-Tout ce que je montre est dans le dépôt, sur la branche main.
+Tout ce que je montre est dans le dépôt, sur sa branche par défaut, main.
 -->
 
 ---
@@ -47,7 +35,7 @@ Tout ce que je montre est dans le dépôt, sur la branche main.
 # Le projet et le pari
 
 - **LionEngine** : un moteur de jeu 2D en Java, bureau et Android
-- **Version 11** : une réécriture depuis une branche vide, `main`
+- **Version 11** : une réécriture depuis une branche vide, aujourd'hui la branche par défaut `main`
 - Un propriétaire, qui **décide** ; des agents qui **proposent, écrivent et vérifient**
 
 | Au 15 décembre 2026, après environ trois semaines et demie | |
@@ -391,7 +379,7 @@ Une seule vérification requise résume le niveau : la règle de fusion reste si
 - Tant qu'elle est ouverte, **sa correction passe avant tout autre lot**
 - **Une version n'est publiée que depuis un commit dont la barrière est verte**
 
-Entre deux barrières, la branche n'est prouvée que sur Linux x64, Windows x64 et Android : un risque énoncé et accepté.
+Entre deux barrières, la branche n'est prouvée que sur Linux x64, Windows x64 et Android : un risque énoncé et accepté. Un job du build complet **sans runner** (macOS, Windows ARM64) passe avec un avertissement ; un job lancé et en échec bloque.
 
 Jamais, pour obtenir du vert :
 
@@ -407,6 +395,8 @@ automatiquement, avec les jobs en échec et les commits depuis le dernier passag
 Et la règle pour les agents est dans AGENTS.md : tant que cette issue est ouverte,
 la corriger passe avant tout autre lot. Une publication exige une barrière verte sur son commit exact.
 C'est un compromis assumé : de la vitesse sur chaque pull request, la preuve complète une fois par jour.
+Un détail pratique : GitHub n'a souvent pas de runner macOS ou Windows ARM64. Un job qui n'a jamais lancé
+son build passe avec un avertissement, la fusion n'attend donc pas une machine ; un job lancé et en échec bloque toujours.
 Et une courte liste de choses qu'on ne fait jamais pour obtenir du vert.
 -->
 
@@ -655,8 +645,8 @@ Ce sont les jeux qui tirent le moteur.
   lance un jeu sur un écran virtuel, joue des touches, enregistre des captures ; l'agent **lit les images**
 - Une référence avant le changement, la même séquence après : un contrôle, pas un test
 - Chaque texte vu par le joueur est dans des fichiers de chaînes, en **six langues**, écrits dans le même changement
-- Sprites et sons : origine et licence enregistrées pour chaque ressource
-- Empaquetage sans Java ni IDE : des workflows manuels produisent un paquet bureau ou Android d'un jeu
+- Sprites, tuiles et sons sont **générés par des scripts Python** gardés dans le dépôt : reproductibles, relisibles comme un diff, origine et licence enregistrées pour chaque ressource
+- Empaquetage sans Java ni IDE : des workflows manuels produisent un paquet bureau ou Android
 - L'éditeur : chaque fichier de données des exemples et de la vitrine fait l'aller-retour par lui
 
 <!--
@@ -665,8 +655,12 @@ Pour le travail visuel, les tests ne suffisent pas non plus. Un script lance le 
 appuie sur des touches, et enregistre des captures que l'agent regarde ensuite.
 Il prend une référence avant son changement et compare après.
 C'est ainsi que les sprites, les animations et les menus sont relus par l'agent lui-même avant que je les voie.
-Les autres règles des jeux sont des barrières du même genre : tout le texte du joueur en six langues
-dans le même changement, et une origine enregistrée pour chaque ressource.
+Un choix compte beaucoup ici : l'agent ne me livre pas des fichiers image. Il écrit un script Python qui dessine
+les sprites et les tuiles et synthétise les sons, de façon déterministe. On le relance, on obtient les mêmes fichiers.
+Une ressource est donc reproductible, un changement de sprite est un diff de code lisible,
+et l'origine et la licence sont claires.
+Les autres règles des jeux sont des barrières du même genre, comme tout le texte du joueur en six langues
+dans le même changement.
 -->
 
 ---

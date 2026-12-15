@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Exports every deck of presentation/ (Marp Markdown) to PDF and HTML.
 #
-# Usage (from anywhere): scripts/export-presentation.sh <output-folder>
+# Usage (from anywhere): presentation/export.sh <output-folder>
 #
 # Needs Node.js (npx) and a Chrome or Chromium browser (CHROME_PATH names one that is not found by itself).
 # Writes <output-folder>/presentation/<deck>.pdf (speaker notes as PDF annotations) and <deck>.html (press P for the
 # presenter view), and copies the files the decks reference by a relative path above their folder (images of
-# docs/images/, the logo) to the same relative place, so that the HTML files show them when the folder is kept whole.
-# The Marp CLI version is pinned here (docs/dependencies.md).
+# docs/images/ and docs/logo/) to the same relative place, so that the HTML files show them when the folder is kept whole.
+# The decks use the theme of presentation/theme/ (--theme-set). The Marp CLI version is pinned here
+# (docs/dependencies.md).
 set -euo pipefail
 
 MARP_CLI="@marp-team/marp-cli@4.5.1"
@@ -39,9 +40,9 @@ for deck in "${decks[@]}"; do
   name="${deck%.md}"
   # --no-stdin: the CLI otherwise waits for a deck on a standard input that is not a terminal.
   # --no-sandbox: the Chrome sandbox is not available on the Ubuntu runners of GitHub nor in a container.
-  npx --yes "$MARP_CLI" --no-stdin "$deck" --pdf --pdf-notes --allow-local-files --no-sandbox \
+  npx --yes "$MARP_CLI" --no-stdin "$deck" --theme-set theme --pdf --pdf-notes --allow-local-files --no-sandbox \
     -o "$out/presentation/$name.pdf" < /dev/null
-  npx --yes "$MARP_CLI" --no-stdin "$deck" --html --allow-local-files --no-sandbox \
+  npx --yes "$MARP_CLI" --no-stdin "$deck" --theme-set theme --html --allow-local-files --no-sandbox \
     -o "$out/presentation/$name.html" < /dev/null
   test -s "$out/presentation/$name.pdf"
   test -s "$out/presentation/$name.html"

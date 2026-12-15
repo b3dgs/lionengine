@@ -33,7 +33,7 @@
 #   the pull request in its tier, are skipped. It starts benchmark.yml on the target branch the same way, the benchmark trend job, which no pull
 #   request runs (ADR-0269). After a merge that changes the tutorial website or the examples it includes, it starts
 #   website.yml on the target branch the same way, which builds and deploys the site (ADR-0350).
-#   After a merge that changes presentation/ or its export script, it starts presentation.yml the same way, which
+#   After a merge that changes presentation/, it starts presentation.yml the same way, which
 #   exports the decks to PDF and HTML.
 # - Pull requests that accept an ADR or validate a requirement are merged too (owner decision of 2026-11-22): an
 #   agent opens such a pull request only on the owner's explicit request. They are flagged with a notice in the run
@@ -204,7 +204,7 @@ jobs:
       - name: Start the presentation export of the merged branch
         if: steps.state.outputs.open == 'true'
         run: |
-          paths='^(presentation/|scripts/export-presentation\.sh$|\.github/workflows/presentation\.yml$)'
+          paths='^(presentation/|\.github/workflows/presentation\.yml$)'
           if gh pr diff "$URL" --name-only | grep -qE "$paths"; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/presentation.yml/dispatches" -f ref="$BASE"
           else
