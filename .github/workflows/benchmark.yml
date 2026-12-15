@@ -24,6 +24,7 @@ on:
       - 'lionengine-showcase/CLAUDE.md'
       - 'local-agents/**'
       - 'website/**'
+      - 'presentation/**'
       - '*.md'
   workflow_dispatch:
 

@@ -6,8 +6,8 @@
 # Keep Xvfb alive between GLFW clients on both JDKs. A server reset after the last disconnect can
 # race the next window test. The -s option replaces the default screen arguments, so retain them.
 # The documentation check runs in docs-check.yml, and in the linux job for the merge job; a change of documentation
-# and agent instructions only (docs/, .claude/, .agents/, local-agents/, website/, root Markdown files and the AGENTS.md and
-# CLAUDE.md of lionengine-showcase, the list of the paths-ignore below, of benchmark.yml, of the detection in
+# and agent instructions only (docs/, .claude/, .agents/, local-agents/, website/, presentation/, root Markdown files
+# and the AGENTS.md and CLAUDE.md of lionengine-showcase, the list of the paths-ignore below, of benchmark.yml, of the detection in
 # auto-merge-agent-prs.yml and of scripts/build-tier.py: keep the four the same) starts no build.
 # The android job runs the Android/DEX verification of the
 # android/ Gradle build (ADR-0012, ADR-0044, docs/android-compatibility.md). The benchmarks run in a workflow of their
@@ -63,6 +63,7 @@ on:
       - 'lionengine-showcase/CLAUDE.md'
       - 'local-agents/**'
       - 'website/**'
+      - 'presentation/**'
       - '*.md'
   # "labeled": the label "full-build" starts the build again, as the full tier; any other label starts a run that
   # skips every job (changes job) and cancels nothing (concurrency).
@@ -78,6 +79,7 @@ on:
       - 'lionengine-showcase/CLAUDE.md'
       - 'local-agents/**'
       - 'website/**'
+      - 'presentation/**'
       - '*.md'
   # The gate (ADR-0395): the full tier on rewrite/v11, off-peak, skipped when rewrite/v11 has no commit since the
   # last green gate. A schedule runs on the default branch only, which rewrite/v11 is.

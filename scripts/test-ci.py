@@ -73,7 +73,8 @@ class ScopeTest(unittest.TestCase):
     def test_agent_instructions_are_documentation(self):
         code = "lionengine-physics/src/main/java/Shape.java"
         instructions = (".agents/skills/engine-batch/SKILL.md", ".claude/skills/engine-batch/SKILL.md",
-                        "lionengine-showcase/AGENTS.md", "lionengine-showcase/CLAUDE.md", "website/CLAUDE.md")
+                        "lionengine-showcase/AGENTS.md", "lionengine-showcase/CLAUDE.md", "website/CLAUDE.md",
+                        "presentation/README.md", "presentation/agentic-coding.en.md")
         self.assertEqual(planned(code), planned(code, *instructions))
         self.assertEqual("full", planned(code, "lionengine-physics/AGENTS.md")["tier"])
 
