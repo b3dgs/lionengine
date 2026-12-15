@@ -34,9 +34,12 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
  * The game of {@link EditSessionExample}: a loop on a simulated clock, its in-game editor with a reloader of the
- * particle files, and the session of the desktop editor updated once per step, started on a loopback network.
+ * particle files, and the session of the desktop editor updated once per step, started on a loopback network; also the
+ * game of {@link com.b3dgs.lionengine.examples.editor.GameAttachmentExample}.
+ *
+ * @since 11.0.0
  */
-final class SessionGame implements AutoCloseable
+public final class SessionGame implements AutoCloseable
 {
     /** The clock. */
     private final SimulatedClock clock = new SimulatedClock();
@@ -58,7 +61,7 @@ final class SessionGame implements AutoCloseable
      * @param log The log.
      * @param reloads The rates the reloader saw, as events.
      */
-    SessionGame(ResourceProvider storage, Log log, List<String> reloads)
+    public SessionGame(ResourceProvider storage, Log log, List<String> reloads)
     {
         final GameSession[] updated = new GameSession[1];
         loop = new GameLoop(LoopConfig.DEFAULT, clock, log, step -> updated[0].update(), (alpha, elapsed) ->
@@ -84,7 +87,7 @@ final class SessionGame implements AutoCloseable
     /**
      * Runs one step of the game.
      */
-    void step()
+    public void step()
     {
         clock.advance(LoopConfig.DEFAULT.stepNanos());
         loop.iterate();
@@ -95,7 +98,7 @@ final class SessionGame implements AutoCloseable
      *
      * @return The transport.
      */
-    Transport openEditor()
+    public Transport openEditor()
     {
         return network.open(0);
     }
@@ -105,19 +108,19 @@ final class SessionGame implements AutoCloseable
      *
      * @return The address.
      */
-    NetAddress getAddress()
+    public NetAddress getAddress()
     {
         return transport.getLocalAddress();
     }
 
     /**
-     * Returns the clock of the game.
+     * Returns the time of the clock of the game.
      *
-     * @return The clock.
+     * @return The time, in nanoseconds.
      */
-    SimulatedClock getClock()
+    public long nanoTime()
     {
-        return clock;
+        return clock.nanoTime();
     }
 
     /**
@@ -125,7 +128,7 @@ final class SessionGame implements AutoCloseable
      *
      * @return The code.
      */
-    String getCode()
+    public String getCode()
     {
         return session.getCode();
     }
@@ -135,7 +138,7 @@ final class SessionGame implements AutoCloseable
      *
      * @return The notice.
      */
-    String getNotice()
+    public String getNotice()
     {
         return editor.getNotice();
     }

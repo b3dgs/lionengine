@@ -181,3 +181,6 @@
 + REQ-EDIT-004 | ADR | ADR-0401
 + REQ-EDIT-005 | Tests | editor-attachment batch 3 (2026-12-15): `GameSessionTest` of `edit-session` (the session off until started, the pairing code of six digits, a wrong code refused and a new code after five, a second editor refused, the hello and the journal, groups both ways with no echo, the refusals, a text in parts, the controls, the end), `SessionProtocolTest`, `SessionSocketTest` (UDP and TCP on `127.0.0.1`), `EditSessionExampleTest`
 + REQ-EDIT-005 | ADR | ADR-0402
++ REQ-EDIT-005 | Tests | editor-attachment batch 4 (2026-12-15): `GameAttachmentTest` of `editor` (a workspace of the examples' files attached to a `GameSession` over `LoopbackNetwork`: the journal of the run replayed, a change of the window reaching the game's reloader, a change of the game in the window with no echo, a different document and its project version, a group skipped, a key left out, a refused group undone or kept, the controls, the end, a wrong code) and `GameAttachmentExampleTest` of `examples`
++ REQ-EDIT-005 | ADR | ADR-0403
++ REQ-EDIT-012 | ADR | ADR-0403

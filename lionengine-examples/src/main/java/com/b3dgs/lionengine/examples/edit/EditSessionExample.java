@@ -85,7 +85,7 @@ public final class EditSessionExample
         try (SessionGame game = new SessionGame(storage, log, events))
         {
             events.add(NOTICE + game.getNotice());
-            try (EditorLink link = new EditorLink(listener, game.getClock()::nanoTime))
+            try (EditorLink link = new EditorLink(listener, game::nanoTime))
             {
                 link.connect(game.openEditor(), game.getAddress(), game.getCode(), EDITOR);
                 for (int i = 0; i < STEPS && !listener.done; i++)
