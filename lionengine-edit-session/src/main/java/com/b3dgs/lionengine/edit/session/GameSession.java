@@ -87,7 +87,7 @@ public final class GameSession implements AutoCloseable
     /** Message of a refused group the inbox did not take. */
     private static final String NOT_POSTED = "Group not posted: the game's inbox is full or its editor closed";
     /** Prefix of the log lines. */
-    private static final String LOG = "Edit session: ";
+    private static final String PREFIX = "Edit session: ";
 
     /** The in-game editor. */
     private final LiveEditor editor;
@@ -97,16 +97,18 @@ public final class GameSession implements AutoCloseable
     private final NetworkTime time;
     /** The log. */
     private final Log log;
-    /** The source of the codes. */
-    private final SecureRandom random = new SecureRandom();
     /** The texts sent. */
     private final TextSender sender = new TextSender();
     /** The texts received. */
     private final TextReceiver receiver = new TextReceiver();
     /** The groups of the editor posted and not yet answered, in order: player id and number. */
     private final Deque<int[]> posted = new ArrayDeque<>();
-    /** The listener of the in-game editor and of the server. */
-    private final Listener listener = new Listener();
+    /** The listener of the in-game editor. */
+    private final EditorEvents editorEvents = new EditorEvents();
+    /** The listener of the players of the server. */
+    private final Players players = new Players();
+    /** The check of the pairing code. */
+    private final Codes codes = new Codes();
     /** The server, {@code null} when stopped. */
     private NetworkServer server;
     /** The code, empty when stopped. */
@@ -170,12 +172,12 @@ public final class GameSession implements AutoCloseable
         {
             server.addTransport(transports.get(i));
         }
-        server.setAuthenticator(listener);
-        server.addPlayerListener(listener);
+        server.setAuthenticator(codes);
+        server.addPlayerListener(players);
         server.addMessageListener(SessionMessages.PART, (id, part) -> receive(part));
         server.addMessageListener(SessionMessages.RECEIVED, (id, transfer) -> sender.received());
         server.addMessageListener(SessionMessages.CONTROL, (id, control) -> control(control));
-        editor.addListener(listener);
+        editor.addListener(editorEvents);
         port = transports.get(0).getLocalAddress().getPort();
         drawCode();
     }
@@ -249,13 +251,13 @@ public final class GameSession implements AutoCloseable
         {
             final NetworkServer stopped = server;
             server = null;
-            editor.removeListener(listener);
+            editor.removeListener(editorEvents);
             stopped.close();
             detach();
             posted.clear();
             code = "";
             editor.setNotice("");
-            log.log(LogLevel.INFO, LOG + "stopped");
+            log.log(LogLevel.INFO, PREFIX + "stopped");
         }
     }
 
@@ -277,12 +279,12 @@ public final class GameSession implements AutoCloseable
         final StringBuilder digits = new StringBuilder(SessionProtocol.CODE_LENGTH);
         for (int i = 0; i < SessionProtocol.CODE_LENGTH; i++)
         {
-            digits.append((char) ('0' + random.nextInt(DIGITS)));
+            digits.append((char) ('0' + codes.nextDigit()));
         }
         code = digits.toString();
         wrongCodes = 0;
         showCode();
-        log.log(LogLevel.INFO, LOG + editor.getNotice());
+        log.log(LogLevel.INFO, PREFIX + editor.getNotice());
     }
 
     /**
@@ -305,28 +307,13 @@ public final class GameSession implements AutoCloseable
     }
 
     /**
-     * Sends the hello and the journal of the run.
-     */
-    private void sendHello()
-    {
-        final List<JournalGroup> journal = editor.getJournalGroups();
-        sentPaused = editor.isPaused();
-        sentSlowdown = editor.getSlowdown();
-        sender.add(Part.HELLO, 0, SessionHello.describe(editor, config, journal).toBytes());
-        if (!sender.add(Part.JOURNAL, 0, Groups.toBytes(journal)))
-        {
-            log.log(LogLevel.WARNING, LOG + "journal of the run over 16 MiB not sent, groups", journal.size());
-        }
-    }
-
-    /**
      * Sends the state of the simulation.
      */
     private void sendState()
     {
         sentPaused = editor.isPaused();
         sentSlowdown = editor.getSlowdown();
-        server.send(player, SessionMessages.STATE, SessionMessages.state(sentPaused, sentSlowdown));
+        server.send(player, SessionMessages.STATE, SessionMessages.createState(sentPaused, sentSlowdown));
     }
 
     /**
@@ -336,10 +323,10 @@ public final class GameSession implements AutoCloseable
      */
     private void receive(Part part)
     {
-        server.send(player, SessionMessages.RECEIVED, Integer.valueOf(part.getTransfer()));
+        server.send(player, SessionMessages.RECEIVED, Integer.valueOf(part.transfer()));
         if (!receiver.receive(part, this::text))
         {
-            log.log(LogLevel.WARNING, LOG + "part out of order, transfer", part.getTransfer());
+            log.log(LogLevel.WARNING, PREFIX + "part out of order, transfer", part.transfer());
             server.kick(player, "Invalid part");
         }
     }
@@ -375,7 +362,7 @@ public final class GameSession implements AutoCloseable
             }
             catch (final DefinitionException | IllegalArgumentException exception)
             {
-                refusal = exception.getMessage();
+                refusal = Groups.reason(exception);
             }
             if (refusal != null)
             {
@@ -384,7 +371,7 @@ public final class GameSession implements AutoCloseable
         }
         else
         {
-            log.log(LogLevel.WARNING, LOG + "text ignored, kind", kind);
+            log.log(LogLevel.WARNING, PREFIX + "text ignored, kind", kind);
         }
     }
 
@@ -397,7 +384,7 @@ public final class GameSession implements AutoCloseable
      */
     private void refuse(int number, String key, String message)
     {
-        server.send(player, SessionMessages.REFUSED, SessionMessages.refused(number, key, message));
+        server.send(player, SessionMessages.REFUSED, SessionMessages.createRefused(number, key, message));
     }
 
     /**
@@ -412,8 +399,8 @@ public final class GameSession implements AutoCloseable
             case SessionMessages.Control.PAUSE -> editor.pause();
             case SessionMessages.Control.RESUME -> editor.resume();
             case SessionMessages.Control.STEP -> editor.step();
-            case SessionMessages.Control.SLOWDOWN -> slowdown(control.slowdown());
-            default -> log.log(LogLevel.WARNING, LOG + "unknown control", control.command());
+            case SessionMessages.Control.SLOW -> slowdown(control.slowdown());
+            default -> log.log(LogLevel.WARNING, PREFIX + "unknown control", control.command());
         }
         sendState();
     }
@@ -431,7 +418,22 @@ public final class GameSession implements AutoCloseable
         }
         else
         {
-            log.log(LogLevel.WARNING, LOG + "invalid slowdown", slowdown);
+            log.log(LogLevel.WARNING, PREFIX + "invalid slowdown", slowdown);
+        }
+    }
+
+    /**
+     * Sends the hello and the journal of the run.
+     */
+    void sendHello()
+    {
+        final List<JournalGroup> journal = editor.getJournalGroups();
+        sentPaused = editor.isPaused();
+        sentSlowdown = editor.getSlowdown();
+        sender.add(Part.HELLO, 0, SessionHello.describe(editor, config, journal).toBytes());
+        if (!sender.add(Part.JOURNAL, 0, Groups.toBytes(journal)))
+        {
+            log.log(LogLevel.WARNING, PREFIX + "journal of the run over 16 MiB not sent, groups", journal.size());
         }
     }
 
@@ -440,7 +442,7 @@ public final class GameSession implements AutoCloseable
      *
      * @return The number of the group if it is of the attached editor, {@code 0} otherwise.
      */
-    private int takePosted()
+    int takePosted()
     {
         final int[] first = posted.poll();
         int number = 0;
@@ -452,14 +454,14 @@ public final class GameSession implements AutoCloseable
     }
 
     /**
-     * Listens to the in-game editor and to the server.
+     * Listens to the in-game editor: the groups applied go to the attached editor, a remote one answered.
      */
-    private final class Listener implements LiveListener, PlayerListener, Authenticator
+    private final class EditorEvents implements LiveListener
     {
         /**
          * Creates the listener.
          */
-        Listener()
+        EditorEvents()
         {
             super();
         }
@@ -495,6 +497,20 @@ public final class GameSession implements AutoCloseable
                 refuse(number, key.path(), refusal.getMessage());
             }
         }
+    }
+
+    /**
+     * Listens to the players of the server: the attached editor.
+     */
+    private final class Players implements PlayerListener
+    {
+        /**
+         * Creates the listener.
+         */
+        Players()
+        {
+            super();
+        }
 
         @Override
         public void onPlayerJoined(PlayerInfo info)
@@ -502,7 +518,7 @@ public final class GameSession implements AutoCloseable
             player = info.getId();
             editorName = info.getName();
             editor.setNotice(NOTICE_ATTACHED + editorName);
-            log.log(LogLevel.INFO, LOG + NOTICE_ATTACHED + editorName);
+            log.log(LogLevel.INFO, PREFIX + NOTICE_ATTACHED + editorName);
             sendHello();
         }
 
@@ -512,12 +528,39 @@ public final class GameSession implements AutoCloseable
             if (info.getId() == player)
             {
                 detach();
-                log.log(LogLevel.INFO, LOG + "editor left, " + reason);
+                log.log(LogLevel.INFO, PREFIX + "editor left, " + reason);
                 if (server != null)
                 {
                     showCode();
                 }
             }
+        }
+    }
+
+    /**
+     * Checks the pairing code typed by an editor.
+     */
+    private final class Codes implements Authenticator
+    {
+        /** The source of the codes. */
+        private final SecureRandom random = new SecureRandom();
+
+        /**
+         * Creates the listener.
+         */
+        Codes()
+        {
+            super();
+        }
+
+        /**
+         * Draws a digit of a code.
+         *
+         * @return The digit, in {@code [0, 9]}.
+         */
+        int nextDigit()
+        {
+            return random.nextInt(DIGITS);
         }
 
         @Override
@@ -537,7 +580,7 @@ public final class GameSession implements AutoCloseable
             {
                 refusal = SessionProtocol.WRONG_CODE;
                 wrongCodes++;
-                log.log(LogLevel.WARNING, LOG + "wrong pairing code from " + address);
+                log.log(LogLevel.WARNING, PREFIX + "wrong pairing code from " + address);
                 if (wrongCodes >= SessionProtocol.MAX_WRONG_CODES)
                 {
                     drawCode();

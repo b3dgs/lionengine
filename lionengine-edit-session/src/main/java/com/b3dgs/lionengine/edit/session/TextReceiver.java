@@ -51,17 +51,17 @@ final class TextReceiver
      */
     private boolean isValid(Part part)
     {
-        final boolean kind = part.getKind() >= 0 && part.getKind() <= Part.LAST_KIND;
-        final boolean count = part.getCount() >= 1 && part.getCount() <= MAX_PARTS;
-        final boolean header = kind && count && part.getIndex() < part.getCount();
+        final boolean kind = part.kind() >= 0 && part.kind() <= Part.LAST_KIND;
+        final boolean count = part.count() >= 1 && part.count() <= MAX_PARTS;
+        final boolean header = kind && count && part.index() < part.count();
         final boolean order;
         if (bytes == null)
         {
-            order = part.getIndex() == 0;
+            order = part.index() == 0;
         }
         else
         {
-            order = part.getTransfer() == transfer && part.getIndex() == next;
+            order = part.transfer() == transfer && part.index() == next;
         }
         return header && order;
     }
@@ -80,16 +80,16 @@ final class TextReceiver
         {
             if (bytes == null)
             {
-                bytes = new ByteArrayOutputStream(Math.min(part.getCount(), 2) * SessionProtocol.PART_SIZE);
-                transfer = part.getTransfer();
+                bytes = new ByteArrayOutputStream(Math.min(part.count(), 2) * SessionProtocol.PART_SIZE);
+                transfer = part.transfer();
             }
-            bytes.write(part.getBytes(), 0, part.getBytes().length);
-            next = part.getIndex() + 1;
-            if (next == part.getCount())
+            bytes.write(part.bytes(), 0, part.bytes().length);
+            next = part.index() + 1;
+            if (next == part.count())
             {
                 final byte[] text = bytes.toByteArray();
                 clear();
-                input.text(part.getKind(), part.getNumber(), text);
+                input.text(part.kind(), part.number(), text);
             }
         }
         else

@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.network.ConnectionState;
+import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.Transport;
 
 /**
@@ -322,13 +323,15 @@ final class GameSessionTest
         assertNull(fixture.link.getHello());
         assertEquals(ConnectionState.DISCONNECTED, fixture.link.getState());
         final Transport game = fixture.start();
-        assertThrows(IllegalStateException.class, () -> fixture.session.start(List.of(game)));
-        assertThrows(IllegalArgumentException.class, () -> fixture.session.start(List.of()));
+        final List<Transport> started = List.of(game);
+        final List<Transport> none = List.of();
+        assertThrows(IllegalStateException.class, () -> fixture.session.start(started));
+        assertThrows(IllegalArgumentException.class, () -> fixture.session.start(none));
         fixture.connect(fixture.link, game, fixture.session.getCode());
-        assertThrows(IllegalStateException.class,
-                     () -> fixture.link.connect(SessionWay.UDP, game.getLocalAddress(), "1", "x"));
+        final NetAddress address = game.getLocalAddress();
+        assertThrows(IllegalStateException.class, () -> fixture.link.connect(SessionWay.UDP, address, "1", "x"));
         fixture.session.close();
-        assertThrows(IllegalStateException.class, () -> fixture.session.start(List.of(game)));
+        assertThrows(IllegalStateException.class, () -> fixture.session.start(started));
         assertThrows(IllegalArgumentException.class,
                      () -> new GameSession(null, SessionFixture.CONFIG, fixture.time, fixture.log));
         assertThrows(IllegalArgumentException.class, () -> new EditorLink(null, fixture.time));

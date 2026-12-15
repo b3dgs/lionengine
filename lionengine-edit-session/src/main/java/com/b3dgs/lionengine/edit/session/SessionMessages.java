@@ -92,7 +92,7 @@ final class SessionMessages
      * @param message The message of the refusal.
      * @return The message.
      */
-    static Refused refused(int number, String key, String message)
+    static Refused createRefused(int number, String key, String message)
     {
         return new Refused(number, cut(key, MAX_KEY), cut(message, MAX_MESSAGE));
     }
@@ -104,7 +104,7 @@ final class SessionMessages
      * @param slowdown The slowdown.
      * @return The message.
      */
-    static State state(boolean paused, int slowdown)
+    static State createState(boolean paused, int slowdown)
     {
         return new State(paused, slowdown);
     }
@@ -145,8 +145,8 @@ final class SessionMessages
     /**
      * A control of the simulation.
      *
-     * @param command The command: {@link #PAUSE}, {@link #RESUME}, {@link #STEP} or {@link #SLOWDOWN}.
-     * @param slowdown The slowdown of {@link #SLOWDOWN}, {@code 0} otherwise.
+     * @param command The command: {@link #PAUSE}, {@link #RESUME}, {@link #STEP} or {@link #SLOW}.
+     * @param slowdown The slowdown of {@link #SLOW}, {@code 0} otherwise.
      */
     record Control(int command, int slowdown)
     {
@@ -157,7 +157,7 @@ final class SessionMessages
         /** Runs one step of the paused world. */
         static final int STEP = 2;
         /** Sets the slowdown. */
-        static final int SLOWDOWN = 3;
+        static final int SLOW = 3;
     }
 
     /**

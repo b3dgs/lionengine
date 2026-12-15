@@ -44,9 +44,9 @@ import java.util.List;
  * <p>
  * At most {@link #MAX_CONNECTIONS} connections are open at once; a connection accepted beyond is closed at once, and a
  * datagram to a new peer beyond is counted in {@link #getSendFailures()}. A datagram that does not fit in the output
- * buffer of its connection ({@value StreamConnection#OUTPUT} bytes, written as the socket takes them) is not sent and
- * counted too. A connection refused, closed or failed drops what it held, as a lost datagram: nothing is thrown into
- * game code, and the session above times out. A received datagram larger than the maximum payload is skipped and
+ * buffer of its connection ({@value StreamConnection#OUTPUT_SIZE} bytes, written as the socket takes them) is not sent
+ * and counted too. A connection refused, closed or failed drops what it held, as a lost datagram: nothing is thrown
+ * into game code, and the session above times out. A received datagram larger than the maximum payload is skipped and
  * counted ({@link #getOversizedDrops()}).
  * </p>
  *

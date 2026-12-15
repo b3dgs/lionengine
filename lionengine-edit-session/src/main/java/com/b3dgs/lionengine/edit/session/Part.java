@@ -16,10 +16,20 @@
  */
 package com.b3dgs.lionengine.edit.session;
 
+import java.util.Arrays;
+import java.util.Objects;
+
 /**
  * A part of a text of the session: the hello, the journal of the run or a group, as UTF-8 bytes of JSON.
+ *
+ * @param transfer The number of the transfer, counted by its sender from 1.
+ * @param kind The kind of the text.
+ * @param number The number of the group of the editor, {@code 0} for any other text.
+ * @param index The index of the part, from 0.
+ * @param count The parts of the text.
+ * @param bytes The bytes of the part, owned by the part, not copied.
  */
-final class Part
+record Part(int transfer, int kind, int number, int index, int count, byte[] bytes)
 {
     /** Kind of the hello of the game. */
     static final int HELLO = 0;
@@ -30,96 +40,33 @@ final class Part
     /** Last kind. */
     static final int LAST_KIND = GROUP;
 
-    /** The number of the transfer, counted by its sender from 1. */
-    private final int transfer;
-    /** The kind of the text. */
-    private final int kind;
-    /** The number of the group of the editor, {@code 0} for any other text. */
-    private final int number;
-    /** The index of the part, from 0. */
-    private final int index;
-    /** The parts of the text. */
-    private final int count;
-    /** The bytes of the part, owned by the part. */
-    private final byte[] bytes;
-
-    /**
-     * Creates a part.
-     *
-     * @param transfer The number of the transfer.
-     * @param kind The kind of the text.
-     * @param number The number of the group of the editor, {@code 0} for any other text.
-     * @param index The index of the part.
-     * @param count The parts of the text.
-     * @param bytes The bytes of the part, kept.
-     */
-    Part(int transfer, int kind, int number, int index, int count, byte[] bytes)
+    @Override
+    public boolean equals(Object object)
     {
-        this.transfer = transfer;
-        this.kind = kind;
-        this.number = number;
-        this.index = index;
-        this.count = count;
-        this.bytes = bytes;
+        return object instanceof Part other
+               && transfer == other.transfer
+               && kind == other.kind
+               && number == other.number
+               && index == other.index
+               && count == other.count
+               && Arrays.equals(bytes, other.bytes);
     }
 
-    /**
-     * Returns the number of the transfer.
-     *
-     * @return The number.
-     */
-    int getTransfer()
+    @Override
+    public int hashCode()
     {
-        return transfer;
+        return Objects.hash(Integer.valueOf(transfer),
+                            Integer.valueOf(kind),
+                            Integer.valueOf(number),
+                            Integer.valueOf(index),
+                            Integer.valueOf(count),
+                            Integer.valueOf(Arrays.hashCode(bytes)));
     }
 
-    /**
-     * Returns the kind of the text.
-     *
-     * @return The kind.
-     */
-    int getKind()
+    @Override
+    public String toString()
     {
-        return kind;
-    }
-
-    /**
-     * Returns the number of the group.
-     *
-     * @return The number, {@code 0} for a text that is not a group of the editor.
-     */
-    int getNumber()
-    {
-        return number;
-    }
-
-    /**
-     * Returns the index of the part.
-     *
-     * @return The index.
-     */
-    int getIndex()
-    {
-        return index;
-    }
-
-    /**
-     * Returns the parts of the text.
-     *
-     * @return The count.
-     */
-    int getCount()
-    {
-        return count;
-    }
-
-    /**
-     * Returns the bytes of the part.
-     *
-     * @return The bytes, not copied.
-     */
-    byte[] getBytes()
-    {
-        return bytes;
+        return "Part[transfer=" + transfer + ", kind=" + kind + ", number=" + number + ", index=" + index + ", count="
+               + count + ", bytes=" + bytes.length + "]";
     }
 }

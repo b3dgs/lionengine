@@ -27,7 +27,6 @@ import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.JournalGroup;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.session.EditorLink;
-import com.b3dgs.lionengine.edit.session.LinkListener;
 import com.b3dgs.lionengine.edit.session.SessionDocument;
 import com.b3dgs.lionengine.edit.session.SessionHello;
 import com.b3dgs.lionengine.edit.session.SessionWay;
@@ -111,7 +110,7 @@ public final class GameAttachment implements AutoCloseable
         }
         this.workspace = workspace;
         this.listener = listener;
-        link = new EditorLink(new Link(), time);
+        link = new EditorLink(new GameEvents(this), time);
         links = new DocumentLinks(workspace);
     }
 
@@ -339,18 +338,101 @@ public final class GameAttachment implements AutoCloseable
     }
 
     /**
+     * Links the documents of the hello of the game and starts following the workspace.
+     *
+     * @param hello The hello.
+     */
+    void helloFromGame(SessionHello hello)
+    {
+        stopListening();
+        for (final SessionDocument document : hello.documents())
+        {
+            links.setGameHash(document.key(), document.hash());
+            links.link(document.key());
+        }
+        workspace.addListener(changes);
+        listening = true;
+        listener.attached(hello);
+    }
+
+    /**
+     * Replays the journal of the run of the game, then tells the documents linked.
+     *
+     * @param journal The journal.
+     */
+    void journalFromGame(Journal journal)
+    {
+        final List<JournalGroup> groups = journal.getGroups();
+        for (final JournalGroup group : groups)
+        {
+            replay(group);
+        }
+        listener.linked(links.getDifferent(), links.getLeftOut());
+    }
+
+    /**
+     * Replays a group of the journal of the game, keeping the hash the hello gave.
+     *
+     * @param group The group.
+     */
+    private void replay(JournalGroup group)
+    {
+        final String key = group.getDocument();
+        final String hash = links.getGameHash(key);
+        applyFromGame(group);
+        links.setGameHash(key, hash);
+    }
+
+    /**
+     * Keeps the hash of the game's document after a group of the window it applied.
+     *
+     * @param number The number of the group.
+     * @param key The key of its document.
+     * @param hash The hash of the game's document after it.
+     */
+    void appliedByGame(int number, String key, String hash)
+    {
+        sent.remove(Integer.valueOf(number));
+        links.setGameHash(key, hash);
+    }
+
+    /**
+     * Ends the attachment and tells why.
+     *
+     * @param rejection Why the game refused the window, {@code null} if it did not.
+     * @param reason Why the link ended.
+     * @param text The text of the game, {@code null} or empty if none.
+     */
+    void endedByGame(RejectReason rejection, DisconnectReason reason, String text)
+    {
+        stopListening();
+        final Object why = rejection == null ? reason : rejection;
+        listener.ended(text == null || text.isEmpty() ? String.valueOf(why) : why + ": " + text);
+    }
+
+    /**
+     * Returns the listener of the attachment.
+     *
+     * @return The listener.
+     */
+    AttachmentListener getListener()
+    {
+        return listener;
+    }
+
+    /**
      * Applies a group of the game to the workspace by the replay rule.
      *
      * @param group The group.
      */
-    private void applyFromGame(JournalGroup group)
+    void applyFromGame(JournalGroup group)
     {
         final String key = group.getDocument();
         final File file = links.link(key);
         final EditDocument document = file == null ? null : links.document(file);
         if (document == null)
         {
-            listener.skipped(key, NO_FILE);
+            listener.skipped(key, links.getProblem(NO_FILE));
         }
         else if (document.getHash().equals(group.getBase()) || hasTest(group))
         {
@@ -366,7 +448,7 @@ public final class GameAttachment implements AutoCloseable
             }
             catch (final DefinitionException | ResourceException | IllegalStateException exception)
             {
-                listener.skipped(key, String.valueOf(exception.getMessage()));
+                listener.skipped(key, DocumentLinks.describe(exception));
             }
             finally
             {
@@ -401,7 +483,7 @@ public final class GameAttachment implements AutoCloseable
      * @param number The number of the group.
      * @param message The message of the refusal.
      */
-    private void refusedByGame(int number, String message)
+    void refusedByGame(int number, String message)
     {
         final Sent group = sent.remove(Integer.valueOf(number));
         if (group != null)
@@ -434,96 +516,5 @@ public final class GameAttachment implements AutoCloseable
     private record Sent(File file, int revision)
     {
         // Value of the attachment.
-    }
-
-    /**
-     * Listens to the link.
-     */
-    private final class Link implements LinkListener
-    {
-        /**
-         * Creates the listener.
-         */
-        Link()
-        {
-            super();
-        }
-
-        @Override
-        public void hello(SessionHello hello)
-        {
-            stopListening();
-            for (final SessionDocument document : hello.documents())
-            {
-                links.setGameHash(document.key(), document.hash());
-                links.link(document.key());
-            }
-            workspace.addListener(changes);
-            listening = true;
-            listener.attached(hello);
-        }
-
-        @Override
-        public void journal(Journal journal)
-        {
-            final List<JournalGroup> groups = journal.getGroups();
-            for (final JournalGroup group : groups)
-            {
-                replay(group);
-            }
-            listener.linked(links.getDifferent(), links.getLeftOut());
-        }
-
-        /**
-         * Replays a group of the journal of the game, keeping the hash the hello gave.
-         *
-         * @param group The group.
-         */
-        private void replay(JournalGroup group)
-        {
-            final String key = group.getDocument();
-            final String hash = links.getGameHash(key);
-            applyFromGame(group);
-            links.setGameHash(key, hash);
-        }
-
-        @Override
-        public void group(JournalGroup group)
-        {
-            applyFromGame(group);
-        }
-
-        @Override
-        public void applied(int number, String key, int revision, String hash)
-        {
-            sent.remove(Integer.valueOf(number));
-            links.setGameHash(key, hash);
-        }
-
-        @Override
-        public void refused(int number, String key, String message)
-        {
-            refusedByGame(number, message);
-        }
-
-        @Override
-        public void state(boolean paused, int slowdown)
-        {
-            listener.state(paused, slowdown);
-        }
-
-        @Override
-        public void invalid(String message)
-        {
-            listener.skipped("", message);
-        }
-
-        @Override
-        public void ended(RejectReason rejection, DisconnectReason reason, String text)
-        {
-            stopListening();
-            final Object why = rejection == null ? reason : rejection;
-            listener.ended(text == null || text.isEmpty() ? String.valueOf(why) : why + ": " + text);
-        }
     }
 }

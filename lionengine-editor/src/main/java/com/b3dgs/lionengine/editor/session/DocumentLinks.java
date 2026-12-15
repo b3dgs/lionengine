@@ -21,8 +21,10 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -45,7 +47,9 @@ final class DocumentLinks
     /** The hash of the game's document, by key, when known. */
     private final Map<String, String> hashes = new HashMap<>();
     /** The keys with no file in the project, in order. */
-    private final List<String> leftOut = new ArrayList<>();
+    private final Set<String> leftOut = new LinkedHashSet<>();
+    /** Why the last file could not be opened, {@code null} if none failed since the last link or document. */
+    private String problem;
 
     /**
      * Creates empty links.
@@ -65,6 +69,7 @@ final class DocumentLinks
      */
     File link(String key)
     {
+        problem = null;
         File file = files.get(key);
         if (file == null)
         {
@@ -74,7 +79,7 @@ final class DocumentLinks
                 files.put(key, file);
                 keys.put(file, key);
             }
-            else if (!leftOut.contains(key))
+            else
             {
                 leftOut.add(key);
             }
@@ -122,7 +127,7 @@ final class DocumentLinks
             }
             catch (final IOException | DefinitionException | ResourceException exception)
             {
-                same = false;
+                problem = describe(exception);
             }
         }
         return same;
@@ -145,7 +150,7 @@ final class DocumentLinks
             }
             catch (final IOException | DefinitionException | ResourceException exception)
             {
-                document = null;
+                problem = describe(exception);
             }
         }
         return document;
@@ -214,6 +219,29 @@ final class DocumentLinks
     }
 
     /**
+     * Describes an error of a file or of a group for a report.
+     *
+     * @param exception The error.
+     * @return Its message, its class name if it has none.
+     */
+    static String describe(Exception exception)
+    {
+        final String message = exception.getMessage();
+        return message == null ? exception.getClass().getName() : message;
+    }
+
+    /**
+     * Returns why the last file could not be opened, or a default reason.
+     *
+     * @param otherwise The reason when no file failed to open.
+     * @return The reason.
+     */
+    String getProblem(String otherwise)
+    {
+        return problem == null ? otherwise : problem;
+    }
+
+    /**
      * Returns the keys with no file.
      *
      * @return The keys, in order; a copy.
@@ -232,5 +260,6 @@ final class DocumentLinks
         keys.clear();
         hashes.clear();
         leftOut.clear();
+        problem = null;
     }
 }

@@ -169,8 +169,8 @@ final class GameAttachmentTest
             assertEquals(7L, fixture.gameDrag());
             assertEquals(List.of(), fixture.attachment.getDifferent());
             assertThrows(IllegalArgumentException.class, () -> fixture.attachment.sendProjectVersion(null));
-            assertThrows(IllegalArgumentException.class,
-                         () -> fixture.attachment.sendProjectVersion(new File("unknown.json")));
+            final File unknown = new File("unknown.json");
+            assertThrows(IllegalArgumentException.class, () -> fixture.attachment.sendProjectVersion(unknown));
         }
     }
 
@@ -349,8 +349,9 @@ final class GameAttachmentTest
                          () -> new GameAttachment(null, fixture.events, fixture.time));
             assertThrows(IllegalArgumentException.class,
                          () -> new GameAttachment(fixture.workspace, null, fixture.time));
+            final NetAddress address = NetAddress.parse("127.0.0.1", 1);
             assertThrows(IllegalArgumentException.class,
-                         () -> fixture.attachment.connect((SessionWay) null, NetAddress.parse("127.0.0.1", 1), "1", "E"));
+                         () -> fixture.attachment.connect((SessionWay) null, address, "1", "E"));
         }
     }
 

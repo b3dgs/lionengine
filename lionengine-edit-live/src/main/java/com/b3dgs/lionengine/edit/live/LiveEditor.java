@@ -441,7 +441,7 @@ public final class LiveEditor
      */
     public void removeListener(LiveListener listener)
     {
-        listeners.remove(listener);
+        listeners.removeIf(added -> added == listener);
     }
 
     /**

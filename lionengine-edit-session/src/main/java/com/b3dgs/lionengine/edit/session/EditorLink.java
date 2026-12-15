@@ -223,7 +223,7 @@ public final class EditorLink implements AutoCloseable
         {
             throw new IllegalArgumentException("Invalid slowdown: " + slowdown);
         }
-        control(SessionMessages.Control.SLOWDOWN, slowdown);
+        control(SessionMessages.Control.SLOW, slowdown);
     }
 
     /**
@@ -339,10 +339,10 @@ public final class EditorLink implements AutoCloseable
      */
     private void receive(Part part)
     {
-        client.send(SessionMessages.RECEIVED, Integer.valueOf(part.getTransfer()));
+        client.send(SessionMessages.RECEIVED, Integer.valueOf(part.transfer()));
         if (!receiver.receive(part, this::text))
         {
-            listener.invalid("Part out of order: transfer " + part.getTransfer() + ", part " + part.getIndex());
+            listener.invalid("Part out of order: transfer " + part.transfer() + ", part " + part.index());
         }
     }
 
@@ -357,23 +357,20 @@ public final class EditorLink implements AutoCloseable
     {
         try
         {
-            if (kind == Part.HELLO)
+            switch (kind)
             {
-                hello = SessionHello.read(text);
-                listener.hello(hello);
-            }
-            else if (kind == Part.JOURNAL)
-            {
-                listener.journal(Journal.read(text, Groups.SOURCE_JOURNAL));
-            }
-            else
-            {
-                listener.group(Groups.read(text));
+                case Part.HELLO ->
+                {
+                    hello = SessionHello.read(text);
+                    listener.hello(hello);
+                }
+                case Part.JOURNAL -> listener.journal(Journal.read(text, Groups.SOURCE_JOURNAL));
+                default -> listener.group(Groups.read(text));
             }
         }
         catch (final DefinitionException | IllegalArgumentException exception)
         {
-            listener.invalid(exception.getMessage());
+            listener.invalid(Groups.reason(exception));
         }
     }
 

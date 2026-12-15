@@ -47,6 +47,42 @@ final class SessionCodecs
     }
 
     /**
+     * Writes the bytes of a part and their count.
+     *
+     * @param writer The writer.
+     * @param bytes The bytes.
+     */
+    static void writeBytes(NetWriter writer, byte[] bytes)
+    {
+        writer.writeVarInt(bytes.length);
+        for (final byte value : bytes)
+        {
+            writer.writeByte(value);
+        }
+    }
+
+    /**
+     * Reads the bytes of a part after their count; a count out of range fails the reader.
+     *
+     * @param reader The reader.
+     * @return The bytes, empty if the reader failed.
+     */
+    static byte[] readBytes(NetReader reader)
+    {
+        final int length = reader.readVarInt();
+        if (length < 0 || length > SessionProtocol.PART_SIZE || length > reader.getRemaining())
+        {
+            reader.fail();
+        }
+        final byte[] bytes = new byte[reader.hasFailed() ? 0 : length];
+        for (int i = 0; i < bytes.length; i++)
+        {
+            bytes[i] = reader.readByte();
+        }
+        return bytes;
+    }
+
+    /**
      * Codec of a part: the transfer, kind, number, index and count as varints, then the bytes and their count.
      */
     private static final class PartCodec implements MessageCodec<Part>
@@ -62,17 +98,12 @@ final class SessionCodecs
         @Override
         public void write(NetWriter writer, Part message)
         {
-            writer.writeVarInt(message.getTransfer());
-            writer.writeVarInt(message.getKind());
-            writer.writeVarInt(message.getNumber());
-            writer.writeVarInt(message.getIndex());
-            writer.writeVarInt(message.getCount());
-            final byte[] bytes = message.getBytes();
-            writer.writeVarInt(bytes.length);
-            for (final byte value : bytes)
-            {
-                writer.writeByte(value);
-            }
+            writer.writeVarInt(message.transfer());
+            writer.writeVarInt(message.kind());
+            writer.writeVarInt(message.number());
+            writer.writeVarInt(message.index());
+            writer.writeVarInt(message.count());
+            writeBytes(writer, message.bytes());
         }
 
         @Override
@@ -83,17 +114,7 @@ final class SessionCodecs
             final int number = reader.readVarInt();
             final int index = reader.readVarInt();
             final int count = reader.readVarInt();
-            final int length = reader.readVarInt();
-            if (length < 0 || length > SessionProtocol.PART_SIZE || length > reader.getRemaining())
-            {
-                reader.fail();
-            }
-            final byte[] bytes = new byte[reader.hasFailed() ? 0 : length];
-            for (int i = 0; i < bytes.length; i++)
-            {
-                bytes[i] = reader.readByte();
-            }
-            return new Part(transfer, kind, number, index, count, bytes);
+            return new Part(transfer, kind, number, index, count, readBytes(reader));
         }
     }
 

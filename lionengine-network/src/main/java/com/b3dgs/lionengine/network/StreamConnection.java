@@ -44,7 +44,7 @@ final class StreamConnection
     /** Size of the length of a datagram, in bytes. */
     static final int HEADER = 2;
     /** Capacity of the output buffer of a connection, in bytes. */
-    static final int OUTPUT = 65_536;
+    static final int OUTPUT_SIZE = 65_536;
     /** Mask of a byte. */
     private static final int BYTE = 0xFF;
     /** Bits of a byte. */
@@ -83,7 +83,7 @@ final class StreamConnection
     /** {@link #input} seen as a {@link Buffer}, whose methods return {@code Buffer} on Android below API 34. */
     private final Buffer inputView;
     /** Bytes to write, in write mode between two flushes. */
-    private final ByteBuffer output = ByteBuffer.allocate(OUTPUT);
+    private final ByteBuffer output = ByteBuffer.allocate(OUTPUT_SIZE);
     /** {@link #output} seen as a {@link Buffer}. */
     private final Buffer outputView = output;
     /** The peer: its host and the port its transport listens on, {@code null} until the opening of an accepted one. */

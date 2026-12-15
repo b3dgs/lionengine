@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.edit.session;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -134,10 +135,14 @@ final class SessionProtocolTest
                                                     true,
                                                     LiveEditor.QUARTER);
         assertEquals(hello, SessionHello.read(hello.toBytes()));
-        assertThrows(DefinitionException.class, () -> SessionHello.read(SessionFixture.bytes("{\"format\": \"x\"}")));
-        assertThrows(DefinitionException.class, () -> SessionHello.read(SessionFixture.bytes("{}")));
-        assertThrows(DefinitionException.class, () -> SessionHello.read(SessionFixture.bytes("[]")));
-        assertThrows(DefinitionException.class, () -> Groups.read(Groups.toBytes(List.of())));
+        final byte[] format = SessionFixture.bytes("{\"format\": \"x\"}");
+        final byte[] empty = SessionFixture.bytes("{}");
+        final byte[] array = SessionFixture.bytes("[]");
+        final byte[] groups = Groups.toBytes(List.of());
+        assertThrows(DefinitionException.class, () -> SessionHello.read(format));
+        assertThrows(DefinitionException.class, () -> SessionHello.read(empty));
+        assertThrows(DefinitionException.class, () -> SessionHello.read(array));
+        assertThrows(DefinitionException.class, () -> Groups.read(groups));
         assertThrows(IllegalArgumentException.class,
                      () -> new SessionHello(null, 1, "P", List.of(), List.of(), false, 1));
         assertThrows(IllegalArgumentException.class, () -> new SessionDocument("k", "f", "b", "h", -1));
@@ -175,7 +180,7 @@ final class SessionProtocolTest
             raw.send(SessionMessages.PART, new Part(1, Part.HELLO, 0, 0, 1, new byte[0]));
             raw.send(SessionMessages.PART, new Part(2, Part.GROUP, 7, 0, 1, SessionFixture.bytes("{}")));
             raw.send(SessionMessages.CONTROL, new SessionMessages.Control(9, 0));
-            raw.send(SessionMessages.CONTROL, new SessionMessages.Control(SessionMessages.Control.SLOWDOWN, 3));
+            raw.send(SessionMessages.CONTROL, new SessionMessages.Control(SessionMessages.Control.SLOW, 3));
             pump(raw);
             assertEquals(1, refused.size());
             assertEquals(List.of("false 1", "false 1"), states);
@@ -216,5 +221,33 @@ final class SessionProtocolTest
             fixture.session.update();
             raw.update();
         }
+    }
+
+    /**
+     * A part equals another of the same values and bytes; its text names its values and the count of its bytes.
+     */
+    @Test
+    void testPartValues()
+    {
+        final Part part = new Part(1, Part.GROUP, 2, 0, 1, new byte[]
+        {
+            1, 2
+        });
+        final Part same = new Part(1, Part.GROUP, 2, 0, 1, new byte[]
+        {
+            1, 2
+        });
+        final Part other = new Part(1, Part.GROUP, 2, 0, 1, new byte[]
+        {
+            1, 3
+        });
+
+        assertEquals(part, same);
+        assertEquals(part.hashCode(), same.hashCode());
+        assertNotEquals(part, other);
+        assertNotEquals(part, new Part(2, Part.GROUP, 2, 0, 1, part.bytes()));
+        final Object text = "part";
+        assertNotEquals(text, part);
+        assertEquals("Part[transfer=1, kind=2, number=2, index=0, count=1, bytes=2]", part.toString());
     }
 }

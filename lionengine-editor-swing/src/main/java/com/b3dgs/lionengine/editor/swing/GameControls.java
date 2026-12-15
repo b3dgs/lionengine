@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.edit.session.SessionHello;
 import com.b3dgs.lionengine.edit.session.SessionProtocol;
 import com.b3dgs.lionengine.edit.session.SessionWay;
 import com.b3dgs.lionengine.editor.Problem;
+import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.session.AttachmentListener;
 import com.b3dgs.lionengine.editor.session.GameAttachment;
 import com.b3dgs.lionengine.network.Discovery;
@@ -97,11 +98,11 @@ final class GameControls implements AttachmentListener
     /** The search, {@code null} when not searching. */
     private Discovery discovery;
     /** {@code true} once the attachment told its end. */
-    private boolean ended;
+    private boolean detached;
     /** {@code true} while the game is paused. */
-    private boolean paused;
+    private boolean gamePaused;
     /** The slowdown of the game. */
-    private int slowdown = 1;
+    private int gameSlowdown = 1;
 
     /**
      * Creates the controls, detached.
@@ -178,9 +179,17 @@ final class GameControls implements AttachmentListener
      */
     void connect(Transport transport, NetAddress game, String code)
     {
-        open();
-        attachment.connect(transport, game, code, EDITOR_NAME);
-        setStatus(ATTACHING + game);
+        final Workspace workspace = shell.getWorkspace();
+        if (workspace == null)
+        {
+            transport.close();
+        }
+        else
+        {
+            open(workspace);
+            attachment.connect(transport, game, code, EDITOR_NAME);
+            setStatus(ATTACHING + game);
+        }
     }
 
     /**
@@ -269,7 +278,7 @@ final class GameControls implements AttachmentListener
         if (attachment != null)
         {
             attachment.update();
-            if (ended)
+            if (detached)
             {
                 attachment.close();
                 attachment = null;
@@ -327,7 +336,7 @@ final class GameControls implements AttachmentListener
      */
     boolean isPaused()
     {
-        return paused;
+        return gamePaused;
     }
 
     /**
@@ -337,7 +346,7 @@ final class GameControls implements AttachmentListener
      */
     int getSlowdown()
     {
-        return slowdown;
+        return gameSlowdown;
     }
 
     /**
@@ -387,13 +396,15 @@ final class GameControls implements AttachmentListener
      */
     private void ask(List<ServerInfo> found)
     {
-        final GameAddress chosen = canAttach() ? shell.getDialogs().askAttach(address, found) : null;
+        final Workspace workspace = shell.getWorkspace();
+        final GameAddress chosen = workspace != null && canAttach() ? shell.getDialogs().askAttach(address, found)
+                                                                     : null;
         if (chosen != null)
         {
             address = chosen;
             try
             {
-                open();
+                open(workspace);
                 final NetAddress game = NetAddress.parse(chosen.host(), chosen.port());
                 attachment.connect(chosen.way(), game, chosen.code(), EDITOR_NAME);
                 setStatus(ATTACHING + game);
@@ -409,13 +420,15 @@ final class GameControls implements AttachmentListener
 
     /**
      * Creates the attachment and starts the timer.
+     *
+     * @param workspace The workspace of the window.
      */
-    private void open()
+    private void open(Workspace workspace)
     {
         problems.clear();
         shell.refreshProblems();
-        ended = false;
-        attachment = new GameAttachment(shell.getWorkspace(), this, time);
+        detached = false;
+        attachment = new GameAttachment(workspace, this, time);
         timer.start();
     }
 
@@ -481,8 +494,8 @@ final class GameControls implements AttachmentListener
     private void showState()
     {
         final SessionHello hello = attachment.getHello();
-        final String speed = slowdown > 1 ? SLOWDOWN + slowdown : "";
-        setStatus(ATTACHED + hello.gameId() + " " + hello.gameVersion() + (paused ? PAUSED : RUNNING) + speed);
+        final String speed = gameSlowdown > 1 ? SLOWDOWN + gameSlowdown : "";
+        setStatus(ATTACHED + hello.gameId() + " " + hello.gameVersion() + (gamePaused ? PAUSED : RUNNING) + speed);
         shell.fireChanged();
     }
 
@@ -527,8 +540,8 @@ final class GameControls implements AttachmentListener
     @Override
     public void attached(SessionHello hello)
     {
-        paused = hello.paused();
-        slowdown = hello.slowdown();
+        gamePaused = hello.paused();
+        gameSlowdown = hello.slowdown();
         showState();
     }
 
@@ -561,15 +574,15 @@ final class GameControls implements AttachmentListener
     @Override
     public void state(boolean pausedNow, int slowdownNow)
     {
-        paused = pausedNow;
-        slowdown = slowdownNow;
+        gamePaused = pausedNow;
+        gameSlowdown = slowdownNow;
         showState();
     }
 
     @Override
     public void ended(String reason)
     {
-        ended = true;
+        detached = true;
         setStatus(ENDED + reason);
     }
 }

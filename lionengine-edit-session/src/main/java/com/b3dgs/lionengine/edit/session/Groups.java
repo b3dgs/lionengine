@@ -83,6 +83,17 @@ final class Groups
     }
 
     /**
+     * Returns the reason a text of the session was refused, told to the other side instead of thrown.
+     *
+     * @param refusal The exception of the reader.
+     * @return Its message.
+     */
+    static String reason(RuntimeException refusal)
+    {
+        return refusal.getMessage();
+    }
+
+    /**
      * Private constructor.
      */
     private Groups()

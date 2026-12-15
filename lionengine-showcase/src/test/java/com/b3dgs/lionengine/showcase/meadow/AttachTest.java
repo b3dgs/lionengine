@@ -160,18 +160,18 @@ final class AttachTest
      */
     private DesktopAttach attach()
     {
-        final Transport[] game = new Transport[1];
+        final Transport[] opened = new Transport[1];
         final DesktopAttach attach = new DesktopAttach(() ->
         {
-            game[0] = network.open(SessionProtocol.DEFAULT_PORT);
-            return List.of(game[0]);
+            opened[0] = network.open(SessionProtocol.DEFAULT_PORT);
+            return List.of(opened[0]);
         }, () -> now[0], saves.getLog());
         play(attach);
         final GameSession session = attach.getSession();
         assertNotNull(session);
         assertTrue(editor().getNotice().startsWith(GameSession.NOTICE_ATTACH + session.getCode()),
                    editor().getNotice());
-        link.connect(network.open(0), game[0].getLocalAddress(), session.getCode(), "Editor");
+        link.connect(network.open(0), opened[0].getLocalAddress(), session.getCode(), "Editor");
         frames(20);
         assertTrue(link.isAttached());
         return attach;

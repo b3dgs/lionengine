@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.edit.live;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -210,7 +211,7 @@ final class LiveListenerTest
         inbox.deliverAll();
 
         assertEquals(List.of("refused particles/dust.json", "refused objects/crate.json"), seen.events);
-        assertTrue(other.getLastRefusal() != null);
+        assertNotNull(other.getLastRefusal());
         assertEquals(2, other.getRefusalCount());
         assertEquals(LiveTesting.OLD_RATE, other.getDocument(LiveTesting.DUST).getRoot().get("rate").asLong());
         other.close();

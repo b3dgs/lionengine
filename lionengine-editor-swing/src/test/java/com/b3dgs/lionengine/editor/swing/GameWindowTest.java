@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 
 import org.junit.jupiter.api.AfterEach;
@@ -51,6 +52,8 @@ final class GameWindowTest
     private static final long TIMEOUT_SECONDS = 30L;
     /** The longest wait of the game, in milliseconds. */
     private static final long WAIT = 10_000L;
+    /** Pause between two polls, in nanoseconds. */
+    private static final long PAUSE = 2_000_000L;
 
     /**
      * Runs a task on the Swing event thread and waits for its result.
@@ -117,7 +120,7 @@ final class GameWindowTest
         {
             game.turn();
             done = onEdt(() -> Boolean.valueOf(condition.getAsBoolean())).booleanValue();
-            Thread.sleep(2L);
+            LockSupport.parkNanos(PAUSE);
         }
         return done;
     }
@@ -165,7 +168,7 @@ final class GameWindowTest
         while (game.getDrag() != Projects.NEW_DRAG && System.currentTimeMillis() < end)
         {
             game.turn();
-            Thread.sleep(2L);
+            LockSupport.parkNanos(PAUSE);
         }
         assertEquals(Projects.NEW_DRAG, game.getDrag());
     }

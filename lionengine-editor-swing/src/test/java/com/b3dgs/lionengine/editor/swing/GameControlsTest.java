@@ -28,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 
 import org.junit.jupiter.api.AfterEach;
@@ -48,6 +49,8 @@ final class GameControlsTest
 {
     /** The longest wait over real sockets, in milliseconds. */
     private static final long WAIT = 5_000L;
+    /** Pause between two polls, in nanoseconds. */
+    private static final long PAUSE = 2_000_000L;
 
     /** The temporary folder. */
     @TempDir Path temp;
@@ -120,16 +123,15 @@ final class GameControlsTest
      * Runs the game and the controls over real sockets until a condition holds.
      *
      * @param condition The condition.
-     * @throws InterruptedException If interrupted.
      */
-    private void await(BooleanSupplier condition) throws InterruptedException
+    private void await(BooleanSupplier condition)
     {
         final long end = System.currentTimeMillis() + WAIT;
         while (!condition.getAsBoolean() && System.currentTimeMillis() < end)
         {
             game.turn();
             controls.poll();
-            Thread.sleep(2L);
+            LockSupport.parkNanos(PAUSE);
         }
     }
 
@@ -337,10 +339,9 @@ final class GameControlsTest
      * The attach dialog: cancelled, an invalid address, then a game over UDP on this computer.
      *
      * @throws IOException If a copy fails.
-     * @throws InterruptedException If interrupted.
      */
     @Test
-    void testAttachDialog() throws IOException, InterruptedException
+    void testAttachDialog() throws IOException
     {
         open();
         controls.setTime(System::nanoTime);
@@ -366,10 +367,9 @@ final class GameControlsTest
      * The search lists the game answering on this computer, then asks the address.
      *
      * @throws IOException If a copy fails.
-     * @throws InterruptedException If interrupted.
      */
     @Test
-    void testSearch() throws IOException, InterruptedException
+    void testSearch() throws IOException
     {
         open();
         controls.setTime(System::nanoTime);
@@ -382,7 +382,7 @@ final class GameControlsTest
         assertEquals(List.of("attach " + SessionProtocol.DEFAULT_PORT + " 1"), dialogs.getCalls());
         assertFalse(controls.isActive());
 
-        final GameDialogs.Fields fields = new GameDialogs.Fields(new GameAddress("10.0.0.1", 1, SessionWay.TCP, "1"));
+        final GameFields fields = new GameFields(new GameAddress("10.0.0.1", 1, SessionWay.TCP, "1"));
         final Object[] content = GameDialogs.getAttachContent(fields, dialogs.getFound());
         assertEquals(4, content.length);
         assertTrue(GameDialogs.describe(dialogs.getFound().get(0)).startsWith(SessionGame.CONFIG.name()));
@@ -397,7 +397,7 @@ final class GameControlsTest
     @Test
     void testAddress()
     {
-        final GameDialogs.Fields fields = new GameDialogs.Fields(GameAddress.DEFAULT);
+        final GameFields fields = new GameFields(GameAddress.DEFAULT);
         assertEquals(GameAddress.DEFAULT, fields.get());
         assertEquals(4, GameDialogs.getAttachContent(fields, List.of()).length);
         assertEquals(SessionWay.LOOPBACK, GameAddress.DEFAULT.host());
