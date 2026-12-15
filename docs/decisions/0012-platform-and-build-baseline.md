@@ -11,7 +11,7 @@ Source: owner answers on issue #875.
 
 ## Context
 
-[ADR-0001](0001-technical-baseline-and-conventions.md) fixed Java 25+, Maven 3+ and DEX compatibility, but left the Android level, the DEX production path, the module layout, the test framework, the license, the versioning policy and the CI platform open. The `master` branch already runs a working pipeline (Maven core, Gradle Android module, GitHub Actions) that the `rewrite/v11` branch reuses.
+[ADR-0001](0001-technical-baseline-and-conventions.md) fixed Java 25+, Maven 3+ and DEX compatibility, but left the Android level, the DEX production path, the module layout, the test framework, the license, the versioning policy and the CI platform open. The `master` branch already runs a working pipeline (Maven core, Gradle Android module, GitHub Actions) that the `main` branch reuses.
 
 ## Decision
 
@@ -41,7 +41,7 @@ Source: owner answers on issue #875.
 
 ### Continuous integration (OQ-008)
 
-- GitHub Actions, following the `master` workflow `.github/workflows/ci-cd.yml`: a Maven build and test job on JDK 25 and Maven 3.9, a Maven plus Gradle Android job, coverage merged for SonarCloud. The same approach applies to `rewrite/v11`; the adaptation is part of the build skeleton (`OQ-149`).
+- GitHub Actions, following the `master` workflow `.github/workflows/ci-cd.yml`: a Maven build and test job on JDK 25 and Maven 3.9, a Maven plus Gradle Android job, coverage merged for SonarCloud. The same approach applies to `main`; the adaptation is part of the build skeleton (`OQ-149`).
 - The Android job must prove DEX output (`REQ-TECH-006`): see `OQ-147`.
 
 ## Options considered

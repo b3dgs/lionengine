@@ -17,7 +17,7 @@ Mode: <sequential | parallel (max <N>)>
 ## 2. Shared header (put it at the top of every subagent prompt)
 
 ```text
-You work unattended in <repository folder> on branch <branch assigned by the lead>, started from origin/rewrite/v11. Send decisions and blockers to the lead and continue independent work. Earlier batches of this run may already have committed on this branch; build on them.
+You work unattended in <repository folder> on branch <branch assigned by the lead>, started from origin/main. Send decisions and blockers to the lead and continue independent work. Earlier batches of this run may already have committed on this branch; build on them.
 AGENTS.md is binding (read it only if it is not in your context). Skim docs/game-development-guide.md, then read only the code you need; for an engine module also .claude/skills/engine-batch/SKILL.md. For a showcase game also read lionengine-showcase/AGENTS.md and follow AGENTS.md section 8: every player-visible text goes to the strings files in the six languages with placeholders, only font characters; ShowcaseStringsTest must pass.
 Rules: smallest change that fixes each item; existing code style (b3dgs checkstyle, -Xlint:all -Werror, complete Javadoc); unit tests for each deterministic change (headless); never skip or disable a test, never use a skip flag in the final run. Avoid new Sonar issues (more than 50 methods per class, cognitive complexity over 15, nesting over 3, more than 25 assertions per test, float arithmetic). Everything written into the repository is in English.
 Build: export JAVA_HOME=<folder of a JDK 21 or later>; mvn -B -pl <module>[,<module>...] -am verify (add every engine module you touch to -pl). For fast iteration you may add -o (offline) and -Dtest=... -Dsurefire.failIfNoSpecifiedTests=false; the final run of the batch is the full command and must end in BUILD SUCCESS before you commit. Documents: python3 -I scripts/generate-docs.py, then python3 -I scripts/check-docs.py; never edit a generated region.
@@ -53,9 +53,9 @@ Acceptance (checked before the report):
 ## 4. Final pass of the orchestrator (checklist)
 
 - [ ] Every batch reported; each gap routed to a later batch, each ADR conflict to a documentation batch; the branch pushed after each batch as a backup (no pull request yet).
-- [ ] `git fetch --prune`; the branch is not behind `origin/rewrite/v11` (`python3 -I scripts/update-branch.py` if it is).
+- [ ] `git fetch --prune`; the branch is not behind `origin/main` (`python3 -I scripts/update-branch.py` if it is).
 - [ ] `mvn -B verify` (the full command, no skip flag) ends in BUILD SUCCESS.
 - [ ] `python3 -I scripts/check-modules.py`, `check-api-index.py`, `check-provenance.py` and `check-docs.py` report OK; `python3 -I scripts/generate-docs.py` was run if documents changed.
 - [ ] `python3 -I scripts/check-sonar.py` reports nothing new, or a Sonar fix batch ran and the checks above were repeated.
-- [ ] One pull request against `rewrite/v11` (never `master`); its description holds a report per batch and the token log (batch, model, tokens; total).
-- [ ] CI watched until green, a failure fixed on the same branch; the pull request is merged by the workflows ([Codex notes](../agent-workflow.md#codex-pull-requests)) and the `build` run of `rewrite/v11` for the merge commit is green.
+- [ ] One pull request against `main`; its description holds a report per batch and the token log (batch, model, tokens; total).
+- [ ] CI watched until green, a failure fixed on the same branch; the pull request is merged by the workflows ([Codex notes](../agent-workflow.md#codex-pull-requests)) and the `build` run of `main` for the merge commit is green.

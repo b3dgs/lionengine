@@ -80,7 +80,7 @@ How to meet them in code, with the checkstyle, compiler, Javadoc, Sonar, Android
 
 ## Commits and pull requests
 
-Commit messages and pull request titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). A pull request is squash-merged, so its title becomes the one commit message of `rewrite/v11`: it follows the same format as a commit.
+Commit messages and pull request titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). A pull request is squash-merged, so its title becomes the one commit message of `main`: it follows the same format as a commit.
 
 ```
 <type>(<scope>)<!>: <description>

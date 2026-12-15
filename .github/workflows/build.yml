@@ -22,9 +22,9 @@
 # - full: the standard jobs, desktop (macos-latest), jdk25 and the four architectures jobs. The build of a pull request
 #   that matches a full-build rule (scripts/build-tier.py) or carries the label
 #   "full-build" (adding the label starts the build again), of a build started by hand, and of the gate.
-# The gate is the full tier on rewrite/v11: every day when rewrite/v11 has a commit since the last green gate, and
-# when the workflow is started by hand on rewrite/v11. A red gate opens the issue "Full build gate failed on
-# rewrite/v11", or updates it, and a green one closes it (gate-report job). A release needs a green gate on its commit.
+# The gate is the full tier on main: every day when main has a commit since the last green gate, and
+# when the workflow is started by hand on main. A red gate opens the issue "Full build gate failed on
+# main", or updates it, and a green one closes it (gate-report job). A release needs a green gate on its commit.
 # The required job is the one check that tells a build passed: it fails unless every job of the tier succeeded and
 # every other job was skipped.
 # The merge job squash-merges the pull request of an agent once the required job passes
@@ -48,13 +48,13 @@ name: build
 # The gate has a name of its own, by which the changes job finds the last green one; any other run keeps the default.
 run-name: >-
   ${{ (github.event_name == 'schedule' ||
-       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/rewrite/v11' &&
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
         !inputs.after_merge && inputs.pull_request == '')) && 'full build gate' || '' }}
 
 on:
   push:
     branches:
-      - rewrite/v11
+      - main
     paths-ignore:
       - 'docs/**'
       - '.claude/**'
@@ -70,7 +70,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
     branches:
-      - rewrite/v11
+      - main
     paths-ignore:
       - 'docs/**'
       - '.claude/**'
@@ -81,14 +81,14 @@ on:
       - 'website/**'
       - 'presentation/**'
       - '*.md'
-  # The gate (ADR-0395): the full tier on rewrite/v11, off-peak, skipped when rewrite/v11 has no commit since the
-  # last green gate. A schedule runs on the default branch only, which rewrite/v11 is.
+  # The gate (ADR-0395): the full tier on main, off-peak, skipped when main has no commit since the
+  # last green gate. A schedule runs on the default branch only, which main is.
   schedule:
     - cron: '23 2 * * *'
   # Started by merge-agent-pr.yml after each merge that changes more than documentation (a merge made with the
   # workflow token starts no push build), with after_merge true; by update-agent-branches.yml on the branch of an
   # agent pull request it has just updated (a push of the workflow token starts no pull_request build either), with
-  # pull_request set; by hand on any branch, the full tier (on rewrite/v11: the gate).
+  # pull_request set; by hand on any branch, the full tier (on main: the gate).
   workflow_dispatch:
     inputs:
       after_merge:
@@ -110,7 +110,7 @@ permissions:
 # A new push to a pull request cancels its build still running. The builds of a branch (push, or dispatch after a
 # merge) are never cancelled and have one group per commit: a group holds one running and one pending run, and a
 # third run cancels the pending one, so a shared group would still cancel a commit's build after three quick merges.
-# Every commit of rewrite/v11 thus gets one complete build. The gate has a group of its own. A label other than
+# Every commit of main thus gets one complete build. The gate has a group of its own. A label other than
 # "full-build" starts a run that skips every job: it has a group of its own too, so that it cancels no build.
 concurrency:
   group: >-
@@ -125,10 +125,10 @@ jobs:
   changes:
     # The tier of this build (ADR-0395), computed once: every other job reads it, and the required job checks that
     # the jobs of that tier, and only they, ran and passed.
-    # - none: the daily gate when rewrite/v11 has no commit since the last green gate; every job is skipped.
-    # - after-merge: linux only, with Sonar, on rewrite/v11 after an automatic merge.
+    # - none: the daily gate when main has no commit since the last green gate; every job is skipped.
+    # - after-merge: linux only, with Sonar, on main after an automatic merge.
     # - standard, full: see the top of this file. A pull request is full when it carries the label "full-build" or
-    #   changes a path of .github/full-build-paths.txt; a push to rewrite/v11 (a merge by hand), when the files it
+    #   changes a path of .github/full-build-paths.txt; a push to main (a merge by hand), when the files it
     #   changes do; a build started by hand and the gate always are.
     # Skipped, with every job after it, for a label other than "full-build".
     if: >
@@ -172,7 +172,7 @@ jobs:
           # "full build gate" (run-name), and a skipped one has the commit of the green gate before it.
           last_green() {
             gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs" \
-              -f branch=rewrite/v11 -f status=success -F per_page=100 \
+              -f branch=main -f status=success -F per_page=100 \
               --jq '[.workflow_runs[] | select(.display_title == "full build gate")][0].head_sha // empty'
           }
           plan_range() {
@@ -203,7 +203,7 @@ jobs:
               green=$(last_green)
               if [ "$green" = "$GITHUB_SHA" ]; then
                 tier=none
-                reason="no commit on rewrite/v11 since the last green gate, $green"
+                reason="no commit on main since the last green gate, $green"
               else
                 tier=full
                 reason="the daily gate; last green gate: ${green:-none found}"
@@ -212,13 +212,13 @@ jobs:
             workflow_dispatch)
               if [ "$AFTER_MERGE" = "true" ]; then
                 tier=after-merge
-                reason='the build of rewrite/v11 after an automatic merge'
+                reason='the build of main after an automatic merge'
               elif [ -n "$PULL_REQUEST" ]; then
                 pull_request_tier
               else
                 tier=full
                 reason='started by hand'
-                if [ "$GITHUB_REF" = "refs/heads/rewrite/v11" ]; then
+                if [ "$GITHUB_REF" = "refs/heads/main" ]; then
                   gate=true
                   green=$(last_green)
                   reason="the gate, started by hand; last green gate: ${green:-none found}"
@@ -309,7 +309,7 @@ jobs:
             # event, not as a branch of its own.
             if [ -n "$PULL_REQUEST" ]; then
               sonar+=(-Dsonar.pullrequest.key="$PULL_REQUEST" -Dsonar.pullrequest.branch="$GITHUB_REF_NAME"
-                      -Dsonar.pullrequest.base=rewrite/v11)
+                      -Dsonar.pullrequest.base=main)
             fi
           fi
           xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python3 -I scripts/ci-maven.py -B -ntp verify -P"$profiles" "${sonar[@]}"
@@ -835,7 +835,7 @@ jobs:
           path: ${{ runner.temp }}/ci-trend.json
 
   gate-report:
-    # The gate made visible (ADR-0395): a red gate opens the issue "Full build gate failed on rewrite/v11" with the
+    # The gate made visible (ADR-0395): a red gate opens the issue "Full build gate failed on main" with the
     # jobs that failed and the commits since the last green gate, or updates the open one, never a second one; a green
     # gate closes it. Runs no code of the repository.
     needs: [changes, required]
@@ -851,7 +851,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RESULT: ${{ needs.required.result }}
       LAST_GREEN: ${{ needs.changes.outputs.last_green }}
-      TITLE: Full build gate failed on rewrite/v11
+      TITLE: Full build gate failed on main
     steps:
       - name: Open, update or close the issue of the gate
         run: |
@@ -880,7 +880,7 @@ jobs:
             since="No green gate was found before this one: the commit that broke it is not bounded."
           fi
           body=$(printf '%s\n\n' \
-            "The full build of \`rewrite/v11\` failed on \`$GITHUB_SHA\` (ADR-0395): $run" \
+            "The full build of \`main\` failed on \`$GITHUB_SHA\` (ADR-0395): $run" \
             "Jobs that did not pass:" \
             "${failed:-- none listed: read the run}" \
             "$since" \

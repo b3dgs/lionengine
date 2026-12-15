@@ -2,7 +2,7 @@
 
 - Status: ACCEPTED
 - Date: 2026-11-23
-- Decision makers: agent, under the project owner's explicit delegation of 2026-11-23 ("full power to make any changes needed in rewrite/v11 to make it as clear as possible"); reversible by a superseding ADR
+- Decision makers: agent, under the project owner's explicit delegation of 2026-11-23 ("full power to make any changes needed in main to make it as clear as possible"); reversible by a superseding ADR
 - Related requirements: `REQ-CORE-005`, `REQ-TECH-006`, `REQ-TECH-007`, `REQ-RT-008`, `REQ-SCENE-004`, `REQ-RES-005`, `REQ-DEF-002`
 - Open questions resolved: none; narrows `OQ-149` (package naming) and `OQ-147` (API choice for callbacks)
 - Supersedes / superseded by: none; completes [ADR-0012](0012-platform-and-build-baseline.md), [ADR-0015](0015-single-version-and-package-dependency-rule.md), [ADR-0020](0020-no-reflection-factory-registry-and-capability-lookup.md) and [ADR-0036](0036-scene-flow-ids-triggers-conditions-transitions.md) (all unchanged)

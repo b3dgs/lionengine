@@ -22,7 +22,7 @@ It prints the high-water mark: the highest ADR and OQ numbers merged or reserved
 reservation starts above it.
 
 With --changed, it compares the files the current branch changed since its merge base with REF (default
-origin/rewrite/v11) with the declared set of the prompt, and the new ADR and OQ numbers with its reserved ranges; it
+origin/main) with the declared set of the prompt, and the new ADR and OQ numbers with its reserved ranges; it
 fails on a changed file outside the set (generated documents excepted) or on a number outside the ranges.
 Exit code 0 when everything holds, 1 otherwise, 2 for a usage error.
 """
@@ -233,7 +233,7 @@ def changed(root, prompt, base):
 
 def main(arguments):
     root = "."
-    base = "origin/rewrite/v11"
+    base = "origin/main"
     if "--base" in arguments:
         index = arguments.index("--base")
         if index + 1 >= len(arguments):

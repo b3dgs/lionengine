@@ -22,7 +22,7 @@ Status: the scripts have been run end to end only on Linux, against a stub gatew
 ## Per machine, once
 
 1. **Install the machine** once, from scratch, with [`INSTALL.md`](INSTALL.md): tools, llama.cpp, the models of the machine, the model server. Keep the model server running in its own PowerShell window.
-2. **Update the repository:** `git pull` on `rewrite/v11` in `C:\dev\lionengine`. The script fetches `origin/rewrite/v11` itself before each run.
+2. **Update the repository:** `git pull` on `main` in `C:\dev\lionengine`. The script fetches `origin/main` itself before each run.
 3. **Check the server answers** (`curl -s http://127.0.0.1:8080/health` in Git Bash).
 4. **Point the shell at it** (step 6 of [`INSTALL.md`](INSTALL.md) does the same and tests it), in the Git Bash window where you will run the benchmark (not PowerShell: `export` is the Git Bash syntax):
 

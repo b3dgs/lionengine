@@ -5,12 +5,12 @@ Usage (from the repository root):
     python3 -I scripts/check-sonar.py [--keep]
 
 Standard library only. Runs a SonarCloud branch analysis of the working tree on the analysis branch
-"precheck/<current git branch>", waits for SonarCloud to process it, then lists its open issues that rewrite/v11
+"precheck/<current git branch>", waits for SonarCloud to process it, then lists its open issues that main
 does not have (same rule, file and message; the line is ignored, since it moves with unrelated edits). Prints each
 as "rule file:line message". Exit code 0 when none remains, 1 when some remain or a step fails.
 
 SonarCloud computes "new code only" for real pull requests, so a check before any push is a branch analysis
-compared with the open issues of rewrite/v11. It does not replace the quality gate of the CI "sonar" job, which also
+compared with the open issues of main. It does not replace the quality gate of the CI "sonar" job, which also
 checks the coverage of the new code.
 
 The token is SONAR_TOKEN from the environment when set; otherwise a placeholder is sent and the agent proxy of a
@@ -34,7 +34,7 @@ import urllib.request
 HOST = "https://sonarcloud.io"
 ORGANIZATION = "b3dgs"
 PROJECT = "b3dgs_lionengine"
-REFERENCE_BRANCH = "rewrite/v11"
+REFERENCE_BRANCH = "main"
 BRANCH_PREFIX = "precheck/"
 PLACEHOLDER_TOKEN = "proxy-injected"
 REPORT_TASK = os.path.join("target", "sonar", "report-task.txt")

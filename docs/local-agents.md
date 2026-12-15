@@ -28,7 +28,7 @@ Delegation criteria (all must hold):
 - the acceptance is a list of commands that a machine can run (section 4);
 - no `TO BE DEFINED` point, no architecture decision, no public API that no `VALIDATED` contract describes.
 
-Never delegated: ADRs, answers to open questions, cross-module consistency reviews, anything touching the game-loop invariant without a batch page, `.github/workflows/`, and anything on `rewrite/v11` directly.
+Never delegated: ADRs, answers to open questions, cross-module consistency reviews, anything touching the game-loop invariant without a batch page, `.github/workflows/`, and anything on `main` directly.
 
 ## 3. Entry file for small contexts
 
@@ -62,14 +62,14 @@ Status of this support: simulated on Linux (a `python3` that fails like the Stor
 
 ## 6. Running a worker
 
-Decision 4A. `scripts/local-task.sh <task-file>` fetches `rewrite/v11` from `origin`, creates a git worktree of its own (`../lionengine-local/<slug>`) on a branch `local/<slug>` cut from it, and runs the worker there:
+Decision 4A. `scripts/local-task.sh <task-file>` fetches `main` from `origin`, creates a git worktree of its own (`../lionengine-local/<slug>`) on a branch `local/<slug>` cut from it, and runs the worker there:
 
 - **Agent loop (PC1, PC2).** A headless `claude -p --bare` with the tools `Read`, `Edit`, `Write`, `Glob`, `Grep` and `Bash`, an explicit allow-list (Maven in batch mode, the four checks, the generator of the generated documents `scripts/generate-docs.py`, `git status`, `diff`, `add`, `commit`, `log`), a deny-list (`git push`, `checkout`, `switch`, `reset`, `rebase`, `worktree`, web tools), the permission mode `dontAsk` (anything not allowed is refused, never asked), no MCP server and at most 60 turns. Then the gate runs: the Maven acceptance commands of the task file, a compilation of the whole reactor (`mvn -B -ntp -q test-compile`, because `check-api-index.py` reads the compiled classes of every module), then the check commands of the task file and the four structural checks. A failed gate gives the worker its log and another run, at most 3 gate runs in all (section 7).
 - **Single shot (PC3).** One prompt: the task file and the current content of the files in scope; no tool; the entry file as the whole system prompt. The answer is saved to `../lionengine-local/<slug>.answer.md`; Claude Code applies it in the worktree and runs the gate itself.
 
 The script writes a report, `../lionengine-local/<slug>.report.md`: worker runs with turns, duration and failed tool calls, each gate command and its result, files changed, files out of scope, uncommitted entries, and a verdict: `PASSED`, `ESCALATE` or, for a single shot, `ANSWER READY`. Logs (the worker's stream and the gate output) are in `../lionengine-local/<slug>.logs/`. `scripts/local-task.sh --dry-run <task-file>` validates the task file, prints what it would run and changes nothing.
 
-Rules of the script: it contains no secret and no permission-skip flag; the worker works only in its worktree and never on `rewrite/v11`; the script refuses to reuse an existing worktree or branch; it does not push and does not open a pull request. Clean up after the review with `git worktree remove ../lionengine-local/<slug>` and `git branch -D local/<slug>`.
+Rules of the script: it contains no secret and no permission-skip flag; the worker works only in its worktree and never on `main`; the script refuses to reuse an existing worktree or branch; it does not push and does not open a pull request. Clean up after the review with `git worktree remove ../lionengine-local/<slug>` and `git branch -D local/<slug>`.
 
 ## 7. Escalation, hand-off and merge gate (ADR-0053)
 
@@ -81,7 +81,7 @@ Rules of the script: it contains no secret and no permission-skip flag; the work
 
 The worker records a gap in its report and stops that part of the work; Claude Code records it in [`open-questions.md`](open-questions.md) if it is one; nobody decides it locally (`agent-workflow.md`, "Rules that never depend on the agent"). An escalated task is not retried locally.
 
-**Hand-off.** The worker holds no GitHub credential and no signing key. Claude Code, on the owner's machine with a cloud model, reads the report and the diff (`git -C ../lionengine-local/<slug> diff origin/rewrite/v11...`), fixes nothing silently, then pushes the same branch `local/<slug>` and opens the pull request into `rewrite/v11`. The commits of the branch need no signature: only the squash commit reaches `rewrite/v11`, and GitHub signs it.
+**Hand-off.** The worker holds no GitHub credential and no signing key. Claude Code, on the owner's machine with a cloud model, reads the report and the diff (`git -C ../lionengine-local/<slug> diff origin/main...`), fixes nothing silently, then pushes the same branch `local/<slug>` and opens the pull request into `main`. The commits of the branch need no signature: only the squash commit reaches `main`, and GitHub signs it.
 
 **Merge gate** (decision 3B, `REQ-AGENT-004`). A `local/` pull request is not auto-merged until a cloud review has approved it:
 

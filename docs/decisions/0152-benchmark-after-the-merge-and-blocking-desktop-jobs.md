@@ -11,13 +11,13 @@
 
 The review of 2026-12-01 (`REVIEW_REPORT.md`, findings C7 and C10) measured two jobs of `build.yml` that ran on every pull request without anything waiting for them before the merge.
 
-The `benchmark` job (2.4 minutes) ran on the pull request and again on `rewrite/v11` after the merge, as decision 7 of ADR-0079 asked ("on the pull requests and pushes"). It is non-blocking by design, and since pull requests are merged by the CI as soon as the blocking jobs pass, nobody read the run of the pull request before the merge.
+The `benchmark` job (2.4 minutes) ran on the pull request and again on `main` after the merge, as decision 7 of ADR-0079 asked ("on the pull requests and pushes"). It is non-blocking by design, and since pull requests are merged by the CI as soon as the blocking jobs pass, nobody read the run of the pull request before the merge.
 
 The `desktop` jobs (Windows and macOS) were "non-blocking until green, then claimed supported" (`REQ-SUPPORT-001`, ADR-0031). They had been green on the last 25 runs, so the condition to claim both platforms was met, while a failure on one of them would still have been merged unseen.
 
 ## Decision
 
-1. **Benchmark after the merge only.** The job `benchmark` of `build.yml` no longer runs on the `pull_request` event. It runs on `rewrite/v11` after every merge that changes more than documentation (the build the merge job starts, or a push), and on any branch when `build.yml` is started by hand, which is how a batch that touches a benchmarked path measures itself before its merge. Everything else of ADR-0079 stays: the runner, the command, the report in the job summary and in the artifact `benchmark-reports`, and `continue-on-error`, so a missed budget never fails a build.
+1. **Benchmark after the merge only.** The job `benchmark` of `build.yml` no longer runs on the `pull_request` event. It runs on `main` after every merge that changes more than documentation (the build the merge job starts, or a push), and on any branch when `build.yml` is started by hand, which is how a batch that touches a benchmarked path measures itself before its merge. Everything else of ADR-0079 stays: the runner, the command, the report in the job summary and in the artifact `benchmark-reports`, and `continue-on-error`, so a missed budget never fails a build.
 2. **Windows and macOS are supported, and their jobs are blocking.** The two `desktop` jobs lose `continue-on-error`, and the `merge` job of `build.yml` needs them beside `linux` and `android`; the fallback path of `auto-merge-agent-prs.yml` waits for their two checks too. Windows and macOS are claimed supported for the headless build and its tests on JDK 25, as `REQ-SUPPORT-001` words it. The platform tests (windows, OpenGL, input) still run on Linux only, and the open macOS questions (`OQ-174`, `OQ-189`, `OQ-190`) stay open: the claim covers what the jobs run.
 
 ## Options considered

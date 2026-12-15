@@ -1,6 +1,6 @@
 # Contributing
 
-Version 11 of the engine is developed on the branch `rewrite/v11`: start every branch from it and open every pull request against it. Never target `master`, which holds the previous engine line.
+Version 11 of the engine is developed on the branch `main`: start every branch from it and open every pull request against it. The previous engine line is the tag `v10.0.0`.
 
 Before a change:
 

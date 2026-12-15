@@ -25,7 +25,7 @@ are those of [`docs/images/`](../docs/images/) and the logo of the repository ro
 ## Export
 
 The workflow [`presentation`](../.github/workflows/presentation.yml) exports every deck to PDF and HTML and uploads
-them as the artifact `presentation` of its run (kept 30 days): on a pull request or a push to `rewrite/v11` that
+them as the artifact `presentation` of its run (kept 30 days): on a pull request or a push to `main` that
 changes this folder, after the auto-merge of such a pull request, or by hand (Actions, presentation, Run workflow).
 Extract the artifact whole: the HTML files read their images from the folders beside `presentation/`.
 

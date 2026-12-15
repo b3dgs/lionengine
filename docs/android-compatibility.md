@@ -155,7 +155,7 @@ Nothing here is verified yet, so every item is **not compatible yet** until it i
 
 ## Android verification job (ADR-0012, ADR-0044, ADR-0162)
 
-The `android` job of `.github/workflows/build.yml` runs the Gradle build in `android/`. The [test plan](testing.md#test-selection-and-ci-timings) of each engine pull request and direct push to `rewrite/v11` selects the blocking Android checks (ADR-0397). Compatibility includes lint, JVM tests, D8 and R8, assembly of the APKs and test APKs, and the compiled Android API index. Complete verification adds the API 26 emulator, including the Showcase development editor case. Every full build requires complete verification. The Linux build after automatic merge leaves Android to the pull request.
+The `android` job of `.github/workflows/build.yml` runs the Gradle build in `android/`. The [test plan](testing.md#test-selection-and-ci-timings) of each engine pull request and direct push to `main` selects the blocking Android checks (ADR-0397). Compatibility includes lint, JVM tests, D8 and R8, assembly of the APKs and test APKs, and the compiled Android API index. Complete verification adds the API 26 emulator, including the Showcase development editor case. Every full build requires complete verification. The Linux build after automatic merge leaves Android to the pull request.
 
 The job consumes the modules installed in the local Maven repository by `mvn -B -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true` (the tests, checkstyle and the Javadoc run in the `linux` job of the same run; the modules are installed in parallel, which is safe without tests).
 

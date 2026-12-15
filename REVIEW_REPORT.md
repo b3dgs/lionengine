@@ -1,6 +1,6 @@
 # Review report: LionEngine v11 (night run of 2026-12-01)
 
-Full review of the branch `rewrite/v11` asked by the owner on 2026-12-01: CI, documentation consistency, architecture and code, gap analysis, process and README. Written by a cloud agent working unattended; every decision it took alone is listed in section 6 so that the owner can check it.
+Full review of the branch `main` asked by the owner on 2026-12-01: CI, documentation consistency, architecture and code, gap analysis, process and README. Written by a cloud agent working unattended; every decision it took alone is listed in section 6 so that the owner can check it.
 
 Severity: **High** misleads an implementer, breaks a stated rule or hides a failure; **Medium** costs time or performance, or is a stale status; **Low** is wording or tidiness. State: **Fixed** (pull request named), **Batch** (a batch of [`docs/features/review-follow-ups.md`](docs/features/review-follow-ups.md)), **Decision** (an open question or a decision packet, section 6), **Noted** (no action proposed).
 
@@ -23,7 +23,7 @@ Seven pull requests, all merged by the CI; ten follow-up batches proposed; two d
 
 ## Status update (2026-12-08)
 
-What has happened since the report of 2026-12-01, read from the merged history of `rewrite/v11`, the batch status of [`docs/features/README.md`](docs/features/README.md) and the state of [`docs/features/review-follow-ups.md`](docs/features/review-follow-ups.md). The tables below carry the same marks in their "State" column, written **Done** (after the report), **In progress** or **Open**.
+What has happened since the report of 2026-12-01, read from the merged history of `main`, the batch status of [`docs/features/README.md`](docs/features/README.md) and the state of [`docs/features/review-follow-ups.md`](docs/features/review-follow-ups.md). The tables below carry the same marks in their "State" column, written **Done** (after the report), **In progress** or **Open**.
 
 - **Follow-up batches**: batches 1 (ADR-0160), 2 (desktop part), 3, 4 (ADR-0161), 5, 6, 7, 8 and 10 (its `showcase` case dropped) done; batch 9 dropped (the allocation tests already existed: finding P12 was wrong). A re-check on 2026-12-08 found five noted findings still open and added two batches to the page at the owner's request, both done the same day in one pull request: batch 11, the documentation the review left (D13, D15, D16, D18 with A4; D16 by removing the placeholders, nothing relying on the `master` branch but the rule that agents must not), and batch 12, malformed-input tests of the decoders' internals (Q12). Every finding of the report is now done, decided or noted. Open, the owner's: the frame time of batch 2 on the reference phone (ADR-0145).
 - **Decisions taken**: packet P1 by [ADR-0152](docs/decisions/0152-benchmark-after-the-merge-and-blocking-desktop-jobs.md) (benchmark after the merge only, Windows and macOS jobs blocking); packet P2 by [ADR-0154](docs/decisions/0154-shared-platform-support-types-in-platform-api.md) and [ADR-0159](docs/decisions/0159-pointer-conversion-adapters-stay-in-the-input-adapters.md); `OQ-196` to `OQ-200` all resolved ([ADR-0155](docs/decisions/0155-conventions-closing-listeners-since-module-names-and-threads.md), [ADR-0156](docs/decisions/0156-read-path-of-the-command-buffer-and-primitive-camera-reads.md), [ADR-0157](docs/decisions/0157-trait-reader-over-a-query.md), [ADR-0158](docs/decisions/0158-cached-tile-map-chunks-baked-into-textures.md), [ADR-0163](docs/decisions/0163-whole-file-reads-bindings-loader-and-review-dependency-answers.md), [ADR-0164](docs/decisions/0164-lwjgl-test-settings-first-thread-jvm-and-mac-run-checklist.md)). The read paths of P4, P6, P7 and P9 are implemented (command buffer read path and camera reads, trait reader, cached tile map chunks). The parent POM was reduced to what the engine uses on 2026-12-07 ([ADR-0234](docs/decisions/0234-parent-pom-reduced-to-what-the-engine-uses.md), A10).
@@ -170,7 +170,7 @@ Suggested order for the owner: 1, 2, 5 and 4 before the first game starts (each 
 
 ## 3. Pull requests
 
-All against `rewrite/v11`, all merged by the CI itself (none by hand, none closed unmerged).
+All against `main`, all merged by the CI itself (none by hand, none closed unmerged).
 
 | Pull request | Topic | Merged by | Checks before the push |
 |---|---|---|---|
@@ -199,7 +199,7 @@ Before: medians of the last 25 successful runs of each kind before the change (r
 | Other jobs (`linux`, two `desktop`, `benchmark`, and `linux` plus `benchmark` after the merge) | 26.3 runner-minutes | unchanged |
 | Total, with the medians of the unchanged jobs | about 38 runner-minutes | about 32 runner-minutes (minus 15 %) |
 | Time from the push to the merge, one pull request alone | 7 to 8 min | 7.8 min for #1046 and 6.9 min for #1054 (set by `linux`) |
-| Time to the merge with several pull requests open | each waited for the whole auto-merge run of the one before (about 8 min each); a third one waiting cancelled the second (4 cancelled runs, and 12 builds started by a push to `rewrite/v11`, that is merges made by hand, in four days) | the merge job alone is serialized (10 s); no waiting on another pull request's build |
+| Time to the merge with several pull requests open | each waited for the whole auto-merge run of the one before (about 8 min each); a third one waiting cancelled the second (4 cancelled runs, and 12 builds started by a push to `main`, that is merges made by hand, in four days) | the merge job alone is serialized (10 s); no waiting on another pull request's build |
 | Workflow YAML | 798 lines in 4 files, the JDK and Maven setup written five times | 764 lines in 5 files and one action, the setup written once |
 
 A documentation-only pull request is merged in 60 to 90 seconds by two small jobs (unchanged); pull requests that edit only `.claude/` or `local-agents/` now take that path instead of the 24 runner-minutes of a full build with the Android job.
@@ -238,7 +238,7 @@ The prompts of the two batches added on 2026-12-08, kept as they were run (both 
 ```text
 Model: Sonnet. Effort: medium (documentation only, but each glossary definition is read from its ADR, docs/agent-workflow.md "Cloud model routing").
 
-Implement review-follow-ups batch 11 (documentation left by the review: findings D13, D15, D16, D18 with A4; no requirement) of docs/features/review-follow-ups.md and open a PR against rewrite/v11. Follow the engine-batch skill (.claude/skills/engine-batch/SKILL.md) for everything not stated here.
+Implement review-follow-ups batch 11 (documentation left by the review: findings D13, D15, D16, D18 with A4; no requirement) of docs/features/review-follow-ups.md and open a PR against main. Follow the engine-batch skill (.claude/skills/engine-batch/SKILL.md) for everything not stated here.
 
 Depends on: nothing. Not in parallel with batch 12 (both edit the batch-status block of review-follow-ups.md).
 
@@ -288,7 +288,7 @@ Docs beyond the skill's standard list:
 ```text
 Model: Sonnet. Effort: medium (tests on existing code, one module per pull request, docs/agent-workflow.md "Cloud model routing"); the test-writer subagent fits each module.
 
-Implement review-follow-ups batch 12 (malformed-input tests of the decoders' internals: finding Q12; the defined errors of existing requirements such as REQ-MAP-004, no new requirement) of docs/features/review-follow-ups.md and open one PR per module against rewrite/v11. Follow the engine-batch skill (.claude/skills/engine-batch/SKILL.md) for everything not stated here.
+Implement review-follow-ups batch 12 (malformed-input tests of the decoders' internals: finding Q12; the defined errors of existing requirements such as REQ-MAP-004, no new requirement) of docs/features/review-follow-ups.md and open one PR per module against main. Follow the engine-batch skill (.claude/skills/engine-batch/SKILL.md) for everything not stated here.
 
 Depends on: nothing. Not in parallel with batch 11 (both edit the batch-status block of review-follow-ups.md).
 

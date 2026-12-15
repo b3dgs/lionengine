@@ -26,7 +26,7 @@ function locale(lang: string, prefix: string): LocaleSpecificConfig<DefaultTheme
     themeConfig: {
       nav: l.nav,
       sidebar: sidebar(SRC, prefix),
-      editLink: { pattern: `${REPOSITORY}/edit/rewrite/v11/website/src/:path`, text: l.editLink },
+      editLink: { pattern: `${REPOSITORY}/edit/main/website/src/:path`, text: l.editLink },
       footer: { message: l.footer },
       outline: { level: [2, 3], label: l.outline },
       docFooter: l.docFooter,

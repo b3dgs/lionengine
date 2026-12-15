@@ -60,7 +60,7 @@ Get the repository, in Git Bash (keep the path short):
 
 ```bash
 git clone https://github.com/b3dgs/lionengine /c/dev/lionengine
-cd /c/dev/lionengine && git checkout rewrite/v11
+cd /c/dev/lionengine && git checkout main
 ```
 
 ## 3. Install llama.cpp (prebuilt, nothing to compile)

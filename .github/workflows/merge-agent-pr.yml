@@ -21,14 +21,14 @@
 #   cancelled merge job stays open, and a re-run of that job merges it.
 # - A pull request merged by hand (by an agent or the owner) meanwhile is no longer open when this job reads its
 #   state: the job then skips the merge and the dispatches of build.yml and benchmark.yml, the push of that merge
-#   having already started them on rewrite/v11.
+#   having already started them on main.
 # - After the merge, the job deletes the head branch through the API: the repository setting "Automatically delete
 #   head branches" does not apply to a merge made with the workflow token, and "gh pr merge --delete-branch" relies on
 #   that setting when it is on, so it deletes nothing. A failed deletion (a ruleset protecting the branch) is a
 #   warning in the run log, never a failed merge.
 # - A merge made with the workflow token starts no workflow on the target branch (GitHub rule): after the merge of a
 #   pull request that changes more than documentation, the job starts build.yml on the target branch by
-#   workflow_dispatch, the one event the workflow token may trigger, with after_merge true: rewrite/v11 is then
+#   workflow_dispatch, the one event the workflow token may trigger, with after_merge true: main is then
 #   built and analyzed by Sonar (linux job, the tier after-merge); the other jobs, which ran on the merge result of
 #   the pull request in its tier, are skipped. It starts benchmark.yml on the target branch the same way, the benchmark trend job, which no pull
 #   request runs (ADR-0269). After a merge that changes the tutorial website or the examples it includes, it starts
@@ -108,7 +108,7 @@ jobs:
             *) echo "::error::Pull request $NUMBER: branch $head_ref is not an agent branch."; exit 1 ;;
           esac
           if [ "$state" != "open" ] || [ "$draft" != "false" ] || [ "$repo" != "$GITHUB_REPOSITORY" ] ||
-             [ "$base" != "rewrite/v11" ] || [ "$sha" != "$BUILT_SHA" ]; then
+             [ "$base" != "main" ] || [ "$sha" != "$BUILT_SHA" ]; then
             echo "::error::Pull request $NUMBER is $state, draft $draft, from $repo into $base, head $sha: not the open agent pull request of the commit built, $BUILT_SHA. Not merged."
             exit 1
           fi
@@ -169,7 +169,7 @@ jobs:
           fi
 
       # Build and Sonar analysis of the merged branch, after a pull request that changes more than documentation;
-      # every such commit of rewrite/v11 gets one complete build of these jobs (the concurrency of build.yml cancels
+      # every such commit of main gets one complete build of these jobs (the concurrency of build.yml cancels
       # in-progress runs of pull requests only).
       - name: Start the build of the merged branch
         if: steps.state.outputs.open == 'true' && inputs.build
@@ -184,7 +184,7 @@ jobs:
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/benchmark.yml/dispatches"
           -f ref="$BASE"
 
-      # The tutorial website (ADR-0350): website.yml builds and deploys it on a push to rewrite/v11 that changes it or
+      # The tutorial website (ADR-0350): website.yml builds and deploys it on a push to main that changes it or
       # the examples it includes, and a merge made with the workflow token starts no push workflow: it is started here
       # for a pull request that changes one of the paths of its push trigger.
       - name: Start the website deployment of the merged branch
@@ -198,7 +198,7 @@ jobs:
             echo "The pull request changes neither the website nor the examples: no website deployment."
           fi
 
-      # The decks of presentation/: presentation.yml exports them on a push to rewrite/v11 that changes them, and a
+      # The decks of presentation/: presentation.yml exports them on a push to main that changes them, and a
       # merge made with the workflow token starts no push workflow: it is started here for a pull request that changes
       # one of the paths of its push trigger.
       - name: Start the presentation export of the merged branch

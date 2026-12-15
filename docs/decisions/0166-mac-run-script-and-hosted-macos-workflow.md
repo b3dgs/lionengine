@@ -46,7 +46,7 @@ A run with the thread dumps and the three-context GLFW probe (run 47143836817, 2
 
    `--interactive` adds the questions that need a person, the games then played until closed. `--gamepad` adds the physical gamepad steps of `OQ-189`. A step that hangs is stopped after a limit and recorded as `TIMEOUT`, with the thread dumps of its JVMs. Everything goes to one folder (`summary.md`, `report.md`, logs, probes, screenshots, test reports) and a `.tar.gz`, which the ADR of the run cites. The script answers no question: its probes print which question a measure can answer ("scale 1: this display cannot answer OQ-174", "no OpenGL context at all: this machine cannot answer OQ-190"). It runs on the bash 3.2 of macOS, and on Linux under `xvfb-run` as a test of the script itself.
 2. **Workflow (owner request, agent details).** `.github/workflows/mac-run.yml` runs the script on a macOS runner, never blocking:
-   - Triggers: started by hand from the Actions tab, its `runner` input taking the label (`macos-latest` by default, or the label of a self-hosted Mac); and on a push of another branch than `rewrite/v11` that changes the script or the workflow.
+   - Triggers: started by hand from the Actions tab, its `runner` input taking the label (`macos-latest` by default, or the label of a self-hosted Mac); and on a push of another branch than `main` that changes the script or the workflow.
    - Output: the summary in the job summary, `report.md` in the job log, and the results as the artifact `mac-run`, kept 30 days.
 3. **What a hosted runner settles (agent, from the runs above).** On a GitHub-hosted macOS runner:
    - `OQ-174` cannot be answered (scale 1).
