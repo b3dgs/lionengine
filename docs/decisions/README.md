@@ -405,6 +405,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0396`](0396-bounded-frame-history-of-the-recording-backend.md) — A bound on the frames the recording backend keeps (owner decision of 2026-12-13): `RecordingBackend.keepLastFrames(count)` of `test-support` keeps the last `count` frames only (at least `1`), every frame being kept by default as before; a frame keeps its index among the frames presented, `getFrameCount()` still counts them all and a dropped frame is refused with `IndexOutOfBoundsException`; the test of the game `hollow` uses it in place of its own `LastFrameBackend`, and `GameWiringTest` keeps its backend that records nothing
 - [`ADR-0397`](0397-ci-test-selection-and-build-timings.md) — Select standard CI tests and Android verification by impact, keep full gates, generate editor classpaths in one build and report per-module timings
 - [`ADR-0398`](0398-the-default-branch-is-main.md) — The default branch is `main`; `master` is deleted, the previous engine line being the tag `v10.0.0`
+- [`ADR-0399`](0399-a-full-build-job-without-a-runner-is-optional.md) — A full-build job that gets no runner (macOS desktop, Windows ARM64) is optional: the required check passes it with a warning, a job that ran its build and failed still fails
 
 <!-- generated:end accepted-decisions -->
 
@@ -568,6 +569,7 @@ Every ADR keeps `Status: ACCEPTED` and its text unchanged as history, so the sta
 | [`ADR-0395`](0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md) | [`ADR-0393`](0393-java-21-for-the-whole-engine-and-its-desktop-systems.md) (in part) | when the job `jdk25` runs and blocks: in the full tier, not on every pull request |
 | [`ADR-0396`](0396-bounded-frame-history-of-the-recording-backend.md) | [`ADR-0394`](0394-ci-jobs-and-packages-of-windows-x86-windows-arm64-and-linux-arm64.md) decision 7 (in part) | `LastFrameBackend` of the tests of the game `hollow`: `RecordingBackend.keepLastFrames(1)` |
 | [`ADR-0397`](0397-ci-test-selection-and-build-timings.md) | [`ADR-0395`](0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md) decisions 1 to 4 (in part) | standard test selection, conditional Android verification and the exception for Android instrumentation tests |
+| [`ADR-0399`](0399-a-full-build-job-without-a-runner-is-optional.md) | [`ADR-0395`](0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md) decision 3 (in part) | a full-build job that gets no runner (macOS desktop, Windows ARM64) passes the required check with a warning |
 
 <!-- generated:end supersession-map -->
 
