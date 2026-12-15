@@ -38,6 +38,12 @@ final class StreamContractTest extends TransportContract
     }
 
     @Override
+    protected void flush(Transport transport)
+    {
+        ((StreamTransport) transport).flush();
+    }
+
+    @Override
     protected boolean isImmediate()
     {
         return false;

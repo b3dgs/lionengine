@@ -135,18 +135,25 @@ final class StreamTransportTest
     }
 
     /**
-     * Polls a transport until a datagram arrives.
+     * Polls a transport until a datagram arrives, the other transports of the test writing what they hold.
      *
      * @param transport The transport.
      * @param reader The reader.
      * @return The sender, {@code null} after the timeout.
      */
-    private static NetAddress receive(Transport transport, NetReader reader)
+    private NetAddress receive(Transport transport, NetReader reader)
     {
         NetAddress sender = transport.poll(reader);
         final long start = System.nanoTime();
         while (sender == null && System.nanoTime() - start < TIMEOUT)
         {
+            for (int i = 0; i < opened.size(); i++)
+            {
+                if (opened.get(i) instanceof final StreamTransport other)
+                {
+                    other.flush();
+                }
+            }
             LockSupport.parkNanos(PAUSE);
             sender = transport.poll(reader);
         }

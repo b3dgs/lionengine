@@ -128,6 +128,18 @@ public abstract class TransportContract
     }
 
     /**
+     * Lets a transport that is not polled write what it holds, called on each transport opened while a test waits for
+     * a datagram: nothing by default, as a sent datagram leaves at once; a transport that may hold a datagram until its
+     * next send or poll writes it.
+     *
+     * @param transport The transport.
+     */
+    protected void flush(Transport transport)
+    {
+        // Nothing held by default
+    }
+
+    /**
      * Closes the transports opened by the test.
      */
     @AfterEach
@@ -176,6 +188,10 @@ public abstract class TransportContract
         final long start = System.nanoTime();
         while (sender == null && !isImmediate() && System.nanoTime() - start < TIMEOUT)
         {
+            for (int i = 0; i < opened.size(); i++)
+            {
+                flush(opened.get(i));
+            }
             LockSupport.parkNanos(PAUSE);
             sender = transport.poll(into);
         }

@@ -214,6 +214,19 @@ public final class StreamTransport implements Transport
     }
 
     /**
+     * Ends the pending connections and writes what their output buffers hold, without reading, as a send or a poll
+     * does; for the tests of the package, whose receiving side waits while the sending side neither sends nor polls
+     * (on macOS a connection to the loopback address ends after {@code connect} returns).
+     */
+    void flush()
+    {
+        for (int i = 0; i < connections.size(); i++)
+        {
+            connections.get(i).flush();
+        }
+    }
+
+    /**
      * Returns the number of open connections, for the tests of the package.
      *
      * @return The number of connections.
@@ -224,8 +237,9 @@ public final class StreamTransport implements Transport
     }
 
     /**
-     * Returns the open connection to a peer, after reading what it received so that a connection closed by the peer
-     * is seen.
+     * Returns the open connection to a peer, after ending its connection, writing what it holds and reading what it
+     * received, so that a connection refused, reset or closed by the peer is seen (on macOS a connection to the
+     * loopback address ends after {@code connect} returns).
      *
      * @param target The peer.
      * @return The connection, {@code null} if none is open.
@@ -236,6 +250,7 @@ public final class StreamTransport implements Transport
         for (int i = 0; i < connections.size() && found == null; i++)
         {
             final StreamConnection connection = connections.get(i);
+            connection.flush();
             connection.receive();
             if (!connection.isClosed() && target.equals(connection.getPeer()))
             {
