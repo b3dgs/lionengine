@@ -85,11 +85,12 @@ final class EditorMenusTest
     {
         final EditorMenus menus = create(false);
 
-        assertEquals(List.of("File", "Edit", "View", "Help"),
+        assertEquals(List.of("File", "Edit", "View", "Game", "Help"),
                      List.of(menus.getBar().getMenu(0).getText(),
                              menus.getBar().getMenu(1).getText(),
                              menus.getBar().getMenu(2).getText(),
-                             menus.getBar().getMenu(3).getText()));
+                             menus.getBar().getMenu(3).getText(),
+                             menus.getBar().getMenu(4).getText()));
         assertEquals(KeyStroke.getKeyStroke(KeyEvent.VK_O, MASK), getKey(menus, EditorMenus.OPEN));
         assertEquals(KeyStroke.getKeyStroke(KeyEvent.VK_S, MASK), getKey(menus, EditorMenus.SAVE));
         assertEquals(KeyStroke.getKeyStroke(KeyEvent.VK_S, MASK | InputEvent.SHIFT_DOWN_MASK),

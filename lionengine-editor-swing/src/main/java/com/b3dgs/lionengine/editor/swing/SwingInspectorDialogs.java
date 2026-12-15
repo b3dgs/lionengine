@@ -19,8 +19,10 @@ package com.b3dgs.lionengine.editor.swing;
 import java.awt.Color;
 import java.awt.Component;
 import java.util.List;
+import java.util.function.Function;
 
 import javax.swing.JColorChooser;
+import javax.swing.JComponent;
 import javax.swing.JOptionPane;
 
 import com.b3dgs.lionengine.DefinitionException;
@@ -49,6 +51,9 @@ final class SwingInspectorDialogs implements InspectorDialogs
             default -> false;
         };
     }
+
+    /** Creates the dialogs of the inspectors of the window, over each inspector. */
+    static final Function<JComponent, InspectorDialogs> FACTORY = SwingInspectorDialogs::new;
 
     /** The component the dialogs are shown over. */
     private final Component parent;

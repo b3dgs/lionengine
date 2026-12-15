@@ -184,3 +184,5 @@
 + REQ-EDIT-005 | Tests | editor-attachment batch 4 (2026-12-15): `GameAttachmentTest` of `editor` (a workspace of the examples' files attached to a `GameSession` over `LoopbackNetwork`: the journal of the run replayed, a change of the window reaching the game's reloader, a change of the game in the window with no echo, a different document and its project version, a group skipped, a key left out, a refused group undone or kept, the controls, the end, a wrong code) and `GameAttachmentExampleTest` of `examples`
 + REQ-EDIT-005 | ADR | ADR-0403
 + REQ-EDIT-012 | ADR | ADR-0403
++ REQ-EDIT-012 | Tests | editor-attachment batch 5 (2026-12-15): `GameControlsTest` of `editor-swing` (the window's model attached to a game over `LoopbackNetwork`: a value changed in the window followed by the game's document and the reverse, a refusal in the problems panel, the different documents sent, the menu `Game` and the controls, the end, the attach dialog over UDP on `127.0.0.1`, the search) and the `platform` test `GameWindowTest` (the window attached from its menu over UDP, its status bar, a value followed by the game)
++ REQ-EDIT-012 | ADR | ADR-0404

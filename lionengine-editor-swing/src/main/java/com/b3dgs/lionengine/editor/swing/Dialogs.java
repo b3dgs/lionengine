@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.editor.swing;
 import java.io.File;
 import java.util.List;
 
+import com.b3dgs.lionengine.network.ServerInfo;
+
 /**
  * The questions and messages of the window, apart from it so that the shell is tested without a display (ADR-0363):
  * {@link SwingDialogs} shows them with the dialogs of Swing, a test answers them itself.
@@ -99,4 +101,24 @@ interface Dialogs
      * @param text The text.
      */
     void showAbout(String text);
+
+    /**
+     * Asks where to attach to a game: its address, port, way and pairing code, among the games found by a search
+     * (editor-attachment.md decision 11, ADR-0404).
+     *
+     * @param offered The address offered first.
+     * @param found The games found by the search, empty when none or not searched.
+     * @return The address, {@code null} when cancelled.
+     */
+    GameAddress askAttach(GameAddress offered, List<ServerInfo> found);
+
+    /**
+     * Asks which documents that differ from the game's get the project's version sent, and lists the keys of the game
+     * with no file in the project (editor-attachment.md decision 8, ADR-0404).
+     *
+     * @param different The files whose document differs from the game's.
+     * @param leftOut The keys of the game with no file.
+     * @return The files to send, empty to leave them all.
+     */
+    List<File> chooseDifferent(List<File> different, List<String> leftOut);
 }

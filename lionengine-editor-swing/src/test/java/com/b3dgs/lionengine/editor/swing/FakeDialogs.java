@@ -21,6 +21,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.b3dgs.lionengine.network.ServerInfo;
+
 /**
  * Dialogs answered by a test, which records the questions and the messages.
  */
@@ -40,6 +42,12 @@ final class FakeDialogs implements Dialogs
     private File source;
     /** The folder of an import chosen. */
     private File folder;
+    /** The address of the attach dialog, {@code null} to cancel. */
+    private GameAddress attach;
+    /** The games found given to the last attach dialog. */
+    private List<ServerInfo> found = List.of();
+    /** {@code true} to send the project's version of every different document. */
+    private boolean send;
     /** The texts typed, in the order asked; a question beyond them cancelled. */
     private final List<String> texts = new ArrayList<>();
 
@@ -112,6 +120,36 @@ final class FakeDialogs implements Dialogs
     {
         texts.clear();
         texts.addAll(Arrays.asList(typed));
+    }
+
+    /**
+     * Sets the answer of the attach dialog.
+     *
+     * @param attach The address, {@code null} to cancel.
+     */
+    void setAttach(GameAddress attach)
+    {
+        this.attach = attach;
+    }
+
+    /**
+     * Returns the games found given to the last attach dialog.
+     *
+     * @return The games found.
+     */
+    List<ServerInfo> getFound()
+    {
+        return found;
+    }
+
+    /**
+     * Sets the answer of the dialog of the different documents.
+     *
+     * @param send {@code true} to send every different document, {@code false} to leave them.
+     */
+    void setSend(boolean send)
+    {
+        this.send = send;
     }
 
     /**
@@ -189,5 +227,20 @@ final class FakeDialogs implements Dialogs
     public void showAbout(String text)
     {
         calls.add("about");
+    }
+
+    @Override
+    public GameAddress askAttach(GameAddress offered, List<ServerInfo> found)
+    {
+        calls.add("attach " + offered.port() + " " + found.size());
+        this.found = found;
+        return attach;
+    }
+
+    @Override
+    public List<File> chooseDifferent(List<File> different, List<String> leftOut)
+    {
+        calls.add("different " + different.size() + " " + leftOut);
+        return send ? different : List.of();
     }
 }

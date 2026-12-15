@@ -28,6 +28,8 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
+import com.b3dgs.lionengine.network.ServerInfo;
+
 /**
  * The questions and messages of the window shown with the dialogs of Swing, modal over the window.
  */
@@ -186,5 +188,17 @@ final class SwingDialogs implements Dialogs
     public void showAbout(String text)
     {
         JOptionPane.showMessageDialog(parent, text, TITLE, JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    @Override
+    public GameAddress askAttach(GameAddress offered, List<ServerInfo> found)
+    {
+        return GameDialogs.askAttach(parent, offered, found);
+    }
+
+    @Override
+    public List<File> chooseDifferent(List<File> different, List<String> leftOut)
+    {
+        return GameDialogs.chooseDifferent(parent, different, leftOut);
     }
 }

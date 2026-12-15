@@ -75,6 +75,22 @@ final class EditorMenus
     static final String PROBLEMS = "problems";
     /** The name of the item showing the about box. */
     static final String ABOUT_ITEM = "about";
+    /** Name of the item that attaches to a game (ADR-0404). */
+    static final String ATTACH = "attach";
+    /** Name of the item that searches the games of the local network. */
+    static final String SEARCH = "search";
+    /** Name of the item that detaches from the game. */
+    static final String DETACH = "detach";
+    /** Name of the item that sends the project's version of the document shown. */
+    static final String SEND = "sendProjectVersion";
+    /** Name of the item that pauses the game. */
+    static final String PAUSE = "pause";
+    /** Name of the item that resumes the game. */
+    static final String RESUME = "resume";
+    /** Name of the item that runs one step of the game. */
+    static final String STEP = "step";
+    /** Prefix of the names of the items of the slowdowns, followed by the slowdown. */
+    static final String SLOWDOWN = "slowdown";
     /** The separator of the folder names of a recent project. */
     private static final String FOLDERS = ", ";
 
@@ -127,6 +143,7 @@ final class EditorMenus
         bar.add(createFile(quit));
         bar.add(createEdit(mac));
         bar.add(createView(theme));
+        bar.add(createGame());
         final JMenu help = new JMenu("Help");
         help.add(item(ABOUT_ITEM, "About", null, () -> shell.getDialogs().showAbout(ABOUT)));
         bar.add(help);
@@ -146,6 +163,7 @@ final class EditorMenus
         items.get(IMPORT).setEnabled(project);
         items.get(UNDO).setEnabled(shell.canUndo());
         items.get(REDO).setEnabled(shell.canRedo());
+        updateGame();
         final EditorState state = shell.getState();
         items.get(state.getTheme()).setSelected(true);
         items.get(TREE).setSelected(state.isTreeShown());
@@ -230,6 +248,57 @@ final class EditorMenus
         final KeyStroke redo = mac ? key(KeyEvent.VK_Z, InputEvent.SHIFT_DOWN_MASK) : key(KeyEvent.VK_Y, 0);
         edit.add(item(REDO, "Redo", redo, shell::redo));
         return edit;
+    }
+
+    /**
+     * Updates the items of the menu Game from the state of the attachment.
+     */
+    private void updateGame()
+    {
+        final GameControls game = shell.getGame();
+        final boolean attached = game.isAttached();
+        items.get(ATTACH).setEnabled(game.canAttach());
+        items.get(SEARCH).setEnabled(game.canAttach());
+        items.get(DETACH).setEnabled(game.isActive());
+        items.get(SEND).setEnabled(game.isDifferent(shell.getTabs().getShown()));
+        items.get(PAUSE).setEnabled(attached && !game.isPaused());
+        items.get(RESUME).setEnabled(attached && game.isPaused());
+        items.get(STEP).setEnabled(attached && game.isPaused());
+        for (final int slowdown : GameControls.SLOWDOWNS)
+        {
+            final AbstractButton item = items.get(SLOWDOWN + slowdown);
+            item.setEnabled(attached);
+            item.setSelected(game.getSlowdown() == slowdown);
+        }
+    }
+
+    /**
+     * Creates the menu Game: attach, search, detach, the project's version, the controls of the simulation (ADR-0404).
+     *
+     * @return The menu.
+     */
+    private JMenu createGame()
+    {
+        final GameControls game = shell.getGame();
+        final JMenu menu = new JMenu("Game");
+        menu.add(item(ATTACH, "Attach...", null, game::attach));
+        menu.add(item(SEARCH, "Search games...", null, game::search));
+        menu.add(item(DETACH, "Detach", null, game::detach));
+        menu.add(item(SEND, "Send project version", null, game::sendShown));
+        menu.addSeparator();
+        menu.add(item(PAUSE, "Pause", null, game::pause));
+        menu.add(item(RESUME, "Resume", null, game::resume));
+        menu.add(item(STEP, "Step", null, game::step));
+        final ButtonGroup slowdowns = new ButtonGroup();
+        for (final int slowdown : GameControls.SLOWDOWNS)
+        {
+            final String text = slowdown == 1 ? "Normal speed" : "Slowdown 1/" + slowdown;
+            final JRadioButtonMenuItem item = register(SLOWDOWN + slowdown, new JRadioButtonMenuItem(text));
+            item.addActionListener(event -> game.setSlowdown(slowdown));
+            slowdowns.add(item);
+            menu.add(item);
+        }
+        return menu;
     }
 
     /**
