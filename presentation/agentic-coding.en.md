@@ -6,7 +6,7 @@ paginate: true
 lang: en
 title: Agentic coding on LionEngine
 description: How LionEngine v11 is specified, built, checked and merged with coding agents
-header: '![](../logo.png)'
+header: '![](../docs/logo/lionengine-badge.svg)'
 footer: LionEngine v11 - agentic coding
 ---
 

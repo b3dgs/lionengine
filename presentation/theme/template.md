@@ -6,7 +6,7 @@ paginate: true
 lang: en
 title: Title of the talk
 description: One sentence on the talk
-header: '![](../../logo.png)'
+header: '![](../../docs/logo/lionengine-badge.svg)'
 footer: LionEngine - title of the talk
 ---
 

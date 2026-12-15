@@ -6,7 +6,7 @@ paginate: true
 lang: fr
 title: Le développement agentique sur LionEngine
 description: Comment LionEngine v11 est spécifié, construit, vérifié et fusionné avec des agents de développement
-header: '![](../logo.png)'
+header: '![](../docs/logo/lionengine-badge.svg)'
 footer: LionEngine v11 - développement agentique
 ---
 

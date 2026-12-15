@@ -14,7 +14,7 @@
   --accent-light: #f0a030;
   --ink: #2a2622;
   --band-height: 92px;
-  --content-tint: #f7f2ea;
+  --content-tint: #fbf9f5;
 }
 
 section {
@@ -27,7 +27,7 @@ section {
   background-color: var(--content-tint);
   background-image:
     linear-gradient(#ffffff, #ffffff),
-    radial-gradient(circle at 100% 100%, rgba(240, 160, 48, 0.16), rgba(240, 160, 48, 0) 46%);
+    radial-gradient(circle at 100% 100%, rgba(240, 160, 48, 0.08), rgba(240, 160, 48, 0) 46%);
   background-repeat: no-repeat;
   background-size: 100% var(--band-height), 100% 100%;
 }
@@ -39,7 +39,7 @@ section h1 {
   right: 0;
   height: var(--band-height);
   margin: 0;
-  padding: 0 200px 0 60px;
+  padding: 0 130px 0 60px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -55,7 +55,7 @@ section h2 {
   font-size: 28px;
 }
 
-/* The logo, top right of the band (front-matter: header: '![](../logo.png)'). */
+/* The badge, top right of the band (front-matter: header: '![](../docs/logo/lionengine-badge.svg)'). */
 section header {
   position: absolute;
   top: 0;
@@ -68,7 +68,7 @@ section header {
 }
 
 section header img {
-  height: 60px;
+  height: 64px;
 }
 
 section footer {
@@ -128,7 +128,7 @@ section.lead {
   text-align: center;
   padding: 60px;
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(240, 160, 48, 0.22), rgba(240, 160, 48, 0) 60%);
+    radial-gradient(circle at 50% 0%, rgba(240, 160, 48, 0.11), rgba(240, 160, 48, 0) 60%);
   background-size: 100% 100%;
 }
 

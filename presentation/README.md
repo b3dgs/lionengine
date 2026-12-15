@@ -28,13 +28,14 @@ The look is the theme [`theme/lionengine.css`](theme/lionengine.css), named by `
 of a deck:
 
 - the title of a slide (its `# heading`, one line) sits in a band at the top left, at the same place on every slide
-  whatever the height of the content, with the logo at the top right (`header: '![](../logo.png)'`);
+  whatever the height of the content, with the badge of [`docs/logo/`](../docs/logo/README.md) at the top right
+  (`header: '![](../docs/logo/lionengine-badge.svg)'`); the full logo is on the title slide only;
 - the content starts under the band, on a light tinted background; tables and code blocks are white;
 - a slide with `<!-- _class: lead -->` is a title or closing slide: centered, without the band;
 - `<div class="cols">` makes two columns, `<div class="shots">` a grid of three images per row.
 
 A new deck starts from [`theme/template.md`](theme/template.md), which shows each layout: copy it into this folder and
-change the two `../../` of its image paths to `../`. The export passes the theme with `--theme-set theme`; in
+change the `../../` of its image paths to `../`. The export passes the theme with `--theme-set theme`; in
 "Marp for VS Code", add `presentation/theme/lionengine.css` to the setting `markdown.marp.themes` to preview it.
 
 ## Export
