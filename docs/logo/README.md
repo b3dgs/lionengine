@@ -12,7 +12,7 @@ All three are plain SVG: shapes and gradients only, no font, no embedded image, 
 
 ## How they were made
 
-The plate, the lettering and the speed lines are traced from [`../../logo.png`](../../logo.png), the painted logo, which stays in the repository as the source: each pixel was given the nearest of ten flat colors, and the outline of each color was followed and smoothed into paths. The orange lettering and the speed lines were then given a gradient as in the painting.
+The plate, the lettering and the speed lines are traced from `logo.png`, the painted logo, which was at the repository root until 2026-12-15 and stays in the git history as the source: each pixel was given the nearest of ten flat colors, and the outline of each color was followed and smoothed into paths. The orange lettering and the speed lines were then given a gradient as in the painting.
 
 The middle of the plate (2026-12-06) is drawn, not traced: the grey pixel blocks of the painting were removed and replaced by a gear ring inside the rim, for the "engine" half of the name. The lion and the lettering pass in front of it. The icon and the badge have the same gear ring, round, behind the head.
 
@@ -22,4 +22,4 @@ A final pass (2026-12-06) redrew every outline: each part (dark shape, lettering
 
 ## Provenance and license
 
-Derived from the repository's own `logo.png` and from a painting of the lion head supplied by the owner, by an AI agent (Claude Code, 2026-12-02 and 2026-12-06) with scripts written for it, without any other asset. They are that logo in another form, so they have its origin and its rights; same license as the repository ([`../../LICENSE`](../../LICENSE)).
+Derived from the project's own painted logo (`logo.png`, in the git history) and from a painting of the lion head supplied by the owner, by an AI agent (Claude Code, 2026-12-02 and 2026-12-06) with scripts written for it, without any other asset. They are that logo in another form, so they have its origin and its rights; same license as the repository ([`../../LICENSE`](../../LICENSE)).

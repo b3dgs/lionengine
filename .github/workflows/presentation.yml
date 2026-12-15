@@ -3,8 +3,8 @@
 # file, or when merge-agent-pr.yml starts it after an auto-merge (a merge made with the workflow token starts no push
 # workflow).
 # It runs presentation/export.sh and uploads one artifact, "presentation": the PDF and HTML file of each deck in
-# presentation/, with the images they reference at the same relative place (docs/images/, docs/logo/, logo.png), so
-# that the HTML files show them once the artifact is extracted whole. Nothing is committed or deployed.
+# presentation/, with the images they reference at the same relative place (docs/images/, docs/logo/), so that the
+# HTML files show them once the artifact is extracted whole. Nothing is committed or deployed.
 # The runner has Google Chrome, which the Marp CLI uses; its version is pinned in the script. Actions are pinned to
 # commits (docs/dependencies.md).
 name: presentation

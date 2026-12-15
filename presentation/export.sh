@@ -6,7 +6,7 @@
 # Needs Node.js (npx) and a Chrome or Chromium browser (CHROME_PATH names one that is not found by itself).
 # Writes <output-folder>/presentation/<deck>.pdf (speaker notes as PDF annotations) and <deck>.html (press P for the
 # presenter view), and copies the files the decks reference by a relative path above their folder (images of
-# docs/images/, the logo) to the same relative place, so that the HTML files show them when the folder is kept whole.
+# docs/images/ and docs/logo/) to the same relative place, so that the HTML files show them when the folder is kept whole.
 # The decks use the theme of presentation/theme/ (--theme-set). The Marp CLI version is pinned here
 # (docs/dependencies.md).
 set -euo pipefail

@@ -20,7 +20,7 @@ win when they differ. The figures of the second slide are those of 2026-12-15.
 
 Each file is a [Marp](https://marp.app/) deck: plain Markdown, slides separated by `---`, and the speaker notes in HTML
 comments (each starts with the time at which its slide begins). The images are those of
-[`docs/images/`](../docs/images/) and the logo of the repository root, by relative path.
+[`docs/images/`](../docs/images/) and [`docs/logo/`](../docs/logo/README.md), by relative path.
 
 ## Template
 

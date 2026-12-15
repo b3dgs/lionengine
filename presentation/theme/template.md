@@ -13,7 +13,7 @@ footer: LionEngine - title of the talk
 <!-- _class: lead -->
 <!-- _paginate: false -->
 
-![w:480](../../logo.png)
+![w:480](../../docs/logo/lionengine-vector.svg)
 
 # Title of the talk
 

@@ -13,7 +13,7 @@ footer: LionEngine v11 - agentic coding
 <!-- _class: lead -->
 <!-- _paginate: false -->
 
-![w:480](../logo.png)
+![w:480](../docs/logo/lionengine-vector.svg)
 
 # Agentic coding on LionEngine
 
