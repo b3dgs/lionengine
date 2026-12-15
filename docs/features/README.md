@@ -68,7 +68,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | E3 | [`desktop-editor.md`](desktop-editor.md) | `editor`, `editor-swing` (new, batch 4); batch 2 `edit`, `edit-live`; batches 7 and 8 `examples`; batch 8 `showcase-editor` | REQ-EDIT-006, REQ-EDIT-012 |
 | E4 | [`object-editors.md`](object-editors.md) | `editor`, `editor-swing`; batch 1 `ecs`; batch 2 `debug`; batches 4, 5 and 8 `examples`; batch 8 `showcase-editor` | REQ-EDIT-012, REQ-EDIT-006, REQ-DEBUG-004 |
 | E5 | [`level-format.md`](level-format.md) | new `level`; `editor`, `editor-swing`, `edit-live`; batch 1 `tilemap`; batch 2 `ecs`; batch 5 `composition`; `examples`; batches 13 and 14 `showcase`, `showcase-editor` | REQ-EDIT-008, REQ-EDIT-003, REQ-EDIT-010, REQ-EDIT-006, REQ-EDIT-004 |
-| E6 | [`editor-attachment.md`](editor-attachment.md) | new `edit-session`; `editor`, `editor-swing`; batch 1 `network`; batch 2 `edit-live`; `examples`; batches 6 and 7 `showcase`, `showcase-editor`, `android/showcase` | REQ-EDIT-005, REQ-EDIT-004, REQ-EDIT-007, REQ-NET-002 |
+| E6 | [`editor-attachment.md`](editor-attachment.md) | new `edit-session`; `editor`, `editor-swing`; batch 1 `network`; batch 2 `edit-live`; `examples`; batches 6 and 7 `showcase`, `showcase-editor`, `android/showcase`; batch 8 `scripts`, `android/showcase` | REQ-EDIT-005, REQ-EDIT-004, REQ-EDIT-007, REQ-NET-002 |
 
 <!-- generated:end feature-pages -->
 
@@ -148,7 +148,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | E3 | [`desktop-editor.md`](desktop-editor.md) | 8 | 1 to 8 (2026-12-11 to 2026-12-12, ADR-0361, ADR-0360, ADR-0362, ADR-0363, ADR-0364, ADR-0365, ADR-0366, ADR-0367) | none; next: the page of phase E4 |
 | E4 | [`object-editors.md`](object-editors.md) | 8 | 1 to 8 (2026-12-12, ADR-0372, ADR-0370, ADR-0371, ADR-0373, ADR-0374, ADR-0375, ADR-0376, ADR-0377 (batch 2, renumbered from 0369, which the base took)) | none; next: the page of phase E5 |
 | E5 | [`level-format.md`](level-format.md) | 14 | 1 (2026-12-12, ADR-0388), 2 (2026-12-12, ADR-0379), 3 (2026-12-12, ADR-0380), 4 (2026-12-12, ADR-0381), 5 (2026-12-12, ADR-0383), 6 (2026-12-12, ADR-0384), 7 (2026-12-12, ADR-0386), 8 (2026-12-12, ADR-0382), 9 (2026-12-12, ADR-0387), 10 (2026-12-12, ADR-0389), 11 (2026-12-13, ADR-0391), 12 (2026-12-12, ADR-0385), 13 (2026-12-13, ADR-0390), 14 (2026-12-13, ADR-0392) | none |
-| E6 | [`editor-attachment.md`](editor-attachment.md) | 8 | 1 (2026-12-15, ADR-0400), 2 (2026-12-15, ADR-0401), 3 (2026-12-15, ADR-0402), 4 (2026-12-15, ADR-0403), 5 (2026-12-15, ADR-0404), 6 (2026-12-15, ADR-0405), 7 (2026-12-15, ADR-0406) | 8; next: batch 8 (the packaging check and the guide) |
+| E6 | [`editor-attachment.md`](editor-attachment.md) | 8 | 1 (2026-12-15, ADR-0400), 2 (2026-12-15, ADR-0401), 3 (2026-12-15, ADR-0402), 4 (2026-12-15, ADR-0403), 5 (2026-12-15, ADR-0404), 6 (2026-12-15, ADR-0405), 7 (2026-12-15, ADR-0406), 8 (2026-12-15, ADR-0407) | none |
 
 <!-- generated:end batch-status -->
 

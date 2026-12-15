@@ -21,7 +21,8 @@
  * meta-data is false and no game holds an editor; the packaging workflow of ADR-0310 sets none.
  *
  * Desktop editor attached (editor-attachment.md, batch 7, ADR-0406): the same property adds the source folder of the
- * session of the desktop editor and the module edit-session; without it the application links neither.
+ * session of the desktop editor and the module edit-session; without it the application links neither, which the
+ * task check<Variant>EditSession, run before each variant is built, verifies (batch 8, ADR-0407).
  */
 plugins {
     alias(libs.plugins.android.application)
@@ -132,6 +133,31 @@ abstract class ShowcaseAssets : DefaultTask() {
     }
 }
 
+/**
+ * Fails when an application built without the property `showcase.develop` has lionengine-edit-session among the
+ * components of its runtime class path (editor-attachment.md decision 13, ADR-0407): only a development build links
+ * the session of the desktop editor. Run before each variant is built.
+ */
+abstract class SessionCheck : DefaultTask() {
+    /** The components of the runtime class path of the variant, as `group:module:version` or `project :name`. */
+    @get:Input
+    abstract val components: ListProperty<String>
+
+    /** `true` for a development build, which may link the session. */
+    @get:Input
+    abstract val development: Property<Boolean>
+
+    @TaskAction
+    fun check() {
+        val linked = components.get().filter { it.contains(":lionengine-edit-session:") }
+        if (!development.get() && linked.isNotEmpty()) {
+            throw GradleException(
+                "A build without showcase.develop=true must not link the session of the desktop editor: $linked",
+            )
+        }
+    }
+}
+
 val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
     sourceRoot.set(repositoryRoot.resolve("lionengine-showcase/src/main/java"))
     desktop.set(
@@ -238,6 +264,26 @@ if (develop) {
 
 androidComponents {
     onVariants { variant ->
+        val name = variant.name.replaceFirstChar { it.uppercase() }
+        val sessionCheck = tasks.register<SessionCheck>("check${name}EditSession") {
+            components.set(
+                variant.runtimeConfiguration.incoming.resolutionResult.rootComponent.map { root ->
+                    val found = linkedSetOf<String>()
+                    val pending = ArrayDeque(listOf(root))
+                    while (pending.isNotEmpty()) {
+                        for (edge in pending.removeFirst().dependencies) {
+                            val next = (edge as? ResolvedDependencyResult)?.selected ?: continue
+                            if (found.add(next.id.displayName)) {
+                                pending.add(next)
+                            }
+                        }
+                    }
+                    found.toList()
+                },
+            )
+            development.set(develop)
+        }
+        tasks.matching { it.name == "pre${name}Build" }.configureEach { dependsOn(sessionCheck) }
         variant.sources.java?.addGeneratedSourceDirectory(sharedShowcase, SharedShowcase::output)
         variant.sources.assets?.addGeneratedSourceDirectory(showcaseAssets, ShowcaseAssets::output)
     }

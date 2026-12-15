@@ -190,3 +190,5 @@
 + REQ-EDIT-005 | ADR | ADR-0405
 + REQ-EDIT-005 | Tests | editor-attachment batch 7 (2026-12-15): `AttachDeviceTest` of `android/showcase` (a development build of Fox Hop on the API 26 emulator: an editor link of the test process joins its session over UDP, then over TCP on `127.0.0.1`, the way of `adb forward`, with the code of the notice line; the dust's drag it changes is followed by the game), compiled with `-Pshowcase.develop=true` only and run by the Android verification job; the standard application holds no class of `edit-session`
 + REQ-EDIT-005 | ADR | ADR-0406
++ REQ-EDIT-005 | Tests | editor-attachment batch 8 (2026-12-15): `PackageCheckTest` of `scripts/test-ci.py` (the check of `scripts/package-showcase.sh --check-image`: a clean image passes, a JAR holding a class of `com/b3dgs/lionengine/edit/session/` is refused and named, a folder without JAR refused); the Gradle task `check<Variant>EditSession` of `android/showcase` (a standard build linking `edit-session` fails); rule 9 of `scripts/check-modules.py` (only the editor and game code depend on `edit-session`)
++ REQ-EDIT-005 | ADR | ADR-0407

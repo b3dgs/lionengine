@@ -6,19 +6,48 @@
 # of the PATH), with its architecture: a 32-bit JDK 21 on 64-bit Windows makes the Windows x86 package.
 #
 #   scripts/package-showcase.sh GAME [--output DIR] [--skip-build]
+#   scripts/package-showcase.sh --check-image DIR
 #
 #   GAME          neon-rally, pearl-puff, fox-hop, star-moth, grim-hollow, bog-and-bone or moonlit-colonnade
 #   --output DIR  where the application image and its archive are written (default target/showcase-package)
 #   --skip-build  reuse the JARs of an earlier run (the folder target/showcase-package/lib)
+#   --check-image DIR  only the check of the session below, on the JARs under DIR (exit code 1 when one fails)
 #
 # Steps: Maven builds lionengine-showcase and the modules it needs (no tests: build.yml runs them) and copies its
 # runtime dependencies; the LWJGL natives of other systems and architectures are removed; jdeps lists the JDK modules
 # the JARs use; jpackage links a runtime of those modules only (jlink) and writes an application image with two
 # launchers: the game on the AWT platform, and "<Name>-OpenGL" on the LWJGL platform (argument --lwjgl, ADR-0138);
 # the second one only where LWJGL has natives (it has none for Linux x86, ADR-0393).
+# A packaged game links no class of the session of the desktop editor (editor-attachment.md decision 13, ADR-0407):
+# the JAR of lionengine-edit-session is left out of the JARs, and the script fails when a JAR of the image holds an
+# entry under com/b3dgs/lionengine/edit/session/. The games create that session in a development build only, which a
+# packaged game never is.
 # The archive is a .zip on Windows and a .tar.gz elsewhere, which keeps the executable bits and the links of macOS.
 # Written for bash 3.2 too (macOS): an empty array is expanded with ${A[@]+"${A[@]}"} under set -u.
 set -euo pipefail
+
+# The package of the session of the desktop editor, which no packaged game holds (ADR-0407).
+SESSION="com/b3dgs/lionengine/edit/session/"
+
+# Prints each JAR under the folder $1 holding an entry of $SESSION, and fails if there is one or if the folder holds no
+# JAR. The jar tool of the JDK lists the entries, the same on the three systems.
+check_session() {
+    local jar_tool="jar" found=0 checked=0 jar
+    [ -z "${JAVA_HOME:-}" ] || jar_tool="$JAVA_HOME/bin/jar"
+    while IFS= read -r jar; do
+        checked=$((checked + 1))
+        if "$jar_tool" --list --file "$jar" | tr -d '\r' | grep "^$SESSION" > /dev/null; then
+            echo "A packaged game must hold no class of the session of the desktop editor ($SESSION): $jar" >&2
+            found=1
+        fi
+    done < <(find "$1" -name '*.jar')
+    if [ "$checked" -eq 0 ]; then
+        echo "No JAR under $1 to check" >&2
+        return 1
+    fi
+    [ "$found" -eq 0 ] || return 1
+    echo "No class of the session in the $checked JARs of $1"
+}
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 GAME=""
@@ -28,7 +57,8 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --output) shift; OUT="$1" ;;
         --skip-build) BUILD=0 ;;
-        -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+        --check-image) shift; check_session "$1"; exit $? ;;
+        -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
         -*) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
         *) GAME="$1" ;;
     esac
@@ -92,6 +122,8 @@ if [ "$BUILD" -eq 1 ]; then
     cp "lionengine-showcase/target/$JAR" "$LIB/"
 fi
 [ -f "$LIB/$JAR" ] || { echo "No $LIB/$JAR: run without --skip-build" >&2; exit 2; }
+# The session of the desktop editor, for development builds only (ADR-0407).
+rm -f "$LIB"/lionengine-edit-session-*.jar
 
 # Only the natives of this system and architecture.
 for natives in "$LIB"/*-natives-*.jar; do
@@ -162,6 +194,8 @@ jpackage --type app-image \
     ${JAVA_OPTIONS[@]+"${JAVA_OPTIONS[@]}"} \
     ${ICON[@]+"${ICON[@]}"} \
     --dest "$IMAGE"
+
+check_session "$IMAGE"
 
 ARCHIVE="$NAME-$SYSTEM-$ARCH"
 cd "$IMAGE"
