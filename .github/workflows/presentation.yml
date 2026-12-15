@@ -1,9 +1,10 @@
 # Export of the decks of presentation/ (Marp Markdown) to PDF and HTML: started by hand (Actions, presentation, Run
-# workflow), on a pull request or a push to main that changes presentation/, the export script or this file, or
-# when merge-agent-pr.yml starts it after an auto-merge (a merge made with the workflow token starts no push workflow).
-# It runs scripts/export-presentation.sh and uploads one artifact, "presentation": the PDF and HTML file of each deck
-# in presentation/, with the images they reference at the same relative place (docs/images/, logo.png), so that the
-# HTML files show them once the artifact is extracted whole. Nothing is committed or deployed.
+# workflow), on a pull request or a push to main that changes presentation/ (its export script included) or this
+# file, or when merge-agent-pr.yml starts it after an auto-merge (a merge made with the workflow token starts no push
+# workflow).
+# It runs presentation/export.sh and uploads one artifact, "presentation": the PDF and HTML file of each deck in
+# presentation/, with the images they reference at the same relative place (docs/images/, docs/logo/, logo.png), so
+# that the HTML files show them once the artifact is extracted whole. Nothing is committed or deployed.
 # The runner has Google Chrome, which the Marp CLI uses; its version is pinned in the script. Actions are pinned to
 # commits (docs/dependencies.md).
 name: presentation
@@ -14,14 +15,12 @@ on:
       - main
     paths:
       - 'presentation/**'
-      - 'scripts/export-presentation.sh'
       - '.github/workflows/presentation.yml'
   push:
     branches:
       - main
     paths:
       - 'presentation/**'
-      - 'scripts/export-presentation.sh'
       - '.github/workflows/presentation.yml'
   workflow_dispatch:
 
@@ -49,7 +48,7 @@ jobs:
           node-version: 22
 
       - name: Export the decks to PDF and HTML
-        run: scripts/export-presentation.sh "$RUNNER_TEMP/presentation"
+        run: presentation/export.sh "$RUNNER_TEMP/presentation"
 
       - name: Upload the exported decks
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

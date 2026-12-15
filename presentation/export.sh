@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Exports every deck of presentation/ (Marp Markdown) to PDF and HTML.
 #
-# Usage (from anywhere): scripts/export-presentation.sh <output-folder>
+# Usage (from anywhere): presentation/export.sh <output-folder>
 #
 # Needs Node.js (npx) and a Chrome or Chromium browser (CHROME_PATH names one that is not found by itself).
 # Writes <output-folder>/presentation/<deck>.pdf (speaker notes as PDF annotations) and <deck>.html (press P for the

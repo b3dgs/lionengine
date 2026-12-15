@@ -48,7 +48,7 @@ Extract the artifact whole: the HTML files read their images from the folders be
 The same export on a machine, with Node.js and a Chrome or Chromium browser, from the repository root:
 
 ```bash
-scripts/export-presentation.sh <output-folder>
+presentation/export.sh <output-folder>
 ```
 
 For a PowerPoint file, from this folder (the Marp CLI version is the one pinned in the script):
