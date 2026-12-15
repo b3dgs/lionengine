@@ -2,7 +2,7 @@
 
 - Status: ACCEPTED
 - Date: 2026-12-07
-- Decision makers: project owner (request of 2026-12-07: rewrite `b3dgs-parent` from what `rewrite/v11` needs, without the Tycho and Eclipse RCP parts and the other unnecessary dependencies, refresh `b3dgs-buildtools`, move the plugins to their latest versions, stay on 3.0.0-SNAPSHOT; answers of the same day: keep none of the unused parts, keep Checkstyle 14.1.0, publish the parent before the engine change); the list of what stays and what goes written by the agent from the build of the engine
+- Decision makers: project owner (request of 2026-12-07: rewrite `b3dgs-parent` from what `main` needs, without the Tycho and Eclipse RCP parts and the other unnecessary dependencies, refresh `b3dgs-buildtools`, move the plugins to their latest versions, stay on 3.0.0-SNAPSHOT; answers of the same day: keep none of the unused parts, keep Checkstyle 14.1.0, publish the parent before the engine change); the list of what stays and what goes written by the agent from the build of the engine
 - Related requirements: `REQ-TECH-002`, `REQ-CORE-003`, `REQ-CORE-005`, `REQ-CORE-006`, `REQ-DOC-007`
 - Open questions resolved: none
 - Supersedes / superseded by: replaces the third point of decision 3 of [ADR-0051](0051-parent-pom-b3dgs-parent-3-snapshot.md) (the scopes given to the inherited `slf4j-api` and `b3dgs-buildtools`); the rest of ADR-0051 stands, its checkstyle version included, and its decision 2 gains the update policy of decision 2 below. Completes [ADR-0042](0042-build-skeleton-closure-and-maven-central.md) (unchanged)

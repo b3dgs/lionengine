@@ -8,12 +8,12 @@ Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
 
 Start a game with the [Desktop and Android sample project](https://github.com/b3dgs/sample-project), a minimal LionEngine v11 game loop with a black initial frame.
 
-[![Build](https://github.com/b3dgs/lionengine/actions/workflows/build.yml/badge.svg?branch=rewrite%2Fv11)](https://github.com/b3dgs/lionengine/actions/workflows/build.yml)
+[![Build](https://github.com/b3dgs/lionengine/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/b3dgs/lionengine/actions/workflows/build.yml)
 [![Dev](https://img.shields.io/badge/dev-v11.0.0%20SNAPSHOT-yellow.svg)](https://github.com/b3dgs/lionengine/milestone/35)
 [![License](https://img.shields.io/github/license/b3dgs/lionengine)](/LICENSE)
-[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=b3dgs_lionengine&branch=rewrite%2Fv11&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=b3dgs_lionengine&branch=rewrite%2Fv11)
-[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=b3dgs_lionengine&branch=rewrite%2Fv11&metric=coverage)](https://sonarcloud.io/summary/new_code?id=b3dgs_lionengine&branch=rewrite%2Fv11)
-[![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=b3dgs_lionengine&branch=rewrite%2Fv11&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=b3dgs_lionengine&branch=rewrite%2Fv11)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=b3dgs_lionengine&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=b3dgs_lionengine)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=b3dgs_lionengine&metric=coverage)](https://sonarcloud.io/summary/new_code?id=b3dgs_lionengine)
+[![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=b3dgs_lionengine&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=b3dgs_lionengine)
 
 **[Learn the engine step by step on the tutorial website](https://b3dgs.github.io/lionengine/)**
 
@@ -21,7 +21,7 @@ Start a game with the [Desktop and Android sample project](https://github.com/b3
 
 ---
 
-LionEngine is a library, not an editor: you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 26) or headless in a test. Version 11 is a rewrite, developed on the branch `rewrite/v11`; the previous engine line stays on `master`.
+LionEngine is a library, not an editor: you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 26) or headless in a test. Version 11 is a rewrite, developed on the branch `main`; the previous engine line is the tag `v10.0.0`.
 
 <p align="center">
   <img src="docs/images/showcase-bog-and-bone.png" width="16%" alt="Bog and Bone, the real-time strategy game of the showcase"/>
@@ -62,7 +62,7 @@ The detail, area by area, with what works today: [`docs/engine-features.md`](doc
 You need JDK 21 or later and Maven 3.9 (Python 3 for the checks). Three steps to a running game:
 
 ```bash
-git clone -b rewrite/v11 https://github.com/b3dgs/lionengine.git
+git clone -b main https://github.com/b3dgs/lionengine.git
 ```
 
 ```bash
@@ -156,7 +156,7 @@ Version 11 is in development. Every engine pull request builds on Linux x64 and 
 
 ## Contributing
 
-Every branch starts from `rewrite/v11` and every pull request targets it. Read [`AGENTS.md`](AGENTS.md) (the rules, for people and AI agents alike), [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`docs/change-process.md`](docs/change-process.md) first. Most of the engine is written by AI agents under these rules, in small reviewed batches ([`docs/agent-workflow.md`](docs/agent-workflow.md)).
+Every branch starts from `main` and every pull request targets it. Read [`AGENTS.md`](AGENTS.md) (the rules, for people and AI agents alike), [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`docs/change-process.md`](docs/change-process.md) first. Most of the engine is written by AI agents under these rules, in small reviewed batches ([`docs/agent-workflow.md`](docs/agent-workflow.md)).
 
 ## Documentation
 

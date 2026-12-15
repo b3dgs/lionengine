@@ -1,5 +1,5 @@
 # Export of the decks of presentation/ (Marp Markdown) to PDF and HTML: started by hand (Actions, presentation, Run
-# workflow), on a pull request or a push to rewrite/v11 that changes presentation/, the export script or this file, or
+# workflow), on a pull request or a push to main that changes presentation/, the export script or this file, or
 # when merge-agent-pr.yml starts it after an auto-merge (a merge made with the workflow token starts no push workflow).
 # It runs scripts/export-presentation.sh and uploads one artifact, "presentation": the PDF and HTML file of each deck
 # in presentation/, with the images they reference at the same relative place (docs/images/, logo.png), so that the
@@ -11,14 +11,14 @@ name: presentation
 on:
   pull_request:
     branches:
-      - rewrite/v11
+      - main
     paths:
       - 'presentation/**'
       - 'scripts/export-presentation.sh'
       - '.github/workflows/presentation.yml'
   push:
     branches:
-      - rewrite/v11
+      - main
     paths:
       - 'presentation/**'
       - 'scripts/export-presentation.sh'

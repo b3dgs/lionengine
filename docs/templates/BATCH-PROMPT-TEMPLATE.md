@@ -7,7 +7,7 @@ Copy the block, fill the angle brackets, delete the empty lines. Keep it short: 
 ```text
 Model: <available model or inherited>. Effort: <supported level or default> (<one reason>, docs/agent-workflow.md "Cloud model routing").
 
-Implement <feature> batch <n> (<title>; <REQ-*>) of docs/features/<feature>.md and open a PR against rewrite/v11. Follow AGENTS.md (read it only if it is not in your context) and the engine-batch skill (.claude/skills/engine-batch/SKILL.md).
+Implement <feature> batch <n> (<title>; <REQ-*>) of docs/features/<feature>.md and open a PR against main. Follow AGENTS.md (read it only if it is not in your context) and the engine-batch skill (.claude/skills/engine-batch/SKILL.md).
 
 Depends on: <batch or pull request that must be merged first | nothing>.
 

@@ -3,7 +3,7 @@
 (ADR-0218, decision 6).
 
 Usage (from the repository root, on the branch of a pull request):
-    python3 -I scripts/update-branch.py [--dry-run] [--base rewrite/v11] [--remote origin]
+    python3 -I scripts/update-branch.py [--dry-run] [--base main] [--remote origin]
 
 Standard library only, and git. The steps:
   1. configure the merge driver of the documents with generated regions in this clone (merge.lionengine-docs, see
@@ -162,7 +162,7 @@ def update(worktree, target, message):
 
 def main(arguments):
     dry_run = "--dry-run" in arguments
-    options = {"--base": "rewrite/v11", "--remote": "origin"}
+    options = {"--base": "main", "--remote": "origin"}
     rest = [argument for argument in arguments if argument != "--dry-run"]
     while rest:
         if len(rest) < 2 or rest[0] not in options:

@@ -26,7 +26,7 @@ Every step below is a checklist item: do it, do not restate it in the report.
   | [`pitfalls-desktop.md`](pitfalls-desktop.md) | `render-opengl`, `platform-lwjgl`, `input-glfw`, `input-sdl`, AWT window tests, shaders, golden images |
   | [`setup.md`](setup.md) | `javac` or `mvn` missing, a failing Maven download, a change of the parent POM |
 - Before the first edit, look for the batch already pushed by an earlier session whose pull request was never opened:
-  `git ls-remote origin` lists the branches, and an unknown one is read with `git log origin/rewrite/v11..<branch>`
+  `git ls-remote origin` lists the branches, and an unknown one is read with `git log origin/main..<branch>`
   (collision batch 6, 2026-12-07: the Fox Hop part waited on `claude/beautiful-johnson-7qd9l2`, its pull request refused
   by the auto-mode check; merged, then fixed for an ADR merged meanwhile).
 - Not needed for a batch: the whole of `engine-features.md`, `requirements.md`, `traceability.md`, `open-questions.md` and `api-index.md`.
@@ -53,7 +53,7 @@ Every step below is a checklist item: do it, do not restate it in the report.
   may edit" (ADR-0218, `docs/agent-workflow.md` "Running batches in parallel"). A file outside the set may be held by a
   running batch: ask; unattended, name it in the pull request. A prompt without reserved numbers, with other batches
   running: ask. Alone: check the next free ADR and `OQ-*` numbers right before writing them (`git fetch`, then `git
-  ls-tree --name-only origin/rewrite/v11 docs/decisions/` and `git show origin/rewrite/v11:docs/open-questions.md | grep
+  ls-tree --name-only origin/main docs/decisions/` and `git show origin/main:docs/open-questions.md | grep
   -o "OQ-[0-9][0-9]*" | sort -Vu | tail -1`; debug-overlay batch 1, 2026-12-06, renumbered from `ADR-0209` and `OQ-215` to
   `ADR-0215` and `OQ-219` while six other pull requests merged) and say in the pull request that they were not
   reserved. The Javadoc written before then cites the number too: renumber it in the batch's own files only (`git
@@ -96,7 +96,7 @@ Measured in a 4-processor cloud container (2026-11-28):
 - A batch that adds a property to the aggregator `pom.xml` (a dependency version such as `lwjgl.version`) installs
   it with `mvn -B -q -N install` before a `-pl` build of a module that depends on a sibling using it: the parent
   POM in the local repository is otherwise stale and the property unresolved (input batch 7, 2026-12-01).
-- After merging a newer `origin/rewrite/v11`, install the reactor again (`mvn -B -q -o -T 1C install -DskipTests`):
+- After merging a newer `origin/main`, install the reactor again (`mvn -B -q -o -T 1C install -DskipTests`):
   a `-pl` build otherwise compiles a module against the stale JARs of the siblings another pull request changed.
 
 ## 4. Pre-push sequence
@@ -112,7 +112,7 @@ until the first push; later pushes only fix CI, grouped into one push.
   `mvn -B -q org.jacoco:jacoco-maven-plugin:report -pl lionengine-<module>` after the tests ran, then read
   `lionengine-<module>/target/site/jacoco/jacoco.csv`.
 - [ ] 4. `git add -A`, then `python3 -I scripts/check-sonar.py` in the background (several minutes). It may report issues in
-  files the batch did not touch: fix them too, and run it again until it prints `No issue beyond those of rewrite/v11`.
+  files the batch did not touch: fix them too, and run it again until it prints `No issue beyond those of main`.
 - [ ] 5. Commit as a Conventional Commit (`feat(inventory): ...`, `docs/conventions.md` "Commits and pull requests"; the pull request title follows the same format, it becomes the squash commit), with a `Refs: REQ-*, ADR-NNNN` footer and the attribution lines of the session.
 
 - A Sonar issue the table of implementation-guide section 5 does not explain: [`pitfalls-java.md`](pitfalls-java.md).
@@ -140,13 +140,13 @@ several documents. To find the stale mentions, grep before editing, for example
 
 ## 6. Pull request and merge
 
-- [ ] Branch from `origin/rewrite/v11`, never `master`; one pull request against `rewrite/v11`, opened once, ready for review,
+- [ ] Branch from `origin/main`; one pull request against `main`, opened once, ready for review,
   when the batch is complete, with the headings of `PULL_REQUEST_TEMPLATE.md`; then subscribe to its activity.
-- [ ] Behind `rewrite/v11` or conflicting: `python3 -I scripts/update-branch.py` merges the base, regenerates the generated
+- [ ] Behind `main` or conflicting: `python3 -I scripts/update-branch.py` merges the base, regenerates the generated
   regions and re-runs the structural checks; then `mvn -B verify` when it says the merge brought code, and push. Only
   its exit code 2 (a real conflict, listed) needs a hand resolution.
 - [ ] Tier (`AGENTS.md` section 6, ADR-0395, ADR-0397): check it before the push with
-  `git diff --name-only origin/rewrite/v11... | python3 -I scripts/build-tier.py`, and add the label `full-build` when
+  `git diff --name-only origin/main... | python3 -I scripts/build-tier.py`, and add the label `full-build` when
   the scope is platform related (timing, memory, file paths, natives, a JVM option, a fix of the gate) and the tier
   comes out standard. The benchmarks do not run on a pull request: a batch that touches a benchmarked path starts the
   workflow `benchmark.yml` by hand on its branch to read them (ADR-0269).
@@ -156,7 +156,7 @@ several documents. To find the stale mentions, grep before editing, for example
   runs no
   `build.yml`: `.github/workflows/auto-merge-agent-prs.yml` merges it after `check-docs.py`. Merge by hand only in the
   runner case of `AGENTS.md` section 6; close only if the pull request must not be merged.
-- [ ] After the merge: the head branch is gone, and the `build` run of `rewrite/v11` for the merge commit is green with no
+- [ ] After the merge: the head branch is gone, and the `build` run of `main` for the merge commit is green with no
   cancelled job (it runs `linux` only; the other jobs of the tier ran on the pull request), and the `benchmark` run of
   that commit (`benchmark.yml`) has its report. A Maven Central
   429 in a setup step is not a code failure: re-run the failed jobs once. A branch ruleset can refuse the deletion (HTTP

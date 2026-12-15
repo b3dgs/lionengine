@@ -1,6 +1,6 @@
 # Documentation consistency check (links, identifiers, traceability).
 # The code build and its structural checks are in build.yml (ADR-0012, ADR-0042). Runs once per pull request push
-# (on the merge result) and on the pushes of rewrite/v11; a push to a pull request branch is checked by its pull request.
+# (on the merge result) and on the pushes of main; a push to a pull request branch is checked by its pull request.
 # The runner image has Python 3, the script needs the standard library only.
 # Actions are pinned to commits (docs/dependencies.md).
 name: docs-check
@@ -8,7 +8,7 @@ name: docs-check
 on:
   push:
     branches:
-      - rewrite/v11
+      - main
   pull_request:
 
 permissions:

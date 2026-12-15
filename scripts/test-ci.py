@@ -223,7 +223,7 @@ class WorkflowTest(unittest.TestCase):
                 path = Path(tmp, "out")
                 path.write_text("", encoding="utf-8")
                 reply = json.dumps({"head": {"sha": "new"}, "labels": [{"name": "full-build"}]}) if pr else green
-                env = dict(os.environ, GITHUB_EVENT_NAME=event, GITHUB_REF="refs/heads/rewrite/v11",
+                env = dict(os.environ, GITHUB_EVENT_NAME=event, GITHUB_REF="refs/heads/main",
                            GITHUB_REPOSITORY="sample/test", GITHUB_SHA="new", PR_HEAD="new",
                            PULL_REQUEST=pr, AFTER_MERGE=after, BEFORE="", GITHUB_OUTPUT=str(path),
                            GITHUB_STEP_SUMMARY=tmp + "/summary", REPLY=reply)

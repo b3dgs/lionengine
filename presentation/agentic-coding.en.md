@@ -38,7 +38,7 @@ Hello. I am going to show how I set up agentic coding on LionEngine, my Java 2D 
 This is not a talk about one tool or one model. It is about the process around the agents:
 how I write what I want, how the work is cut, what decides that a change is accepted,
 and how several agents work at the same time without stepping on each other.
-Everything I show is in the repository, on the branch rewrite/v11.
+Everything I show is in the repository, on the branch main.
 -->
 
 ---
@@ -46,7 +46,7 @@ Everything I show is in the repository, on the branch rewrite/v11.
 # The project and the bet
 
 - **LionEngine**: a Java 2D game engine, desktop and Android
-- **Version 11**: a rewrite from an empty branch, `rewrite/v11`
+- **Version 11**: a rewrite from an empty branch, `main`
 - One owner, who **decides**; agents that **propose, write and verify**
 
 | On 2026-12-15, after about three and a half weeks | |
@@ -377,8 +377,8 @@ One required check summarizes the tier, so the merge rule stays simple.
 
 # The daily gate and the release rule
 
-- Every day at 02:23 UTC: the **full build** of `rewrite/v11`, when it has new commits
-- A red gate opens the issue `Full build gate failed on rewrite/v11`
+- Every day at 02:23 UTC: the **full build** of `main`, when it has new commits
+- A red gate opens the issue `Full build gate failed on main`
 - While it is open, **its fix comes before any other batch**
 - **A release is made only from a commit whose gate is green**
 
@@ -436,7 +436,7 @@ request ──> plan ──> batch 1 ──> batch 2 ──> ... ──> pre-pus
           in one round └ 1 signed commit per batch ┘                        + fix   merge build
 ```
 
-- One branch from `origin/rewrite/v11`, one **signed commit per batch**, each built and tested before the next
+- One branch from `origin/main`, one **signed commit per batch**, each built and tested before the next
 - A push before the end is a backup: it opens nothing
 - **One pull request**, opened ready for review, when every batch is done and the pre-push checks pass
 - The agent watches the checks, fixes a failure on the same branch, and sees it merged
@@ -705,7 +705,7 @@ The process is itself a product: it is versioned, reviewed, and it improves in t
 
 # Questions?
 
-`github.com/b3dgs/lionengine`, branch `rewrite/v11`
+`github.com/b3dgs/lionengine`, branch `main`
 
 Start with `AGENTS.md`, then `docs/agent-workflow.md` and `docs/change-process.md`
 

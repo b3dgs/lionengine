@@ -1,7 +1,7 @@
 ---
 title: Ce que Fox Hop ajoute
 description: Ce que le jeu complet de la vitrine ajoute au jeu du tutoriel, et où le lire.
-source: 5f688a573aca
+source: 6b5ff3660add
 ---
 
 # Ce que Fox Hop ajoute
@@ -10,7 +10,7 @@ Le jeu du tutoriel est petit exprès : un niveau, un renard, un seul type d'enne
 
 ![Fox Hop, le jeu de plates-formes de la vitrine : un renard dans une prairie avec des hérissons, des pièces et des plates-formes](/shots/fox-hop.png)
 
-Lisez son code dans les [sources de la vitrine](https://github.com/b3dgs/lionengine/tree/rewrite/v11/lionengine-showcase), dans le paquet `meadow` et dans les classes qu'il partage avec les autres jeux de la vitrine.
+Lisez son code dans les [sources de la vitrine](https://github.com/b3dgs/lionengine/tree/main/lionengine-showcase), dans le paquet `meadow` et dans les classes qu'il partage avec les autres jeux de la vitrine.
 
 ## Un monde plus grand
 

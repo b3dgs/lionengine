@@ -9,7 +9,7 @@ The tutorial game is small on purpose: one level, one fox, one kind of enemy. Fo
 
 ![Fox Hop, the platform game of the showcase: a fox in a meadow with hedgehogs, coins and platforms](/shots/fox-hop.png)
 
-Read its code in the [showcase sources](https://github.com/b3dgs/lionengine/tree/rewrite/v11/lionengine-showcase), in the package `meadow` and in the classes it shares with the other showcase games.
+Read its code in the [showcase sources](https://github.com/b3dgs/lionengine/tree/main/lionengine-showcase), in the package `meadow` and in the classes it shares with the other showcase games.
 
 ## A bigger world
 

@@ -38,7 +38,7 @@ name: auto-merge-agent-prs
 on:
   pull_request:
     types: [opened, reopened, ready_for_review, synchronize, labeled]
-    branches: [rewrite/v11]
+    branches: [main]
 
 permissions: {}
 

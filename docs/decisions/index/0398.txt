@@ -1,0 +1,1 @@
+index: - [`ADR-0398`](0398-the-default-branch-is-main.md) — The default branch is `main`; `master` is deleted, the previous engine line being the tag `v10.0.0`

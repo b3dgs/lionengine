@@ -39,7 +39,7 @@ mon moteur de jeu 2D en Java.
 Ce n'est pas une présentation sur un outil ou sur un modèle. Elle porte sur le processus autour des agents :
 comment j'écris ce que je veux, comment le travail est découpé, ce qui décide qu'un changement est accepté,
 et comment plusieurs agents travaillent en même temps sans se marcher dessus.
-Tout ce que je montre est dans le dépôt, sur la branche rewrite/v11.
+Tout ce que je montre est dans le dépôt, sur la branche main.
 -->
 
 ---
@@ -47,7 +47,7 @@ Tout ce que je montre est dans le dépôt, sur la branche rewrite/v11.
 # Le projet et le pari
 
 - **LionEngine** : un moteur de jeu 2D en Java, bureau et Android
-- **Version 11** : une réécriture depuis une branche vide, `rewrite/v11`
+- **Version 11** : une réécriture depuis une branche vide, `main`
 - Un propriétaire, qui **décide** ; des agents qui **proposent, écrivent et vérifient**
 
 | Au 15 décembre 2026, après environ trois semaines et demie | |
@@ -386,8 +386,8 @@ Une seule vérification requise résume le niveau : la règle de fusion reste si
 
 # La barrière quotidienne et la règle de publication
 
-- Chaque jour à 02:23 UTC : le **build complet** de `rewrite/v11`, s'il y a de nouveaux commits
-- Une barrière rouge ouvre l'issue `Full build gate failed on rewrite/v11`
+- Chaque jour à 02:23 UTC : le **build complet** de `main`, s'il y a de nouveaux commits
+- Une barrière rouge ouvre l'issue `Full build gate failed on main`
 - Tant qu'elle est ouverte, **sa correction passe avant tout autre lot**
 - **Une version n'est publiée que depuis un commit dont la barrière est verte**
 
@@ -446,7 +446,7 @@ demande ──> plan ──> lot 1 ──> lot 2 ──> ... ──> avant push 
           en un tour   └ 1 commit signé par lot ┘                    + correctifs  fusion vérifié
 ```
 
-- Une branche depuis `origin/rewrite/v11`, un **commit signé par lot**, chacun construit et testé avant le suivant
+- Une branche depuis `origin/main`, un **commit signé par lot**, chacun construit et testé avant le suivant
 - Un push avant la fin est une sauvegarde : il n'ouvre rien
 - **Une seule pull request**, ouverte prête à relire, quand tous les lots sont faits et que les vérifications locales passent
 - L'agent suit les vérifications, corrige un échec sur la même branche, et s'assure de la fusion
@@ -724,7 +724,7 @@ Le processus est lui-même un produit : il est versionné, relu, et il s'amélio
 
 # Questions ?
 
-`github.com/b3dgs/lionengine`, branche `rewrite/v11`
+`github.com/b3dgs/lionengine`, branche `main`
 
 Commencer par `AGENTS.md`, puis `docs/agent-workflow.md` et `docs/change-process.md`
 

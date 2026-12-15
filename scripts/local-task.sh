@@ -19,12 +19,12 @@
 # Claude Code to apply.
 #
 # The script holds no secret (the worker receives a placeholder key that only the local gateway sees), uses no
-# permission-skip flag, never works on rewrite/v11, never pushes and never opens a pull request.
+# permission-skip flag, never works on main, never pushes and never opens a pull request.
 set -euo pipefail
 
 readonly MAX_GATE_RUNS=3
 readonly MAX_TURNS=60
-readonly BASE_BRANCH=rewrite/v11
+readonly BASE_BRANCH=main
 readonly CHECKS=(check-docs check-modules check-api-index check-provenance)
 
 dry_run=0

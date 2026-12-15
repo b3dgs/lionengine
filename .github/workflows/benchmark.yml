@@ -4,7 +4,7 @@
 # marks this job only, never a merge; the report goes to the job summary and to the artifact benchmark-reports kept
 # per run, the trend.
 # A workflow of its own, which no pull request starts (ADR-0152, ADR-0269), so that the pull requests show no skipped
-# benchmark check. It runs on rewrite/v11 after every change of more than documentation: on the push of a merge made
+# benchmark check. It runs on main after every change of more than documentation: on the push of a merge made
 # by hand, and, for a merge made with the workflow token (which starts no push workflow), when merge-agent-pr.yml
 # starts it by workflow_dispatch beside the build of the merged branch. A batch that touches a benchmarked path starts
 # it by hand on its branch to read its measures before the merge.
@@ -14,7 +14,7 @@ name: benchmark
 on:
   push:
     branches:
-      - rewrite/v11
+      - main
     # The same list as the paths-ignore of build.yml: a change of documentation only measures nothing.
     paths-ignore:
       - 'docs/**'
@@ -31,7 +31,7 @@ on:
 permissions:
   contents: read
 
-# One group per commit, never cancelled: every measured commit of rewrite/v11 keeps its point of the trend.
+# One group per commit, never cancelled: every measured commit of main keeps its point of the trend.
 concurrency:
   group: benchmark-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
