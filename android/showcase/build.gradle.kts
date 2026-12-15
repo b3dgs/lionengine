@@ -19,6 +19,9 @@
  * development build, which sets the meta-data `com.b3dgs.lionengine.showcase.develop` of the manifest to true; Fox Hop
  * reads it and creates its in-game editor (edit-live, touch front-end) for true only. Without the property the
  * meta-data is false and no game holds an editor; the packaging workflow of ADR-0310 sets none.
+ *
+ * Desktop editor attached (editor-attachment.md, batch 7, ADR-0406): the same property adds the source folder of the
+ * session of the desktop editor and the module edit-session; without it the application links neither.
  */
 plugins {
     alias(libs.plugins.android.application)
@@ -222,6 +225,17 @@ android {
     }
 }
 
+/*
+ * editor-attachment.md, batch 7 (ADR-0406): the session of the desktop editor. A development build compiles the
+ * folder src/develop/java, whose EditorSessions starts the session (edit-session, UDP and TCP on port 19890), and its
+ * device tests of src/androidTestDevelop/java; any other build compiles src/standard/java, whose EditorSessions starts
+ * none, and links no class of edit-session.
+ */
+android.sourceSets.getByName("main").java.srcDir(if (develop) "src/develop/java" else "src/standard/java")
+if (develop) {
+    android.sourceSets.getByName("androidTest").java.srcDir("src/androidTestDevelop/java")
+}
+
 androidComponents {
     onVariants { variant ->
         variant.sources.java?.addGeneratedSourceDirectory(sharedShowcase, SharedShowcase::output)
@@ -258,6 +272,10 @@ dependencies {
     )
     for (module in gameModules) {
         implementation("com.b3dgs.lionengine:lionengine-$module:$engineVersion")
+    }
+    if (develop) {
+        // editor-attachment.md, batch 7 (ADR-0406): the session of the desktop editor, in a development build only.
+        implementation("com.b3dgs.lionengine:lionengine-edit-session:$engineVersion")
     }
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)

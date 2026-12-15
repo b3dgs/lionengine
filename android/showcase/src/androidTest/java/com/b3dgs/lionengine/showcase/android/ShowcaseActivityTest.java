@@ -160,7 +160,7 @@ public final class ShowcaseActivityTest
      * @param task The task, run on the GL thread at the next iteration.
      * @throws InterruptedException If interrupted.
      */
-    private static void onRuntime(Showcase game, Runnable task) throws InterruptedException
+    static void onRuntime(Showcase game, Runnable task) throws InterruptedException
     {
         final CountDownLatch done = new CountDownLatch(1);
         assertTrue(game.getInbox().post(() ->
@@ -180,7 +180,7 @@ public final class ShowcaseActivityTest
      * @return The value read.
      * @throws InterruptedException If interrupted.
      */
-    private static <T> T read(Showcase game, Supplier<T> read) throws InterruptedException
+    static <T> T read(Showcase game, Supplier<T> read) throws InterruptedException
     {
         final AtomicReference<T> value = new AtomicReference<>();
         onRuntime(game, () -> value.set(read.get()));
@@ -208,7 +208,7 @@ public final class ShowcaseActivityTest
      * @param more The frames to wait for.
      * @throws InterruptedException If interrupted.
      */
-    private static void waitFrames(Showcase game, int more) throws InterruptedException
+    static void waitFrames(Showcase game, int more) throws InterruptedException
     {
         final long target = frames(game) + more;
         final long end = SystemClock.uptimeMillis() + TIMEOUT_MILLIS;
@@ -239,7 +239,7 @@ public final class ShowcaseActivityTest
      * @param scenario The scenario of the activity.
      * @return The game, created in {@code onCreate}.
      */
-    private static ShowcaseGame game(ActivityScenario<? extends ShowcaseActivity> scenario)
+    static ShowcaseGame game(ActivityScenario<? extends ShowcaseActivity> scenario)
     {
         final AtomicReference<Showcase> game = new AtomicReference<>();
         scenario.onActivity(activity -> game.set(activity.getGame()));
@@ -341,7 +341,7 @@ public final class ShowcaseActivityTest
      * @return The game, in its play scene.
      * @throws InterruptedException If interrupted.
      */
-    private static Game play(ActivityScenario<FoxHopAndroid> scenario) throws InterruptedException
+    static Game play(ActivityScenario<FoxHopAndroid> scenario) throws InterruptedException
     {
         final Game game = (Game) game(scenario);
         waitFrames(game, SMOKE_FRAMES);

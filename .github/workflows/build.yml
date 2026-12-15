@@ -701,7 +701,7 @@ jobs:
             ./gradlew --no-daemon :verification:connectedDebugAndroidTest
             adb logcat -d -s lionengine:I | grep median || true
             ./gradlew --no-daemon :showcase:connectedDebugAndroidTest
-            ./gradlew --no-daemon :showcase:connectedDebugAndroidTest -Pshowcase.develop=true -Pandroid.testInstrumentationRunnerArguments.class=com.b3dgs.lionengine.showcase.android.ShowcaseActivityTest#testFoxHopEditor
+            ./gradlew --no-daemon :showcase:connectedDebugAndroidTest -Pshowcase.develop=true -Pandroid.testInstrumentationRunnerArguments.class=com.b3dgs.lionengine.showcase.android.ShowcaseActivityTest#testFoxHopEditor,com.b3dgs.lionengine.showcase.android.AttachDeviceTest
 
       - name: Check the Android steps against the plan
         env:
