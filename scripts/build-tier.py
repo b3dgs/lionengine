@@ -206,7 +206,7 @@ def impact(paths, listed, instrumentation=False):
     tests = set()
     games = set()
     for path in paths:
-        if path.startswith(("docs/", ".claude/", ".agents/", "local-agents/", "website/")) or (
+        if path.startswith(("docs/", ".claude/", ".agents/", "local-agents/", "website/", "presentation/")) or (
                 "/" not in path and path.endswith(".md")) or path in (
                 "lionengine-showcase/AGENTS.md", "lionengine-showcase/CLAUDE.md"):
             continue
