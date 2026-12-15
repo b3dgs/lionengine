@@ -24,15 +24,25 @@ are those of [`docs/images/`](../docs/images/) and the logo of the repository ro
 
 ## Export
 
-With Node.js and a Chrome or Chromium browser, from this folder:
+The workflow [`presentation`](../.github/workflows/presentation.yml) exports every deck to PDF and HTML and uploads
+them as the artifact `presentation` of its run (kept 30 days): on a pull request or a push to `rewrite/v11` that
+changes this folder, after the auto-merge of such a pull request, or by hand (Actions, presentation, Run workflow).
+Extract the artifact whole: the HTML files read their images from the folders beside `presentation/`.
+
+The same export on a machine, with Node.js and a Chrome or Chromium browser, from the repository root:
 
 ```bash
-npx @marp-team/marp-cli@latest agentic-coding.en.md --pptx --allow-local-files   # PowerPoint, with the notes
-npx @marp-team/marp-cli@latest agentic-coding.en.md --pdf --pdf-notes --allow-local-files
-npx @marp-team/marp-cli@latest agentic-coding.en.md --html --allow-local-files   # press P for the presenter view
+scripts/export-presentation.sh <output-folder>
+```
+
+For a PowerPoint file, from this folder (the Marp CLI version is the one pinned in the script):
+
+```bash
+npx @marp-team/marp-cli@4.5.1 --no-stdin agentic-coding.en.md --pptx --allow-local-files
 ```
 
 `--allow-local-files` lets the export read the images. Add `--pptx-editable` for a PowerPoint whose text can be edited
-(it needs LibreOffice; the layout is less exact). The extension "Marp for VS Code" previews and exports the same files.
+(it needs LibreOffice; the layout is less exact). In the HTML file, press P for the presenter view with the notes. The
+extension "Marp for VS Code" previews and exports the same files.
 
 The exported files are not committed.

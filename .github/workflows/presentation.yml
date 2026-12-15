@@ -1,0 +1,60 @@
+# Export of the decks of presentation/ (Marp Markdown) to PDF and HTML: started by hand (Actions, presentation, Run
+# workflow), on a pull request or a push to rewrite/v11 that changes presentation/, the export script or this file, or
+# when merge-agent-pr.yml starts it after an auto-merge (a merge made with the workflow token starts no push workflow).
+# It runs scripts/export-presentation.sh and uploads one artifact, "presentation": the PDF and HTML file of each deck
+# in presentation/, with the images they reference at the same relative place (docs/images/, logo.png), so that the
+# HTML files show them once the artifact is extracted whole. Nothing is committed or deployed.
+# The runner has Google Chrome, which the Marp CLI uses; its version is pinned in the script. Actions are pinned to
+# commits (docs/dependencies.md).
+name: presentation
+
+on:
+  pull_request:
+    branches:
+      - rewrite/v11
+    paths:
+      - 'presentation/**'
+      - 'scripts/export-presentation.sh'
+      - '.github/workflows/presentation.yml'
+  push:
+    branches:
+      - rewrite/v11
+    paths:
+      - 'presentation/**'
+      - 'scripts/export-presentation.sh'
+      - '.github/workflows/presentation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: presentation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+
+      - name: Export the decks to PDF and HTML
+        run: scripts/export-presentation.sh "$RUNNER_TEMP/presentation"
+
+      - name: Upload the exported decks
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: presentation
+          path: ${{ runner.temp }}/presentation
+          if-no-files-found: error
+          retention-days: 30
