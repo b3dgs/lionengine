@@ -300,15 +300,17 @@ public final class GameAttachment implements AutoCloseable
     }
 
     /**
-     * Sends a group the workspace applied to a linked document.
+     * Sends a group the workspace applied to a linked document, or to a document of a format the game follows, which
+     * gets linked then.
      *
      * @param change The change.
      * @param file The file.
      */
     private void changed(WorkspaceChange change, File file)
     {
-        final String key = links.getKey(file);
-        if (!applying && change == WorkspaceChange.CHANGED && key != null && link.isAttached())
+        final boolean send = !applying && change == WorkspaceChange.CHANGED && link.isAttached();
+        final String key = send ? getKey(file) : null;
+        if (key != null)
         {
             final Journal journal = workspace.getJournal();
             final JournalGroup group = journal.get(journal.size() - 1);
@@ -316,6 +318,24 @@ public final class GameAttachment implements AutoCloseable
             final int number = link.send(group);
             sent.put(Integer.valueOf(number), new Sent(file, document.getRevision()));
         }
+    }
+
+    /**
+     * Returns the key of a linked file, linking first a file whose format the game follows (decision 2 of ADR-0403).
+     *
+     * @param file The file.
+     * @return The key, {@code null} for a file not linked and of a format the game does not follow.
+     */
+    private String getKey(File file)
+    {
+        String key = links.getKey(file);
+        final EditDocument document = workspace.getDocument(file);
+        if (key == null && document != null && link.getHello().formats().contains(document.getFormat()))
+        {
+            final File linked = links.link(document.getKey().path());
+            key = file.equals(linked) ? document.getKey().path() : null;
+        }
+        return key;
     }
 
     /**

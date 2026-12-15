@@ -104,6 +104,13 @@
             <artifactId>lionengine-edit-live</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- editor-attachment.md batch 6, ADR-0405: the session of the desktop editor attached to the Fox Hop
+             development build, in DesktopAttach only (desktop source); a packaged image leaves its JAR out. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-edit-session</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-inventory</artifactId>

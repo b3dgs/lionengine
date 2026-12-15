@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.meadow;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.edit.live.LiveFrontEnd;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.runtime.Clock;
@@ -120,19 +121,43 @@ public final class FoxHop
      * @param clock The clock of the loop.
      * @param log The log of the game; the editor logs the changes it refuses there.
      * @param debug {@code true} for the debug tools.
-     * @param edit {@code true} for the in-game editor: {@link #isDevelopment(boolean, boolean)}.
+     * @param edit {@code true} for the in-game editor and the session of the desktop editor over UDP on
+     *            {@code 127.0.0.1}: {@link #isDevelopment(boolean, boolean)}.
      * @return The game.
      */
     static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log, boolean debug, boolean edit)
+    {
+        final EditorAttach attach = edit ? new DesktopAttach(clock::nanoTime, log) : null;
+        return create(platform, renderer, clock, log, debug, attach);
+    }
+
+    /**
+     * Creates the game and, for a development build, gives it its debug tools and, if asked, its in-game editor with
+     * the session of the desktop editor (ADR-0405), which the play scene creates and closes with itself.
+     *
+     * @param platform The platform, not started.
+     * @param renderer The render backend of the platform.
+     * @param clock The clock of the loop.
+     * @param log The log of the game; the editor logs the changes it refuses there.
+     * @param debug {@code true} for the debug tools.
+     * @param attach The session of the desktop editor for the in-game editor, {@code null} for no in-game editor.
+     * @return The game.
+     */
+    static Game create(Platform platform,
+                       RenderBackend renderer,
+                       Clock clock,
+                       Log log,
+                       boolean debug,
+                       EditorAttach attach)
     {
         final Game game = Game.create(platform, renderer, clock, log);
         if (debug)
         {
             game.setProbe(new DebugProbe(game, renderer, log, new JdkAllocationCounter()));
         }
-        if (edit)
+        if (attach != null)
         {
-            game.setEditing(new LiveEditing(game, log));
+            game.setEditing(new LiveEditing(game, log, LiveFrontEnd.MOUSE, attach));
         }
         return game;
     }

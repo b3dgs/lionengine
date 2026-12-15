@@ -95,7 +95,7 @@ public final class DevelopmentBuild
                                      Log log)
     {
         final Game game = Game.create(platform, renderer, resources, clock, log);
-        game.setEditing(new LiveEditing(game, log, LiveFrontEnd.TOUCH));
+        game.setEditing(new LiveEditing(game, log, LiveFrontEnd.TOUCH, null));
         return game;
     }
 

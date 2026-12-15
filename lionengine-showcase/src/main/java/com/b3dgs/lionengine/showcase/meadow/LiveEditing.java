@@ -88,19 +88,10 @@ final class LiveEditing implements Editing
     private final EditGesture gesture = new EditGesture();
     /** The view of the camera at the last step with the interface open, {@code null} before. */
     private ViewTransform view;
+    /** The session of the desktop editor, {@code null} for none (ADR-0405). */
+    private final EditorAttach attach;
     /** The editor of the play scene, {@code null} outside of it. */
     private LiveEditor editor;
-
-    /**
-     * Creates the editing of a game for a mouse, without editor until the play scene starts.
-     *
-     * @param game The game.
-     * @param log The log of the game, given what the editor refuses.
-     */
-    LiveEditing(Game game, Log log)
-    {
-        this(game, log, LiveFrontEnd.MOUSE);
-    }
 
     /**
      * Creates the editing of a game, without editor until the play scene starts.
@@ -108,10 +99,12 @@ final class LiveEditing implements Editing
      * @param game The game.
      * @param log The log of the game, given what the editor refuses.
      * @param frontEnd The front-end of the device: the mouse, or a finger.
+     * @param attach The session of the desktop editor, started with the editor, {@code null} for none (ADR-0405).
      */
-    LiveEditing(Game game, Log log, LiveFrontEnd frontEnd)
+    LiveEditing(Game game, Log log, LiveFrontEnd frontEnd, EditorAttach attach)
     {
         this.game = game;
+        this.attach = attach;
         this.log = log;
         this.frontEnd = frontEnd;
         files = new LiveFiles(game.getResources(), log);
@@ -157,7 +150,19 @@ final class LiveEditing implements Editing
                 level.register(editor);
                 files.bind(editor, stage.getActors());
                 level.bind(stage.getActors());
+                startAttach();
             }
+        }
+    }
+
+    /**
+     * Starts the session of the desktop editor over the editor just created, when the game has one.
+     */
+    private void startAttach()
+    {
+        if (attach != null)
+        {
+            attach.start(editor);
         }
     }
 
@@ -167,6 +172,10 @@ final class LiveEditing implements Editing
         boolean steps = true;
         if (editor != null)
         {
+            if (attach != null)
+            {
+                attach.update();
+            }
             final Actors actors = stage.getActors();
             files.bind(editor, actors);
             level.bind(actors);
@@ -259,6 +268,10 @@ final class LiveEditing implements Editing
         {
             final LiveEditor closing = editor;
             editor = null;
+            if (attach != null)
+            {
+                attach.close();
+            }
             closing.close();
             level.close();
         }

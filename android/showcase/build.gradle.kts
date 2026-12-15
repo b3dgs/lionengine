@@ -142,6 +142,8 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/rally/NeonRally.java",
             "com/b3dgs/lionengine/showcase/reef/PearlPuff.java",
             "com/b3dgs/lionengine/showcase/meadow/FoxHop.java",
+            // ADR-0405: the session of the desktop editor over UDP on 127.0.0.1, desktop only (edit-session).
+            "com/b3dgs/lionengine/showcase/meadow/DesktopAttach.java",
             "com/b3dgs/lionengine/showcase/nebula/StarMoth.java",
             "com/b3dgs/lionengine/showcase/hollow/GrimHollow.java",
             "com/b3dgs/lionengine/showcase/bog/BogAndBone.java",

@@ -100,6 +100,30 @@ final class GameAttachmentTest
     }
 
     /**
+     * A file of a format the game follows, which the game did not open yet, is linked by its first change, sent with
+     * the base of the project, and the game opens and changes it.
+     *
+     * @throws IOException If the fixture fails.
+     */
+    @Test
+    void testUnopenedLinkedByChange() throws IOException
+    {
+        try (AttachmentFixture fixture = new AttachmentFixture(temp))
+        {
+            fixture.attach();
+            assertEquals(List.of(), fixture.attachment.getLinked());
+            fixture.workspace.open(fixture.dust);
+            fixture.workspace.apply(fixture.dust, AttachmentFixture.drag(6L));
+            fixture.pump();
+
+            assertEquals(List.of(fixture.dust), fixture.attachment.getLinked());
+            assertEquals(6L, fixture.gameDrag());
+            assertEquals(List.of(Long.valueOf(6L)), fixture.reloads);
+            assertEquals(List.of(), fixture.attachment.getDifferent());
+        }
+    }
+
+    /**
      * A change made in the game reaches the window, which does not send it back.
      *
      * @throws IOException If the fixture fails.
