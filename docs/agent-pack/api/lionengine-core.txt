@@ -1,0 +1,346 @@
+# lionengine-core: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine
+
+final class Alternatives
+  Alternatives description(String text)
+  Alternatives alternative(String alternative, Parameter<?>... parameters)
+  Alternatives required()
+  Alternatives optional()
+  int read(Configuration configuration)
+  String getName()
+  String getDescription()
+  boolean isRequired()
+  int getCount()
+  String getAlternative(int index)
+  List<Parameter<?>> getMembers(int index)
+interface AsyncCompletion<R, T>
+  T complete(R result)
+interface AsyncHandle<T>
+  AsyncState getState()
+  double getProgress()
+  T get()
+  RuntimeException getFailure()
+  boolean cancel()
+final class AsyncLoading
+  static <R, T> AsyncHandle<T> submit(WorkerPool workers, Inbox inbox, AsyncWork<R> work, AsyncCompletion<R, T> completion)
+  static <T> AsyncHandle<T> ready(T value)
+  static <T> AsyncHandle<T> failed(RuntimeException failure)
+enum AsyncState
+  PENDING, READY, FAILED, CANCELLED
+interface AsyncWork<R>
+  R execute()
+final class Configuration
+  static final String COMMENT
+  static final String FORMAT
+  static final String VERSION
+  Configuration(JsonObject object)
+  int getInt(String name)
+  int getInt(String name, int defaultValue)
+  long getLong(String name)
+  long getLong(String name, long defaultValue)
+  double getDouble(String name)
+  double getDouble(String name, double defaultValue)
+  boolean getBoolean(String name)
+  boolean getBoolean(String name, boolean defaultValue)
+  String getString(String name)
+  String getString(String name, String defaultValue)
+  Configuration getObject(String name)
+  Configuration getObject(String name, Configuration defaultValue)
+  JsonArray getArray(String name)
+  JsonArray getArray(String name, JsonArray defaultValue)
+  int checkFormat(String format, int maxVersion)
+  void checkAllRead()
+  DefinitionException createError(String name, String message)
+final class DefinitionException extends RuntimeException
+  static final int UNKNOWN
+  DefinitionException(String message, String source, int line, int column, String path)
+  DefinitionException(String message, String id, String parameter)
+  DefinitionException(String message, JsonValue value, String id, String parameter)
+  String getSource()
+  int getLine()
+  int getColumn()
+  String getPath()
+  String getId()
+  String getParameter()
+enum Easing
+  LINEAR, SMOOTHSTEP, QUAD_IN, QUAD_OUT, QUAD_IN_OUT, CUBIC_IN, CUBIC_OUT, CUBIC_IN_OUT, SINE_IN_OUT, BACK_OUT, BOUNCE_OUT
+  double apply(double t)
+  boolean isMonotone()
+final class EighthTurn
+  static double sin(double radians)
+  static double cos(double radians)
+interface Inbox
+  boolean post(InboxEvent event)
+  void deliverAll()
+  long getDroppedCount()
+interface InboxEvent
+  void deliver()
+final class JsonArray extends JsonValue
+  Kind getKind()
+  JsonArray asArray()
+  int size()
+  JsonValue get(int index)
+final class JsonObject extends JsonValue
+  static JsonObject merge(JsonObject base, JsonObject over)
+  JsonObject with(String key, JsonValue value)
+  Kind getKind()
+  JsonObject asObject()
+  int size()
+  String getKey(int index)
+  JsonValue getValue(int index)
+  boolean has(String key)
+  JsonValue get(String key)
+final class JsonReader
+  static final int DEFAULT_MAX_DOCUMENT_SIZE
+  static final int DEFAULT_MAX_DEPTH
+  static final int DEFAULT_MAX_STRING_LENGTH
+  JsonReader()
+  JsonReader(int maxDocumentSize, int maxDepth, int maxStringLength)
+  int getMaxDocumentSize()
+  int getMaxDepth()
+  int getMaxStringLength()
+  JsonValue read(byte[] utf8, String source)
+  JsonValue read(CharSequence text, String source)
+abstract class JsonValue
+  abstract Kind getKind()
+  final String getSource()
+  final int getLine()
+  final int getColumn()
+  final String getPath()
+  final boolean isNull()
+  String asString()
+  long asLong()
+  int asInt()
+  double asDouble()
+  boolean asBoolean()
+  JsonObject asObject()
+  JsonArray asArray()
+  enum Kind
+    OBJECT, ARRAY, STRING, LONG, DOUBLE, BOOLEAN, NULL
+final class JsonWriter
+  JsonWriter()
+  JsonWriter beginObject()
+  JsonWriter endObject()
+  JsonWriter beginArray()
+  JsonWriter endArray()
+  JsonWriter name(String name)
+  JsonWriter value(long value)
+  JsonWriter value(double value)
+  JsonWriter value(boolean value)
+  JsonWriter value(String value)
+  JsonWriter nullValue()
+  byte[] toBytes()
+  void reset()
+final class LoadGroup
+  LoadGroup()
+  void add(AsyncHandle<?> handle)
+  int size()
+  AsyncState getState()
+  double getProgress()
+  RuntimeException getFailure()
+  int cancel()
+final class Log
+  static final LogLevel DEFAULT_LEVEL
+  Log()
+  Log(LogSink sink)
+  void setSink(LogSink sink)
+  LogSink getSink()
+  void setLevel(LogLevel level)
+  LogLevel getLevel()
+  boolean isEnabled(LogLevel level)
+  void log(LogLevel level, String message)
+  void log(LogLevel level, String message, long value)
+  void log(LogLevel level, String message, long first, long second)
+  void log(LogLevel level, String message, double value)
+  void log(LogLevel level, String message, Throwable error)
+enum LogLevel
+  ERROR, WARNING, INFO, DEBUG
+interface LogSink
+  void write(LogLevel level, CharSequence message, Throwable error)
+interface LoopControl
+  void pause()
+  void resume()
+  void stop()
+  void setTimeScale(double scale)
+interface LoopDriver extends LoopControl
+  void iterate()
+  boolean isRunning()
+final class Parameter<T>
+  T read(Configuration configuration)
+  int readInt(Configuration configuration)
+  long readLong(Configuration configuration)
+  double readDouble(Configuration configuration)
+  boolean readBoolean(Configuration configuration)
+  boolean isPresent(Configuration configuration)
+  String getName()
+  Type getType()
+  boolean isRequired()
+  T getDefault()
+  Unit getUnit()
+  Number getMin()
+  Number getMax()
+  Number getStep()
+  List<String> getChoices()
+  Schema getSchema()
+  Parameter<?> getElement()
+  Parameter<String> getKey()
+  int getMinCount()
+  int getMaxCount()
+  Parameter<?> getSameCount()
+  Parameter<T> getNotBelow()
+  boolean isOpaque()
+  boolean isCommentSkipped()
+  boolean hasDottedNames()
+  int getMinLength()
+  int getMaxLength()
+  List<Parameter<?>> getForms()
+  int formOf(Object value)
+  String getDescription()
+  boolean isBasic()
+  boolean isPlayerEditable()
+  String getLabelKey()
+  enum Type
+    INTEGER, LONG, REAL, BOOLEAN, TEXT, CHOICE, RESOURCE_KEY, REGISTRY_ID, COLOR, OBJECT, LIST, MAP, RANGE, UNION, VALUE
+final class ParameterBuilder<T>
+  ParameterBuilder<T> description(String text)
+  ParameterBuilder<T> unit(Unit numberUnit)
+  ParameterBuilder<T> min(T value)
+  ParameterBuilder<T> max(T value)
+  ParameterBuilder<T> step(T value)
+  ParameterBuilder<T> basic()
+  ParameterBuilder<T> playerEditable(String key)
+  ParameterBuilder<T> minCount(int count)
+  ParameterBuilder<T> maxCount(int count)
+  ParameterBuilder<T> sameCount(Parameter<?> list)
+  ParameterBuilder<T> notBelow(Parameter<T> number)
+  ParameterBuilder<T> minLength(int length)
+  ParameterBuilder<T> maxLength(int length)
+  ParameterBuilder<T> opaque()
+  ParameterBuilder<T> skipComment()
+  ParameterBuilder<T> dottedNames()
+  ParameterBuilder<List<T>> orRange()
+  ParameterBuilder<List<T>> list()
+  ParameterBuilder<Map<String, T>> map(Parameter.Type keys, String... choices)
+  Parameter<T> form()
+  Parameter<T> defaultValue(T value)
+  Parameter<T> required()
+  Parameter<T> optional()
+enum PluralCategory
+  ZERO, ONE, TWO, FEW, MANY, OTHER
+  String getName()
+interface PluralRule
+  static PluralRule forLanguage(String language)
+  PluralCategory select(long count)
+final class RandomSource
+  RandomSource(long seed)
+  void reseed(long seed)
+  long nextLong()
+  int nextInt(int bound)
+  double nextDouble()
+  boolean nextBoolean()
+final class Registry<T>
+  static final String ENGINE_NAMESPACE
+  Registry()
+  void register(String id, RegistryFactory<? extends T> factory)
+  void register(String id, Schema schema, RegistryFactory<? extends T> factory)
+  Schema getSchema(String id)
+  List<String> getIds()
+  T create(String id, Configuration configuration)
+interface RegistryFactory<T>
+  T create(Configuration configuration)
+final class Schema
+  Schema()
+  ParameterBuilder<Integer> integer(String name)
+  ParameterBuilder<Long> longInteger(String name)
+  ParameterBuilder<Double> real(String name)
+  ParameterBuilder<Boolean> bool(String name)
+  ParameterBuilder<String> text(String name)
+  ParameterBuilder<String> choice(String name, String... values)
+  ParameterBuilder<String> resourceKey(String name)
+  ParameterBuilder<String> registryId(String name)
+  ParameterBuilder<Integer> color(String name)
+  ParameterBuilder<Configuration> object(String name, Schema schema)
+  ParameterBuilder<Configuration> registeredObject(String name)
+  ParameterBuilder<Object> union(String name, Parameter<?>... forms)
+  ParameterBuilder<JsonValue> value(String name)
+  Alternatives alternatives(String name)
+  int getAlternativesCount()
+  Alternatives getAlternatives(int index)
+  int getCount()
+  Parameter<?> get(int index)
+  void close()
+interface StateHandler<S extends Enum<S>, C>
+  default void enter(StateTrack<S> track, C context)
+  default S update(StateTrack<S> track, C context, double stepSeconds)
+  default void exit(StateTrack<S> track, C context)
+final class StateMachine<S extends Enum<S>, C>
+  void start(StateTrack<S> track, C context, S initial)
+  void update(StateTrack<S> track, C context, double stepSeconds)
+  void request(StateTrack<S> track, S next)
+  boolean isAllowed(S from, S to)
+final class StateMachineBuilder<S extends Enum<S>, C>
+  StateMachineBuilder(Class<S> type)
+  StateMachineBuilder<S, C> handler(S state, StateHandler<S, C> handler)
+  StateMachineBuilder<S, C> allow(S from, S to)
+  StateMachineBuilder<S, C> allowAll()
+  StateMachine<S, C> build()
+final class StateTrack<S extends Enum<S>>
+  StateTrack()
+  void clear()
+  S getState()
+  S getPrevious()
+  S getRequest()
+  double getTime()
+  boolean isEntered()
+  boolean isStarted()
+final class StringTable
+  static final String FORMAT
+  static final int VERSION
+  static StringTable read(JsonValue root)
+  static StringTable read(JsonValue root, PluralRule rule)
+  String getLanguage()
+  PluralRule getPluralRule()
+  List<String> getKeys()
+  StringTable withFallback(StringTable fallback)
+  boolean has(String key)
+  boolean isPlural(String key)
+  String get(String key)
+  String getPlural(String key, long count)
+  StringBuilder append(StringBuilder target, String key, CharSequence... arguments)
+  StringBuilder appendPlural(StringBuilder target, String key, long count, CharSequence... arguments)
+  StringBuilder append(StringBuilder target, String key)
+  StringBuilder appendPlural(StringBuilder target, String key, long count)
+  List<String> findMissing(StringTable reference)
+final class StringTableBuilder
+  StringTableBuilder(String language)
+  StringTableBuilder(String language, PluralRule rule)
+  StringTableBuilder put(String key, String text)
+  StringTableBuilder putPlural(String key, PluralCategory category, String text)
+  StringTable build()
+final class ThreadConfinement
+  ThreadConfinement(String name)
+  void checkConfiguration()
+  void check()
+final class Timer
+  Timer()
+  void start(double periodSeconds, boolean repeating)
+  int update(double seconds)
+  void stop()
+  double getRemaining()
+  boolean isRunning()
+final class Tween
+  Tween(double from, double to, double durationSeconds, Easing easing)
+  void restart(double from, double to, double durationSeconds, Easing easing)
+  void update(double seconds)
+  double getValue()
+  boolean isFinished()
+  double getOverflow()
+enum Unit
+  NONE, METERS, SECONDS, METERS_PER_SECOND, METERS_PER_SECOND_SQUARED, DEGREES, PIXELS, PIXELS_PER_SECOND, TILES
+interface WorkerPool
+  void submit(WorkerTask task)
+  int getWorkerCount()
+interface WorkerTask
+  void execute()

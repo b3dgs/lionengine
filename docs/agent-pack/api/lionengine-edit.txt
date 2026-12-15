@@ -1,0 +1,130 @@
+# lionengine-edit: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.edit
+
+interface DocumentCheck
+  void check(JsonValue root, Resources resources, ResourceKey key)
+final class EditDocument
+  static final String HASH_PREFIX
+  static final int DEFAULT_HISTORY_LIMIT
+  static EditDocument open(byte[] bytes, ResourceKey key, EditFormat format, Resources resources)
+  ResourceKey getKey()
+  String getFormat()
+  Schema getSchema()
+  int getVersion()
+  int getRevision()
+  String getHash()
+  JsonObject getRoot()
+  byte[] toBytes()
+  OperationGroup apply(OperationGroup group)
+  OperationGroup apply(OperationGroup group, boolean merge)
+  boolean canUndo()
+  OperationGroup undo()
+  boolean canRedo()
+  OperationGroup redo()
+  int getHistoryLimit()
+  void setHistoryLimit(int limit)
+record EditFormat(String name, Schema schema, DocumentCheck check)
+  boolean hasSchema()
+final class FieldPath
+  static String escape(String token)
+  static boolean isNumber(Parameter.Type type)
+  static BigDecimal round(BigDecimal value, BigDecimal step)
+  FieldPath(String prefix, Parameter<?> parameter)
+  FieldPath member(Parameter<?> member)
+  FieldPath item(int index)
+  FieldPath element(int index)
+  FieldPath entry(String key)
+  FieldPath form(int index)
+  Parameter<?> getParameter()
+  String getName()
+  String getPointer()
+  Object getDefault()
+  JsonValue read(JsonObject parent)
+  Operation write(JsonObject parent, Object value)
+  OperationGroup change(JsonObject parent, Object value)
+final class Journal
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  static Journal read(JsonValue root)
+  static Journal read(byte[] bytes, String source)
+  Journal()
+  void add(JournalGroup group)
+  OperationGroup apply(EditDocument document, OperationGroup group)
+  OperationGroup apply(EditDocument document, OperationGroup group, boolean merge)
+  OperationGroup undo(EditDocument document)
+  OperationGroup redo(EditDocument document)
+  int size()
+  JournalGroup get(int index)
+  List<JournalGroup> getGroups()
+  void write(JsonWriter writer)
+  byte[] toBytes()
+  String toText()
+  ReplayResult replay(Collection<EditDocument> documents)
+final class JournalGroup
+  JournalGroup(String document, int revision, String base, OperationGroup group)
+  String getDocument()
+  int getRevision()
+  String getBase()
+  OperationGroup getGroup()
+final class JsonPointer
+  static final JsonPointer ROOT
+  static final String END
+  static JsonPointer parse(String text)
+  String getText()
+  List<String> getTokens()
+  boolean isRoot()
+  String getPath()
+  boolean equals(Object object)
+  int hashCode()
+  String toString()
+final class Operation
+  static final String OP
+  static final String PATH
+  static final String FROM
+  static final String VALUE
+  static Operation add(String path, JsonValue value)
+  static Operation add(String path, long value)
+  static Operation add(String path, double value)
+  static Operation add(String path, boolean value)
+  static Operation add(String path, String value)
+  static Operation remove(String path)
+  static Operation replace(String path, JsonValue value)
+  static Operation replace(String path, long value)
+  static Operation replace(String path, double value)
+  static Operation replace(String path, boolean value)
+  static Operation replace(String path, String value)
+  static Operation move(String from, String path)
+  static Operation copy(String from, String path)
+  static Operation test(String path, JsonValue value)
+  static Operation test(String path, long value)
+  static Operation test(String path, double value)
+  static Operation test(String path, boolean value)
+  static Operation test(String path, String value)
+  static Operation read(JsonValue value)
+  Kind getKind()
+  JsonPointer getPath()
+  JsonPointer getFrom()
+  JsonValue getValue()
+  void write(JsonWriter writer)
+  enum Kind
+    ADD, REMOVE, REPLACE, MOVE, COPY, TEST
+    String getName()
+final class OperationGroup
+  OperationGroup(List<Operation> operations)
+  OperationGroup(List<Operation> operations, String label)
+  int size()
+  Operation get(int index)
+  List<Operation> getOperations()
+  String getLabel()
+final class ReplayResult
+  List<Entry> getEntries()
+  int getApplied()
+  int getSkipped()
+  int getRefused()
+  boolean isComplete()
+  enum Status
+    APPLIED, SKIPPED, REFUSED
+  record Entry(int index, String document, int revision, Status status, String reason)

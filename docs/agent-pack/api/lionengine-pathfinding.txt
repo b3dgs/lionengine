@@ -1,0 +1,66 @@
+# lionengine-pathfinding: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.pathfinding
+
+final class CostField
+  static final int NONE
+  CostField(int width, int height, GridMoves moves, int maxSources)
+  void setWrap(boolean wrapX, boolean wrapY)
+  void addSource(GoalArea area)
+  void clearSources()
+  void compute(CostGrid grid)
+  int computeNearest(CostGrid grid, GoalArea area, int limit, int[] cells)
+  boolean isReached(int x, int y)
+  double getCost(int x, int y)
+  int getNext(int x, int y)
+  int getSourceCount()
+  int getMaxSources()
+  int getWidth()
+  int getHeight()
+  GridMoves getMoves()
+  boolean isWrapX()
+  boolean isWrapY()
+interface CostGrid extends PathGrid
+  default double getCost(int x, int y)
+record GoalArea(int x, int y, int width, int height, GoalReach reach)
+enum GoalReach
+  INSIDE, BESIDE
+final class GridDistances
+  static final int UNREACHABLE
+  GridDistances(int width, int height)
+  void compute(PathGrid grid, int targetX, int targetY, boolean wrapX, boolean wrapY, int[] distances)
+enum GridMoves
+  FOUR, EIGHT
+final class GridPath
+  GridPath(int capacity)
+  int getCapacity()
+  int getLength()
+  int getX(int index)
+  int getY(int index)
+  double getCost()
+  void clear()
+final class GridPathFinder
+  static final double MIN_COST
+  static final double DIAGONAL
+  static final int UNLIMITED
+  GridPathFinder(int width, int height, GridMoves moves)
+  void setWrap(boolean wrapX, boolean wrapY)
+  void setClosest(boolean closest)
+  boolean find(CostGrid grid, int startX, int startY, int goalX, int goalY, GridPath path)
+  SearchResult search(CostGrid grid, int startX, int startY, GoalArea area, int budget, GridPath path)
+  SearchResult resume()
+  boolean isSearching()
+  int getClosedCount()
+  int getWidth()
+  int getHeight()
+  GridMoves getMoves()
+  boolean isWrapX()
+  boolean isWrapY()
+  boolean isClosest()
+interface PathGrid
+  int getWidth()
+  int getHeight()
+  boolean isPassable(int x, int y)
+enum SearchResult
+  FOUND, PARTIAL, NONE, IN_PROGRESS

@@ -105,7 +105,8 @@ Run in this order; each step must pass before the next. Push once, when everythi
 until the first push; later pushes only fix CI, grouped into one push.
 
 - [ ] 1. `mvn -B verify` on the whole reactor (serial, no skip flag).
-- [ ] 2. `python3 -I scripts/generate-docs.py` (its result is committed with the sources), then `python3 -I
+- [ ] 2. `python3 -I scripts/generate-docs.py` (its result is committed with the sources; it also regenerates
+  `docs/agent-pack/`, stale after any change of a public signature, an API index row or the guide, ADR-0405), then `python3 -I
   scripts/check-modules.py`, `check-api-index.py`, `check-provenance.py`, `check-docs.py`; with a prompt that declares its files,
   `python3 -I scripts/dispatch-check.py --changed <prompt file>` (the prompt saved in the scratchpad).
 - [ ] 3. Coverage of the new classes at least 80 %: the build writes only `jacoco.xml`; for the CSV run

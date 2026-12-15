@@ -1,0 +1,102 @@
+# Platform and rendering
+
+**Status: VALIDATED — generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate with `python3 -I scripts/generate-docs.py`.**
+
+## Test a game without a window: run frames, post platform events, read the display state
+
+- Module: `test-support` (test scope), `platform-api`
+- Types: `HeadlessPlatform`, `RecordingBackend`, `RecordedCommand`, `Platform`, `PlatformEvent`, `CloseListener`, `FocusListener`, `LifecycleListener`, `PresentationGeometry`, `EffectiveResult`
+- Example: `HeadlessGameTest`, `MovingRectangleTest`
+- Since: 11.0.0
+
+Start the platform with the loop and its inbox, then `iterate()` one frame at a time on a controllable clock; `post(kind)` and `resize(width, height)` act as the platform's threads; background pauses and foreground resumes at the next frame boundary, then reaches the `LifecycleListener`s (`false`, then `true`; the same on every platform, on Android the background before `onPause` returns, ADR-0146); a close stops the loop unless a listener vetoes it; focus gained and lost reach the `FocusListener`s; a resize never changes the logical frame; attach a `RecordingBackend` to read each presented frame (it keeps them all; a test that plays a game for minutes calls `keepLastFrames(count)`, at least `1`, to keep the last ones only: the frames keep their indexes, `getFrameCount()` still counts every frame presented and a dropped frame is refused with `IndexOutOfBoundsException`, ADR-0396), and switch a color effect off with `setSupported(ColorEffect, false)` to test the CPU fallback (REQ-TEST-001, REQ-PLATFORM-002, ADR-0121)
+
+## Draw with render commands: textures, positions, layers, viewports
+
+- Module: `render-api`
+- Types: `CommandBuffer`, `RenderBackend`, `TextureStore`, `Viewport`, `ColorCapability`, `ColorEffect`
+- Example: `MovingRectangle`
+- Since: 11.0.0
+
+The application attaches the backend to the platform before the start; textures are created from `int[]` ARGB pixels through the backend's `TextureStore` and released by their owner; each frame the render callback clears the buffer, renders the scenes (`add(texture, source rectangle)` then `position`, `scale`, `rotation`, `pivot`, `tint`, `alpha`, `layer` on that entry) and presents it; positions are logical-frame pixels of the pivot, rotation in degrees counter-clockwise; scale, then rotation, then translation about the pivot; presented by layer then submission order; `isSupported(ColorEffect.TINT)` and `isSupported(ColorEffect.ALPHA)` tell whether the backend applies those fields per frame (it draws them as their default otherwise); no allocation once the buffer fits the busiest frame (REQ-SPRITE-010, REQ-SPRITE-004)
+
+## Capture the frame presented last, for a screenshot or a test
+
+- Module: `render-api` (`render-awt`, `render-opengl`)
+- Types: `RenderBackend`, `FrameSource`
+- Example: `ScreenshotExample`, `ScreenshotDesktop`
+- Since: 11.0.0
+
+In the render callback, after `present` and before the next one: `backend.capture(FrameSource.LOGICAL, pixels)` (the logical frame, logical size) or `FrameSource.SURFACE` (the surface as presented, its size at the last present, with the bars and filters); the caller's `int[]` of at least width × height receives opaque `0xAARRGGBB`, row-major from the top-left, stride the width, the texture layout; `null` or a short array is an `IllegalArgumentException`, before the first present or after a lost GPU context an `IllegalStateException`; a backend without pixels (the recording backend of `test-support`) throws `UnsupportedOperationException`; nothing allocated after the first capture of a source at a size; a GPU capture waits for the frame, so capture on a request, not every frame; the contract checks are in `RenderBackendContract` of the `render-api` test JAR (REQ-FE-004, ADR-0199)
+
+## Show a debug overlay: frame times and rate, draw calls, memory and allocation per frame, collision shapes, the last log lines
+
+- Module: `debug` (`render-api`, `render-awt`, `render-opengl`)
+- Types: `DebugOverlay`, `FrameStats`, `LogConsole`, `CollisionBoxes`, `BodyOutlines`, `AllocationCounter`, `RenderBackend`
+- Example: `DebugOverlayExample`, `DebugOverlayDesktop`
+- Since: 11.0.0
+
+`stats.step()` in each update and `stats.frame(unscaledDeltaSeconds)` in the render callback; `log.setSink(console = new LogConsole(log.getSink()))`, restored with `log.setSink(console.getNext())`; `new DebugOverlay(font, shapes, stats, console)` (`console` may be `null`), `overlay.draw(commands, backend)` last in the frame, on the layer `Integer.MAX_VALUE`, shown and hidden by the game (`setVisible`, no engine key); `backend.getDrawCalls()` is `-1` when the backend does not count; `setAllocationCounter` with a counter of the game (the desktop example gives `JdkAllocationCounter`, none on Android); `new CollisionBoxes(world, transformables, collidables).draw(commands, shapes, view, alpha)` (a box as a rectangle, a circle as a circle); `new BodyOutlines(world, transformables, bodies).draw(commands, shapes, view, alpha)` outlines the rigid bodies of `dynamics` around their center of mass at their angle, sensors in the second color (ADR-0377); developer text in English, not localized; the overlay, the console and the boxes allocate nothing per frame (ADR-0215)
+
+## Add light or darken with an image: glows, fire, sparks, shadows, light maps
+
+- Module: `render-api`
+- Types: `BlendMode`, `CommandBuffer`, `RenderCommand`
+- Example: `GlowExample`
+- Since: 11.0.0
+
+After `add(...)` and its other setters, `blend(BlendMode.ADDITIVE)` adds the color of the entry times its opacity to the frame (`d' = min(255, d + s × a)`: it brightens, never darkens, and overlapping glows add up); `blend(BlendMode.MULTIPLY)` darkens the frame by it (`d' = d × (1 − a + a × s / 255)`: white leaves the frame unchanged, black at full opacity makes it black); an entry without `blend` is `BlendMode.NORMAL`, drawn over the frame; `s` is the texel times the tint, `a` the texel alpha times the tint alpha times `alpha`; the frame stays opaque; tint the glow image for the color of the light and use `alpha` to fade it; the mode never changes the drawing order (layer, then the order added); every backend draws every mode with the same pixels (2 units per channel at most between the CPU and the GPU); `getBlend(entry)` and, for backend authors, `RenderCommand.getBlend()` read it; `null` is an `IllegalArgumentException`, `blend` before any entry an `IllegalStateException`; nothing allocated (REQ-SPRITE-014, ADR-0196)
+
+## Draw lines, rectangles and circles: debug boxes, ranges, paths, frames, bars
+
+- Module: `render-api`
+- Types: `Shapes`, `CommandBuffer`
+- Example: `DebugShapesExample`
+- Since: 11.0.0
+
+`new Shapes(backend.getTextureStore())` owns a texture of one white pixel: keep it for the game and `close()` it at the end (drawing after is an `IllegalStateException`); the style applies to the shapes drawn after it: `color(argb)` (opaque white by default, its alpha the opacity), `width(pixels)` (lines and outlines, 1), `layer(layer)` (0), `blend(mode)` (`NORMAL`), chained; then `line(commands, x1, y1, x2, y2)` (flat ends), `fillRectangle(commands, x, y, width, height)`, `rectangle(...)` (the border inside the rectangle), `fillCircle(commands, x, y, radius)`, `circle(...)` (the ring inside the circle); a shape covers the pixels whose center is inside it, left and top edges in, so a rectangle with whole coordinates covers exactly its width by its height and a horizontal line at `y + 0.5` of width 1 covers the row `y`; the entries follow the viewport of the buffer; every backend covers the same pixels (a pixel on the edge of a diagonal line may differ) and draws each pixel once; a shape of no area adds nothing; nothing allocated (REQ-SPRITE-015, ADR-0197)
+
+## Draw the world zoomed under a heads-up display at its own size (a strategy or hack and slash view)
+
+- Module: `render-api`, `camera`
+- Types: `Viewport`, `CommandBuffer`, `RenderCommand`, `RenderStage`, `Camera`
+- Example: `ZoomedViewExample`
+- Since: 11.0.0
+
+`commands.setViewport(new Viewport(x, y, width, height, zoom))` (`zoom` finite and positive, `Viewport.NO_ZOOM` = 1, the four-argument constructor) draws the entries added after it with their position and size multiplied by `zoom` from the top-left corner of the viewport, and the lights of the lighting stages added under it (position, radius, height); the clip stays the viewport rectangle in frame pixels; sampling stays nearest, and entries on whole positions (tiles) meet without seams at any zoom (0.75, 1.25, 1.5 included); zoom 1 draws exactly as before. Then `commands.resetViewport()` and draw the heads-up display, a menu or a cursor at their own size. The zoomed view shows `width / zoom` by `height / zoom` pixels of its plane: draw the tile map for that area (`ceil(width / zoom)`, `ceil(height / zoom)`), and place the sprites in the same pixels; a pointer at the frame pixel `(fx, fy)` is at `((fx - x) / zoom, (fy - y) / zoom)` of the plane, then add the scroll and divide by the pixels per meter. With a `Camera`, the render zoom is `camera.getView().getScale(alpha)` over the pixels per meter of zoom 1, the scroll the whole map pixel at the top-left corner of the view. Create a new `Viewport` only when the zoom changes, so a steady frame allocates nothing. Not zoomed: entries drawn through a line table, the effect and line-scroll stages. A backend reads `RenderCommand.getViewportZoom()` and `RenderStage.getViewportZoom()` (ADR-0351).
+
+## Show the game in a desktop window
+
+- Module: `platform-awt`, `render-awt`
+- Types: `AwtPlatform`, `AwtRenderBackend`, `AwtSurface`
+- Example: `MovingRectangleDesktop`
+- Since: 11.0.0
+
+Create the `AwtPlatform` with the logical frame size, the display request and the log sink; create the `AwtRenderBackend` with the platform and attach it; `start(loop, inbox)` opens the window, runs the loop on the thread `lionengine-runtime` and returns when the window is closed (a loop failure is rethrown); sizes in device pixels; windowed only for now; needs a display (REQ-PLATFORM-001, REQ-FE-003)
+
+## Show the game in a desktop window drawn with OpenGL
+
+- Module: `platform-lwjgl`, `render-opengl`
+- Types: `LwjglPlatform`, `GlRenderBackend`, `GlContext`
+- Example: `MovingRectangleLwjgl`
+- Since: 11.0.0
+
+On the main thread (on macOS the first thread, JVM option `-XstartOnFirstThread`): `new LwjglPlatform(width, height, request, logSink)`, `new GlRenderBackend(platform, resources)` attached to it, the scenes and the loop wired as with `AwtPlatform`, then `platform.start(loop, loop.getInbox())` on the same thread: a GLFW window with an OpenGL 2.1 context opens, the loop runs on that thread, and `start` returns when the window is closed (a loop failure is rethrown; clear the scenes after it). Sizes in device pixels; `WINDOWED` (with the window size of the request), `FULL_WINDOW` and `FULL_SCREEN` (exclusive on the primary monitor at the listed display mode nearest to the request, the desktop mode back when leaving it or closing, ADR-0127); `getDisplayModes()` the video modes GLFW lists for the primary monitor; vertical synchronization, frames paced at the refresh rate of the mode in effect. `GlContext.getShadingLanguageVersion()` is `120`: a custom filter shader is written in the subset of GLSL ES 1.00 that `#version 100` and `#version 120` both accept. `GlRenderBackend` implements `NONE`, `BILINEAR`, `HQ2X` (its `Scale2x` stand-in, ADR-0144), `CRT` and the custom filters with a fragment shader. One LWJGL platform per process; the keyboard and mouse through `GlfwInput` of `input-glfw` (example `InputLwjgl`), the gamepads through `SdlGamepads` beside it (example `GamepadLwjgl`); No other JVM option on a Java 21 runtime; on a later one `-Djdk.util.jar.version=21` (the JNI bindings of LWJGL, which allocate nothing) and `--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow` (no JDK warning) (ADR-0393; the natives of Linux x64, arm64 and arm32, macOS x64 and arm64, Windows x64, arm64 and x86) (REQ-PLATFORM-001, REQ-FE-002, REQ-DISPLAY-003, ADR-0124, ADR-0127)
+
+## Run the game on Android, drawn with OpenGL ES 2.0
+
+- Module: `platform-android`, `render-opengl`
+- Types: `AndroidPlatform`, `AndroidLogSink`, `GlRenderBackend`, `GlContext`, `Gl`
+- Example: `MovingRectangleAndroid`
+- Since: 11.0.0
+
+In the activity's `onCreate`, on the main thread: `new AndroidPlatform(this, width, height, request, new AndroidLogSink())`, `new GlRenderBackend(platform, resources)` attached to it, the scenes and the loop wired as on the desktop, then `platform.start(loop, loop.getInbox())`, which returns at once; the loop runs on the GL thread. The game keeps its own activity and forwards nothing; it declares `android:configChanges` (`orientation|screenSize|screenLayout|keyboardHidden` at least) and releases its scenes in `onDestroy` after `super.onDestroy()`. every screen mode and the display modes of the device (example `DisplayModesAndroid`, ADR-0144); the back key is a close request; a custom filter shader may declare `u_source`, `u_sourceSize`, `u_outputSize`, `u_time` and `v_texCoord` (ADR-0114).
+
+## Choose the screen mode, the refresh rate and the filters on Android
+
+- Module: `platform-android`, `render-opengl`, `platform-api`
+- Types: `AndroidPlatform`, `DisplayRequest`, `DisplayMode`, `DisplayListener`, `GlRenderBackend`, `OutputFilter`
+- Example: `DisplayModesAndroid`
+- Since: 11.0.0
+
+Wired as `MovingRectangleAndroid`; `platform.getDisplayModes()` lists the modes of the device (the modes of the system in the orientation of the screen at the creation, the rate rounded to the hertz); `platform.apply(new DisplayRequest(ScreenMode.FULL_SCREEN, mode, null, scaling, List.of(OutputFilter.HQ2X, OutputFilter.CRT)))` asks the system for the listed mode nearest to the request, applied at the next frame boundary; the device may keep another mode (battery saver, heat): `getEffectiveResult()` and the display listeners report the mode in effect, read again at each change of the display, with `"Display mode ... not applied by the system, ... in effect"` while it differs; `WINDOWED` shows the system bars and its window size is the one the system gives; the surface stays clear of the display cutout; `HQ2X` is drawn on the GPU from a scale of 2, with the pixels of the CPU `Hqx` (REQ-DISPLAY-001 to REQ-DISPLAY-008, REQ-DISPLAY-011, REQ-FILTER-004, ADR-0144, ADR-0169)

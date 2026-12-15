@@ -406,6 +406,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0397`](0397-ci-test-selection-and-build-timings.md) — Select standard CI tests and Android verification by impact, keep full gates, generate editor classpaths in one build and report per-module timings
 - [`ADR-0398`](0398-the-default-branch-is-main.md) — The default branch is `main`; `master` is deleted, the previous engine line being the tag `v10.0.0`
 - [`ADR-0399`](0399-a-full-build-job-without-a-runner-is-optional.md) — A full-build job that gets no runner (macOS desktop, Windows ARM64) is optional: the required check passes it with a warning, a job that ran its build and failed still fails
+- [`ADR-0405`](0405-agent-pack-for-game-repositories.md) — The agent pack `docs/agent-pack/`: the tasks, notes, public signatures, guide and modules of the engine, generated from its sources and copied by a game repository at its pinned revision, so that its agents use the engine without a checkout
 
 <!-- generated:end accepted-decisions -->
 

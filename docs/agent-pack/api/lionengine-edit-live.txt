@@ -1,0 +1,142 @@
+# lionengine-edit-live: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.edit.live
+
+final class BackgroundReloader implements LiveReloader
+  BackgroundReloader(Resources resources)
+  void add(ResourceKey key, Background background)
+  boolean remove(ResourceKey key, Background background)
+  int getCount(ResourceKey key)
+  void reload(EditDocument document)
+enum EditProfile
+  DEVELOPMENT, PLAYER
+final class LevelEdits
+  static final String SET_CELLS
+  static final String RESIZE_LEVEL
+  static final String ADD_OBJECT
+  static final String REMOVE_OBJECT
+  static final String MOVE_OBJECT
+  static final String SET_VALUE
+  static final String RESET_VALUE
+  static final String ADD_SHAPE
+  static final String REMOVE_SHAPE
+  static final String MOVE_SHAPE
+  static final String ADD_LAYER
+  static final String REMOVE_LAYER
+  static final String MOVE_LAYER
+  static final String RENAME_LAYER
+  LevelEdits(JsonObject root)
+  Level getLevel()
+  OperationGroup setCells(int layer, List<Cell> cells)
+  OperationGroup resize(int width, int height)
+  OperationGroup addObject(int layer, LevelObject object)
+  OperationGroup removeObject(int layer, int object)
+  OperationGroup moveObject(int layer, int object, double x, double y)
+  OperationGroup setValue(int layer, int object, String path, JsonValue value)
+  OperationGroup resetValue(int layer, int object, String path)
+  OperationGroup addShape(int layer, LevelShape shape)
+  OperationGroup removeShape(int layer, int shape)
+  OperationGroup moveShape(int layer, int shape, double dx, double dy)
+  OperationGroup movePoint(int layer, int shape, int point, double x, double y)
+  OperationGroup addLayer(int index, LevelLayer layer)
+  OperationGroup removeLayer(int layer)
+  OperationGroup moveLayer(int from, int to)
+  OperationGroup renameLayer(int layer, String name)
+  record Cell(int tx, int ty, int tile, int orientation)
+interface LevelGame
+  void setCell(String layer, int tx, int ty, int tile, int orientation)
+  long[] build(Level level)
+  void setLevel(Level level, long[] objects)
+final class LevelReloader implements LiveReloader
+  LevelReloader(ResourceKey key, Level level, long[] objects, Schema properties, World world, LevelGame game)
+  Level getLevel()
+  long[] getObjects()
+  void reload(EditDocument document)
+final class LiveEditor
+  static final String JOURNAL_PATH
+  static final ResourceKey JOURNAL
+  static final int NORMAL
+  static final int HALF
+  static final int QUARTER
+  static final int MOUSE_ROW
+  static final int TOUCH_ROW
+  static final int SPACING
+  static final int BUTTON_WIDTH
+  static final int PANEL_WIDTH
+  LiveEditor(EditProfile profile, Inbox inbox, Resources resources, List<EditFormat> formats, SaveStore store, Log log)
+  EditProfile getProfile()
+  void register(String format, LiveReloader reloader)
+  EditDocument getDocument(ResourceKey key)
+  boolean isOpened(ResourceKey key)
+  boolean post(ResourceKey key, OperationGroup group)
+  boolean post(ResourceKey key, OperationGroup group, boolean merge)
+  boolean postUndo(ResourceKey key)
+  boolean postRedo(ResourceKey key)
+  RuntimeException getLastRefusal()
+  int getRefusalCount()
+  int getJournalSize()
+  void pause()
+  void resume()
+  void step()
+  boolean isPaused()
+  void setSlowdown(int slowdown)
+  int getSlowdown()
+  boolean stepsWorld()
+  void save()
+  void openInterface(UiTheme theme, ImageCache cache, TextureStore textures, LiveObjects objects, LiveFrontEnd frontEnd)
+  boolean isInterfaceOpen()
+  void closeInterface()
+  boolean update(UiInput input, ViewTransform view, double seconds)
+  void render(CommandBuffer commands, ViewTransform view, int layer)
+  ResourceKey getShownFile()
+  void close()
+  boolean isClosed()
+enum LiveFrontEnd
+  MOUSE, TOUCH
+final class LiveObjects
+  static final int EFFECT_SIZE
+  LiveObjects()
+  LiveObjects(TraitFactoryRegistry traits)
+  TraitFactoryRegistry getTraits()
+  void setLevel(ResourceKey key, List<LevelObject> definitions)
+  ResourceKey getLevel()
+  List<LevelObject> getDefinitions()
+  int addObject(ResourceKey file, long id, double x, double y, double width, double height)
+  int addEffect(ResourceKey file, long id, double x, double y)
+  void move(int index, double x, double y)
+  void clear()
+  int getCount()
+  ResourceKey getFile(int index)
+  long getId(int index)
+  boolean isEffect(int index)
+  double getX(int index)
+  double getY(int index)
+  double getWidth(int index)
+  double getHeight(int index)
+interface LiveReloader
+  void reload(EditDocument document)
+final class ObjectReloader implements LiveReloader
+  ObjectReloader(Resources resources, TraitFactoryRegistry registry, World world)
+  void add(ResourceKey key, long objectId)
+  boolean remove(ResourceKey key, long objectId)
+  int getCount(ResourceKey key)
+  void reload(EditDocument document)
+final class ParticleReloader implements LiveReloader
+  ParticleReloader(Resources resources)
+  void add(ResourceKey key, ParticleEmitter emitter)
+  boolean remove(ResourceKey key, ParticleEmitter emitter)
+  int getCount(ResourceKey key)
+  void reload(EditDocument document)
+final class SheetReloader implements LiveReloader
+  SheetReloader(Resources resources)
+  void add(ResourceKey key, SpriteSheet sheet, AnimatedSprite sprite)
+  boolean remove(ResourceKey key, AnimatedSprite sprite)
+  int getCount(ResourceKey key)
+  void reload(EditDocument document)
+final class WaterReloader implements LiveReloader
+  WaterReloader(Resources resources)
+  void add(ResourceKey key, Water water)
+  boolean remove(ResourceKey key, Water water)
+  int getCount(ResourceKey key)
+  void reload(EditDocument document)

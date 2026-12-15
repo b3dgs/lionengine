@@ -1,0 +1,195 @@
+# lionengine-tilemap: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.tilemap
+
+final class AutoTileRules
+  static final int NORTH
+  static final int NORTH_EAST
+  static final int EAST
+  static final int SOUTH_EAST
+  static final int SOUTH
+  static final int SOUTH_WEST
+  static final int WEST
+  static final int NORTH_WEST
+  static final int ALL
+  static final int NO_MATCH
+  static final int NO_TERRAIN
+  static final int MAX_TERRAINS
+  static final AutoTileRules NONE
+  int size()
+  int getNeighbors(int index)
+  int getCare(int index)
+  int getTile(int index)
+  int getRuleTerrain(int index)
+  boolean hasTerrains()
+  int getTerrain(int tile)
+  boolean joins(int terrain, int other)
+  int getBaseTile(int tile)
+  int match(int cellNeighbors)
+  int match(int terrain, int cellNeighbors)
+  static final class Builder
+    Builder()
+    Builder add(int neighbors, int care, int tile)
+    Builder add(int terrain, int neighbors, int care, int tile)
+    Builder terrain(int terrain, int firstTile, int lastTile)
+    Builder join(int terrain, int other)
+    Builder variant(int tile, int variant)
+    AutoTileRules build()
+final class AutoTileRulesLoader
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  AutoTileRulesLoader(Resources resources)
+  AutoTileRulesLoader(Resources resources, JsonReader reader)
+  AutoTileRules load(ResourceKey key, int tileCount)
+record LdtkEntity(String identifier, String iid, double x, double y, double width, double height, Map<String, String> fields, Map<String, List<String>> arrays)
+  double getCenterX()
+  double getCenterY()
+  String getField(String key, String defaultValue)
+record LdtkLevel(List<String> names, List<TileMap> maps, List<LdtkEntity> objects)
+  boolean hasMap(String name)
+  TileMap getMap(String name)
+  List<LdtkEntity> getObjects(String identifier)
+  boolean hasObject(String iid)
+  LdtkEntity getObject(String iid)
+  void close()
+final class LdtkMapLoader
+  LdtkMapLoader(Resources resources)
+  LdtkMapLoader(Resources resources, JsonReader reader)
+  LdtkLevel load(SheetGroup group, ResourceKey key, String level)
+interface TileChangedListener
+  void onTileChanged(int tx, int ty, int oldTile, int newTile)
+enum TileCollision
+  EMPTY, SOLID, ONE_WAY, SLOPE
+final class TileMap implements ShapeQuery
+  static final int EMPTY
+  static final int DEFAULT_RENDER_MARGIN
+  static final double DEFAULT_TILE_SIZE
+  static final int MAX_TILES
+  TileMap(SheetGroup group, ResourceKey tileset, int width, int height)
+  int getWidth()
+  int getHeight()
+  int getTileWidth()
+  int getTileHeight()
+  Tileset getTileset()
+  int get(int tx, int ty)
+  int getOrientation(int tx, int ty)
+  boolean isEmpty(int tx, int ty)
+  void set(int tx, int ty, int tile)
+  void set(int tx, int ty, int tile, int orientation)
+  void clear(int tx, int ty)
+  void destroy(int tx, int ty)
+  void autoTile()
+  void autoTile(int tx, int ty, int width, int height)
+  void place(int tx, int ty, int tile)
+  void setTileChangedListener(TileChangedListener listener)
+  int getRenderMargin()
+  void setRenderMargin(int tiles)
+  int getLayer()
+  void setLayer(int layer)
+  Image getNormalMap()
+  void setNormalMap(Image normalMap)
+  IndexMap getIndexMap()
+  LinePalette getLinePalette()
+  void setRaster(IndexMap indexMap, LinePalette linePalette)
+  void render(CommandBuffer commands, int x, int y, int width, int height)
+  void update(double stepSeconds)
+  void setPlacement(double originX, double originY, double tileSize)
+  double getOriginX()
+  double getOriginY()
+  double getTileSize()
+  int query(Box area, Box[] results)
+  int queryPlatforms(Box area, Box[] results)
+  int querySlopes(Box area, Slope[] results)
+  boolean isClosed()
+  void close()
+final class TileMapChunks
+  static TileMapChunks create(TileMap map, TextureStore textures, int chunkTiles, int maxChunks)
+  void render(CommandBuffer commands, int x, int y, int width, int height)
+  int getChunkTiles()
+  int getMaxChunks()
+  int getBakedCount()
+  boolean isClosed()
+  void close()
+interface TileMapLoader
+  TileMap load(SheetGroup group, ResourceKey key)
+final class TileMapOverview
+  static TileMapOverview create(TextureStore textures, List<TileMap> maps)
+  static TileMapOverview create(TextureStore textures, List<TileMap> maps, List<int[]> colors)
+  static int[] getMeanColors(TileMap map)
+  void update()
+  void render(CommandBuffer commands, int x, int y, int scale)
+  int getCellX(int pointX, int x, int scale)
+  int getCellY(int pointY, int y, int scale)
+  int getTexture()
+  boolean isClosed()
+  void close()
+final class TileOrientation
+  static final int NONE
+  static final int FLIP_HORIZONTAL
+  static final int FLIP_VERTICAL
+  static final int FLIP_DIAGONAL
+  static final int ROTATE_90
+  static final int ROTATE_180
+  static final int ROTATE_270
+  static final int COUNT
+  static boolean isValid(int orientation)
+  static boolean isDiagonal(int orientation)
+record TiledLayers(List<String> names, List<TileMap> maps, List<TiledObject> objects)
+  boolean hasMap(String name)
+  TileMap getMap(String name)
+  List<TiledObject> getObjects(String type)
+  void update(double stepSeconds)
+  void close()
+record TiledLevel(TileMap map, List<TiledObject> objects)
+  List<TiledObject> getObjects(String type)
+final class TiledMapLoader implements TileMapLoader
+  TiledMapLoader(Resources resources)
+  TiledMapLoader(Resources resources, JsonReader reader)
+  TileMap load(SheetGroup group, ResourceKey key)
+  TiledLevel loadLevel(SheetGroup group, ResourceKey key)
+  TiledLayers loadLayers(SheetGroup group, ResourceKey key)
+record TiledObject(String name, String type, double x, double y, double width, double height, Map<String, String> properties)
+  double getCenterX()
+  double getCenterY()
+  String getProperty(String key, String defaultValue)
+final class Tileset
+  ResourceKey getId()
+  SpriteSheet getSheet()
+  int getTileCount()
+  AutoTileRules getAutoTileRules()
+  ResourceKey getAutoTileRulesKey()
+  void setAutoTileRules(AutoTileRules rules)
+  TileCollision getCollision(int tile)
+  void setCollision(int tile, TileCollision collision)
+  void setSlope(int tile, double left, double right)
+  double getSlopeLeft(int tile)
+  double getSlopeRight(int tile)
+  Animation getAnimation(int tile)
+  void setAnimation(int tile, Animation animation)
+final class TilesetDefinition
+  static TilesetDefinition of(Tileset tileset)
+  ResourceKey getImage()
+  SheetGrid getGrid()
+  int getTileCount()
+  TileCollision getCollision(int tile)
+  double getSlopeLeft(int tile)
+  double getSlopeRight(int tile)
+  Animation getAnimation(int tile)
+  ResourceKey getAutoTileRulesKey()
+  AutoTileRules getAutoTileRules()
+  void apply(Tileset target)
+  boolean equals(Object object)
+  int hashCode()
+final class TilesetLoader
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  TilesetLoader(Resources resources)
+  TilesetLoader(Resources resources, JsonReader reader)
+  TilesetDefinition read(ResourceKey key)
+  TilesetDefinition load(SheetGroup group, ResourceKey key)
+final class TilesetWriter
+  TilesetWriter()
+  byte[] write(TilesetDefinition definition)

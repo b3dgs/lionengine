@@ -13,11 +13,11 @@ This repository is a game built on LionEngine `<engine version>`. The engine liv
 1. This file.
 2. The game design document: `<path>` (scope, rules, content).
 3. `docs/decisions/` of this repository.
-4. For anything about the engine: the engine's `docs/how-the-engine-works.md`, `docs/game-development-guide.md`, `docs/api-index.md`, the Javadoc and the `examples` module, at the pinned engine version.
+4. For anything about the engine: the **agent pack** of the pinned engine revision, copied into this repository as the skill `lionengine` (`.claude/skills/lionengine/`, entry `SKILL.md`; engine ADR-0405): its rules, the tasks with their module, types and example, the notes of each task, the public signatures of each module and the guide. Read it instead of cloning or browsing the engine repository; read one example file of the engine, at the pinned revision, only when the pack names it and its notes are not enough. The copy is never edited: the change that moves the pinned revision replaces it (`python3 scripts/engine-pack.py`, copied from `sample-project`), and the build checks that the two agree.
 
 ## 2. Using the engine
 
-- Use **only** classes and methods you found in the engine's code, sources/Javadoc artifacts or API index. Never rely on your knowledge of other engines or of earlier LionEngine versions; their APIs differ.
+- Use **only** classes and methods you found in the agent pack, or in the engine's code and sources/Javadoc artifacts of the pinned revision. Never rely on your knowledge of other engines or of earlier LionEngine versions; their APIs differ.
 - Start from the closest engine example and copy its structure.
 - Compile the game for Java 21, the minimum of the engine, and build and run it on a JDK 21 or later (engine ADR-0393; a 32-bit system has no later runtime): no Java 22 or later construct (an unnamed variable `_`, a statement before `super(...)`, `java.lang.foreign`), and a `public static void main(String[] args)`, which a JDK 21 needs to start the game.
 - After each change: compile, run the headless tests, and run the game scenario if one exists. A method that does not compile does not exist: search for the right one, do not invent a replacement.

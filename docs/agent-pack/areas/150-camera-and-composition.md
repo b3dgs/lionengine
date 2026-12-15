@@ -1,0 +1,75 @@
+# Camera and composition
+
+**Status: VALIDATED — generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate with `python3 -I scripts/generate-docs.py`.**
+
+## Translate and zoom a camera, and convert between world and screen positions
+
+- Module: `camera`
+- Types: `Camera`, `CameraView`, `ViewTransform`, `ViewRectangle`
+- Example: `CameraExample`
+- Since: 11.0.0
+
+`new Camera(frameWidth, frameHeight, viewWidth)`: the logical frame in pixels and the view width in meters at zoom 1, so `getPixelsPerMeter()` is `frameWidth / viewWidth * zoom` (1 tile = 1 m for pixel art); the position is the view center, in meters, Y up; in the update phase: `capture()` at the step start, then `setPosition(x, y)` or `translate(dx, dy)` (a teleport calls `capture()` again), `setZoom(zoom)` immediate, clamped to `setZoomRange(min, max)` (default `0.25` to `4.0`), pivot on the center; each frame, with the loop's `alpha` in `[0, 1]` (the position, and an animated zoom, are interpolated): `getViewTransform(alpha)` for sprites (`toScreenX`, `toScreenY`; `toWorldX`, `toWorldY` for picking; `screenY = offsetY - y * scale`, Y down), `getViewRectangle(alpha)` in meters for culling, and `map.render(commands, camera.getPixelX(alpha), camera.getPixelY(alpha), camera.getFrameWidth(), camera.getFrameHeight())` for a map at the world origin at the camera scale (edges rounded down); one value per transform or rectangle read, nothing else allocated; code that runs every frame reads the same numbers as primitives, without a value, from `camera.getView()` (a `CameraView`, kept once): `getScale(alpha)`, `getOffsetX(alpha)`, `getOffsetY(alpha)` (`screenX = x * scale + offsetX`, `screenY = offsetY - y * scale`, shake included; `getPickingOffsetX(alpha)` and `getPickingOffsetY(alpha)` without the shake) and `getLeft(alpha)`, `getBottom(alpha)`, `getWidth(alpha)`, `getHeight(alpha)` in meters; refusals are `IllegalArgumentException`, nothing changed (REQ-CAM-001, REQ-CAM-003, REQ-CAM-007, REQ-CAM-009, ADR-0091, ADR-0156)
+
+## Show several views of the world, each with its own camera: split screen (two side by side, two stacked, four quarters) or a picture in picture
+
+- Module: `composition`, `camera`, `render-api`
+- Types: `View`, `Views`, `SplitLayout`, `ViewRenderer`, `ViewFrame`
+- Example: `SplitScreenExample`
+- Since: 11.0.0
+
+`Views.split(SplitLayout.SIDE_BY_SIDE, frameWidth, frameHeight, List.of(camera1, camera2))` (one camera per view, all different; the odd pixel to the right or bottom view), or `new Views(List.of(new View(camera, viewport), ...))` in render order; each view sets its camera's frame size to its viewport (`view.setViewport(viewport)` too), the view width in meters kept: set `camera.setViewWidth(viewportWidth / pixelsPerMeter)` for the same scale in every view. Update phase: capture, move and update each `view.getCamera()` as usual. Frame: `commands.clear()`, then `views.render(commands, alpha, (buffer, frame) -> ...)` calls the renderer once per view with its viewport set: positions relative to the viewport from `frame.getTransform()` (`toScreenX`, `toScreenY`), a tile map with `map.render(buffer, frame.getPixelX(), frame.getPixelY(), frame.getWidth(), frame.getHeight())`, `frame.getIndex()` the rank of the view (its player), `frame.getAlpha()` to interpolate; the frame is valid during the call only; the viewport is reset to the whole frame after the last view, for a HUD. One view alone: `view.render(commands, alpha, renderer)`. Nothing allocated beyond one `ViewTransform` per view (ADR-0091); runtime thread only (REQ-MP-001, REQ-CAM-009, ADR-0031, ADR-0146, ADR-0149)
+
+## Follow an object with a camera, smoothly or rigidly, and snap on a teleport
+
+- Module: `camera`, `composition`
+- Types: `Camera`, `CameraFollow`, `FollowLookup`, `WorldFollowLookup`
+- Example: `CameraFollowExample`
+- Since: 11.0.0
+
+Create `new WorldFollowLookup(world, transformables)` of `composition` (the storage of `world.register(Transformable.TYPE)`; `locate(key, position)` writes the object center, meters, into `position[0]` and `position[1]` and returns `true`; `false` and nothing written for an absent, removed, stale, unknown or `Transformable`-less object; ADR-0150), then `camera.getFollow().setLookup(lookup)` and `camera.getFollow().start(objectId)` (not `CameraFollow.NO_TARGET`, `0`); each step: `camera.capture()`, `world.update(step)`, `camera.update(step)`, which samples the target after the flush; `getFollow().setTimeConstant(seconds)` for an exponential delay the same at any step rate (`0`, the default, is rigid); `start(otherId)` glides to another object; `camera.snap()` after a teleport jumps without sweep; `getFollow().setSnapDistance(meters)` snaps a farther target automatically (off by default, `Double.POSITIVE_INFINITY`); a removed object stops the follow (`getFollow().isActive()` false) and the camera stays where it was; `getFollow().stop()`; nothing allocated (REQ-CAM-004, REQ-CAM-005, ADR-0092, ADR-0095, ADR-0150)
+
+## Build a level scene (a world, its views, a tile map with its collision, a scrolling background, music) and wire the game loop for it
+
+- Module: `composition`, `runtime`, `ecs`, `traits`, `tilemap`, `graphics`, `audio-api`
+- Types: `GameWiring`, `LoopHook`, `WorldScene`, `WorldSceneBuilder`
+- Example: `PlatformGameExample`
+- Since: 11.0.0
+
+Wiring: create the platform, then `new GameWiring(platform, backend, commandCapacity, log)` (or with a `LoopConfig` and a `Clock`): it attaches the backend and creates the loop, the scene manager and the command buffer of the logical frame; create the input adapters, the audio backend and the loaders with `wiring.getInbox()`, `addInput(state)` for each input state (advanced before the scenes at each step), `attachAudio(new Audio(audioBackend))` (paused in the background), optionally `setLoopHook(hook)` (a `LoopHook`: `beforeStep()` before the input states advance, `beforeRender()` and `afterRender()` around each render, for frame timing or input the game derives itself; the showcase games use it, ADR-0153), then `start(firstScene)`; `getScenes()` to switch, `getLoop().stop()`, and `close()` once the loop stopped (leaves the scenes, detaches the pause; releases nothing of the game). Scene: `WorldScene.builder(wiring.getCommands(), world, views)`, then `tileMap(map, collisionSystem)` (the map placed at the origin, the camera with as many pixels per meter as a tile has pixels per tile size; the map becomes the shape and one-way platform query of the system, created with the tile storages, from `enter` to `exit`), `background(parallaxLayer)` in draw order, `music(audio, longSound)` (prepared and looping as the game wants; played on `enter`, stopped on `exit`), `onStep(seconds -> ...)` (after the world update and flush, before the cameras update), `layers((buffer, frame) -> ...)` (the game's drawing per view, after the tile map), `build()`. Step: cameras capture, world update, step hook, cameras update, background advance; frame per view: background, tile map, game layers. The game adds its objects and systems to the world (input and intent below slot 1000) and owns everything it hands in; nothing allocated per step and frame beyond one `ViewTransform` per view; runtime thread only (REQ-SCENE-001, REQ-MAP-005, REQ-MAP-008, ADR-0040, ADR-0151)
+
+## Animate the zoom of a camera, on its center or towards a point
+
+- Module: `camera`
+- Types: `Camera`, `Easing`
+- Example: `CameraZoomExample`
+- Since: 11.0.0
+
+In the update phase: `camera.zoomTo(target, seconds)` (curve `Camera.DEFAULT_ZOOM_CURVE`, `Easing.SMOOTHSTEP`), `zoomTo(target, seconds, Easing.LINEAR / SMOOTHSTEP / QUAD_IN / QUAD_OUT)` (any curve with `isMonotone()`; `BACK_OUT` and `BOUNCE_OUT` throw `IllegalArgumentException`), or `zoomTo(target, seconds, curve, anchorX, anchorY)` to zoom towards a world point that keeps its pixel (ignored while the camera follows, which pivots on the center); each step: `camera.capture()`, then `camera.update(step)` advances the follow and then the zoom, which reaches the target exactly on the step where the duration elapses, at any step rate; the frames show the zoom interpolated with `alpha`; the target is clamped to `setZoomRange` at the request; a new request replaces the running one from the current zoom, `setZoom` and a duration of `0` apply at once (shown whole from the next frame); `isZooming()`, `getZoomTarget()`; nothing allocated (REQ-CAM-002, ADR-0093, ADR-0194)
+
+## Shake a camera, and pick without the shake
+
+- Module: `camera`
+- Types: `Camera`, `ViewTransform`
+- Example: `CameraShakeExample`
+- Since: 11.0.0
+
+In the update phase: `camera.shake(amplitudeMeters, frequencyHz, durationSeconds)`; each step: `camera.capture()`, then `camera.update(step)` advances the follow, the zoom and then the shake, whose offset decays linearly to `0` on the step where the duration elapses; the position never changes; a shake replaces a running one only if its amplitude is at least the running one's current `getShakeAmplitude()`; `isShaking()`; `reseed(seed)` (default `Camera.DEFAULT_SHAKE_SEED`) applies from the next shake, bit-exact on every platform; the frames draw with `getViewTransform(alpha)`, the view and pixel rectangles, all shake included and interpolated with `alpha`; picking converts with `getViewTransform(alpha, false).toWorldX(screenX)` (`includeShake` false); nothing allocated (REQ-CAM-006, REQ-CAM-007, ADR-0094)
+
+## Keep a camera in bounds, with a dead zone and a follow offset
+
+- Module: `camera`
+- Types: `Camera`, `CameraFollow`
+- Example: `CameraBoundsExample`
+- Since: 11.0.0
+
+In the update phase: `camera.setBounds(minX, minY, maxX, maxY)` in meters (finite, `min <= max`; `clearBounds()`, `hasBounds()`, `getBoundsMinX()` and the other edges, infinite without bounds); each `camera.update(step)` runs the follow, the zoom, then clamps the center so that the view, at the zoom of the step, stays inside, centered on an axis where the view is at least as large as the bounds, then the shake, which may show a little outside; `setPosition` and `translate` are clamped at the next `update`, `camera.snap()` at once. `camera.getFollow().setDeadZone(width, height)`, fractions of the view in `[0, 1]` (default `0`): the followed point moves freely inside the zone, the camera moving just enough to keep it on the zone edge, then smoothed; `getFollow().setOffset(x, y)` in meters (default `(0, 0)`) follows `target + offset`, for example a look-ahead, before the dead zone; a snap centers on `target + offset`, ignoring the zone; nothing allocated (REQ-CAM-010, ADR-0034, ADR-0095)
+
+## Build the objects of a level in a world, as the game builds them: the object files it names with the values of each object over its file, the object kinds of the game by registry id, each placed at its position; and check their values when the level is read, a wrong value refused where the level file writes it
+
+- Module: `composition`, `level`, `ecs`, `traits`
+- Types: `LevelObjects`, `LevelObjectKind`, `Registry`, `ValuesCheck`
+- Example: `LevelSceneExample`
+- Since: 11.0.0
+
+The game registers its object kinds in a `Registry<LevelObjectKind>` (`kinds.register("game:monster", schema, values -> { final String kind = KIND.read(values); return (x, y) -> createMonster(kind, x, y); })`: the factory reads the values through its schema and creates nothing, the kind creates the object at the position and returns its ID); `LevelReader.load(resources, key, properties, LevelObjects.check(resources, traits, kinds))` checks the values at reading (an object file read with the values over it, a registry id through the schema of its factory, an unknown id refused at its `id`, a member no parameter reads refused; no factory called, so the editor passes its own registry); `new LevelObjects(resources, traits, kinds, world)` (the trait registry must register an id of `Transformable`), then `long[] ids = builder.build(level)` on the runtime thread outside an update: every definition and kind read first (a refused value creates nothing), each object file read once per build, the objects created in the order of the level (object layers from the bottom), the world flushed, the `Transformable` of each object of a file set at the position of the object, its center (the size of the file kept, the position of the file replaced) or added when the file names none, the world flushed again; the IDs, alive, one per object in that order, are the game's to remove (ADR-0383); the tile maps come from `LevelMaps.create(level, group, resources)`, handed to `WorldScene.builder(...).tileMap(map, collision)`

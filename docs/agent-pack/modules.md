@@ -1,0 +1,65 @@
+# Modules
+
+**Status: VALIDATED — generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate with `python3 -I scripts/generate-docs.py`.**
+
+Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on the smallest set: a module brings the engine modules it depends on. Shared game code depends on no platform, renderer, input or audio backend (`*-awt`, `*-lwjgl`, `*-opengl`, `*-glfw`, `*-sdl`, `*-javasound`, the Android modules): only a launcher does.
+
+| Module | Content | Engine modules it depends on | Scope |
+|---|---|---|---|
+| `lionengine-audio-api` | Backend-independent audio contracts | `lionengine-core`, `lionengine-resources` | compile |
+| `lionengine-audio-codec-adlmidi` | MIDI music decoder on an emulated OPL3 chip (libADLMIDI), desktop and Android | `lionengine-audio-api` | compile |
+| `lionengine-audio-codec-adplug` | AdLib (OPL2/OPL3) music decoder on AdPlug, desktop and Android | `lionengine-audio-api` | compile |
+| `lionengine-audio-codec-ogg` | OGG Vorbis decoder on JOrbis, desktop and Android | `lionengine-audio-api` | compile |
+| `lionengine-audio-codec-sc68` | SC68 and Sonic Arranger music decoder on sc68, desktop and Android | `lionengine-audio-api` | compile |
+| `lionengine-audio-javasound` | Desktop audio backend on Java Sound | `lionengine-audio-api`, `lionengine-audio-mixer` | compile |
+| `lionengine-audio-mixer` | Software mixer shared by the audio backends | `lionengine-audio-api` | compile |
+| `lionengine-camera` | Camera | `lionengine-core` | compile |
+| `lionengine-composition` | Optional ready-made scene composition | `lionengine-runtime`, `lionengine-ecs`, `lionengine-traits`, `lionengine-physics`, `lionengine-camera`, `lionengine-graphics`, `lionengine-tilemap`, `lionengine-level`, `lionengine-audio-api`, `lionengine-input-api`, `lionengine-platform-api`, `lionengine-render-api` | compile |
+| `lionengine-core` | Engine core | none | compile |
+| `lionengine-debug` | Debug overlay: frame times, draw calls, memory, collision boxes, log console | `lionengine-core`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-ecs`, `lionengine-traits`, `lionengine-camera`, `lionengine-dynamics` | compile |
+| `lionengine-dynamics` | Rigid-body dynamics: bodies, contacts and the impulse solver (optional) | `lionengine-traits`, `lionengine-ecs`, `lionengine-physics`, `lionengine-core` | compile |
+| `lionengine-ecs` | The object model | `lionengine-core` | compile |
+| `lionengine-edit` | Headless edit documents: JSON Pointers, JSON Patch operations, canonical bytes | `lionengine-core`, `lionengine-resources` | compile |
+| `lionengine-edit-live` | In-game editor: edit documents changed between two steps of a running game,
+        live reloaders | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-ecs`, `lionengine-camera`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-ui`, `lionengine-level` | compile |
+| `lionengine-graphics` | Graphics | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-camera` | compile |
+| `lionengine-graphics-imageio` | Optional desktop image decoder on ImageIO, registered explicitly | `lionengine-graphics` | compile |
+| `lionengine-input-api` | Input contracts | `lionengine-core`, `lionengine-resources` | compile |
+| `lionengine-input-awt` | AWT input adapter | `lionengine-input-api`, `lionengine-platform-api`, `lionengine-platform-awt` | compile |
+| `lionengine-input-glfw` | Keyboard and mouse adapter of the LWJGL platform, over the GLFW callbacks of its window | `lionengine-input-api`, `lionengine-platform-api`, `lionengine-platform-lwjgl` | compile |
+| `lionengine-input-sdl` | Desktop gamepad adapter on SDL3 through LWJGL | `lionengine-input-api`, `lionengine-platform-api` | compile |
+| `lionengine-inventory` | Headless grid inventory: item catalog, items, stacks, placement and descriptions | `lionengine-core`, `lionengine-resources` | compile |
+| `lionengine-inventory-ui` | Inventory interface: panel layouts, panels drawn as commands, pick and place, tooltip | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-inventory` | compile |
+| `lionengine-level` | The engine-native level format: its model, reader and writer | `lionengine-core`, `lionengine-resources`, `lionengine-tilemap` | compile |
+| `lionengine-multiplayer` | Multiplayer: server-authoritative replication of an ECS world over the network sessions | `lionengine-network`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics`, `lionengine-input-api`, `lionengine-core`, `lionengine-platform-api` | compile |
+| `lionengine-network` | Network: wire encoding, packets, transports and sessions | `lionengine-core` | compile |
+| `lionengine-pathfinding` | Headless searches over a grid of cells | `lionengine-core` | compile |
+| `lionengine-physics` | Headless collision contracts | `lionengine-core` | compile |
+| `lionengine-platform-api` | Platform contracts | `lionengine-core`, `lionengine-render-api` | compile |
+| `lionengine-platform-awt` | Desktop implementation of the platform contracts with the JDK AWT | `lionengine-platform-api`, `lionengine-core` | compile |
+| `lionengine-platform-lwjgl` | Desktop platform on GLFW with an OpenGL 2.1 context through LWJGL | `lionengine-platform-api`, `lionengine-render-opengl` | compile |
+| `lionengine-render-api` | Rendering contracts | `lionengine-core`, `lionengine-resources` | compile |
+| `lionengine-render-awt` | AWT renderer | `lionengine-render-api`, `lionengine-platform-api`, `lionengine-platform-awt` | compile |
+| `lionengine-render-libretro` | Loader of libretro GLSL shaders and presets as custom output filters | `lionengine-render-api`, `lionengine-resources` | compile |
+| `lionengine-render-opengl` | OpenGL ES 2.0 renderer over a binding given by the platform | `lionengine-render-api`, `lionengine-platform-api`, `lionengine-resources` | compile |
+| `lionengine-resources` | Resources | `lionengine-core` | compile |
+| `lionengine-resources-archive` | ZIP archive resource provider, read through the standard zip API | `lionengine-resources` | compile |
+| `lionengine-resources-file` | Filesystem resource provider | `lionengine-resources` | compile |
+| `lionengine-resources-memory` | Memory and temporary-storage resource provider | `lionengine-resources` | compile |
+| `lionengine-runtime` | Runtime | `lionengine-core` | compile |
+| `lionengine-test-support` | Headless application kit for tests | `lionengine-core`, `lionengine-runtime`, `lionengine-platform-api`, `lionengine-render-api` | test |
+| `lionengine-tilemap` | Tile maps | `lionengine-core`, `lionengine-resources`, `lionengine-graphics`, `lionengine-render-api`, `lionengine-physics` | compile |
+| `lionengine-traits` | Standard traits and systems | `lionengine-ecs`, `lionengine-physics`, `lionengine-core` | compile |
+| `lionengine-ui` | Interface widgets: pages of widgets, focus navigation, page stack, theme, render commands | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-graphics` | compile |
+
+## Android modules
+
+Source modules of the engine's Gradle build (`android/<module>` of the engine repository), not Maven artifacts: an Android game compiles them from an engine checkout of the pinned revision.
+
+| Module | Engine modules it depends on |
+|---|---|
+| `audio-android` | `lionengine-audio-api`, `lionengine-audio-mixer`, `lionengine-core` |
+| `graphics-android` | `lionengine-graphics` |
+| `input-android` | `lionengine-core`, `lionengine-input-api`, `lionengine-runtime`, `lionengine-test-support` |
+| `platform-android` | `lionengine-core`, `lionengine-platform-api`, `lionengine-render-opengl` |
+| `resources-android` | `lionengine-resources`, `lionengine-resources-file` |

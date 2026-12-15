@@ -1,0 +1,128 @@
+# lionengine-platform-api: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.platform
+
+interface CloseListener
+  boolean onCloseRequested()
+interface DisplayListener
+  void onDisplayChanged(EffectiveResult result)
+record DisplayMode(int width, int height, int refreshRate, int bitDepth)
+  static final int UNKNOWN
+  boolean isRefreshRateKnown()
+  boolean isBitDepthKnown()
+record DisplayRequest(ScreenMode screenMode, DisplayMode displayMode, WindowSize windowSize, ScalingPolicy scalingPolicy, List<OutputFilter> filters)
+  DisplayRequest(ScreenMode screenMode, DisplayMode displayMode, WindowSize windowSize, ScalingPolicy scalingPolicy, List<OutputFilter> filters)
+final class DisplayState
+  DisplayState(int logicalWidth, int logicalHeight)
+  void setSurface(int width, int height)
+  void setWindowBounds(int width, int height)
+  void setFixedWindowSize(int width, int height)
+  WindowSize selectWindowSize(WindowSize requested)
+  void setBackend(RenderBackend backend)
+  void addListener(DisplayListener listener)
+  void removeListener(DisplayListener listener)
+  boolean post(Inbox inbox)
+  void setSupported(Set<ScreenMode> modes)
+  boolean isSupported(ScreenMode mode)
+  ScreenMode selectScreenMode(ScreenMode requested)
+  static boolean matches(DisplayMode requested, DisplayMode mode)
+  void setDisplayModes(List<DisplayMode> modes)
+  List<DisplayMode> getDisplayModes()
+  DisplayMode selectDisplayMode(DisplayMode requested, DisplayMode current)
+  void resolve(DisplayRequest request, DisplayMode displayMode, String reasons)
+  int getSurfaceWidth()
+  int getSurfaceHeight()
+  EffectiveResult getResult()
+  PresentationGeometry getGeometry()
+record EffectiveResult(DisplayRequest requested, DisplayRequest effective, boolean degraded, String reason)
+interface FocusListener
+  void onFocusChanged(boolean focused)
+interface HardwareKeyboard
+  boolean isAttached()
+interface LifecycleListener
+  void onForegroundChanged(boolean foreground)
+interface MulticastLock
+  void acquire()
+  void release()
+  boolean isHeld()
+interface Platform
+  <T> T getCapability(Class<T> type)
+  boolean hasCapability(Class<?> type)
+  void start(LoopDriver driver, Inbox inbox)
+  void attach(RenderBackend backend)
+  WorkerPool getWorkerPool()
+  LogSink getLogSink()
+  void addCloseListener(CloseListener listener)
+  void removeCloseListener(CloseListener listener)
+  void addDisplayListener(DisplayListener listener)
+  void removeDisplayListener(DisplayListener listener)
+  void addFocusListener(FocusListener listener)
+  void removeFocusListener(FocusListener listener)
+  void addLifecycleListener(LifecycleListener listener)
+  void removeLifecycleListener(LifecycleListener listener)
+  boolean isSupported(ScreenMode mode)
+  List<DisplayMode> getDisplayModes()
+  DisplayRequest apply(DisplayRequest request)
+  EffectiveResult getEffectiveResult()
+  PresentationGeometry getPresentationGeometry()
+  int getLogicalWidth()
+  int getLogicalHeight()
+  int getSurfaceWidth()
+  int getSurfaceHeight()
+interface PlatformEvent extends InboxEvent
+  Kind getKind()
+  int getSurfaceWidth()
+  int getSurfaceHeight()
+  enum Kind
+    SURFACE_RESIZED, FOCUS_GAINED, FOCUS_LOST, BACKGROUND, FOREGROUND, CLOSE_REQUESTED, CONTEXT_LOST, CONTEXT_RESTORED
+interface PlatformEventHandler
+  void onPlatformEvent(PlatformEvent event)
+final class PlatformListeners
+  PlatformListeners()
+  void addClose(CloseListener listener)
+  void removeClose(CloseListener listener)
+  boolean isCloseAccepted()
+  void addFocus(FocusListener listener)
+  void removeFocus(FocusListener listener)
+  void focusChanged(boolean focused)
+  void addLifecycle(LifecycleListener listener)
+  void removeLifecycle(LifecycleListener listener)
+  void lifecycleChanged(boolean foreground)
+interface PointerCapture
+  void setCaptured(boolean captured)
+  boolean isCaptured()
+  double takeMotionX()
+  double takeMotionY()
+final class PostedPlatformEvent implements PlatformEvent
+  PostedPlatformEvent(PlatformEventHandler handler, Kind kind, int surfaceWidth, int surfaceHeight)
+  Kind getKind()
+  int getSurfaceWidth()
+  int getSurfaceHeight()
+  void deliver()
+record PresentationGeometry(int x, int y, int width, int height, double scaleX, double scaleY)
+  boolean contains(double deviceX, double deviceY)
+  double toLogicalX(double deviceX)
+  double toLogicalY(double deviceY)
+enum ScreenMode
+  WINDOWED, FULL_WINDOW, FULL_SCREEN
+interface SystemCursor
+  void setVisible(boolean visible)
+  boolean isVisible()
+final class ThreadWorkerPool implements WorkerPool
+  ThreadWorkerPool(int workers)
+  void close()
+  void submit(WorkerTask task)
+  int getWorkerCount()
+interface WindowAppearance
+  void setTitle(String title)
+  String getTitle()
+  void setIcon(WindowIcon icon)
+  WindowIcon getIcon()
+final class WindowIcon
+  static WindowIcon getEngineIcon()
+  WindowIcon(int width, int height, int[] argb)
+  int getWidth()
+  int getHeight()
+  int[] getPixels()
+record WindowSize(int width, int height)

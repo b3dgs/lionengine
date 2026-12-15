@@ -1,0 +1,30 @@
+# lionengine-audio-codec-sc68: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.audio.codec.sc68
+
+final class Sc68Decoder implements AudioStreamDecoder
+  static final int DEFAULT_SAMPLE_RATE
+  static final int DEFAULT_MAX_FRAMES
+  static final int BLOCK_FRAMES
+  static final int MAX_FILE_BYTES
+  Sc68Decoder()
+  Sc68Decoder(int sampleRate, int maxFrames)
+  int getSampleRate()
+  int getMaxFrames()
+  PcmBuffer decode(InputStream input)throws IOException
+  PcmBuffer decode(InputStream input, int track)throws IOException
+  PcmSource open(InputStream input)throws IOException
+  PcmSource open(InputStream input, int track)throws IOException
+final class SonicArrangerDecoder implements AudioStreamDecoder
+  static final int MAX_PLAYER_BYTES
+  SonicArrangerDecoder()
+  SonicArrangerDecoder(byte[] player)
+  SonicArrangerDecoder(byte[] player, int sampleRate, int maxFrames)
+  boolean hasPlayer()
+  int getSampleRate()
+  int getMaxFrames()
+  PcmBuffer decode(InputStream input)throws IOException
+  PcmBuffer decode(InputStream input, int track)throws IOException
+  PcmSource open(InputStream input)throws IOException
+  PcmSource open(InputStream input, int track)throws IOException
