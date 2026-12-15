@@ -290,7 +290,7 @@ class TimingTest(unittest.TestCase):
 
 
 class PackageCheckTest(unittest.TestCase):
-    """The check of scripts/package-showcase.sh: a packaged game holds no class of edit-session (ADR-0407)."""
+    """The check of scripts/package-showcase.sh: a packaged game holds no class of edit-session (ADR-0408)."""
 
     def check(self, *entries):
         with tempfile.TemporaryDirectory() as image:

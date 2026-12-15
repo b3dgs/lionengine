@@ -1,0 +1,93 @@
+# lionengine-ecs: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.ecs
+
+interface GameSystem
+  void update(double stepSeconds)
+final class ObjectDefinition
+  static final String FORMAT
+  static final int VERSION
+  static final String TRAITS
+  static Schema getSchema()
+  static ObjectDefinition read(JsonValue root, TraitFactoryRegistry registry)
+  static ObjectDefinition read(JsonValue root, TraitFactoryRegistry registry, JsonObject values)
+  long create()
+  void replaceTrait(long objectId, String registryId)
+  int getTraitCount()
+interface ObjectListener
+  default void onCreated(long objectId)
+  default void onDestroyed(long objectId)
+final class Query
+  int getCount()
+  long getId(int position)
+  int copySortedIds(long[] buffer)
+interface TraitFactory<T>
+  TraitInitializer<T> read(Configuration parameters)
+  default Schema getSchema()
+final class TraitFactoryRegistry
+  TraitFactoryRegistry(World world)
+  <T> void register(String id, TraitStorage<T> storage, TraitFactory<T> factory)
+  TraitFactoryRegistry copy(World target)
+  <T> TraitStorage<T> getStorage(TraitType<T> type)
+  Schema getSchema(String id)
+  List<String> getIds()
+interface TraitInitializer<T>
+  void initialize(T trait)
+interface TraitListener
+  default void onTraitAdded(long objectId, int traitTypeId)
+  default void onTraitRemoved(long objectId, int traitTypeId)
+final class TraitReader<T>
+  T get(int position)
+  Query getQuery()
+final class TraitStorage<T>
+  T add(long objectId)
+  void remove(long objectId)
+  boolean has(long objectId)
+  T get(long objectId)
+  TraitReader<T> createReader(Query query)
+  void reserve(int traitCapacity)
+  int getTypeId()
+  TraitType<T> getType()
+  int getCount()
+  int getCapacity()
+interface TraitType<T>
+  T create()
+  void reset(T trait)
+final class World
+  static final long NO_OBJECT
+  World()
+  World(WorldConfig config)
+  <T> TraitStorage<T> register(TraitType<T> type)
+  Query createQuery(TraitStorage<?>... include)
+  Query createQuery(TraitStorage<?>[] include, TraitStorage<?>[] exclude)
+  int getQueryCount()
+  int getTraitTypeCount()
+  long create()
+  void remove(long objectId)
+  boolean isAlive(long objectId)
+  boolean isPending(long objectId)
+  void flush()
+  void update(double stepSeconds)
+  void addSystem(GameSystem system, int slot)
+  void removeSystem(GameSystem system)
+  void setSystemEnabled(GameSystem system, boolean enabled)
+  boolean isSystemEnabled(GameSystem system)
+  int getSystemCount()
+  void addObjectListener(ObjectListener listener)
+  void removeObjectListener(ObjectListener listener)
+  void addTraitListener(TraitListener listener)
+  void removeTraitListener(TraitListener listener)
+  RandomSource getRandomSource()
+  void reseed(long seed)
+  void reserve(int objectCapacity)
+  int getObjectCount()
+  int getObjectCapacity()
+record WorldConfig(int objectCapacity, int traitCapacity, long randomSeed)
+  static final int DEFAULT_OBJECT_CAPACITY
+  static final int MAX_OBJECT_CAPACITY
+  static final int DEFAULT_TRAIT_CAPACITY
+  static final int MAX_TRAIT_CAPACITY
+  static final long DEFAULT_RANDOM_SEED
+  static final WorldConfig DEFAULT
+  WorldConfig(int objectCapacity, int traitCapacity)

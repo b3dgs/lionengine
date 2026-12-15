@@ -18,7 +18,7 @@
 # the JARs use; jpackage links a runtime of those modules only (jlink) and writes an application image with two
 # launchers: the game on the AWT platform, and "<Name>-OpenGL" on the LWJGL platform (argument --lwjgl, ADR-0138);
 # the second one only where LWJGL has natives (it has none for Linux x86, ADR-0393).
-# A packaged game links no class of the session of the desktop editor (editor-attachment.md decision 13, ADR-0407):
+# A packaged game links no class of the session of the desktop editor (editor-attachment.md decision 13, ADR-0408):
 # the JAR of lionengine-edit-session is left out of the JARs, and the script fails when a JAR of the image holds an
 # entry under com/b3dgs/lionengine/edit/session/. The games create that session in a development build only, which a
 # packaged game never is.
@@ -26,7 +26,7 @@
 # Written for bash 3.2 too (macOS): an empty array is expanded with ${A[@]+"${A[@]}"} under set -u.
 set -euo pipefail
 
-# The package of the session of the desktop editor, which no packaged game holds (ADR-0407).
+# The package of the session of the desktop editor, which no packaged game holds (ADR-0408).
 SESSION="com/b3dgs/lionengine/edit/session/"
 
 # Prints each JAR under the folder $1 holding an entry of $SESSION, and fails if there is one or if the folder holds no
@@ -122,7 +122,7 @@ if [ "$BUILD" -eq 1 ]; then
     cp "lionengine-showcase/target/$JAR" "$LIB/"
 fi
 [ -f "$LIB/$JAR" ] || { echo "No $LIB/$JAR: run without --skip-build" >&2; exit 2; }
-# The session of the desktop editor, for development builds only (ADR-0407).
+# The session of the desktop editor, for development builds only (ADR-0408).
 rm -f "$LIB"/lionengine-edit-session-*.jar
 
 # Only the natives of this system and architecture.

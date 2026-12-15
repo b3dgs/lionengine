@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.Transport;
 
 /**
- * The session of the desktop editor attached to Fox Hop on the desktop (editor-attachment.md decision 12, ADR-0405):
+ * The session of the desktop editor attached to Fox Hop on the desktop (editor-attachment.md decision 12, ADR-0406):
  * over UDP on {@code 127.0.0.1}, port {@value SessionProtocol#DEFAULT_PORT}, the pairing code in the notice line of
  * the in-game editor and the log. Created by the launcher of a development build only, so a packaged game, which never
  * is one, never loads it: its image holds no class of {@code edit-session} (decision 13). Desktop only: left out of the

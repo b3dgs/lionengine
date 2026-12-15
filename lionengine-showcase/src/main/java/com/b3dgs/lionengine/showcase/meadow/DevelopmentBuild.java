@@ -87,7 +87,7 @@ public final class DevelopmentBuild
      * @param clock The clock of the loop.
      * @param log The log of the game; the editor logs the changes it refuses there.
      * @param attach The session of the desktop editor, started with the in-game editor, {@code null} for none
-     *            (editor-attachment.md batch 7, ADR-0406).
+     *            (editor-attachment.md batch 7, ADR-0407).
      * @return The game.
      */
     public static Game createEditing(Platform platform,

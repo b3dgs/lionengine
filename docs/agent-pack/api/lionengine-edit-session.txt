@@ -1,0 +1,63 @@
+# lionengine-edit-session: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.edit.session
+
+final class EditorLink implements AutoCloseable
+  EditorLink(LinkListener listener, NetworkTime time)
+  void connect(SessionWay way, NetAddress game, String code, String editorName)
+  void connect(Transport transport, NetAddress game, String code, String editorName)
+  void update()
+  int send(JournalGroup group)
+  void pause()
+  void resume()
+  void step()
+  void setSlowdown(int slowdown)
+  ConnectionState getState()
+  boolean isAttached()
+  SessionHello getHello()
+  int getPending()
+  void close()
+final class GameSession implements AutoCloseable
+  static final String NOTICE_ATTACH
+  static final String NOTICE_ATTACHED
+  GameSession(LiveEditor editor, SessionConfig config, NetworkTime time, Log log)
+  void start(List<Transport> transports)
+  String getCode()
+  boolean isStarted()
+  boolean isAttached()
+  String getEditorName()
+  void update()
+  void stop()
+  void close()
+interface LinkListener
+  default void hello(SessionHello hello)
+  default void journal(Journal journal)
+  default void group(JournalGroup group)
+  default void applied(int number, String key, int revision, String hash)
+  default void refused(int number, String key, String message)
+  default void state(boolean paused, int slowdown)
+  default void invalid(String message)
+  default void ended(RejectReason rejection, DisconnectReason reason, String text)
+record SessionConfig(String gameId, int gameVersion, String name)
+record SessionDocument(String key, String format, String base, String hash, int revision)
+record SessionHello(String gameId, int gameVersion, String profile, List<String> formats, List<SessionDocument> documents, boolean paused, int slowdown)
+  static final String FORMAT
+final class SessionProtocol
+  static final String GAME_ID
+  static final int VERSION
+  static final int DEFAULT_PORT
+  static final int CODE_LENGTH
+  static final int MAX_WRONG_CODES
+  static final int PART_SIZE
+  static final int MAX_TEXT_SIZE
+  static final int WINDOW
+  static final String WRONG_CODE
+  static ServerConfig serverConfig(String serverName)
+  static ClientConfig clientConfig(NetAddress game, String editorName, String code)
+enum SessionWay
+  UDP, TCP
+  static final String LOOPBACK
+  static final String EVERY_INTERFACE
+  Transport openGame(String host, int port)
+  Transport openEditor()

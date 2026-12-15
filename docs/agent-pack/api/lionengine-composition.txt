@@ -1,0 +1,89 @@
+# lionengine-composition: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.composition
+
+final class BackgroundAudioPause implements LifecycleListener
+  static BackgroundAudioPause attach(Platform platform, Audio audio)
+  void detach()
+  void onForegroundChanged(boolean foreground)
+final class DepthObjects
+  DepthObjects(World world, TraitStorage<Transformable> transformables, TraitStorage<Depth> depths, DepthLayer layer)
+  int attach(long objectId, Sprite sprite)
+  void detach(long objectId)
+  boolean isAttached(long objectId)
+  int getHandle(long objectId)
+  int size()
+  void clear()
+  void update(double alpha)
+final class GameWiring
+  GameWiring(Platform platform, RenderBackend backend, int commandCapacity, Log log)
+  GameWiring(Platform platform, RenderBackend backend, int commandCapacity, LoopConfig config, Clock clock, Log log)
+  void addInput(InputState state)
+  void removeInput(InputState state)
+  void setLoopHook(LoopHook hook)
+  void attachAudio(Audio audio)
+  void start(Scene first)
+  void close()
+  Inbox getInbox()
+  GameLoop getLoop()
+  SceneManager getScenes()
+  CommandBuffer getCommands()
+interface LevelObjectKind
+  long create(double x, double y)
+final class LevelObjects
+  static ValuesCheck check(Resources resources, TraitFactoryRegistry traits, Registry<?> kinds)
+  LevelObjects(Resources resources, TraitFactoryRegistry traits, Registry<? extends LevelObjectKind> kinds, World world)
+  long[] build(Level level)
+interface LoopHook
+  default void beforeStep()
+  default void beforeRender()
+  default void afterRender()
+enum SplitLayout
+  SIDE_BY_SIDE, STACKED, QUARTERS
+  int getViewCount()
+  Viewport getViewport(int index, int frameWidth, int frameHeight)
+final class View
+  View(Camera camera, Viewport viewport)
+  Camera getCamera()
+  Viewport getViewport()
+  void setViewport(Viewport viewport)
+  void render(CommandBuffer commands, double alpha, ViewRenderer renderer)
+final class ViewFrame
+  int getIndex()
+  double getAlpha()
+  Viewport getViewport()
+  ViewTransform getTransform()
+  int getPixelX()
+  int getPixelY()
+  int getWidth()
+  int getHeight()
+interface ViewRenderer
+  void render(CommandBuffer commands, ViewFrame frame)
+final class Views
+  static Views split(SplitLayout layout, int frameWidth, int frameHeight, List<Camera> cameras)
+  Views(List<View> views)
+  int getCount()
+  View get(int index)
+  void render(CommandBuffer commands, double alpha, ViewRenderer renderer)
+final class WorldFollowLookup implements FollowLookup
+  WorldFollowLookup(World world, TraitStorage<Transformable> transformables)
+  boolean locate(long key, double[] position)
+final class WorldScene implements Scene
+  static WorldSceneBuilder builder(CommandBuffer commands, World world, Views views)
+  World getWorld()
+  Views getViews()
+  int getMusicVoice()
+  void enter()
+  void update(double stepSeconds)
+  void render(double alpha, double unscaledDeltaSeconds)
+  void exit()
+  void dispose()
+final class WorldSceneBuilder
+  WorldSceneBuilder tileMap(TileMap map)
+  WorldSceneBuilder tileMap(TileMap map, CollisionSystem collision)
+  WorldSceneBuilder background(ParallaxLayer layer)
+  WorldSceneBuilder music(Audio audio, LongSound music)
+  WorldSceneBuilder onStep(UpdateCallback hook)
+  WorldSceneBuilder layers(ViewRenderer renderer)
+  WorldScene build()

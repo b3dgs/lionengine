@@ -1,0 +1,71 @@
+# lionengine-inventory-ui: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.inventory.ui
+
+record GridArea(String id, int x, int y, int cellWidth, int cellHeight, String cell)
+  boolean hasCell()
+final class InventoryPanel implements AutoCloseable
+  InventoryPanel(PanelLayout layout, UiStyle style, List<ItemDefinition> definitions, ImageCache cache)
+  PanelLayout getLayout()
+  UiStyle getStyle()
+  int getX()
+  int getY()
+  void setPosition(int x, int y)
+  boolean isVisible()
+  void setVisible(boolean visible)
+  void bind(String gridId, Inventory inventory)
+  Inventory getInventory(String gridId)
+  void bind(Equipment equipment)
+  Equipment getEquipment()
+  void render(CommandBuffer commands, int layer)
+  void close()
+final class InventoryUi
+  static final int TOOLTIP_GAP
+  InventoryUi(UiStyle style, ItemCatalog catalog, InventoryUiListener listener)
+  void add(InventoryPanel panel)
+  void remove(InventoryPanel panel)
+  List<InventoryPanel> getPanels()
+  UiStyle getStyle()
+  ItemDescriber getDescriber()
+  void setDescriber(ItemDescriber describer)
+  boolean isInspect()
+  void setInspect(boolean inspect)
+  Item getTooltipItem()
+  Item getHeld()
+  boolean update(double x, double y, boolean inside, boolean primaryPressed, boolean secondaryPressed, boolean splitHeld)
+  boolean cancel()
+  void render(CommandBuffer commands, int width, int height, int layer)
+interface InventoryUiListener
+  default void onButtonPressed(InventoryPanel panel, String button)
+  default void onItemUsed(InventoryPanel panel, Item item)
+  default boolean onItemOffered(Item item)
+record PanelArea(String id, int x, int y, int width, int height)
+record PanelLayout(int width, int height, String background, List<GridArea> grids, List<PanelArea> slots, List<PanelArea> buttons)
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  static PanelLayout read(JsonValue root)
+  boolean hasBackground()
+final class PanelLayoutLoader
+  PanelLayoutLoader(Resources resources)
+  PanelLayoutLoader(Resources resources, JsonReader reader)
+  PanelLayout load(ResourceKey key)
+final class UiStyle
+  static final int DEFAULT_ACCEPT_COLOR
+  static final int DEFAULT_REFUSE_COLOR
+  static final int DEFAULT_TOOLTIP_BACKGROUND
+  static final int DEFAULT_TOOLTIP_PADDING
+  static final int DEFAULT_SCALE
+  UiStyle(BitmapFont font)
+  BitmapFont getFont()
+  int getScale()
+  void setScale(int scale)
+  int getAcceptColor()
+  void setAcceptColor(int argb)
+  int getRefuseColor()
+  void setRefuseColor(int argb)
+  int getTooltipBackground()
+  void setTooltipBackground(int argb)
+  int getTooltipPadding()
+  void setTooltipPadding(int pixels)

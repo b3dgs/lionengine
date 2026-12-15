@@ -15,3 +15,12 @@ docs/decisions/README.md merge=lionengine-docs
 docs/open-questions.md merge=lionengine-docs
 docs/api-index.md merge=lionengine-docs
 docs/traceability.md merge=lionengine-docs
+
+# Generated files of the agent pack (ADR-0405): scripts/update-branch.py configures a driver that keeps the file of the
+# current branch, then regenerates the pack from the merged sources. docs/agent-pack/SKILL.md is written by hand.
+docs/agent-pack/tasks.md merge=lionengine-pack
+docs/agent-pack/guide.md merge=lionengine-pack
+docs/agent-pack/modules.md merge=lionengine-pack
+docs/agent-pack/examples.txt merge=lionengine-pack
+docs/agent-pack/areas/* merge=lionengine-pack
+docs/agent-pack/api/* merge=lionengine-pack

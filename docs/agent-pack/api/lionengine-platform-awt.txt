@@ -1,0 +1,32 @@
+# lionengine-platform-awt: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.platform.awt
+
+final class AwtPlatform implements Platform
+  AwtPlatform(int logicalWidth, int logicalHeight, DisplayRequest request, LogSink logSink)
+  <T> T getCapability(Class<T> type)
+  boolean hasCapability(Class<?> type)
+  void start(LoopDriver driver, Inbox inbox)
+  void attach(RenderBackend backend)
+  WorkerPool getWorkerPool()
+  LogSink getLogSink()
+  void addCloseListener(CloseListener listener)
+  void removeCloseListener(CloseListener listener)
+  void addDisplayListener(DisplayListener listener)
+  void removeDisplayListener(DisplayListener listener)
+  void addFocusListener(FocusListener listener)
+  void removeFocusListener(FocusListener listener)
+  void addLifecycleListener(LifecycleListener listener)
+  void removeLifecycleListener(LifecycleListener listener)
+  List<DisplayMode> getDisplayModes()
+  boolean isSupported(ScreenMode mode)
+  DisplayRequest apply(DisplayRequest request)
+  EffectiveResult getEffectiveResult()
+  PresentationGeometry getPresentationGeometry()
+  int getLogicalWidth()
+  int getLogicalHeight()
+  int getSurfaceWidth()
+  int getSurfaceHeight()
+interface AwtSurface
+  Canvas getCanvas()

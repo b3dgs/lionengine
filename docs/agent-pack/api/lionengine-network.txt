@@ -1,0 +1,318 @@
+# lionengine-network: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.network
+
+interface Authenticator
+  String authenticate(NetAddress sender, String playerName, NetReader data)
+interface ChatFilter
+  String filter(ChatMessage message)
+interface ChatListener
+  void onChat(ChatMessage message)
+  default void onChatLimited(int targetId, String text)
+final class ChatMessage
+  static final int EVERYONE
+  static final int MAX_LENGTH
+  int getSenderId()
+  String getSenderName()
+  int getTargetId()
+  String getText()
+  int getTick()
+  String toString()
+final class ClientConfig
+  static final int MAX_AUTH_DATA
+  ClientConfig(NetAddress server, String playerName, String gameId, int gameVersion)
+  ClientConfig withExtraContentHash(int value)
+  ClientConfig withMessageTypes(MessageType<?>... types)
+  ClientConfig withAuthData(byte[] value)
+  ClientConfig withTimeout(double value)
+  NetAddress getServer()
+  String getPlayerName()
+  String getGameId()
+  int getGameVersion()
+  int getExtraContentHash()
+  int getMessageTypeCount()
+  int getContentHash()
+  byte[] getAuthData()
+  double getTimeout()
+final class ConditionedTransport implements Transport
+  ConditionedTransport(Transport transport, NetworkConditions conditions, NetworkTime time)
+  void send(NetWriter datagram, NetAddress target)
+  NetAddress poll(NetReader into)
+  NetAddress getLocalAddress()
+  int getMaxPayload()
+  int getOversizedDrops()
+  int getSendFailures()
+  void close()
+interface ConnectionListener
+  void onConnectionChanged(ConnectionState state, RejectReason rejectReason, DisconnectReason disconnectReason, String text)
+enum ConnectionState
+  DISCONNECTED, CONNECTING, CONNECTED
+final class ConnectionStats
+  double getRoundTrip()
+  double getPacketLoss()
+  double getSentBytesPerSecond()
+  double getReceivedBytesPerSecond()
+  int getDrops(DropCause cause)
+  int getConnectionAttempts()
+  int getResentMessages()
+enum Delivery
+  RELIABLE, UNRELIABLE, UNRELIABLE_FRAGMENTED
+enum DisconnectReason
+  QUIT, KICKED, SERVER_SHUTDOWN, TIMEOUT, OVERFLOW, PROTOCOL_ERROR
+final class Discovery implements AutoCloseable
+  static final double DEFAULT_DURATION
+  static final double LOWEST_DURATION
+  static final double HIGHEST_DURATION
+  static final int MAX_SERVERS
+  static final int MAX_TARGETS
+  Discovery(Transport transport, NetworkTime time)
+  void start()
+  void start(double seconds)
+  void broadcast(int port)
+  void query(NetAddress server)
+  void update()
+  boolean isSearching()
+  List<ServerInfo> getServers()
+  int getDrops(DropCause cause)
+  void close()
+enum DropCause
+  TRUNCATED, CHECKSUM, UNKNOWN_TYPE, MALFORMED, TOKEN, ADDRESS, DUPLICATE, UNEXPECTED, LIMIT
+final class LoopbackNetwork
+  LoopbackNetwork()
+  Transport open(int port)
+  Transport open(int port, int maxPayload)
+interface MessageCodec<T>
+  void write(NetWriter writer, T message)
+  T read(NetReader reader)
+interface MessageListener<T>
+  void onMessage(int senderId, T message)
+record MessageType<T>(String id, Delivery delivery, MessageCodec<T> codec)
+  String toString()
+final class NetAddress
+  static NetAddress parse(String literal, int port)
+  String getHost()
+  int getPort()
+  boolean equals(Object object)
+  int hashCode()
+  String toString()
+final class NetReader
+  NetReader(int capacity)
+  void load(byte[] data, int offset, int length)
+  void load(NetWriter writer)
+  int getCapacity()
+  int getSize()
+  int getPosition()
+  int getRemaining()
+  boolean hasFailed()
+  void fail()
+  byte readByte()
+  boolean readBoolean()
+  int readInt()
+  long readLong()
+  int readVarInt()
+  int readSignedVarInt()
+  long readVarLong()
+  long readSignedVarLong()
+  float readFloat()
+  double readDouble()
+  String readString(int maxLength)
+final class NetWriter
+  NetWriter(int capacity)
+  int getCapacity()
+  int getSize()
+  int getRemaining()
+  void clear()
+  void writeByte(byte value)
+  void writeBoolean(boolean value)
+  void writeInt(int value)
+  void writeLong(long value)
+  void writeVarInt(int value)
+  void writeSignedVarInt(int value)
+  void writeVarLong(long value)
+  void writeSignedVarLong(long value)
+  void writeFloat(float value)
+  void writeDouble(double value)
+  void writeString(String value, int maxLength)
+final class NetworkClient implements AutoCloseable
+  NetworkClient(ClientConfig config, Transport transport, NetworkTime time)
+  void addListener(ConnectionListener listener)
+  void removeListener(ConnectionListener listener)
+  void addPlayerListener(PlayerListener listener)
+  void removePlayerListener(PlayerListener listener)
+  PlayerList getPlayers()
+  void requestName(String name)
+  void requestProperty(String key, String value)
+  <T> void addMessageListener(MessageType<T> type, MessageListener<T> listener)
+  <T> void removeMessageListener(MessageType<T> type, MessageListener<T> listener)
+  <T> void send(MessageType<T> type, T message)
+  void addChatListener(ChatListener listener)
+  void removeChatListener(ChatListener listener)
+  void sendChat(int targetId, String text)
+  void connect()
+  void update()
+  void close()
+  ConnectionState getState()
+  int getPlayerId()
+  int getAcceptTick()
+  int getStepRate()
+  int getSnapshotInterval()
+  String getServerName()
+  ConnectionStats getStats()
+  ClientConfig getConfig()
+record NetworkConditions(double latency, double jitter, double loss, double duplication, double reordering, long seed)
+final class NetworkException extends RuntimeException
+  NetworkException(String message)
+  NetworkException(String message, Throwable cause)
+final class NetworkServer implements AutoCloseable
+  NetworkServer(ServerConfig config, Transport transport, NetworkTime time)
+  void addTransport(Transport transport)
+  void addHostTransport(Transport transport)
+  PlayerList getPlayers()
+  void addPlayerListener(PlayerListener listener)
+  void removePlayerListener(PlayerListener listener)
+  void setPropertyValidator(PropertyValidator validator)
+  void setProperty(int playerId, String key, String value)
+  void removeProperty(int playerId, String key)
+  void kick(int playerId, String text)
+  void setServerName(String name)
+  String getServerName()
+  <T> void addMessageListener(MessageType<T> type, MessageListener<T> listener)
+  <T> void removeMessageListener(MessageType<T> type, MessageListener<T> listener)
+  <T> void send(int playerId, MessageType<T> type, T message)
+  <T> void sendToAll(MessageType<T> type, T message)
+  <T> void sendToAllExcept(int playerId, MessageType<T> type, T message)
+  void addChatListener(ChatListener listener)
+  void removeChatListener(ChatListener listener)
+  void setChatFilter(ChatFilter filter)
+  void sendChat(int targetId, String text)
+  void setAuthenticator(Authenticator authenticator)
+  void setJoinable(boolean joinable)
+  boolean isJoinable()
+  void setTick(int tick)
+  int getTick()
+  ServerConfig getConfig()
+  int getConnectionCount()
+  ConnectionStats getStats(int playerId)
+  int getMaxUnreliableSize(int playerId)
+  int getMaxFragmentedSize(int playerId, int fragments)
+  int getDrops(DropCause cause)
+  void update()
+  void close()
+interface NetworkTime
+  long nanoTime()
+final class PlayerInfo
+  static final int SERVER_ID
+  static final int MAX_PROPERTIES
+  static final int MAX_KEY_LENGTH
+  static final int MAX_VALUE_LENGTH
+  int getId()
+  String getName()
+  boolean isHost()
+  double getRoundTrip()
+  int getPropertyCount()
+  String getPropertyKey(int index)
+  String getPropertyValue(int index)
+  boolean hasProperty(String key)
+  String getProperty(String key)
+final class PlayerList
+  int size()
+  PlayerInfo get(int index)
+  boolean has(int playerId)
+  PlayerInfo find(int playerId)
+interface PlayerListener
+  default void onPlayerJoined(PlayerInfo player)
+  default void onPlayerLeft(PlayerInfo player, DisconnectReason reason, String text)
+  default void onPlayerRenamed(PlayerInfo player, String previousName)
+  default void onPropertyChanged(PlayerInfo player, String key, String previousValue)
+  default void onNameRefused(String name, RejectReason reason)
+  default void onPropertyRefused(String key, String value, String text)
+interface PropertyValidator
+  String validate(PlayerInfo player, String key, String value)
+enum RejectReason
+  PROTOCOL_MISMATCH, GAME_MISMATCH, CONTENT_MISMATCH, NOT_JOINABLE, SERVER_FULL, NAME_INVALID, NAME_TAKEN, AUTH_FAILED
+final class ServerConfig
+  static final int MAX_NAME_LENGTH
+  static final int MAX_GAME_ID_LENGTH
+  static final int DEFAULT_MAX_PLAYERS
+  static final int LOWEST_MAX_PLAYERS
+  static final int HIGHEST_MAX_PLAYERS
+  static final double DEFAULT_TIMEOUT
+  static final double LOWEST_TIMEOUT
+  static final double HIGHEST_TIMEOUT
+  static final int DEFAULT_STEP_RATE
+  static final int LOWEST_STEP_RATE
+  static final int HIGHEST_STEP_RATE
+  static final int DEFAULT_SNAPSHOT_INTERVAL
+  static final int LOWEST_SNAPSHOT_INTERVAL
+  static final int HIGHEST_SNAPSHOT_INTERVAL
+  ServerConfig(String serverName, String gameId, int gameVersion)
+  ServerConfig withExtraContentHash(int value)
+  ServerConfig withMessageTypes(MessageType<?>... types)
+  ServerConfig withMaxPlayers(int value)
+  ServerConfig withTimeout(double value)
+  ServerConfig withStepRate(int value)
+  ServerConfig withSnapshotInterval(int value)
+  String getServerName()
+  String getGameId()
+  int getGameVersion()
+  int getExtraContentHash()
+  int getMessageTypeCount()
+  int getContentHash()
+  int getMaxPlayers()
+  double getTimeout()
+  int getStepRate()
+  int getSnapshotInterval()
+final class ServerInfo
+  NetAddress getAddress()
+  String getServerName()
+  String getGameId()
+  int getGameVersion()
+  int getContentHash()
+  int getProtocolVersion()
+  int getPlayerCount()
+  int getMaxPlayers()
+  boolean isJoinable()
+  double getRoundTrip()
+  boolean isCompatible(ClientConfig config)
+  boolean equals(Object object)
+  int hashCode()
+  String toString()
+final class StreamTransport implements Transport
+  static final int MAX_CONNECTIONS
+  static StreamTransport open(int port, int maxPayload)
+  static StreamTransport open(NetAddress local, int maxPayload)
+  void send(NetWriter datagram, NetAddress target)
+  NetAddress poll(NetReader into)
+  NetAddress getLocalAddress()
+  int getMaxPayload()
+  int getOversizedDrops()
+  int getSendFailures()
+  void close()
+interface Transport extends AutoCloseable
+  void send(NetWriter datagram, NetAddress target)
+  NetAddress poll(NetReader into)
+  NetAddress getLocalAddress()
+  int getMaxPayload()
+  int getOversizedDrops()
+  int getSendFailures()
+  void close()
+final class UdpTransport implements Transport
+  static final int DEFAULT_PORT
+  static final int EPHEMERAL_PORT
+  static final int LOWEST_PORT
+  static final int HIGHEST_PORT
+  static final int DEFAULT_MAX_PAYLOAD
+  static final int LOWEST_MAX_PAYLOAD
+  static final int HIGHEST_MAX_PAYLOAD
+  static UdpTransport open(int port)
+  static UdpTransport open(int port, int maxPayload)
+  static UdpTransport openBroadcast()
+  static UdpTransport open(NetAddress local, int maxPayload)
+  void send(NetWriter datagram, NetAddress target)
+  NetAddress poll(NetReader into)
+  NetAddress getLocalAddress()
+  int getMaxPayload()
+  int getOversizedDrops()
+  int getSendFailures()
+  void close()

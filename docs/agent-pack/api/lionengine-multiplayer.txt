@@ -1,0 +1,142 @@
+# lionengine-multiplayer: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.multiplayer
+
+final class ClientWorld implements AutoCloseable
+  static final int NO_SNAPSHOT
+  static final double MAX_INTERPOLATION_DELAY
+  static final int DEFAULT_INTERPOLATION_INTERVALS
+  static final int INTERPOLATION_BUFFER
+  static final int DEFAULT_TARGET_INPUT_LEAD
+  static final int MAX_TARGET_INPUT_LEAD
+  static final int NO_LEAD
+  static final int PREDICTION_HISTORY
+  ClientWorld(World world, NetworkClient client, ReplicationSchema schema)
+  ClientWorld(World world, NetworkClient client, ReplicationSchema schema, int epoch)
+  <T> TraitStorage<T> register(ReplicatedTrait<T> trait)
+  void update(double stepSeconds)
+  boolean isReplaying()
+  int getCorrections()
+  int getSnaps()
+  void setTargetInputLead(int ticks)
+  int getTargetInputLead()
+  int getInputLead()
+  int getDoubleUpdates()
+  int getSkippedUpdates()
+  int getJumps()
+  void setInterpolationDelay(double seconds)
+  double getInterpolationDelay()
+  double getPresentationTick()
+  void setInputSource(InputState source)
+  InputState getInput()
+  InputFrame getFrame()
+  void close()
+  TraitStorage<Replicated> getReplicated()
+  TraitStorage<NetProxy> getProxies()
+  int getSnapshotTick()
+  int getDroppedSnapshots()
+  int getEpoch()
+  int getForeignSnapshots()
+  long findObject(int networkId)
+final class Host implements AutoCloseable
+  static final NetAddress LOOPBACK_ADDRESS
+  static final int MAX_JOIN_UPDATES
+  Host(ServerConfig serverConfig, ClientConfig hostConfig, Transport transport, NetworkTime time, Platform platform)
+  void attach(World serverWorld, ReplicationSchema serverSchema, World hostWorld, ReplicationSchema hostSchema)
+  void detach()
+  void update(double stepSeconds)
+  boolean isAttached()
+  ServerWorld getServerWorld()
+  ClientWorld getClientWorld()
+  NetworkServer getServer()
+  NetworkClient getClient()
+  int getPlayerId()
+  void close()
+final class InputFrame
+  static final int NO_TICK
+  static final int SCALE
+  static int quantize(double value)
+  static double dequantize(int quantized)
+  InputFrame(List<Action> actions)
+  List<Action> getActions()
+  int getTick()
+  int getSize()
+  void set(int frameTick, ActionFrame frame)
+  void decode(ActionFrame frame)
+  void copy(InputFrame other)
+  boolean isDown(Action action)
+  boolean wasPressed(Action action)
+  boolean wasReleased(Action action)
+  int getQuantized(Action action)
+  double getValue(Action action)
+  boolean equals(Object object)
+  int hashCode()
+  String toString()
+final class NetProxy
+  String toString()
+interface OversizedSnapshotListener
+  void onOversizedSnapshot(int playerId, int tick, int size, int maxSize)
+interface RelevanceFilter
+  boolean isRelevant(int playerId, long objectId)
+final class Replicated
+  int getNetworkId()
+  String getTypeId()
+  int getOwnerId()
+record ReplicatedTrait<T>(String id, TraitType<T> type, TraitCodec<T> codec)
+  String toString()
+interface ReplicatedTypeFactory
+  void create(long objectId, int ownerId)
+final class ReplicationSchema
+  static final int MAX_TRAITS
+  static final int MAX_DIGITAL_ACTIONS
+  static final int MAX_ANALOG_ACTIONS
+  int hash()
+  ServerConfig configure(ServerConfig config, MessageType<?>... gameTypes)
+  ClientConfig configure(ClientConfig config, MessageType<?>... gameTypes)
+  int getTraitCount()
+  int getObjectTypeCount()
+  boolean isPredicted(String typeId)
+  List<Action> getActions()
+final class ReplicationSchemaBuilder
+  ReplicationSchemaBuilder()
+  ReplicationSchemaBuilder addTrait(ReplicatedTrait<?> trait)
+  ReplicationSchemaBuilder addObjectType(String id, ReplicatedTypeFactory factory)
+  ReplicationSchemaBuilder addPredictedObjectType(String id, ReplicatedTypeFactory factory)
+  ReplicationSchemaBuilder setActions(List<Action> actions)
+  ReplicationSchema build()
+final class ServerWorld implements AutoCloseable
+  static final int DEFAULT_SNAPSHOT_FRAGMENTS
+  static final int MAX_SNAPSHOT_FRAGMENTS
+  static final int FRAME_BUFFER
+  static final int FIRST_EPOCH
+  ServerWorld(World world, NetworkServer server, ReplicationSchema schema)
+  ServerWorld(World world, NetworkServer server, ReplicationSchema schema, int epoch)
+  <T> TraitStorage<T> register(ReplicatedTrait<T> trait)
+  long create(String typeId, int ownerId)
+  void replicate(long objectId, String typeId, int ownerId)
+  void update(double stepSeconds)
+  void setRelevanceFilter(RelevanceFilter filter)
+  void setOversizedListener(OversizedSnapshotListener listener)
+  void setMaxSnapshotFragments(int fragments)
+  int getMaxSnapshotFragments()
+  void close()
+  TraitStorage<Replicated> getReplicated()
+  InputState inputOf(int playerId)
+  InputFrame frameOf(int playerId)
+  int getDroppedFrames()
+  int getEpoch()
+  int getTick()
+  int getOversizedSnapshots()
+final class StandardCodecs
+  static final ReplicatedTrait<Transformable> TRANSFORMABLE
+  static final ReplicatedTrait<Movable> MOVABLE
+  static final ReplicatedTrait<Gravity> GRAVITY
+  static final ReplicatedTrait<Jumpable> JUMPABLE
+  static final ReplicatedTrait<Collidable> COLLIDABLE
+  static final ReplicatedTrait<Lifetime> LIFETIME
+  static final ReplicatedTrait<RigidBody> RIGID_BODY
+interface TraitCodec<T>
+  void write(T trait, NetWriter writer)
+  void read(NetReader reader, T trait)
+  default boolean interpolate(T from, T to, double ratio, T out)

@@ -1,0 +1,14 @@
+# lionengine-input-awt: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.input.awt
+
+final class AwtInput implements InputDevice
+  AwtInput(Platform platform, Inbox inbox)
+  long getDroppedCount()
+  void attach(InputState state)
+  void detach()
+  boolean isAttached()
+  boolean isAttachedTo(InputState state)
+  int getIndex()
+  boolean isConnected()

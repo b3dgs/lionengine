@@ -1,0 +1,75 @@
+# Standard traits
+
+**Status: VALIDATED — generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate with `python3 -I scripts/generate-docs.py`.**
+
+## Jump with the standard traits: coyote time, jump buffer and variable height
+
+- Module: `traits`
+- Types: `JumpSystem`, `Jumpable`
+- Example: `JumpExample`
+- Since: 11.0.0
+
+Register `world.register(Jumpable.TYPE)` with `Movable.TYPE`, set `jumpable.setImpulse(metersPerSecond)` (positive, Y up), optionally `setCoyoteTime`, `setJumpBuffer` (0.1 s each), `setVariableHeight(true)` and `setCutFactor` (0.5), then add `new JumpSystem(world, movables, jumpables)` (or `(world, movables, jumpables, excluded)`) at `JumpSystem.SLOT` (1000), with `GravitySystem`, `MovementSystem` and a `CollisionSystem` with tiles, which writes `grounded`. Each step, a game system below 1000 copies its jump action into `jumpable.setJumpHeld(held)`; the system sees a press (held now, not at its previous step) and a release by itself, nothing to clear. A press jumps if `grounded` (written by the collision of the previous step) or within the coyote time after the last grounded step; otherwise it is kept for the jump buffer and jumps at the first step that sees the object grounded. The jump replaces the vertical velocity by the impulse, clears `grounded` and consumes both windows (no double jump); holding the jump never jumps again. With the variable height on, a release while ascending multiplies the vertical velocity by the cut factor, once per jump. `getCoyoteRemaining()` and `getBufferRemaining()` read the windows (s). Objects need `Movable` and `Jumpable`; no allocation per step; runtime thread only (REQ-STD-004, REQ-STD-008, REQ-STD-011, ADR-0084, `features/standard-traits.md`)
+
+## Run the standard traits together in their order, with game systems between them, from the game loop
+
+- Module: `traits`, `ecs`, `runtime`
+- Types: `TransformCaptureSystem`, `JumpSystem`, `GravitySystem`, `MovementSystem`, `CollisionSystem`, `LifetimeSystem`, `CollisionListener`, `World`, `GameLoop`
+- Example: `PipelineExample`
+- Since: 11.0.0
+
+Register the six trait types, add `TransformCaptureSystem` at its `SLOT`, then `JumpSystem` (1000), `GravitySystem` (2000), `MovementSystem` (3000), `CollisionSystem` (4000, with the tiles as a `ShapeQuery`) and `LifetimeSystem` (5000), each at its `SLOT`; game systems take the slots between them (ADR-0034: input below 1000, velocity decisions 1000 to 2000, collision reactions 4000 to 5000, bookkeeping after 5000). Each `world.update(stepSeconds)` runs them in slot order with the constant step, then flushes: an object created by a reaction or removed on expiry exists or vanishes at the end of the step. Give `world::update` (or a method calling it) to the `GameLoop` as its update callback; the state depends on the steps only, never on the display rate (test `PipelineExampleTest` with `ControllableClock`). Runtime thread only (REQ-STD-008, ADR-0085, `features/standard-traits.md`)
+
+## Create a platformer hero, an enemy or a spark from an object definition file with the standard traits
+
+- Module: `traits`, `ecs`
+- Types: `Transformable`, `Movable`, `Gravity`, `Jumpable`, `Collidable`, `Lifetime`, `TraitFactoryRegistry`, `ObjectDefinition`
+- Example: `HeroDefinitionExample`
+- Since: 11.0.0
+
+Create a `TraitFactoryRegistry` for the world and register the `FACTORY` constant of each standard trait with its storage: `registry.register("lionengine:movable", movables, Movable.FACTORY)`, ids `lionengine:transformable`, `lionengine:movable`, `lionengine:gravity`, `lionengine:jumpable`, `lionengine:collidable`, `lionengine:lifetime`. Parameter names are the field names in lower camel case (`maxSpeed`, `terminalVelocity`, `coyoteTime`, `offsetX`, ...), with the defaults of the fields; `Gravity.acceleration`, `Jumpable.impulse`, the `Collidable` `width` and `height` and `Lifetime.duration` are required; `Collidable` `layer` and `mask` are `int` bit sets (`-1` for every layer). The runtime state (previous position, `grounded`, the jump held flag, the coyote and buffer times remaining) is not a parameter and is refused. Read each file once (`JsonReader`, `ObjectDefinition.read`), then `create()` per object; no allocation when creating (REQ-RT-007, REQ-DEF-002, ADR-0137)
+
+## Steer an object toward a point, away from one, onto a moving target, at random or along a path found by A*
+
+- Module: `traits`, `ecs`
+- Types: `Steerer`, `Steering`, `Movable`, `Transformable`, `MovementSystem`, `GameSystem`, `RandomSource`
+- Example: `SteeringExample`
+- Since: 11.0.0
+
+Register `world.register(Steerer.TYPE)` with `Transformable.TYPE` and `Movable.TYPE`; give each steered object a finite `movable.setMaxSpeed(s)` (an infinite one throws `IllegalStateException` at the first behavior) and optionally `steerer.setMaxAcceleration(a)` (m/s², positive, no limit by default), or the registry id `lionengine:steerer` with the parameter `maxAcceleration` (ADR-0137). A game system of the decision band (slots 1000 to 2000, before `MovementSystem`) owns one `Steering` and, for each object: `steering.start(transformable, movable, steerer, stepSeconds)`, then its behaviors, each with a weight (positive or zero), summed in the order of the calls: `seek(x, y, w)` (`Δv = s * u - v`), `flee(x, y, radius, w)` (`-s * u - v` under the radius, nothing beyond), `arrive(x, y, slowingRadius, w)` (`s * min(1, d / radius) * u - v`, `-v` at the point), `pursue(x, y, vx, vy, maxPrediction, w)` and `evade(x, y, vx, vy, maxPrediction, radius, w)` (seek or flee the target moved by its velocity times `min(d / s, T)`), `wander(distance, radius, jitter, random, w)` (the world's `RandomSource`; the wander angle of the steerer moves by `(2r - 1) * jitter * step`), `follow(points, count, reachRadius, slowingRadius, w)` (`x, y` pairs the game computes from the cells of a `GridPath`; the path index of the steerer moves on within the reach radius, the object arrives at the last point, `true` once within reach of it; set the index back to `0` with `steerer.setPathIndex(0)` for a new path); then `steering.apply()`, the only write of the velocity: the sum, its length limited to the maximum acceleration times the step, added to the velocity, the steering ended. Deterministic for the same world, seed and calls; runtime thread only; no allocation (REQ-STD-019, ADR-0230, ADR-0255, `features/game-ai.md`)
+
+## Steer a flock: keep apart, align, stay together, and turn away from the walls and the objects ahead
+
+- Module: `traits`, `ecs`, `physics`
+- Types: `Steering`, `TraitReader`, `Query`, `RayCaster`, `ShapeQuery`, `CollisionSystem`, `Collidable`
+- Example: `FlockExample`
+- Since: 11.0.0
+
+Create the query of the flock once (`world.createQuery(transformables, movables, steerers)`) and its readers (`transformables.createReader(flock)`, `movables.createReader(flock)`, ADR-0157). In the game system of the steering, between `steering.start(...)` and `steering.apply()` as the behaviors of the row above: `separate(positions, radius, w)` (`Δv = s * w`, `w` the sum of the unit vectors away from each neighbour scaled by `1 - d / radius`, its length limited to `1`), `align(positions, velocities, radius, w)` (`Δv = mean(v_j) - v`, both readers of the same query, else `IllegalArgumentException`), `cohere(positions, radius, w)` (seek the mean position of the neighbours); a neighbour is a member other than the steered `Transformable` (by identity) closer than the radius, walked in the query order; no neighbour, nothing. `avoid(caster, shapes, objects, mask, lookAhead, minimum, w)`: a ray from just outside the box of the `Transformable` (its position at the center, its width and height) along the heading (`+X` at rest), of length `max(minimum, |v| * lookAhead)`, cast with the system's own `RayCaster` against a `ShapeQuery` (the tiles; `(area, results) -> 0` without tiles) and with `CollisionSystem.castRay` against the objects of its last step in the layers of `mask`; at the nearest hit (the shape on a tie) `Δv = s * (1 - f) * n`; nothing on a miss or a `(0, 0)` normal (the ray starting inside a shape). One ray keeps the heading, not the body, off an obstacle: grow the collision shapes of the obstacles by the half size of the objects and a clearance, and keep the cohesion low (the one ray kept by the owner, ADR-0271). Each behavior of the neighbours walks the whole query (a flock of `n` costs `n²`: 0.39 ms a step for 200 objects, 6.7 ms for 1,000); a large flock reads them through a `NeighbourGrid` (next row). Deterministic; runtime thread only; no allocation once the buffer of the caster fits (REQ-STD-020, ADR-0230, ADR-0262, `features/game-ai.md`)
+
+## Read the neighbours of a large flock from a grid, with the same moves as over the whole flock
+
+- Module: `traits`, `ecs`
+- Types: `NeighbourGrid`, `Steering`, `TraitReader`, `Transformable`, `Movable`
+- Example: `FlockExample`
+- Since: 11.0.0
+
+Create one `new NeighbourGrid(x, y, width, height, cellSize, capacity)` per game system: the bottom-left corner and the size of the rectangle the flock flies in, square cells (about the radius of the behaviors: nine cells read), the largest count of objects of the flock (sizes positive and finite, capacity at least `1`, else `IllegalArgumentException`). At the start of each update, before steering any object: `grid.build(positions)`, the reader of the positions of the flock's query (more objects than the capacity: `IllegalStateException`, the previous content kept). Then, between `steering.start(...)` and `steering.apply()`: `separate(grid, radius, w)`, `align(grid, velocities, radius, w)` (the velocities a reader of the query of the last build, else `IllegalArgumentException`), `cohere(grid, radius, w)`; a grid never built is an `IllegalStateException`. They read only the cells around the steered object, in the query order, and give the velocities of their forms over the whole query bit for bit, as long as no position changes between the build and the reads (no flush either). An object on the edge of two cells is in the one to its right or above it, an object outside the rectangle in the nearest border cell (crowded border cells cost more). 1,000 objects: about 2 ms a step with the avoidance, the movement and the collision, against 6 to 7 ms over the whole query. Runtime thread only; no allocation after construction (REQ-STD-021, ADR-0272, ADR-0279, `features/game-ai.md`)
+
+## Run an object through a loop, along walls and ceilings, or on any curve of lines and arcs, falling off when too slow
+
+- Module: `physics`, `traits`, `ecs`
+- Types: `Track`, `TrackRider`, `TrackSystem`, `Transformable`, `Movable`, `Collidable`, `World`
+- Example: `LoopExample`
+- Since: 11.0.0
+
+Build a `Track` once from a start point and angle (degrees, counter-clockwise from `+X`, Y up): `new Track(x, y, angle).line(length).arc(radius, sweep).line(length)` (a positive sweep turns left; its up side, where a rider stands, is on its left: a loop is `arc(radius, 360)` starting at angle `0`, standing on `(x, y)`; invalid values throw `IllegalArgumentException`); `getX(d)`, `getY(d)`, `getAngle(d)`, `getDirectionX(d)`, `getDirectionY(d)` give its place at a distance `d` along it, `cross(x0, y0, x1, y1)` the first place a segment crosses from the up side (or `Track.NO_CROSSING`). Register `world.register(TrackRider.TYPE)` beside `Transformable.TYPE`, `Movable.TYPE` and `Collidable.TYPE`, create `new TrackSystem(world, transformables, movables, collidables, riders)` (or with excluded storages), `addTrack(track)` and `world.addSystem(system, TrackSystem.SLOT)` (3100, after `MovementSystem`, before `CollisionSystem`). Give each rider `rider.setGravity(g)` (along the track, m/s², negative down) and `rider.setGripSpeed(s)` (under it, it falls off a wall or a ceiling; `0` never), or the registry id `lionengine:track-rider` (`gravity`, `gripSpeed`). A rider enters a track at its start going forward or lands on a floor of it, rides with the speed of its velocity along the track, leaves it at its ends; read `isRiding()`, `getAngle()` (to draw it turned), `getSpeed()`, and let it go with `leave()`. Its box stays upright; it is grounded from the step after it leaves on a floor.
+
+## Write a game-defined trait and system on the model of the standard traits
+
+- Module: `ecs`, `traits`
+- Types: `TraitType`, `TraitStorage`, `TraitReader`, `GameSystem`, `Query`, `World`
+- Example: `PatrolExample`
+- Since: 11.0.0
+
+A data-only trait class with private fields and accessors in world units and a public `TraitType` constant `TYPE` (`create` in the reset state, `reset` back to it); a system created with the world and the storages of `register` (and optionally an array of excluded types), one query from `world.createQuery` exposed by `getQuery()`, one `TraitReader` per trait type of the query (`storage.createReader(query)`, once, in the constructor) so that the step reads `reader.get(i)` for `i` from `0` to `query.getCount()` without checking each object again (`query.getId(i)` gives the ID when a change needs it; ADR-0157), a public `SLOT` in the game ranges of ADR-0034, added with `world.addSystem(system, SLOT)`; no allocation per step and the bytes per instance measured (test `PatrolExampleTest`). The example's `Patrol` and `PatrolSystem` (slot 1500) walk guards between two bounds with `Gravity`, `Movement` and `Collision`. Recipe: `game-development-guide.md`, "Recipe: a game-defined trait and system" (REQ-STD-007, REQ-TRAIT-001, ADR-0085)

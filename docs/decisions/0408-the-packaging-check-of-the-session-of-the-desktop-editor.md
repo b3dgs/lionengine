@@ -1,4 +1,4 @@
-# ADR-0407 — The packaging check of the session of the desktop editor
+# ADR-0408 — The packaging check of the session of the desktop editor
 
 - Status: ACCEPTED
 - Date: 2026-12-15
@@ -9,7 +9,7 @@
 
 ## Context
 
-`REQ-EDIT-005` keeps the session of the desktop editor out of a release: a game serves it in a development build only. [ADR-0405](0405-fox-hop-attached-to-the-desktop-editor.md) and [ADR-0406](0406-fox-hop-attached-to-the-desktop-editor-on-android.md) create it only there, but nothing stopped a packaged image or an APK from carrying its classes, nor an engine module from depending on it. The packaging workflows of [ADR-0310](0310-manual-workflows-that-package-a-showcase-game-for-desktop-and-android.md) must stay green.
+`REQ-EDIT-005` keeps the session of the desktop editor out of a release: a game serves it in a development build only. [ADR-0406](0406-fox-hop-attached-to-the-desktop-editor.md) and [ADR-0407](0407-fox-hop-attached-to-the-desktop-editor-on-android.md) create it only there, but nothing stopped a packaged image or an APK from carrying its classes, nor an engine module from depending on it. The packaging workflows of [ADR-0310](0310-manual-workflows-that-package-a-showcase-game-for-desktop-and-android.md) must stay green.
 
 ## Decision
 

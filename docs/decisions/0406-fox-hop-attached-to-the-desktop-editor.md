@@ -1,4 +1,4 @@
-# ADR-0405 — Fox Hop attached to the desktop editor on the desktop
+# ADR-0406 — Fox Hop attached to the desktop editor on the desktop
 
 - Status: ACCEPTED
 - Date: 2026-12-15

@@ -20,9 +20,9 @@
  * reads it and creates its in-game editor (edit-live, touch front-end) for true only. Without the property the
  * meta-data is false and no game holds an editor; the packaging workflow of ADR-0310 sets none.
  *
- * Desktop editor attached (editor-attachment.md, batch 7, ADR-0406): the same property adds the source folder of the
+ * Desktop editor attached (editor-attachment.md, batch 7, ADR-0407): the same property adds the source folder of the
  * session of the desktop editor and the module edit-session; without it the application links neither, which the
- * task check<Variant>EditSession, run before each variant is built, verifies (batch 8, ADR-0407).
+ * task check<Variant>EditSession, run before each variant is built, verifies (batch 8, ADR-0408).
  */
 plugins {
     alias(libs.plugins.android.application)
@@ -135,7 +135,7 @@ abstract class ShowcaseAssets : DefaultTask() {
 
 /**
  * Fails when an application built without the property `showcase.develop` has lionengine-edit-session among the
- * components of its runtime class path (editor-attachment.md decision 13, ADR-0407): only a development build links
+ * components of its runtime class path (editor-attachment.md decision 13, ADR-0408): only a development build links
  * the session of the desktop editor. Run before each variant is built.
  */
 abstract class SessionCheck : DefaultTask() {
@@ -171,7 +171,7 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/rally/NeonRally.java",
             "com/b3dgs/lionengine/showcase/reef/PearlPuff.java",
             "com/b3dgs/lionengine/showcase/meadow/FoxHop.java",
-            // ADR-0405: the session of the desktop editor over UDP on 127.0.0.1, desktop only (edit-session).
+            // ADR-0406: the session of the desktop editor over UDP on 127.0.0.1, desktop only (edit-session).
             "com/b3dgs/lionengine/showcase/meadow/DesktopAttach.java",
             "com/b3dgs/lionengine/showcase/nebula/StarMoth.java",
             "com/b3dgs/lionengine/showcase/hollow/GrimHollow.java",
@@ -252,7 +252,7 @@ android {
 }
 
 /*
- * editor-attachment.md, batch 7 (ADR-0406): the session of the desktop editor. A development build compiles the
+ * editor-attachment.md, batch 7 (ADR-0407): the session of the desktop editor. A development build compiles the
  * folder src/develop/java, whose EditorSessions starts the session (edit-session, UDP and TCP on port 19890), and its
  * device tests of src/androidTestDevelop/java; any other build compiles src/standard/java, whose EditorSessions starts
  * none, and links no class of edit-session.
@@ -320,7 +320,7 @@ dependencies {
         implementation("com.b3dgs.lionengine:lionengine-$module:$engineVersion")
     }
     if (develop) {
-        // editor-attachment.md, batch 7 (ADR-0406): the session of the desktop editor, in a development build only.
+        // editor-attachment.md, batch 7 (ADR-0407): the session of the desktop editor, in a development build only.
         implementation("com.b3dgs.lionengine:lionengine-edit-session:$engineVersion")
     }
     androidTestImplementation(libs.androidx.test.runner)

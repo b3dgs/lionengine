@@ -7,9 +7,10 @@ Usage (from the repository root, on the branch of a pull request):
 
 Standard library only, and git. The steps:
   1. configure the merge driver of the documents with generated regions in this clone (merge.lionengine-docs, see
-     scripts/merge-docs.py and .gitattributes): it keeps the generated regions of the branch, never a union;
+     scripts/merge-docs.py and .gitattributes): it keeps the generated regions of the branch, never a union; and the
+     driver of the generated files of the agent pack (merge.lionengine-pack, ADR-0405), which keeps the branch's file;
   2. fetch the base and merge it (a merge commit, never a rebase: nothing is force-pushed);
-  3. regenerate the generated regions from the merged sources (scripts/generate-docs.py) and fold the result into
+  3. regenerate the generated regions and the agent pack from the merged sources (scripts/generate-docs.py) and fold the result into
      the merge commit, unless the merge put into a region text that is neither the branch's, nor the base's, nor the
      generated one: that is a hand edit of a region (a branch written before ADR-0218 edits the tables by hand), which
      regenerating would lose; the script then lists the regions, regenerates nothing and exits with 1, for the edits
@@ -32,6 +33,7 @@ import sys
 import tempfile
 
 DRIVER = "lionengine-docs"
+PACK_DRIVER = "lionengine-pack"
 REGION = re.compile(r"^<!-- generated:begin ([a-z-]+).*?^<!-- generated:end \1 -->$", re.M | re.S)
 CHECKS = ("check-docs.py", "check-modules.py", "check-provenance.py")
 CODE = (".java", ".kts", "pom.xml", ".gradle", ".properties")
@@ -49,6 +51,9 @@ def configure_driver(root):
     script = os.path.join(root, "scripts", "merge-docs.py")
     git("config", f"merge.{DRIVER}.name", "LionEngine documents with generated regions (ADR-0218)", cwd=root)
     git("config", f"merge.{DRIVER}.driver", f'python3 -I "{script}" %O %A %B %L %P', cwd=root)
+    # The generated files of the agent pack (ADR-0405) are whole files: keep the branch's, regenerated after the merge.
+    git("config", f"merge.{PACK_DRIVER}.name", "LionEngine agent pack, generated files (ADR-0405)", cwd=root)
+    git("config", f"merge.{PACK_DRIVER}.driver", "true", cwd=root)
 
 
 def load_generator(root):

@@ -88,7 +88,7 @@ final class LiveEditing implements Editing
     private final EditGesture gesture = new EditGesture();
     /** The view of the camera at the last step with the interface open, {@code null} before. */
     private ViewTransform view;
-    /** The session of the desktop editor, {@code null} for none (ADR-0405). */
+    /** The session of the desktop editor, {@code null} for none (ADR-0406). */
     private final EditorAttach attach;
     /** The editor of the play scene, {@code null} outside of it. */
     private LiveEditor editor;
@@ -99,7 +99,7 @@ final class LiveEditing implements Editing
      * @param game The game.
      * @param log The log of the game, given what the editor refuses.
      * @param frontEnd The front-end of the device: the mouse, or a finger.
-     * @param attach The session of the desktop editor, started with the editor, {@code null} for none (ADR-0405).
+     * @param attach The session of the desktop editor, started with the editor, {@code null} for none (ADR-0406).
      */
     LiveEditing(Game game, Log log, LiveFrontEnd frontEnd, EditorAttach attach)
     {

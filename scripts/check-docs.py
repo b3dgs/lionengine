@@ -18,7 +18,8 @@ Checks:
   8. no French accented character in the checked Markdown files (AGENTS.md section 0:
      repository content is English whatever the language of the request);
   9. every generated region of the shared documents is valid and equal to what its sources give
-     (scripts/generate-docs.py, ADR-0218): a stale or hand-edited region fails;
+     (scripts/generate-docs.py, ADR-0218): a stale or hand-edited region fails; so does a stale file of the agent
+     pack docs/agent-pack/ (scripts/generate-agent-pack.py, ADR-0405);
  10. every skill has an entry named after its folder for both tools (.agents/skills, .claude/skills).
 """
 import glob

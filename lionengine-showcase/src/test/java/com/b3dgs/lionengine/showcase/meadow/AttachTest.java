@@ -50,7 +50,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Test the session of the desktop editor attached to the Fox Hop development build (REQ-EDIT-005, editor-attachment.md
- * batch 6, ADR-0405): started with the in-game editor and closed with it, its code in the notice line, the dust's
+ * batch 6, ADR-0406): started with the in-game editor and closed with it, its code in the notice line, the dust's
  * {@code drag} changed by an editor link followed by the puffs, a crate changed in the game sent to the link, no
  * session without a development build, a port in use logged.
  */

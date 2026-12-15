@@ -1,0 +1,14 @@
+# resources-android: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.resources.android
+
+final class ApplicationStorage
+  static FileStorageProvider forFilesFolder(Context context)
+final class AssetProvider implements ResourceProvider
+  AssetProvider(AssetManager assets, String root)
+  String getRoot()
+  boolean has(ResourceKey key)
+  InputStream open(ResourceKey key)
+  boolean isWritable()
+  OutputStream openWrite(ResourceKey key)

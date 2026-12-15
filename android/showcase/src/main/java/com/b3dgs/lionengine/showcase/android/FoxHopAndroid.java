@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.showcase.meadow.Game;
  * button, open it over the play scene with the touch front-end, and the back key closes it. Without the property the
  * meta-data is {@code false} and the game holds none. With the property, the in-game editor also starts the session
  * of the desktop editor ({@code EditorSessions} of the development source folder, editor-attachment.md batch 7,
- * ADR-0406): UDP on every interface and TCP on {@code 127.0.0.1} of the device, port 19890, for
+ * ADR-0407): UDP on every interface and TCP on {@code 127.0.0.1} of the device, port 19890, for
  * {@code adb forward tcp:19890 tcp:19890}; without it, the {@code EditorSessions} of the standard folder starts none
  * and the application links no class of {@code edit-session}.
  * </p>

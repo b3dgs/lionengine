@@ -1,0 +1,15 @@
+# lionengine-input-sdl: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.input.sdl
+
+final class SdlGamepads implements AutoCloseable
+  static final int DEFAULT_SLOTS
+  static final int MAX_SLOTS
+  static final String THREAD_NAME
+  SdlGamepads(Platform platform, Inbox inbox)
+  SdlGamepads(Platform platform, Inbox inbox, int slots)
+  InputDevice getSlot(int index)
+  int getSlotCount()
+  long getDroppedCount()
+  void close()

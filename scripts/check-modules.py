@@ -34,7 +34,7 @@ Rules:
      that cannot be read fails the rule, as does a tree where it reads none; the rule first reads the sources
      of STRICT_SAMPLES, and fails if one is no longer read as it must.
   9. only the modules of SESSION_USERS (the desktop editor and the game code) depend on `edit-session`, in any
-     scope (editor-attachment.md decision 13, ADR-0407): an engine module, `edit-live` among them, never links the
+     scope (editor-attachment.md decision 13, ADR-0408): an engine module, `edit-live` among them, never links the
      session of the desktop editor, so a game links it only where it creates it, in a development build. The rule
      restates for this module what the rows of modules.md allow, so that a row widened by mistake still fails.
 Cycles are rejected by Maven itself.
@@ -296,7 +296,7 @@ def main(root):
                 errors.append(f"{label}: {module} is shared code and {dep} is desktop only (desktop.only in its POM)")
             if dep == EDIT_SESSION and module not in SESSION_USERS:
                 errors.append(f"{label}: only {', '.join(SESSION_USERS)} may link the session of the desktop editor "
-                              "(ADR-0407)")
+                              "(ADR-0408)")
             if dep == module:
                 errors.append(f"{label}: a module cannot depend on itself")
             elif scope != "test":

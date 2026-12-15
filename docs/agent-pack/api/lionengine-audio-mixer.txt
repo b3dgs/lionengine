@@ -1,0 +1,34 @@
+# lionengine-audio-mixer: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.audio.mixer
+
+final class MixLoop implements Runnable
+  MixLoop(SoftwareMixer mixer, MixOutput output)
+  void run()
+interface MixOutput
+  boolean write(byte[] data, int length)
+  long getPlayedFrames()
+  void close()
+final class SoftwareMixer implements AudioBackend
+  SoftwareMixer(Inbox inbox, int maxVoices, int outputRate, int bufferFrames)
+  int getBufferBytes()
+  long getMixedFrames()
+  boolean mix(byte[] target)
+  int getMaxVoices()
+  void setVoiceListener(VoiceListener listener)
+  void setFadeListener(FadeListener listener)
+  int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
+  int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
+  void setGain(int voice, double gain)
+  void fade(int voice, double gain, double seconds)
+  void setPan(int voice, double pan)
+  void setPitch(int voice, double pitch)
+  void setLowPass(int voice, double cutoff)
+  void pause(int voice)
+  void resume(int voice)
+  void pauseOutput()
+  void resumeOutput()
+  void stop(int voice)
+  boolean isPlaying(int voice)
+  void close()

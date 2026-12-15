@@ -26,7 +26,12 @@ merge=union. Regions and their sources:
                             concatenated in file name order;
   docs/traceability.md      matrix: one file per requirement area, docs/traceability/NNN-<AREA>.txt, holding the rows of
                             that area and the addenda "+ REQ-<ID> | <column> | <text>" that extend a cell of any row.
+
+It also regenerates the agent pack, the folder docs/agent-pack/ a game repository copies (ADR-0405): whole generated files,
+written by scripts/generate-agent-pack.py from the API index, the guide, the build files and the public signatures of
+the sources, so a change of a public signature makes the pack stale as a change of a source of a region does.
 """
+import importlib.util
 import os
 import re
 import sys
@@ -409,9 +414,26 @@ def regenerate(text, regions, where):
     return "\n".join(output)
 
 
+def load_pack_generator():
+    """Load scripts/generate-agent-pack.py from the folder of this script (python3 -I keeps it off sys.path)."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "generate-agent-pack.py")
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location("generate_agent_pack", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def run(root, check_only):
-    """Return (errors, stale or rewritten documents)."""
+    """Return (errors, stale or rewritten documents), the files of the agent pack included."""
     root = os.path.abspath(root)
+    errors, changed = run_regions(root, check_only)
+    pack_errors, pack_changed = load_pack_generator().run(root, check_only)
+    return errors + pack_errors, changed + pack_changed
+
+
+def run_regions(root, check_only):
+    """Return (errors, stale or rewritten documents) of the documents with generated regions."""
     errors = []
     changed = []
     for parts, generator in GENERATORS:
@@ -450,9 +472,9 @@ def check_attributes(root):
 
 def check(root):
     """Return the problems check-docs.py reports: invalid sources, stale regions and the merge attributes."""
-    errors, stale = run(root, True)
+    errors, stale = run_regions(os.path.abspath(root), True)
     return errors + [f"generated regions of {where} differ from their sources (hand-edited or stale): "
-                     f"run {COMMAND}" for where in stale] + check_attributes(root)
+                     f"run {COMMAND}" for where in stale] + check_attributes(root) + load_pack_generator().check(root)
 
 
 def main(arguments):
@@ -463,7 +485,8 @@ def main(arguments):
         problems = check(root)
         for problem in problems:
             print(f"  - {problem}")
-        print(f"{len(problems)} problem(s) found." if problems else "OK: every generated region is up to date.")
+        print(f"{len(problems)} problem(s) found." if problems
+              else "OK: every generated region and the agent pack are up to date.")
         return 1 if problems else 0
     errors, changed = run(root, False)
     for error in errors:
@@ -474,7 +497,7 @@ def main(arguments):
         print(f"{len(errors)} problem(s) found; the documents with an invalid source were left unchanged.")
         return 1
     if not changed:
-        print("OK: every generated region was already up to date.")
+        print("OK: every generated region and the agent pack were already up to date.")
     return 0
 
 

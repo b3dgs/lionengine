@@ -1,0 +1,163 @@
+# lionengine-dynamics: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.dynamics
+
+enum BodyType
+  STATIC, KINEMATIC, DYNAMIC
+final class DistanceJoint extends Joint
+  double getLength()
+  void setLength(double length)
+  double getFrequency()
+  double getDampingRatio()
+  void setSpring(double frequency, double dampingRatio)
+final class DynamicsSettings
+  static final double DEFAULT_GRAVITY_X
+  static final double DEFAULT_GRAVITY_Y
+  static final int DEFAULT_VELOCITY_ITERATIONS
+  static final int DEFAULT_POSITION_ITERATIONS
+  static final double DEFAULT_SLOP
+  static final double DEFAULT_CORRECTION_FACTOR
+  static final double DEFAULT_RESTITUTION_THRESHOLD
+  static final double DEFAULT_TILE_FRICTION
+  static final double DEFAULT_TILE_RESTITUTION
+  static final double DEFAULT_SLEEP_TIME
+  static final double DEFAULT_SLEEP_SPEED
+  static final double DEFAULT_SLEEP_SPIN
+  static final double DEFAULT_PUSH_FORCE
+  DynamicsSettings()
+  void setGravity(double x, double y)
+  double getGravityX()
+  double getGravityY()
+  void setIterations(int velocity, int position)
+  int getVelocityIterations()
+  int getPositionIterations()
+  void setSlop(double slop)
+  double getSlop()
+  void setCorrectionFactor(double factor)
+  double getCorrectionFactor()
+  void setRestitutionThreshold(double threshold)
+  double getRestitutionThreshold()
+  void setTileFriction(double friction)
+  double getTileFriction()
+  void setTileRestitution(double restitution)
+  double getTileRestitution()
+  void setSleep(double time, double speed, double spin)
+  double getSleepTime()
+  double getSleepSpeed()
+  double getSleepSpin()
+  void setSleepEnabled(boolean enabled)
+  boolean isSleepEnabled()
+  void setPushForce(double force)
+  double getPushForce()
+final class DynamicsSystem implements GameSystem
+  static final int SLOT
+  DynamicsSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<RigidBody> bodies)
+  DynamicsSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<RigidBody> bodies, double cellSize)
+  DynamicsSettings getSettings()
+  ShapeQuery getShapeQuery()
+  void setShapeQuery(ShapeQuery tiles)
+  Query getQuery()
+  void attach(CollisionSystem collision, TraitStorage<Collidable> collidables, TraitStorage<Movable> movables)
+  void addContactListener(RigidContactListener listener)
+  void removeContactListener(RigidContactListener listener)
+  DistanceJoint createDistanceJoint(long objectA, long objectB, double anchorAX, double anchorAY, double anchorBX, double anchorBY)
+  RevoluteJoint createRevoluteJoint(long objectA, long objectB, double anchorX, double anchorY)
+  WeldJoint createWeldJoint(long objectA, long objectB, double anchorX, double anchorY)
+  void removeJoint(Joint joint)
+  void addJointListener(JointListener listener)
+  void removeJointListener(JointListener listener)
+  void update(double stepSeconds)
+abstract class Joint
+  final long getObjectA()
+  final long getObjectB()
+  final double getLocalAnchorAX()
+  final double getLocalAnchorAY()
+  final double getLocalAnchorBX()
+  final double getLocalAnchorBY()
+  final boolean isCollideConnected()
+  final void setCollideConnected(boolean collide)
+  final boolean isRemoved()
+interface JointListener
+  void onRemoved(Joint joint, long objectId)
+final class RevoluteJoint extends Joint
+  double getAngle()
+  boolean hasLimits()
+  double getLowerAngle()
+  double getUpperAngle()
+  void setLimits(double lower, double upper)
+  void clearLimits()
+  boolean hasMotor()
+  double getMotorSpeed()
+  double getMaxMotorTorque()
+  void setMotor(double speed, double maxTorque)
+  void clearMotor()
+final class RigidBody
+  static final double DEFAULT_DENSITY
+  static final double DEFAULT_FRICTION
+  static final double DEFAULT_RESTITUTION
+  static final double DEFAULT_GRAVITY_SCALE
+  static final TraitType<RigidBody> TYPE
+  static final TraitFactory<RigidBody> FACTORY
+  RigidBody()
+  BodyType getType()
+  void setType(BodyType type)
+  void setShape(Circle shape)
+  void setShape(ConvexShape shape)
+  boolean hasShape()
+  boolean isCircle()
+  Circle getCircle()
+  ConvexShape getConvexShape()
+  double getDensity()
+  void setDensity(double density)
+  double getMass()
+  double getInertia()
+  double getAngle()
+  void setAngle(double angle)
+  double getVelocityX()
+  double getVelocityY()
+  void setVelocity(double x, double y)
+  double getAngularVelocity()
+  void setAngularVelocity(double velocity)
+  double getLinearDamping()
+  double getAngularDamping()
+  void setDamping(double linear, double angular)
+  double getGravityScale()
+  void setGravityScale(double scale)
+  boolean isFixedRotation()
+  void setFixedRotation(boolean fixed)
+  double getFriction()
+  void setFriction(double friction)
+  double getRestitution()
+  void setRestitution(double restitution)
+  int getLayer()
+  void setLayer(int layer)
+  int getMask()
+  void setMask(int mask)
+  void applyForce(double x, double y)
+  void applyForceAt(double x, double y, double pointX, double pointY)
+  void applyTorque(double torque)
+  void applyImpulse(double x, double y)
+  void applyImpulseAt(double x, double y, double pointX, double pointY)
+  boolean isSensor()
+  void setSensor(boolean sensor)
+  boolean isBullet()
+  void setBullet(boolean bullet)
+  boolean isSleeping()
+  void setSleeping(boolean sleeping)
+final class RigidContact
+  long getObjectA()
+  long getObjectB()
+  boolean isTile()
+  double getTileX()
+  double getTileY()
+  double getNormalX()
+  double getNormalY()
+  double getPointX()
+  double getPointY()
+  double getNormalImpulse()
+  boolean isSensor()
+interface RigidContactListener
+  default void onBegin(RigidContact contact)
+  default void onEnd(RigidContact contact)
+final class WeldJoint extends Joint

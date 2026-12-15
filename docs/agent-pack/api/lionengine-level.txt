@@ -1,0 +1,49 @@
+# lionengine-level: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.level
+
+record Level(int width, int height, double tileSize, List<LevelLayer> layers, JsonObject properties, LevelReferences references)
+  boolean equals(Object object)
+  int hashCode()
+record LevelEmitter(ResourceKey file, double x, double y)
+sealed interface LevelLayer permits TileLayer, ObjectLayer
+  String name()
+final class LevelMaps
+  static LevelMaps create(Level level, SheetGroup group, Resources resources)
+  List<String> getNames()
+  List<TileMap> getMaps()
+  TileMap getMap(String name)
+  void close()
+record LevelObject(ResourceKey file, String id, String name, double x, double y, JsonObject values)
+  boolean equals(Object object)
+  int hashCode()
+final class LevelReader
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  static Level read(JsonValue root, Schema properties, ValuesCheck check)
+  static Level read(JsonValue root, Schema properties, ValuesCheck check, TilesetLoader tilesets)
+  static Level load(Resources resources, ResourceKey key, Schema properties, ValuesCheck check)
+record LevelReferences(List<LevelEmitter> particles, List<ResourceKey> backgrounds, ResourceKey music)
+  static final LevelReferences NONE
+record LevelShape(String name, LevelShape.Kind kind, List<Double> coordinates)
+  enum Kind
+    POINT, RECTANGLE, POLYGON, POLYLINE
+final class LevelWriter
+  static byte[] write(Level level)
+record ObjectLayer(String name, List<LevelObject> objects, List<LevelShape> shapes)implements LevelLayer
+final class TileLayer implements LevelLayer
+  TileLayer(String name, ResourceKey tileset, int width, int height, int[] tiles, int[] orientations)
+  static TileLayer of(String name, ResourceKey tileset, TileMap map)
+  ResourceKey tileset()
+  int width()
+  int height()
+  int getTile(int tx, int ty)
+  int getOrientation(int tx, int ty)
+  String name()
+  boolean equals(Object object)
+  int hashCode()
+  String toString()
+interface ValuesCheck
+  void check(LevelObject object, JsonObject source)

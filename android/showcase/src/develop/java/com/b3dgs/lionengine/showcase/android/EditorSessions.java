@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.showcase.meadow.EditorAttach;
 
 /**
  * The session of the desktop editor attached to Fox Hop on a device, in an application built with the Gradle property
- * {@code showcase.develop=true} (editor-attachment.md decisions 3, 5 and 13, ADR-0406): over UDP on every interface
+ * {@code showcase.develop=true} (editor-attachment.md decisions 3, 5 and 13, ADR-0407): over UDP on every interface
  * (a computer of the same network) and TCP on {@code 127.0.0.1} of the device (a computer over USB, after
  * {@code adb forward tcp:19890 tcp:19890}), port {@value SessionProtocol#DEFAULT_PORT}. The source folder of a
  * development build only; the standard folder holds a class of the same name that starts none.

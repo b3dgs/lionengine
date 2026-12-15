@@ -133,7 +133,7 @@ public final class FoxHop
 
     /**
      * Creates the game and, for a development build, gives it its debug tools and, if asked, its in-game editor with
-     * the session of the desktop editor (ADR-0405), which the play scene creates and closes with itself.
+     * the session of the desktop editor (ADR-0406), which the play scene creates and closes with itself.
      *
      * @param platform The platform, not started.
      * @param renderer The render backend of the platform.
