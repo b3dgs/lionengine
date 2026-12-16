@@ -247,6 +247,8 @@ final class AgentServerTest
     {
         AgentProject.copy(folder);
         Files.writeString(folder.resolve(AgentProject.DUST), "{\"format\": \"lionengine.particles\"}", StandardCharsets.UTF_8);
+        // The separators of Windows escaped in the JSON string.
+        final String absolute = folder.resolve(AgentProject.LEVEL).toAbsolutePath().toString().replace("\\", "\\\\");
         final List<JsonObject> answers = serve(folder,
                                                call(1, AgentTools.READ_FILE, "{\"path\": \"missing.json\"}"),
                                                call(2, AgentTools.LEVEL_OBJECTS, "{\"path\": \"" + AgentProject.CRATE + "\"}"),
@@ -255,7 +257,7 @@ final class AgentServerTest
                                                call(5, AgentTools.READ_FILE, "{\"path\": \"" + AgentProject.DUST + "\"}"),
                                                call(6,
                                                     AgentTools.READ_FILE,
-                                                    "{\"path\": \"" + folder.resolve(AgentProject.LEVEL).toAbsolutePath() + "\"}"));
+                                                    "{\"path\": \"" + absolute + "\"}"));
         assertTrue(isError(answers.get(0)));
         assertEquals(AgentQueries.NOT_DATA + "missing.json", text(answers.get(0)));
         assertTrue(isError(answers.get(1)));
