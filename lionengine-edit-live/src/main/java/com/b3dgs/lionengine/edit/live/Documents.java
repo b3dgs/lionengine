@@ -131,14 +131,30 @@ final class Documents
      */
     private EditDocument open(ResourceKey key)
     {
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        final JsonObject root = reader.read(bytes, key.path()).asObject();
+        return read(key, key);
+    }
+
+    /**
+     * Opens a new document from the bytes of a file of the resources, in the edit format named by its {@code format}
+     * member, under a key that may differ from the file's (a level of a player read from its template). Not kept.
+     *
+     * @param source The key of the file read.
+     * @param key The key of the document.
+     * @return The document.
+     * @throws DefinitionException If the file is not a JSON object, its format has no edit format, or the edit format
+     *             refuses it.
+     * @throws ResourceException If the file cannot be read.
+     */
+    EditDocument read(ResourceKey source, ResourceKey key)
+    {
+        final byte[] bytes = resources.readBytes(source, reader.getMaxDocumentSize());
+        final JsonObject root = reader.read(bytes, source.path()).asObject();
         final String name = root.has(Configuration.FORMAT) ? root.get(Configuration.FORMAT).asString() : null;
         final EditFormat format = formats.get(name);
         if (format == null)
         {
             throw new DefinitionException("No edit format for the format " + name,
-                                          key.path(),
+                                          source.path(),
                                           root.getLine(),
                                           root.getColumn(),
                                           root.getPath());

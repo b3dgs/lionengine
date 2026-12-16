@@ -142,6 +142,18 @@ final class ParticleReloader implements LiveReloader
   boolean remove(ResourceKey key, ParticleEmitter emitter)
   int getCount(ResourceKey key)
   void reload(EditDocument document)
+final class PlayerPatches
+  static final String PATCH_FOLDER
+  static ResourceKey getPatchKey(ResourceKey key)
+  PlayerPatches(SaveStore store, Resources shipped, List<EditFormat> formats, PlayerScope scope)
+  ResourceProvider getProvider()
+  PlayerScope getScope()
+  synchronized boolean isPatched(ResourceKey key)
+  synchronized boolean hasPatch(ResourceKey key)
+  synchronized ReplayResult getReport(ResourceKey key)
+  synchronized Map<ResourceKey, ReplayResult> getReports()
+  synchronized String getError(ResourceKey key)
+  synchronized boolean reset(ResourceKey key)
 final class PlayerScope
   PlayerScope()
   void allowFile(ResourceKey file)

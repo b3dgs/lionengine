@@ -120,6 +120,7 @@ final class OperationGroup
   List<Operation> getOperations()
   String getLabel()
 final class ReplayResult
+  ReplayResult(List<Entry> entries)
   List<Entry> getEntries()
   int getApplied()
   int getSkipped()

@@ -301,6 +301,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Follow the level of a running game while its in-game editor changes it: the changed cells set in the game's tile maps, the objects of the level built again with the game's builder, a change of the size, layers or tilesets refused; select, drag, place and remove the objects of the level in the game, with a mouse or a finger | `edit-live` | `LevelReloader`, `LevelGame`, `LiveObjects` | `LevelEditExample`
 - Follow from outside the game what its in-game editor applies, post the groups of the desktop editor to it, and show a line of the session over the game, in a development build | `edit-live` | `LiveEditor`, `LiveListener` | `LiveListenerExample`
 - Let the players of a released game change only what it allows: the `player-editable` parameters of the files it names and the operations it declares on the objects it lists in its levels, checked when a player makes a change and when a patch is read | `edit-live` | `PlayerScope`, `LevelOperation` | `PlayerScopeExample`
+- Keep the changes of a player in the storage of the game, one patch per document, and serve the shipped data with them replayed when the game loads it, what no longer applies after a game update skipped, reported, then dropped at the next save | `edit-live` | `PlayerPatches` | `PlayerPatchExample`
 
 ## Edit session ([`areas/206-edit-session.md`](areas/206-edit-session.md))
 

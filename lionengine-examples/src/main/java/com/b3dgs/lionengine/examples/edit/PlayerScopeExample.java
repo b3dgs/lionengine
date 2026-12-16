@@ -48,11 +48,9 @@ import com.b3dgs.lionengine.resources.Resources;
 public final class PlayerScopeExample
 {
     /** The format of the level, read by the level reader without properties. */
-    private static final EditFormat FORMAT = new EditFormat(LevelReader.FORMAT,
-                                                            LevelReader.getSchema(),
-                                                            (root, resources, key) -> LevelReader.read(root,
-                                                                                                       null,
-                                                                                                       null));
+    static final EditFormat FORMAT = new EditFormat(LevelReader.FORMAT,
+                                                    LevelReader.getSchema(),
+                                                    (root, resources, key) -> LevelReader.read(root, null, null));
     /** The layer of the objects of the yard. */
     private static final int THINGS = 1;
     /** The largest level read, in bytes. */

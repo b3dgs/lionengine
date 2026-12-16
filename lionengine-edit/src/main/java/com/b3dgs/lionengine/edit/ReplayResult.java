@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.edit;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The result of {@link Journal#replay(java.util.Collection)}: one entry per group of the journal, in order, each
@@ -38,12 +39,20 @@ public final class ReplayResult
     private final int skipped;
 
     /**
-     * Creates a result.
+     * Creates a result. {@link Journal#replay(java.util.Collection)} creates one; a front-end that replays groups one
+     * by one, with a check of its own before each (the scope of a player, ADR-0410), reports them in one result this
+     * way.
      *
-     * @param entries The entries, in the order of the groups of the journal (never {@code null}); copied.
+     * @param entries The entries, in the order of the groups of the journal (never {@code null}, no {@code null}
+     *            entry); copied.
+     * @throws IllegalArgumentException If {@code entries} is {@code null} or holds {@code null}.
      */
-    ReplayResult(List<Entry> entries)
+    public ReplayResult(List<Entry> entries)
     {
+        if (entries == null || entries.stream().anyMatch(Objects::isNull))
+        {
+            throw new IllegalArgumentException("Entries must not be null nor hold null");
+        }
         this.entries = List.copyOf(entries);
         int appliedCount = 0;
         int skippedCount = 0;
