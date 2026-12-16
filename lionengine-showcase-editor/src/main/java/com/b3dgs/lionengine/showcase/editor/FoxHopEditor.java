@@ -89,6 +89,7 @@ public final class FoxHopEditor implements EditorExtension
     {
         GameRegistration.register(registry, Game.class, Game.getActions(), PIXELS_PER_METER);
         registry.setLevelObjects(Game.getLevelObjects());
+        registry.setPlaytest(new FoxHopPlaytest());
         registry.addImport(new LevelImport(MONSTER_TYPE, null, null, null, Game.MONSTER));
         for (final String body : BODIES)
         {

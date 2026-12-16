@@ -1,0 +1,45 @@
+{
+  "format": "lionengine.playtest",
+  "version": 1,
+  "level": "levels/meadow.json",
+  "steps": 420,
+  "input": [
+    {
+      "step": 0,
+      "action": "runRight",
+      "down": true
+    },
+    {
+      "step": 212,
+      "action": "jump",
+      "down": true
+    },
+    {
+      "step": 242,
+      "action": "jump",
+      "down": false
+    },
+    {
+      "step": 340,
+      "action": "jump",
+      "down": true
+    },
+    {
+      "step": 349,
+      "action": "jump",
+      "down": false
+    }
+  ],
+  "expect": [
+    {
+      "probe": "lives",
+      "equals": 3,
+      "always": true
+    },
+    {
+      "probe": "x",
+      "atLeast": 39.0,
+      "at": 420
+    }
+  ]
+}

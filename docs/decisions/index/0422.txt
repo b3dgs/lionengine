@@ -1,0 +1,1 @@
+index: - [`ADR-0422`](0422-fox-hop-playtest-hook-and-meadow-scripts.md) — Fox Hop's playtest hook and the scripts of its meadow: `ScriptedPlay` in the game, the hook registered by `FoxHopEditor`, the scripts reaching the den and hopping over the first gap (ACCEPTED, 2026-12-16).

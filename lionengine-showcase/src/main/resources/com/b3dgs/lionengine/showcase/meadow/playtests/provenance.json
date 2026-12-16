@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-16",
+  "comment": "Playtest scripts of Fox Hop's meadow (features/playtest-bots.md batch 3, ADR-0422), never loaded by the game: run by the command playtest of FoxHopEditor, meadow-den.json reaching the den, meadow-gap.json jumping over the first gap. Their input steps were taken from a bot over the play scene of the meadow, the one of LevelTest.testFeasible jumping over the monsters too; checked by FoxHopPlaytestTest."
+}

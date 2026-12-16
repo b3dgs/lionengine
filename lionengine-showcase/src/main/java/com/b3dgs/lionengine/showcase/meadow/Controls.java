@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.meadow;
 
 import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
@@ -204,6 +205,16 @@ final class Controls
     void translate(GameStrings strings)
     {
         touch.setLabel(touchJump, strings.get(KEY_JUMP));
+    }
+
+    /**
+     * Advances the input state from a recorded frame, the virtual buttons left up: the input of a playtest script.
+     *
+     * @param frame A frame of the actions of the bindings.
+     */
+    void advance(ActionFrame frame)
+    {
+        input.advance(frame);
     }
 
     /**

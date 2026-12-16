@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase;
 
 import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.InputState;
@@ -63,6 +64,19 @@ public final class MenuInput
     public MenuInput(Bindings bindings)
     {
         state = new InputState(bindings);
+    }
+
+    /**
+     * Advances the action state to the next step from a recorded frame instead of the devices, as a playtest script
+     * drives the game ({@link InputState#advance(ActionFrame)}).
+     *
+     * @param frame A frame of the actions of the bindings (never {@code null}).
+     * @throws IllegalArgumentException If the frame declares other actions than the bindings.
+     */
+    public void advance(ActionFrame frame)
+    {
+        state.advance(frame);
+        pointerMoved = false;
     }
 
     /**
