@@ -66,7 +66,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  * properties and the check of the values of its objects over the trait factories of the registry and the object kinds
  * the game gives, {@link EditorRegistry#setLevelProperties(com.b3dgs.lionengine.Schema)} and
  * {@link EditorRegistry#setLevelObjects(com.b3dgs.lionengine.Registry)}, ADR-0384), and the operation journal
- * {@value Journal#FORMAT} of the edit documents (read by {@link Journal#read(com.b3dgs.lionengine.JsonValue)}).</li>
+ * {@value Journal#FORMAT} of the edit documents (read by {@link Journal#read(com.b3dgs.lionengine.JsonValue)}),
+ * and the playtest scripts {@code lionengine.playtest} (for the actions the game gives and the probes of its playtest
+ * hook, {@link EditorRegistry#setPlaytest(PlaytestGame)}, ADR-0420).</li>
  * </ul>
  *
  * <p>
@@ -131,5 +133,6 @@ public final class EngineExtension implements EditorExtension
         registry.addFormat(TilesetLoader.FORMAT, TilesetLoader.getSchema(), SheetReader.tilesets());
         registry.addFormat(LevelReader.FORMAT, LevelReader.getSchema(), new LevelFileReader(registry));
         registry.addFormat(Journal.FORMAT, Journal.getSchema(), file -> Journal.read(file.root()));
+        registry.addFormat(PlaytestSchema.FORMAT, PlaytestSchema.SCHEMA, new PlaytestReader(registry));
     }
 }

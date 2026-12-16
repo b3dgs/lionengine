@@ -29,8 +29,8 @@ import javax.swing.UIManager;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.ViewPlatform;
 import com.b3dgs.lionengine.editor.view.EngineView;
-import com.b3dgs.lionengine.editor.view.ViewPlatform;
 import com.b3dgs.lionengine.editor.view.ViewSceneFactory;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;

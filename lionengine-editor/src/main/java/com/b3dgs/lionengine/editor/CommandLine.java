@@ -57,11 +57,16 @@ final class CommandLine
           render <file> <out.png> [--size <width>x<height>] [--steps <count>] <folder>...
                               Draws a level, an object, a sprite sheet or a particle file of the project as the
                               window shows it, into a PNG (default size: the whole level, or 320x240).
+          playtest <script> [--report <file>] [--frames <folder>] <folder>...
+                              Runs a level of the game headless with the input script, through the playtest hook of
+                              the launcher, and writes its report (default: the standard output) and the pictures
+                              the script asks (default: next to the report).
           serve <folder>...   Serves the Model Context Protocol over the standard input and output for an agent, on
                               the project of the folders, until the end of the input.
           help                Prints this usage.
-        Exit codes: 0 success, 1 an invalid data file, a group not applied or an imported level to review, 2 a usage,
-        input or output error or an import refused, nothing written.""";
+        Exit codes: 0 success, 1 an invalid data file, a group not applied, an imported level to review or a
+        playtest expectation failed, 2 a usage, input or output error, an import refused or no playtest hook,
+        nothing written.""";
 
     /** The schema command. */
     private static final String SCHEMA = "schema";
@@ -75,6 +80,8 @@ final class CommandLine
     private static final String RENDER = "render";
     /** The serve command. */
     private static final String SERVE = "serve";
+    /** The command playtest. */
+    private static final String PLAYTEST = "playtest";
     /** The help command. */
     private static final String HELP_COMMAND = "help";
 
@@ -173,6 +180,10 @@ final class CommandLine
         else if (RENDER.equals(command) && arguments.size() > 2)
         {
             code = new RenderCommand(registry, out, err).run(arguments);
+        }
+        else if (PLAYTEST.equals(command) && arguments.size() > 1)
+        {
+            code = PlaytestCommand.run(registry, out, err, arguments);
         }
         else
         {

@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.editor.view;
+package com.b3dgs.lionengine.editor;
 
 import java.awt.Canvas;
 import java.util.EnumSet;
