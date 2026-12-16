@@ -17,7 +17,10 @@
 package com.b3dgs.lionengine.edit.live;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.camera.ViewTransform;
@@ -151,6 +154,10 @@ final class LevelMode
     private final ResourceKey key;
     /** The definitions offered. */
     private final List<LevelObject> definitions;
+    /** The operations offered: all of them for the development profile, those of the scope for a player. */
+    private final Set<LevelOperation> operations;
+    /** The edits of a player, with their texts, {@code null} for the development profile. */
+    private final PlayerEdits player;
     /** The label of the selected object. */
     private final Label objectLabel;
     /** The remove button. */
@@ -196,13 +203,23 @@ final class LevelMode
         this.picker = picker;
         this.screen = screen;
         key = objects.getLevel();
-        definitions = objects.getDefinitions();
+        player = editor.getDocumentSet().getPlayer();
+        if (player == null)
+        {
+            definitions = objects.getDefinitions();
+            operations = EnumSet.allOf(LevelOperation.class);
+        }
+        else
+        {
+            definitions = listed(objects.getDefinitions(), player.getDefinitions(key));
+            operations = player.getOperations(key);
+        }
         final String id = key == null ? "" : key.path();
         objectLabel = new Label(id + OBJECT_ID, "");
-        removeButton = new Button(id + REMOVE_ID, REMOVE);
-        for (int i = 0; i < definitions.size(); i++)
+        removeButton = new Button(id + REMOVE_ID, text(LiveEditor.STRING_REMOVE, REMOVE));
+        for (int i = 0; operations.contains(LevelOperation.PLACE) && i < definitions.size(); i++)
         {
-            placeButtons.add(new Button(id + PLACE_ID + DOT + i, labelOf(definitions.get(i))));
+            placeButtons.add(new Button(id + PLACE_ID + DOT + i, textOf(definitions.get(i))));
         }
     }
 
@@ -227,12 +244,18 @@ final class LevelMode
     {
         final Page page = new Page(screen);
         final FilePage file = new FilePage(key, page);
-        page.add(new Label(key.path(), key.path()));
+        page.add(new Label(key.path(), player == null ? key.path() : ""));
         final List<Widget> rows = new ArrayList<>();
         rows.add(objectLabel);
-        rows.add(removeButton);
-        rows.add(new Label(key.path() + PLACE_ID, PLACE));
-        rows.addAll(placeButtons);
+        if (operations.contains(LevelOperation.REMOVE))
+        {
+            rows.add(removeButton);
+        }
+        if (!placeButtons.isEmpty())
+        {
+            rows.add(new Label(key.path() + PLACE_ID, text(LiveEditor.STRING_PLACE, PLACE)));
+            rows.addAll(placeButtons);
+        }
         builder.fill(file, page, rows, key.path());
         return file;
     }
@@ -257,7 +280,7 @@ final class LevelMode
             pointY = view.toWorldY(y);
             shown = key;
         }
-        else if (isLevel(shown))
+        else if (isLevel(shown) && operations.contains(LevelOperation.MOVE))
         {
             pressed = picker.getId();
             pressX = x;
@@ -351,7 +374,7 @@ final class LevelMode
     void activate(Widget widget)
     {
         final long selected = getSelected();
-        if (widget == removeButton && selected != NONE)
+        if (widget == removeButton && selected != NONE && operations.contains(LevelOperation.REMOVE))
         {
             post(level -> remove(level, selected));
             picker.clear();
@@ -441,13 +464,126 @@ final class LevelMode
                 final int[] place = locate(level, index);
                 if (place != null)
                 {
-                    label = labelOf(((ObjectLayer) level.layers().get(place[0])).objects().get(place[1]));
+                    label = describe(((ObjectLayer) level.layers().get(place[0])).objects().get(place[1]));
                 }
             }
             catch (final DefinitionException exception)
             {
                 editor.report(key, exception);
             }
+        }
+        return label;
+    }
+
+    /**
+     * Returns the definitions the game offers that the scope of a player lists.
+     *
+     * @param offered The definitions the game offers.
+     * @param listed The definitions the scope lists.
+     * @return The definitions offered and listed, in the order offered.
+     */
+    private static List<LevelObject> listed(List<LevelObject> offered, List<LevelObject> listed)
+    {
+        final List<LevelObject> kept = new ArrayList<>();
+        for (int i = 0; i < offered.size(); i++)
+        {
+            if (indexOf(listed, offered.get(i)) >= 0)
+            {
+                kept.add(offered.get(i));
+            }
+        }
+        return kept;
+    }
+
+    /**
+     * Returns the index of the definition of an object: the same file and registry id.
+     *
+     * @param definitions The definitions.
+     * @param object The object.
+     * @return The index, {@code -1} if none.
+     */
+    private static int indexOf(List<LevelObject> definitions, LevelObject object)
+    {
+        int found = -1;
+        for (int i = 0; i < definitions.size() && found < 0; i++)
+        {
+            final LevelObject definition = definitions.get(i);
+            if (Objects.equals(definition.file(), object.file()) && Objects.equals(definition.id(), object.id()))
+            {
+                found = i;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Returns the key of the text of a definition for a player: {@value LiveEditor#STRING_OBJECT} followed by its
+     * name, or else the name of its file without folder and extension, or else its registry id.
+     *
+     * @param definition The definition.
+     * @return The key.
+     */
+    static String keyOf(LevelObject definition)
+    {
+        final String name;
+        if (definition.name() != null)
+        {
+            name = definition.name();
+        }
+        else if (definition.file() != null)
+        {
+            final String path = definition.file().path();
+            final int dot = path.lastIndexOf('.');
+            name = path.substring(path.lastIndexOf('/') + 1, dot > path.lastIndexOf('/') ? dot : path.length());
+        }
+        else
+        {
+            name = definition.id();
+        }
+        return LiveEditor.STRING_OBJECT + name;
+    }
+
+    /**
+     * Returns a text: the string of a key for a player, the English constant otherwise.
+     *
+     * @param key The key of the string.
+     * @param constant The constant.
+     * @return The text.
+     */
+    private String text(String key, String constant)
+    {
+        return player == null ? constant : player.text(key);
+    }
+
+    /**
+     * Returns the label of a definition: its text for a player, {@link #labelOf(LevelObject)} otherwise.
+     *
+     * @param definition The definition.
+     * @return The label.
+     */
+    private String textOf(LevelObject definition)
+    {
+        return player == null ? labelOf(definition) : player.text(keyOf(definition));
+    }
+
+    /**
+     * Describes an object of the level: its label for the development profile; for a player, the text of the
+     * definition it is of, empty if none is offered.
+     *
+     * @param object The object.
+     * @return The description.
+     */
+    private String describe(LevelObject object)
+    {
+        final String label;
+        if (player == null)
+        {
+            label = labelOf(object);
+        }
+        else
+        {
+            final int index = indexOf(definitions, object);
+            label = index < 0 ? "" : player.text(keyOf(definitions.get(index)));
         }
         return label;
     }

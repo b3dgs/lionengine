@@ -105,6 +105,16 @@ final class FilePage
     }
 
     /**
+     * Tells whether the pages show no value of the file.
+     *
+     * @return {@code true} if no widget of a value was added.
+     */
+    boolean isEmpty()
+    {
+        return widgets.isEmpty();
+    }
+
+    /**
      * Returns the key of the file.
      *
      * @return The key.

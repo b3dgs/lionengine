@@ -302,6 +302,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Follow from outside the game what its in-game editor applies, post the groups of the desktop editor to it, and show a line of the session over the game, in a development build | `edit-live` | `LiveEditor`, `LiveListener` | `LiveListenerExample`
 - Let the players of a released game change only what it allows: the `player-editable` parameters of the files it names and the operations it declares on the objects it lists in its levels, checked when a player makes a change and when a patch is read | `edit-live` | `PlayerScope`, `LevelOperation` | `PlayerScopeExample`
 - Keep the changes of a player in the storage of the game, one patch per document, and serve the shipped data with them replayed when the game loads it, what no longer applies after a game update skipped, reported, then dropped at the next save | `edit-live` | `PlayerPatches` | `PlayerPatchExample`
+- Let a player change their game in it, through the in-game editor limited to what the game allows, in the game's language, the changes saved into the patches of the player and found again after a restart | `edit-live` | `LiveEditor` | `PlayerEditExample`
 
 ## Edit session ([`areas/206-edit-session.md`](areas/206-edit-session.md))
 

@@ -259,6 +259,19 @@ final class ParameterWidget
      */
     ParameterWidget(String id, MemberPath path, String trait)
     {
+        this(id, path, trait, path.getName());
+    }
+
+    /**
+     * Creates the widget of a value with a label of its own.
+     *
+     * @param id The id of the widget, unique in the screen.
+     * @param path The place of the value: a member, or a member or an item below a member.
+     * @param trait The registry id of its trait, {@code null} for a value of the file.
+     * @param label The label of the widget, such as a text of the strings of the game for a player.
+     */
+    ParameterWidget(String id, MemberPath path, String trait, String label)
+    {
         this.path = path;
         this.trait = trait;
         parameter = path.getParameter();
@@ -274,7 +287,7 @@ final class ParameterWidget
             min = null;
             step = stepOf(parameter, null);
         }
-        widget = createWidget(id, low);
+        widget = createWidget(id, low, label);
     }
 
     /**
@@ -374,11 +387,11 @@ final class ParameterWidget
      *
      * @param id The id.
      * @param low The minimum of a number, {@code null} if none.
+     * @param name The label of the widget.
      * @return The widget.
      */
-    private Widget createWidget(String id, BigDecimal low)
+    private Widget createWidget(String id, BigDecimal low, String name)
     {
-        final String name = getName();
         final BigDecimal high = decimal(parameter.getMax());
         return switch (kind)
         {

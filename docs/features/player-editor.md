@@ -124,6 +124,7 @@ Validated on 2026-12-16. Each batch records here what it delivered, with its dat
 
 - **Batch 1, done (2026-12-16, [ADR-0409](../decisions/0409-the-scope-of-a-player.md)).** `PlayerScope` and `LevelOperation` in `edit-live`, with `PlayerScopeTest` and the headless `PlayerScopeExample`. Final names that differ from the sketch above: `allowLevel(level, List<LevelObject> definitions, Set<LevelOperation> operations, Registry<?> kinds)` (a definition is a file or a registry id, the kinds registry gives the schema of `VALUES`); `isLevel`, `getOperations`, `getDefinitions`, `getTemplate` and `isClosed` added for the patches and the editor. Gaps: the values of an object built from a definition file (its traits) are out of the scope of a player; a `replace` of an object of values that carries a non-editable member is refused even when that member is unchanged.
 - **Batch 2, done (2026-12-16, [ADR-0410](../decisions/0410-the-patches-of-a-player.md)).** `PlayerPatches` in `edit-live`, with `PlayerPatchesTest` and the headless `PlayerPatchExample`; `ReplayResult` of `edit` gains a public constructor, so that the report holds the groups the scope refused. Added to the sketch: `getPatchKey`, `isPatched`, `getError` (a patch unreadable in both copies), `getScope`; a group the scope refuses on a changed document is reported skipped, not refused. The tests read a patched level through the level reader and a test format through the provider; the particle file named in the batch is not used, since no parameter of the particle schema is `player-editable`.
+- **Batch 3, done (2026-12-16, [ADR-0411](../decisions/0411-the-player-profile-of-the-in-game-editor.md)).** The player profile of `LiveEditor` in `edit-live`: `LiveEditor(Inbox, Resources, List<EditFormat>, PlayerPatches, StringTable, Log)`, every posted group checked by the scope, the save into the patches, the inspector and the level mode limited to the scope, the controls bar of a player (`PlayerBar`), with `PlayerEditorTest` and the headless `PlayerEditExample`. Changed from batch 2: `PlayerPatches.save` became `getKept` and `write` (package-private), since an undo drops the last group of a patch instead of adding its inverse, which may be out of the scope. Added to the sketch: the keys `edit.remove`, `edit.place` and `edit.object.<name>` (a listed definition named by its registry id or the base name of its file) for the level mode, public constants of `LiveEditor` with the four keys of the controls. Gaps: the values of a choice parameter are shown raw, not as strings of the game; a group list of objects is not shown to a player; the level mode places an object with the values of its definition, with no edit of `VALUES` in game.
 
 ## Acceptance criteria
 
@@ -141,6 +142,6 @@ phase: E7
 modules: `edit-live`; `examples`; batch 4 `showcase`; batch 5 `android/showcase`
 requirements: REQ-EDIT-005, REQ-EDIT-004, REQ-EDIT-007, REQ-EDIT-002
 batches: 5
-done: 1, 2
-remaining: 3 to 5
+done: 1 to 3
+remaining: 4, 5
 -->

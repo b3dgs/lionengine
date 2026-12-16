@@ -196,3 +196,5 @@
 + REQ-EDIT-005 | ADR | ADR-0409
 + REQ-EDIT-005 | Tests | player-editor batch 2 (2026-12-16): `PlayerPatchesTest` of `edit-live` (a level of the player served from its template, a change saved and served to a new game read by the level reader, a changed base: a group applied, one skipped and dropped at the next save, groups out of scope written by hand refused or skipped and never applied, a group of another document refused, a `player-editable` parameter of a file, the backup copy and an unreadable patch, the reset, the arguments), `JournalTest.testResultBuilt` of `edit`, `PlayerPatchExampleTest` of `examples`
 + REQ-EDIT-005 | ADR | ADR-0410
++ REQ-EDIT-005 | Tests | player-editor batch 3 (2026-12-16): `PlayerEditorTest` of `edit-live` (a change saved and read again by new patches, undo and redo left out of the patch, a document opened again after a save, a change out of the scope refused, the inspector of a player and its labels, the level mode with every operation and limited, the arguments), `PlayerEditExampleTest` of `examples`
++ REQ-EDIT-005 | ADR | ADR-0411

@@ -205,7 +205,7 @@ final class Inspector implements UiListener
     }
 
     /**
-     * Opens the page of a file, built the first time.
+     * Opens the page of a file, built the first time; for a player, a file with no value to show is not opened.
      *
      * @param key The key of the file.
      */
@@ -220,11 +220,14 @@ final class Inspector implements UiListener
                 file = level.isLevel(key) ? level.build(builder) : builder.build(key, document);
                 files.put(key, file);
             }
-            file.refresh(document);
-            screen.open(file.getPage());
-            shown = file;
+            if (editor.getDocumentSet().getPlayer() == null || level.isLevel(key) || !file.isEmpty())
+            {
+                file.refresh(document);
+                screen.open(file.getPage());
+                shown = file;
+            }
         }
-        catch (final DefinitionException | ResourceException exception)
+        catch (final DefinitionException | ResourceException | IllegalArgumentException exception)
         {
             editor.report(key, exception);
         }

@@ -25,7 +25,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -70,8 +69,8 @@ import com.b3dgs.lionengine.resources.SaveStore;
  *
  * <p>
  * <b>Writing</b>: at a save of the player editor, the patch of a document is rewritten with the groups of its last
- * replay that applied, then the groups made since: a group skipped after a game update is dropped at the next save of
- * its document, never before. {@link #reset(ResourceKey)} deletes a patch and its backup.
+ * replay that applied, then the groups made since that the player did not undo: a group skipped after a game update is
+ * dropped at the next save of its document, never before. {@link #reset(ResourceKey)} deletes a patch and its backup.
  * </p>
  *
  * <p>
@@ -295,42 +294,44 @@ public final class PlayerPatches
     }
 
     /**
-     * Rewrites the patch of a document: the groups of its last replay that applied, then the groups given. The
-     * document is replayed first when it was not since the patches were created or reset.
+     * Returns the groups of the last replay of a document that applied, the groups a rewrite of its patch keeps.
+     *
+     * @param key The key of the document.
+     * @return A copy of the groups, empty if the document was not replayed since the patches were created or reset.
+     */
+    synchronized List<JournalGroup> getKept(ResourceKey key)
+    {
+        return new ArrayList<>(kept.getOrDefault(key, List.of()));
+    }
+
+    /**
+     * Writes the patch of a document whole: the player editor gives the groups of the last replay that applied
+     * ({@link #getKept(ResourceKey)} when it opened the document), then the groups made since, undone ones left out.
      *
      * @param key The key of the document, allowed by the scope.
-     * @param groups The groups made since the last save, each recorded with the revision and hash of the document
-     *            before it (never {@code null}, no {@code null}).
+     * @param groups The groups, each recorded with the revision and hash of the document before it (never
+     *            {@code null}, no {@code null}).
      * @throws IllegalArgumentException If the scope does not allow the key, or a group is {@code null} or names another
      *             document.
      * @throws ResourceException If the patch cannot be written.
      */
-    synchronized void save(ResourceKey key, List<JournalGroup> groups)
+    synchronized void write(ResourceKey key, List<JournalGroup> groups)
     {
-        if (groups.stream().anyMatch(Objects::isNull))
+        if (!scope.isAllowed(key))
         {
-            throw new IllegalArgumentException("Groups must not hold null");
+            throw new IllegalArgumentException(ScopeRules.NOT_ALLOWED + key.path());
         }
+        final Journal journal = new Journal();
         for (int i = 0; i < groups.size(); i++)
         {
-            if (!key.path().equals(groups.get(i).getDocument()))
+            final JournalGroup group = groups.get(i);
+            if (group == null || !key.path().equals(group.getDocument()))
             {
-                throw new IllegalArgumentException(ANOTHER_DOCUMENT + groups.get(i).getDocument());
+                throw new IllegalArgumentException(ANOTHER_DOCUMENT + (group == null ? null : group.getDocument()));
             }
-        }
-        if (!kept.containsKey(key))
-        {
-            open(key);
-        }
-        final List<JournalGroup> written = new ArrayList<>(kept.get(key));
-        written.addAll(groups);
-        final Journal journal = new Journal();
-        for (int i = 0; i < written.size(); i++)
-        {
-            journal.add(written.get(i));
+            journal.add(group);
         }
         store.write(getPatchKey(key), journal.toBytes());
-        kept.put(key, written);
     }
 
     /**

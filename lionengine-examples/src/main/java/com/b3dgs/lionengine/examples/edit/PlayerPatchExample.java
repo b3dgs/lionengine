@@ -21,6 +21,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
+import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.ReplayResult;
 import com.b3dgs.lionengine.edit.live.LevelEdits;
 import com.b3dgs.lionengine.edit.live.PlayerPatches;
@@ -81,9 +82,20 @@ public final class PlayerPatchExample
                                                      shipped);
         final Journal journal = new Journal();
         journal.apply(level, new LevelEdits(level.getRoot()).moveObject(THINGS, 0, MOVED_X, LevelEditExample.CRATE_Y));
-        final LevelEdits.Cell cell = new LevelEdits.Cell(0, LevelEditExample.CELL_Y, LevelEditExample.TILE, 0);
-        journal.apply(level, new LevelEdits(level.getRoot()).setCells(0, List.of(cell)));
+        journal.apply(level, paintCell(level));
         store.write(PlayerPatches.getPatchKey(LevelEditExample.LEVEL), journal.toBytes());
+    }
+
+    /**
+     * Returns the group a player would build to paint a cell of the ground of the yard, out of the scope.
+     *
+     * @param level The document of the yard.
+     * @return The group.
+     */
+    static OperationGroup paintCell(EditDocument level)
+    {
+        final LevelEdits.Cell cell = new LevelEdits.Cell(0, LevelEditExample.CELL_Y, LevelEditExample.TILE, 0);
+        return new LevelEdits(level.getRoot()).setCells(0, List.of(cell));
     }
 
     /**

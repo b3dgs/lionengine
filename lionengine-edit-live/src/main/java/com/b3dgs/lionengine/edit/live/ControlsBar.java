@@ -22,7 +22,6 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.ui.Button;
 import com.b3dgs.lionengine.ui.Label;
 import com.b3dgs.lionengine.ui.Page;
-import com.b3dgs.lionengine.ui.UiListener;
 import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.Widget;
 
@@ -31,7 +30,7 @@ import com.b3dgs.lionengine.ui.Widget;
  * and close, and the line of the last refusal (ADR-0335 decision 1, ADR-0354). Runtime thread only; its refresh
  * allocates nothing while nothing changes.
  */
-final class ControlsBar implements UiListener
+final class ControlsBar implements Bar
 {
     /** Id of the pause and resume button. */
     static final String PAUSE = "edit:pause";
@@ -145,7 +144,8 @@ final class ControlsBar implements UiListener
      * Shows the state of the editor: the label of the pause button, undo and redo enabled when the file shown can,
      * the message of a new refusal or the new notice of the editor.
      */
-    void refresh()
+    @Override
+    public void refresh()
     {
         pauseButton.setLabel(editor.isPaused() ? RESUME_TEXT : PAUSE_TEXT);
         final ResourceKey key = inspector.getShown();

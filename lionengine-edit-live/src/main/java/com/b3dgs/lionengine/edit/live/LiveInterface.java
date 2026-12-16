@@ -70,7 +70,7 @@ final class LiveInterface implements AutoCloseable
     /** The inspector. */
     private final Inspector inspector;
     /** The controls bar. */
-    private final ControlsBar bar;
+    private final Bar bar;
     /** The color of the backgrounds, {@link UiTheme#NO_FILL} for none. */
     private final int back;
     /** The input of the bar: the pointer only. */
@@ -105,7 +105,7 @@ final class LiveInterface implements AutoCloseable
         level = new LevelMode(editor, objects, picker, panel);
         back = theme.getTooltipColor();
         inspector = new Inspector(editor, panel, objects.getTraits(), touch, row, level);
-        bar = new ControlsBar(editor, inspector, controls, row);
+        bar = PlayerBar.create(editor, inspector, controls, row);
         controls.setListener(bar);
         panel.setListener(inspector);
     }

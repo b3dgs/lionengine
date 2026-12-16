@@ -170,6 +170,20 @@ final class PlayerPatchesTest
     }
 
     /**
+     * Saves groups after the kept ones, as the player editor does.
+     *
+     * @param patches The patches.
+     * @param key The key of the document.
+     * @param groups The groups made.
+     */
+    private static void save(PlayerPatches patches, ResourceKey key, List<JournalGroup> groups)
+    {
+        final List<JournalGroup> written = patches.getKept(key);
+        written.addAll(groups);
+        patches.write(key, written);
+    }
+
+    /**
      * Returns a group of operations.
      *
      * @param operations The operations.
@@ -227,12 +241,12 @@ final class PlayerPatchesTest
                                                                                                           0,
                                                                                                           3.0,
                                                                                                           1.0));
-        first.save(MINE, List.of(moved));
+        save(first, MINE, List.of(moved));
         final JournalGroup more = made(first, MINE, new LevelEdits(first.open(MINE).getRoot()).moveObject(THINGS,
                                                                                                          0,
                                                                                                          2.0,
                                                                                                          1.0));
-        first.save(MINE, List.of(more));
+        save(first, MINE, List.of(more));
 
         final PlayerPatches next = patches();
         assertTrue(next.hasPatch(MINE));
@@ -255,7 +269,7 @@ final class PlayerPatchesTest
         final JournalGroup moved = made(first, LevelFiles.KEY, group(Operation.test(CRATE_X, 1.0),
                                                                                Operation.replace(CRATE_X, 3.0)));
         final JournalGroup size = made(first, LevelFiles.KEY, group(Operation.test(SIZE, 2L), Operation.replace(SIZE, 5L)));
-        first.save(LevelFiles.KEY, List.of(moved, size));
+        save(first, LevelFiles.KEY, List.of(moved, size));
 
         files.put(LevelFiles.KEY,
                   LiveTesting.bytes(LevelFiles.FILE.replace("\"values\": {\"size\": 2}", "\"values\": {\"size\": 4}")));
@@ -269,7 +283,7 @@ final class PlayerPatchesTest
         assertEquals(1, report.getSkipped());
         assertEquals(ReplayResult.Status.SKIPPED, report.getEntries().get(1).status());
 
-        updated.save(LevelFiles.KEY, List.of());
+        save(updated, LevelFiles.KEY, List.of());
         final Journal kept = store.read(PlayerPatches.getPatchKey(LevelFiles.KEY),
                                         (key, data) -> Journal.read(data, key.path()));
         assertEquals(1, kept.size());
@@ -336,8 +350,8 @@ final class PlayerPatchesTest
     void testBackup()
     {
         final PlayerPatches first = patches();
-        first.save(TUNING, List.of(made(first, TUNING, group(Operation.replace("/speed", 2.0)))));
-        first.save(TUNING, List.of());
+        save(first, TUNING, List.of(made(first, TUNING, group(Operation.replace("/speed", 2.0)))));
+        save(first, TUNING, List.of());
         final ResourceKey patch = PlayerPatches.getPatchKey(TUNING);
         storage.put(patch, "{".getBytes(StandardCharsets.UTF_8));
 
@@ -358,8 +372,8 @@ final class PlayerPatchesTest
     void testReset()
     {
         final PlayerPatches patches = patches();
-        patches.save(TUNING, List.of(made(patches, TUNING, group(Operation.replace("/speed", 2.0)))));
-        patches.save(TUNING, List.of());
+        save(patches, TUNING, List.of(made(patches, TUNING, group(Operation.replace("/speed", 2.0)))));
+        save(patches, TUNING, List.of());
 
         assertTrue(patches.reset(TUNING));
         assertFalse(patches.hasPatch(TUNING));
@@ -405,9 +419,9 @@ final class PlayerPatchesTest
         assertThrows(IllegalArgumentException.class, () -> patches.open(other));
         final List<JournalGroup> withNull = new ArrayList<>();
         withNull.add(null);
-        assertThrows(IllegalArgumentException.class, () -> patches.save(TUNING, withNull));
+        assertThrows(IllegalArgumentException.class, () -> save(patches, TUNING, withNull));
         final List<JournalGroup> another = List.of(new JournalGroup(MINE.path(), 1, "0", group(Operation.test("/speed", 1.0))));
-        assertThrows(IllegalArgumentException.class, () -> patches.save(TUNING, another));
+        assertThrows(IllegalArgumentException.class, () -> save(patches, TUNING, another));
         assertEquals(scope.getPlayerLevels(), patches.getScope().getPlayerLevels());
     }
 }

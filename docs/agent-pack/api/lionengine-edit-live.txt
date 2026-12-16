@@ -66,7 +66,15 @@ final class LiveEditor
   static final int SPACING
   static final int BUTTON_WIDTH
   static final int PANEL_WIDTH
+  static final String STRING_UNDO
+  static final String STRING_REDO
+  static final String STRING_CLOSE
+  static final String STRING_REFUSED
+  static final String STRING_REMOVE
+  static final String STRING_PLACE
+  static final String STRING_OBJECT
   LiveEditor(EditProfile profile, Inbox inbox, Resources resources, List<EditFormat> formats, SaveStore store, Log log)
+  LiveEditor(Inbox inbox, Resources resources, List<EditFormat> formats, PlayerPatches patches, StringTable strings, Log log)
   EditProfile getProfile()
   void register(String format, LiveReloader reloader)
   EditDocument getDocument(ResourceKey key)

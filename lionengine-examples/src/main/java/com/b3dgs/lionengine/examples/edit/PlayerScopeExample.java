@@ -21,11 +21,14 @@ import java.util.EnumSet;
 import java.util.List;
 
 import com.b3dgs.lionengine.Registry;
+import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.lionengine.StringTableBuilder;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.LevelEdits;
 import com.b3dgs.lionengine.edit.live.LevelOperation;
+import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.PlayerScope;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelReader;
@@ -68,6 +71,23 @@ public final class PlayerScopeExample
     private PlayerScopeExample()
     {
         throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Returns the strings of the interface of the player, in English.
+     *
+     * @return The strings.
+     */
+    public static StringTable strings()
+    {
+        return new StringTableBuilder("en").put(LiveEditor.STRING_UNDO, "Undo")
+                                           .put(LiveEditor.STRING_REDO, "Redo")
+                                           .put(LiveEditor.STRING_CLOSE, "Back to the game")
+                                           .put(LiveEditor.STRING_REFUSED, "Not possible here")
+                                           .put(LiveEditor.STRING_REMOVE, "Remove")
+                                           .put(LiveEditor.STRING_PLACE, "Place")
+                                           .put(LiveEditor.STRING_OBJECT + "crate", "Crate")
+                                           .build();
     }
 
     /**
