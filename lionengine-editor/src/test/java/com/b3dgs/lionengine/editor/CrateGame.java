@@ -126,7 +126,11 @@ final class CrateGame implements PlaytestGame
         @Override
         public Object getValue(String probe)
         {
-            return CRATE_X.equals(probe) ? Double.valueOf(x) : Integer.valueOf(run);
+            if (CRATE_X.equals(probe))
+            {
+                return Double.valueOf(x);
+            }
+            return Integer.valueOf(run);
         }
 
         @Override
