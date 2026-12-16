@@ -23,7 +23,6 @@ import com.b3dgs.lionengine.editor.PlaytestContext;
 import com.b3dgs.lionengine.editor.PlaytestGame;
 import com.b3dgs.lionengine.editor.PlaytestProbe;
 import com.b3dgs.lionengine.editor.PlaytestRun;
-import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.showcase.meadow.ScriptedPlay;
 
 /**
@@ -100,71 +99,10 @@ final class FoxHopPlaytest implements PlaytestGame
     @Override
     public PlaytestRun start(PlaytestContext context)
     {
-        return new Run(ScriptedPlay.start(context.platform(),
+        return new FoxHopRun(ScriptedPlay.start(context.platform(),
                                           context.backend(),
                                           context.resources(),
                                           context.level(),
                                           context.log()));
-    }
-
-    /**
-     * A run of the meadow.
-     */
-    private static final class Run implements PlaytestRun
-    {
-        /** The play. */
-        private final ScriptedPlay play;
-
-        /**
-         * Creates a run.
-         *
-         * @param play The play.
-         */
-        Run(ScriptedPlay play)
-        {
-            this.play = play;
-        }
-
-        @Override
-        public void step(ActionFrame input)
-        {
-            play.step(input);
-        }
-
-        @Override
-        public Object getValue(String probe)
-        {
-            return switch (probe)
-            {
-                case X -> Double.valueOf(play.getX());
-                case Y -> Double.valueOf(play.getY());
-                case GROUNDED -> Boolean.valueOf(play.isGrounded());
-                case STATE -> play.getState();
-                case LIVES -> Integer.valueOf(play.getLives());
-                case HEALTH -> Integer.valueOf(play.getHealth());
-                case COINS -> Integer.valueOf(play.getCoins());
-                case SCORE -> Integer.valueOf(play.getScore());
-                case TIME -> Double.valueOf(play.getTime());
-                default -> Boolean.valueOf(play.hasEvent(probe));
-            };
-        }
-
-        @Override
-        public boolean isEnded()
-        {
-            return play.isEnded();
-        }
-
-        @Override
-        public void draw()
-        {
-            play.draw();
-        }
-
-        @Override
-        public void close()
-        {
-            play.close();
-        }
     }
 }

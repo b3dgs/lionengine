@@ -62,7 +62,7 @@ public final class ScriptedPlay implements AutoCloseable
                                                       "over",
                                                       "splash");
     /** The step of the game, in seconds. */
-    public static final double STEP = 1.0 / 60.0;
+    public static final double STEP_TIME = 1.0 / 60.0;
     /** The bits of the events, in the order of {@link #EVENTS}. */
     private static final int[] BITS =
     {
@@ -143,7 +143,7 @@ public final class ScriptedPlay implements AutoCloseable
     public void step(ActionFrame input)
     {
         game.getControls().advance(input);
-        scene.update(STEP);
+        scene.update(STEP_TIME);
     }
 
     /**
@@ -272,7 +272,7 @@ public final class ScriptedPlay implements AutoCloseable
     public void draw()
     {
         game.getCommands().clear();
-        scene.render(1.0, STEP);
+        scene.render(1.0, STEP_TIME);
         renderer.present(game.getCommands());
     }
 
