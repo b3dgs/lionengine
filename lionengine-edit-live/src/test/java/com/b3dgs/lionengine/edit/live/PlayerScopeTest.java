@@ -258,10 +258,9 @@ final class PlayerScopeTest
         scope.close();
         final EditDocument document = tuning();
 
+        final OperationGroup speed = group(Operation.replace("/speed", 2.0));
         final IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
-                                                              () -> scope.check(document,
-                                                                                group(Operation.replace("/speed",
-                                                                                                        2.0))));
+                                                              () -> scope.check(document, speed));
         assertEquals("Not allowed for a player: tuning.json", refusal.getMessage());
         assertFalse(scope.isAllowed(TUNING));
     }
@@ -432,7 +431,8 @@ final class PlayerScopeTest
         assertThrows(IllegalArgumentException.class, () -> scope.allowLevel(TUNING, none, place, kinds));
         scope.allowLevel(LevelFiles.KEY, none, place, kinds);
         assertThrows(IllegalArgumentException.class, () -> scope.allowFile(LevelFiles.KEY));
-        assertThrows(IllegalArgumentException.class, () -> scope.check(null, group()));
+        final OperationGroup change = group(Operation.replace("/speed", 1.0));
+        assertThrows(IllegalArgumentException.class, () -> scope.check(null, change));
         final EditDocument document = tuning();
         assertThrows(IllegalArgumentException.class, () -> scope.check(document, null));
     }

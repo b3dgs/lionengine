@@ -37,9 +37,9 @@ final class AgentMessage
     /** Member of the id. */
     static final String ID = "id";
     /** Member of the result. */
-    static final String RESULT = "result";
+    static final String MEMBER_RESULT = "result";
     /** Member of the error. */
-    static final String ERROR = "error";
+    static final String MEMBER_ERROR = "error";
     /** Member of the code of an error. */
     static final String CODE = "code";
     /** Member of the message of an error. */
@@ -65,7 +65,7 @@ final class AgentMessage
     static String result(JsonValue id, Consumer<JsonWriter> result)
     {
         final JsonWriter writer = start(id);
-        writer.name(RESULT);
+        writer.name(MEMBER_RESULT);
         result.accept(writer);
         return finish(writer);
     }
@@ -81,7 +81,7 @@ final class AgentMessage
     static String error(JsonValue id, int code, String message)
     {
         final JsonWriter writer = start(id);
-        writer.name(ERROR).beginObject().name(CODE).value(code).name(MESSAGE).value(message).endObject();
+        writer.name(MEMBER_ERROR).beginObject().name(CODE).value(code).name(MESSAGE).value(message).endObject();
         return finish(writer);
     }
 

@@ -351,7 +351,7 @@ public final class PlayerPatches
             }
             catch (final DefinitionException | ResourceException exception)
             {
-                errors.put(key, exception.getMessage());
+                errors.put(key, message(exception));
             }
         }
         return groups;
@@ -415,7 +415,7 @@ public final class PlayerPatches
                                                group.getDocument(),
                                                group.getRevision(),
                                                ReplayResult.Status.REFUSED,
-                                               refusal.getMessage());
+                                               message(refusal));
             }
             else
             {
@@ -423,7 +423,7 @@ public final class PlayerPatches
                                                group.getDocument(),
                                                group.getRevision(),
                                                ReplayResult.Status.SKIPPED,
-                                               BASE_DIFFERS + refusal.getMessage());
+                                               BASE_DIFFERS + message(refusal));
             }
         }
         return entry;
@@ -441,6 +441,17 @@ public final class PlayerPatches
         {
             throw new IllegalArgumentException("Key must not be null");
         }
+    }
+
+    /**
+     * Gives the message of a refusal, kept as the reason of a patch not applied.
+     *
+     * @param refusal The refusal.
+     * @return Its message.
+     */
+    private static String message(RuntimeException refusal)
+    {
+        return refusal.getMessage();
     }
 
     /**

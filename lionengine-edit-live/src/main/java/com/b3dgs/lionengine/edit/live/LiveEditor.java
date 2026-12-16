@@ -224,20 +224,6 @@ public final class LiveEditor
     /** Message of a closed editor. */
     private static final String CLOSED = "Editor closed";
 
-    /**
-     * Checks a key.
-     *
-     * @param key The key.
-     * @throws IllegalArgumentException If {@code null}.
-     */
-    private static void checkKey(ResourceKey key)
-    {
-        if (key == null)
-        {
-            throw new IllegalArgumentException("Key must not be null");
-        }
-    }
-
     /** The profile. */
     private final EditProfile profile;
     /** The inbox of the loop. */
@@ -404,7 +390,7 @@ public final class LiveEditor
      */
     public EditDocument getDocument(ResourceKey key)
     {
-        checkKey(key);
+        Documents.checkKey(key);
         checkOpen();
         return documents.get(key);
     }
@@ -445,7 +431,7 @@ public final class LiveEditor
      */
     public boolean post(ResourceKey key, OperationGroup group, boolean merge)
     {
-        checkKey(key);
+        Documents.checkKey(key);
         if (group == null)
         {
             throw new IllegalArgumentException(ERROR_GROUP);
@@ -462,7 +448,7 @@ public final class LiveEditor
      */
     public boolean postUndo(ResourceKey key)
     {
-        checkKey(key);
+        Documents.checkKey(key);
         return !editorClosed && inbox.post(() -> deliverHistory(key, true));
     }
 
@@ -475,7 +461,7 @@ public final class LiveEditor
      */
     public boolean postRedo(ResourceKey key)
     {
-        checkKey(key);
+        Documents.checkKey(key);
         return !editorClosed && inbox.post(() -> deliverHistory(key, false));
     }
 

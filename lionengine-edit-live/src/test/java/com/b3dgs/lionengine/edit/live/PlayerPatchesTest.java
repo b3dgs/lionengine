@@ -47,6 +47,7 @@ import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 
@@ -410,10 +411,10 @@ final class PlayerPatchesTest
         assertEquals("edit/player/levels/mine.json", PlayerPatches.getPatchKey(MINE).path());
 
         final PlayerPatches patches = patches();
-        final ResourceException missing = assertThrows(ResourceException.class,
-                                                       () -> patches.getProvider().open(LevelFiles.KEY));
+        final ResourceProvider provider = patches.getProvider();
+        final ResourceException missing = assertThrows(ResourceException.class, () -> provider.open(LevelFiles.KEY));
         assertEquals(ResourceException.Reason.MISSING, missing.getReason());
-        assertThrows(IllegalStateException.class, () -> patches.getProvider().openWrite(TUNING));
+        assertThrows(IllegalStateException.class, () -> provider.openWrite(TUNING));
         assertThrows(IllegalArgumentException.class, () -> patches.isPatched(null));
         final ResourceKey other = new ResourceKey("other.json");
         assertThrows(IllegalArgumentException.class, () -> patches.open(other));

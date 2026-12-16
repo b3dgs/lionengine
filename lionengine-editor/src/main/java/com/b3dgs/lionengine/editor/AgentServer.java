@@ -58,7 +58,7 @@ final class AgentServer
     /** Member of a type. */
     private static final String TYPE = "type";
     /** Member and method of the tools. */
-    private static final String TOOLS = "tools";
+    private static final String TOOLS_MEMBER = "tools";
     /** Member of a name. */
     private static final String NAME_MEMBER = "name";
     /** Member and type of a text. */
@@ -133,7 +133,7 @@ final class AgentServer
         }
         catch (final DefinitionException exception)
         {
-            answer = AgentMessage.error(null, AgentMessage.PARSE_ERROR, exception.getMessage());
+            answer = AgentMessage.error(null, AgentMessage.PARSE_ERROR, ValidateCommand.describe(exception));
         }
         return answer;
     }
@@ -211,8 +211,8 @@ final class AgentServer
         {
             case "initialize" -> answer = AgentMessage.result(id, AgentServer::initialize);
             case "ping" -> answer = AgentMessage.result(id, writer -> writer.beginObject().endObject());
-            case TOOLS + "/list" -> answer = AgentMessage.result(id, AgentServer::list);
-            case TOOLS + "/call" -> answer = call(id, params);
+            case TOOLS_MEMBER + "/list" -> answer = AgentMessage.result(id, AgentServer::list);
+            case TOOLS_MEMBER + "/call" -> answer = call(id, params);
             default -> answer = AgentMessage.error(id, AgentMessage.METHOD_NOT_FOUND, "Unknown method: " + method);
         }
         return answer;
@@ -230,7 +230,7 @@ final class AgentServer
               .value(PROTOCOL_VERSION)
               .name("capabilities")
               .beginObject()
-              .name(TOOLS)
+              .name(TOOLS_MEMBER)
               .beginObject()
               .name("listChanged")
               .value(false)
@@ -253,7 +253,7 @@ final class AgentServer
      */
     private static void list(JsonWriter writer)
     {
-        writer.beginObject().name(TOOLS).beginArray();
+        writer.beginObject().name(TOOLS_MEMBER).beginArray();
         for (final ToolDefinition tool : AgentTools.getDefinitions())
         {
             tool.write(writer);
@@ -287,7 +287,7 @@ final class AgentServer
         }
         catch (final InvalidParamsException exception)
         {
-            answer = AgentMessage.error(id, AgentMessage.INVALID_PARAMS, exception.getMessage());
+            answer = AgentMessage.error(id, AgentMessage.INVALID_PARAMS, ValidateCommand.describe(exception));
         }
         return answer;
     }

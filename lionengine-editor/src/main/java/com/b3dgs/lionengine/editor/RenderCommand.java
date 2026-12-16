@@ -48,13 +48,13 @@ import com.b3dgs.lionengine.resources.ResourceException;
 final class RenderCommand
 {
     /** The size option. */
-    static final String SIZE = "--size";
+    static final String OPTION_SIZE = "--size";
     /** The steps option. */
-    static final String STEPS = "--steps";
+    static final String OPTION_STEPS = "--steps";
     /** Prefix of an option. */
     private static final String OPTION = "--";
     /** Positional arguments at least: the file, the output and a folder. */
-    private static final int POSITIONALS = 3;
+    private static final int MIN_POSITIONALS = 3;
     /** Separator of a message. */
     private static final String COLON = ": ";
     /** Separator of the width and the height. */
@@ -137,7 +137,7 @@ final class RenderCommand
                 i++;
             }
         }
-        if (error == null && positionals.size() < POSITIONALS)
+        if (error == null && positionals.size() < MIN_POSITIONALS)
         {
             error = "The file, the output and a folder must be given";
         }
@@ -158,13 +158,13 @@ final class RenderCommand
         {
             error = "Missing value of " + name;
         }
-        else if (SIZE.equals(name) && size == null)
+        else if (OPTION_SIZE.equals(name) && size == null)
         {
             size = parseSize(value);
             error = size == null ? "Size not <width>x<height> in [1, " + DocumentPicture.MAX_SIZE + "]" + COLON + value
                     : null;
         }
-        else if (STEPS.equals(name) && !stepsGiven)
+        else if (OPTION_STEPS.equals(name) && !stepsGiven)
         {
             stepsGiven = true;
             steps = parseCount(value);

@@ -33,7 +33,7 @@ record ToolDefinition(String name, String description, List<Parameter> parameter
     /** Member of the type of a JSON Schema. */
     private static final String TYPE = "type";
     /** Member of the description of a JSON Schema. */
-    private static final String DESCRIPTION = "description";
+    private static final String MEMBER_DESCRIPTION = "description";
     /** Type of an object. */
     private static final String OBJECT = "object";
 
@@ -44,7 +44,7 @@ record ToolDefinition(String name, String description, List<Parameter> parameter
      */
     void write(JsonWriter writer)
     {
-        writer.beginObject().name("name").value(name).name(DESCRIPTION).value(description);
+        writer.beginObject().name("name").value(name).name(MEMBER_DESCRIPTION).value(description);
         writer.name("inputSchema").beginObject().name(TYPE).value(OBJECT).name("properties").beginObject();
         for (final Parameter parameter : parameters)
         {
@@ -53,7 +53,7 @@ record ToolDefinition(String name, String description, List<Parameter> parameter
             {
                 writer.name("items").beginObject().name(TYPE).value(parameter.items()).endObject();
             }
-            writer.name(DESCRIPTION).value(parameter.description()).endObject();
+            writer.name(MEMBER_DESCRIPTION).value(parameter.description()).endObject();
         }
         writer.endObject().name("required").beginArray();
         for (final Parameter parameter : parameters)

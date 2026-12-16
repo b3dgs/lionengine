@@ -45,6 +45,20 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 final class Documents
 {
+    /**
+     * Checks a key.
+     *
+     * @param key The key.
+     * @throws IllegalArgumentException If {@code null}.
+     */
+    static void checkKey(ResourceKey key)
+    {
+        if (key == null)
+        {
+            throw new IllegalArgumentException("Key must not be null");
+        }
+    }
+
     /** The resources of the game. */
     private final Resources resources;
     /** The edit formats, by name. */
@@ -254,8 +268,9 @@ final class Documents
         EditDocument document = opened.get(key);
         if (document == null)
         {
+            // Not computeIfAbsent: opening reads the resources, which may keep a document of a player (put).
             document = open(key);
-            opened.put(key, document);
+            put(key, document);
         }
         return document;
     }

@@ -225,7 +225,7 @@ final class RenderCommandTest
         assertTrue(colors(crate) > 1);
 
         assertEquals(CommandLine.SUCCESS,
-                     render(RenderCommand.SIZE, SMALL, folder.resolve(HERO).toString(), out.toString(), folder.toString())
+                     render(RenderCommand.OPTION_SIZE, SMALL, folder.resolve(HERO).toString(), out.toString(), folder.toString())
                                                                                                                    .code());
         final PixelBuffer hero = read(out);
         assertEquals(SMALL_WIDTH, hero.getWidth());
@@ -233,12 +233,12 @@ final class RenderCommandTest
         assertTrue(colors(hero) > 1);
 
         final String dust = folder.resolve(DUST).toString();
-        assertEquals(CommandLine.SUCCESS, render(dust, out.toString(), RenderCommand.SIZE, SMALL, folder.toString()).code());
+        assertEquals(CommandLine.SUCCESS, render(dust, out.toString(), RenderCommand.OPTION_SIZE, SMALL, folder.toString()).code());
         final int[] still = read(out).copyPixels();
         assertEquals(CommandLine.SUCCESS,
-                     render(dust, out.toString(), RenderCommand.STEPS, STEPS, RenderCommand.SIZE, SMALL, folder.toString())
+                     render(dust, out.toString(), RenderCommand.OPTION_STEPS, STEPS, RenderCommand.OPTION_SIZE, SMALL, folder.toString())
                                                                                                                    .code());
-        assertNotEquals(colors(read(out)), 0);
+        assertNotEquals(0, colors(read(out)));
         assertFalse(java.util.Arrays.equals(still, read(out).copyPixels()));
     }
 
@@ -258,14 +258,14 @@ final class RenderCommandTest
         final String output = out.toString();
 
         assertEquals(CommandLine.USAGE, render(folder.resolve(TILESET).toString(), output, project).code());
-        assertEquals(CommandLine.USAGE, render(RenderCommand.SIZE, "0x5", level, output, project).code());
-        assertEquals(CommandLine.USAGE, render(RenderCommand.SIZE, "4097x1", level, output, project).code());
-        assertEquals(CommandLine.USAGE, render(RenderCommand.SIZE, "12", level, output, project).code());
-        assertEquals(CommandLine.USAGE, render(RenderCommand.SIZE, "99999999999x1", level, output, project).code());
-        assertEquals(CommandLine.USAGE, render(RenderCommand.STEPS, "-1", level, output, project).code());
-        assertEquals(CommandLine.USAGE, render(RenderCommand.STEPS, "1", RenderCommand.STEPS, "1", level, output, project)
+        assertEquals(CommandLine.USAGE, render(RenderCommand.OPTION_SIZE, "0x5", level, output, project).code());
+        assertEquals(CommandLine.USAGE, render(RenderCommand.OPTION_SIZE, "4097x1", level, output, project).code());
+        assertEquals(CommandLine.USAGE, render(RenderCommand.OPTION_SIZE, "12", level, output, project).code());
+        assertEquals(CommandLine.USAGE, render(RenderCommand.OPTION_SIZE, "99999999999x1", level, output, project).code());
+        assertEquals(CommandLine.USAGE, render(RenderCommand.OPTION_STEPS, "-1", level, output, project).code());
+        assertEquals(CommandLine.USAGE, render(RenderCommand.OPTION_STEPS, "1", RenderCommand.OPTION_STEPS, "1", level, output, project)
                                                                                                                   .code());
-        assertEquals(CommandLine.USAGE, render(level, output, project, RenderCommand.SIZE).code());
+        assertEquals(CommandLine.USAGE, render(level, output, project, RenderCommand.OPTION_SIZE).code());
         assertEquals(CommandLine.USAGE, render("--other", "1", level, output, project).code());
         assertEquals(CommandLine.USAGE, render(level, output, folder.resolve("missing").toString()).code());
         assertEquals(CommandLine.USAGE, render(folder.resolve("missing.json").toString(), output, project).code());

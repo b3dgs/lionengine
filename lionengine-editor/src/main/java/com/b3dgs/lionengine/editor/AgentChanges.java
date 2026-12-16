@@ -72,7 +72,8 @@ final class AgentChanges
     ToolResult apply(File file, JsonArray operations, String label) throws IOException
     {
         final List<Operation> group = new ArrayList<>();
-        for (int i = 0; i < operations.size(); i++)
+        final int count = operations == null ? 0 : operations.size();
+        for (int i = 0; i < count; i++)
         {
             group.add(Operation.read(operations.get(i)));
         }

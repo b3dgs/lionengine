@@ -164,7 +164,18 @@ public final class PlayerScopeExample
         }
         catch (final IllegalArgumentException refusal)
         {
-            lines.add(name + ": " + refusal.getMessage());
+            lines.add(name + ": " + reason(refusal));
         }
+    }
+
+    /**
+     * Gives the reason of a refusal of the scope.
+     *
+     * @param refusal The refusal.
+     * @return Its message, naming what the player may not change.
+     */
+    private static String reason(IllegalArgumentException refusal)
+    {
+        return refusal.getMessage();
     }
 }
