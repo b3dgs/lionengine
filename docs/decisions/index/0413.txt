@@ -1,0 +1,1 @@
+index: - [`ADR-0413`](0413-fox-hop-the-meadow-of-the-player-on-android.md) — Fox Hop: the meadow of the player on Android: the shared code unchanged, the hooks `PlayerBuild` of the device test, `PlayerDeviceTest` placing a crate by touch and finding it after a recreated activity, the guide recipe (ACCEPTED, 2026-12-16).

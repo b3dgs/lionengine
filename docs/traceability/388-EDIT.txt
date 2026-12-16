@@ -200,3 +200,5 @@
 + REQ-EDIT-005 | ADR | ADR-0411
 + REQ-EDIT-005 | Tests | player-editor batch 4 (2026-12-16): `PlayerMeadowTest` of `showcase` (a crate placed in the editor of a player, saved and read by a new game, a change out of the scope refused, the reset, the close button, a change that no longer applies counted, no writable storage)
 + REQ-EDIT-005 | ADR | ADR-0412
++ REQ-EDIT-005 | Tests | player-editor batch 5 (2026-12-16): `PlayerMeadowTest.testTouch` of `showcase` (the player editor opened, a crate placed and found again in a new game by taps); `PlayerDeviceTest` of `android/showcase` (the same on the API 26 emulator, the activity recreated between the edit and the game)
++ REQ-EDIT-005 | ADR | ADR-0413

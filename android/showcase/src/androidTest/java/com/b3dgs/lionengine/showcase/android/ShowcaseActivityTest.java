@@ -557,7 +557,7 @@ public final class ShowcaseActivityTest
      * @param held The frames the finger is held.
      * @throws InterruptedException If interrupted.
      */
-    private static void touch(Showcase game, double x, double y, int held) throws InterruptedException
+    static void touch(Showcase game, double x, double y, int held) throws InterruptedException
     {
         onRuntime(game, () ->
         {

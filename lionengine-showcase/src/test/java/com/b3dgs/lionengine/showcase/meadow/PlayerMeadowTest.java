@@ -37,6 +37,7 @@ import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.PlayerPatches;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.ObjectLayer;
@@ -62,6 +63,22 @@ final class PlayerMeadowTest
     private static final double CRATE_X = 12.5;
     /** Where the crate is placed, in meters. */
     private static final double CRATE_Y = 3.0;
+    /** The middle of the row of "Edit my meadow" in the menu, in pixels of the frame: the seventh row. */
+    static final double EDIT_ROW_Y = 104.0 + 22.0 * 6 + 5.0;
+    /** A point of the ground of the start of the meadow, in pixels of the frame, right of the panel. */
+    static final double GROUND_X = 420.0;
+    /** A point of the ground of the start of the meadow, in pixels of the frame. */
+    static final double GROUND_Y = 265.0;
+    /** Distance between two rows of a touch page, in pixels of the frame. */
+    static final double PITCH = LiveEditor.TOUCH_ROW + LiveEditor.SPACING;
+    /** Top of the page of the level, in pixels of the frame: under the controls bar and its status line. */
+    static final double PAGE_TOP = 2.0 * PITCH;
+    /** The middle of a button of the page, in pixels of the frame. */
+    static final double BUTTON_X = LiveEditor.PANEL_WIDTH / 2.0;
+    /** The middle of the button of the next rows of the level page, in pixels: after the header and six rows. */
+    static final double MORE_Y = PAGE_TOP + 7.0 * PITCH + LiveEditor.TOUCH_ROW / 2.0;
+    /** The middle of the button of the crate in the second rows of the level page: after the header, bat and post. */
+    static final double CRATE_ROW_Y = PAGE_TOP + 3.0 * PITCH + LiveEditor.TOUCH_ROW / 2.0;
     /** The file of the light crates. */
     private static final ResourceKey CRATE = new ResourceKey("levels/light-crate.json");
 
@@ -184,15 +201,7 @@ final class PlayerMeadowTest
      */
     private int crates()
     {
-        int count = 0;
-        for (final LevelObject object : game.getAssets().getLevel().getObjects())
-        {
-            if (CRATE.equals(object.file()))
-            {
-                count++;
-            }
-        }
-        return count;
+        return PlayerBuild.count(game, CRATE);
     }
 
     /**
@@ -202,8 +211,8 @@ final class PlayerMeadowTest
      */
     private LiveEditor editor()
     {
-        final PlayerEditing editing = assertInstanceOf(PlayerEditing.class, game.getSceneEditing());
-        final LiveEditor editor = editing.getEditor();
+        assertInstanceOf(PlayerEditing.class, game.getSceneEditing());
+        final LiveEditor editor = PlayerBuild.getEditor(game);
         assertNotNull(editor);
         assertTrue(editor.isInterfaceOpen());
         return editor;
@@ -302,6 +311,59 @@ final class PlayerMeadowTest
         tap(Key.ESCAPE);
         play(MyMeadow.Mode.SHIPPED);
         assertEquals(0, meadow.getLost());
+    }
+
+    /**
+     * Taps the frame with the first finger, as the touch adapter posts it.
+     *
+     * @param x The horizontal position.
+     * @param y The vertical position.
+     */
+    private void tapAt(double x, double y)
+    {
+        final InputState input = game.getInput();
+        input.setPointer(0, x, y, true);
+        input.press(PointerButton.LEFT);
+        frames(2);
+        input.setPointer(0, x, y, false);
+        input.release(PointerButton.LEFT);
+        frames(1);
+    }
+
+    /**
+     * On a touch screen, a tap on "Edit my meadow" opens the editor of a player sized for a finger, a tap on the ground
+     * then on the crate of the second rows of the level page places a crate, and the back key saves it.
+     */
+    @Test
+    void testTouch()
+    {
+        start(true);
+        game.enableTouch();
+        final int shipped = crates();
+        tapAt(Game.WIDTH / 2.0, EDIT_ROW_Y);
+        frames(2);
+        assertInstanceOf(PlayScene.class, game.getScenes().getActive());
+        assertEquals(MyMeadow.Mode.EDIT, game.getMyMeadow().getMode());
+        editor();
+
+        tapAt(GROUND_X, GROUND_Y);
+        tapAt(BUTTON_X, MORE_Y);
+        tapAt(BUTTON_X, CRATE_ROW_Y);
+        frames(1);
+        assertEquals(shipped + 1, crates());
+
+        tap(Key.BACK);
+        assertInstanceOf(MenuScene.class, game.getScenes().getActive());
+        assertNull(PlayerBuild.getEditor(game));
+        start(true);
+        PlayerBuild.play(game);
+        frames(2);
+        assertEquals(shipped + 1, crates());
+
+        PlayerBuild.reset(game);
+        start(true);
+        play(MyMeadow.Mode.PLAY);
+        assertEquals(shipped, crates());
     }
 
     /**
