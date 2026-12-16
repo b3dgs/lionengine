@@ -73,6 +73,15 @@ final class LiveEditor
   boolean post(ResourceKey key, OperationGroup group, boolean merge)
   boolean postUndo(ResourceKey key)
   boolean postRedo(ResourceKey key)
+  boolean postRemote(JournalGroup group)
+  void addListener(LiveListener listener)
+  void removeListener(LiveListener listener)
+  List<EditDocument> getDocuments()
+  List<JournalGroup> getJournalGroups()
+  boolean isReloaded(String format)
+  List<String> getReloadedFormats()
+  void setNotice(String text)
+  String getNotice()
   RuntimeException getLastRefusal()
   int getRefusalCount()
   int getJournalSize()
@@ -94,6 +103,9 @@ final class LiveEditor
   boolean isClosed()
 enum LiveFrontEnd
   MOUSE, TOUCH
+interface LiveListener
+  void applied(EditDocument document, JournalGroup group, boolean remote)
+  void refused(ResourceKey key, JournalGroup group, RuntimeException refusal)
 final class LiveObjects
   static final int EFFECT_SIZE
   LiveObjects()

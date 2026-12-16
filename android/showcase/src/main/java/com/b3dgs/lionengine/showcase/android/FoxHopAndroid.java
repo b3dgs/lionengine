@@ -38,7 +38,11 @@ import com.b3dgs.lionengine.showcase.meadow.Game;
  * meta-data {@value DevelopmentBuild#META_DATA} as {@code true}, the game holds its in-game editor
  * (in-game-editor.md, batch 7; REQ-EDIT-004, REQ-EDIT-005): two fingers held for a second on the frame, neither on a
  * button, open it over the play scene with the touch front-end, and the back key closes it. Without the property the
- * meta-data is {@code false} and the game holds none.
+ * meta-data is {@code false} and the game holds none. With the property, the in-game editor also starts the session
+ * of the desktop editor ({@code EditorSessions} of the development source folder, editor-attachment.md batch 7,
+ * ADR-0407): UDP on every interface and TCP on {@code 127.0.0.1} of the device, port 19890, for
+ * {@code adb forward tcp:19890 tcp:19890}; without it, the {@code EditorSessions} of the standard folder starts none
+ * and the application links no class of {@code edit-session}.
  * </p>
  *
  * @since 11.0.0
@@ -62,7 +66,12 @@ public final class FoxHopAndroid extends ShowcaseActivity
         final Game game;
         if (isDevelopment(log))
         {
-            game = DevelopmentBuild.createEditing(platform, renderer, resources, System::nanoTime, log);
+            game = DevelopmentBuild.createEditing(platform,
+                                                  renderer,
+                                                  resources,
+                                                  System::nanoTime,
+                                                  log,
+                                                  EditorSessions.create(System::nanoTime, log));
         }
         else
         {

@@ -33,6 +33,10 @@ Rules:
      string literals are not read; the tests and the two modules of game code may call these methods. A source
      that cannot be read fails the rule, as does a tree where it reads none; the rule first reads the sources
      of STRICT_SAMPLES, and fails if one is no longer read as it must.
+  9. only the modules of SESSION_USERS (the desktop editor and the game code) depend on `edit-session`, in any
+     scope (editor-attachment.md decision 13, ADR-0408): an engine module, `edit-live` among them, never links the
+     session of the desktop editor, so a game links it only where it creates it, in a development build. The rule
+     restates for this module what the rows of modules.md allow, so that a row widened by mistake still fails.
 Cycles are rejected by Maven itself.
 """
 import os
@@ -72,6 +76,8 @@ STRICT_SAMPLES = (
     ("// StrictMath.sin(x)\n/* StrictMath.cos(x) */ s = \"StrictMath.tan(x)\";", 0),
     ("y = StrictMath.sinh(x) + StrictMath.expm1(x) + Math.sin(x) + MyStrictMath.sin(x);", 0),
 )
+EDIT_SESSION = "edit-session"
+SESSION_USERS = ("editor", "editor-swing", EXAMPLES, "showcase", "showcase-editor")
 ANDROID_SUFFIX = "-android"
 GRADLE_INCLUDE = re.compile(r"^include\((.*?)\)", re.DOTALL | re.MULTILINE)
 GRADLE_PROJECT = re.compile(r'":([\w-]+)"')
@@ -288,6 +294,9 @@ def main(root):
             label = f"{module} -> {dep} ({kind}, {scope})"
             if module not in desktop and module != EXAMPLES and dep in desktop:
                 errors.append(f"{label}: {module} is shared code and {dep} is desktop only (desktop.only in its POM)")
+            if dep == EDIT_SESSION and module not in SESSION_USERS:
+                errors.append(f"{label}: only {', '.join(SESSION_USERS)} may link the session of the desktop editor "
+                              "(ADR-0408)")
             if dep == module:
                 errors.append(f"{label}: a module cannot depend on itself")
             elif scope != "test":

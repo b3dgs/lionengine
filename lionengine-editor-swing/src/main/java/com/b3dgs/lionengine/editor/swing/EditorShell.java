@@ -67,6 +67,8 @@ final class EditorShell implements WorkspaceListener
     private final DocumentTabs tabs = new DocumentTabs(this::close);
     /** The problems. */
     private final ProblemsPanel problems = new ProblemsPanel(this::openFile);
+    /** The attachment to a running game (ADR-0404). */
+    private final GameControls game = new GameControls(this);
     /** The split of the tabs and the problems. */
     private final JSplitPane center;
     /** The split of the tree and the center. */
@@ -81,7 +83,7 @@ final class EditorShell implements WorkspaceListener
     /** The components of the inspectors of the extensions, by inspector name (ADR-0365). */
     private final Map<String, CustomInspector> inspectors = new HashMap<>();
     /** The questions of the inspectors, created over each inspector. */
-    private Function<JComponent, InspectorDialogs> inspectorDialogs = SwingInspectorDialogs::new;
+    private Function<JComponent, InspectorDialogs> inspectorDialogs = SwingInspectorDialogs.FACTORY;
     /** The timer of the views of the tabs (ADR-0364, ADR-0366). */
     private final ViewTimer views = new ViewTimer();
     /** The clock of the loops of the views. */
@@ -133,6 +135,7 @@ final class EditorShell implements WorkspaceListener
             try
             {
                 final Workspace next = new Workspace(registry, folders);
+                game.detach();
                 if (workspace != null)
                 {
                     workspace.removeListener(this);
@@ -530,6 +533,35 @@ final class EditorShell implements WorkspaceListener
     }
 
     /**
+     * Shows the problems of the workspace, then the groups skipped or refused by the attachment to a game.
+     */
+    void refreshProblems()
+    {
+        if (workspace != null)
+        {
+            problems.setProblems(workspace.getFolders(), workspace.getProblems(), game.getProblems());
+        }
+    }
+
+    /**
+     * Tells the window that something changed, to update its menus.
+     */
+    void fireChanged()
+    {
+        changed.run();
+    }
+
+    /**
+     * Returns the attachment to a running game.
+     *
+     * @return The controls of the attachment.
+     */
+    GameControls getGame()
+    {
+        return game;
+    }
+
+    /**
      * Returns the workspace.
      *
      * @return The workspace, {@code null} before a project is opened.
@@ -677,7 +709,7 @@ final class EditorShell implements WorkspaceListener
     private void refreshProject()
     {
         tree.setFiles(workspace.getFolders(), workspace.getFiles());
-        problems.setProblems(workspace.getFolders(), workspace.getProblems());
+        refreshProblems();
     }
 
     /**

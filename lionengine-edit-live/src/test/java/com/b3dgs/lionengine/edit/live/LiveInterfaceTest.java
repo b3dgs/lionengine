@@ -56,6 +56,8 @@ final class LiveInterfaceTest
     private static final int SAVE = 7;
     /** Index of the close button. */
     private static final int CLOSE = 8;
+    /** Index of the status line. */
+    private static final int STATUS = 9;
     /** Vertical center of the bar. */
     private static final double BAR = LiveEditor.MOUSE_ROW / 2.0;
     /** Layer of the interface. */
@@ -265,5 +267,22 @@ final class LiveInterfaceTest
         assertEquals(0L, allocated);
         assertTrue(drawn[0] > 0);
         assertEquals(EditorFixture.ALL, fixture.editor.getShownFile());
+    }
+
+    /**
+     * A notice set before the interface opens is shown in the status line; a later one replaces it (ADR-0401).
+     */
+    @Test
+    void testNotice()
+    {
+        fixture.editor.setNotice("Attach: 123456 (port 19890)");
+        fixture.open(LiveFrontEnd.MOUSE);
+        final Widget status = fixture.editor.getInterface().getControls().getPage().getWidgets().get(STATUS);
+        assertEquals(ControlsBar.STATUS, status.getId());
+        assertEquals("Attach: 123456 (port 19890)", status.getLabel().toString());
+
+        fixture.editor.setNotice("Attach: 654321 (port 19890)");
+        fixture.update();
+        assertEquals("Attach: 654321 (port 19890)", status.getLabel().toString());
     }
 }

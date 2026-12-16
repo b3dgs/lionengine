@@ -16,7 +16,9 @@
  */
 package com.b3dgs.lionengine.edit.live;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.Configuration;
@@ -98,6 +100,16 @@ final class Documents
     boolean isOpened(ResourceKey key)
     {
         return opened.containsKey(key);
+    }
+
+    /**
+     * Returns the documents opened.
+     *
+     * @return A copy of the documents, in no particular order.
+     */
+    List<EditDocument> list()
+    {
+        return new ArrayList<>(opened.values());
     }
 
     /**

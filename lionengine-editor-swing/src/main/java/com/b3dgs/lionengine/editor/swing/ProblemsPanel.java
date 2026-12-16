@@ -94,6 +94,20 @@ final class ProblemsPanel
     }
 
     /**
+     * Shows the problems of the project, then the others.
+     *
+     * @param folders The folders of the project, to name the files.
+     * @param list The problems of the project.
+     * @param others The problems that follow: the groups skipped or refused by a game (ADR-0404).
+     */
+    void setProblems(List<File> folders, List<Problem> list, List<Problem> others)
+    {
+        final List<Problem> all = new ArrayList<>(list);
+        all.addAll(others);
+        setProblems(folders, all);
+    }
+
+    /**
      * Shows the problems of a project.
      *
      * @param folders The folders of the project, to name the files.

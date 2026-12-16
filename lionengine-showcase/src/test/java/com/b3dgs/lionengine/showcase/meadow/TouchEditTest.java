@@ -121,7 +121,7 @@ final class TouchEditTest
         final Resources resources = Assets.createResources();
         if (edit)
         {
-            game = DevelopmentBuild.createEditing(platform, renderer, resources, () -> now[0], saves.getLog());
+            game = DevelopmentBuild.createEditing(platform, renderer, resources, () -> now[0], saves.getLog(), null);
         }
         else
         {

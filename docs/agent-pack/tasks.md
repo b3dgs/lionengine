@@ -258,6 +258,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 - Write and read the values of a game message on the wire | `network` | `NetWriter`, `NetReader` | `MoveOrderExample`
 - Send and receive datagrams over UDP, in process or with simulated lag and loss | `network` (tests: its test JAR) | `Transport`, `UdpTransport`, `LoopbackNetwork`, `ConditionedTransport`, `NetworkConditions`, `NetAddress`, `NetworkTime` | `PingExample`
+- Carry the datagrams of a session over TCP, for a device reached through `adb forward` | `network` | `StreamTransport`, `NetworkServer`, `NetworkClient` | `StreamTransportExample`
 - Host a network session and join it by address and name; refusals, leaving and connection statistics | `network` | `NetworkServer`, `NetworkClient`, `ServerConfig`, `ClientConfig`, `ConnectionListener`, `ConnectionState`, `RejectReason`, `DisconnectReason`, `Authenticator`, `ConnectionStats`, `DropCause` | `JoinExample`
 - List the players of a session, give them properties (team, ready), rename, kick | `network` | `PlayerList`, `PlayerInfo`, `PlayerListener`, `PropertyValidator`, `NetworkServer`, `NetworkClient` | `LobbyExample`
 - Chat, send game messages | `network` | `MessageType`, `MessageCodec`, `MessageListener`, `Delivery`, `ChatMessage`, `ChatListener`, `ChatFilter`, `ServerConfig`, `ClientConfig`, `NetworkServer`, `NetworkClient` | `ChatExample`
@@ -298,6 +299,11 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Select an object or an effect of a running game by the pointer, through the view of its camera, and change the values of its file in an inspector built from the schemas, with a mouse or a finger, with a controls bar to pause, step, slow, undo, redo, save and close | `edit-live` | `LiveEditor`, `LiveObjects`, `LiveFrontEnd` | `LiveEditExample`
 - Build the change of one gesture on a level file as a checked group of patches, for the in-game editor and the desktop level tab: cells painted or erased, the level resized, objects and shapes placed, moved and removed, the values of an object set and reset, layers added, removed, moved and renamed | `edit-live` | `LevelEdits`, `LevelEdits.Cell` | `LevelEditExample`
 - Follow the level of a running game while its in-game editor changes it: the changed cells set in the game's tile maps, the objects of the level built again with the game's builder, a change of the size, layers or tilesets refused; select, drag, place and remove the objects of the level in the game, with a mouse or a finger | `edit-live` | `LevelReloader`, `LevelGame`, `LiveObjects` | `LevelEditExample`
+- Follow from outside the game what its in-game editor applies, post the groups of the desktop editor to it, and show a line of the session over the game, in a development build | `edit-live` | `LiveEditor`, `LiveListener` | `LiveListenerExample`
+
+## Edit session ([`areas/206-edit-session.md`](areas/206-edit-session.md))
+
+- Attach the desktop editor to a running game in a development build: the game serves a session paired by a code it shows, the editor follows what the game applies, sends its own groups and controls the simulation | `edit-session` | `GameSession`, `SessionConfig`, `EditorLink`, `LinkListener`, `SessionHello`, `SessionDocument`, `SessionProtocol`, `SessionWay` | `EditSessionExample`
 
 ## Level ([`areas/207-level.md`](areas/207-level.md))
 

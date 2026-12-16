@@ -22,6 +22,8 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-edit` | Headless edit documents: JSON Pointers, JSON Patch operations, canonical bytes | `lionengine-core`, `lionengine-resources` | compile |
 | `lionengine-edit-live` | In-game editor: edit documents changed between two steps of a running game,
         live reloaders | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-ecs`, `lionengine-camera`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-ui`, `lionengine-level` | compile |
+| `lionengine-edit-session` | Session of the desktop editor attached to a running game in a development build: the protocol, the
+        game side over the in-game editor and the editor side | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-edit-live`, `lionengine-network` | compile |
 | `lionengine-graphics` | Graphics | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-camera` | compile |
 | `lionengine-graphics-imageio` | Optional desktop image decoder on ImageIO, registered explicitly | `lionengine-graphics` | compile |
 | `lionengine-input-api` | Input contracts | `lionengine-core`, `lionengine-resources` | compile |

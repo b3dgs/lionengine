@@ -61,6 +61,7 @@
         <module>lionengine-level</module>
         <module>lionengine-edit</module>
         <module>lionengine-edit-live</module>
+        <module>lionengine-edit-session</module>
         <module>lionengine-editor</module>
         <module>lionengine-editor-swing</module>
         <module>lionengine-examples</module>

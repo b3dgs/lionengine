@@ -9,8 +9,8 @@ lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/debug: Crates, D
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/depth: CorridorWalk, DepthArt, DepthCorridorDesktop, DepthCorridorExample, DepthCorridorLwjgl, DepthDesktop, DepthFlightDesktop, DepthFlightExample, DepthFlightLwjgl, DepthFont, DepthKeys, DepthLwjgl, DepthPlay, DepthPlayFactory, DepthSceneDesktop, DepthSceneExample, DepthSceneLwjgl, DepthSceneWalk, FlightSystem, FlightWorld, ProjectionExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/dynamics: BoxStackExample, PushCratesExample, RopeBridgeExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/ecs: BombEditor, BombTally, BurnSystem, Frozen, Fuse, LaySystem, ObjectDefinitionExample, ObjectLifecycleExample, QueryExample, RandomSpawnExample, SpawnSystem, Spot, SystemExample, TraitExample
-lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/edit: BackgroundReloadExample, BackgroundReloadGame, EditDocumentExample, LevelEditExample, LevelEditGame, LevelEditTool, LevelEditWorld, LiveEditExample, LiveEditGame, PointerCrate, PointerEdit, PointerGame, SheetReloadExample, SheetReloadGame, SimulatedClock
-lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/editor: ObjectPreviewExample, ParticlePreviewExample, SheetPreviewExample
+lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/edit: BackgroundReloadExample, BackgroundReloadGame, EditDocumentExample, EditSessionExample, LevelEditExample, LevelEditGame, LevelEditTool, LevelEditWorld, LiveEditExample, LiveEditGame, LiveListenerExample, PointerCrate, PointerEdit, PointerGame, SessionGame, SheetReloadExample, SheetReloadGame, SimulatedClock
+lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/editor: GameAttachmentExample, ObjectPreviewExample, ParticlePreviewExample, SheetPreviewExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/editor/importer: HillsGame, LevelImportExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/editor/level: LevelPreviewData, LevelPreviewExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/floor: FloorArt, FloorFont, FloorKeys, FloorValues, PerspectiveFloorDesktop, PerspectiveFloorExample, PerspectiveFloorLwjgl
@@ -19,7 +19,7 @@ lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/input: BindingsS
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/inventory: InventoryActions, InventoryContent, InventoryDesktop, InventoryExample, InventoryPanelExample, InventoryScene, InventorySetup, InventorySortExample, InventoryUiExample, ItemCatalogExample, PocketExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/level: LevelFileExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/multiplayer: Arena, BallTraits, Barracks, Circuit, Climber, Cockpit, Commander, Driver, DrivingRun, Field, Guest, Hilltop, HilltopRound, HomeOrder, InterpolationExample, InterpolationResult, Jumper, Jumpers, Lane, Minimap, MoveOrder, NetworkInputExample, NetworkInputResult, OrdersExample, OrdersResult, PlatformerExample, PlatformerResult, PredictionExample, PredictionResult, RelevanceExample, RelevanceResult, ReplicationExample, ReplicationResult, Sprinter, Stadium, TickAlignmentExample, TickAlignmentResult, Viewer
-lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/network: ChatExample, ChatResult, ChatTypes, ChatView, DiscoveryExample, DiscoveryResult, JoinConfigs, JoinExample, JoinResult, LobbyExample, LobbyListener, LobbyResult, MoveOrder, MoveOrderExample, PingExample, PingResult
+lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/network: ChatExample, ChatResult, ChatTypes, ChatView, DiscoveryExample, DiscoveryResult, JoinConfigs, JoinExample, JoinResult, LobbyExample, LobbyListener, LobbyResult, MoveOrder, MoveOrderExample, PingExample, PingResult, StreamTransportExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/pathfinding: GoHomeExample, GoalAreaExample, GridPathExample, GroupMoveExample, GroupMover, GroupOrders, PathExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/physics: LineOfSightExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/platform: CursorExample, DisplayModeExample, OutputFilterExample, PlatformSupportExample, PointerCaptureExample, ScreenModeExample, WindowSizeExample
@@ -40,8 +40,8 @@ lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/debug: DebugOver
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/depth: DepthCorridorExampleTest, DepthDesktopTest, DepthFlightExampleTest, DepthLwjglTest, DepthSceneExampleTest, DepthSceneWalkTest, ProjectionExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/dynamics: BoxStackExampleTest, PushCratesExampleTest, RopeBridgeExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/ecs: BombEditorTest, ObjectDefinitionExampleTest, ObjectLifecycleExampleTest, QueryExampleTest, RandomSpawnExampleTest, SystemExampleTest, TraitExampleTest
-lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/edit: BackgroundReloadExampleTest, EditDocumentExampleTest, LevelEditExampleTest, LiveEditExampleTest, SheetReloadExampleTest
-lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/editor: ObjectPreviewExampleTest, ParticlePreviewExampleTest, SheetPreviewExampleTest
+lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/edit: BackgroundReloadExampleTest, EditDocumentExampleTest, EditSessionExampleTest, LevelEditExampleTest, LiveEditExampleTest, LiveListenerExampleTest, SheetReloadExampleTest
+lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/editor: GameAttachmentExampleTest, ObjectPreviewExampleTest, ParticlePreviewExampleTest, SheetPreviewExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/editor/importer: LevelImportExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/editor/level: LevelGame, LevelPreviewExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/floor: PerspectiveFloorDesktopTest, PerspectiveFloorExampleTest, PerspectiveFloorLwjglTest
@@ -50,7 +50,7 @@ lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/input: GamepadDe
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/inventory: InventoryDesktopTest, InventoryExampleTest, InventoryPanelExampleTest, InventorySortExampleTest, InventoryUiExampleTest, ItemCatalogExampleTest, PocketExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/level: LevelFileExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/multiplayer: DedicatedServerTest, InterpolationExampleTest, NetworkInputExampleTest, OrdersExampleTest, PlatformerExampleTest, PredictionExampleTest, RelevanceExampleTest, ReplicationExampleTest, TickAlignmentExampleTest
-lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/network: ChatExampleTest, DiscoveryExampleTest, JoinExampleTest, LobbyExampleTest, MoveOrderExampleTest, PingExampleTest
+lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/network: ChatExampleTest, DiscoveryExampleTest, JoinExampleTest, LobbyExampleTest, MoveOrderExampleTest, PingExampleTest, StreamTransportExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/pathfinding: GoHomeExampleTest, GoalAreaExampleTest, GridPathExampleTest, GroupMoveExampleTest, PathExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/physics: LineOfSightExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/platform: CursorExampleTest, DisplayExamplesLwjglTest, DisplayModeExampleTest, HeadlessGameTest, OutputFilterExampleTest, PlatformSupportExampleTest, PointerCaptureExampleTest, ScreenModeExampleTest, WindowSizeExampleTest

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
+import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Toolkit;
 import java.awt.event.WindowAdapter;
@@ -150,6 +151,7 @@ final class EditorWindow
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         frame.setJMenuBar(menus.getBar());
         frame.add(shell.getContent());
+        frame.add(shell.getGame().getStatus(), BorderLayout.SOUTH);
         frame.setSize(state.getWidth(), state.getHeight());
         frame.setLocationRelativeTo(null);
         frame.addWindowListener(new WindowAdapter()
@@ -181,6 +183,7 @@ final class EditorWindow
         final boolean close = shell.askClose();
         if (close)
         {
+            shell.getGame().detach();
             shell.closeViews();
             final EditorState state = shell.getState();
             shell.storeLayout();

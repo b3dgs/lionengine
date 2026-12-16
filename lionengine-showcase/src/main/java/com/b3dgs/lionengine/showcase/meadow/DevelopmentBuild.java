@@ -86,16 +86,19 @@ public final class DevelopmentBuild
      * @param resources The resources serving the game files under their keys.
      * @param clock The clock of the loop.
      * @param log The log of the game; the editor logs the changes it refuses there.
+     * @param attach The session of the desktop editor, started with the in-game editor, {@code null} for none
+     *            (editor-attachment.md batch 7, ADR-0407).
      * @return The game.
      */
     public static Game createEditing(Platform platform,
                                      RenderBackend renderer,
                                      Resources resources,
                                      Clock clock,
-                                     Log log)
+                                     Log log,
+                                     EditorAttach attach)
     {
         final Game game = Game.create(platform, renderer, resources, clock, log);
-        game.setEditing(new LiveEditing(game, log, LiveFrontEnd.TOUCH));
+        game.setEditing(new LiveEditing(game, log, LiveFrontEnd.TOUCH, attach));
         return game;
     }
 

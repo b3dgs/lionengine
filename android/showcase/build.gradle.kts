@@ -19,6 +19,10 @@
  * development build, which sets the meta-data `com.b3dgs.lionengine.showcase.develop` of the manifest to true; Fox Hop
  * reads it and creates its in-game editor (edit-live, touch front-end) for true only. Without the property the
  * meta-data is false and no game holds an editor; the packaging workflow of ADR-0310 sets none.
+ *
+ * Desktop editor attached (editor-attachment.md, batch 7, ADR-0407): the same property adds the source folder of the
+ * session of the desktop editor and the module edit-session; without it the application links neither, which the
+ * task check<Variant>EditSession, run before each variant is built, verifies (batch 8, ADR-0408).
  */
 plugins {
     alias(libs.plugins.android.application)
@@ -129,6 +133,31 @@ abstract class ShowcaseAssets : DefaultTask() {
     }
 }
 
+/**
+ * Fails when an application built without the property `showcase.develop` has lionengine-edit-session among the
+ * components of its runtime class path (editor-attachment.md decision 13, ADR-0408): only a development build links
+ * the session of the desktop editor. Run before each variant is built.
+ */
+abstract class SessionCheck : DefaultTask() {
+    /** The components of the runtime class path of the variant, as `group:module:version` or `project :name`. */
+    @get:Input
+    abstract val components: ListProperty<String>
+
+    /** `true` for a development build, which may link the session. */
+    @get:Input
+    abstract val development: Property<Boolean>
+
+    @TaskAction
+    fun check() {
+        val linked = components.get().filter { it.contains(":lionengine-edit-session:") }
+        if (!development.get() && linked.isNotEmpty()) {
+            throw GradleException(
+                "A build without showcase.develop=true must not link the session of the desktop editor: $linked",
+            )
+        }
+    }
+}
+
 val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
     sourceRoot.set(repositoryRoot.resolve("lionengine-showcase/src/main/java"))
     desktop.set(
@@ -142,6 +171,8 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/rally/NeonRally.java",
             "com/b3dgs/lionengine/showcase/reef/PearlPuff.java",
             "com/b3dgs/lionengine/showcase/meadow/FoxHop.java",
+            // ADR-0406: the session of the desktop editor over UDP on 127.0.0.1, desktop only (edit-session).
+            "com/b3dgs/lionengine/showcase/meadow/DesktopAttach.java",
             "com/b3dgs/lionengine/showcase/nebula/StarMoth.java",
             "com/b3dgs/lionengine/showcase/hollow/GrimHollow.java",
             "com/b3dgs/lionengine/showcase/bog/BogAndBone.java",
@@ -220,8 +251,39 @@ android {
     }
 }
 
+/*
+ * editor-attachment.md, batch 7 (ADR-0407): the session of the desktop editor. A development build compiles the
+ * folder src/develop/java, whose EditorSessions starts the session (edit-session, UDP and TCP on port 19890), and its
+ * device tests of src/androidTestDevelop/java; any other build compiles src/standard/java, whose EditorSessions starts
+ * none, and links no class of edit-session.
+ */
+android.sourceSets.getByName("main").java.srcDir(if (develop) "src/develop/java" else "src/standard/java")
+if (develop) {
+    android.sourceSets.getByName("androidTest").java.srcDir("src/androidTestDevelop/java")
+}
+
 androidComponents {
     onVariants { variant ->
+        val name = variant.name.replaceFirstChar { it.uppercase() }
+        val sessionCheck = tasks.register<SessionCheck>("check${name}EditSession") {
+            components.set(
+                variant.runtimeConfiguration.incoming.resolutionResult.rootComponent.map { root ->
+                    val found = linkedSetOf<String>()
+                    val pending = ArrayDeque(listOf(root))
+                    while (pending.isNotEmpty()) {
+                        for (edge in pending.removeFirst().dependencies) {
+                            val next = (edge as? ResolvedDependencyResult)?.selected ?: continue
+                            if (found.add(next.id.displayName)) {
+                                pending.add(next)
+                            }
+                        }
+                    }
+                    found.toList()
+                },
+            )
+            development.set(develop)
+        }
+        tasks.matching { it.name == "pre${name}Build" }.configureEach { dependsOn(sessionCheck) }
         variant.sources.java?.addGeneratedSourceDirectory(sharedShowcase, SharedShowcase::output)
         variant.sources.assets?.addGeneratedSourceDirectory(showcaseAssets, ShowcaseAssets::output)
     }
@@ -256,6 +318,10 @@ dependencies {
     )
     for (module in gameModules) {
         implementation("com.b3dgs.lionengine:lionengine-$module:$engineVersion")
+    }
+    if (develop) {
+        // editor-attachment.md, batch 7 (ADR-0407): the session of the desktop editor, in a development build only.
+        implementation("com.b3dgs.lionengine:lionengine-edit-session:$engineVersion")
     }
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)

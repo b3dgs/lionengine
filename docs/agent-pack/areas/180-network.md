@@ -20,6 +20,15 @@ Big-endian; varints (one byte up to 127, zigzag for signed values), exact `float
 
 `UdpTransport.open(UdpTransport.DEFAULT_PORT)` for a server (19880), `UdpTransport.open(UdpTransport.EPHEMERAL_PORT)` for a client, or `new LoopbackNetwork().open(port)` in process (host `100::`, delivered at the next poll); `transport.send(writer, NetAddress.parse("192.0.2.1", 19880))` (IP literals only, no lookup; `IllegalArgumentException` above `getMaxPayload()`, 1,200 by default, `[512, 1472]`); `NetAddress sender = transport.poll(reader)` until `null`, once per step, the reader at least the maximum payload; a larger received datagram is dropped and counted, a refused send counted, a socket failure a `NetworkException`; `new ConditionedTransport(transport, new NetworkConditions(latency, jitter, loss, duplication, reordering, seed), time)` delays what it receives (wrap each end), the same for a seed and a time sequence; `NetworkTime` in nanoseconds (`System::nanoTime`; tests: `ControllableNetworkTime`, suite `TransportContract`); runtime thread; no allocation in steady state (`features/network.md`, ADR-0101)
 
+## Carry the datagrams of a session over TCP, for a device reached through `adb forward`
+
+- Module: `network`
+- Types: `StreamTransport`, `NetworkServer`, `NetworkClient`
+- Example: `StreamTransportExample`
+- Since: 11.0.0
+
+`StreamTransport.open(NetAddress.parse("127.0.0.1", 19890), UdpTransport.DEFAULT_MAX_PAYLOAD)` listens (or `open(port, maxPayload)` on every interface); `server.addTransport(tcp)` beside the UDP transport of the server; a client opens its own `StreamTransport` and joins the address of the server's; datagrams framed by their length, at most 64 connections, the answer through the connection the peer opened; the protocol of `network` unchanged; runtime thread, nothing blocks (`features/network.md`, ADR-0400)
+
 ## Host a network session and join it by address and name; refusals, leaving and connection statistics
 
 - Module: `network`

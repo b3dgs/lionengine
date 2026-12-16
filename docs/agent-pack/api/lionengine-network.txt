@@ -278,6 +278,17 @@ final class ServerInfo
   boolean equals(Object object)
   int hashCode()
   String toString()
+final class StreamTransport implements Transport
+  static final int MAX_CONNECTIONS
+  static StreamTransport open(int port, int maxPayload)
+  static StreamTransport open(NetAddress local, int maxPayload)
+  void send(NetWriter datagram, NetAddress target)
+  NetAddress poll(NetReader into)
+  NetAddress getLocalAddress()
+  int getMaxPayload()
+  int getOversizedDrops()
+  int getSendFailures()
+  void close()
 interface Transport extends AutoCloseable
   void send(NetWriter datagram, NetAddress target)
   NetAddress poll(NetReader into)

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Exercise the change planner, the blocking checks and the advisory reports. No SDK or network needed."""
+"""Exercise the change planner, the blocking checks and the advisory reports. No SDK or network needed (the check of
+a packaged game lists its JARs with the jar tool of the JDK)."""
 
 import json
 import os
@@ -11,6 +12,7 @@ import tempfile
 import textwrap
 import unittest
 from unittest.mock import patch
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
@@ -285,6 +287,40 @@ class TimingTest(unittest.TestCase):
         self.assertEqual((10, 44, 57), (now["queue_s"], now["elapsed_s"], now["runner_s"]))
         self.assertIsNone(TREND["cost"](run, jobs, "full"))
         self.assertIn("| elapsed_s | 44 | 44.0 | 44 |", TREND["describe"](now, [now] * 10))
+
+
+class PackageCheckTest(unittest.TestCase):
+    """The check of scripts/package-showcase.sh: a packaged game holds no class of edit-session (ADR-0408)."""
+
+    def check(self, *entries):
+        with tempfile.TemporaryDirectory() as image:
+            app = Path(image, "FoxHop", "lib", "app")
+            app.mkdir(parents=True)
+            with zipfile.ZipFile(app / "lionengine-showcase.jar", "w") as jar:
+                jar.writestr("com/b3dgs/lionengine/showcase/meadow/FoxHop.class", b"")
+            with zipfile.ZipFile(app / "other.jar", "w") as jar:
+                for entry in entries:
+                    jar.writestr(entry, b"")
+            return subprocess.run(["bash", str(ROOT / "scripts/package-showcase.sh"), "--check-image", image],
+                                  capture_output=True, text=True)
+
+    def test_clean_image(self):
+        result = self.check("com/b3dgs/lionengine/edit/live/LiveEditor.class", "com/b3dgs/lionengine/edit/Session.class")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("No class of the session in the 2 JARs", result.stdout)
+
+    def test_session_refused(self):
+        result = self.check("com/b3dgs/lionengine/edit/session/GameSession.class")
+        self.assertEqual(1, result.returncode, result.stdout)
+        self.assertIn("other.jar", result.stderr)
+        self.assertNotIn("lionengine-showcase.jar", result.stderr)
+
+    def test_empty_image(self):
+        with tempfile.TemporaryDirectory() as image:
+            result = subprocess.run(["bash", str(ROOT / "scripts/package-showcase.sh"), "--check-image", image],
+                                    capture_output=True, text=True)
+        self.assertEqual(1, result.returncode)
+        self.assertIn("No JAR", result.stderr)
 
 
 if __name__ == "__main__":
