@@ -48,6 +48,8 @@ interface LevelGame
   void setCell(String layer, int tx, int ty, int tile, int orientation)
   long[] build(Level level)
   void setLevel(Level level, long[] objects)
+enum LevelOperation
+  PLACE, MOVE, REMOVE, VALUES
 final class LevelReloader implements LiveReloader
   LevelReloader(ResourceKey key, Level level, long[] objects, Schema properties, World world, LevelGame game)
   Level getLevel()
@@ -140,6 +142,20 @@ final class ParticleReloader implements LiveReloader
   boolean remove(ResourceKey key, ParticleEmitter emitter)
   int getCount(ResourceKey key)
   void reload(EditDocument document)
+final class PlayerScope
+  PlayerScope()
+  void allowFile(ResourceKey file)
+  void allowLevel(ResourceKey level, List<LevelObject> definitions, Set<LevelOperation> operations, Registry<?> kinds)
+  void addPlayerLevel(ResourceKey key, ResourceKey template)
+  void close()
+  boolean isClosed()
+  boolean isAllowed(ResourceKey key)
+  boolean isLevel(ResourceKey key)
+  Set<LevelOperation> getOperations(ResourceKey level)
+  List<LevelObject> getDefinitions(ResourceKey level)
+  List<ResourceKey> getPlayerLevels()
+  ResourceKey getTemplate(ResourceKey key)
+  void check(EditDocument document, OperationGroup group)
 final class SheetReloader implements LiveReloader
   SheetReloader(Resources resources)
   void add(ResourceKey key, SpriteSheet sheet, AnimatedSprite sprite)

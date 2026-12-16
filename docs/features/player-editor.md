@@ -122,6 +122,8 @@ Decisions 1, 3, 4 and 7 were taken by the owner on 2026-12-16; decisions 2, 5, 6
 
 Validated on 2026-12-16. Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
+- **Batch 1, done (2026-12-16, [ADR-0409](../decisions/0409-the-scope-of-a-player.md)).** `PlayerScope` and `LevelOperation` in `edit-live`, with `PlayerScopeTest` and the headless `PlayerScopeExample`. Final names that differ from the sketch above: `allowLevel(level, List<LevelObject> definitions, Set<LevelOperation> operations, Registry<?> kinds)` (a definition is a file or a registry id, the kinds registry gives the schema of `VALUES`); `isLevel`, `getOperations`, `getDefinitions`, `getTemplate` and `isClosed` added for the patches and the editor. Gaps: the values of an object built from a definition file (its traits) are out of the scope of a player; a `replace` of an object of values that carries a non-editable member is refused even when that member is unchanged.
+
 ## Acceptance criteria
 
 - [ ] `REQ-EDIT-005` covered for the player profile: the scope, the patches in the writable storage, the replay after a changed base with its report, data only, off unless the game creates it (batches 1 to 4).
@@ -138,6 +140,6 @@ phase: E7
 modules: `edit-live`; `examples`; batch 4 `showcase`; batch 5 `android/showcase`
 requirements: REQ-EDIT-005, REQ-EDIT-004, REQ-EDIT-007, REQ-EDIT-002
 batches: 5
-done: none
-remaining: 1 to 5
+done: 1
+remaining: 2 to 5
 -->

@@ -192,3 +192,5 @@
 + REQ-EDIT-005 | ADR | ADR-0407
 + REQ-EDIT-005 | Tests | editor-attachment batch 8 (2026-12-15): `PackageCheckTest` of `scripts/test-ci.py` (the check of `scripts/package-showcase.sh --check-image`: a clean image passes, a JAR holding a class of `com/b3dgs/lionengine/edit/session/` is refused and named, a folder without JAR refused); the Gradle task `check<Variant>EditSession` of `android/showcase` (a standard build linking `edit-session` fails); rule 9 of `scripts/check-modules.py` (only the editor and game code depend on `edit-session`)
 + REQ-EDIT-005 | ADR | ADR-0408
++ REQ-EDIT-005 | Tests | player-editor batch 1 (2026-12-16): `PlayerScopeTest` of `edit-live` (the `player-editable` parameters of a file and the values above them, `move`, `copy` and `test`, a document out of scope, each level operation allowed and refused, a definition not listed, a cell, a layer, a value not flagged, groups written by hand, player levels, the arguments) and `PlayerScopeExampleTest` of `examples`
++ REQ-EDIT-005 | ADR | ADR-0409

@@ -300,6 +300,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Build the change of one gesture on a level file as a checked group of patches, for the in-game editor and the desktop level tab: cells painted or erased, the level resized, objects and shapes placed, moved and removed, the values of an object set and reset, layers added, removed, moved and renamed | `edit-live` | `LevelEdits`, `LevelEdits.Cell` | `LevelEditExample`
 - Follow the level of a running game while its in-game editor changes it: the changed cells set in the game's tile maps, the objects of the level built again with the game's builder, a change of the size, layers or tilesets refused; select, drag, place and remove the objects of the level in the game, with a mouse or a finger | `edit-live` | `LevelReloader`, `LevelGame`, `LiveObjects` | `LevelEditExample`
 - Follow from outside the game what its in-game editor applies, post the groups of the desktop editor to it, and show a line of the session over the game, in a development build | `edit-live` | `LiveEditor`, `LiveListener` | `LiveListenerExample`
+- Let the players of a released game change only what it allows: the `player-editable` parameters of the files it names and the operations it declares on the objects it lists in its levels, checked when a player makes a change and when a patch is read | `edit-live` | `PlayerScope`, `LevelOperation` | `PlayerScopeExample`
 
 ## Edit session ([`areas/206-edit-session.md`](areas/206-edit-session.md))
 

@@ -152,7 +152,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | E4 | [`object-editors.md`](object-editors.md) | 8 | 1 to 8 (2026-12-12, ADR-0372, ADR-0370, ADR-0371, ADR-0373, ADR-0374, ADR-0375, ADR-0376, ADR-0377 (batch 2, renumbered from 0369, which the base took)) | none; next: the page of phase E5 |
 | E5 | [`level-format.md`](level-format.md) | 14 | 1 (2026-12-12, ADR-0388), 2 (2026-12-12, ADR-0379), 3 (2026-12-12, ADR-0380), 4 (2026-12-12, ADR-0381), 5 (2026-12-12, ADR-0383), 6 (2026-12-12, ADR-0384), 7 (2026-12-12, ADR-0386), 8 (2026-12-12, ADR-0382), 9 (2026-12-12, ADR-0387), 10 (2026-12-12, ADR-0389), 11 (2026-12-13, ADR-0391), 12 (2026-12-12, ADR-0385), 13 (2026-12-13, ADR-0390), 14 (2026-12-13, ADR-0392) | none |
 | E6 | [`editor-attachment.md`](editor-attachment.md) | 8 | 1 (2026-12-15, ADR-0400), 2 (2026-12-15, ADR-0401), 3 (2026-12-15, ADR-0402), 4 (2026-12-15, ADR-0403), 5 (2026-12-15, ADR-0404), 6 (2026-12-15, ADR-0406), 7 (2026-12-15, ADR-0407), 8 (2026-12-15, ADR-0408) | none |
-| E7 | [`player-editor.md`](player-editor.md) | 5 | none | 1 to 5 |
+| E7 | [`player-editor.md`](player-editor.md) | 5 | 1 | 2 to 5 |
 | E7 | [`editor-agents.md`](editor-agents.md) | 3 | none | 1 to 3 |
 | E7 | [`editor-distribution.md`](editor-distribution.md) | 2 | none | 1 to 2 |
 
