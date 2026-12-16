@@ -425,6 +425,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0416`](0416-the-changes-of-the-agent-server.md) — The changes of the agent server: the tools `apply`, `undo`, `redo`, `render` and `save` through the workspace, nothing written until the save, the files changed on the disk marked as conflicts (ACCEPTED, 2026-12-16).
 - [`ADR-0417`](0417-the-packaging-script-of-the-editor.md) — The packaging script of the editor: an application image with a window and a command line launcher, its runtime linked by `jlink`, `RUNTIME.txt` and the check of the image (ACCEPTED, 2026-12-16).
 - [`ADR-0418`](0418-the-workflow-of-the-editor-images.md) — The workflow of the editor images: `editor-desktop.yml`, started by hand, the systems of the showcase packages, the source of the bundled runtime given to the script (ACCEPTED, 2026-12-16).
+- [`ADR-0419`](0419-the-runtime-notice-of-the-showcase-packages.md) — The runtime notice of the showcase packages: `RUNTIME.txt` written by `scripts/package-showcase.sh` with the source URL `showcase-desktop.yml` gives, and checked with the legal notices (ACCEPTED, 2026-12-16).
 
 <!-- generated:end accepted-decisions -->
 

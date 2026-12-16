@@ -5,13 +5,15 @@
 # made for the system of the machine and carries the runtime of the JDK that runs the script (JAVA_HOME, or the java
 # of the PATH), with its architecture: a 32-bit JDK 21 on 64-bit Windows makes the Windows x86 package.
 #
-#   scripts/package-showcase.sh GAME [--output DIR] [--skip-build]
+#   scripts/package-showcase.sh GAME [--source-url URL] [--output DIR] [--skip-build]
 #   scripts/package-showcase.sh --check-image DIR
 #
 #   GAME          neon-rally, pearl-puff, fox-hop, star-moth, grim-hollow, bog-and-bone or moonlit-colonnade
+#   --source-url URL  where the source of the bundled OpenJDK build is, written in RUNTIME.txt (default: the
+#                 java.vendor.url of the JDK, or https://openjdk.org/ when it gives none)
 #   --output DIR  where the application image and its archive are written (default target/showcase-package)
 #   --skip-build  reuse the JARs of an earlier run (the folder target/showcase-package/lib)
-#   --check-image DIR  only the check of the session below, on the JARs under DIR (exit code 1 when one fails)
+#   --check-image DIR  only the checks below, on the image in DIR (exit code 1 when one fails)
 #
 # Steps: Maven builds lionengine-showcase and the modules it needs (no tests: build.yml runs them) and copies its
 # runtime dependencies; the LWJGL natives of other systems and architectures are removed; jdeps lists the JDK modules
@@ -22,6 +24,9 @@
 # the JAR of lionengine-edit-session is left out of the JARs, and the script fails when a JAR of the image holds an
 # entry under com/b3dgs/lionengine/edit/session/. The games create that session in a development build only, which a
 # packaged game never is.
+# The runtime notice (ADR-0336 decision 3, ADR-0419): RUNTIME.txt, next to the application at the root of the image,
+# states the OpenJDK build the package carries (the JDK that made it), its license and where its source is; the legal
+# folder of the runtime is kept as jlink makes it. The check of the image fails without both.
 # The archive is a .zip on Windows and a .tar.gz elsewhere, which keeps the executable bits and the links of macOS.
 # Written for bash 3.2 too (macOS): an empty array is expanded with ${A[@]+"${A[@]}"} under set -u.
 set -euo pipefail
@@ -49,16 +54,33 @@ check_session() {
     echo "No class of the session in the $checked JARs of $1"
 }
 
+# Fails when the image under $1 holds a class of the session, or lacks RUNTIME.txt or the legal notices of its runtime.
+check_image() {
+    local failed=0
+    check_session "$1" || failed=1
+    if [ ! -s "$1/RUNTIME.txt" ]; then
+        echo "A package must hold RUNTIME.txt (the OpenJDK build it carries and its source): $1" >&2
+        failed=1
+    fi
+    if [ -z "$(find "$1" -type d -path '*legal/java.base' | head -1)" ]; then
+        echo "A package must keep the legal notices of its runtime (legal/java.base): $1" >&2
+        failed=1
+    fi
+    return "$failed"
+}
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SOURCE=""
 GAME=""
 OUT=""
 BUILD=1
 while [ $# -gt 0 ]; do
     case "$1" in
         --output) shift; OUT="$1" ;;
+        --source-url) shift; SOURCE="$1" ;;
         --skip-build) BUILD=0 ;;
-        --check-image) shift; check_session "$1"; exit $? ;;
-        -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+        --check-image) shift; check_image "$1"; exit $? ;;
+        -h|--help) sed -n '2,31p' "$0"; exit 0 ;;
         -*) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
         *) GAME="$1" ;;
     esac
@@ -195,7 +217,23 @@ jpackage --type app-image \
     ${ICON[@]+"${ICON[@]}"} \
     --dest "$IMAGE"
 
-check_session "$IMAGE"
+# The runtime notice (ADR-0336 decision 3): the build of the JDK that made the package, linked unmodified by jlink.
+java_property() {
+    "$JAVA" -XshowSettings:properties -version 2>&1 | tr -d '\r' | sed -n "s/^ *$1 = //p" | head -1
+}
+[ -n "$SOURCE" ] || SOURCE="$(java_property java.vendor.url)"
+[ -n "$SOURCE" ] || SOURCE="https://openjdk.org/"
+cat > "$IMAGE/RUNTIME.txt" <<NOTICE
+The Java runtime of this game is an unmodified OpenJDK build, linked by jlink with the JDK modules the game uses.
+
+Build: $(java_property java.vendor) $(java_property java.runtime.name) $(java_property java.runtime.version)
+License: GPL-2.0-only WITH Classpath-exception-2.0 (its notices are in the legal folder of the runtime)
+Source: $SOURCE
+
+The game is part of LionEngine, GPL-3.0: https://github.com/b3dgs/lionengine
+NOTICE
+
+check_image "$IMAGE"
 
 ARCHIVE="$NAME-$SYSTEM-$ARCH"
 cd "$IMAGE"

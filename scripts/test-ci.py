@@ -291,9 +291,10 @@ class TimingTest(unittest.TestCase):
 
 
 class PackageCheckTest(unittest.TestCase):
-    """The check of scripts/package-showcase.sh: a packaged game holds no class of edit-session (ADR-0408)."""
+    """The check of scripts/package-showcase.sh: a packaged game holds no class of edit-session (ADR-0408), and
+    states the runtime it carries (RUNTIME.txt and the legal notices, ADR-0336, ADR-0419)."""
 
-    def check(self, *entries):
+    def check(self, *entries, notice=True, legal=True):
         with tempfile.TemporaryDirectory() as image:
             app = Path(image, "FoxHop", "lib", "app")
             app.mkdir(parents=True)
@@ -302,8 +303,22 @@ class PackageCheckTest(unittest.TestCase):
             with zipfile.ZipFile(app / "other.jar", "w") as jar:
                 for entry in entries:
                     jar.writestr(entry, b"")
+            if notice:
+                Path(image, "RUNTIME.txt").write_text("Build: OpenJDK 21\n", encoding="utf-8")
+            if legal:
+                Path(image, "FoxHop", "lib", "runtime", "legal", "java.base").mkdir(parents=True)
             return subprocess.run(["bash", str(ROOT / "scripts/package-showcase.sh"), "--check-image", image],
                                   capture_output=True, text=True)
+
+    def test_missing_notice(self):
+        result = self.check("com/b3dgs/lionengine/edit/Session.class", notice=False)
+        self.assertEqual(1, result.returncode, result.stdout)
+        self.assertIn("RUNTIME.txt", result.stderr)
+
+    def test_missing_legal(self):
+        result = self.check("com/b3dgs/lionengine/edit/Session.class", legal=False)
+        self.assertEqual(1, result.returncode, result.stdout)
+        self.assertIn("legal/java.base", result.stderr)
 
     def test_clean_image(self):
         result = self.check("com/b3dgs/lionengine/edit/live/LiveEditor.class", "com/b3dgs/lionengine/edit/Session.class")

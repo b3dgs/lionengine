@@ -1,0 +1,1 @@
+index: - [`ADR-0419`](0419-the-runtime-notice-of-the-showcase-packages.md) — The runtime notice of the showcase packages: `RUNTIME.txt` written by `scripts/package-showcase.sh` with the source URL `showcase-desktop.yml` gives, and checked with the legal notices (ACCEPTED, 2026-12-16).

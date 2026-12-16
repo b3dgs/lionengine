@@ -2,7 +2,8 @@
 # runs scripts/package-showcase.sh on a runner of each chosen system and uploads an application image that plays the
 # game without an installed Java and without an IDE: a runtime linked by jlink with the JDK modules the game uses
 # (the JDK 21 of setup-build, ADR-0393), the JARs of the game with the LWJGL natives of that system only, and two native launchers, the
-# game on the AWT platform and "<Name>-OpenGL" on the LWJGL platform (ADR-0138). The archive is a .tar.gz on Linux and
+# game on the AWT platform and "<Name>-OpenGL" on the LWJGL platform (ADR-0138), and RUNTIME.txt naming the OpenJDK
+# build it carries and where its source is (ADR-0336 decision 3, ADR-0419). The archive is a .tar.gz on Linux and
 # macOS (it keeps the executable bits) and a .zip on Windows, inside the artifact zip of GitHub.
 # The images are not signed: macOS asks to open the application with a right click the first time, Windows SmartScreen
 # may ask to confirm. The macOS runner is Apple silicon (arm64); the systems linux and windows are x64.
@@ -105,12 +106,19 @@ jobs:
           distribution: ${{ matrix.system.distribution }}
           architecture: ${{ matrix.system.architecture }}
 
+      # The source of the OpenJDK build bundled, written in RUNTIME.txt (ADR-0336 decision 3, ADR-0419).
       - name: Package the game
         id: package
         shell: bash
         env:
           GAME: ${{ inputs.game }}
-        run: scripts/package-showcase.sh "$GAME" --output "$RUNNER_TEMP/showcase"
+          DISTRIBUTION: ${{ matrix.system.distribution }}
+        run: |
+          case "$DISTRIBUTION" in
+            liberica) source="https://github.com/bell-sw/Liberica" ;;
+            *) source="https://github.com/adoptium/jdk21u" ;;
+          esac
+          scripts/package-showcase.sh "$GAME" --source-url "$source" --output "$RUNNER_TEMP/showcase"
 
       - name: Upload the package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
