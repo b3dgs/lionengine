@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.editor;
 import java.io.File;
 import java.io.PrintStream;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Runs a command of the editor from its arguments (REQ-EDIT-010, ADR-0337 decision 1, editor-command-line.md,
@@ -52,6 +53,9 @@ final class CommandLine
           import <file> [--level <name>] [--tile-size <meters>] <folder>
                               Imports a Tiled map (*.tmj) or a level of an LDtk project (*.ldtk) into a level file
                               and its tileset files in the folder, never over an existing file.
+          render <file> <out.png> [--size <width>x<height>] [--steps <count>] <folder>...
+                              Draws a level, an object, a sprite sheet or a particle file of the project as the
+                              window shows it, into a PNG (default size: the whole level, or 320x240).
           help                Prints this usage.
         Exit codes: 0 success, 1 an invalid data file, a group not applied or an imported level to review, 2 a usage,
         input or output error or an import refused, nothing written.""";
@@ -64,6 +68,8 @@ final class CommandLine
     private static final String APPLY = "apply";
     /** The import command. */
     private static final String IMPORT = "import";
+    /** The render command. */
+    private static final String RENDER = "render";
     /** The help command. */
     private static final String HELP_COMMAND = "help";
 
@@ -122,9 +128,39 @@ final class CommandLine
         {
             code = new ApplyCommand(registry, out, err).run(args[1], Arrays.asList(args).subList(2, args.length));
         }
-        else if (IMPORT.equals(command) && args.length > 2)
+        else
         {
-            code = new ImportCommand(registry, out, err).run(Arrays.asList(args).subList(1, args.length));
+            code = runFileCommand(command, args, registry, out, err);
+        }
+        return code;
+    }
+
+    /**
+     * Runs a command that writes files from a file of a project: {@code import} or {@code render}.
+     *
+     * @param command The command.
+     * @param args The arguments: the command, then its arguments.
+     * @param registry The registry, filled by the extensions.
+     * @param out The standard output.
+     * @param err The standard error.
+     * @return The exit code, {@link #USAGE} with the usage on the standard error for an unknown command or a wrong
+     *         number of arguments.
+     */
+    private static int runFileCommand(String command,
+                                      String[] args,
+                                      EditorRegistry registry,
+                                      PrintStream out,
+                                      PrintStream err)
+    {
+        final int code;
+        final List<String> arguments = Arrays.asList(args).subList(Math.min(1, args.length), args.length);
+        if (IMPORT.equals(command) && arguments.size() > 1)
+        {
+            code = new ImportCommand(registry, out, err).run(arguments);
+        }
+        else if (RENDER.equals(command) && arguments.size() > 2)
+        {
+            code = new RenderCommand(registry, out, err).run(arguments);
         }
         else
         {

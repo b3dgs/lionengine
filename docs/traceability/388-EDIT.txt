@@ -202,3 +202,6 @@
 + REQ-EDIT-005 | ADR | ADR-0412
 + REQ-EDIT-005 | Tests | player-editor batch 5 (2026-12-16): `PlayerMeadowTest.testTouch` of `showcase` (the player editor opened, a crate placed and found again in a new game by taps); `PlayerDeviceTest` of `android/showcase` (the same on the API 26 emulator, the activity recreated between the edit and the game)
 + REQ-EDIT-005 | ADR | ADR-0413
++ REQ-EDIT-010 | ADR | ADR-0414
++ REQ-EDIT-010 | Tests | editor-agents batch 1 (2026-12-16): `RenderCommandTest` of `editor` (the command `render` over fake standard output and error: the meadow of the examples whole at scale 1 with the pixels of its view, an object at the default size, a sheet at a size given, a particle file changed by its steps, each exit code with nothing written, a launcher without pictures); `ViewPlatformTest` (moved from `editor-swing`); `RenderParityTest` of `editor-swing` (the picture of the meadow has the pixels of the level tab); `LevelPictureExampleTest`
++ REQ-EDIT-006 | Tests | editor-agents batch 1 (2026-12-16): `RenderParityTest` of `editor-swing` (the picture of the command `render` has, pixel for pixel, the frame of the level tab of the window)

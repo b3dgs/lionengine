@@ -27,11 +27,14 @@ import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.view.ViewPictures;
 
 /**
  * The launcher of the desktop editor (desktop-editor.md decision 12, ADR-0363): one {@code main} for the window and
  * the command line. Given a command of the command line ({@code schema}, {@code validate}, {@code apply},
- * {@code help}), it runs it as {@link EditorLauncher#run(String[], EditorExtension...)} does and exits with its code;
+ * {@code import}, {@code render}, {@code help}), it runs it as {@link EditorLauncher#run(String[], EditorExtension...)}
+ * does, the pictures of the views of the engine given to its registry ({@link ViewPictures}, ADR-0414), and exits
+ * with its code;
  * given no argument, or only existing folders (the folders of a project), it opens the window, on that project if
  * folders are given. Without a display (AWT headless) the arguments always go to the command line, which prints its
  * usage for none.
@@ -52,6 +55,9 @@ import com.b3dgs.lionengine.editor.EngineExtension;
  */
 public final class SwingLauncher
 {
+    /** Error of the extensions missing. */
+    private static final String ERROR_EXTENSIONS = "Extensions must not be null";
+
     /**
      * Opens the window, or runs a command, with the extension of the engine modules.
      *
@@ -104,7 +110,7 @@ public final class SwingLauncher
         }
         else
         {
-            EditorLauncher.run(args, extensions);
+            EditorLauncher.run(args, withPictures(extensions));
         }
     }
 
@@ -182,9 +188,10 @@ public final class SwingLauncher
     {
         if (extensions == null)
         {
-            throw new IllegalArgumentException("Extensions must not be null");
+            throw new IllegalArgumentException(ERROR_EXTENSIONS);
         }
         final EditorRegistry registry = new EditorRegistry();
+        registry.setPictures(new ViewPictures());
         for (final EditorExtension extension : extensions)
         {
             if (extension == null)
@@ -194,6 +201,26 @@ public final class SwingLauncher
             extension.register(registry);
         }
         return registry;
+    }
+
+    /**
+     * Gives the extensions of a command, after the one that gives the pictures of the views of the engine to the
+     * registry, which the command {@code render} draws (ADR-0414).
+     *
+     * @param extensions The extensions of the launcher.
+     * @return The extensions, the pictures first.
+     * @throws IllegalArgumentException If {@code extensions} is {@code null}.
+     */
+    static EditorExtension[] withPictures(EditorExtension... extensions)
+    {
+        if (extensions == null)
+        {
+            throw new IllegalArgumentException(ERROR_EXTENSIONS);
+        }
+        final EditorExtension[] all = new EditorExtension[extensions.length + 1];
+        all[0] = registry -> registry.setPictures(new ViewPictures());
+        System.arraycopy(extensions, 0, all, 1, extensions.length);
+        return all;
     }
 
     /**

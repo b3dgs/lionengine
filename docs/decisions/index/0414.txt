@@ -1,0 +1,1 @@
+index: - [`ADR-0414`](0414-the-command-render-of-the-editor.md) — The command `render` of the editor: a PNG of a level, an object, a sheet or a particle file drawn off screen by the view of the window, the pictures given to the registry by the launcher (`EditorPictures`, `ViewPictures`), the platform of a view moved to `editor` (ACCEPTED, 2026-12-16).

@@ -30,6 +30,7 @@ import javax.swing.UIManager;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.view.EngineView;
+import com.b3dgs.lionengine.editor.view.ViewPlatform;
 import com.b3dgs.lionengine.editor.view.ViewSceneFactory;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
@@ -38,7 +39,7 @@ import com.b3dgs.lionengine.runtime.Clock;
 /**
  * A view of the engine in the desktop editor (desktop-editor.md "Views of the engine", decisions 1, 2 and 13,
  * ADR-0364): a lightweight Swing component showing the frames that {@link AwtRenderBackend} draws for the scene of an
- * {@link EngineView}, on an {@link EditorPlatform} whose canvas is never shown.
+ * {@link EngineView}, on an {@link ViewPlatform} whose canvas is never shown.
  *
  * <p>
  * The logical frame has the size the game gives the {@link EditorRegistry} (640 by 360 pixels by default). After each
@@ -74,7 +75,7 @@ final class ViewPanel extends JComponent
     }
 
     /** Platform of the view. */
-    private final transient EditorPlatform platform;
+    private final transient ViewPlatform platform;
     /** Loop and scene of the view. */
     private final transient EngineView view;
     /** Image of the logical frame, copied after each present. */
@@ -104,7 +105,7 @@ final class ViewPanel extends JComponent
         }
         logicalWidth = registry.getLogicalWidth();
         logicalHeight = registry.getLogicalHeight();
-        platform = new EditorPlatform(logicalWidth, logicalHeight, log.getSink());
+        platform = new ViewPlatform(logicalWidth, logicalHeight, log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
         platform.attach(backend);
         view = createView(backend, factory, clock, log);

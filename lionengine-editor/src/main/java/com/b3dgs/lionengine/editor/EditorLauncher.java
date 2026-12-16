@@ -42,6 +42,10 @@ import java.nio.charset.StandardCharsets;
  * <li>{@code import <file> [--level <name>] [--tile-size <meters>] <folder>}: imports a Tiled map or a level of an
  * LDtk project into a level file and its tileset files written into the folder, never over an existing file
  * ({@link LevelImporter}), one line per property or tileset to review, then a summary line;</li>
+ * <li>{@code render <file> <out.png> [--size <width>x<height>] [--steps <count>] <folder>...}: draws a level, an
+ * object, a sprite sheet or a particle file of the project as the window shows it, into a PNG, with the
+ * {@link EditorPictures} of the registry, which a launcher gives ({@link EditorRegistry#setPictures(EditorPictures)},
+ * ADR-0414);</li>
  * <li>{@code help}: prints the usage.</li>
  * </ul>
  *

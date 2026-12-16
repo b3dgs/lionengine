@@ -201,6 +201,8 @@ public final class EditorRegistry
     private final Map<ResourceKey, ObjectSprite> objectSprites = new HashMap<>();
     /** The game data of the levels. */
     private final LevelGameData levels = LevelGameData.create();
+    /** The pictures of the documents, {@code null} until a launcher gives them. */
+    private EditorPictures pictures;
 
     /**
      * Creates an empty registry, with an empty world and trait factory registry.
@@ -556,6 +558,35 @@ public final class EditorRegistry
     public double getPixelsPerMeter()
     {
         return pixelsPerMeter;
+    }
+
+    /**
+     * Gives the pictures of the documents, which the command {@code render} and the agent server draw (editor-agents.md
+     * decision 1, ADR-0414): the launcher of the editor gives those of the views of the engine,
+     * {@code com.b3dgs.lionengine.editor.view.ViewPictures}, before the extensions.
+     *
+     * @param pictures The pictures (never {@code null}).
+     * @throws IllegalArgumentException If {@code pictures} is {@code null}.
+     * @since 11.0.0
+     */
+    public void setPictures(EditorPictures pictures)
+    {
+        if (pictures == null)
+        {
+            throw new IllegalArgumentException("Pictures must not be null");
+        }
+        this.pictures = pictures;
+    }
+
+    /**
+     * Returns the pictures of the documents.
+     *
+     * @return The pictures given, {@code null} if the launcher gives none: the command {@code render} then refuses.
+     * @since 11.0.0
+     */
+    public EditorPictures getPictures()
+    {
+        return pictures;
     }
 
     /**
