@@ -20,7 +20,7 @@ An editor of the data the engine reads, built on the public contracts of the eng
 - A plugin loader, `ServiceLoader`, class loading by name or OSGi: a game extends the editor by explicit registration in its own launcher ([ADR-0334](../decisions/0334-desktop-editor-on-swing-and-flatlaf.md) decision 5).
 - A web application, JavaFX, Eclipse RCP ([ADR-0334](../decisions/0334-desktop-editor-on-swing-and-flatlaf.md), options B to D).
 - Writing back to the project from a phone: only the desktop editor updates the project files ([ADR-0335](../decisions/0335-in-game-editor-for-developers-and-players.md) decision 1).
-- Playtest bots: a later ADR ([ADR-0337](../decisions/0337-agent-surface-of-the-editor.md) decision 3).
+- Playtest bots: their own page, [`playtest-bots.md`](playtest-bots.md) ([ADR-0337](../decisions/0337-agent-surface-of-the-editor.md) decision 3).
 
 ## Phases and their feature pages
 
@@ -37,7 +37,7 @@ Each phase can be used on its own ([ADR-0330](../decisions/0330-engine-editor-sc
 | E5 | The level format, the level editor, the Tiled and LDtk importers (`import`) | [`level-format.md`](level-format.md) (validated on 2026-12-12, done on 2026-12-13) | `level`, `editor`, `editor-swing`, `edit-live`; engine changes in `tilemap` (a tileset file), `ecs` (the values of a placed object) and `composition` (building a level's objects, [ADR-0333](../decisions/0333-engine-native-level-format.md)) | `REQ-EDIT-008`, `REQ-EDIT-003` (levels), `REQ-EDIT-010` (`import`) | `OQ-272` (answered by decisions 2 to 4 of the page, closed by the ADR of its batch 3) |
 | E6 | The desktop editor attached to a running game, in development builds | [`editor-attachment.md`](editor-attachment.md) (validated on 2026-12-15) | `edit-live`, `network`, `editor` | `REQ-EDIT-005` (session) | `OQ-273` |
 | E7 | The player editor; the agent server and the command `render`; the distribution of the editor | [`player-editor.md`](player-editor.md), [`editor-agents.md`](editor-agents.md), [`editor-distribution.md`](editor-distribution.md) (validated and delivered on 2026-12-16) | `edit-live`, `editor`, `showcase`, `showcase-editor`, `android/showcase`, `scripts` | `REQ-EDIT-005` (player profile), `REQ-EDIT-010`, `REQ-EDIT-011` | none |
-| later | Playtest bots | a later ADR first | `editor` | none yet | none |
+| later | Playtest bots | [`playtest-bots.md`](playtest-bots.md) (validated on 2026-12-16) | `editor`, `examples`, `showcase`, `showcase-editor` | `REQ-EDIT-013` | none |
 
 The page names marked "planned" are proposals of this page; the batch that writes a page may name it otherwise and update this table.
 
@@ -116,5 +116,5 @@ modules: planned `level`, `edit`, `edit-live`, `editor`, `editor-swing` (overvie
 requirements: REQ-EDIT-001 to REQ-EDIT-012
 batches: phases E0 to E7 (one feature page each)
 done: E0 (2026-12-10, ADR-0330 to ADR-0337 accepted), E1 (2026-12-10; ADR-0341 and ADR-0342 accepted on 2026-12-11), E2 (2026-12-11, pull requests #1329 and #1331; ADR-0343 to ADR-0349 and ADR-0354), E3 (2026-12-12, ADR-0360 to ADR-0367), E4 (2026-12-12, ADR-0370 to ADR-0377), E5 (2026-12-13, ADR-0379 to ADR-0392), E6 (2026-12-15, pull request #1365; ADR-0400 to ADR-0404 and ADR-0406 to ADR-0408), E7 (2026-12-16; ADR-0409 to ADR-0418)
-remaining: none (later: playtest bots, ADR-0337 decision 3)
+remaining: none (later: playtest bots, [`playtest-bots.md`](playtest-bots.md))
 -->

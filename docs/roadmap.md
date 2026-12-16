@@ -126,7 +126,7 @@ The engine editor ([ADR-0330](decisions/0330-engine-editor-scope-and-organizatio
 - **E5**: the level format and the level editor, with the Tiled and LDtk importers (module `level`; `OQ-272`);
 - **E6**: the desktop editor attached to a running game (`OQ-273`);
 - **E7** (done on 2026-12-16): the player editor, the command `render` and the agent server, the distribution of the editor ([ADR-0409](decisions/0409-the-scope-of-a-player.md) to [ADR-0418](decisions/0418-the-workflow-of-the-editor-images.md));
-- **later**: playtest bots (a later ADR, [ADR-0337](decisions/0337-agent-surface-of-the-editor.md) decision 3).
+- **later**: playtest bots ([ADR-0337](decisions/0337-agent-surface-of-the-editor.md) decision 3; specified on 2026-12-16 in [`features/playtest-bots.md`](features/playtest-bots.md)).
 
 **Expected output:** an editor that writes only files the engine loads, round trips every data file of `examples` and `showcase`, and fails the build when the engine and the editor disagree.
 
