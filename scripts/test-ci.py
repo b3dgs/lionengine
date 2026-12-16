@@ -323,5 +323,57 @@ class PackageCheckTest(unittest.TestCase):
         self.assertIn("No JAR", result.stderr)
 
 
+class EditorPackageCheckTest(unittest.TestCase):
+    """The check of scripts/package-editor.sh: the JARs of the editor and FlatLaf, no LWJGL, the runtime notices
+    (ADR-0336, ADR-0417)."""
+
+    def check(self, jars=("lionengine-editor-swing-11.0.0.jar", "lionengine-editor-11.0.0.jar", "flatlaf-3.7.jar"),
+              notice=True, legal=True):
+        with tempfile.TemporaryDirectory() as image:
+            app = Path(image, "LionEngine Editor", "lib", "app")
+            app.mkdir(parents=True)
+            for jar in jars:
+                with zipfile.ZipFile(app / jar, "w") as archive:
+                    archive.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n")
+            if notice:
+                Path(image, "RUNTIME.txt").write_text("Build: OpenJDK 21\n", encoding="utf-8")
+            if legal:
+                Path(image, "LionEngine Editor", "lib", "runtime", "legal", "java.base").mkdir(parents=True)
+            return subprocess.run(["bash", str(ROOT / "scripts/package-editor.sh"), "--check-image", image],
+                                  capture_output=True, text=True)
+
+    def test_clean_image(self):
+        result = self.check()
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("Editor image complete", result.stdout)
+
+    def test_missing_notice(self):
+        result = self.check(notice=False)
+        self.assertEqual(1, result.returncode)
+        self.assertIn("RUNTIME.txt", result.stderr)
+
+    def test_missing_legal(self):
+        result = self.check(legal=False)
+        self.assertEqual(1, result.returncode)
+        self.assertIn("legal/java.base", result.stderr)
+
+    def test_lwjgl_native(self):
+        result = self.check(jars=("lionengine-editor-swing-11.0.0.jar", "lionengine-editor-11.0.0.jar",
+                                  "flatlaf-3.7.jar", "lwjgl-3.4.3-natives-linux.jar"))
+        self.assertEqual(1, result.returncode)
+        self.assertIn("lwjgl-3.4.3-natives-linux.jar", result.stderr)
+
+    def test_missing_jar(self):
+        result = self.check(jars=("lionengine-editor-swing-11.0.0.jar", "flatlaf-3.7.jar"))
+        self.assertEqual(1, result.returncode)
+        self.assertIn("JAR of lionengine-editor\n", result.stderr)
+        self.assertNotIn("lionengine-editor-swing\n", result.stderr)
+
+    def test_missing_image(self):
+        result = subprocess.run(["bash", str(ROOT / "scripts/package-editor.sh"), "--check-image", "/nonexistent"],
+                                capture_output=True, text=True)
+        self.assertEqual(1, result.returncode)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -154,7 +154,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | E6 | [`editor-attachment.md`](editor-attachment.md) | 8 | 1 (2026-12-15, ADR-0400), 2 (2026-12-15, ADR-0401), 3 (2026-12-15, ADR-0402), 4 (2026-12-15, ADR-0403), 5 (2026-12-15, ADR-0404), 6 (2026-12-15, ADR-0406), 7 (2026-12-15, ADR-0407), 8 (2026-12-15, ADR-0408) | none |
 | E7 | [`player-editor.md`](player-editor.md) | 5 | 1 to 5 | none |
 | E7 | [`editor-agents.md`](editor-agents.md) | 3 | 1 to 3 | none |
-| E7 | [`editor-distribution.md`](editor-distribution.md) | 2 | none | 1 to 2 |
+| E7 | [`editor-distribution.md`](editor-distribution.md) | 2 | 1 | 2 |
 
 <!-- generated:end batch-status -->
 

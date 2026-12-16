@@ -80,6 +80,8 @@ Decisions 1 and 2 were taken by the owner on 2026-12-16; decisions 3 and 4 were 
 
 Validated on 2026-12-16. Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
+- **Batch 1, done (2026-12-16, [ADR-0417](../decisions/0417-the-packaging-script-of-the-editor.md)).** `scripts/package-editor.sh`, its check `--check-image` and `RUNTIME.txt`; `EditorPackageCheckTest` of `scripts/test-ci.py`. Run on Linux x86_64 with OpenJDK 21: the image made (90 MB, JDK modules `java.base` and `java.desktop`), checked, its command line launcher run with no Java on its `PATH` (`validate` of the showcase folders `common` and `colonnade`: exit 0; `render` of the dust of the examples: the PNG written; `serve`: the handshake and the tools answered), its window opened under `xvfb-run` on the folder `common` (a screenshot read). Gaps: the page named no option for the module of a game's launcher: `--module` added; `RUNTIME.txt` is at the root of the image, next to the application folder, not inside it (a macOS bundle); the archive name carries the architecture too, as the showcase packages.
+
 ## Acceptance criteria
 
 - [ ] `REQ-EDIT-011` covered: the image per system, its runtime and its notice (batches 1 and 2).
@@ -93,6 +95,6 @@ phase: E7
 modules: none of the engine; `scripts`, `.github/workflows`
 requirements: REQ-EDIT-011
 batches: 2
-done: none
-remaining: 1 to 2
+done: 1
+remaining: 2
 -->

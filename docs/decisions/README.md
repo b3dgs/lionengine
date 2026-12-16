@@ -423,6 +423,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0414`](0414-the-command-render-of-the-editor.md) — The command `render` of the editor: a PNG of a level, an object, a sheet or a particle file drawn off screen by the view of the window, the pictures given to the registry by the launcher (`EditorPictures`, `ViewPictures`), the platform of a view moved to `editor` (ACCEPTED, 2026-12-16).
 - [`ADR-0415`](0415-the-agent-server-of-the-editor.md) — The agent server of the editor: the command `serve`, JSON-RPC 2.0 over the standard input and output, the handshake of the Model Context Protocol and the tools that read the project (ACCEPTED, 2026-12-16).
 - [`ADR-0416`](0416-the-changes-of-the-agent-server.md) — The changes of the agent server: the tools `apply`, `undo`, `redo`, `render` and `save` through the workspace, nothing written until the save, the files changed on the disk marked as conflicts (ACCEPTED, 2026-12-16).
+- [`ADR-0417`](0417-the-packaging-script-of-the-editor.md) — The packaging script of the editor: an application image with a window and a command line launcher, its runtime linked by `jlink`, `RUNTIME.txt` and the check of the image (ACCEPTED, 2026-12-16).
 
 <!-- generated:end accepted-decisions -->
 
