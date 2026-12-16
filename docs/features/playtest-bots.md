@@ -157,7 +157,9 @@ Decisions 1 to 3 and the first game were taken by the owner on 2026-12-16; decis
 
 ## State
 
-Validated on 2026-12-16. No batch done yet. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+Validated on 2026-12-16. Each batch records here what it delivered, with its date, ADR and the gaps it found.
+
+- **Batch 1, done (2026-12-16, [ADR-0420](../decisions/0420-the-playtest-scripts-and-report-of-the-editor.md)).** In `editor`: the public hook `PlaytestGame` (`getProbes`, `start`), its run `PlaytestRun` (`step(ActionFrame)`, `getValue`, `isEnded`, `draw`, `close`), the records `PlaytestContext` and `PlaytestProbe`, `EditorRegistry.setPlaytest` and `getPlaytest`; the format `lionengine.playtest` registered by `EngineExtension` (its schema exported by `schema`, its scripts checked by `validate`); the run, the report `lionengine.playtest-report` and the command `playtest` (package-private). `ViewPlatform` moved from `editor.view` to the root package of `editor`, asked by the owner, so the command line draws the pictures on it. Example `PlaytestExample` in `examples`: a box running and jumping in the meadow of the examples, its scripts `playtest/meadow-exit.json` (passed) and `playtest/meadow-gap.json` (failed at its last step). Tests: `PlaytestCommandTest`, `PlaytestProbeTest`, `PlaytestExampleTest`. Details the page left open and ADR-0420 fixes: the actions of an event and the probes of an expectation are checked only when the launcher gives a hook (`validate` without one checks the form of a script, since the launcher of `ecs` registers actions of its own); a run with no expectation runs every step (the early stop needs at least one expectation); an `at` or `by` not decided when the play ends fails at the last step run; a picture of a step after the end of the run is not drawn; a value of a probe of another type than declared stops the command with exit `2`.
 
 ## Acceptance criteria
 
@@ -174,6 +176,6 @@ phase: later (editor)
 modules: `editor`, `examples`; batch 3 `showcase`, `showcase-editor`
 requirements: REQ-EDIT-013, REQ-EDIT-010
 batches: 3
-done: none
-remaining: 1 to 3; next: batch 1 (the script, the run and the command)
+done: 1
+remaining: 2 to 3; next: batch 2 (the agent tools)
 -->

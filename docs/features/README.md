@@ -156,7 +156,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | E7 | [`player-editor.md`](player-editor.md) | 5 | 1 to 5 | none |
 | E7 | [`editor-agents.md`](editor-agents.md) | 3 | 1 to 3 | none |
 | E7 | [`editor-distribution.md`](editor-distribution.md) | 2 | 1 to 2 | none |
-| later (editor) | [`playtest-bots.md`](playtest-bots.md) | 3 | none | 1 to 3; next: batch 1 (the script, the run and the command) |
+| later (editor) | [`playtest-bots.md`](playtest-bots.md) | 3 | 1 | 2 to 3; next: batch 2 (the agent tools) |
 
 <!-- generated:end batch-status -->
 

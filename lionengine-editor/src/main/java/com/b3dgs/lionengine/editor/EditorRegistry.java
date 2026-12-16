@@ -203,6 +203,8 @@ public final class EditorRegistry
     private final LevelGameData levels = LevelGameData.create();
     /** The pictures of the documents, {@code null} until a launcher gives them. */
     private EditorPictures pictures;
+    /** The playtest hook of the game, {@code null} until its launcher gives one. */
+    private PlaytestGame playtest;
 
     /**
      * Creates an empty registry, with an empty world and trait factory registry.
@@ -587,6 +589,35 @@ public final class EditorRegistry
     public EditorPictures getPictures()
     {
         return pictures;
+    }
+
+    /**
+     * Gives the playtest hook of the game (playtest-bots.md decision 1, ADR-0420): the launcher of a game that can be
+     * playtested gives it with its formats and actions, so that the command {@code playtest} runs its levels headless
+     * with an input script.
+     *
+     * @param playtest The playtest hook of the game (never {@code null}).
+     * @throws IllegalArgumentException If {@code playtest} is {@code null}.
+     * @since 11.0.0
+     */
+    public void setPlaytest(PlaytestGame playtest)
+    {
+        if (playtest == null)
+        {
+            throw new IllegalArgumentException("Playtest must not be null");
+        }
+        this.playtest = playtest;
+    }
+
+    /**
+     * Returns the playtest hook of the game.
+     *
+     * @return The hook given, {@code null} if the launcher gives none: the command {@code playtest} then refuses.
+     * @since 11.0.0
+     */
+    public PlaytestGame getPlaytest()
+    {
+        return playtest;
     }
 
     /**

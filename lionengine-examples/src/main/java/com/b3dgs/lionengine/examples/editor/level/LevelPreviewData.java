@@ -34,6 +34,22 @@ final class LevelPreviewData
     private static final int TIME_LIMIT = 120;
 
     /**
+     * Creates the schema of the level properties of the example: its time limit.
+     *
+     * @return The schema.
+     */
+    static Schema createProperties()
+    {
+        final Schema properties = new Schema();
+        properties.integer("timeLimit")
+                  .description("Time to finish the level.")
+                  .unit(Unit.SECONDS)
+                  .min(Integer.valueOf(1))
+                  .defaultValue(Integer.valueOf(TIME_LIMIT));
+        return properties;
+    }
+
+    /**
      * Fills the registry of the editor with the game data of the example, as the extension of its game does.
      *
      * @param registry The registry, filled by the extension of the engine.
@@ -41,13 +57,7 @@ final class LevelPreviewData
     static void register(EditorRegistry registry)
     {
         registry.setPixelsPerMeter(LevelPreviewExample.PIXELS_PER_METER);
-        final Schema properties = new Schema();
-        properties.integer("timeLimit")
-                  .description("Time to finish the level.")
-                  .unit(Unit.SECONDS)
-                  .min(Integer.valueOf(1))
-                  .defaultValue(Integer.valueOf(TIME_LIMIT));
-        registry.setLevelProperties(properties);
+        registry.setLevelProperties(createProperties());
         final Schema coin = new Schema();
         coin.integer("points")
             .description("Points given when taken.")

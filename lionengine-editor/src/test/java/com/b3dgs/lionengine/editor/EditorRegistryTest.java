@@ -228,7 +228,8 @@ final class EditorRegistryTest
                              AutoTileRulesLoader.FORMAT,
                              TilesetLoader.FORMAT,
                              LevelReader.FORMAT,
-                             Journal.FORMAT),
+                             Journal.FORMAT,
+                             PlaytestSchema.FORMAT),
                      registry.getFormats());
         assertSame(ObjectDefinition.getSchema(), registry.getSchema(ObjectDefinition.FORMAT));
         assertSame(ParticleLoader.getSchema(), registry.getSchema(ParticleLoader.FORMAT));
@@ -243,6 +244,7 @@ final class EditorRegistryTest
         assertSame(TilesetLoader.getSchema(), registry.getSchema(TilesetLoader.FORMAT));
         assertSame(LevelReader.getSchema(), registry.getSchema(LevelReader.FORMAT));
         assertSame(Journal.getSchema(), registry.getSchema(Journal.FORMAT));
+        assertSame(PlaytestSchema.SCHEMA, registry.getSchema(PlaytestSchema.FORMAT));
         assertEquals(registry.getTraits().getIds().size(), registry.getWorld().getTraitTypeCount());
     }
 

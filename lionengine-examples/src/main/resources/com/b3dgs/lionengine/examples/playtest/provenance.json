@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-16",
+  "comment": "Playtest scripts of the meadow of the examples (features/playtest-bots.md, ADR-0420): run by PlaytestExample through the command playtest of the editor, one reaching the exit, one forgetting to jump over the gap."
+}
