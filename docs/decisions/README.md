@@ -428,6 +428,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0419`](0419-the-runtime-notice-of-the-showcase-packages.md) — The runtime notice of the showcase packages: `RUNTIME.txt` written by `scripts/package-showcase.sh` with the source URL `showcase-desktop.yml` gives, and checked with the legal notices (ACCEPTED, 2026-12-16).
 - [`ADR-0420`](0420-the-playtest-scripts-and-report-of-the-editor.md) — The playtest scripts and report of the editor: the hook `PlaytestGame` a launcher gives, the format `lionengine.playtest`, the run at the fixed step, the report `lionengine.playtest-report`, the command `playtest`, `ViewPlatform` moved to the root package of `editor` (ACCEPTED, 2026-12-16).
 - [`ADR-0421`](0421-the-playtest-tools-of-the-agent-server.md) — The playtest tools of the agent server: `playtest_probes` and `playtest`, a script from a file or inline run on the levels as edited, the report then the pictures as image contents (ACCEPTED, 2026-12-16).
+- [`ADR-0422`](0422-fox-hop-playtest-hook-and-meadow-scripts.md) — Fox Hop's playtest hook and the scripts of its meadow: `ScriptedPlay` in the game, the hook registered by `FoxHopEditor`, the scripts reaching the den and hopping over the first gap (ACCEPTED, 2026-12-16).
 
 <!-- generated:end accepted-decisions -->
 
