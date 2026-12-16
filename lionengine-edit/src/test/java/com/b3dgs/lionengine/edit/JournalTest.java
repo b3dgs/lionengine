@@ -703,4 +703,29 @@ final class JournalTest
         assertEquals(0, new Journal().replay(List.of()).getEntries().size());
         assertTrue(new Journal().replay(List.of()).isComplete());
     }
+
+    /**
+     * A result built by a front-end counts its entries, and refuses no list or a {@code null} entry.
+     */
+    @Test
+    void testResultBuilt()
+    {
+        final List<ReplayResult.Entry> entries = new ArrayList<>();
+        entries.add(new ReplayResult.Entry(0, "a.json", 1, ReplayResult.Status.APPLIED, ""));
+        entries.add(new ReplayResult.Entry(1, "a.json", 2, ReplayResult.Status.SKIPPED, "test failed"));
+        entries.add(new ReplayResult.Entry(2, "a.json", 3, ReplayResult.Status.REFUSED, "out of scope"));
+        final ReplayResult result = new ReplayResult(entries);
+        entries.clear();
+
+        assertEquals(3, result.getEntries().size());
+        assertEquals(1, result.getApplied());
+        assertEquals(1, result.getSkipped());
+        assertEquals(1, result.getRefused());
+        assertFalse(result.isComplete());
+
+        final List<ReplayResult.Entry> withNull = new ArrayList<>();
+        withNull.add(null);
+        assertThrows(IllegalArgumentException.class, () -> new ReplayResult(null));
+        assertThrows(IllegalArgumentException.class, () -> new ReplayResult(withNull));
+    }
 }

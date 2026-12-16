@@ -1,0 +1,1 @@
+index: - [`ADR-0412`](0412-fox-hop-the-meadow-of-the-player.md) — Fox Hop: the meadow of the player: `levels/my-meadow.json` built from the shipped meadow, the menu entries to play, edit and reset it, the scope of its monsters, posts and crates, the editor of a player in every build, the changes that no longer apply counted under the ready message (ACCEPTED, 2026-12-16).

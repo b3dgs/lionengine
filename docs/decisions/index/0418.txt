@@ -1,0 +1,1 @@
+index: - [`ADR-0418`](0418-the-workflow-of-the-editor-images.md) — The workflow of the editor images: `editor-desktop.yml`, started by hand, the systems of the showcase packages, the source of the bundled runtime given to the script (ACCEPTED, 2026-12-16).

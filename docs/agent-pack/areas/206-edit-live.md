@@ -46,3 +46,30 @@ The game implements `LevelGame`: `setCell(layer, tx, ty, tile, orientation)` set
 - Since: 11.0.0
 
 `editor.addListener(listener)` on the runtime thread: `applied(document, journalGroup, remote)` after each group the editor applied (a post, an undo, a redo, a remote group), with the group as it entered the journal of the run (revision and base hash before it), after the reloaders; `refused(key, group, refusal)` for each remote group refused; `removeListener`; `editor.postRemote(new JournalGroup(path, revision, baseHash, group))` from any thread posts a group made outside the game: at the start of the next turn it is applied by the replay rule of the journal (its base the hash of the document, or every `test` of it passing), journaled, reloaded and told as remote, or refused (`Format not edited by the game: <format>` when no reloader is registered for it, `Group not applied: <reason>`); `getDocuments()`, `getJournalGroups()`, `isReloaded(format)`, `getReloadedFormats()` (ADR-0402); `setNotice("Attach: 123456 (port 19890)")` shows a line in the status line of the controls bar, replaced by a later refusal or notice (`features/editor-attachment.md` batch 2, ADR-0401)
+
+## Let the players of a released game change only what it allows: the `player-editable` parameters of the files it names and the operations it declares on the objects it lists in its levels, checked when a player makes a change and when a patch is read
+
+- Module: `edit-live`
+- Types: `PlayerScope`, `LevelOperation`
+- Example: `PlayerScopeExample`
+- Since: 11.0.0
+
+The game builds `new PlayerScope()` on the runtime thread: `allowFile(key)` (an `add`, `replace` or `remove` whose pointer reaches a `player-editable` parameter of the schema of the file's format, a pointer above one only with values whose members all reach one), `allowLevel(levelKey, List.of(definitions), EnumSet.of(LevelOperation.PLACE, LevelOperation.MOVE), kindsRegistry)` (the shapes of `LevelEdits` on the objects whose `file` and registry `id` are those of a listed `LevelObject`: `PLACE` one `add` at the end of an object layer, `MOVE` a `replace` of `x` or `y`, `REMOVE` a `remove` alone in its group, `VALUES` the `player-editable` values of the schema of the object's id in the registry; never the cells, shapes, layers, size or properties), `addPlayerLevel(key, template)` (a level of the player built from a shipped one), then `close()` (read only, `IllegalStateException` `Scope closed` on a later change); `check(document, group)` throws an `IllegalArgumentException` `Not allowed for a player: <op> <path>` naming the first operation out of scope, or `Not allowed for a player: <key>`; a `test` is always allowed, a `move` or `copy` never; `isAllowed`, `isLevel`, `getOperations`, `getDefinitions`, `getPlayerLevels`, `getTemplate` (`features/player-editor.md` batch 1, ADR-0409)
+
+## Keep the changes of a player in the storage of the game, one patch per document, and serve the shipped data with them replayed when the game loads it, what no longer applies after a game update skipped, reported, then dropped at the next save
+
+- Module: `edit-live`
+- Types: `PlayerPatches`
+- Example: `PlayerPatchExample`
+- Since: 11.0.0
+
+`new PlayerPatches(new SaveStore(storage), shippedResources, List.of(editFormats), closedScope)`; the game reads its data with `new Resources(patches.getProvider(), shippedProviders...)`: for a key the scope allows that has a patch (`hasPatch(key)`, stored under `PlayerPatches.getPatchKey(key)`, `edit/player/` followed by the path, a `lionengine.journal` written with its backup by the save store) or a level of the player (served from its template), the provider serves the document with the patch replayed, at each open; every other key is left to the next providers, so `LevelReader.load` and the other readers load it unchanged; each group is refused when it names another document, refused when the scope refuses it on its own base, skipped (`the base differs and ...`) when the scope refuses it on a changed document, otherwise replayed by the rule of the journal; `getReport(key)` (a `ReplayResult`), `getReports()`, `getError(key)` (a patch unreadable in both copies: the shipped document served); `reset(key)` deletes the patch and its backup; the player editor rewrites a patch at a save with the groups of the last replay that applied, then the groups of its session not undone (`features/player-editor.md` batch 2, ADR-0410)
+
+## Let a player change their game in it, through the in-game editor limited to what the game allows, in the game's language, the changes saved into the patches of the player and found again after a restart
+
+- Module: `edit-live`
+- Types: `LiveEditor`
+- Example: `PlayerEditExample`
+- Since: 11.0.0
+
+`new LiveEditor(inbox, gameResources, List.of(editFormats), patches, strings, log)`, the resources of the game holding `patches.getProvider()` first; each group posted is checked by the scope at its delivery (a refusal is `getLastRefusal()`, `Not allowed for a player: ...`); `save()`, `closeInterface()` and `close()` rewrite the patch of each document changed with its kept groups and the groups not undone (an undo drops a group, never adds its inverse); `postRemote` answers `false`; the interface shows the `player-editable` parameters only, labelled by their label keys in the `StringTable`, the level mode limited to the operations and definitions of the scope, and a controls bar of undo, redo, close and a status line; the game provides the keys `LiveEditor.STRING_UNDO` (`edit.undo`), `STRING_REDO`, `STRING_CLOSE`, `STRING_REFUSED`, `STRING_REMOVE`, `STRING_PLACE` and `STRING_OBJECT` followed by the name of each listed definition, else the base name of its file (`edit.object.crate` for `objects/crate.json`), else its registry id in its languages (`features/player-editor.md` batch 3, ADR-0411)

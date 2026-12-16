@@ -109,7 +109,7 @@ final class LiveEditing implements Editing
         this.frontEnd = frontEnd;
         files = new LiveFiles(game.getResources(), log);
         objects = files.createObjects();
-        level = new LiveLevel(game.getAssets().getLevel(), files, game.getResources());
+        level = new LiveLevel(game.getAssets().getLevel(), Level.MEADOW, files, game.getResources());
         objects.setLevel(Level.MEADOW, LiveLevel.createDefinitions());
         theme = new UiTheme(game.getAssets().getFont());
     }
@@ -227,12 +227,23 @@ final class LiveEditing implements Editing
     }
 
     /**
-     * Fills the input of the interface from the pointer: its position in the logical frame and its primary button (the
-     * left button of a mouse, the first finger); the keys of the game keep playing the game.
+     * Fills the input of the interface from the pointer.
      */
     private void fill()
     {
-        final InputState state = game.getInput();
+        fill(game.getInput(), input, frontEnd);
+    }
+
+    /**
+     * Fills the input of an interface of an editor from the pointer: its position in the logical frame and its primary
+     * button (the left button of a mouse, the first finger); the keys of the game keep playing the game.
+     *
+     * @param state The input of the game.
+     * @param input The input of the interface.
+     * @param frontEnd The front-end of the device.
+     */
+    static void fill(InputState state, UiInput input, LiveFrontEnd frontEnd)
+    {
         final boolean released = state.wasReleased(Controls.CLICK);
         input.setPointer(state.getPointerX(POINTER),
                          state.getPointerY(POINTER),

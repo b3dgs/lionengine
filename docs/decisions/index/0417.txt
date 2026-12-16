@@ -1,0 +1,1 @@
+index: - [`ADR-0417`](0417-the-packaging-script-of-the-editor.md) — The packaging script of the editor: an application image with a window and a command line launcher, its runtime linked by `jlink`, `RUNTIME.txt` and the check of the image (ACCEPTED, 2026-12-16).

@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.editor.swing;
+package com.b3dgs.lionengine.editor.view;
 
 import java.awt.Canvas;
 import java.util.EnumSet;
@@ -41,21 +41,26 @@ import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 
 /**
- * Platform of a view of the engine in the desktop editor (desktop-editor.md decision 1, option C, ADR-0364), written
+ * Platform of a view of the engine in the desktop editor and in the command {@code render} (desktop-editor.md decision
+ * 1, option C, ADR-0364; moved from {@code editor-swing} by ADR-0414 for the command), written
  * like the headless platform of {@code test-support}: it gives the {@link AwtSurface} capability of
  * {@code platform-awt} over a canvas that is never shown, so that the {@code AwtRenderBackend} created for it draws
  * only the logical frame, which the view captures after each present.
  *
  * <p>
  * It opens no window and starts no thread: {@link #start(LoopDriver, Inbox)} keeps the loop, and the view runs one
- * frame at a time with {@link #iterate()} on the Swing event thread, which is the runtime thread of the view
- * (decision 2, option A). Display: one screen mode, {@link ScreenMode#WINDOWED}, one display mode and a surface of the
- * logical frame size, which never changes; a request is applied at the next frame boundary, its differences reported
- * in its effective result and told to the display listeners; no event of focus, lifecycle or close reaches the loop.
+ * frame at a time with {@link #iterate()} on the runtime thread of the view: the Swing event thread in the window
+ * (decision 2, option A), the main thread of the command. It needs no display: the canvas is never shown, so it runs
+ * with {@code java.awt.headless=true}. Display: one screen mode, {@link ScreenMode#WINDOWED}, one display mode and a
+ * surface of the logical frame size, which never changes; a request is applied at the next frame boundary, its
+ * differences reported in its effective result and told to the display listeners; no event of focus, lifecycle or
+ * close reaches the loop.
  * The worker pool has 2 workers, as the desktop default, closed with {@link #close()}. Not thread-safe.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class EditorPlatform implements Platform
+public final class ViewPlatform implements Platform
 {
     /** Number of workers of the pool, as the desktop default. */
     private static final int WORKERS = 2;
@@ -99,7 +104,7 @@ final class EditorPlatform implements Platform
      * @param logSink The log sink of the platform (never {@code null}).
      * @throws IllegalArgumentException If a size is not positive or {@code logSink} is {@code null}.
      */
-    EditorPlatform(int logicalWidth, int logicalHeight, LogSink logSink)
+    public ViewPlatform(int logicalWidth, int logicalHeight, LogSink logSink)
     {
         if (logSink == null)
         {
@@ -123,11 +128,11 @@ final class EditorPlatform implements Platform
      *
      * @throws IllegalStateException If the platform is not started, or the loop is stopped or failed.
      */
-    void iterate()
+    public void iterate()
     {
         if (driver == null)
         {
-            throw new IllegalStateException("Editor platform not started");
+            throw new IllegalStateException("View platform not started");
         }
         if (pending != null)
         {
@@ -142,7 +147,7 @@ final class EditorPlatform implements Platform
     /**
      * Closes the worker pool; the queued loads are dropped.
      */
-    void close()
+    public void close()
     {
         workerPool.close();
     }
@@ -185,7 +190,7 @@ final class EditorPlatform implements Platform
         }
         if (this.driver != null)
         {
-            throw new IllegalStateException("Editor platform already started");
+            throw new IllegalStateException("View platform already started");
         }
         this.driver = driver;
         this.inbox = inbox;

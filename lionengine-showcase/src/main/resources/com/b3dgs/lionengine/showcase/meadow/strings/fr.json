@@ -17,6 +17,23 @@
     "hud.over": "PARTIE TERMINÉE",
     "hud.clear.start": "NIVEAU ",
     "hud.clear.end": "TERMINÉ !",
-    "touch.jump": "SAUT"
+    "touch.jump": "SAUT",
+    "option.my_play": "JOUER MA PRAIRIE",
+    "option.my_edit": "MODIFIER MA PRAIRIE",
+    "option.my_reset": "RÉINITIALISER MA PRAIRIE",
+    "edit.undo": "ANNULER",
+    "edit.redo": "RÉTABLIR",
+    "edit.close": "TERMINÉ",
+    "edit.refused": "PAS PERMIS ICI",
+    "edit.remove": "RETIRER",
+    "edit.place": "PLACER",
+    "edit.object.hedgehog": "HÉRISSON",
+    "edit.object.beetle": "SCARABÉE",
+    "edit.object.bee": "ABEILLE",
+    "edit.object.bat": "CHAUVE-SOURIS",
+    "edit.object.post": "POTEAU",
+    "edit.object.light-crate": "CAISSE",
+    "level.monster.kind": "ESPÈCE",
+    "edit.skipped": {"one": "{n} MODIFICATION NE S'APPLIQUE PLUS", "other": "{n} MODIFICATIONS NE S'APPLIQUENT PLUS"}
   }
 }

@@ -110,15 +110,16 @@ final class PlayScene implements Scene
     @Override
     public void enter()
     {
+        game.getMyMeadow().prepare(game.getAssets().getLevel());
         stage.start(game.getSettings().getLives(), game.getSettings().getHealth());
         paused = false;
         // The mouse edits the level in a development build: the cursor stays shown there.
-        game.setCursorVisible(game.getEditing() != null);
+        game.setCursorVisible(game.getSceneEditing() != null);
         game.getControls().translate(game.getStrings());
         game.getAssets().getFlash().clear();
         game.getParticles().reset();
         follow();
-        final Editing editing = game.getEditing();
+        final Editing editing = game.getSceneEditing();
         if (editing != null)
         {
             editing.enter(stage);
@@ -193,7 +194,7 @@ final class PlayScene implements Scene
      */
     private boolean closeEditor()
     {
-        final Editing editing = game.getEditing();
+        final Editing editing = game.getSceneEditing();
         return editing != null && editing.back();
     }
 
@@ -205,7 +206,7 @@ final class PlayScene implements Scene
      */
     private boolean runEditor(double stepSeconds)
     {
-        final Editing editing = game.getEditing();
+        final Editing editing = game.getSceneEditing();
         return editing == null || editing.update(stage, camera, stepSeconds);
     }
 
@@ -295,7 +296,7 @@ final class PlayScene implements Scene
         {
             probe.render(stage.getActors(), camera, alpha, unscaledDeltaSeconds);
         }
-        final Editing editing = game.getEditing();
+        final Editing editing = game.getSceneEditing();
         if (editing != null)
         {
             editing.render(camera, alpha);
@@ -307,7 +308,7 @@ final class PlayScene implements Scene
     {
         game.setCursorVisible(true);
         game.getRumbles().stop();
-        final Editing editing = game.getEditing();
+        final Editing editing = game.getSceneEditing();
         if (editing != null)
         {
             editing.exit();

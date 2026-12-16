@@ -39,7 +39,8 @@ import com.b3dgs.lionengine.ui.Widget;
  * bottom.
  *
  * <p>
- * Pages: the main page (lives and health, then, after one empty row, play, options, quit), the options (display,
+ * Pages: the main page (lives and health, then, after one empty row, play, options, play my meadow, edit my meadow,
+ * reset my meadow ({@link MyMeadow}, dimmed without a writable storage), quit), the options (display,
  * resolution, music and effects volumes, the rumble, the language, the CRT where the platform offers it, keys), the
  * CRT (on or off and its four parameters) and the keys (run left, run right, jump). The arrows or the D-pad choose an
  * option and change its value, a held one repeats, {@code ENTER} or the button A activates it, {@code ESCAPE} or the
@@ -198,8 +199,14 @@ final class MenuScene implements Scene, UiListener
                              (g, step) -> g.getSettings().cycleLives(step)),
                 Option.value("option.health", g -> Settings.number(g.getSettings().getHealth()),
                              (g, step) -> g.getSettings().cycleHealth(step)),
-                Option.action("option.play", menu -> game.showMatch()).withGap(),
+                Option.action("option.play", menu -> game.getMyMeadow().start(MyMeadow.Mode.SHIPPED)).withGap(),
                 Option.action(OPTIONS_LABEL, menu -> menu.open(OPTIONS)),
+                Option.action("option.my_play", menu -> game.getMyMeadow().start(MyMeadow.Mode.PLAY))
+                      .appliesWhen(g -> g.getMyMeadow().isAvailable()),
+                Option.action("option.my_edit", menu -> game.getMyMeadow().start(MyMeadow.Mode.EDIT))
+                      .appliesWhen(g -> g.getMyMeadow().isAvailable()),
+                Option.action("option.my_reset", menu -> game.getMyMeadow().reset())
+                      .appliesWhen(g -> g.getMyMeadow().isAvailable()),
                 Option.action("option.quit", menu -> game.quit())
             },
             list.toArray(new Option[0]),

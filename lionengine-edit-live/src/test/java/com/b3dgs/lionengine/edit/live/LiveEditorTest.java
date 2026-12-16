@@ -291,7 +291,7 @@ final class LiveEditorTest
     }
 
     /**
-     * The arguments are checked; the player profile is refused until phase E7.
+     * The arguments are checked; the player profile needs the constructor of a player.
      */
     @Test
     void testArguments()

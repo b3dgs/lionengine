@@ -17,6 +17,23 @@
     "hud.over": "SPIEL VORBEI",
     "hud.clear.start": "LEVEL ",
     "hud.clear.end": "GESCHAFFT!",
-    "touch.jump": "SPRUNG"
+    "touch.jump": "SPRUNG",
+    "option.my_play": "MEINE WIESE SPIELEN",
+    "option.my_edit": "MEINE WIESE BEARBEITEN",
+    "option.my_reset": "MEINE WIESE ZURÜCKSETZEN",
+    "edit.undo": "RÜCKGÄNGIG",
+    "edit.redo": "WIEDERHOLEN",
+    "edit.close": "FERTIG",
+    "edit.refused": "HIER NICHT ERLAUBT",
+    "edit.remove": "ENTFERNEN",
+    "edit.place": "PLATZIEREN",
+    "edit.object.hedgehog": "IGEL",
+    "edit.object.beetle": "KÄFER",
+    "edit.object.bee": "BIENE",
+    "edit.object.bat": "FLEDERMAUS",
+    "edit.object.post": "PFOSTEN",
+    "edit.object.light-crate": "KISTE",
+    "level.monster.kind": "ART",
+    "edit.skipped": {"one": "{n} ÄNDERUNG GILT NICHT MEHR", "other": "{n} ÄNDERUNGEN GELTEN NICHT MEHR"}
   }
 }

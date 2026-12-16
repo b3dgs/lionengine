@@ -254,10 +254,14 @@ final class PageBuilder
     {
         final Page page = new Page(screen);
         final FilePage file = new FilePage(key, page);
-        page.add(new Label(key.path(), key.path()));
+        page.add(new Label(key.path(), editor.getDocumentSet().getPlayer() == null ? key.path() : ""));
         final List<Widget> rows = new ArrayList<>();
         final JsonObject root = document.getRoot();
-        if (ObjectDefinition.FORMAT.equals(document.getFormat()))
+        if (editor.getDocumentSet().getPlayer() != null)
+        {
+            addPlayerParameters(file, rows, document.getSchema());
+        }
+        else if (ObjectDefinition.FORMAT.equals(document.getFormat()))
         {
             final JsonObject list = FilePage.traits(root);
             for (int i = 0; list != null && i < list.size(); i++)
@@ -355,6 +359,72 @@ final class PageBuilder
             }
         }
         addRows(file, rows, paths, id, trait, parent);
+    }
+
+    /**
+     * Adds the rows of the {@code player-editable} parameters of a file, each labeled by the text of its label key in
+     * the strings of the game; a group or a list of objects is left out.
+     *
+     * @param file The page of the file.
+     * @param rows The rows, filled.
+     * @param schema The schema of the file.
+     */
+    private void addPlayerParameters(FilePage file, List<Widget> rows, Schema schema)
+    {
+        final List<MemberPath> paths = new ArrayList<>();
+        final List<String> labels = new ArrayList<>();
+        for (int i = 0; schema != null && i < schema.getCount(); i++)
+        {
+            expandPlayer(paths, labels, new MemberPath("", schema.get(i)));
+        }
+        final String id = file.getKey().path();
+        for (int i = 0; i < paths.size(); i++)
+        {
+            final MemberPath member = paths.get(i);
+            if (!isGroupList(member.getParameter()))
+            {
+                final ParameterWidget widget = new ParameterWidget(id + SLASH + member.getName(),
+                                                                   member,
+                                                                   null,
+                                                                   labels.get(i));
+                rows.add(widget.getWidget());
+                file.add(widget);
+            }
+        }
+    }
+
+    /**
+     * Expands the rows of a parameter for a player: all of it when it is {@code player-editable}, the label of each
+     * row the text of its label key followed by the rest of the row name; the {@code player-editable} members of a
+     * group that is not.
+     *
+     * @param rows The rows, filled.
+     * @param labels The labels of the rows, filled.
+     * @param path The place of the parameter.
+     */
+    private void expandPlayer(List<MemberPath> rows, List<String> labels, MemberPath path)
+    {
+        final Parameter<?> parameter = path.getParameter();
+        if (parameter.isPlayerEditable())
+        {
+            final String label = editor.getDocumentSet().getPlayer().getStrings().get(parameter.getLabelKey());
+            final int from = rows.size();
+            expand(rows, path);
+            final String name = path.getName();
+            for (int i = from; i < rows.size(); i++)
+            {
+                final String rest = rows.get(i).getName().substring(name.length());
+                labels.add(rest.isEmpty() ? label : label + ' ' + rest.substring(1));
+            }
+        }
+        else if (parameter.getType() == Parameter.Type.OBJECT && parameter.getSchema() != null)
+        {
+            final Schema schema = parameter.getSchema();
+            for (int i = 0; i < schema.getCount(); i++)
+            {
+                expandPlayer(rows, labels, path.member(schema.get(i)));
+            }
+        }
     }
 
     /**

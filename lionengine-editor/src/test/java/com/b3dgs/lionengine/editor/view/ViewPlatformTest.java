@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.editor.swing;
+package com.b3dgs.lionengine.editor.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -49,10 +49,10 @@ import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
- * Test of the {@link EditorPlatform}, without display (desktop-editor.md decision 1, ADR-0364): its canvas never
+ * Test of the {@link ViewPlatform}, without display (desktop-editor.md decision 1, ADR-0364): its canvas never
  * shown, its fixed display, its requests reported, its start and its frames.
  */
-final class EditorPlatformTest
+final class ViewPlatformTest
 {
     /** Logical frame width. */
     private static final int WIDTH = 32;
@@ -60,7 +60,7 @@ final class EditorPlatformTest
     private static final int HEIGHT = 16;
 
     /** The platform tested. */
-    private final EditorPlatform platform = new EditorPlatform(WIDTH, HEIGHT, new Log().getSink());
+    private final ViewPlatform platform = new ViewPlatform(WIDTH, HEIGHT, new Log().getSink());
     /** Iterations run by the loop. */
     private int iterations;
     /** The loop, counting its iterations. */
@@ -188,6 +188,6 @@ final class EditorPlatformTest
         assertThrows(IllegalStateException.class, () -> platform.start(driver, inbox));
         final RenderBackend backend = new AwtRenderBackend(platform);
         assertThrows(IllegalStateException.class, () -> platform.attach(backend));
-        assertThrows(IllegalArgumentException.class, () -> new EditorPlatform(WIDTH, HEIGHT, null));
+        assertThrows(IllegalArgumentException.class, () -> new ViewPlatform(WIDTH, HEIGHT, null));
     }
 }

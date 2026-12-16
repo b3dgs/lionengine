@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
@@ -102,6 +103,7 @@ final class EditorFixture implements AutoCloseable
                                                   .min(0)
                                                   .max(10)
                                                   .basic()
+                                                  .playerEditable("all.count")
                                                   .defaultValue(Integer.valueOf(5));
     /** A bounded long with a step: a slider. */
     static final Parameter<Long> BIG = SCHEMA.longInteger("big")
@@ -195,6 +197,8 @@ final class EditorFixture implements AutoCloseable
     final UiInput input = new UiInput();
     /** The editor. */
     final LiveEditor editor;
+    /** The patches of a player, {@code null} for the development profile. */
+    final PlayerPatches patches;
     /** The image cache. */
     private final ImageCache cache;
     /** The sheets of the font. */
@@ -205,9 +209,20 @@ final class EditorFixture implements AutoCloseable
     private ViewTransform view = new ViewTransform(SCALE, ORIGIN_X, ORIGIN_Y);
 
     /**
-     * Creates the editor, the font and the entries.
+     * Creates the fixture of the development profile.
      */
     EditorFixture()
+    {
+        this(null, null);
+    }
+
+    /**
+     * Creates the fixture of a profile.
+     *
+     * @param scope The scope of a player, closed, {@code null} for the development profile.
+     * @param strings The strings of the game for a player, {@code null} for the development profile.
+     */
+    EditorFixture(PlayerScope scope, StringTable strings)
     {
         files.put(ALL, LiveTesting.bytes(ALL_FILE));
         files.put(GroupLists.KEY, LiveTesting.bytes(GroupLists.FILE));
@@ -220,16 +235,31 @@ final class EditorFixture implements AutoCloseable
         theme = new UiTheme(new BitmapFont(sheets.add(FONT, FONT_IMAGE, new SheetGrid(GLYPH, GLYPH)),
                                            CHARACTERS,
                                            ADVANCE));
-        editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                inbox,
-                                resources,
-                                List.of(LiveTesting.PARTICLES,
-                                        LiveTesting.objects(traits.registry),
-                                        ALL_FORMAT,
-                                        GroupLists.EDIT_FORMAT,
-                                        LevelFiles.FORMAT),
-                                new SaveStore(storage),
-                                new Log());
+        final List<EditFormat> formats = List.of(LiveTesting.PARTICLES,
+                                                 LiveTesting.objects(traits.registry),
+                                                 ALL_FORMAT,
+                                                 GroupLists.EDIT_FORMAT,
+                                                 LevelFiles.FORMAT);
+        if (scope == null)
+        {
+            patches = null;
+            editor = new LiveEditor(EditProfile.DEVELOPMENT,
+                                    inbox,
+                                    resources,
+                                    formats,
+                                    new SaveStore(storage),
+                                    new Log());
+        }
+        else
+        {
+            patches = new PlayerPatches(new SaveStore(storage), resources, formats, scope);
+            editor = new LiveEditor(inbox,
+                                    new Resources(patches.getProvider(), files),
+                                    formats,
+                                    patches,
+                                    strings,
+                                    new Log());
+        }
         objects.addObject(ALL, ALL_ID, 2.0, 1.0, 2.0, 2.0);
         objects.addObject(LiveTesting.CRATE, CRATE_ID, 2.0, 1.0, 1.0, 1.0);
         objects.addEffect(LiveTesting.DUST, DUST_ID, 5.0, 1.0);
