@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.file.FileProvider;
 
@@ -217,14 +218,71 @@ public final class Workspace
      */
     public Resources getResources(File file)
     {
+        return new Resources(new FileProvider(getFolder(file)));
+    }
+
+    /**
+     * Returns the resources a data file is read with, in the state of the editor (playtest-bots.md batch 2,
+     * ADR-0421): those of {@link #getResources(File)}, the documents opened from the same folder giving their edited
+     * bytes.
+     *
+     * @param file A data file of the project (never {@code null}).
+     * @return New read-only resources; they hold no stream.
+     * @throws IllegalArgumentException If the file is {@code null} or not a data file of the project.
+     */
+    Resources getEditedResources(File file)
+    {
+        final File folder = getFolder(file);
+        final Map<ResourceKey, byte[]> edited = new HashMap<>();
+        for (final Map.Entry<File, OpenedFile> entry : opened.entrySet())
+        {
+            if (folder.equals(getFolder(entry.getKey())))
+            {
+                final EditDocument document = entry.getValue().getDocument();
+                edited.put(document.getKey(), document.toBytes());
+            }
+        }
+        return new Resources(new EditedProvider(new FileProvider(folder), edited));
+    }
+
+    /**
+     * Finds the data file of a resource key (playtest-bots.md batch 2, ADR-0421): the first file of the project, in the
+     * order of {@link #getFiles()}, whose key under the folder of its resources is the key given.
+     *
+     * @param key The resource key, as a file names another (never {@code null}).
+     * @return The file, absolute and normalized, {@code null} if none.
+     */
+    File findData(String key)
+    {
+        File found = null;
+        final int count = fileList.size();
+        for (int i = 0; found == null && i < count; i++)
+        {
+            final File file = fileList.get(i).file();
+            if (key.equals(DataFiles.locate(file, fileFolders.get(i), registry.getRoots()).key()))
+            {
+                found = file;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Returns the folder of the resources of a data file.
+     *
+     * @param file A data file of the project.
+     * @return The folder.
+     * @throws IllegalArgumentException If the file is {@code null} or not a data file of the project.
+     */
+    private File getFolder(File file)
+    {
         final File path = normalize(file);
         final Integer index = indexes.get(path);
         if (index == null)
         {
             throw new IllegalArgumentException(NOT_DATA + file);
         }
-        final File folder = fileFolders.get(index.intValue());
-        return new Resources(new FileProvider(DataFiles.locate(path, folder, registry.getRoots()).folder()));
+        return DataFiles.locate(path, fileFolders.get(index.intValue()), registry.getRoots()).folder();
     }
 
     /**

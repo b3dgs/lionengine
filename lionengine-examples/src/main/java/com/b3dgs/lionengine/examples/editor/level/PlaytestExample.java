@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.examples.editor.level;
 
 import java.io.File;
+import java.io.InputStream;
 import java.io.PrintStream;
 import java.util.List;
 
@@ -39,6 +40,12 @@ import com.b3dgs.lionengine.input.ActionKind;
  * {@code jump} and the editor's {@code ended}), writes the report and the pictures of the steps asked, and exits with
  * {@code 0} when every expectation passed, {@code 1} when one failed or the script is invalid, {@code 2} on a usage,
  * input or output error. The same script gives the same report.
+ * </p>
+ *
+ * <p>
+ * The agent server of the same launcher ({@code serve <folder>}) gives the tools {@code playtest_probes} and
+ * {@code playtest} (ADR-0421): an agent changes the level with {@code apply}, runs a script on the level as edited,
+ * sees it fail, then undoes or saves.
  * </p>
  *
  * @since 11.0.0
@@ -91,6 +98,26 @@ public final class PlaytestExample
         };
         return EditorLauncher.launch(args, out, err, new EngineExtension(), PlaytestExample::register);
         // #endregion playtest
+    }
+
+    /**
+     * Serves a project to an agent, the playtest tools on the hook of the game.
+     *
+     * @param folder The project folder.
+     * @param in The standard input, the requests of the agent.
+     * @param out The standard output, the answers.
+     * @param err The standard error.
+     * @return The exit code of the command.
+     */
+    public static int serve(File folder, InputStream in, PrintStream out, PrintStream err)
+    {
+        // #region playtest-server
+        final String[] args =
+        {
+            "serve", folder.getPath()
+        };
+        return EditorLauncher.launch(args, in, out, err, new EngineExtension(), PlaytestExample::register);
+        // #endregion playtest-server
     }
 
     /**

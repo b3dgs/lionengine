@@ -18,9 +18,11 @@ package com.b3dgs.lionengine.examples.editor.level;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -188,5 +190,67 @@ final class PlaytestExampleTest
         assertEquals("failed", expectation.get("result").asString());
         assertEquals(root.get("steps").asInt(), expectation.get("step").asInt());
         assertEquals("FELL", expectation.get("value").asString());
+    }
+
+    /**
+     * Returns the report of an answer of the agent server.
+     *
+     * @param line The answer.
+     * @return The report.
+     */
+    private static JsonObject report(String line)
+    {
+        final JsonReader reader = new JsonReader();
+        final JsonObject result = reader.read(line, "answer").asObject().get("result").asObject();
+        assertFalse(result.get("isError").asBoolean(), line);
+        final String text = result.get("content").asArray().get(0).asObject().get("text").asString();
+        return reader.read(text, "report").asObject();
+    }
+
+    /**
+     * Test the agent server: the script reaching the exit passes; the agent widens the gap of the level without
+     * saving it, the same script fails, the runner fallen; the level on the disk unchanged.
+     *
+     * @param folder The project folder.
+     * @throws IOException If a file cannot be read or written.
+     */
+    @Test
+    void testServe(@TempDir Path folder) throws IOException
+    {
+        project(folder);
+        final byte[] level = Files.readAllBytes(folder.resolve(LevelPreviewExample.LEVEL));
+        final String input = """
+                {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}}
+                {"jsonrpc": "2.0", "method": "notifications/initialized"}
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "playtest", \
+                "arguments": {"path": "%1$s"}}}
+                {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "apply", \
+                "arguments": {"path": "%2$s", "operations": [{"op": "replace", "path": "/layers/0/rows/0", \
+                "value": "0 0 1 . . . . 3"}], "label": "Widen the gap"}}}
+                {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "playtest", \
+                "arguments": {"path": "%1$s"}}}
+                """.formatted(PlaytestExample.EXIT_SCRIPT, LevelPreviewExample.LEVEL);
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        final ByteArrayOutputStream err = new ByteArrayOutputStream();
+        final int code;
+        try (PrintStream outStream = new PrintStream(out, true, StandardCharsets.UTF_8);
+             PrintStream errStream = new PrintStream(err, true, StandardCharsets.UTF_8))
+        {
+            code = PlaytestExample.serve(folder.toFile(),
+                                         new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)),
+                                         outStream,
+                                         errStream);
+        }
+        assertEquals(0, code, () -> err.toString(StandardCharsets.UTF_8));
+        final String[] lines = out.toString(StandardCharsets.UTF_8).split("\n");
+        assertEquals(4, lines.length, () -> out.toString(StandardCharsets.UTF_8));
+
+        final JsonObject passed = report(lines[1]);
+        assertEquals("passed", passed.get("result").asString());
+        assertEquals("EXITED", passed.get("values").asObject().get("state").asString());
+        final JsonObject failed = report(lines[3]);
+        assertEquals("failed", failed.get("result").asString());
+        assertEquals("FELL", failed.get("values").asObject().get("state").asString());
+        assertArrayEquals(level, Files.readAllBytes(folder.resolve(LevelPreviewExample.LEVEL)));
     }
 }

@@ -300,15 +300,16 @@ final class AgentServer
      */
     private static void write(JsonWriter writer, ToolResult result)
     {
-        writer.beginObject().name(CONTENT).beginArray().beginObject();
-        if (result.image() == null)
+        writer.beginObject().name(CONTENT).beginArray();
+        if (result.text() != null)
         {
-            writer.name(TYPE).value(TEXT).name(TEXT).value(result.text());
+            writer.beginObject().name(TYPE).value(TEXT).name(TEXT).value(result.text()).endObject();
         }
-        else
+        for (final String image : result.images())
         {
-            writer.name(TYPE).value("image").name("data").value(result.image()).name("mimeType").value("image/png");
+            writer.beginObject().name(TYPE).value("image").name("data").value(image);
+            writer.name("mimeType").value("image/png").endObject();
         }
-        writer.endObject().endArray().name("isError").value(result.error()).endObject();
+        writer.endArray().name("isError").value(result.error()).endObject();
     }
 }

@@ -27,11 +27,12 @@ import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
- * The tools of the agent server (editor-agents.md decisions 3 and 4, ADR-0415, ADR-0416): their definitions, which
- * {@code tools/list} gives, and their calls. A call names its file by a path of {@link AgentFiles}; a file that is not
- * a data file of the project, a format without schema, a file the engine refuses or a change it refuses is a result
- * marked as an error, never an error of the protocol. Before each call, the files of the opened documents are checked
- * against the disk as the window checks them when it regains the focus.
+ * The tools of the agent server (editor-agents.md decisions 3 and 4, ADR-0415, ADR-0416; the playtest tools of
+ * playtest-bots.md batch 2, ADR-0421): their definitions, which {@code tools/list} gives, and their calls. A call
+ * names its file by a path of {@link AgentFiles}; a file that is not a data file of the project, a format without
+ * schema, a file the engine refuses or a change it refuses is a result marked as an error, never an error of the
+ * protocol. Before each call, the files of the opened documents are checked against the disk as the window checks
+ * them when it regains the focus.
  */
 final class AgentTools
 {
@@ -55,6 +56,12 @@ final class AgentTools
     static final String RENDER = "render";
     /** Tool saving. */
     static final String SAVE = "save";
+    /** Tool giving the actions and probes of the game. */
+    static final String PLAYTEST_PROBES = "playtest_probes";
+    /** Tool running a playtest script. */
+    static final String PLAYTEST = "playtest";
+    /** Argument of a script given inline. */
+    static final String SCRIPT = "script";
     /** Argument of the operations. */
     static final String OPERATIONS = "operations";
     /** Argument of a label. */
@@ -123,6 +130,17 @@ final class AgentTools
                        text(JOURNAL,
                             "The journal file to write, absolute or relative to the first folder of the project.",
                             false)));
+        tools.add(tool(PLAYTEST_PROBES,
+                       "Gives the actions of the game with their kind and the probes a playtest script reads, with "
+                                        + "their type, unit and description; refused when the launcher gives no "
+                                        + "playtest hook."));
+        tools.add(tool(PLAYTEST,
+                       "Runs a playtest script (format lionengine.playtest) headless at the fixed step on its level as "
+                                 + "edited, not saved: the report, then the pictures of its frames as PNG images.",
+                       text(PATH, "Path of a script file of the project, as list_files gives it; or script.", false),
+                       ToolDefinition.Parameter.object(SCRIPT,
+                                                       "A script not saved, the JSON object of a script file; or "
+                                                               + "give path.")));
         return List.copyOf(tools);
     }
 
@@ -170,6 +188,8 @@ final class AgentTools
     private final AgentQueries queries;
     /** The changes. */
     private final AgentChanges changes;
+    /** The playtests. */
+    private final AgentPlaytest playtests;
 
     /**
      * Creates the tools of a workspace.
@@ -181,6 +201,7 @@ final class AgentTools
         this.workspace = workspace;
         queries = new AgentQueries(workspace);
         changes = new AgentChanges(workspace);
+        playtests = new AgentPlaytest(workspace);
     }
 
     /**
@@ -249,6 +270,14 @@ final class AgentTools
         else if (GET_SCHEMA.equals(name))
         {
             result = schema(args);
+        }
+        else if (PLAYTEST_PROBES.equals(name))
+        {
+            result = playtests.probes();
+        }
+        else if (PLAYTEST.equals(name))
+        {
+            result = playtests.run(args.text(PATH), args.object(SCRIPT));
         }
         else
         {

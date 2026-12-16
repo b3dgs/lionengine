@@ -140,4 +140,26 @@ final class ToolArguments
         }
         return array;
     }
+
+    /**
+     * Returns an object argument.
+     *
+     * @param name The name.
+     * @return The object, {@code null} if not given.
+     * @throws InvalidParamsException If it is not an object.
+     */
+    JsonObject object(String name) throws InvalidParamsException
+    {
+        final JsonValue value = arguments.get(name);
+        JsonObject object = null;
+        if (value != null)
+        {
+            if (value.getKind() != JsonValue.Kind.OBJECT)
+            {
+                throw new InvalidParamsException(ARGUMENT + name + " not an object");
+            }
+            object = value.asObject();
+        }
+        return object;
+    }
 }
