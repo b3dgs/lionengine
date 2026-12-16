@@ -70,7 +70,7 @@ record ToolDefinition(String name, String description, List<Parameter> parameter
      * An argument of a tool.
      *
      * @param name The name.
-     * @param type The JSON Schema type: {@code string}, {@code integer}, {@code array}.
+     * @param type The JSON Schema type: {@code string}, {@code integer}, {@code object}, {@code array}.
      * @param items The type of the elements of an array, {@code null} for another type.
      * @param description What it is.
      * @param required {@code true} if it must be given.
@@ -101,6 +101,18 @@ record ToolDefinition(String name, String description, List<Parameter> parameter
         static Parameter count(String name, String description, boolean required)
         {
             return new Parameter(name, "integer", null, description, required);
+        }
+
+        /**
+         * Creates an object argument.
+         *
+         * @param name The name.
+         * @param description What it is.
+         * @return The argument, optional.
+         */
+        static Parameter object(String name, String description)
+        {
+            return new Parameter(name, OBJECT, null, description, false);
         }
 
         /**

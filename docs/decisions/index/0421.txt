@@ -1,0 +1,1 @@
+index: - [`ADR-0421`](0421-the-playtest-tools-of-the-agent-server.md) — The playtest tools of the agent server: `playtest_probes` and `playtest`, a script from a file or inline run on the levels as edited, the report then the pictures as image contents (ACCEPTED, 2026-12-16).

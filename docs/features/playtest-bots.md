@@ -160,6 +160,7 @@ Decisions 1 to 3 and the first game were taken by the owner on 2026-12-16; decis
 Validated on 2026-12-16. Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
 - **Batch 1, done (2026-12-16, [ADR-0420](../decisions/0420-the-playtest-scripts-and-report-of-the-editor.md)).** In `editor`: the public hook `PlaytestGame` (`getProbes`, `start`), its run `PlaytestRun` (`step(ActionFrame)`, `getValue`, `isEnded`, `draw`, `close`), the records `PlaytestContext` and `PlaytestProbe`, `EditorRegistry.setPlaytest` and `getPlaytest`; the format `lionengine.playtest` registered by `EngineExtension` (its schema exported by `schema`, its scripts checked by `validate`); the run, the report `lionengine.playtest-report` and the command `playtest` (package-private). `ViewPlatform` moved from `editor.view` to the root package of `editor`, asked by the owner, so the command line draws the pictures on it. Example `PlaytestExample` in `examples`: a box running and jumping in the meadow of the examples, its scripts `playtest/meadow-exit.json` (passed) and `playtest/meadow-gap.json` (failed at its last step). Tests: `PlaytestCommandTest`, `PlaytestProbeTest`, `PlaytestExampleTest`. Details the page left open and ADR-0420 fixes: the actions of an event and the probes of an expectation are checked only when the launcher gives a hook (`validate` without one checks the form of a script, since the launcher of `ecs` registers actions of its own); a run with no expectation runs every step (the early stop needs at least one expectation); an `at` or `by` not decided when the play ends fails at the last step run; a picture of a step after the end of the run is not drawn; a value of a probe of another type than declared stops the command with exit `2`.
+- **Batch 2, done (2026-12-16, [ADR-0421](../decisions/0421-the-playtest-tools-of-the-agent-server.md)).** The tools `playtest_probes` and `playtest` of the agent server (`AgentPlaytest`, package-private): a script from a file of the project, in its edited state, or given inline as `script`; the level and the files it names read with the documents opened in the server as edited (`EditedProvider`, `Workspace.getEditedResources`), the disk never written; the report as a text then the pictures as image contents (a tool result is now a text and images, `ToolResult`). `PlaytestExample.serve` serves the meadow with its hook. [`../agent-workflow.md`](../agent-workflow.md), "Editing data with the editor", gains "Playtesting a level". Tests: `AgentPlaytestTest`, `PlaytestExampleTest.testServe` (the gap of the meadow widened through `apply`: the script reaching the exit fails, the runner fallen, the level on the disk unchanged). Details the page left open and ADR-0421 fixes: an inline script reads its level from the data file of the project whose key it names; its problems name their field under the request (`$.params.arguments.script...`); the report of the server has `script` `null` inline and the `file` of each picture `null`.
 
 ## Acceptance criteria
 
@@ -176,6 +177,6 @@ phase: later (editor)
 modules: `editor`, `examples`; batch 3 `showcase`, `showcase-editor`
 requirements: REQ-EDIT-013, REQ-EDIT-010
 batches: 3
-done: 1
-remaining: 2 to 3; next: batch 2 (the agent tools)
+done: 1 to 2
+remaining: 3; next: batch 3 (Fox Hop's meadow)
 -->

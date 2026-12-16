@@ -16,17 +16,20 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.List;
 
 /**
  * The result of a tool of the agent server (editor-agents.md decision 3, ADR-0415): a text content, JSON written on
- * one line, or a PNG image content, marked as an error when the tool refused.
+ * one line, then PNG image contents, marked as an error when the tool refused. The tool {@code playtest} gives its
+ * report then its pictures (ADR-0421).
  *
- * @param text The text, {@code null} for an image.
- * @param image The PNG bytes of an image in base64, {@code null} for a text.
+ * @param text The text, {@code null} for an image alone.
+ * @param images The PNG bytes of the images in base64, in order, after the text (never {@code null}).
  * @param error {@code true} if the tool refused: the text says why.
  */
-record ToolResult(String text, String image, boolean error)
+record ToolResult(String text, List<String> images, boolean error)
 {
     /**
      * Creates the result of a text.
@@ -36,7 +39,7 @@ record ToolResult(String text, String image, boolean error)
      */
     static ToolResult text(String text)
     {
-        return new ToolResult(text, null, false);
+        return new ToolResult(text, List.of(), false);
     }
 
     /**
@@ -47,7 +50,7 @@ record ToolResult(String text, String image, boolean error)
      */
     static ToolResult refused(String message)
     {
-        return new ToolResult(message, null, true);
+        return new ToolResult(message, List.of(), true);
     }
 
     /**
@@ -58,6 +61,23 @@ record ToolResult(String text, String image, boolean error)
      */
     static ToolResult image(byte[] png)
     {
-        return new ToolResult(null, Base64.getEncoder().encodeToString(png), false);
+        return new ToolResult(null, List.of(Base64.getEncoder().encodeToString(png)), false);
+    }
+
+    /**
+     * Creates the result of a text followed by images.
+     *
+     * @param text The text.
+     * @param pngs The PNG bytes of the images, in order.
+     * @return The result.
+     */
+    static ToolResult text(String text, List<byte[]> pngs)
+    {
+        final List<String> images = new ArrayList<>();
+        for (final byte[] png : pngs)
+        {
+            images.add(Base64.getEncoder().encodeToString(png));
+        }
+        return new ToolResult(text, List.copyOf(images), false);
     }
 }

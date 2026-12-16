@@ -47,10 +47,11 @@ final class PlaytestReport
     /**
      * Writes a report.
      *
-     * @param source The name of the script, as given.
+     * @param source The name of the script, as given, {@code null} for a script given inline to the agent server.
      * @param script The script.
      * @param result The result of its run.
-     * @param files The names of the pictures written, one per picture of the result, in its order.
+     * @param files The names of the pictures written, one per picture of the result, in its order; a name
+     *            {@code null} for a picture given as an image content of the agent server.
      * @return The bytes of the report, UTF-8, with a final line break.
      */
     static byte[] write(String source, PlaytestScript script, PlaytestResult result, List<String> files)
@@ -59,7 +60,7 @@ final class PlaytestReport
         writer.beginObject();
         writer.name("format").value(FORMAT);
         writer.name("version").value(VERSION);
-        writer.name("script").value(source);
+        writeText(writer.name("script"), source);
         writer.name("level").value(script.level());
         writer.name("seed");
         if (script.seed() == null)
@@ -90,16 +91,31 @@ final class PlaytestReport
         final int count = files.size();
         for (int i = 0; i < count; i++)
         {
-            writer.beginObject()
-                  .name(STEP)
-                  .value(result.frames().get(i).step())
-                  .name("file")
-                  .value(files.get(i))
-                  .endObject();
+            writer.beginObject().name(STEP).value(result.frames().get(i).step());
+            writeText(writer.name("file"), files.get(i));
+            writer.endObject();
         }
         writer.endArray();
         writer.endObject();
         return writer.toBytes();
+    }
+
+    /**
+     * Writes a text or {@code null}.
+     *
+     * @param writer The writer, at a value.
+     * @param text The text, {@code null} for none.
+     */
+    private static void writeText(JsonWriter writer, String text)
+    {
+        if (text == null)
+        {
+            writer.nullValue();
+        }
+        else
+        {
+            writer.value(text);
+        }
     }
 
     /**
