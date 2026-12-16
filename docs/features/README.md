@@ -69,6 +69,9 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | E4 | [`object-editors.md`](object-editors.md) | `editor`, `editor-swing`; batch 1 `ecs`; batch 2 `debug`; batches 4, 5 and 8 `examples`; batch 8 `showcase-editor` | REQ-EDIT-012, REQ-EDIT-006, REQ-DEBUG-004 |
 | E5 | [`level-format.md`](level-format.md) | new `level`; `editor`, `editor-swing`, `edit-live`; batch 1 `tilemap`; batch 2 `ecs`; batch 5 `composition`; `examples`; batches 13 and 14 `showcase`, `showcase-editor` | REQ-EDIT-008, REQ-EDIT-003, REQ-EDIT-010, REQ-EDIT-006, REQ-EDIT-004 |
 | E6 | [`editor-attachment.md`](editor-attachment.md) | new `edit-session`; `editor`, `editor-swing`; batch 1 `network`; batch 2 `edit-live`; `examples`; batches 6 and 7 `showcase`, `showcase-editor`, `android/showcase`; batch 8 `scripts`, `android/showcase` | REQ-EDIT-005, REQ-EDIT-004, REQ-EDIT-007, REQ-NET-002 |
+| E7 | [`player-editor.md`](player-editor.md) | `edit-live`; `examples`; batch 4 `showcase`; batch 5 `android/showcase` | REQ-EDIT-005, REQ-EDIT-004, REQ-EDIT-007, REQ-EDIT-002 |
+| E7 | [`editor-agents.md`](editor-agents.md) | `editor`; batch 3 `showcase-editor` | REQ-EDIT-010, REQ-EDIT-006 |
+| E7 | [`editor-distribution.md`](editor-distribution.md) | none of the engine; `scripts`, `.github/workflows` | REQ-EDIT-011 |
 
 <!-- generated:end feature-pages -->
 
@@ -139,7 +142,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | 4 | 1 (2026-12-07, ADR-0251), 2 (2026-12-07, ADR-0252), 3 (2026-12-09, ADR-0253), 4 (2026-12-07, ADR-0254) | none |
 | 5–6 | [`perspective-floor.md`](perspective-floor.md) | 4 | 1 (2026-12-08, ADR-0258), 2 (2026-12-08, ADR-0259), 3 (2026-12-08, ADR-0260), 4 (2026-12-08, ADR-0289) | none |
 | 6 | [`real-time-strategy.md`](real-time-strategy.md) | 8 | 1 (2026-12-08, ADR-0283), 2 (2026-12-09, ADR-0284), 3 (2026-12-09, ADR-0285), 4 (2026-12-09, ADR-0286), 5 (2026-12-09, ADR-0287), 6 (2026-12-09, ADR-0288), 7 (2026-12-09, ADR-0290), 8 (2026-12-09, ADR-0296) | none |
-| E0–E7 | [`editor.md`](editor.md) | phases E0 to E7 (one feature page each) | E0 (2026-12-10, ADR-0330 to ADR-0337 accepted), E1 (2026-12-10; ADR-0341 and ADR-0342 accepted on 2026-12-11), E2 (2026-12-11, pull requests #1329 and #1331; ADR-0343 to ADR-0349 and ADR-0354), E3 (2026-12-12, ADR-0360 to ADR-0367), E4 (2026-12-12, ADR-0370 to ADR-0377), E5 (2026-12-13, ADR-0379 to ADR-0392) | E6 to E7; next: the batches of phase E6 ([`editor-attachment.md`](editor-attachment.md), validated on 2026-12-15) |
+| E0–E7 | [`editor.md`](editor.md) | phases E0 to E7 (one feature page each) | E0 (2026-12-10, ADR-0330 to ADR-0337 accepted), E1 (2026-12-10; ADR-0341 and ADR-0342 accepted on 2026-12-11), E2 (2026-12-11, pull requests #1329 and #1331; ADR-0343 to ADR-0349 and ADR-0354), E3 (2026-12-12, ADR-0360 to ADR-0367), E4 (2026-12-12, ADR-0370 to ADR-0377), E5 (2026-12-13, ADR-0379 to ADR-0392), E6 (2026-12-15, pull request #1365; ADR-0400 to ADR-0404 and ADR-0406 to ADR-0408) | E7; next: the batches of phase E7 ([`player-editor.md`](player-editor.md), [`editor-agents.md`](editor-agents.md), [`editor-distribution.md`](editor-distribution.md), validated on 2026-12-16) |
 | E1 | [`parameter-schemas.md`](parameter-schemas.md) | 9 | 1 (2026-12-10, ADR-0331); maps and alternatives added before batch 2 (2026-12-10, ADR-0338); 2 (2026-12-10, ADR-0331, ADR-0338); 3 (2026-12-10, ADR-0331, ADR-0338); schema constraints (2026-12-10, ADR-0339); 5 (2026-12-10, ADR-0331, nothing to migrate); 4 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 6 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); 7 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); unions and text lengths (2026-12-10, ADR-0340); 8 (2026-12-10, ADR-0331, ADR-0338, ADR-0340); 9 (2026-12-10, ADR-0331, ADR-0338, ADR-0339); free JSON value (2026-12-11, ADR-0346) | none; next: none (the migration is complete; a game factory may register without a schema, owner decision of 2026-12-10) |
 | E1 | [`editor-command-line.md`](editor-command-line.md) | 4 | 1 (2026-12-10, ADR-0341), 2 (2026-12-10, ADR-0341), 3 (2026-12-10, ADR-0342), 4 (2026-12-10) | none |
 | E2 | [`edit-documents.md`](edit-documents.md) | 5 | 1 (2026-12-11, ADR-0343), 2 (2026-12-11, ADR-0344), 3 (2026-12-11, ADR-0345), 4 (2026-12-11), 5 (2026-12-11, ADR-0348) | none |
@@ -149,6 +152,9 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | E4 | [`object-editors.md`](object-editors.md) | 8 | 1 to 8 (2026-12-12, ADR-0372, ADR-0370, ADR-0371, ADR-0373, ADR-0374, ADR-0375, ADR-0376, ADR-0377 (batch 2, renumbered from 0369, which the base took)) | none; next: the page of phase E5 |
 | E5 | [`level-format.md`](level-format.md) | 14 | 1 (2026-12-12, ADR-0388), 2 (2026-12-12, ADR-0379), 3 (2026-12-12, ADR-0380), 4 (2026-12-12, ADR-0381), 5 (2026-12-12, ADR-0383), 6 (2026-12-12, ADR-0384), 7 (2026-12-12, ADR-0386), 8 (2026-12-12, ADR-0382), 9 (2026-12-12, ADR-0387), 10 (2026-12-12, ADR-0389), 11 (2026-12-13, ADR-0391), 12 (2026-12-12, ADR-0385), 13 (2026-12-13, ADR-0390), 14 (2026-12-13, ADR-0392) | none |
 | E6 | [`editor-attachment.md`](editor-attachment.md) | 8 | 1 (2026-12-15, ADR-0400), 2 (2026-12-15, ADR-0401), 3 (2026-12-15, ADR-0402), 4 (2026-12-15, ADR-0403), 5 (2026-12-15, ADR-0404), 6 (2026-12-15, ADR-0406), 7 (2026-12-15, ADR-0407), 8 (2026-12-15, ADR-0408) | none |
+| E7 | [`player-editor.md`](player-editor.md) | 5 | none | 1 to 5 |
+| E7 | [`editor-agents.md`](editor-agents.md) | 3 | none | 1 to 3 |
+| E7 | [`editor-distribution.md`](editor-distribution.md) | 2 | none | 1 to 2 |
 
 <!-- generated:end batch-status -->
 
