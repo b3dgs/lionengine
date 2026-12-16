@@ -83,6 +83,8 @@ final class Hud
     private static final String PAUSED = "hud.paused";
     /** Key of the message at the start. */
     private static final String READY = "hud.ready";
+    /** Key of the line under it when changes of the meadow of the player no longer apply, plural. */
+    private static final String SKIPPED = "edit.skipped";
     /** Key of the message of a game over. */
     private static final String OVER = "hud.over";
     /** Key of the first part of the message of a cleared level, ending with its space. */
@@ -102,6 +104,8 @@ final class Hud
     private final GameText text;
     /** The texts of the game. */
     private final GameStrings strings;
+    /** The meadow of the player, which tells the changes lost at its last load. */
+    private final MyMeadow meadow;
     /** Score as text, reused. */
     private final StringBuilder buffer = new StringBuilder();
 
@@ -116,6 +120,7 @@ final class Hud
         commands = game.getCommands();
         text = game.getText();
         strings = game.getStrings();
+        meadow = game.getMyMeadow();
     }
 
     /**
@@ -165,6 +170,12 @@ final class Hud
         else if (state == StageState.READY)
         {
             text.drawCentered(strings.get(READY), center, MESSAGE_Y, MESSAGE_SCALE, YELLOW);
+            if (meadow.getLost() > 0)
+            {
+                buffer.setLength(0);
+                strings.appendPlural(buffer, SKIPPED, meadow.getLost());
+                text.drawCentered(buffer, center, DETAIL_Y, 1, MenuScene.WHITE);
+            }
         }
         else if (state == StageState.OVER)
         {

@@ -17,6 +17,23 @@
     "hud.over": "FIM DE JOGO",
     "hud.clear.start": "NÍVEL ",
     "hud.clear.end": "CONCLUÍDO!",
-    "touch.jump": "PULO"
+    "touch.jump": "PULO",
+    "option.my_play": "JOGAR MEU PRADO",
+    "option.my_edit": "EDITAR MEU PRADO",
+    "option.my_reset": "REINICIAR MEU PRADO",
+    "edit.undo": "DESFAZER",
+    "edit.redo": "REFAZER",
+    "edit.close": "PRONTO",
+    "edit.refused": "NÃO PERMITIDO AQUI",
+    "edit.remove": "REMOVER",
+    "edit.place": "COLOCAR",
+    "edit.object.hedgehog": "OURIÇO",
+    "edit.object.beetle": "BESOURO",
+    "edit.object.bee": "ABELHA",
+    "edit.object.bat": "MORCEGO",
+    "edit.object.post": "POSTE",
+    "edit.object.light-crate": "CAIXA",
+    "level.monster.kind": "ESPÉCIE",
+    "edit.skipped": {"one": "{n} ALTERAÇÃO JÁ NÃO SE APLICA", "other": "{n} ALTERAÇÕES JÁ NÃO SE APLICAM"}
   }
 }

@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.edit.live;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 import com.b3dgs.lionengine.DefinitionException;
@@ -487,33 +486,12 @@ final class LevelMode
         final List<LevelObject> kept = new ArrayList<>();
         for (int i = 0; i < offered.size(); i++)
         {
-            if (indexOf(listed, offered.get(i)) >= 0)
+            if (DefinitionMatch.indexOf(listed, offered.get(i)) >= 0)
             {
                 kept.add(offered.get(i));
             }
         }
         return kept;
-    }
-
-    /**
-     * Returns the index of the definition of an object: the same file and registry id.
-     *
-     * @param definitions The definitions.
-     * @param object The object.
-     * @return The index, {@code -1} if none.
-     */
-    private static int indexOf(List<LevelObject> definitions, LevelObject object)
-    {
-        int found = -1;
-        for (int i = 0; i < definitions.size() && found < 0; i++)
-        {
-            final LevelObject definition = definitions.get(i);
-            if (Objects.equals(definition.file(), object.file()) && Objects.equals(definition.id(), object.id()))
-            {
-                found = i;
-            }
-        }
-        return found;
     }
 
     /**
@@ -582,7 +560,7 @@ final class LevelMode
         }
         else
         {
-            final int index = indexOf(definitions, object);
+            final int index = DefinitionMatch.indexOf(definitions, object);
             label = index < 0 ? "" : player.text(keyOf(definitions.get(index)));
         }
         return label;

@@ -198,3 +198,5 @@
 + REQ-EDIT-005 | ADR | ADR-0410
 + REQ-EDIT-005 | Tests | player-editor batch 3 (2026-12-16): `PlayerEditorTest` of `edit-live` (a change saved and read again by new patches, undo and redo left out of the patch, a document opened again after a save, a change out of the scope refused, the inspector of a player and its labels, the level mode with every operation and limited, the arguments), `PlayerEditExampleTest` of `examples`
 + REQ-EDIT-005 | ADR | ADR-0411
++ REQ-EDIT-005 | Tests | player-editor batch 4 (2026-12-16): `PlayerMeadowTest` of `showcase` (a crate placed in the editor of a player, saved and read by a new game, a change out of the scope refused, the reset, the close button, a change that no longer applies counted, no writable storage)
++ REQ-EDIT-005 | ADR | ADR-0412

@@ -17,6 +17,23 @@
     "hud.over": "GAME OVER",
     "hud.clear.start": "LEVEL ",
     "hud.clear.end": "CLEAR!",
-    "touch.jump": "JUMP"
+    "touch.jump": "JUMP",
+    "option.my_play": "PLAY MY MEADOW",
+    "option.my_edit": "EDIT MY MEADOW",
+    "option.my_reset": "RESET MY MEADOW",
+    "edit.undo": "UNDO",
+    "edit.redo": "REDO",
+    "edit.close": "DONE",
+    "edit.refused": "NOT ALLOWED HERE",
+    "edit.remove": "REMOVE",
+    "edit.place": "PLACE",
+    "edit.object.hedgehog": "HEDGEHOG",
+    "edit.object.beetle": "BEETLE",
+    "edit.object.bee": "BEE",
+    "edit.object.bat": "BAT",
+    "edit.object.post": "POST",
+    "edit.object.light-crate": "CRATE",
+    "level.monster.kind": "KIND",
+    "edit.skipped": {"one": "{n} CHANGE NO LONGER APPLIES", "other": "{n} CHANGES NO LONGER APPLY"}
   }
 }

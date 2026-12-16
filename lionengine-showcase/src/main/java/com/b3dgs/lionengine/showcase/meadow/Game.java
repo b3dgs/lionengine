@@ -27,7 +27,6 @@ import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
@@ -63,36 +62,6 @@ public final class Game extends ShowcaseGame
     private static final String NAME = "meadow";
     /** Initial capacity of the render commands, above the busiest frame. */
     private static final int COMMANDS = 1024;
-    /** Events with a sound, by priority. */
-    private static final int[] EVENTS =
-    {
-        Stage.EVENT_OVER,
-        Stage.EVENT_DIE,
-        Stage.EVENT_CLEAR,
-        Stage.EVENT_LIFE,
-        Stage.EVENT_HURT,
-        Stage.EVENT_HEART,
-        Stage.EVENT_STOMP,
-        Stage.EVENT_COIN,
-        Stage.EVENT_BUMP,
-        Stage.EVENT_JUMP,
-        Stage.EVENT_SPLASH
-    };
-    /** Sounds of the events, in the same order. */
-    private static final ResourceKey[] EFFECTS =
-    {
-        Assets.OVER,
-        Assets.DIE,
-        Assets.CLEAR,
-        Assets.LIFE,
-        Assets.HURT,
-        Assets.HEART,
-        Assets.STOMP,
-        Assets.COIN,
-        Assets.BUMP,
-        Assets.JUMP,
-        Assets.SPLASH
-    };
 
     /**
      * Returns the actions the game declares, those of its default bindings: the editor launcher of the game gives them
@@ -179,6 +148,8 @@ public final class Game extends ShowcaseGame
     private final Raster raster;
     /** Dust of the fox and sparkles of the coins. */
     private final Particles particles;
+    /** The meadow of the player. */
+    private final MyMeadow myMeadow;
 
     /**
      * Creates the game and loads the level and the images.
@@ -194,11 +165,12 @@ public final class Game extends ShowcaseGame
         super(platform, renderer, resources, COMMANDS, clock, log);
         this.resources = resources;
         assets = new Assets(resources, renderer.getTextureStore());
-        sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
+        sounds = SoundEvents.createSounds(resources);
         setFont(assets.getFont());
         backdrop = new Backdrop(assets, getCommands());
         raster = Raster.create(resources, assets, renderer.getTextureStore());
         particles = Particles.create(resources, assets, renderer.getTextureStore());
+        myMeadow = MyMeadow.create(this, log);
     }
 
     @Override
@@ -266,6 +238,7 @@ public final class Game extends ShowcaseGame
         {
             editing.exit();
         }
+        myMeadow.close();
         if (probe != null)
         {
             probe.close();
@@ -334,6 +307,27 @@ public final class Game extends ShowcaseGame
     Editing getEditing()
     {
         return editing;
+    }
+
+    /**
+     * Returns the editor of the play scene, by what it starts with: the in-game editor of a development build with the
+     * shipped meadow, the editor of a player to edit their meadow, none to play it.
+     *
+     * @return The editor, {@code null} for none.
+     */
+    Editing getSceneEditing()
+    {
+        return myMeadow.select(editing);
+    }
+
+    /**
+     * Returns the meadow of the player.
+     *
+     * @return The meadow of the player.
+     */
+    MyMeadow getMyMeadow()
+    {
+        return myMeadow;
     }
 
     /**

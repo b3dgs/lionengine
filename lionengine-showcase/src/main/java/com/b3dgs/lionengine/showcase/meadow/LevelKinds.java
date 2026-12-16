@@ -27,7 +27,8 @@ import com.b3dgs.lionengine.composition.LevelObjectKind;
 /**
  * The object kinds the level places by registry id, with the schemas of their values (level-format.md decision 27,
  * ADR-0390): the monsters, {@value #MONSTER}, whose value {@value #KIND} is the name of a {@link Kind}, a choice of
- * {@code hedgehog}, {@code beetle}, {@code bee} and {@code bat}. The builder of the objects of the level
+ * {@code hedgehog}, {@code beetle}, {@code bee} and {@code bat}, which a player may change in their meadow
+ * ({@link MyMeadow}). The builder of the objects of the level
  * ({@link com.b3dgs.lionengine.composition.LevelObjects}) reads the values of each monster through the factory of its
  * id and creates it through the {@link Spawner} of the life; the editor reads the ids and the schemas only.
  */
@@ -37,6 +38,8 @@ final class LevelKinds
     static final String MONSTER = "foxhop:monster";
     /** Value of the kind of a monster. */
     static final String KIND = "kind";
+    /** Key of the label of the kind of a monster, a value a player changes in their meadow (player-editor.md). */
+    static final String KIND_LABEL = "level.monster.kind";
     /** The spawner of the editor and of the check of the values, which never creates an object. */
     static final Spawner NOT_BUILT = LevelKinds::notBuilt;
 
@@ -46,6 +49,7 @@ final class LevelKinds
     private static final Parameter<String> MONSTER_KIND = MONSTER_SCHEMA.choice(KIND, names())
                                                                         .description("Kind of the monster: how it "
                                                                                      + "moves and how fast.")
+                                                                        .playerEditable(KIND_LABEL)
                                                                         .required();
 
     static

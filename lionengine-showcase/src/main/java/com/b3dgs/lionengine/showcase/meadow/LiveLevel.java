@@ -21,6 +21,8 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.dynamics.RigidBody;
+import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.live.LevelGame;
@@ -31,6 +33,7 @@ import com.b3dgs.lionengine.edit.live.LiveReloader;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.ValuesCheck;
+import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -91,6 +94,8 @@ final class LiveLevel implements LiveReloader, LevelGame
 
     /** The level of the game. */
     private final Level level;
+    /** The key of the level file the editor changes. */
+    private final ResourceKey key;
     /** The level as the file gave it, which the game takes back when the editor closes. */
     private final com.b3dgs.lionengine.level.Level original;
     /** The files of the editor, whose reloader of the bodies follows the bodies built again. */
@@ -106,12 +111,15 @@ final class LiveLevel implements LiveReloader, LevelGame
      * Creates the follower of the level of a game.
      *
      * @param level The level of the game, as the file gave it.
-     * @param files The files of the editor.
+     * @param key The key of the level file the editor changes: {@link Level#MEADOW}, or {@link MyMeadow#KEY} for the
+     *            editor of a player.
+     * @param files The files of the editor, {@code null} for the editor of a player, which edits no definition file.
      * @param resources The resources of the game, which the check reads the definition files of the bodies from.
      */
-    LiveLevel(Level level, LiveFiles files, Resources resources)
+    LiveLevel(Level level, ResourceKey key, LiveFiles files, Resources resources)
     {
         this.level = level;
+        this.key = key;
         this.files = files;
         check = Physics.check(resources);
         original = level.getModel();
@@ -124,6 +132,17 @@ final class LiveLevel implements LiveReloader, LevelGame
      * @return The format.
      */
     EditFormat getFormat()
+    {
+        return createFormat(check);
+    }
+
+    /**
+     * Creates the edit format of the level file, read by the engine with a check of the values of its objects.
+     *
+     * @param check The check of the values: the kinds and the bodies of the game.
+     * @return The format.
+     */
+    static EditFormat createFormat(ValuesCheck check)
     {
         return new EditFormat(LevelReader.FORMAT,
                               LevelReader.getSchema(),
@@ -151,7 +170,7 @@ final class LiveLevel implements LiveReloader, LevelGame
         if (actors != bound)
         {
             bound = actors;
-            reloader = new LevelReloader(Level.MEADOW,
+            reloader = new LevelReloader(key,
                                          level.getModel(),
                                          actors.getPhysics().getLevelIds(),
                                          null,
@@ -177,12 +196,52 @@ final class LiveLevel implements LiveReloader, LevelGame
             if (placed.get(i).file() == null && actors.getWorld().isAlive(ids[i]))
             {
                 final Transformable position = actors.getTransformables().get(ids[i]);
-                objects.addObject(Level.MEADOW,
+                objects.addObject(key,
                                   i,
                                   position.getX(),
                                   position.getY(),
                                   position.getWidth(),
                                   position.getHeight());
+            }
+        }
+    }
+
+    /**
+     * Lists every object of the level for the editor of a player, the monsters and the rigid bodies, each at the place
+     * of its object in the world of the life, its box that of the object, with the key of the level and its index in
+     * the level as id; an object defeated or gone is not listed. The list is cleared first.
+     *
+     * @param objects The list.
+     * @param actors The actors of the stage.
+     */
+    void exposeAll(LiveObjects objects, Actors actors)
+    {
+        objects.clear();
+        final long[] ids = actors.getPhysics().getLevelIds();
+        for (int i = 0; i < level.getObjects().size() && i < ids.length; i++)
+        {
+            if (actors.getWorld().isAlive(ids[i]))
+            {
+                final Transformable position = actors.getTransformables().get(ids[i]);
+                final TraitStorage<RigidBody> bodies = actors.getPhysics().getBodies();
+                if (bodies.has(ids[i]) && bodies.get(ids[i]).getConvexShape() instanceof OrientedBox box)
+                {
+                    objects.addObject(key,
+                                      i,
+                                      position.getX(),
+                                      position.getY(),
+                                      2.0 * box.getHalfWidth(),
+                                      2.0 * box.getHalfHeight());
+                }
+                else
+                {
+                    objects.addObject(key,
+                                      i,
+                                      position.getX(),
+                                      position.getY(),
+                                      position.getWidth(),
+                                      position.getHeight());
+                }
             }
         }
     }
@@ -238,7 +297,10 @@ final class LiveLevel implements LiveReloader, LevelGame
         if (!Arrays.equals(physics.getLevelIds(), objects))
         {
             physics.replace(level, objects);
-            files.rebind();
+            if (files != null)
+            {
+                files.rebind();
+            }
         }
     }
 }

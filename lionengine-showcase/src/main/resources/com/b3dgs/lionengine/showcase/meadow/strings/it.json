@@ -17,6 +17,23 @@
     "hud.over": "PARTITA FINITA",
     "hud.clear.start": "LIVELLO ",
     "hud.clear.end": "SUPERATO!",
-    "touch.jump": "SALTO"
+    "touch.jump": "SALTO",
+    "option.my_play": "GIOCA IL MIO PRATO",
+    "option.my_edit": "MODIFICA IL MIO PRATO",
+    "option.my_reset": "RIPRISTINA IL MIO PRATO",
+    "edit.undo": "ANNULLA",
+    "edit.redo": "RIPETI",
+    "edit.close": "FATTO",
+    "edit.refused": "NON CONSENTITO QUI",
+    "edit.remove": "RIMUOVI",
+    "edit.place": "POSIZIONA",
+    "edit.object.hedgehog": "RICCIO",
+    "edit.object.beetle": "SCARABEO",
+    "edit.object.bee": "APE",
+    "edit.object.bat": "PIPISTRELLO",
+    "edit.object.post": "PALO",
+    "edit.object.light-crate": "CASSA",
+    "level.monster.kind": "SPECIE",
+    "edit.skipped": {"one": "{n} MODIFICA NON SI APPLICA PIÙ", "other": "{n} MODIFICHE NON SI APPLICANO PIÙ"}
   }
 }

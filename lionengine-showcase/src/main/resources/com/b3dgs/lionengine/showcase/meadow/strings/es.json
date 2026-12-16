@@ -17,6 +17,23 @@
     "hud.over": "FIN DE LA PARTIDA",
     "hud.clear.start": "¡NIVEL ",
     "hud.clear.end": "SUPERADO!",
-    "touch.jump": "SALTO"
+    "touch.jump": "SALTO",
+    "option.my_play": "JUGAR MI PRADERA",
+    "option.my_edit": "EDITAR MI PRADERA",
+    "option.my_reset": "RESTABLECER MI PRADERA",
+    "edit.undo": "DESHACER",
+    "edit.redo": "REHACER",
+    "edit.close": "LISTO",
+    "edit.refused": "NO PERMITIDO AQUÍ",
+    "edit.remove": "QUITAR",
+    "edit.place": "COLOCAR",
+    "edit.object.hedgehog": "ERIZO",
+    "edit.object.beetle": "ESCARABAJO",
+    "edit.object.bee": "ABEJA",
+    "edit.object.bat": "MURCIÉLAGO",
+    "edit.object.post": "POSTE",
+    "edit.object.light-crate": "CAJA",
+    "level.monster.kind": "ESPECIE",
+    "edit.skipped": {"one": "{n} CAMBIO YA NO SE APLICA", "other": "{n} CAMBIOS YA NO SE APLICAN"}
   }
 }
