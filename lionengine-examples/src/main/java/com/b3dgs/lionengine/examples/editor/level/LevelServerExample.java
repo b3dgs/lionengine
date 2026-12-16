@@ -26,8 +26,9 @@ import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.view.ViewPictures;
 
 /**
- * The agent server of the editor: an agent reads the data files of a project through the tools of the Model Context
- * Protocol, as a person reads them in the window (editor-agents.md decisions 2, 3 and 5, REQ-EDIT-010, ADR-0415).
+ * The agent server of the editor: an agent reads and changes the data files of a project through the tools of the
+ * Model Context Protocol, with the checks and the undo of a person in the window (editor-agents.md decisions 2 to 5,
+ * REQ-EDIT-010, ADR-0415, ADR-0416).
  *
  * <p>
  * {@code serve <folder>...} reads JSON-RPC 2.0 messages, one per line, on its standard input and writes one answer per
@@ -35,7 +36,9 @@ import com.b3dgs.lionengine.editor.view.ViewPictures;
  * its input. An agent client starts the launcher of its game with {@code serve} and the folders of the game data as the
  * command of a server of the stdio transport, sends {@code initialize}, then lists the tools ({@code tools/list}) and
  * calls them ({@code tools/call}): {@code list_files}, {@code read_file}, {@code get_schema}, {@code validate},
- * {@code level_objects}. A launcher registers what its game gives, here the game data of the levels of
+ * {@code level_objects}, then {@code apply} (a group of RFC 6902 operations checked by the engine reader of the
+ * format), {@code undo}, {@code redo}, {@code render} (the PNG of the edited state) and {@code save}: nothing is
+ * written until then. A launcher registers what its game gives, here the game data of the levels of
  * {@link LevelPreviewExample}, so that the server reads them as the game does.
  * </p>
  *

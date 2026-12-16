@@ -21,7 +21,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Schema;
@@ -60,6 +62,8 @@ final class AgentQueries
     private final EditorRegistry registry;
     /** The check of the files. */
     private final Validator validator;
+    /** The changed documents whose files changed on the disk since, until saved. */
+    private final Set<File> conflicts = new HashSet<>();
 
     /**
      * Creates the queries of a workspace.
@@ -74,7 +78,8 @@ final class AgentQueries
     }
 
     /**
-     * Lists the data files: path, format, whether opened and changed, the problem found when the project was opened.
+     * Lists the data files: path, format, whether opened, changed and in conflict with the disk, the problem found when
+     * the project was opened.
      *
      * @return The result.
      */
@@ -89,7 +94,7 @@ final class AgentQueries
             writer.beginObject().name(PATH).value(AgentFiles.path(workspace, file)).name(FORMAT);
             text(writer, data.format());
             writer.name("opened").value(opened).name("changed").value(opened && workspace.isChanged(file));
-            writer.name("problem");
+            writer.name("conflict").value(conflicts.contains(file)).name("problem");
             text(writer, data.hasProblem() ? Diagnostics.line(AgentFiles.path(workspace, file), data.problem()) : null);
             writer.endObject();
         }
@@ -256,6 +261,33 @@ final class AgentQueries
                 JsonTree.write(writer, object.values());
             }
             writer.endObject();
+        }
+    }
+
+    /**
+     * Keeps the changed documents whose files changed on the disk, as {@link Workspace#checkDisk()} gives them.
+     *
+     * @param files The files.
+     */
+    void addConflicts(List<File> files)
+    {
+        conflicts.addAll(files);
+    }
+
+    /**
+     * Forgets the conflicts of files saved.
+     *
+     * @param file The file saved, {@code null} for every file.
+     */
+    void removeConflicts(File file)
+    {
+        if (file == null)
+        {
+            conflicts.removeIf(conflict -> workspace.getDocument(conflict) == null || !workspace.isChanged(conflict));
+        }
+        else
+        {
+            conflicts.remove(file);
         }
     }
 

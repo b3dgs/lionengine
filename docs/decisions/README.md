@@ -422,6 +422,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0413`](0413-fox-hop-the-meadow-of-the-player-on-android.md) — Fox Hop: the meadow of the player on Android: the shared code unchanged, the hooks `PlayerBuild` of the device test, `PlayerDeviceTest` placing a crate by touch and finding it after a recreated activity, the guide recipe (ACCEPTED, 2026-12-16).
 - [`ADR-0414`](0414-the-command-render-of-the-editor.md) — The command `render` of the editor: a PNG of a level, an object, a sheet or a particle file drawn off screen by the view of the window, the pictures given to the registry by the launcher (`EditorPictures`, `ViewPictures`), the platform of a view moved to `editor` (ACCEPTED, 2026-12-16).
 - [`ADR-0415`](0415-the-agent-server-of-the-editor.md) — The agent server of the editor: the command `serve`, JSON-RPC 2.0 over the standard input and output, the handshake of the Model Context Protocol and the tools that read the project (ACCEPTED, 2026-12-16).
+- [`ADR-0416`](0416-the-changes-of-the-agent-server.md) — The changes of the agent server: the tools `apply`, `undo`, `redo`, `render` and `save` through the workspace, nothing written until the save, the files changed on the disk marked as conflicts (ACCEPTED, 2026-12-16).
 
 <!-- generated:end accepted-decisions -->
 

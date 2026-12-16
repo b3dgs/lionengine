@@ -1,0 +1,1 @@
+index: - [`ADR-0416`](0416-the-changes-of-the-agent-server.md) — The changes of the agent server: the tools `apply`, `undo`, `redo`, `render` and `save` through the workspace, nothing written until the save, the files changed on the disk marked as conflicts (ACCEPTED, 2026-12-16).

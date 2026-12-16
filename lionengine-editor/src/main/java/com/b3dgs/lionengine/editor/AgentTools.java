@@ -23,13 +23,15 @@ import java.util.List;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
- * The tools of the agent server (editor-agents.md decision 3, ADR-0415): their definitions, which {@code tools/list}
- * gives, and their calls. A call names its file by a path of {@link AgentFiles}; a file that is not a data file of the
- * project, a format without schema or a file the engine refuses is a result marked as an error, never an error of the
- * protocol.
+ * The tools of the agent server (editor-agents.md decisions 3 and 4, ADR-0415, ADR-0416): their definitions, which
+ * {@code tools/list} gives, and their calls. A call names its file by a path of {@link AgentFiles}; a file that is not
+ * a data file of the project, a format without schema, a file the engine refuses or a change it refuses is a result
+ * marked as an error, never an error of the protocol. Before each call, the files of the opened documents are checked
+ * against the disk as the window checks them when it regains the focus.
  */
 final class AgentTools
 {
@@ -43,6 +45,28 @@ final class AgentTools
     static final String VALIDATE = "validate";
     /** Tool listing the objects of a level. */
     static final String LEVEL_OBJECTS = "level_objects";
+    /** Tool applying a group. */
+    static final String APPLY = "apply";
+    /** Tool undoing a group. */
+    static final String UNDO = "undo";
+    /** Tool redoing a group. */
+    static final String REDO = "redo";
+    /** Tool drawing a picture. */
+    static final String RENDER = "render";
+    /** Tool saving. */
+    static final String SAVE = "save";
+    /** Argument of the operations. */
+    static final String OPERATIONS = "operations";
+    /** Argument of a label. */
+    static final String LABEL = "label";
+    /** Argument of a width. */
+    static final String WIDTH = "width";
+    /** Argument of a height. */
+    static final String HEIGHT = "height";
+    /** Argument of the steps. */
+    static final String STEPS = "steps";
+    /** Argument of the journal. */
+    static final String JOURNAL = "journal";
     /** Argument of a path. */
     static final String PATH = "path";
     /** Argument of a format. */
@@ -64,7 +88,8 @@ final class AgentTools
     {
         final List<ToolDefinition> tools = new ArrayList<>();
         tools.add(tool(LIST_FILES,
-                       "Lists the data files of the project: path, format, whether opened and changed, problem."));
+                       "Lists the data files of the project: path, format, whether opened, changed, changed on the "
+                                   + "disk since (conflict), problem."));
         tools.add(tool(READ_FILE,
                        "Reads the JSON text of a data file, as edited when opened.",
                        text(PATH, FILE, true)));
@@ -78,6 +103,26 @@ final class AgentTools
         tools.add(tool(LEVEL_OBJECTS,
                        "Lists the objects of a level: layer, index, JSON Pointer, file or id, name, position, values.",
                        text(PATH, FILE, true)));
+        tools.add(tool(APPLY,
+                       "Applies a group of RFC 6902 operations to a data file, checked by the engine reader of its "
+                                     + "format and recorded in the undo history; nothing is written until save.",
+                       text(PATH, FILE, true),
+                       ToolDefinition.Parameter.objects(OPERATIONS, "The operations of the group, in order."),
+                       text(LABEL, "The label of the group in the history.", false)));
+        tools.add(tool(UNDO, "Undoes the last group of a data file.", text(PATH, FILE, true)));
+        tools.add(tool(REDO, "Redoes the last group undone of a data file.", text(PATH, FILE, true)));
+        tools.add(tool(RENDER,
+                       "Draws a level, an object, a sprite sheet or a particle file as edited, as a PNG image.",
+                       text(PATH, FILE, true),
+                       count(WIDTH, "Width in pixels; the whole level, or 320, if not given."),
+                       count(HEIGHT, "Height in pixels; the whole level, or 240, if not given."),
+                       count(STEPS, "Fixed steps of the view run before the picture, 0 if not given.")));
+        tools.add(tool(SAVE,
+                       "Writes the changed data files, or one of them, then the journal of the session when asked.",
+                       text(PATH, "One file, every changed file if not given.", false),
+                       text(JOURNAL,
+                            "The journal file to write, absolute or relative to the first folder of the project.",
+                            false)));
         return List.copyOf(tools);
     }
 
@@ -107,10 +152,24 @@ final class AgentTools
         return ToolDefinition.Parameter.text(name, description, required);
     }
 
+    /**
+     * Creates a count argument.
+     *
+     * @param name The name.
+     * @param description What it is.
+     * @return The argument, optional.
+     */
+    private static ToolDefinition.Parameter count(String name, String description)
+    {
+        return ToolDefinition.Parameter.count(name, description, false);
+    }
+
     /** The workspace. */
     private final Workspace workspace;
     /** The queries. */
     private final AgentQueries queries;
+    /** The changes. */
+    private final AgentChanges changes;
 
     /**
      * Creates the tools of a workspace.
@@ -121,6 +180,7 @@ final class AgentTools
     {
         this.workspace = workspace;
         queries = new AgentQueries(workspace);
+        changes = new AgentChanges(workspace);
     }
 
     /**
@@ -151,6 +211,7 @@ final class AgentTools
         ToolResult result;
         try
         {
+            queries.addConflicts(workspace.checkDisk());
             result = run(name, args);
         }
         catch (final DefinitionException exception)
@@ -158,7 +219,11 @@ final class AgentTools
             result = ToolResult.refused(Diagnostics.line(exception.getSource() == null ? name : exception.getSource(),
                                                          exception));
         }
-        catch (final ResourceException | IOException | IllegalArgumentException | IllegalStateException exception)
+        catch (final ResourceException
+                     | ImageDecodingException
+                     | IOException
+                     | IllegalArgumentException
+                     | IllegalStateException exception)
         {
             result = ToolResult.refused(ValidateCommand.describe(exception));
         }
@@ -187,7 +252,7 @@ final class AgentTools
         }
         else
         {
-            result = runFile(name, args.text(PATH));
+            result = runFile(name, args.text(PATH), args);
         }
         return result;
     }
@@ -197,10 +262,12 @@ final class AgentTools
      *
      * @param name The name.
      * @param path The path, {@code null} for every file.
+     * @param args The arguments.
      * @return The result.
-     * @throws IOException If a file cannot be read.
+     * @throws InvalidParamsException If an argument is wrong.
+     * @throws IOException If a file cannot be read or written.
      */
-    private ToolResult runFile(String name, String path) throws IOException
+    private ToolResult runFile(String name, String path, ToolArguments args) throws InvalidParamsException, IOException
     {
         final File file = path == null ? null : AgentFiles.find(workspace, path);
         final ToolResult result;
@@ -208,18 +275,75 @@ final class AgentTools
         {
             result = ToolResult.refused(AgentQueries.NOT_DATA + path);
         }
-        else if (READ_FILE.equals(name))
-        {
-            result = queries.readFile(file);
-        }
-        else if (VALIDATE.equals(name))
-        {
-            result = queries.validate(file);
-        }
         else
         {
-            result = queries.levelObjects(file);
+            result = runFile(name, file, args);
         }
+        return result;
+    }
+
+    /**
+     * Runs a tool of a file found.
+     *
+     * @param name The name.
+     * @param file The file, {@code null} for every file.
+     * @param args The arguments.
+     * @return The result.
+     * @throws InvalidParamsException If an argument is wrong.
+     * @throws IOException If a file cannot be read or written.
+     */
+    private ToolResult runFile(String name, File file, ToolArguments args) throws InvalidParamsException, IOException
+    {
+        return switch (name)
+        {
+            case READ_FILE -> queries.readFile(file);
+            case VALIDATE -> queries.validate(file);
+            case LEVEL_OBJECTS -> queries.levelObjects(file);
+            case APPLY -> changes.apply(file, args.array(OPERATIONS), args.text(LABEL));
+            case UNDO -> changes.undo(file);
+            case REDO -> changes.redo(file);
+            case RENDER -> render(file, args);
+            default -> save(file, args.text(JOURNAL));
+        };
+    }
+
+    /**
+     * Runs {@value #RENDER}.
+     *
+     * @param file The file.
+     * @param args The arguments.
+     * @return The result.
+     * @throws InvalidParamsException If a size or the steps are out of range.
+     * @throws IOException If the file cannot be read.
+     */
+    private ToolResult render(File file, ToolArguments args) throws InvalidParamsException, IOException
+    {
+        final int width = args.count(WIDTH, 1, DocumentPicture.MAX_SIZE, 0);
+        final int height = args.count(HEIGHT, 1, DocumentPicture.MAX_SIZE, 0);
+        return changes.render(file, width, height, args.count(STEPS, 0, Integer.MAX_VALUE, 0));
+    }
+
+    /**
+     * Runs {@value #SAVE}.
+     *
+     * @param file The file, {@code null} for every changed file.
+     * @param journal The journal, {@code null} for none.
+     * @return The result.
+     * @throws IOException If a file cannot be written.
+     */
+    private ToolResult save(File file, String journal) throws IOException
+    {
+        File target = null;
+        if (journal != null)
+        {
+            target = new File(journal);
+            if (!target.isAbsolute())
+            {
+                target = new File(workspace.getFolders().get(0), journal);
+            }
+        }
+        final ToolResult result = changes.save(file, target);
+        queries.removeConflicts(file);
         return result;
     }
 

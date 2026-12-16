@@ -150,6 +150,28 @@ Pitfalls met:
 
 An agent that changes a definition file, a schema or an engine reader checks its data files and exports the schemas with the editor command line ([ADR-0337](decisions/0337-agent-surface-of-the-editor.md), [`features/editor-command-line.md`](features/editor-command-line.md)); the CI runs the same commands on every build. Build the class path once, then run `schema <folder>` to write the JSON Schemas (each reader's schema is closed, so a declaration made outside its reader fails with `IllegalStateException`) and `validate <path>...` on the files or folders changed, then `apply <journal> <folder>...` to apply an operation journal (the changes recorded by an edit document or the in-game editor) to them with the same checks: `EditorLauncher` for the engine formats, the launcher of a game for its own files (`com.b3dgs.lionengine.showcase.editor.<Game>Editor`, `BombEditor` in `examples` for a game of your own). The exact commands are in [`testing.md`](testing.md), "Running the editor commands". `validate` prints one line per invalid file (`file:line:column: message (path, id, parameter)`) and exits `0` when every file is valid, `1` when one is invalid and `2` on a usage or read error: fix the file named, never the command. `apply` prints one line per group skipped or refused (`journal:group N: skipped (document D, the base differs and a test failed at /drag)`), then `Applied A of N groups to F files.`, writes back only the files where a group applied, and exits `0` when every group applied, `1` when one was skipped or refused and `2` on a usage, input or output error ([`features/edit-documents.md`](features/edit-documents.md), "Command `apply`").
 
+## Editing data with the editor
+
+An agent that changes the data files of a game (a level, an object, a sprite sheet, a particle file) changes them through the editor, with the checks and the undo of a person, rather than by writing the JSON text ([ADR-0337](decisions/0337-agent-surface-of-the-editor.md), [`features/editor-agents.md`](features/editor-agents.md), [ADR-0414](decisions/0414-the-command-render-of-the-editor.md) to [ADR-0416](decisions/0416-the-changes-of-the-agent-server.md)). Build the class path as in "Running the editor commands" above, with the launcher of the game (`com.b3dgs.lionengine.showcase.editor.<Game>Editor` for a showcase game, `SwingLauncher` or `EditorLauncher` with the extension of a game of your own).
+
+- **`render <file> <out.png> [--size <width>x<height>] [--steps <count>] <folder>...`** draws a level, an object, a sprite sheet or a particle file of the project into a PNG, as the window of the editor shows it, without a display; read the image to see a change. It exits `0` (written), `1` (the file is invalid: its line is printed) or `2` (a usage, input or output error).
+- **`serve <folder>...`** is the agent server: the Model Context Protocol over the standard input and output (JSON-RPC 2.0, one message per line, protocol version `2025-06-18`, nothing but messages on the standard output), until the end of its input. Declare it to the agent client as a server of the stdio transport whose command starts the launcher of the game with `serve` and the folders of its data, for example in the `.mcp.json` of a Claude Code project:
+
+```json
+{
+  "mcpServers": {
+    "fox-hop-data": {
+      "command": "sh",
+      "args": ["-c", "java -cp \"lionengine-showcase-editor/target/classes:$(cat lionengine-showcase-editor/target/classpath.txt)\" com.b3dgs.lionengine.showcase.editor.FoxHopEditor serve lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/meadow"]
+    }
+  }
+}
+```
+
+and in `~/.codex/config.toml` for Codex, the same command under `[mcp_servers.fox-hop-data]` (`command = "sh"`, `args = [...]`). A copy of the data of a game keeps the path of its resource root (`com/b3dgs/lionengine/showcase/meadow` for Fox Hop), so that the files a file names are found.
+
+The tools: `list_files` (each data file: path, format, opened, changed, `conflict` when its file changed on the disk since it was changed here, problem), `read_file` (the JSON text, as edited), `get_schema` (`format` or `trait`), `validate` (one file or the whole project, as edited), `level_objects` (the objects of a level with the JSON Pointer of each, `/layers/<layer>/objects/<index>`), `apply` (a group of RFC 6902 operations with a `label`: checked by the engine reader of the format, refused whole with its field when the game would refuse it, recorded in the undo history and the journal of the session), `undo` and `redo`, `render` (the PNG of the edited state, `width`, `height` and `steps` optional) and `save` (the changed files, or one, read again by the engine reader before they are written; `journal` writes the journal of the session, absolute or relative to the first folder). A refused call answers a result marked `isError` with its reason and changes nothing. **Nothing is written until `save`: the agent saves, then shows the diff of the data files** (`git diff`), which the review reads as it reads a person's change; the changes not saved when the input ends are lost, and listed on the standard error.
+
 ## Where the work stands
 
 The state of every batch, and the next one to take, is the batch status of [`features/README.md`](features/README.md), generated from the `batch-status` block at the end of each feature page; each batch updates the block of its own page, and the "State" section of its feature page holds what it delivered. Nothing else records progress: the hand-off list this section held from 2026-11-25 to 2026-12-01 repeated those pages (the git history keeps it).
