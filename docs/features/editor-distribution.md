@@ -81,6 +81,7 @@ Decisions 1 and 2 were taken by the owner on 2026-12-16; decisions 3 and 4 were 
 Validated on 2026-12-16. Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
 - **Batch 1, done (2026-12-16, [ADR-0417](../decisions/0417-the-packaging-script-of-the-editor.md)).** `scripts/package-editor.sh`, its check `--check-image` and `RUNTIME.txt`; `EditorPackageCheckTest` of `scripts/test-ci.py`. Run on Linux x86_64 with OpenJDK 21: the image made (90 MB, JDK modules `java.base` and `java.desktop`), checked, its command line launcher run with no Java on its `PATH` (`validate` of the showcase folders `common` and `colonnade`: exit 0; `render` of the dust of the examples: the PNG written; `serve`: the handshake and the tools answered), its window opened under `xvfb-run` on the folder `common` (a screenshot read). Gaps: the page named no option for the module of a game's launcher: `--module` added; `RUNTIME.txt` is at the root of the image, next to the application folder, not inside it (a macOS bundle); the archive name carries the architecture too, as the showcase packages.
+- **Batch 2, done (2026-12-16, [ADR-0418](../decisions/0418-the-workflow-of-the-editor-images.md)).** `.github/workflows/editor-desktop.yml` (manual, the systems, runners and JDKs of `showcase-desktop.yml`, the source URL of the runtime by JDK distribution), `EditorWorkflowTest` of `scripts/test-ci.py` (read as text: the CI runs `python3 -I` without a YAML library); the runtime row of [`../dependencies.md`](../dependencies.md); the Editor area of [`../engine-features.md`](../engine-features.md) *Available*; [`editor.md`](editor.md) and [`../roadmap.md`](../roadmap.md). Known limit: no run of the workflow yet; the owner starts one per system (Actions, `editor-desktop`, Run workflow) and the image of macOS and Windows is checked then.
 
 ## Acceptance criteria
 
@@ -95,6 +96,6 @@ phase: E7
 modules: none of the engine; `scripts`, `.github/workflows`
 requirements: REQ-EDIT-011
 batches: 2
-done: 1
-remaining: 2
+done: 1 to 2
+remaining: none
 -->

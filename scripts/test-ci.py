@@ -5,6 +5,7 @@ a packaged game lists its JARs with the jar tool of the JDK)."""
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
@@ -373,6 +374,40 @@ class EditorPackageCheckTest(unittest.TestCase):
         result = subprocess.run(["bash", str(ROOT / "scripts/package-editor.sh"), "--check-image", "/nonexistent"],
                                 capture_output=True, text=True)
         self.assertEqual(1, result.returncode)
+
+
+class EditorWorkflowTest(unittest.TestCase):
+    """The workflow editor-desktop.yml (ADR-0418): started by hand only, the systems of showcase-desktop.yml, the
+    script of the editor, the pinned actions of the showcase packages."""
+
+    EDITOR = (ROOT / ".github/workflows/editor-desktop.yml").read_text(encoding="utf-8")
+    SHOWCASE = (ROOT / ".github/workflows/showcase-desktop.yml").read_text(encoding="utf-8")
+
+    @staticmethod
+    def between(text, start, end):
+        return text[text.index(start):text.index(end, text.index(start))]
+
+    def test_manual_only(self):
+        triggers = self.between(self.EDITOR, "\non:\n", "\npermissions:")
+        self.assertIn("workflow_dispatch:", triggers)
+        for event in ("push:", "pull_request:", "schedule:", "workflow_call:"):
+            self.assertNotIn(event, triggers)
+
+    def test_systems_of_the_showcase(self):
+        start, end = "      - name: Runner and JDK of the chosen systems", "\n  package:"
+        self.assertEqual(self.between(self.SHOWCASE, start, end), self.between(self.EDITOR, start, end))
+        options = self.between(self.EDITOR, "      system:", "\npermissions:")
+        self.assertEqual(self.between(self.SHOWCASE, "      system:", "\npermissions:"), options)
+
+    def test_script_and_artifact(self):
+        self.assertIn("scripts/package-editor.sh --source-url", self.EDITOR)
+        self.assertIn("name: ${{ steps.package.outputs.archive-name }}", self.EDITOR)
+        self.assertIn("if-no-files-found: error", self.EDITOR)
+
+    def test_pinned_actions(self):
+        editor = set(re.findall(r"uses: (\S+)", self.EDITOR))
+        self.assertTrue(editor)
+        self.assertLessEqual(editor, set(re.findall(r"uses: (\S+)", self.SHOWCASE)))
 
 
 if __name__ == "__main__":
