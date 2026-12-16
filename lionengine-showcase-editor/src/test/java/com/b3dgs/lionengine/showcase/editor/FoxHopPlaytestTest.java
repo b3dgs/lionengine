@@ -286,7 +286,7 @@ final class FoxHopPlaytestTest
         assertEquals("lives", lives.get("probe").asString());
         assertEquals("failed", lives.get(RESULT).asString());
         final int die = first(root, "die");
-        assertTrue(die > 0, () -> root.toString());
+        assertTrue(die > 0, root::toString);
         assertEquals(die, lives.get(STEP).asInt());
         assertEquals(LIVES - 1, (int) lives.get("value").asDouble());
     }
