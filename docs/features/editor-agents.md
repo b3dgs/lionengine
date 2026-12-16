@@ -109,6 +109,7 @@ Decisions 1, 2 and 4 were taken by the owner on 2026-12-16; decisions 3 and 5 we
 Validated on 2026-12-16. Each batch records here what it delivered, with its date, ADR and the gaps it found.
 
 - **Batch 1, done (2026-12-16, [ADR-0414](../decisions/0414-the-command-render-of-the-editor.md)).** The command `render` of `editor` (`RenderCommand`), drawn by `ViewPictures` of `editor.view` through the new public interface `EditorPictures`, given to the registry by the launcher (`EditorRegistry.setPictures`, `getPictures`): the package rule forbids the command line of the root package to name the views of `editor.view`. `SwingLauncher` gives the pictures by itself; a launcher on `EditorLauncher` adds them (example `LevelPictureExample`). The platform of a view moved from `editor-swing` to `editor` as the public `ViewPlatform`; `editor` gains `render-awt`, `platform-api` and `platform-awt` (the last one for the `AwtSurface`, which the page did not name). Tests: `RenderCommandTest`, `ViewPlatformTest`, `RenderParityTest` of `editor-swing` (the picture of the meadow has the pixels of the level tab), `LevelPictureExampleTest`. Gaps: the PNG is RGB (a frame is opaque, the `PngEncoder` writes RGBA only for a translucent image), not RGBA as the page wrote; a level is drawn at the zoom 1 only.
+- **Batch 2, done (2026-12-16, [ADR-0415](../decisions/0415-the-agent-server-of-the-editor.md)).** The command `serve` of `editor` (`ServeCommand`, `AgentServer`, `AgentMessage`, `AgentTools`, `AgentQueries`, `AgentFiles`, `ToolDefinition`, `ToolArguments`, `ToolResult`, package-private): JSON-RPC 2.0 over the standard input and output, the handshake, `ping`, `tools/list`, `tools/call` and the tools `list_files`, `read_file`, `get_schema`, `validate`, `level_objects`, written on the JSON reader and writer of `core`. The page planned no public type; the launcher gains the public `EditorLauncher.launch(args, in, out, err, extensions...)`, so that a test or a game launcher gives the input of the server (example `LevelServerExample`). Tests: `AgentServerTest` of `editor` (the handshake, each query, each refusal, each protocol error, the notifications, the end of the input, a missing folder), `LevelServerExampleTest`. Gaps: none.
 
 ## Acceptance criteria
 
@@ -125,6 +126,6 @@ phase: E7
 modules: `editor`; batch 3 `showcase-editor`
 requirements: REQ-EDIT-010, REQ-EDIT-006
 batches: 3
-done: 1
-remaining: 2 to 3
+done: 1 to 2
+remaining: 3
 -->

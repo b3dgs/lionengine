@@ -1,0 +1,1 @@
+index: - [`ADR-0415`](0415-the-agent-server-of-the-editor.md) — The agent server of the editor: the command `serve`, JSON-RPC 2.0 over the standard input and output, the handshake of the Model Context Protocol and the tools that read the project (ACCEPTED, 2026-12-16).

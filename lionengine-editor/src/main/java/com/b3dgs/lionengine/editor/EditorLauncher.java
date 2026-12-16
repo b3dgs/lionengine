@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.editor;
 import java.io.BufferedOutputStream;
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
@@ -46,6 +47,8 @@ import java.nio.charset.StandardCharsets;
  * object, a sprite sheet or a particle file of the project as the window shows it, into a PNG, with the
  * {@link EditorPictures} of the registry, which a launcher gives ({@link EditorRegistry#setPictures(EditorPictures)},
  * ADR-0414);</li>
+ * <li>{@code serve <folder>...}: serves the Model Context Protocol over the standard input and output for an agent,
+ * on the project of the folders, until the end of the input (ADR-0415);</li>
  * <li>{@code help}: prints the usage.</li>
  * </ul>
  *
@@ -104,7 +107,8 @@ public final class EditorLauncher
     }
 
     /**
-     * Fills a registry with extensions, in order, then runs a command.
+     * Fills a registry with extensions, in order, then runs a command; the command {@code serve} reads the standard
+     * input of the process.
      *
      * @param args The command, then its arguments (never {@code null}).
      * @param out The standard output: the results (never {@code null}).
@@ -117,7 +121,31 @@ public final class EditorLauncher
      */
     public static int launch(String[] args, PrintStream out, PrintStream err, EditorExtension... extensions)
     {
-        if (args == null || out == null || err == null || extensions == null)
+        return launch(args, System.in, out, err, extensions);
+    }
+
+    /**
+     * Fills a registry with extensions, in order, then runs a command with a standard input, which the command
+     * {@code serve} reads (editor-agents.md, ADR-0415).
+     *
+     * @param args The command, then its arguments (never {@code null}).
+     * @param in The standard input: the messages of the agent server, in UTF-8 (never {@code null}).
+     * @param out The standard output: the results (never {@code null}).
+     * @param err The standard error: the usage and the input and output errors (never {@code null}).
+     * @param extensions The extensions, the {@link EngineExtension} first in a game launcher (never {@code null}, no
+     *            {@code null} element).
+     * @return The exit code: {@code 0} on success, {@code 1} when a data file is invalid or a group of a journal was
+     *         not applied, {@code 2} on a usage, input or output error.
+     * @throws IllegalArgumentException If an argument or an extension is {@code null}.
+     * @since 11.0.0
+     */
+    public static int launch(String[] args,
+                             InputStream in,
+                             PrintStream out,
+                             PrintStream err,
+                             EditorExtension... extensions)
+    {
+        if (args == null || extensions == null || isMissing(in, out, err))
         {
             throw new IllegalArgumentException("Arguments, streams and extensions must not be null");
         }
@@ -130,7 +158,20 @@ public final class EditorLauncher
             }
             extension.register(registry);
         }
-        return CommandLine.run(args, registry, out, err);
+        return CommandLine.run(args, registry, in, out, err);
+    }
+
+    /**
+     * Tells whether a standard stream is missing.
+     *
+     * @param in The standard input.
+     * @param out The standard output.
+     * @param err The standard error.
+     * @return {@code true} if one is {@code null}.
+     */
+    private static boolean isMissing(InputStream in, PrintStream out, PrintStream err)
+    {
+        return in == null || out == null || err == null;
     }
 
     /**

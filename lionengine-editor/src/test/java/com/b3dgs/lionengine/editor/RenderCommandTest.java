@@ -39,13 +39,11 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
-import com.b3dgs.lionengine.editor.view.ViewPictures;
 import com.b3dgs.lionengine.editor.view.ViewPlatform;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngDecoder;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
-import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Test of the command {@code render} (editor-agents.md decision 1, ADR-0414): a level of the examples drawn at its
@@ -54,30 +52,18 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  */
 final class RenderCommandTest
 {
-    /** The folder of the resources of the examples. */
-    private static final File EXAMPLES = new File("../lionengine-examples/src/main/resources/com/b3dgs/lionengine/examples");
     /** The level. */
-    private static final String LEVEL = "level/meadow.json";
+    private static final String LEVEL = AgentProject.LEVEL;
     /** The object. */
-    private static final String CRATE = "editor/objects/crate.json";
+    private static final String CRATE = AgentProject.CRATE;
     /** The particles. */
-    private static final String DUST = "editor/particles/dust.json";
+    private static final String DUST = AgentProject.DUST;
     /** The sheet. */
-    private static final String HERO = "hero.json";
+    private static final String HERO = AgentProject.HERO;
     /** The tileset, a format without picture. */
-    private static final String TILESET = "tilemap/tileset/meadow.json";
-    /** The files of the project. */
-    private static final List<String> FILES = List.of(LEVEL,
-                                                      TILESET,
-                                                      "tutorial/platformer/images/tiles.png",
-                                                      CRATE,
-                                                      DUST,
-                                                      "graphics/background/valley.json",
-                                                      "floor/clouds.png",
-                                                      "floor/floor.png",
-                                                      "floor/mountains.png");
+    private static final String TILESET = AgentProject.TILESET;
     /** Pixels per meter of the project. */
-    private static final int SCALE = 32;
+    private static final int SCALE = AgentProject.SCALE;
     /** Width of the meadow in pixels: 8 cells of 1 meter. */
     private static final int LEVEL_WIDTH = 8 * SCALE;
     /** Height of the meadow in pixels: 3 cells of 1 meter. */
@@ -94,18 +80,13 @@ final class RenderCommandTest
     private static final String SMALL = SMALL_WIDTH + "x" + SMALL_HEIGHT;
 
     /**
-     * The extension of the project: the views of the engine, the engine formats, the game data of the examples, the
-     * scale and the sprite of the crate.
+     * The extension of the project.
      *
      * @param registry The registry.
      */
     private static void register(EditorRegistry registry)
     {
-        registry.setPictures(new ViewPictures());
-        new EngineExtension().register(registry);
-        new ExamplesGame().register(registry);
-        registry.setPixelsPerMeter(SCALE);
-        registry.addObjectSprite(new ResourceKey(CRATE), new ResourceKey(HERO), "walk");
+        AgentProject.register(registry);
     }
 
     /**
@@ -116,16 +97,7 @@ final class RenderCommandTest
      */
     private static void copy(Path folder) throws IOException
     {
-        for (final String path : FILES)
-        {
-            final Path target = folder.resolve(path);
-            Files.createDirectories(target.getParent());
-            Files.copy(new File(EXAMPLES, path).toPath(), target);
-        }
-        for (final String path : List.of(HERO, "hero.png"))
-        {
-            Files.copy(new File(EXAMPLES, "editor/" + path).toPath(), folder.resolve(path));
-        }
+        AgentProject.copy(folder);
     }
 
     /**

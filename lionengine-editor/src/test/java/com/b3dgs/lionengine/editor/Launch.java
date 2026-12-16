@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -49,13 +50,30 @@ record Launch(int code, String out, String err)
      */
     static Launch run(String[] args, EditorExtension... extensions)
     {
+        return run("", args, extensions);
+    }
+
+    /**
+     * Runs a command with extensions and a standard input.
+     *
+     * @param input The standard input.
+     * @param args The command and its arguments.
+     * @param extensions The extensions.
+     * @return The result.
+     */
+    static Launch run(String input, String[] args, EditorExtension... extensions)
+    {
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         final ByteArrayOutputStream err = new ByteArrayOutputStream();
         final int code;
         try (PrintStream outStream = new PrintStream(out, true, StandardCharsets.UTF_8);
              PrintStream errStream = new PrintStream(err, true, StandardCharsets.UTF_8))
         {
-            code = EditorLauncher.launch(args, outStream, errStream, extensions);
+            code = EditorLauncher.launch(args,
+                                         new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)),
+                                         outStream,
+                                         errStream,
+                                         extensions);
         }
         return new Launch(code, normalize(out), normalize(err));
     }
