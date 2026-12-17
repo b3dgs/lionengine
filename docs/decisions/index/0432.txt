@@ -1,0 +1,1 @@
+index: - [`ADR-0432`](0432-the-frame-comparison-of-graphics.md) — The frame comparison of `graphics`: `FrameComparison` and `FrameDifference` compare a captured frame with a reference within a tolerance per channel, a share of different pixels and a mask, and draw the picture of the differences (ACCEPTED, 2026-12-17).

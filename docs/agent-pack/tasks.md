@@ -50,6 +50,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 - Decode a PNG or GIF image into pixels and make a texture of it | `graphics`, `resources`, `render-api` | `PixelBuffer`, `PngDecoder`, `GifDecoder`, `ImageDecoder`, `ImageDecodingException`, `TextureStore` | `ImageDecodingExample`, `ImageFormatsExample`
 - Write a frame or an image as a PNG file | `graphics` | `PngEncoder`, `PixelBuffer` | *(the screenshot example of frame-capture batch 4)*
+- Check that a captured frame looks like a reference picture, ignoring a score, allowing a small difference per color channel, and see where it differs | `graphics` | `FrameComparison`, `FrameDifference`, `PixelBuffer`, `PngDecoder`, `PngEncoder` | `FrameComparisonExample`
 - Decode JPEG or BMP images on desktop | `graphics-imageio` (contract in `graphics`) | `ImageIoDecoder`, `ImageDecoder`, `ImageCache.setDecoder` | `ImageFormatsExample`, `DesertRunDesktop`
 - Decode JPEG, BMP or WebP images on Android | `graphics-android` (contract in `graphics`) | `BitmapFactoryDecoder`, `ImageDecoder`, `ImageCache.setDecoder` | `DesertRunAndroid`
 - Load images once and share them between scenes, with their textures | `graphics` | `ImageCache`, `Image`, `PixelBuffer` | `ImageCacheExample`

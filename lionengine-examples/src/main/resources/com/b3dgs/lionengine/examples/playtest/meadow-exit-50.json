@@ -1,0 +1,33 @@
+{
+  "format": "lionengine.playtest",
+  "version": 1,
+  "level": "level/meadow.json",
+  "steps": 250,
+  "input": [
+    {
+      "step": 0,
+      "action": "runRight",
+      "down": true
+    },
+    {
+      "step": 50,
+      "action": "jump",
+      "tap": true
+    }
+  ],
+  "expect": [
+    {
+      "probe": "state",
+      "equals": "EXITED",
+      "by": 250
+    },
+    {
+      "probe": "x",
+      "atLeast": 3.3,
+      "at": 50
+    }
+  ],
+  "frames": [
+    0
+  ]
+}

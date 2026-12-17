@@ -72,6 +72,7 @@ final class LevelImporter
 record ObjectSprite(ResourceKey sheet, String animation)
 record PlaytestContext(ResourceKey level, Resources resources, Long seed, Platform platform, RenderBackend backend, Log log)
 interface PlaytestGame
+  default int getUpdateRate()
   List<PlaytestProbe> getProbes()
   PlaytestRun start(PlaytestContext context)
 record PlaytestProbe(String name, PlaytestProbe.Type type, String unit, String description, boolean event)

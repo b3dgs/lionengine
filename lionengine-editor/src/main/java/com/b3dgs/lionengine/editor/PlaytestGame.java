@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.editor;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.runtime.LoopConfig;
+
 /**
  * The playtest hook of a game (playtest-bots.md decision 1, ADR-0420): what a game gives the editor so that the
  * command {@code playtest} runs one of its levels headless, at the fixed step, with the input of a script.
@@ -36,6 +38,25 @@ import java.util.List;
  */
 public interface PlaytestGame
 {
+    /**
+     * Returns the update rate of the game: the number of fixed steps of its loop per second (reference-checks.md
+     * batch 1, ADR-0432). A step of a script is one step of the game at this rate; the editor never reads the wall
+     * clock, so the rate only scales the limits of a script and is written in the report.
+     *
+     * <p>
+     * The default is {@link LoopConfig#DEFAULT_UPDATE_RATE}, 60 steps per second; a game whose loop runs at another
+     * rate overrides it. A rate outside [{@link LoopConfig#MIN_UPDATE_RATE}, {@link LoopConfig#MAX_UPDATE_RATE}]
+     * refuses the run (exit code {@code 2}).
+     * </p>
+     *
+     * @return The steps per second of the game's loop.
+     * @since 11.0.0
+     */
+    default int getUpdateRate()
+    {
+        return LoopConfig.DEFAULT_UPDATE_RATE;
+    }
+
     /**
      * Returns the probes of the game: the values a script reads after each step. The probe {@value PlaytestProbe#ENDED}
      * is the editor's, from {@link PlaytestRun#isEnded()}, and is never declared here.

@@ -170,7 +170,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 6 | [`ropes-and-climbing-edges.md`](ropes-and-climbing-edges.md) | 1 | none | 1 (hanging on ropes and edges) |
 | 6 | [`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md) | 1 | none | 1 (projectiles, entries, checkpoints and exits) |
 | 6 | [`debug-tiles-and-markers.md`](debug-tiles-and-markers.md) | 1 | none | 1 (tile collision and level markers) |
-| 6 | [`reference-checks.md`](reference-checks.md) | 1 | none | 1 (frame comparison and the playtest rate) |
+| 6 | [`reference-checks.md`](reference-checks.md) | 1 | 1 | none |
 | 6 | [`learnt-tiling-and-blocks.md`](learnt-tiling-and-blocks.md) | 1 | none | 1 (tiling learnt and blocks) |
 | 6, editor | [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md) | 1 | none | 1 (brush, blocks, marks, markers, stage map and the import of a picture) |
 | 6, E3 | [`themes.md`](themes.md) | 2 | none | 2 (theme file and fade; generator and editor of themes) |

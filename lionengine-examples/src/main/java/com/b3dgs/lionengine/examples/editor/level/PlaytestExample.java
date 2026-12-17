@@ -66,6 +66,14 @@ public final class PlaytestExample
     public static final int WIDTH = 256;
     /** The height of the logical frame: its 3 meters. */
     public static final int HEIGHT = 96;
+    /** Path of the script of the second game, at {@value #RATE_50} steps per second, in the project folder. */
+    public static final String EXIT_SCRIPT_50 = "playtest/meadow-exit-50.json";
+    /** The update rate of the second game, in steps per second (reference-checks.md, ADR-0432). */
+    public static final int RATE_50 = 50;
+    /** The command of the editor. */
+    private static final String COMMAND = "playtest";
+    /** The option of the report file. */
+    private static final String REPORT = "--report";
     /** The actions of the game, ids 1 to 3. */
     public static final List<Action> ACTIONS = List.of(MeadowRunner.RUN_LEFT_ACTION,
                                                        MeadowRunner.RUN_RIGHT_ACTION,
@@ -94,10 +102,37 @@ public final class PlaytestExample
         // #region playtest
         final String[] args =
         {
-            "playtest", script.getPath(), "--report", report.getPath(), folder.getPath()
+            COMMAND, script.getPath(), REPORT, report.getPath(), folder.getPath()
         };
         return EditorLauncher.launch(args, out, err, new EngineExtension(), PlaytestExample::register);
         // #endregion playtest
+    }
+
+    /**
+     * Runs a playtest script of the second game, whose loop runs at {@value #RATE_50} steps per second: its hook
+     * declares the rate, a step of the script is one of its steps, and the report gives the rate
+     * (reference-checks.md, REQ-EDIT-013, ADR-0432).
+     *
+     * @param script The script, a data file of the project.
+     * @param report The report file; the pictures of the script are written next to it.
+     * @param folder The project folder, holding the script, the level it names and its files.
+     * @param out The standard output.
+     * @param err The standard error.
+     * @return The exit code of the command.
+     */
+    public static int runAt50(File script, File report, File folder, PrintStream out, PrintStream err)
+    {
+        // #region playtest-rate
+        final String[] args =
+        {
+            COMMAND, script.getPath(), REPORT, report.getPath(), folder.getPath()
+        };
+        return EditorLauncher.launch(args,
+                                     out,
+                                     err,
+                                     new EngineExtension(),
+                                     registry -> register(registry, new MeadowRunner(RATE_50)));
+        // #endregion playtest-rate
     }
 
     /**
@@ -127,13 +162,24 @@ public final class PlaytestExample
      */
     static void register(EditorRegistry registry)
     {
+        register(registry, new MeadowRunner());
+    }
+
+    /**
+     * Gives the editor the data of the game, with the hook of a game.
+     *
+     * @param registry The registry of the editor.
+     * @param game The playtest hook of the game.
+     */
+    static void register(EditorRegistry registry, MeadowRunner game)
+    {
         LevelPreviewData.register(registry);
         for (final Action action : ACTIONS)
         {
             registry.addAction(action);
         }
         registry.setLogicalFrame(WIDTH, HEIGHT);
-        registry.setPlaytest(new MeadowRunner());
+        registry.setPlaytest(game);
     }
 
     /**

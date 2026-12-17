@@ -1,0 +1,1 @@
+index: - [`ADR-0433`](0433-the-playtest-runs-at-the-update-rate-of-the-game.md) — The playtest runs at the update rate of the game: `PlaytestGame.getUpdateRate()`, the limit of one hour of steps at the rate, the member `rate` of the report (ACCEPTED, 2026-12-17).

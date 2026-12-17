@@ -55,13 +55,33 @@ final class PlaytestReader implements FormatReader
         PlaytestSchema.FILE_VERSION.readInt(file);
         final String level = PlaytestSchema.LEVEL.read(file);
         final Long seed = PlaytestSchema.SEED.isPresent(file) ? PlaytestSchema.SEED.read(file) : null;
-        final int steps = PlaytestSchema.STEPS.readInt(file);
+        final int steps = checkSteps(file, PlaytestSchema.STEPS.readInt(file), registry.getPlaytest());
         final List<Action> actions = registry.getPlaytest() == null ? null : registry.getActions();
         final List<PlaytestScript.Event> events = readEvents(file, steps, actions);
         final List<PlaytestScript.Expectation> expectations = readExpectations(file, steps, getProbes(registry));
         final List<Integer> frames = readFrames(file, steps);
         file.checkAllRead();
         return new PlaytestScript(level, seed, steps, events, expectations, frames);
+    }
+
+    /**
+     * Checks the steps of a script against the update rate of the game.
+     *
+     * @param file The script.
+     * @param steps The steps of the script.
+     * @param game The hook of the game, {@code null} when the launcher gives none (nothing to check against).
+     * @return The steps.
+     * @throws IllegalArgumentException If the update rate of the hook is out of range.
+     * @throws com.b3dgs.lionengine.DefinitionException If the steps exceed one hour at the rate of the game.
+     */
+    private static int checkSteps(Configuration file, int steps, PlaytestGame game)
+    {
+        if (game != null && steps > PlaytestSchema.getMaxSteps(PlaytestRunner.checkRate(game)))
+        {
+            throw file.createError(PlaytestSchema.STEPS.getName(),
+                                   "Steps above one hour at " + game.getUpdateRate() + " steps per second: " + steps);
+        }
+        return steps;
     }
 
     /**

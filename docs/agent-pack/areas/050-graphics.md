@@ -20,6 +20,15 @@ Open the key through `Resources` and close the stream; `decode` returns a new bu
 
 `new PngEncoder().encode(pixels, output)` writes a `PixelBuffer` (for example a capture copied into one with `setPixels`) to a stream the caller opened, flushes nothing and closes nothing; RGB (color type 2) when every pixel is opaque, RGBA (6) with straight alpha otherwise, 8 bits per channel, no interlace, the filter None; an image wider or higher than `PngDecoder.MAX_DIMENSION`, or above the pixel limit (`PngDecoder.DEFAULT_MAX_PIXELS`, or `new PngEncoder(maxPixels)`), is an `IllegalArgumentException` before any byte is written; `PngDecoder` reads the file back to equal pixels; one instance may encode on several threads; the game chooses the key and opens it with `Resources.openWrite` (REQ-FE-004, ADR-0199)
 
+## Check that a captured frame looks like a reference picture, ignoring a score, allowing a small difference per color channel, and see where it differs
+
+- Module: `graphics`
+- Types: `FrameComparison`, `FrameDifference`, `PixelBuffer`, `PngDecoder`, `PngEncoder`
+- Example: `FrameComparisonExample`
+- Since: 11.0.0
+
+`new FrameComparison(red, green, blue, alpha, maxShare)` (each tolerance in `[0, 255]`, the share in `[0, 1]`, all `0` for `new FrameComparison()`) then `compare(pixels, width, height, reference, mask)` (the `int[]` of a capture, or `compare(PixelBuffer, reference, mask)`) gives a `FrameDifference`: `passed()`, `reason()`, the sizes, the counts of compared, masked and different pixels, the largest difference of each channel, the box of the different pixels, `getShare()`; the reference is read by the caller with `PngDecoder`; the mask is a `PixelBuffer` of the size of the reference, a pixel of alpha `0` is not compared, `null` for none; a pixel differs when one channel differs by more than its tolerance, the comparison passes when the share of different pixels is at most `maxShare` (no compared pixel: passed); a frame of another size does not pass, with its reason and no exception; `difference(pixels, width, height, reference, mask)` draws a new `PixelBuffer` of the size of the reference: red for a different pixel, blue for a masked one, the reference at a quarter of its brightness in grey elsewhere (for `PngEncoder`); a `null`, an array shorter than its size, a mask of another size or a value out of range is an `IllegalArgumentException`; pure and linear in the pixels (REQ-FE-005, ADR-0432)
+
 ## Decode JPEG or BMP images on desktop
 
 - Module: `graphics-imageio` (contract in `graphics`)

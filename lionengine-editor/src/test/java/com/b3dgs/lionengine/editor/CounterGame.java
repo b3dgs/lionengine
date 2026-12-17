@@ -53,6 +53,8 @@ final class CounterGame implements PlaytestGame, EditorExtension
     private final int end;
     /** {@code true} to give a text for the counter. */
     private final boolean wrong;
+    /** The update rate of the game. */
+    private final int rate;
     /** The last context given. */
     private PlaytestContext context;
     /** The runs closed. */
@@ -63,11 +65,24 @@ final class CounterGame implements PlaytestGame, EditorExtension
      *
      * @param end The counter that ends the play.
      * @param wrong {@code true} to give a text for the counter.
+     * @param rate The update rate of the game, in steps per second.
      */
-    CounterGame(int end, boolean wrong)
+    CounterGame(int end, boolean wrong, int rate)
     {
         this.end = end;
         this.wrong = wrong;
+        this.rate = rate;
+    }
+
+    /**
+     * Creates the game at the default rate.
+     *
+     * @param end The counter that ends the play.
+     * @param wrong {@code true} to give a text for the counter.
+     */
+    CounterGame(int end, boolean wrong)
+    {
+        this(end, wrong, 60);
     }
 
     /**
@@ -87,6 +102,12 @@ final class CounterGame implements PlaytestGame, EditorExtension
         registry.addAction(PUSH_ACTION);
         registry.setLogicalFrame(32, 16);
         registry.setPlaytest(this);
+    }
+
+    @Override
+    public int getUpdateRate()
+    {
+        return rate;
     }
 
     @Override
