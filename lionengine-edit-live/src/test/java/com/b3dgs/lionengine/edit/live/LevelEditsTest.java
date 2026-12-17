@@ -251,6 +251,61 @@ final class LevelEditsTest
     }
 
     /**
+     * Opens the level with marks on its ground: a mark on the cells (0, 0) and (3, 2).
+     *
+     * @return The document.
+     */
+    private static EditDocument openMarked()
+    {
+        return LevelFiles.open(LevelFiles.FILE.replace("\"rows\": [\"0 1 1 2\", \". 3h . .\", \". . . 7dv\"]",
+                                                      "\"rows\": [\"0 1 1 2\", \". 3h . .\", \". . . 7dv\"],"
+                                                                                                + " \"marks\": [\"1 . . .\", \". . . .\", \". . . 80000000\"]"));
+    }
+
+    /**
+     * Cells set on a level with marks keep its marks: the group touches the rows only, and the level read again holds
+     * the same marks (REQ-MAP-023).
+     */
+    @Test
+    void testSetCellsKeepsMarks()
+    {
+        final EditDocument document = openMarked();
+        final OperationGroup group = new LevelEdits(document.getRoot()).setCells(0, List.of(new LevelEdits.Cell(1,
+                                                                                                                 0,
+                                                                                                                 TILE,
+                                                                                                                 NONE)));
+
+        roundTrip(document, group);
+
+        final TileLayer ground = (TileLayer) level(document).layers().get(0);
+        assertEquals(1, ground.getMarks(0, 0));
+        assertEquals(0x80000000, ground.getMarks(3, 2));
+        assertEquals(TILE, ground.getTile(1, 0));
+        assertEquals(". . . 80000000", row(document, ROWS.replace("rows", "marks") + "/2"));
+    }
+
+    /**
+     * A resize keeps the marks of the cells that stay, cuts the others, and removes the marks when none stays.
+     */
+    @Test
+    void testResizeKeepsMarks()
+    {
+        final EditDocument wider = openMarked();
+        roundTrip(wider, new LevelEdits(wider.getRoot()).resize(WIDTH + 1, HEIGHT - 1));
+        final TileLayer cut = (TileLayer) level(wider).layers().get(0);
+        assertEquals(1, cut.getMarks(0, 0));
+        assertEquals(0, cut.getMarks(3, 1));
+        assertEquals("1 . . . .", row(wider, "/layers/0/marks/0"));
+        assertEquals(2, at(wider, "/layers/0/marks").asArray().size());
+
+        final EditDocument gone = openMarked();
+        final String text = new String(gone.toBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        final EditDocument only = LevelFiles.open(text.replace("\"1 . . .\"", "\". . . .\""));
+        roundTrip(only, new LevelEdits(only.getRoot()).resize(WIDTH, HEIGHT - 1));
+        assertFalse(((TileLayer) level(only).layers().get(0)).hasMarks());
+    }
+
+    /**
      * A resize to the size of the level gives the tests of the size only; a width only changes the width and the
      * rows; an invalid size is refused.
      */

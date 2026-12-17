@@ -117,11 +117,55 @@ final class TileEdits
             {
                 if (layers.get(i) instanceof final TileLayer tiles)
                 {
-                    builder.replace(rows(i), LevelJson.writtenRows(resized(tiles, width, height)));
+                    final TileLayer resized = resized(tiles, width, height);
+                    builder.replace(rows(i), LevelJson.writtenRows(resized));
+                    resizeMarks(builder, i, resized);
                 }
             }
         }
         return builder.build(label);
+    }
+
+    /**
+     * Adds the operation of the marks of a resized tile layer: the rows replaced, removed when no cell keeps a mark,
+     * added when the layer had none (REQ-MAP-023).
+     *
+     * @param builder The builder.
+     * @param index The index of the layer.
+     * @param resized The layer resized, with its marks.
+     */
+    private static void resizeMarks(GroupBuilder builder, int index, TileLayer resized)
+    {
+        final String pointer = member(index, LevelJson.MARKS);
+        final JsonValue written = LevelJson.writtenMarks(resized);
+        final boolean had = builder.find(pointer) != null;
+        if (written != null)
+        {
+            if (had)
+            {
+                builder.replace(pointer, written);
+            }
+            else
+            {
+                builder.add(pointer, written);
+            }
+        }
+        else if (had)
+        {
+            builder.remove(pointer);
+        }
+    }
+
+    /**
+     * Returns the pointer of a member of a layer.
+     *
+     * @param index The index of the layer.
+     * @param member The member.
+     * @return The pointer.
+     */
+    private static String member(int index, String member)
+    {
+        return GroupBuilder.below(GroupBuilder.below("", LevelJson.LAYERS), Integer.toString(index)) + '/' + member;
     }
 
     /**
@@ -132,9 +176,7 @@ final class TileEdits
      */
     private static String rows(int index)
     {
-        return GroupBuilder.below(GroupBuilder.below("", LevelJson.LAYERS), Integer.toString(index))
-               + '/'
-               + LevelJson.ROWS;
+        return member(index, LevelJson.ROWS);
     }
 
     /**
@@ -222,12 +264,13 @@ final class TileEdits
      * @param layer The layer.
      * @param width The new width.
      * @param height The new height.
-     * @return The layer of the new size, its cells kept where both sizes have them, empty elsewhere.
+     * @return The layer of the new size, its cells and marks kept where both sizes have them, empty elsewhere.
      */
     private static TileLayer resized(TileLayer layer, int width, int height)
     {
         final int[] tiles = new int[width * height];
         final int[] orientations = new int[width * height];
+        final int[] marks = new int[width * height];
         Arrays.fill(tiles, EMPTY);
         final int columns = Math.min(width, layer.width());
         final int lines = Math.min(height, layer.height());
@@ -237,9 +280,10 @@ final class TileEdits
             {
                 tiles[ty * width + tx] = layer.getTile(tx, ty);
                 orientations[ty * width + tx] = layer.getOrientation(tx, ty);
+                marks[ty * width + tx] = layer.getMarks(tx, ty);
             }
         }
-        return new TileLayer(layer.name(), layer.tileset(), width, height, tiles, orientations);
+        return new TileLayer(layer.name(), layer.tileset(), width, height, tiles, orientations, marks);
     }
 
     /**

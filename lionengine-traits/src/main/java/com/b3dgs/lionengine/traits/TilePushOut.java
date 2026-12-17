@@ -609,8 +609,7 @@ final class TilePushOut
             {
                 side = TileSide.RIGHT;
                 limit = Math.min(Math.min(lowest(count, false, Double.NEGATIVE_INFINITY),
-                                          solidPass.lowest(false, Double.NEGATIVE_INFINITY)),
-                                 wall);
+                                          solidPass.lowest(false, Double.NEGATIVE_INFINITY)), wall);
                 transformable.setPosition(below(limit, offsetX, half), transformable.getY());
                 movable.setVelocity(Math.min(movable.getVelocityX(), 0.0), movable.getVelocityY());
             }
@@ -618,8 +617,7 @@ final class TilePushOut
             {
                 side = TileSide.LEFT;
                 limit = Math.max(Math.max(highest(count, false, Double.POSITIVE_INFINITY),
-                                          solidPass.highest(false, Double.POSITIVE_INFINITY)),
-                                 wall);
+                                          solidPass.highest(false, Double.POSITIVE_INFINITY)), wall);
                 transformable.setPosition(above(limit, offsetX, half), transformable.getY());
                 movable.setVelocity(Math.max(movable.getVelocityX(), 0.0), movable.getVelocityY());
             }
