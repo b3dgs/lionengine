@@ -212,11 +212,11 @@ public final class TileMarks implements MarkQuery
     public int query(Box area, int mask, Box[] results)
     {
         checkOpen();
-        final double tileSize = map.getTileSize();
         if (area == null || results == null)
         {
             throw new IllegalArgumentException("Area or results are null");
         }
+        final double tileSize = map.getTileSize();
         final double originX = map.getOriginX();
         final double originY = map.getOriginY();
         final int firstRow = first(area.getMinY(), originY, tileSize, height);
@@ -235,15 +235,30 @@ public final class TileMarks implements MarkQuery
                 final boolean overlaps = Box.overlaps(x - half, x + half, area.getMinX(), area.getMaxX());
                 if (overlaps && (marksOf(ty * width + tx) & mask) != 0)
                 {
-                    if (count < results.length)
-                    {
-                        results[count].set(x, y, tileSize, tileSize);
-                    }
-                    count++;
+                    count = found(results, count, x, y, tileSize);
                 }
             }
         }
         return count;
+    }
+
+    /**
+     * Writes a found cell when the buffer has room.
+     *
+     * @param results The boxes receiving the found cells.
+     * @param count The cells found before this one.
+     * @param x The horizontal center of the cell, in meters.
+     * @param y The vertical center of the cell, in meters.
+     * @param size The side of the cell, in meters.
+     * @return The cells found with this one.
+     */
+    private static int found(Box[] results, int count, double x, double y, double size)
+    {
+        if (count < results.length)
+        {
+            results[count].set(x, y, size, size);
+        }
+        return count + 1;
     }
 
     /**

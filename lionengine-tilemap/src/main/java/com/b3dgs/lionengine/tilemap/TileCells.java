@@ -35,6 +35,10 @@ final class TileCells
     /** Bits of the tile in a non-empty cell; a larger cell is an oriented one. */
     static final int TILE_MASK = TileMap.MAX_TILES - 1;
 
+    /** The most cells of one map. */
+    private static final long MAX_CELLS = Integer.MAX_VALUE;
+    /** The separator of the two sizes of a message. */
+    private static final String TIMES = "x";
     /** End of the detail of a message. */
     private static final String END = ")";
     /** Half of a size. */
@@ -72,6 +76,26 @@ final class TileCells
     private TileCells()
     {
         throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Checks the size of a map.
+     *
+     * @param width The width in tiles.
+     * @param height The height in tiles.
+     * @throws IllegalArgumentException If a size is not positive or the number of cells exceeds
+     *             {@link Integer#MAX_VALUE}.
+     */
+    static void checkMapSize(int width, int height)
+    {
+        if (width < 1 || height < 1)
+        {
+            throw new IllegalArgumentException("Map size not positive: " + width + TIMES + height);
+        }
+        if ((long) width * height > MAX_CELLS)
+        {
+            throw new IllegalArgumentException("Too many cells: " + width + TIMES + height);
+        }
     }
 
     /**
@@ -134,7 +158,7 @@ final class TileCells
         {
             throw new IllegalArgumentException("Diagonal flip of tiles that are not square: "
                                                + tileWidth
-                                               + "x"
+                                               + TIMES
                                                + tileHeight);
         }
     }

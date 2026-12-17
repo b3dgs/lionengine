@@ -159,8 +159,7 @@ public final class TileSidesExample
         final TileMap map = new TileMap(scene, TILES, WIDTH, HEIGHT);
         build(map);
         final SideWalker box = new SideWalker(map, HURT_COLUMN, START_X, START_BOTTOM);
-        int guard = 0;
-        while (!box.isGrounded() && guard++ < MAX_STEPS)
+        for (int i = 0; i < MAX_STEPS && !box.isGrounded(); i++)
         {
             box.step(stepSeconds);
         }
@@ -168,20 +167,19 @@ public final class TileSidesExample
         box.resetTop();
         box.jump(JUMP_SPEED);
         box.step(stepSeconds);
-        guard = 0;
-        while (!box.isGrounded() && guard++ < MAX_STEPS)
+        for (int i = 0; i < MAX_STEPS && !box.isGrounded(); i++)
         {
             box.step(stepSeconds);
         }
         final double jumpTop = box.getTop() - landed;
         box.startCounting();
         box.walk(-WALK_SPEED);
-        while (box.getX() > TURN_X && guard++ < MAX_STEPS)
+        for (int i = 0; i < MAX_STEPS && box.getX() > TURN_X; i++)
         {
             box.step(stepSeconds);
         }
         box.walk(WALK_SPEED);
-        while (box.getSpeed() > 0.0 && guard++ < MAX_STEPS)
+        for (int i = 0; i < MAX_STEPS && box.getSpeed() > 0.0; i++)
         {
             box.step(stepSeconds);
         }

@@ -186,8 +186,9 @@ final class TileSidesMarksTest
         assertEquals(0.0, results[4].getWidth());
         assertEquals(1, map.querySides(new Box(3.0, 2.0, 1.0, 1.0), results));
         assertEquals(0, map.querySides(new Box(30.0, 2.0, 1.0, 1.0), results));
+        final Box area = new Box();
         assertThrows(IllegalArgumentException.class, () -> map.querySides(null, results));
-        assertThrows(IllegalArgumentException.class, () -> map.querySides(new Box(), null));
+        assertThrows(IllegalArgumentException.class, () -> map.querySides(area, null));
     }
 
     /**
@@ -288,8 +289,9 @@ final class TileSidesMarksTest
         assertEquals(6.0, results[1].getY(), 1e-12);
         assertEquals(0, marks.query(new Box(0.0, 0.0, 100.0, 100.0), 2, results));
         assertEquals(0, marks.query(new Box(100.0, 0.0, 1.0, 1.0), 1, results));
+        final Box area = new Box();
         assertThrows(IllegalArgumentException.class, () -> marks.query(null, 1, results));
-        assertThrows(IllegalArgumentException.class, () -> marks.query(new Box(), 1, null));
+        assertThrows(IllegalArgumentException.class, () -> marks.query(area, 1, null));
     }
 
     /**
@@ -307,11 +309,14 @@ final class TileSidesMarksTest
         assertThrows(IndexOutOfBoundsException.class, () -> marks.remove(0, -1, 1));
         assertThrows(IndexOutOfBoundsException.class, () -> marks.getOwn(0, -1));
         assertThrows(IllegalArgumentException.class, () -> new TileMarks(null));
+        final Box area = new Box();
+        final Box[] boxes = new Box[0];
+        final SidedBox[] cells = new SidedBox[0];
         map.close();
         assertThrows(IllegalStateException.class, () -> marks.get(0, 0));
         assertThrows(IllegalStateException.class, () -> marks.getMarks(0.5, 0.5));
-        assertThrows(IllegalStateException.class, () -> marks.query(new Box(), 1, new Box[0]));
+        assertThrows(IllegalStateException.class, () -> marks.query(area, 1, boxes));
         assertThrows(IllegalStateException.class, () -> new TileMarks(map));
-        assertThrows(IllegalStateException.class, () -> map.querySides(new Box(), new SidedBox[0]));
+        assertThrows(IllegalStateException.class, () -> map.querySides(area, cells));
     }
 }

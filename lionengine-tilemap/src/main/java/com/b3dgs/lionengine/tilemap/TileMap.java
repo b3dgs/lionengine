@@ -194,8 +194,6 @@ public final class TileMap implements ShapeQuery
 
     /** Error message of a closed map, shared with its tileset. */
     static final String ERROR_CLOSED = "Tile map closed";
-    /** Largest number of cells of one map: the largest length of an {@code int[]}. */
-    private static final long MAX_CELLS = Integer.MAX_VALUE;
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
     /** Separator of a width and a height in a message. */
@@ -267,7 +265,7 @@ public final class TileMap implements ShapeQuery
 
         checkNotNull(group, "Sheet group");
         checkNotNull(tileset, "Tileset");
-        checkSize(width, height);
+        TileCells.checkMapSize(width, height);
         if (!group.has(tileset))
         {
             throw new IllegalStateException("Tileset not in the sheet group: " + tileset);
@@ -320,25 +318,6 @@ public final class TileMap implements ShapeQuery
         if (value < 1)
         {
             throw new IllegalArgumentException(name + " not positive: " + value);
-        }
-    }
-
-    /**
-     * Checks the size of a map.
-     *
-     * @param width The width in tiles.
-     * @param height The height in tiles.
-     * @throws IllegalArgumentException If a size is not positive or the number of cells exceeds {@link #MAX_CELLS}.
-     */
-    private static void checkSize(int width, int height)
-    {
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Map size not positive: " + width + TIMES + height);
-        }
-        if ((long) width * height > MAX_CELLS)
-        {
-            throw new IllegalArgumentException("Too many cells: " + width + TIMES + height);
         }
     }
 

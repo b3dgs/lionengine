@@ -274,20 +274,20 @@ final class TileQueries
     {
         final int tile = cell & TileCells.TILE_MASK;
         final boolean flipped = (TileCells.orientationOf(cell) & TileOrientation.FLIP_HORIZONTAL) != 0;
-        if (result instanceof final Slope slope)
+        switch (result)
         {
-            final double left = tileset.getSlopeLeftUnchecked(tile);
-            final double right = tileset.getSlopeRightUnchecked(tile);
-            slope.set(x, y, tileSize, tileSize, flipped ? right : left, flipped ? left : right);
-        }
-        else if (result instanceof final SidedBox sided)
-        {
-            final int sides = tileset.getSidesUnchecked(tile);
-            sided.set(x, y, tileSize, tileSize, flipped ? TileSides.flipHorizontal(sides) : sides);
-        }
-        else
-        {
-            ((Box) result).set(x, y, tileSize, tileSize);
+            case final Slope slope ->
+            {
+                final double left = tileset.getSlopeLeftUnchecked(tile);
+                final double right = tileset.getSlopeRightUnchecked(tile);
+                slope.set(x, y, tileSize, tileSize, flipped ? right : left, flipped ? left : right);
+            }
+            case final SidedBox sided ->
+            {
+                final int sides = tileset.getSidesUnchecked(tile);
+                sided.set(x, y, tileSize, tileSize, flipped ? TileSides.flipHorizontal(sides) : sides);
+            }
+            default -> ((Box) result).set(x, y, tileSize, tileSize);
         }
     }
 

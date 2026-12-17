@@ -130,7 +130,7 @@ final class SlopePass
      * @param reference The bottom of its box at its vertical reference, in meters.
      * @param move The absolute horizontal move of the step, in meters.
      * @param grounded {@code true} if the mover was grounded at the previous step.
-     * @param stood The steepness of the slope its point stood on at its reference, {@code 1} if none.
+     * @param stood The steepness of the slope its point stood on at its reference, {@code 0} or {@code 1} if none.
      * @return The surface under the point, in meters, {@link Double#NEGATIVE_INFINITY} if none or without slopes.
      */
     double floor(Box end, double reference, double move, boolean grounded, double stood)

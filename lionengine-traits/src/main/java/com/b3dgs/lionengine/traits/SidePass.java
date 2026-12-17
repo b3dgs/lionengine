@@ -181,17 +181,18 @@ final class SidePass
     }
 
     /**
-     * Writes the box of the cell of the last limit found into a box, when that limit is the bound a mover was put
-     * against.
+     * Returns the shape a mover was put against: a solid shape when one was found, else the box of the cell of the last
+     * limit found when that limit is the bound.
      *
-     * @param box The box written.
+     * @param shape The solid shape found, {@code null} for none.
+     * @param box The box written with the cell.
      * @param limit The bound the mover was put against, in meters.
-     * @return The box, {@code null} if the last search found no limit or another one.
+     * @return The shape, the box, or {@code null} if neither holds the bound.
      */
-    Box toBox(Box box, double limit)
+    Box or(Box shape, Box box, double limit)
     {
-        Box written = null;
-        if (found >= 0 && Double.compare(last, limit) == 0)
+        Box written = shape;
+        if (shape == null && found >= 0 && Double.compare(last, limit) == 0)
         {
             cells[found].toBox(box);
             written = box;
