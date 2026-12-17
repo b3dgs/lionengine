@@ -119,6 +119,30 @@ final class LevelObjectsTest
     }
 
     /**
+     * A level built at an offset has each object at its position in the level plus the offset, the coins by their kind
+     * and the crates and the ball by their files; an offset that is not finite is refused.
+     */
+    @Test
+    void testBuildOffset()
+    {
+        final LevelGame game = new LevelGame();
+        final Level level = game.read(LevelGame.level(CRATE, COIN, BALL));
+        final LevelObjects builder = game.createBuilder();
+
+        final long[] ids = builder.build(level, 10.0, -0.5);
+
+        assertEquals(3, ids.length);
+        assertPosition(game, ids[0], 12.5, 1.0);
+        assertEquals(10.5, game.getTransformables().get(ids[1]).getX());
+        assertEquals(1.0, game.getTransformables().get(ids[1]).getY());
+        assertPosition(game, ids[2], 13.0, 0.75);
+        assertThrows(IllegalArgumentException.class, () -> builder.build(level, Double.NaN, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> builder.build(level, 0.0, Double.POSITIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> builder.build(null, 0.0, 0.0));
+        assertEquals(3, game.getWorld().getObjectCount());
+    }
+
+    /**
      * Each object file is read once by a build, whatever the number of its objects, and again by the next build,
      * which creates new objects.
      */

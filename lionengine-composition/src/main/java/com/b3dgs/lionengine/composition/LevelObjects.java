@@ -223,9 +223,35 @@ public final class LevelObjects
      */
     public long[] build(Level level)
     {
+        return build(level, 0.0, 0.0);
+    }
+
+    /**
+     * Creates the objects of a level in the world, the level placed at an offset (REQ-SCENE-009, ADR-0443): as
+     * {@link #build(Level)}, each object at its position in the level plus the offset, which the kinds of registry ids
+     * receive as the position of the object.
+     *
+     * @param level The level, read by {@link LevelReader} (never {@code null}).
+     * @param offsetX The horizontal offset of the level in the world, in meters (finite).
+     * @param offsetY The vertical offset of the level in the world, in meters, Y up (finite).
+     * @return The IDs of the objects created, alive, one per object of the level in its order. A new array.
+     * @throws IllegalArgumentException If {@code level} is {@code null}, or an offset is not finite.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If an object file is missing or cannot be read.
+     * @throws DefinitionException If an object file is not valid, a value of an object is refused, or a registry id
+     *             is not an object kind of the game; nothing is created.
+     * @throws IllegalStateException If a factory returns {@code null}, a kind creates no object of the world, or as
+     *             {@link World#flush()}: the world is updating or flushing, or failed.
+     * @since 11.0.0
+     */
+    public long[] build(Level level, double offsetX, double offsetY)
+    {
         if (level == null)
         {
             throw new IllegalArgumentException("Level must not be null");
+        }
+        if (!Double.isFinite(offsetX) || !Double.isFinite(offsetY))
+        {
+            throw new IllegalArgumentException("Offset not finite: " + offsetX + ", " + offsetY);
         }
         final List<LevelObject> objects = collect(level);
         final int count = objects.size();
@@ -235,8 +261,8 @@ public final class LevelObjects
         final long[] ids = new long[count];
         if (count > 0)
         {
-            create(objects, definitions, made, ids);
-            if (place(objects, definitions, ids))
+            create(objects, definitions, made, ids, offsetX, offsetY);
+            if (place(objects, definitions, ids, offsetX, offsetY))
             {
                 world.flush();
             }
@@ -314,10 +340,17 @@ public final class LevelObjects
      * @param definitions The definitions of the objects of files.
      * @param made The kinds of the objects of registry ids.
      * @param ids The IDs of the objects created, filled.
+     * @param offsetX The horizontal offset of the level, in meters.
+     * @param offsetY The vertical offset of the level, in meters.
      * @throws IllegalStateException If a kind creates no object of the world, or as {@link World#create()} and
      *             {@link World#flush()}.
      */
-    private void create(List<LevelObject> objects, ObjectDefinition[] definitions, LevelObjectKind[] made, long[] ids)
+    private void create(List<LevelObject> objects,
+                        ObjectDefinition[] definitions,
+                        LevelObjectKind[] made,
+                        long[] ids,
+                        double offsetX,
+                        double offsetY)
     {
         int created = 0;
         boolean flushed = false;
@@ -325,7 +358,11 @@ public final class LevelObjects
         {
             while (created < ids.length)
             {
-                ids[created] = createObject(objects.get(created), definitions[created], made[created]);
+                ids[created] = createObject(objects.get(created),
+                                            definitions[created],
+                                            made[created],
+                                            offsetX,
+                                            offsetY);
                 created++;
             }
             world.flush();
@@ -346,10 +383,16 @@ public final class LevelObjects
      * @param object The object.
      * @param definition Its definition, {@code null} for an object of a registry id.
      * @param kind Its kind, {@code null} for an object of a file.
+     * @param offsetX The horizontal offset of the level, in meters.
+     * @param offsetY The vertical offset of the level, in meters.
      * @return The ID of the object created.
      * @throws IllegalStateException If the kind creates no object of the world, or as {@link World#create()}.
      */
-    private long createObject(LevelObject object, ObjectDefinition definition, LevelObjectKind kind)
+    private long createObject(LevelObject object,
+                              ObjectDefinition definition,
+                              LevelObjectKind kind,
+                              double offsetX,
+                              double offsetY)
     {
         final long id;
         if (definition != null)
@@ -358,7 +401,7 @@ public final class LevelObjects
         }
         else
         {
-            id = kind.create(object.x(), object.y());
+            id = kind.create(object.x() + offsetX, object.y() + offsetY);
             if (!world.isPending(id) && !world.isAlive(id))
             {
                 throw new IllegalStateException(ERROR_NO_OBJECT + object.id());
@@ -373,9 +416,15 @@ public final class LevelObjects
      * @param objects The objects, in the order of the level.
      * @param definitions The definitions of the objects of files.
      * @param ids The IDs of the objects created.
+     * @param offsetX The horizontal offset of the level, in meters.
+     * @param offsetY The vertical offset of the level, in meters.
      * @return {@code true} if a {@link Transformable} was added, attached at the next flush.
      */
-    private boolean place(List<LevelObject> objects, ObjectDefinition[] definitions, long[] ids)
+    private boolean place(List<LevelObject> objects,
+                          ObjectDefinition[] definitions,
+                          long[] ids,
+                          double offsetX,
+                          double offsetY)
     {
         boolean added = false;
         for (int i = 0; i < ids.length; i++)
@@ -394,8 +443,10 @@ public final class LevelObjects
                     added = true;
                 }
                 final LevelObject object = objects.get(i);
-                transformable.setPosition(object.x(), object.y());
-                transformable.setPreviousPosition(object.x(), object.y());
+                final double x = object.x() + offsetX;
+                final double y = object.y() + offsetY;
+                transformable.setPosition(x, y);
+                transformable.setPreviousPosition(x, y);
             }
         }
         return added;

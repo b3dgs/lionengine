@@ -24,6 +24,15 @@ final class LevelMaps
 record LevelObject(ResourceKey file, String id, String name, double x, double y, JsonObject values)
   boolean equals(Object object)
   int hashCode()
+final class LevelPreload
+  static LevelPreload start(LevelRequest request, ImageCache cache, SheetGroup group, WorkerPool workers, Inbox inbox)
+  void update()
+  boolean cancel()
+  AsyncState getState()
+  double getProgress()
+  RuntimeException getFailure()
+  Level getLevel()
+  LevelMaps getMaps()
 final class LevelReader
   static final String FORMAT
   static final int VERSION
@@ -33,6 +42,7 @@ final class LevelReader
   static Level load(Resources resources, ResourceKey key, Schema properties, ValuesCheck check)
 record LevelReferences(List<LevelEmitter> particles, List<ResourceKey> backgrounds, ResourceKey music)
   static final LevelReferences NONE
+record LevelRequest(Resources resources, ResourceKey key, Schema properties, ValuesCheck check)
 record LevelShape(String name, LevelShape.Kind kind, List<Double> coordinates)
   enum Kind
     POINT, RECTANGLE, POLYGON, POLYLINE

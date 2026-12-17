@@ -82,3 +82,12 @@ The game registers its object kinds in a `Registry<LevelObjectKind>` (`kinds.reg
 - Since: 11.0.0
 
 `new LevelProgress(level, entryName)` (an entry of the level, else `IllegalArgumentException`): the restart point is the entry until a checkpoint is reached. Each step, after the collision, `progress.update(box)` with the box of the character (a `Box` of `physics`, strict overlap): of the checkpoints overlapped, the greatest order greater than the one kept becomes the checkpoint (`getReached()` returns it for this update, `null` otherwise; walking back keeps the farthest), and the first exit overlapped in the order of the level is returned by `getExit()` at each update while overlapped (`null` otherwise), the game performing its `transition()` to `level()` at `entry()`. `getCheckpoint()`, `getOrder()` (`LevelProgress.NO_ORDER`, `-1`, before any), `getEntry()`, `getRestartX()`, `getRestartY()`; to restore a saved progress, `setOrder(order)` (an order of the level or `NO_ORDER`). No allocation per update, runtime thread only (REQ-EDIT-014, ADR-0428)
+
+## Change to the level preloaded in one step, at an offset (seamless where the exit and the entry meet), the old level's objects removed and its maps closed one per step
+
+- Module: `composition`, `level`
+- Types: `LevelChange`, `LevelOffset`, `LevelObjects`, `LevelPreload`, `LevelExit`, `LevelMaps`
+- Example: `LevelStreamingExample`
+- Since: 11.0.0
+
+`new LevelChange(world, objects, collision, groundLayerName)` over the `LevelObjects` of the game and the collision system created with the tile storages; `change(preload, oldIds, oldMaps[, offset])`, on the runtime thread between two steps with a `READY` `LevelPreload`: builds the objects of the new level at the offset (`LevelObjects.build(level, offsetX, offsetY)`, the position of each object plus the offset), places the new maps there, sets the shape, platform, slope, side and mark queries of the collision to the ground map, removes the objects of the old level still alive and returns the new IDs; a refusal of the builder leaves the old level whole. `LevelChange.seamless(exit, nextLevel[, currentOffset])` gives the offset that puts the entry the exit names on the bottom-left corner of the exit's area; move the camera and the character by it in the same step. `update()` closes one old map per call (`getReleasing()` counts the rest); the sheets stay in the sheet group. The game stops drawing the old maps at the change. See ADR-0443.

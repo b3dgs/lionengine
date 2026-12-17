@@ -29,12 +29,23 @@ final class GameWiring
   GameLoop getLoop()
   SceneManager getScenes()
   CommandBuffer getCommands()
+final class LevelChange
+  static LevelOffset seamless(LevelExit exit, Level next, LevelOffset current)
+  static LevelOffset seamless(LevelExit exit, Level next)
+  LevelChange(World world, LevelObjects objects, CollisionSystem collision, String ground)
+  long[] change(LevelPreload next, long[] oldIds, LevelMaps old)
+  long[] change(LevelPreload next, long[] oldIds, LevelMaps old, LevelOffset offset)
+  boolean update()
+  int getReleasing()
 interface LevelObjectKind
   long create(double x, double y)
 final class LevelObjects
   static ValuesCheck check(Resources resources, TraitFactoryRegistry traits, Registry<?> kinds)
   LevelObjects(Resources resources, TraitFactoryRegistry traits, Registry<? extends LevelObjectKind> kinds, World world)
   long[] build(Level level)
+  long[] build(Level level, double offsetX, double offsetY)
+record LevelOffset(double x, double y)
+  static final LevelOffset ZERO
 final class LevelProgress
   static final int NO_ORDER
   LevelProgress(Level level, String entry)
