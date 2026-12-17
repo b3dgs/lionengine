@@ -214,7 +214,9 @@ final class EditorRegistryTest
                              "lionengine:steerer",
                              "lionengine:depth",
                              "lionengine:track-rider",
-                             "lionengine:rigid-body"),
+                             "lionengine:rigid-body",
+                             "lionengine:hanger",
+                             "lionengine:projectile"),
                      registry.getTraits().getIds());
         assertEquals(List.of(ObjectDefinition.FORMAT,
                              "lionengine.particles",

@@ -42,6 +42,7 @@ final class TraitsSchemaContractTest extends TraitSchemaContract
         registry.register("lionengine:steerer", world.register(Steerer.TYPE), Steerer.FACTORY);
         registry.register("lionengine:track-rider", world.register(TrackRider.TYPE), TrackRider.FACTORY);
         registry.register("lionengine:hanger", world.register(Hanger.TYPE), Hanger.FACTORY);
+        registry.register("lionengine:projectile", world.register(Projectile.TYPE), Projectile.FACTORY);
         return registry;
     }
 }

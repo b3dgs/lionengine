@@ -19,19 +19,28 @@ package com.b3dgs.lionengine.level;
 import java.util.List;
 
 /**
- * An object layer of a level (ADR-0380, decision 7 of the level format): the objects placed in it and its named
- * shapes, in the order of the file.
+ * An object layer of a level (ADR-0380, decision 7 of the level format): the objects placed in it, its named shapes,
+ * and its entries, checkpoints and exits (REQ-EDIT-014, ADR-0428), each in the order of the file.
  *
  * <p>
- * Immutable: any thread may read it.
+ * The names of the entries and the orders of the checkpoints are unique in the whole level ({@link Level} checks
+ * them). Immutable: any thread may read it.
  * </p>
  *
  * @param name The name of the layer, unique in its level.
  * @param objects The objects, in the order of the file; unmodifiable.
  * @param shapes The shapes, in the order of the file; unmodifiable.
+ * @param entries The entries, in the order of the file; unmodifiable.
+ * @param checkpoints The checkpoints, in the order of the file; unmodifiable.
+ * @param exits The exits, in the order of the file; unmodifiable.
  * @since 11.0.0
  */
-public record ObjectLayer(String name, List<LevelObject> objects, List<LevelShape> shapes) implements LevelLayer
+public record ObjectLayer(String name,
+                          List<LevelObject> objects,
+                          List<LevelShape> shapes,
+                          List<LevelEntry> entries,
+                          List<LevelCheckpoint> checkpoints,
+                          List<LevelExit> exits) implements LevelLayer
 {
     /**
      * Creates an object layer.
@@ -39,6 +48,9 @@ public record ObjectLayer(String name, List<LevelObject> objects, List<LevelShap
      * @param name The name of the layer, unique in its level (never {@code null} or empty).
      * @param objects The objects (never {@code null}, without {@code null}); copied.
      * @param shapes The shapes (never {@code null}, without {@code null}); copied.
+     * @param entries The entries (never {@code null}, without {@code null}); copied.
+     * @param checkpoints The checkpoints (never {@code null}, without {@code null}); copied.
+     * @param exits The exits (never {@code null}, without {@code null}); copied.
      * @throws IllegalArgumentException If an argument or an element is {@code null}, or the name is empty.
      */
     public ObjectLayer
@@ -46,5 +58,21 @@ public record ObjectLayer(String name, List<LevelObject> objects, List<LevelShap
         LevelChecks.checkName(name, "Name");
         objects = LevelChecks.copy(objects, "Objects");
         shapes = LevelChecks.copy(shapes, "Shapes");
+        entries = LevelChecks.copy(entries, "Entries");
+        checkpoints = LevelChecks.copy(checkpoints, "Checkpoints");
+        exits = LevelChecks.copy(exits, "Exits");
+    }
+
+    /**
+     * Creates an object layer without entry, checkpoint or exit.
+     *
+     * @param name The name of the layer, unique in its level (never {@code null} or empty).
+     * @param objects The objects (never {@code null}, without {@code null}); copied.
+     * @param shapes The shapes (never {@code null}, without {@code null}); copied.
+     * @throws IllegalArgumentException If an argument or an element is {@code null}, or the name is empty.
+     */
+    public ObjectLayer(String name, List<LevelObject> objects, List<LevelShape> shapes)
+    {
+        this(name, objects, shapes, List.of(), List.of(), List.of());
     }
 }

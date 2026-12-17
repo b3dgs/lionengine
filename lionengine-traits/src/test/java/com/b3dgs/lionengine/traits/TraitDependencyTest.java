@@ -60,7 +60,8 @@ final class TraitDependencyTest
                                                                Lifetime.class,
                                                                Depth.class,
                                                                TrackRider.class,
-                                                               Hanger.class);
+                                                               Hanger.class,
+                                                               Projectile.class);
     /** The standard systems, in slot order. */
     private static final List<Class<?>> SYSTEMS = Arrays.asList(TransformCaptureSystem.class,
                                                                 DepthCaptureSystem.class,
@@ -70,6 +71,7 @@ final class TraitDependencyTest
                                                                 TrackSystem.class,
                                                                 HangSystem.class,
                                                                 CollisionSystem.class,
+                                                                ProjectileSystem.class,
                                                                 LifetimeSystem.class);
     /** The packages a standard trait or system may name. */
     private static final List<String> ALLOWED = Arrays.asList("java.lang",

@@ -71,7 +71,8 @@ public record Level(int width,
      * @param references The resources the level names; {@code null} for none, {@link LevelReferences#NONE}.
      * @throws IllegalArgumentException If a dimension is below {@code 1}, a layer would have more than
      *             {@link Integer#MAX_VALUE} cells, the tile size is not positive and finite, the layers or one of them
-     *             is {@code null}, two layers have the same name, or a tile layer is not of the size of the level.
+     *             is {@code null}, two layers have the same name, a tile layer is not of the size of the level, two
+     *             entries have the same name or two checkpoints the same order (REQ-EDIT-014).
      */
     public Level
     {
@@ -85,6 +86,7 @@ public record Level(int width,
         }
         layers = LevelChecks.copy(layers, "Layers");
         checkLayers(layers, width, height);
+        checkPlaces(layers);
         if (properties == null)
         {
             properties = JsonContent.EMPTY;
@@ -117,6 +119,38 @@ public record Level(int width,
             if (layer instanceof final TileLayer tiles && (tiles.width() != width || tiles.height() != height))
             {
                 throw new IllegalArgumentException("Tile layer of another size than the level: " + layer.name());
+            }
+        }
+    }
+
+    /**
+     * Checks that the names of the entries and the orders of the checkpoints are unique in the level.
+     *
+     * @param layers The layers.
+     * @throws IllegalArgumentException If two entries have the same name, or two checkpoints the same order.
+     */
+    private static void checkPlaces(List<LevelLayer> layers)
+    {
+        final Set<String> names = new HashSet<>();
+        final Set<Integer> orders = new HashSet<>();
+        final int count = layers.size();
+        for (int i = 0; i < count; i++)
+        {
+            if (layers.get(i) instanceof final ObjectLayer objects)
+            {
+                final List<LevelEntry> entries = objects.entries();
+                for (int j = 0; j < entries.size(); j++)
+                {
+                    LevelPlaces.checkUnique(names.add(entries.get(j).name()),
+                                            LevelPlaces.ERROR_ENTRY,
+                                            entries.get(j).name());
+                }
+                final List<LevelCheckpoint> checkpoints = objects.checkpoints();
+                for (int j = 0; j < checkpoints.size(); j++)
+                {
+                    final int order = checkpoints.get(j).order();
+                    LevelPlaces.checkUnique(orders.add(Integer.valueOf(order)), LevelPlaces.ERROR_ORDER, order);
+                }
             }
         }
     }

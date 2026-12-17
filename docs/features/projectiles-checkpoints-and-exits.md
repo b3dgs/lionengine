@@ -81,16 +81,16 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 
 ## State
 
-Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-17 ([ADR-0428](../decisions/0428-projectiles-entries-checkpoints-and-exits-of-a-level.md)): `Projectile`, `ProjectileSystem`, `ProjectileListener`, `ProjectileEnd` in `traits`; `LevelArea`, `LevelEntry`, `LevelCheckpoint`, `LevelExit`, `Transition` and the `entries`, `checkpoints` and `exits` of an object layer in `level`, their links checked by `LevelReader.load`; `LevelProgress` in `composition`; `lionengine:projectile` and `lionengine:hanger` registered in the editor; the examples `ProjectileExample` and `CheckpointExample`. The details the batch fixed (the system a listener of the collision, a speed not set refused at the fire, the aim by `sqrt` only, the links checked by `load` and not by the read of a document, an exit reported at each update while overlapped) are in its ADR. Remaining outside this page's batch: the edit operations of `edit-live` and the level tab of the editor ([`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md)), the device test of `android/verification`.
 
 ## Acceptance criteria
 
-- [ ] Requirements covered (`REQ-STD-025`, `REQ-EDIT-014`).
-- [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless examples, their rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Objects and behaviors" and "Editor" areas of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
-- [ ] No forbidden coupling.
+- [x] Requirements covered (`REQ-STD-025`, `REQ-EDIT-014`).
+- [x] API reviewed in the pull request.
+- [x] Automated tests added and passing.
+- [x] Complete Javadoc.
+- [x] Headless examples, their rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Objects and behaviors" and "Editor" areas of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
+- [x] No forbidden coupling.
 - [ ] Android/DEX compatibility verified.
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
@@ -99,6 +99,6 @@ phase: 6
 modules: `traits`, `level`, `composition`, `examples`
 requirements: REQ-STD-025, REQ-EDIT-014
 batches: 1
-done: none
-remaining: 1 (projectiles, entries, checkpoints and exits)
+done: 1 (2026-12-17, ADR-0428)
+remaining: none
 -->

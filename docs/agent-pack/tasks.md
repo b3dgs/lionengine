@@ -166,6 +166,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Write a game-defined trait and system on the model of the standard traits | `ecs`, `traits` | `TraitType`, `TraitStorage`, `TraitReader`, `GameSystem`, `Query`, `World` | `PatrolExample`
 - Read the ground under the two feet of a character: the floor found under each foot, its height, its kind and its marks, an edge or a marked floor | `traits` | `GroundProbe`, `GroundContact`, `GroundKind`, `CollisionSystem` | `TileSidesExample`
 - Hang from a rope or a climbing edge marked on the cells: catch it while falling, move along it, climb up, let go or jump | `traits`, `physics`, `tilemap` | `Hanger`, `HangKind`, `HangSystem`, `HangListener`, `HangEvent`, `HangState`, `MarkQuery`, `TileMarks` | `RopeExample`
+- Fire a shot straight or aimed at a point, falling under gravity or not, living a while, ending on the first object of its mask, on a wall or at its life, with the id of its effect | `traits`, `ecs`, `physics` | `Projectile`, `ProjectileSystem`, `ProjectileListener`, `ProjectileEnd`, `CollisionSystem`, `Lifetime`, `Gravity` | `ProjectileExample`
 
 ## Tilemap ([`areas/130-tilemap.md`](areas/130-tilemap.md))
 
@@ -218,6 +219,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Shake a camera, and pick without the shake | `camera` | `Camera`, `ViewTransform` | `CameraShakeExample`
 - Keep a camera in bounds, with a dead zone and a follow offset | `camera` | `Camera`, `CameraFollow` | `CameraBoundsExample`
 - Build the objects of a level in a world, as the game builds them: the object files it names with the values of each object over its file, the object kinds of the game by registry id, each placed at its position; and check their values when the level is read, a wrong value refused where the level file writes it | `composition`, `level`, `ecs`, `traits` | `LevelObjects`, `LevelObjectKind`, `Registry`, `ValuesCheck` | `LevelSceneExample`
+- Track the progress of a character through the checkpoints and the exits of a level: the farthest checkpoint kept, the restart point, the exit entered | `composition`, `level`, `physics` | `LevelProgress`, `LevelCheckpoint`, `LevelExit`, `LevelEntry`, `Box` | `CheckpointExample`
 
 ## Depth ([`areas/155-depth.md`](areas/155-depth.md))
 
@@ -318,6 +320,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Read a level file of the engine's format into an immutable model: its size, tile layers, object layers with their objects and shapes, properties and references, every mistake refused with its file, line and path | `level` | `LevelReader`, `Level`, `LevelLayer`, `TileLayer`, `ObjectLayer`, `LevelObject`, `LevelShape`, `LevelShape.Kind`, `LevelEmitter`, `LevelReferences`, `ValuesCheck` | `LevelFileExample`
 - Write a level model to a file in the engine's level format, only the members that differ from their default, a model written then read again equal | `level` | `LevelWriter`, `Level`, `TileLayer` | `LevelFileExample`
 - Create the tile maps of a level over its tileset files, each tile checked against its tileset at its row; make a tile layer from a tile map | `level`, `tilemap` | `LevelMaps`, `LevelReader`, `TileLayer`, `TileMap`, `TilesetLoader` | `LevelFileExample`
+- Mark the entries, checkpoints and exits of a level in its file, the exits checked against the entries of the levels they lead to | `level` | `LevelEntry`, `LevelCheckpoint`, `LevelExit`, `LevelArea`, `Transition`, `ObjectLayer`, `LevelReader`, `LevelWriter` | `CheckpointExample`
 
 ## Editor ([`areas/210-editor.md`](areas/210-editor.md))
 

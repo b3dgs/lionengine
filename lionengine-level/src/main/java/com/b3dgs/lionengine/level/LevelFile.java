@@ -54,12 +54,18 @@ final class LevelFile
      * @param check The check of the values of the objects, {@code null} for none.
      * @param tilesets The tilesets of the level, against which the cells of the tile layers are checked; {@code null}
      *            to leave the cells unchecked.
+     * @param links The check of the links of the exits, {@code null} to leave them unchecked.
      * @return The level.
      * @throws DefinitionException If the format or the version is not the expected one, or a member is unknown, of the
-     *             wrong kind, refused by its parameter or by a rule of the format, or the check refuses values.
+     *             wrong kind, refused by its parameter or by a rule of the format, a link of an exit is refused, or
+     *             the check refuses values.
      * @throws com.b3dgs.lionengine.resources.ResourceException If a tileset file cannot be read.
      */
-    static Level read(Configuration file, Schema properties, ValuesCheck check, LevelTilesets tilesets)
+    static Level read(Configuration file,
+                      Schema properties,
+                      ValuesCheck check,
+                      LevelTilesets tilesets,
+                      LevelLinks links)
     {
         LevelSchema.KIND.read(file);
         LevelSchema.FILE_VERSION.readInt(file);
@@ -72,10 +78,15 @@ final class LevelFile
                                                                  + Integer.MAX_VALUE + " cells of a tile layer");
         }
         final double tileSize = LevelSchema.TILE_SIZE.readDouble(file);
-        final List<LevelLayer> layers = readLayers(file, width, height, check, tilesets);
+        final LevelPlaces places = new LevelPlaces();
+        final List<LevelLayer> layers = readLayers(file, width, height, check, tilesets, places);
         final JsonObject values = readProperties(file, properties);
         final LevelReferences references = readReferences(file);
         file.checkAllRead();
+        if (links != null)
+        {
+            places.checkLinks(links);
+        }
         return new Level(width, height, tileSize, layers, values, references);
     }
 
@@ -103,6 +114,7 @@ final class LevelFile
      * @param height The height of the level.
      * @param check The check of the values of the objects, {@code null} for none.
      * @param tilesets The tilesets of the level, {@code null} to leave the cells unchecked.
+     * @param places The reading of the entries, the checkpoints and the exits of the level.
      * @return The layers.
      * @throws DefinitionException If a layer is refused, or its name was given to a layer before it.
      */
@@ -110,7 +122,8 @@ final class LevelFile
                                                int width,
                                                int height,
                                                ValuesCheck check,
-                                               LevelTilesets tilesets)
+                                               LevelTilesets tilesets,
+                                               LevelPlaces places)
     {
         final List<Configuration> records = LevelSchema.LAYERS.read(file);
         final int count = records.size();
@@ -119,7 +132,7 @@ final class LevelFile
         for (int i = 0; i < count; i++)
         {
             final Configuration entry = records.get(i);
-            final LevelLayer layer = LayerFile.read(entry, width, height, check, tilesets);
+            final LevelLayer layer = LayerFile.read(entry, width, height, check, tilesets, places);
             if (!names.add(layer.name()))
             {
                 throw entry.createError(LevelSchema.LAYER_NAME.getName(), ERROR_NAME + layer.name());

@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-17",
+  "comment": "Two levels of the engine format lionengine.level linked by their exits (features/projectiles-checkpoints-and-exits.md batch 1, ADR-0428), written by hand in the layout of LevelWriter: road.json, 30 by 4 tiles, an object layer of two entries, two checkpoints of orders 1 and 2 and an exit to the entry from-road of cave.json with a cut; cave.json, 10 by 4 tiles, an entry and an exit back to the entry from-cave of road.json with the default fade. Read and walked by CheckpointExample."
+}

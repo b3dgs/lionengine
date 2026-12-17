@@ -64,7 +64,7 @@ final class SchemaCommandTest
     {
         "lionengine.transformable", "lionengine.movable", "lionengine.gravity", "lionengine.jumpable",
         "lionengine.collidable", "lionengine.lifetime", "lionengine.steerer", "lionengine.depth",
-        "lionengine.track-rider", "lionengine.rigid-body"
+        "lionengine.track-rider", "lionengine.rigid-body", "lionengine.hanger", "lionengine.projectile"
     };
 
     /**

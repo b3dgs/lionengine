@@ -35,6 +35,18 @@ final class LevelObjects
   static ValuesCheck check(Resources resources, TraitFactoryRegistry traits, Registry<?> kinds)
   LevelObjects(Resources resources, TraitFactoryRegistry traits, Registry<? extends LevelObjectKind> kinds, World world)
   long[] build(Level level)
+final class LevelProgress
+  static final int NO_ORDER
+  LevelProgress(Level level, String entry)
+  void update(Box box)
+  LevelCheckpoint getReached()
+  LevelExit getExit()
+  LevelCheckpoint getCheckpoint()
+  int getOrder()
+  void setOrder(int order)
+  LevelEntry getEntry()
+  double getRestartX()
+  double getRestartY()
 interface LoopHook
   default void beforeStep()
   default void beforeRender()

@@ -60,11 +60,17 @@ final class LayerFile
      * @param check The check of the values of the objects, {@code null} for none.
      * @param tilesets The tilesets of the level, against which the cells of a tile layer are checked; {@code null} to
      *            leave the cells unchecked.
+     * @param places The reading of the entries, the checkpoints and the exits of the level.
      * @return The layer.
      * @throws DefinitionException If a member is missing, of the wrong type or refused, or a rule of a layer is broken.
      * @throws com.b3dgs.lionengine.resources.ResourceException If a tileset file cannot be read.
      */
-    static LevelLayer read(Configuration layer, int width, int height, ValuesCheck check, LevelTilesets tilesets)
+    static LevelLayer read(Configuration layer,
+                           int width,
+                           int height,
+                           ValuesCheck check,
+                           LevelTilesets tilesets,
+                           LevelPlaces places)
     {
         final String name = LevelSchema.LAYER_NAME.read(layer);
         final LevelLayer read;
@@ -74,7 +80,7 @@ final class LayerFile
         }
         else
         {
-            read = readObjects(layer, name, check);
+            read = readObjects(layer, name, check, places);
         }
         return read;
     }
@@ -326,10 +332,12 @@ final class LayerFile
      * @param layer The configuration of the layer.
      * @param name The name of the layer.
      * @param check The check of the values of the objects, {@code null} for none.
+     * @param places The reading of the entries, the checkpoints and the exits of the level.
      * @return The layer.
-     * @throws DefinitionException If a member is missing, of the wrong type or refused, or the check refuses values.
+     * @throws DefinitionException If a member is missing, of the wrong type or refused, a rule of the entries, the
+     *             checkpoints or the exits is broken, or the check refuses values.
      */
-    private static ObjectLayer readObjects(Configuration layer, String name, ValuesCheck check)
+    private static ObjectLayer readObjects(Configuration layer, String name, ValuesCheck check, LevelPlaces places)
     {
         final List<Configuration> objectRecords = LevelSchema.OBJECTS.read(layer);
         final JsonArray array = layer.getArray(LevelSchema.OBJECTS.getName());
@@ -351,7 +359,12 @@ final class LayerFile
         {
             shapes.add(readShape(shapeRecords.get(i)));
         }
-        return new ObjectLayer(name, objects, shapes);
+        return new ObjectLayer(name,
+                               objects,
+                               shapes,
+                               places.readEntries(layer),
+                               places.readCheckpoints(layer),
+                               places.readExits(layer));
     }
 
     /**

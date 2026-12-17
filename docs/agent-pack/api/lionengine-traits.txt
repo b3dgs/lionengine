@@ -234,6 +234,34 @@ final class NeighbourGrid
   void build(TraitReader<Transformable> flock)
   int getCount()
   int getCapacity()
+final class Projectile
+  static final TraitType<Projectile> TYPE
+  static final TraitFactory<Projectile> FACTORY
+  Projectile()
+  double getSpeed()
+  void setSpeed(double speed)
+  boolean isAimed()
+  void setAimed(boolean aimed)
+  boolean isHittingTiles()
+  void setHittingTiles(boolean hittingTiles)
+  String getEffect()
+  void setEffect(String effect)
+enum ProjectileEnd
+  HIT_OBJECT, HIT_TILE, EXPIRED
+interface ProjectileListener
+  void onEnd(long projectile, ProjectileEnd end, double x, double y, long other, String effect)
+final class ProjectileSystem implements GameSystem, CollisionListener, TileContactListener
+  static final int SLOT
+  static final long NO_OBJECT
+  ProjectileSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<Movable> movables, TraitStorage<Gravity> gravities, TraitStorage<Lifetime> lifetimes, TraitStorage<Projectile> projectiles)
+  Query getQuery()
+  void fire(long id, double dx, double dy)
+  void aim(long id, double x, double y)
+  void addListener(ProjectileListener listener)
+  void removeListener(ProjectileListener listener)
+  void onEnter(long objectA, long objectB)
+  void onTileContact(long object, TileSide side, Box shape)
+  void update(double stepSeconds)
 interface SolidBodies
   int MAX_CORNERS
   int getSolidCount()
