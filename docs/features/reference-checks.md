@@ -68,17 +68,17 @@ None was asked: the module of the comparison follows from the dependencies of `t
 
 ## State
 
-Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-17: `FrameComparison` and `FrameDifference` in `graphics` ([ADR-0432](../decisions/0432-the-frame-comparison-of-graphics.md)), `PlaytestGame.getUpdateRate()` and the member `rate` of the report ([ADR-0433](../decisions/0433-the-playtest-runs-at-the-update-rate-of-the-game.md)), the examples `FrameComparisonExample` and `PlaytestExample.runAt50`. Not done: the platform test that captures a frame of the AWT backend twice and compares it (`-Pplatform-tests`).
 
 ## Acceptance criteria
 
-- [ ] Requirements covered (`REQ-FE-005`, `REQ-EDIT-013` amended).
-- [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless example `FrameComparisonExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Frame capture" and "Editor" areas of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
-- [ ] No forbidden coupling.
-- [ ] Android/DEX compatibility verified.
+- [x] Requirements covered (`REQ-FE-005`, `REQ-EDIT-013` amended).
+- [x] API reviewed in the pull request.
+- [x] Automated tests added and passing.
+- [x] Complete Javadoc.
+- [x] Headless example `FrameComparisonExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Frame capture" and "Editor" areas of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
+- [x] No forbidden coupling.
+- [ ] Android/DEX compatibility verified (the full build runs the Android job of `graphics`).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 520
@@ -86,6 +86,6 @@ phase: 6
 modules: `graphics`, `editor`, `examples`
 requirements: REQ-FE-005, REQ-EDIT-013 (amended)
 batches: 1
-done: none
-remaining: 1 (frame comparison and the playtest rate)
+done: 1
+remaining: none
 -->

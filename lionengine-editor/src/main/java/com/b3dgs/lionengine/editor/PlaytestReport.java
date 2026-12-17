@@ -71,6 +71,7 @@ final class PlaytestReport
         {
             writer.value(script.seed().longValue());
         }
+        writer.name("rate").value(result.rate());
         writer.name("steps").value(result.steps());
         writer.name("stop").value(result.stop().name().toLowerCase(Locale.ROOT));
         writer.name(RESULT).value(result.isPassed() ? PASSED : FAILED);

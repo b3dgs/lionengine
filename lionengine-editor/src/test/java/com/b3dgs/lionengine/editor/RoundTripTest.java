@@ -100,7 +100,7 @@ final class RoundTripTest
                             "lionengine.particles",
                             1,
                             "lionengine.playtest",
-                            2,
+                            3,
                             "lionengine.sheet",
                             1,
                             "lionengine.tileset",

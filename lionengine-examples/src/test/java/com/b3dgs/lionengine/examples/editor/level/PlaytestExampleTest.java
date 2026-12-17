@@ -49,13 +49,16 @@ final class PlaytestExampleTest
 {
     /** The resource root of the examples. */
     private static final String EXAMPLES = "/com/b3dgs/lionengine/examples/";
+    /** The step of the exit at 50 steps per second. */
+    private static final int STEPS_50 = 82;
     /** The files of the project. */
     private static final List<String> FILES = List.of(LevelPreviewExample.LEVEL,
                                                       "tilemap/tileset/meadow.json",
                                                       "tutorial/platformer/images/tiles.png",
                                                       LevelPreviewExample.CRATE,
                                                       PlaytestExample.EXIT_SCRIPT,
-                                                      PlaytestExample.GAP_SCRIPT);
+                                                      PlaytestExample.GAP_SCRIPT,
+                                                      PlaytestExample.EXIT_SCRIPT_50);
 
     /**
      * Copies a file of the examples into the project.
@@ -166,6 +169,47 @@ final class PlaytestExampleTest
         assertEquals(PlaytestExample.HEIGHT, start.getHeight());
         assertNotEquals(start.getPixel(0, 0), start.getPixel(0, PlaytestExample.HEIGHT - 1));
         assertTrue(Files.isRegularFile(folder.resolve("out/meadow-exit-75.png")));
+    }
+
+    /**
+     * Test the second game at 50 steps per second: the rate in the report, the same report twice, the exit reached
+     * at the step the game reaches it at that rate (reference-checks.md batch 1, REQ-EDIT-013, ADR-0432).
+     *
+     * @param folder The project folder.
+     * @throws IOException If a file cannot be read or written.
+     */
+    @Test
+    void testRate50(@TempDir Path folder) throws IOException
+    {
+        project(folder);
+        final Path report = folder.resolve("out/exit-50.json");
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        final ByteArrayOutputStream err = new ByteArrayOutputStream();
+        final byte[][] reports = new byte[2][];
+        for (int i = 0; i < reports.length; i++)
+        {
+            final int code;
+            try (PrintStream outStream = new PrintStream(out, true, StandardCharsets.UTF_8);
+                 PrintStream errStream = new PrintStream(err, true, StandardCharsets.UTF_8))
+            {
+                code = PlaytestExample.runAt50(folder.resolve(PlaytestExample.EXIT_SCRIPT_50).toFile(),
+                                               report.toFile(),
+                                               folder.toFile(),
+                                               outStream,
+                                               errStream);
+            }
+            assertEquals(0, code, () -> out.toString(StandardCharsets.UTF_8) + err.toString(StandardCharsets.UTF_8)
+                                        + read(report));
+            reports[i] = Files.readAllBytes(report);
+        }
+        assertArrayEquals(reports[0], reports[1]);
+
+        final JsonObject root = new JsonReader().read(reports[0], "exit-50.json").asObject();
+        assertEquals(PlaytestExample.RATE_50, root.get("rate").asInt());
+        assertEquals("passed", root.get("result").asString());
+        assertEquals("ended", root.get("stop").asString());
+        assertEquals("EXITED", root.get("values").asObject().get("state").asString());
+        assertEquals(STEPS_50, root.get("steps").asInt());
     }
 
     /**

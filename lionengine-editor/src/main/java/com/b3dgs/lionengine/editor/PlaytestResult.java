@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.graphics.PixelBuffer;
  * The result of a run of a playtest script (playtest-bots.md decision 3, ADR-0420), written as its report by
  * {@link PlaytestReport}. Immutable.
  *
+ * @param rate The update rate of the game, in steps per second.
  * @param steps The steps run.
  * @param stop Why the run stopped.
  * @param expectations The result of each expectation, in the order of the script.
@@ -32,7 +33,8 @@ import com.b3dgs.lionengine.graphics.PixelBuffer;
  * @param values The value of every probe after the last step, by name, in the order of the probes.
  * @param frames The pictures drawn, in order of step.
  */
-record PlaytestResult(int steps,
+record PlaytestResult(int rate,
+                      int steps,
                       PlaytestResult.Stop stop,
                       List<PlaytestResult.Outcome> expectations,
                       List<PlaytestResult.Happened> events,

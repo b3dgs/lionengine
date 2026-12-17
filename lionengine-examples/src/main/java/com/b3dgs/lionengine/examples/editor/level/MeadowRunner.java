@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.editor.PlaytestRun;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelReader;
+import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
  * The playtest hook of the example game: a runner on a level, its probes and the start of a run (playtest-bots.md,
@@ -59,12 +60,33 @@ final class MeadowRunner implements PlaytestGame
             PlaytestProbe.text(STATE, "RUNNING, FELL in a gap or EXITED the level."),
             PlaytestProbe.event(JUMPED, "The runner jumped."));
 
+    /** The update rate of the game, in steps per second. */
+    private final int rate;
+
     /**
-     * Creates the hook.
+     * Creates the hook of a game that runs at 60 steps per second.
      */
     MeadowRunner()
     {
+        this(LoopConfig.DEFAULT_UPDATE_RATE);
+    }
+
+    /**
+     * Creates the hook of a game that runs at another rate.
+     *
+     * @param rate The update rate of the game, in steps per second.
+     */
+    MeadowRunner(int rate)
+    {
         super();
+
+        this.rate = rate;
+    }
+
+    @Override
+    public int getUpdateRate()
+    {
+        return rate;
     }
 
     @Override
@@ -80,6 +102,6 @@ final class MeadowRunner implements PlaytestGame
                                               context.level(),
                                               LevelPreviewData.createProperties(),
                                               null);
-        return new MeadowRun(level, context.backend());
+        return new MeadowRun(level, context.backend(), rate);
     }
 }

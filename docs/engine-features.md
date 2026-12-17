@@ -382,7 +382,8 @@ Specified on 2026-12-06 from rank 20 of the gap analysis and decided the same da
 - A game reads the frame it has just shown: its own pixels at the game resolution, or the window as the player sees it, with its scaling and filters (available).
 - A game saves a screenshot as a PNG file in its per-user folder on the desktop, or its files folder on Android, under a name it chooses (available).
 - The tests of every renderer read their frames the same way.
-- Specified on 2026-12-17, not built: a captured frame compared with a reference picture, with a mask, a tolerance per color and a share of different pixels, giving a picture of the differences; playtest scripts at the update rate of the game, 50 steps per second for example ([`features/reference-checks.md`](features/reference-checks.md)).
+- A game checks that a captured frame looks like a reference picture: a mask hides the parts that change (a score), a tolerance per color channel and a share of different pixels are allowed, the result tells the counts, the largest differences and where the different pixels are, and a picture of the differences is written as a PNG (available: `FrameComparison` and `FrameDifference` of `graphics`, example `FrameComparisonExample`; [`features/reference-checks.md`](features/reference-checks.md), [ADR-0432](decisions/0432-the-frame-comparison-of-graphics.md)).
+- The playtest scripts of the editor run at the update rate of the game, 50 steps per second for example: the hook `PlaytestGame.getUpdateRate()` declares it, the report gives it (available, [ADR-0433](decisions/0433-the-playtest-runs-at-the-update-rate-of-the-game.md), example `PlaytestExample.runAt50`).
 
 ## Lights and layer effects
 <!-- area-state: Available | phase: 5–6 -->
