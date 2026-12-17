@@ -111,16 +111,16 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 
 ## State
 
-Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done (2026-12-17, [ADR-0439](../decisions/0439-themes-of-a-level-the-theme-file-and-the-fade.md)): the theme file `lionengine.theme` (`ThemeLoader`, `ThemeDefinition`), `Theme`, `ThemeFade`, the `bands` of a parallax layer of `lionengine.background`, the format registered in the editor, the example `ThemeFadeExample`; the ADR records the details the page left open (the number of lines of a theme, the sky layer, the clock of the water, the opacity of a sky or a tint of one theme only). Batch 2 (the generator and the editor tab) remains.
 
 ## Acceptance criteria
 
 - [ ] Requirements covered (`REQ-RASTER-006`, `REQ-RASTER-007`).
 - [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless example `ThemeFadeExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Raster effects" and "Editor" areas of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
-- [ ] No forbidden coupling (`scripts/check-modules.py`).
+- [x] Automated tests added and passing (batch 1).
+- [x] Complete Javadoc (batch 1).
+- [x] Headless example `ThemeFadeExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Raster effects" and "Editor" areas of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
+- [x] No forbidden coupling (`scripts/check-modules.py`).
 - [ ] Android/DEX compatibility verified: the Android verification job green (no new API used).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
@@ -129,6 +129,6 @@ phase: 6, E3
 modules: batch 1 `graphics`, `editor`, `examples`; batch 2 `graphics`, `editor`, `editor-swing`
 requirements: REQ-RASTER-006, REQ-RASTER-007
 batches: 2
-done: none
-remaining: 2 (theme file and fade; generator and editor of themes)
+done: 1 (2026-12-17, ADR-0439)
+remaining: 2 (generator and editor of themes)
 -->

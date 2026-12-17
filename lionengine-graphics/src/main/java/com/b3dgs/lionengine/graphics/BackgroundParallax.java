@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Parameter;
@@ -61,6 +63,24 @@ final class BackgroundParallax
         }
     }
 
+    /**
+     * Reads the bands of a layer.
+     *
+     * @param bands The configurations of the elements of the {@code bands} list.
+     * @param lines The array receiving the rows of each band.
+     * @param factors The array receiving the factor of each band.
+     * @throws DefinitionException If a member of a band is missing, of the wrong kind or refused by its parameter.
+     */
+    private static void readBands(List<Configuration> bands, int[] lines, double[] factors)
+    {
+        final int count = bands.size();
+        for (int i = 0; i < count; i++)
+        {
+            lines[i] = BackgroundSchema.BAND_LINES.readInt(bands.get(i));
+            factors[i] = BackgroundSchema.BAND_FACTOR.readDouble(bands.get(i));
+        }
+    }
+
     /** Name, unique in the file. */
     final String name;
     /** Key of the image. */
@@ -89,6 +109,10 @@ final class BackgroundParallax
     final boolean repeatY;
     /** Render layer. */
     final int layer;
+    /** Rows of each band of the image, from its top; empty for none. */
+    final int[] bandLines;
+    /** Part of the horizontal scroll each band follows. */
+    final double[] bandFactors;
 
     /**
      * Reads the definition of a layer.
@@ -132,6 +156,10 @@ final class BackgroundParallax
         repeatY = repeat == null ? BackgroundSchema.REPEAT_Y.getDefault().booleanValue()
                                  : BackgroundSchema.REPEAT_Y.readBoolean(repeat);
         layer = BackgroundSchema.PARALLAX_LAYER_INDEX.readInt(element);
+        final List<Configuration> bands = BackgroundSchema.BANDS.read(element);
+        bandLines = new int[bands.size()];
+        bandFactors = new double[bands.size()];
+        readBands(bands, bandLines, bandFactors);
     }
 
     /**

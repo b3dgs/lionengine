@@ -52,6 +52,7 @@ final class SchemaCommandTest
         "lionengine.sheet",
         "lionengine.background",
         "lionengine.water",
+        "lionengine.theme",
         "lionengine.bindings",
         "lionengine.autotile",
         "lionengine.tileset",

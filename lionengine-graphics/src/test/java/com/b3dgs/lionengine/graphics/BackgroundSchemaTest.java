@@ -129,6 +129,7 @@ final class BackgroundSchemaTest
         }
 
         assertEquals(Map.ofEntries(Map.entry("horizon", Unit.PIXELS),
+                                   Map.entry("parallax.bands.lines", Unit.PIXELS),
                                    Map.entry("parallax.x", Unit.PIXELS),
                                    Map.entry("parallax.y", Unit.PIXELS),
                                    Map.entry("parallax.drift.x", Unit.PIXELS_PER_SECOND),
@@ -166,6 +167,8 @@ final class BackgroundSchemaTest
         assertEquals(Map.ofEntries(Map.entry("horizon", "0 null 1"),
                                    Map.entry("parallax.factor.x", factor),
                                    Map.entry("parallax.factor.y", factor),
+                                   Map.entry("parallax.bands.lines", "1 null 1"),
+                                   Map.entry("parallax.bands.factor", factor),
                                    Map.entry("parallax.x", pixel),
                                    Map.entry("parallax.y", pixel),
                                    Map.entry("parallax.drift.x", pixel),
@@ -186,7 +189,7 @@ final class BackgroundSchemaTest
 
     /**
      * The names of the layers are texts of {@code 1} to {@code 32} characters, and the members a layer cannot do
-     * without are required: the format, the version, the name and the image.
+     * without are required: the format, the version, the name and the image, and both members of a band.
      */
     @Test
     void testRequired()
@@ -204,6 +207,8 @@ final class BackgroundSchemaTest
                              "version",
                              "parallax.name",
                              "parallax.image",
+                             "parallax.bands.lines",
+                             "parallax.bands.factor",
                              "perspective.name",
                              "perspective.image"),
                      required);

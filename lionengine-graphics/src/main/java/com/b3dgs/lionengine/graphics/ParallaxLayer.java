@@ -93,6 +93,12 @@ public final class ParallaxLayer
     private int layer;
     /** Distance from the camera of a projection, in meters, {@code 0} for none. */
     private double depth;
+    /** Rows of each band of the image, from its top; empty for none. */
+    private int[] bandLines = new int[0];
+    /** Part of the horizontal scroll each band follows. */
+    private double[] bandFactors = new double[0];
+    /** Opacity of the commands, in {@code [0, 1]}. */
+    private float alpha = 1.0F;
 
     /**
      * Creates a layer over an image.
@@ -239,9 +245,19 @@ public final class ParallaxLayer
     public void render(CommandBuffer commands, double scrollX, double scrollY, int width, int height)
     {
         checkFrame(commands, scrollX, scrollY, width, height);
-        final int left = (int) Math.floor(offsetX - scrollX * factorX + driftX);
         final int top = (int) Math.floor(offsetY + scrollY * factorY - driftY);
-        draw(commands, left, top, width, height);
+        final int imageHeight = image.getHeight();
+        int row = 0;
+        for (int i = 0; i < bandLines.length && row < imageHeight; i++)
+        {
+            final int end = Math.min(imageHeight, row + bandLines[i]);
+            draw(commands, getLeft(scrollX, bandFactors[i]), top, row, end, width, height);
+            row = end;
+        }
+        if (row < imageHeight)
+        {
+            draw(commands, getLeft(scrollX, factorX), top, row, imageHeight, width, height);
+        }
     }
 
     /**
@@ -270,35 +286,86 @@ public final class ParallaxLayer
         final double centerY = projection.getVanishingY() - height * HALF;
         final int left = (int) Math.floor(offsetX + centerX - projection.getCameraX() * follow * pixels + driftX);
         final int top = (int) Math.floor(offsetY + centerY + projection.getCameraY() * follow * pixels - driftY);
-        draw(commands, left, top, width, height);
+        draw(commands, left, top, 0, image.getHeight(), width, height);
     }
 
     /**
-     * Adds the commands of the image from a position, repeated over the frame on the axes that repeat.
+     * Sets the bands of the image, for a background file: the image is cut into horizontal bands from its top, each
+     * following its own part of the horizontal scroll in {@link #render(CommandBuffer, double, double, int, int)}; the
+     * rows under the last band follow the factor of the layer. The rendering for a projection ignores them.
+     *
+     * <p>
+     * The values are copied into the arrays of the layer, which are replaced only when the number of bands changes,
+     * so that a new definition of as many bands allocates nothing.
+     * </p>
+     *
+     * @param lines The rows of each band, each positive; empty for none.
+     * @param factors The part of the horizontal scroll each band follows, as many as the bands.
+     */
+    void setBands(int[] lines, double[] factors)
+    {
+        if (bandLines.length != lines.length)
+        {
+            bandLines = new int[lines.length];
+            bandFactors = new double[lines.length];
+        }
+        System.arraycopy(lines, 0, bandLines, 0, lines.length);
+        System.arraycopy(factors, 0, bandFactors, 0, lines.length);
+    }
+
+    /**
+     * Sets the opacity of the commands of the layer, for the fade of a theme.
+     *
+     * @param value The opacity, in {@code [0, 1]}.
+     */
+    void setAlpha(float value)
+    {
+        alpha = value;
+    }
+
+    /**
+     * Returns the left edge of the image at a scroll for a part of the horizontal scroll.
+     *
+     * @param scrollX The left edge of the view, in pixels.
+     * @param factor The part of the horizontal scroll followed.
+     * @return The left edge, in pixels.
+     */
+    private int getLeft(double scrollX, double factor)
+    {
+        return (int) Math.floor(offsetX - scrollX * factor + driftX);
+    }
+
+    /**
+     * Adds the commands of rows of the image from a position, repeated over the frame on the axes that repeat.
      *
      * @param commands The render commands of the frame.
      * @param left The horizontal position of the image, in pixels.
-     * @param top The vertical position of the image, in pixels, Y down.
+     * @param top The vertical position of the top edge of the image, in pixels, Y down.
+     * @param fromRow The first row of the image drawn.
+     * @param toRow The row after the last one drawn, after {@code fromRow}.
      * @param width The width of the frame, in pixels.
      * @param height The height of the frame, in pixels.
      */
-    private void draw(CommandBuffer commands, int left, int top, int width, int height)
+    private void draw(CommandBuffer commands, int left, int top, int fromRow, int toRow, int width, int height)
     {
         final int imageWidth = image.getWidth();
         final int imageHeight = image.getHeight();
         final int sourceX = image.getTextureX();
-        final int sourceY = image.getTextureY();
+        final int sourceY = image.getTextureY() + fromRow;
+        final int rows = toRow - fromRow;
         final int firstX = first(repeatX, left, imageWidth);
         final int lastX = repeatX ? width : left + 1;
         final int firstY = first(repeatY, top, imageHeight);
         final int lastY = repeatY ? height : top + 1;
         for (int y = firstY; y < lastY; y += imageHeight)
         {
+            final int rowY = y + fromRow;
             for (int x = firstX; x < lastX; x += imageWidth)
             {
-                commands.add(image.getTexture(), sourceX, sourceY, imageWidth, imageHeight)
-                        .position((float) x, (float) y)
-                        .layer(layer);
+                commands.add(image.getTexture(), sourceX, sourceY, imageWidth, rows)
+                        .position((float) x, (float) rowY)
+                        .layer(layer)
+                        .alpha(alpha);
             }
         }
     }

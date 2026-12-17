@@ -1,0 +1,29 @@
+{
+  "format": "lionengine.theme",
+  "version": 1,
+  "comment": "The dusk of ThemeFadeExample, in 4 bits per component: a purple sky turning orange at the horizon, the land darker, the sand warmer, the enemies tinted purple, the clouds over the mountains and the raised pond.",
+  "colorDepth": 4,
+  "sky": {
+    "anchor": "HORIZON",
+    "band": 8,
+    "stops": [
+      { "line": -200, "color": "#201040" },
+      { "line": -40, "color": "#C05060" },
+      { "line": 0, "color": "#F0A050" }
+    ]
+  },
+  "gradation": {
+    "palette": "raster/tiles-palette.png",
+    "band": 16,
+    "colors": [
+      { "source": "#60B048", "stops": [ { "line": 96, "color": "#507040" }, { "line": 304, "color": "#203020" } ] },
+      { "source": "#887870", "stops": [ { "line": 96, "color": "#806070" }, { "line": 304, "color": "#302030" } ] },
+      { "source": "#E0C888", "stops": [ { "line": 0, "color": "#C09070" } ] }
+    ]
+  },
+  "tints": [
+    { "group": "enemies", "color": "#402060", "amount": 0.4 }
+  ],
+  "background": "raster/theme/dusk-clouds.json",
+  "water": "graphics/water/pond-raised.json"
+}

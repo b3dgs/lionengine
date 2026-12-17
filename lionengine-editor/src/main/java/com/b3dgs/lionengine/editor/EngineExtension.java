@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
@@ -23,13 +24,16 @@ import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.graphics.BackgroundLoader;
+import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
+import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ui.PanelLayout;
 import com.b3dgs.lionengine.level.LevelReader;
+import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 import com.b3dgs.lionengine.traits.Collidable;
@@ -60,7 +64,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  * factories of the registry, a game adding its own), {@value ParticleLoader#FORMAT}, {@value ItemCatalog#FORMAT},
  * {@value PanelLayout#FORMAT}, {@value StringTable#FORMAT}, {@value SheetLoader#FORMAT} (its image loaded from the
  * resource root of the file, {@link EditorRegistry#addRoot(String)}), {@value BackgroundLoader#FORMAT} (its images
- * not loaded), {@value WaterLoader#FORMAT}, {@value Bindings#FORMAT} (for the actions the game gives,
+ * not loaded), {@value WaterLoader#FORMAT}, {@value ThemeLoader#FORMAT} (its palette image, background file and water
+ * file read from the resource root of the file, a missing one an error at the member that names it, ADR-0439),
+ * {@value Bindings#FORMAT} (for the actions the game gives,
  * {@link EditorRegistry#addAction(com.b3dgs.lionengine.input.Action)}) and
  * {@value AutoTileRulesLoader#FORMAT} (for the tile count the game gives,
  * {@link EditorRegistry#addTileCount(com.b3dgs.lionengine.resources.ResourceKey, int)}),
@@ -131,6 +137,7 @@ public final class EngineExtension implements EditorExtension
         registry.addFormat(WaterLoader.FORMAT,
                            WaterLoader.getSchema(),
                            file -> WaterLoader.load(file.resources(), file.key()));
+        registry.addFormat(ThemeLoader.FORMAT, ThemeLoader.getSchema(), EngineExtension::readTheme);
         registry.addFormat(Bindings.FORMAT,
                            Bindings.getSchema(),
                            file -> Bindings.read(file.root(), registry.getActions()));
@@ -139,5 +146,30 @@ public final class EngineExtension implements EditorExtension
         registry.addFormat(LevelReader.FORMAT, LevelReader.getSchema(), new LevelFileReader(registry));
         registry.addFormat(Journal.FORMAT, Journal.getSchema(), file -> Journal.read(file.root()));
         registry.addFormat(PlaytestSchema.FORMAT, PlaytestSchema.SCHEMA, new PlaytestReader(registry));
+    }
+
+    /**
+     * Reads a theme file with the files it names, from the resource root of the file.
+     *
+     * @param file The data file.
+     * @throws DefinitionException If the file or a file it names is not valid, a file it names is missing (located at
+     *             the member that names it) or its palette image cannot be decoded.
+     */
+    private static void readTheme(DataFile file)
+    {
+        try
+        {
+            ThemeLoader.load(file.resources(), file.key());
+        }
+        catch (final ResourceException exception)
+        {
+            throw KeyErrors.of(file.root(), exception);
+        }
+        catch (final ImageDecodingException exception)
+        {
+            final DefinitionException error = new DefinitionException(exception.getMessage(), file.root(), null, null);
+            error.initCause(exception);
+            throw error;
+        }
     }
 }

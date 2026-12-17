@@ -376,12 +376,12 @@ final class BombEditorTest
 
         final String text = game.toString(StandardCharsets.UTF_8);
         assertTrue(text.startsWith("Checked "), text);
-        assertTrue(text.contains(": 25 validated, 0 with errors"), text);
+        assertTrue(text.contains(": 29 validated, 0 with errors"), text);
         assertEquals(0, code, text);
         final String errors = engine.toString(StandardCharsets.UTF_8);
         assertTrue(errors.contains("level" + File.separator + "meadow.json:9:18: MISSING: tilemap/tileset/meadow.json"),
                    errors);
-        assertTrue(errors.contains(": 25 validated, 5 with errors"), errors);
+        assertTrue(errors.contains(": 29 validated, 7 with errors"), errors);
         assertEquals(1, without, errors);
     }
 

@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.background",
+  "version": 1,
+  "comment": "The clouds of the dusk of ThemeFadeExample: the clouds of the perspective floor example at the top of the frame, over the mountains standing on the horizon.",
+  "horizon": 200,
+  "parallax": [
+    { "name": "clouds", "image": "floor/clouds.png", "factor": { "x": 0.1, "y": 0.0 }, "layer": 0 },
+    { "name": "mountains", "image": "floor/mountains.png", "factor": { "x": 0.3, "y": 0.0 },
+      "anchor": "HORIZON", "align": "BOTTOM", "layer": 1 }
+  ]
+}
