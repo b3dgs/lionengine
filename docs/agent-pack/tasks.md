@@ -195,6 +195,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Load a level drawn in LDtk: its tile layers, flipped and stacked tiles, the collision and slopes of its tileset tags, its entities and their fields | `tilemap` | `LdtkMapLoader`, `LdtkLevel`, `LdtkEntity` | `LdtkLevelExample`
 - Find the members of an auto-tiling rules file | `tilemap`, `core` | `AutoTileRulesLoader`, `Schema` | `TerrainTransitionsExample`
 - Load a tileset file of the engine and share it between maps; write the tileset of a map as a file | `tilemap` | `TilesetLoader`, `TilesetDefinition`, `TilesetWriter`, `Tileset` | `TilesetFileExample`
+- Fill a drawn shape with tiles learnt from maps: every pair of neighbours seen, the same tiles for the same seed, the cells where nothing fits reported; keep blocks of tiles with named sides in a blocks file | `tilemap` | `TileClasses`, `TileAdjacency`, `TileFill`, `TileFillResult`, `TileBlock`, `TileBlocks`, `TileBlocksLoader`, `TileBlocksWriter` | `LearntTilingExample`
 
 ## Tile and object contacts ([`areas/140-tile-and-object-contacts.md`](areas/140-tile-and-object-contacts.md))
 

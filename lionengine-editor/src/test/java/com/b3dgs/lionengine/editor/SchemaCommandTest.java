@@ -56,6 +56,7 @@ final class SchemaCommandTest
         "lionengine.bindings",
         "lionengine.autotile",
         "lionengine.tileset",
+        "lionengine.blocks",
         "lionengine.level",
         "lionengine.journal",
         "lionengine.playtest"

@@ -58,10 +58,92 @@ final class LdtkMapLoader
   LdtkMapLoader(Resources resources)
   LdtkMapLoader(Resources resources, JsonReader reader)
   LdtkLevel load(SheetGroup group, ResourceKey key, String level)
+final class TileAdjacency
+  static final int HORIZONTAL
+  static final int VERTICAL
+  TileAdjacency(TileClasses classes)
+  TileClasses getClasses()
+  void learn(TileMap map)
+  int getSeen(int value)
+  int getCount(int direction, int first, int second)
+  int getPairs(int direction)
+  int getPairFirst(int direction, int index)
+  int getPairSecond(int direction, int index)
+  int getPairCount(int direction, int index)
+final class TileBlock
+  static final int MAX_NAME
+  static TileBlock cut(String name, TileMap map, TileMarks marks, int tx, int ty, int width, int height)
+  TileBlock(String name, int width, int height, int[] values, int[] marks)
+  String getName()
+  int getWidth()
+  int getHeight()
+  int getValue(int bx, int by)
+  boolean hasMarks()
+  int getMarks(int bx, int by)
+  String getSide(int side)
+  TileBlock withSide(int side, String sideName)
+  boolean meets(int side, TileBlock other)
+  void put(TileMap map, TileMarks marks, int tx, int ty)
+  boolean equals(Object object)
+  int hashCode()
+  String toString()
+final class TileBlocks
+  TileBlocks(ResourceKey tileset)
+  ResourceKey getTileset()
+  void add(TileBlock block)
+  int size()
+  TileBlock get(int index)
+  TileBlock get(String name)
+final class TileBlocksLoader
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  TileBlocksLoader(Resources resources)
+  TileBlocksLoader(Resources resources, JsonReader reader)
+  TileBlocks load(ResourceKey key)
+final class TileBlocksWriter
+  TileBlocksWriter()
+  byte[] write(TileBlocks blocks)
 interface TileChangedListener
   void onTileChanged(int tx, int ty, int oldTile, int newTile)
+final class TileClasses
+  static final int EMPTY
+  static final int EMPTY_VALUE
+  static int valueOf(int tile, int orientation)
+  static int valueAt(TileMap map, int tx, int ty)
+  static int tileOf(int value)
+  static int orientationOf(int value)
+  TileClasses(Tileset tileset)
+  ResourceKey getTilesetId()
+  int getTileCount()
+  int getCount()
+  int getValueCount()
+  int classOf(int value)
+  TileCollision getCollision(int index)
+  double getSlopeLeft(int index)
+  double getSlopeRight(int index)
+  int getSides(int index)
+  int getMarks(int index)
 enum TileCollision
   EMPTY, SOLID, ONE_WAY, SLOPE
+final class TileFill
+  static final int ANY
+  static final int KEEP
+  static final int BOUND
+  TileFill(TileAdjacency adjacency)
+  TileFillResult fill(TileMap map, int tx, int ty, int width, int height, int[] cellClasses, long seed)
+final class TileFillResult
+  int getCells()
+  int getChanged()
+  int getChangedX(int index)
+  int getChangedY(int index)
+  int getReported()
+  int getReportedX(int index)
+  int getReportedY(int index)
+  int getUnseenSides(int index)
+  boolean isUnfilled(int index)
+  int getUndone()
+  boolean isRelaxed()
 final class TileMap implements ShapeQuery
   static final int EMPTY
   static final int DEFAULT_RENDER_MARGIN

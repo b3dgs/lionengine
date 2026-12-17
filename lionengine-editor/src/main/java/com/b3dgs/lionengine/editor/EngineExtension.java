@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.inventory.ui.PanelLayout;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
+import com.b3dgs.lionengine.tilemap.TileBlocksLoader;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Depth;
@@ -71,9 +72,11 @@ import com.b3dgs.lionengine.traits.Transformable;
  * {@value AutoTileRulesLoader#FORMAT} (for the tile count the game gives,
  * {@link EditorRegistry#addTileCount(com.b3dgs.lionengine.resources.ResourceKey, int)}),
  * {@value TilesetLoader#FORMAT} (its image and its rules file loaded from the resource root of the file, as a sprite
- * sheet's) and {@value LevelReader#FORMAT} (with its tileset files, its images not loaded, the schema of the level
- * properties and the check of the values of its objects over the trait factories of the registry and the object kinds
- * the game gives, {@link EditorRegistry#setLevelProperties(com.b3dgs.lionengine.Schema)} and
+ * sheet's), {@value TileBlocksLoader#FORMAT} (with its tileset file, read from the resource root of the file, a
+ * missing one an error at the member that names it, ADR-0434) and {@value LevelReader#FORMAT} (with its tileset
+ * files, its images not loaded, the schema of the level properties and the check of the values of its objects over
+ * the trait factories of the registry and the object kinds the game gives,
+ * {@link EditorRegistry#setLevelProperties(com.b3dgs.lionengine.Schema)} and
  * {@link EditorRegistry#setLevelObjects(com.b3dgs.lionengine.Registry)}, ADR-0384), and the operation journal
  * {@value Journal#FORMAT} of the edit documents (read by {@link Journal#read(com.b3dgs.lionengine.JsonValue)}),
  * and the playtest scripts {@code lionengine.playtest} (for the actions the game gives and the probes of its playtest
@@ -143,9 +146,29 @@ public final class EngineExtension implements EditorExtension
                            file -> Bindings.read(file.root(), registry.getActions()));
         registry.addFormat(AutoTileRulesLoader.FORMAT, AutoTileRulesLoader.getSchema(), new RulesReader(registry));
         registry.addFormat(TilesetLoader.FORMAT, TilesetLoader.getSchema(), SheetReader.tilesets());
+        registry.addFormat(TileBlocksLoader.FORMAT, TileBlocksLoader.getSchema(), EngineExtension::readBlocks);
         registry.addFormat(LevelReader.FORMAT, LevelReader.getSchema(), new LevelFileReader(registry));
         registry.addFormat(Journal.FORMAT, Journal.getSchema(), file -> Journal.read(file.root()));
         registry.addFormat(PlaytestSchema.FORMAT, PlaytestSchema.SCHEMA, new PlaytestReader(registry));
+    }
+
+    /**
+     * Reads a blocks file with its tileset file, from the resource root of the file.
+     *
+     * @param file The data file.
+     * @throws DefinitionException If the file or its tileset file is not valid, or its tileset file is missing (located
+     *             at the member that names it).
+     */
+    private static void readBlocks(DataFile file)
+    {
+        try
+        {
+            new TileBlocksLoader(file.resources()).load(file.key());
+        }
+        catch (final ResourceException exception)
+        {
+            throw KeyErrors.of(file.root(), exception);
+        }
     }
 
     /**

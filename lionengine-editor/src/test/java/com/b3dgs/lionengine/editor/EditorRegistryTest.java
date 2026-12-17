@@ -59,6 +59,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
+import com.b3dgs.lionengine.tilemap.TileBlocksLoader;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
@@ -236,6 +237,7 @@ final class EditorRegistryTest
                              Bindings.FORMAT,
                              AutoTileRulesLoader.FORMAT,
                              TilesetLoader.FORMAT,
+                             TileBlocksLoader.FORMAT,
                              LevelReader.FORMAT,
                              Journal.FORMAT,
                              PlaytestSchema.FORMAT),
@@ -251,6 +253,7 @@ final class EditorRegistryTest
         assertSame(Bindings.getSchema(), registry.getSchema(Bindings.FORMAT));
         assertSame(AutoTileRulesLoader.getSchema(), registry.getSchema(AutoTileRulesLoader.FORMAT));
         assertSame(TilesetLoader.getSchema(), registry.getSchema(TilesetLoader.FORMAT));
+        assertSame(TileBlocksLoader.getSchema(), registry.getSchema(TileBlocksLoader.FORMAT));
         assertSame(LevelReader.getSchema(), registry.getSchema(LevelReader.FORMAT));
         assertSame(Journal.getSchema(), registry.getSchema(Journal.FORMAT));
         assertSame(PlaytestSchema.SCHEMA, registry.getSchema(PlaytestSchema.FORMAT));
