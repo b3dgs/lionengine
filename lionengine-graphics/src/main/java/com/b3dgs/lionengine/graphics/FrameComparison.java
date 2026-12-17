@@ -46,12 +46,6 @@ public final class FrameComparison
     private static final int MASKED = 0xFF0000FF;
     /** The opaque alpha. */
     private static final int OPAQUE = 0xFF000000;
-    /** The position of alpha, in bits. */
-    private static final int ALPHA_SHIFT = 24;
-    /** The position of red, in bits. */
-    private static final int RED_SHIFT = 16;
-    /** The position of green, in bits. */
-    private static final int GREEN_SHIFT = 8;
     /** The name of the frame in messages. */
     private static final String FRAME = "Frame";
     /** Separator of two sizes in a message. */
@@ -132,19 +126,6 @@ public final class FrameComparison
     }
 
     /**
-     * Returns the absolute difference of one channel.
-     *
-     * @param a The first pixel.
-     * @param b The second pixel.
-     * @param shift The position of the channel, in bits.
-     * @return The difference in {@code [0, 255]}.
-     */
-    private static int channel(int a, int b, int shift)
-    {
-        return Math.abs((a >>> shift & CHANNEL) - (b >>> shift & CHANNEL));
-    }
-
-    /**
      * Returns the reference dimmed to a quarter of its brightness, grey.
      *
      * @param pixel The pixel of the reference.
@@ -152,11 +133,11 @@ public final class FrameComparison
      */
     private static int dim(int pixel)
     {
-        final int red = pixel >>> RED_SHIFT & CHANNEL;
-        final int green = pixel >>> GREEN_SHIFT & CHANNEL;
+        final int red = pixel >>> FrameTally.RED_SHIFT & CHANNEL;
+        final int green = pixel >>> FrameTally.GREEN_SHIFT & CHANNEL;
         final int blue = pixel & CHANNEL;
         final int grey = (red * 299 + green * 587 + blue * 114) / 4000;
-        return OPAQUE | grey << RED_SHIFT | grey << GREEN_SHIFT | grey;
+        return OPAQUE | grey << FrameTally.RED_SHIFT | grey << FrameTally.GREEN_SHIFT | grey;
     }
 
     /** The tolerance of red. */
@@ -289,7 +270,7 @@ public final class FrameComparison
         final int[] hidden = mask == null ? null : mask.array();
         for (int i = 0; i < out.length; i++)
         {
-            if (hidden != null && hidden[i] >>> ALPHA_SHIFT == 0)
+            if (hidden != null && hidden[i] >>> FrameTally.ALPHA_SHIFT == 0)
             {
                 out[i] = MASKED;
             }
@@ -364,8 +345,10 @@ public final class FrameComparison
      */
     private boolean differs(int a, int b)
     {
-        return channel(a, b, ALPHA_SHIFT) > alpha || channel(a, b, RED_SHIFT) > red
-               || channel(a, b, GREEN_SHIFT) > green || channel(a, b, 0) > blue;
+        return FrameTally.channel(a, b, FrameTally.ALPHA_SHIFT) > alpha
+               || FrameTally.channel(a, b, FrameTally.RED_SHIFT) > red
+               || FrameTally.channel(a, b, FrameTally.GREEN_SHIFT) > green
+               || FrameTally.channel(a, b, 0) > blue;
     }
 
     /**
@@ -382,10 +365,10 @@ public final class FrameComparison
         final int width = size.width();
         final int[] ref = reference.array();
         final int[] hidden = mask == null ? null : mask.array();
-        final Tally tally = new Tally();
+        final FrameTally tally = new FrameTally();
         for (int i = 0; i < ref.length; i++)
         {
-            if (hidden != null && hidden[i] >>> ALPHA_SHIFT == 0)
+            if (hidden != null && hidden[i] >>> FrameTally.ALPHA_SHIFT == 0)
             {
                 tally.masked++;
             }
@@ -423,90 +406,5 @@ public final class FrameComparison
                                    counts,
                                    new FrameDifference.Largest(tally.red, tally.green, tally.blue, tally.alpha),
                                    tally.box());
-    }
-
-    /**
-     * The counters of a scan.
-     */
-    private static final class Tally
-    {
-        /** The pixels compared. */
-        private long compared;
-        /** The pixels masked. */
-        private long masked;
-        /** The pixels different. */
-        private long different;
-        /** The largest difference of red. */
-        private int red;
-        /** The largest difference of green. */
-        private int green;
-        /** The largest difference of blue. */
-        private int blue;
-        /** The largest difference of alpha. */
-        private int alpha;
-        /** The leftmost column of a different pixel. */
-        private int minX = Integer.MAX_VALUE;
-        /** The topmost row of a different pixel. */
-        private int minY = Integer.MAX_VALUE;
-        /** The rightmost column of a different pixel. */
-        private int maxX = -1;
-        /** The bottommost row of a different pixel. */
-        private int maxY = -1;
-
-        /**
-         * Creates the counters.
-         */
-        Tally()
-        {
-            super();
-        }
-
-        /**
-         * Keeps the largest differences of the channels.
-         *
-         * @param a The pixel of the frame.
-         * @param b The pixel of the reference.
-         */
-        void largest(int a, int b)
-        {
-            alpha = Math.max(alpha, channel(a, b, ALPHA_SHIFT));
-            red = Math.max(red, channel(a, b, RED_SHIFT));
-            green = Math.max(green, channel(a, b, GREEN_SHIFT));
-            blue = Math.max(blue, channel(a, b, 0));
-        }
-
-        /**
-         * Counts a different pixel.
-         *
-         * @param x The column.
-         * @param y The row.
-         */
-        void different(int x, int y)
-        {
-            different++;
-            minX = Math.min(minX, x);
-            minY = Math.min(minY, y);
-            maxX = Math.max(maxX, x);
-            maxY = Math.max(maxY, y);
-        }
-
-        /**
-         * Returns the bounding box of the different pixels.
-         *
-         * @return The box, empty when none.
-         */
-        FrameDifference.Box box()
-        {
-            final FrameDifference.Box box;
-            if (different == 0L)
-            {
-                box = new FrameDifference.Box(0, 0, 0, 0);
-            }
-            else
-            {
-                box = new FrameDifference.Box(minX, minY, maxX - minX + 1, maxY - minY + 1);
-            }
-            return box;
-        }
     }
 }

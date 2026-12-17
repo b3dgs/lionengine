@@ -170,8 +170,9 @@ final class FrameComparisonTest
         assertEquals(new FrameDifference.Size(WIDTH + 1, HEIGHT), result.actual());
         assertEquals(new FrameDifference.Size(WIDTH, HEIGHT), result.reference());
         assertEquals(new FrameDifference.Counts(0L, 0L, 0L), result.pixels());
+        final int[] wide = actual.copyPixels();
         assertThrows(IllegalArgumentException.class,
-                     () -> new FrameComparison().difference(actual.copyPixels(), WIDTH + 1, HEIGHT, reference, null));
+                     () -> new FrameComparison().difference(wide, WIDTH + 1, HEIGHT, reference, null));
     }
 
     /**
@@ -225,11 +226,12 @@ final class FrameComparisonTest
         assertThrows(IllegalArgumentException.class, () -> comparison.compare((PixelBuffer) null, reference, null));
         assertThrows(IllegalArgumentException.class, () -> comparison.compare(pixels, 0, HEIGHT, reference, null));
         assertThrows(IllegalArgumentException.class, () -> comparison.compare(pixels, WIDTH, -1, reference, null));
+        final int[] shorter = new int[WIDTH * HEIGHT - 1];
+        final PixelBuffer tall = picture(WIDTH, HEIGHT + 1, 0);
+        final PixelBuffer wideMask = picture(WIDTH + 1, HEIGHT, 0);
+        assertThrows(IllegalArgumentException.class, () -> comparison.compare(shorter, WIDTH, HEIGHT, reference, null));
+        assertThrows(IllegalArgumentException.class, () -> comparison.compare(pixels, WIDTH, HEIGHT, reference, tall));
         assertThrows(IllegalArgumentException.class,
-                     () -> comparison.compare(new int[WIDTH * HEIGHT - 1], WIDTH, HEIGHT, reference, null));
-        assertThrows(IllegalArgumentException.class,
-                     () -> comparison.compare(pixels, WIDTH, HEIGHT, reference, picture(WIDTH, HEIGHT + 1, 0)));
-        assertThrows(IllegalArgumentException.class,
-                     () -> comparison.difference(pixels, WIDTH, HEIGHT, reference, picture(WIDTH + 1, HEIGHT, 0)));
+                     () -> comparison.difference(pixels, WIDTH, HEIGHT, reference, wideMask));
     }
 }
