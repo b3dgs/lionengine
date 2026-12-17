@@ -1,0 +1,11 @@
+# lionengine-editor-swing: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.editor.swing
+
+interface CustomInspector
+  JComponent create(InspectorModel model, InspectorRow row)
+final class SwingLauncher
+  static void main(String[] args)
+  static void run(String[] args, EditorExtension... extensions)
+  static void run(String[] args, Map<String, CustomInspector> inspectors, EditorExtension... extensions)

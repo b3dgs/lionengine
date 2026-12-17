@@ -14,7 +14,7 @@ The pack is the folder docs/agent-pack/. One file is written by hand, docs/agent
 rules, reading order). The folder sits under docs/ so that a change of it stays a documentation change for the build
 tiers (scripts/build-tier.py). Every other file is generated and never edited by hand:
   docs/agent-pack/tasks.md            one line per task of the API index: module, entry-point types, example
-                                 (docs/api-index/NNN-<part>.txt, the editor part excluded);
+                                 (docs/api-index/NNN-<part>.txt, the editor part included, ADR-0423);
   docs/agent-pack/areas/<part>.md     the same rows of one part with their notes: units, lifecycle, signatures in prose;
   docs/agent-pack/guide.md            docs/how-the-engine-works.md then docs/game-development-guide.md, their relative
                                  links turned into plain text (the pack is read outside this repository);
@@ -33,11 +33,11 @@ HAND_WRITTEN = ("SKILL.md",)
 COMMAND = "python3 -I scripts/generate-docs.py"
 NOTICE = "Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate."
 STATUS = f"**Status: VALIDATED \u2014 {NOTICE[0].lower()}{NOTICE[1:-1]} with `python3 -I scripts/generate-docs.py`.**"
-# Modules that are tools or demonstrations, not what a game is written with.
-NOT_FOR_GAMES = ("lionengine-examples", "lionengine-showcase", "lionengine-showcase-editor", "lionengine-editor",
-                 "lionengine-editor-swing")
+# Modules that are demonstrations, not what a game or its editor launcher is written with.
+NOT_FOR_GAMES = ("lionengine-examples", "lionengine-showcase", "lionengine-showcase-editor")
+# Desktop tools: only the editor launcher of a game depends on them (ADR-0423).
+EDITOR_MODULES = ("lionengine-editor", "lionengine-editor-swing")
 ANDROID_MODULES = ("audio-android", "graphics-android", "input-android", "platform-android", "resources-android")
-EXCLUDED_PARTS = ("210-editor.txt",)
 PART_FILE = re.compile(r"^(\d{3}[a-z]?)-([a-z0-9-]+)\.txt$")
 RELATIVE_LINK = re.compile(r"\[([^\]]+)\]\((?![a-z]+:)[^)\s]+\)")
 
@@ -72,7 +72,7 @@ def api_parts(root):
     parts = []
     for name in sorted(os.listdir(folder)):
         match = PART_FILE.match(name)
-        if not match or name in EXCLUDED_PARTS:
+        if not match:
             continue
         rows = []
         for number, line in enumerate(read(os.path.join(folder, name)).splitlines(), start=1):
@@ -139,7 +139,8 @@ def modules(root):
              f"Maven coordinates: `{group}:<module>:{version}`. Depend on the smallest set: a module brings the "
              "engine modules it depends on. Shared game code depends on no platform, renderer, input or audio "
              "backend (`*-awt`, `*-lwjgl`, `*-opengl`, `*-glfw`, `*-sdl`, `*-javasound`, the Android modules): "
-             "only a launcher does.", "",
+             "only a launcher does. The editor modules are desktop tools: only the editor launcher of a game, a "
+             "desktop module of its own, depends on them, never the game code or an Android build.", "",
              "| Module | Content | Engine modules it depends on | Scope |", "|---|---|---|---|"]
     for name in game_modules(root):
         pom = read(os.path.join(root, name, "pom.xml"))
@@ -150,7 +151,8 @@ def modules(root):
             if artifact.startswith("lionengine-") and tag(block, "scope") != "test" \
                     and "<type>test-jar</type>" not in block and artifact not in depends:
                 depends.append(artifact)
-        scope = "test" if name == "lionengine-test-support" else "compile"
+        scope = "test" if name == "lionengine-test-support" else \
+            "editor launcher" if name in EDITOR_MODULES else "compile"
         lines.append(f"| `{name}` | {tag(head, 'description') or tag(head, 'name')} | "
                      f"{', '.join(f'`{d}`' for d in depends) or 'none'} | {scope} |")
     lines += ["", "## Android modules", "",
