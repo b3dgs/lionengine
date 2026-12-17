@@ -1,6 +1,6 @@
 # Feature: themes of a level (sky, colors by line, tints, layers, water) and a fade between two themes
 
-**Status: PROPOSED** (written on 2026-12-17 from the needs of a game whose levels each have a look: a sky in a gradient, the colors of the tiles changing with the height in the level, a tint over the background, the foreground or the enemies, parallax layers in bands of lines each at its own speed, a floor in perspective and a water; the look changes from one theme to the next as the player moves through a level, and the colors may be limited to those of a machine with 4 bits per component). It builds on the background file and the water file ([`background-file.md`](background-file.md), [ADR-0355](../decisions/0355-background-file-format-loader-and-background.md), [ADR-0357](../decisions/0357-water-file-format-loader-and-water.md)) and on the raster effects ([`raster-effects.md`](raster-effects.md), [ADR-0245](../decisions/0245-raster-effects-a-palette-per-line-line-programs-and-a-line-scroll.md)). The choices are listed with their options in "Decisions of the owner", and no batch starts before the owner validates them.
+**Status: VALIDATED** (written on 2026-12-17 from the needs of a game whose levels each have a look: a sky in a gradient, the colors of the tiles changing with the height in the level, a tint over the background, the foreground or the enemies, parallax layers in bands of lines each at its own speed, a floor in perspective and a water; the look changes from one theme to the next as the player moves through a level, and the colors may be limited to those of a machine with 4 bits per component). It builds on the background file and the water file ([`background-file.md`](background-file.md), [ADR-0355](../decisions/0355-background-file-format-loader-and-background.md), [ADR-0357](../decisions/0357-water-file-format-loader-and-water.md)) and on the raster effects ([`raster-effects.md`](raster-effects.md), [ADR-0245](../decisions/0245-raster-effects-a-palette-per-line-line-programs-and-a-line-scroll.md)). The choices are decided in "Decisions of the owner" (validated by the owner on 2026-12-17, answer "Accept all A": option A of every decision).
 
 - Owner: project owner
 - Roadmap phase: 6 (the first games; [`../roadmap.md`](../roadmap.md)) for batch 1; editor phase E3 for batch 2
@@ -103,7 +103,7 @@ None new: `graphics` has the raster palettes, the background and the water; `edi
 
 ## Decisions of the owner
 
-Asked in one round on 2026-12-17; the answers are written here and the page becomes VALIDATED.
+Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept all A": option A of each decision below is decided.
 
 1. **Background and water in a theme (decision 1).** A: the theme names a background file and a water file. B: it holds their members inline. **Recommended: A** (the existing files, their live reloaders and their editor stay as they are; a theme is the colors plus two keys).
 2. **Layers of two different backgrounds during a fade (decision 2).** A: both drawn, at opacities `1 - t` and `t`. B: the second replaces the first at the half of the fade. **Recommended: A** (smooth; two backgrounds cost twice their drawing only while fading).
@@ -111,7 +111,7 @@ Asked in one round on 2026-12-17; the answers are written here and the page beco
 
 ## State
 
-Proposed on 2026-12-17. No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
 
 ## Acceptance criteria
 

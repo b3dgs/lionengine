@@ -1,6 +1,6 @@
 # Feature: the next level loaded during the play, then changed in one step
 
-**Status: PROPOSED** (written on 2026-12-17 from the needs of a game whose stages follow one another without a loading screen: the next level, its tilesets and its objects are loaded while the current one is played, then the game changes to it in one step, with no frame longer than the others; where the ground of both levels meets, the play goes on without any interruption). It builds on the asynchronous loading of the engine (`AsyncLoading`, `WorkerPool`, `ImageCache.loadAsync`, [ADR-0019](../decisions/0019-loading-resource-policy-and-memory.md), [ADR-0040](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md)), the level file ([ADR-0380](../decisions/0380-level-module-and-the-level-file.md), [ADR-0381](../decisions/0381-tile-maps-of-a-level.md)) and the objects of a level ([ADR-0383](../decisions/0383-objects-of-a-level-in-composition.md)), and on the exits of [`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md). The choices are listed with their options in "Decisions of the owner", and no batch starts before the owner validates them.
+**Status: VALIDATED** (written on 2026-12-17 from the needs of a game whose stages follow one another without a loading screen: the next level, its tilesets and its objects are loaded while the current one is played, then the game changes to it in one step, with no frame longer than the others; where the ground of both levels meets, the play goes on without any interruption). It builds on the asynchronous loading of the engine (`AsyncLoading`, `WorkerPool`, `ImageCache.loadAsync`, [ADR-0019](../decisions/0019-loading-resource-policy-and-memory.md), [ADR-0040](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md)), the level file ([ADR-0380](../decisions/0380-level-module-and-the-level-file.md), [ADR-0381](../decisions/0381-tile-maps-of-a-level.md)) and the objects of a level ([ADR-0383](../decisions/0383-objects-of-a-level-in-composition.md)), and on the exits of [`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md). The choices are decided in "Decisions of the owner" (validated by the owner on 2026-12-17, answer "Accept all A": option A of every decision).
 
 - Owner: project owner
 - Roadmap phase: 6 (the first games; [`../roadmap.md`](../roadmap.md))
@@ -63,13 +63,13 @@ Meters for the offset, steps and milliseconds for the measure. No new Java API: 
 
 ## Decisions of the owner
 
-Asked in one round on 2026-12-17; the answers are written here and the page becomes VALIDATED.
+Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept all A": option A of each decision below is decided.
 
 1. **How the change avoids a long frame (decision 1).** A: the level read and the images decoded on workers, the textures and the maps made one per step on the runtime thread, the change in one step, the old level released one per step. B: a second scene loaded entirely beside the first, then a switch of scenes. **Recommended: A** (a switch of scenes rebuilds everything in the frame of the switch; A also gives the seamless change).
 
 ## State
 
-Proposed on 2026-12-17. No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
 
 ## Acceptance criteria
 

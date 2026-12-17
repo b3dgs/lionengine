@@ -1,6 +1,6 @@
 # Feature: checks against a reference: frame comparison and playtests at the game's rate
 
-**Status: PROPOSED** (written on 2026-12-17 from the needs of a game remade from an older one: compare a captured frame with a reference picture, within a tolerance and outside a mask, with a picture of the differences; and run the playtest scripts of the editor at the rate of the game's own loop, which is 50 steps per second for that game while the playtest runs at 60). It extends [`frame-capture.md`](frame-capture.md) ([ADR-0199](../decisions/0199-frame-capture-and-png-encoder.md)) and [`playtest-bots.md`](playtest-bots.md) ([ADR-0420](../decisions/0420-the-playtest-scripts-and-report-of-the-editor.md)); the choices are listed with their options in "Decisions of the owner", and no batch starts before the owner validates them.
+**Status: VALIDATED** (written on 2026-12-17 from the needs of a game remade from an older one: compare a captured frame with a reference picture, within a tolerance and outside a mask, with a picture of the differences; and run the playtest scripts of the editor at the rate of the game's own loop, which is 50 steps per second for that game while the playtest runs at 60). It extends [`frame-capture.md`](frame-capture.md) ([ADR-0199](../decisions/0199-frame-capture-and-png-encoder.md)) and [`playtest-bots.md`](playtest-bots.md) ([ADR-0420](../decisions/0420-the-playtest-scripts-and-report-of-the-editor.md)); the choices are decided in "Decisions of the owner" (validated by the owner on 2026-12-17, answer "Accept all A": option A of every decision).
 
 - Owner: project owner
 - Roadmap phase: 6 (the first games; [`../roadmap.md`](../roadmap.md))
@@ -64,11 +64,11 @@ Pixels, channel values in `[0, 255]`, steps per second. No new Java API; `graphi
 
 ## Decisions of the owner
 
-None is needed: the module of the comparison follows from the dependencies of `test-support`, and the rate from the hook is the only source that knows the loop of the game. Both are reviewed with the page.
+None was asked: the module of the comparison follows from the dependencies of `test-support`, and the rate from the hook is the only source that knows the loop of the game. Both were validated with the page by the owner on 2026-12-17 ("Accept all A").
 
 ## State
 
-Proposed on 2026-12-17. No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
 
 ## Acceptance criteria
 

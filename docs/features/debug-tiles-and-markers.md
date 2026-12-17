@@ -1,6 +1,6 @@
 # Feature: debug drawing of the tile collision, the marks and the level markers
 
-**Status: PROPOSED** (written on 2026-12-17 from the needs of a game: over the running game, see which sides of the tiles block, the floors and the slopes, the marks of the cells, and the areas, checkpoints, exits, entries and paths of the level with their names, each family shown or hidden apart). It extends [`debug-overlay.md`](debug-overlay.md) (the outlines of the collision boxes, [ADR-0215](../decisions/0215-debug-overlay-module.md), [ADR-0377](../decisions/0377-circles-and-rigid-bodies-in-the-debug-drawing.md)); the choices are listed with their options in "Decisions of the owner", and no batch starts before the owner validates them.
+**Status: VALIDATED** (written on 2026-12-17 from the needs of a game: over the running game, see which sides of the tiles block, the floors and the slopes, the marks of the cells, and the areas, checkpoints, exits, entries and paths of the level with their names, each family shown or hidden apart). It extends [`debug-overlay.md`](debug-overlay.md) (the outlines of the collision boxes, [ADR-0215](../decisions/0215-debug-overlay-module.md), [ADR-0377](../decisions/0377-circles-and-rigid-bodies-in-the-debug-drawing.md)); the choices are decided in "Decisions of the owner" (validated by the owner on 2026-12-17, answer "Accept all A": option A of every decision).
 
 - Owner: project owner
 - Roadmap phase: 6 (the first games; [`../roadmap.md`](../roadmap.md))
@@ -60,13 +60,13 @@ Meters in, frame pixels out through the view. No new Java API; `debug` is built 
 
 ## Decisions of the owner
 
-Asked in one round on 2026-12-17; the answers are written here and the page becomes VALIDATED.
+Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept all A": option A of each decision below is decided.
 
 1. **The dependencies of `debug` (decision 1).** A: `debug` gains `tilemap` and `level` and draws a map and a level model directly. B: `debug` draws the queries of `physics` (sides, slopes, marks) and markers given as plain shapes, the game adapting its level. **Recommended: A** (a game draws its map and its level in one line each; both modules are shared and optional like `debug`).
 
 ## State
 
-Proposed on 2026-12-17. No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
 
 ## Acceptance criteria
 

@@ -1,6 +1,6 @@
 # Feature: projectiles, checkpoints, entries and exits of a level
 
-**Status: PROPOSED** (written on 2026-12-17 from the needs of a game: shots that fly straight or aimed, fall or not, live a while and end on what they hit with an effect; checkpoints where a character comes back after a loss, the farthest one kept; exits that lead to an entry of another level with a kind of transition). The choices are listed with their options in "Decisions of the owner", and no batch starts before the owner validates them. The batch records its final names and the details it fixes in its ADR.
+**Status: VALIDATED** (written on 2026-12-17 from the needs of a game: shots that fly straight or aimed, fall or not, live a while and end on what they hit with an effect; checkpoints where a character comes back after a loss, the farthest one kept; exits that lead to an entry of another level with a kind of transition). The choices are decided in "Decisions of the owner" (validated by the owner on 2026-12-17, answer "Accept all A": option A of every decision). The batch records its final names and the details it fixes in its ADR.
 
 - Owner: project owner
 - Roadmap phase: 6 (the first games; [`../roadmap.md`](../roadmap.md))
@@ -74,14 +74,14 @@ Meters, seconds, meters per second, m/s². No new Java API or dependency (`Math.
 
 ## Decisions of the owner
 
-Asked in one round on 2026-12-17; the answers are written here and the page becomes VALIDATED.
+Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept all A": option A of each decision below is decided.
 
 1. **The projectile and its effect (decision 1).** A: a trait and a system of `traits` composed with `Movable`, `Gravity`, `Lifetime` and a swept `Collidable`; the end reported with its reason and the id of its effect, the game creating the effect. B: the system creates the effect from an object definition file itself. **Recommended: A** (`traits` creates no object of a game; a game makes its effects as it makes its other objects).
 2. **An aimed shot under gravity (decision 2).** Taken by the agent to keep the round of the owner within fifteen questions, reversible, reviewed in the pull request of the batch; A: the lower arc at the given speed through the target, 45 degrees when out of reach. B: a fixed time of flight, the speed computed. **Recommended: A** (the speed of a shot is a quality of the weapon).
 
 ## State
 
-Proposed on 2026-12-17. No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
 
 ## Acceptance criteria
 

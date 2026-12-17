@@ -1,6 +1,6 @@
 # Feature: ropes and climbing edges
 
-**Status: PROPOSED** (written on 2026-12-17 from the needs of a game: a character falling past a horizontal rope or the edge of a ledge catches it with its hands, moves along it, climbs up, lets go or jumps from it). It builds on the cell marks of [`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md); the choices are listed with their options in "Decisions of the owner", and no batch starts before the owner validates them. The batch records its final names and the details it fixes in its ADR.
+**Status: VALIDATED** (written on 2026-12-17 from the needs of a game: a character falling past a horizontal rope or the edge of a ledge catches it with its hands, moves along it, climbs up, lets go or jumps from it). It builds on the cell marks of [`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md); the choices are decided in "Decisions of the owner" (validated by the owner on 2026-12-17, answer "Accept all A": option A of every decision). The batch records its final names and the details it fixes in its ADR.
 
 - Owner: project owner
 - Roadmap phase: 6 (the first games; [`../roadmap.md`](../roadmap.md))
@@ -71,14 +71,14 @@ Meters, seconds, meters per second. No new Java API or dependency; the batch run
 
 ## Decisions of the owner
 
-Asked in one round on 2026-12-17; the answers are written here and the page becomes VALIDATED.
+Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept all A": option A of each decision below is decided.
 
 1. **Where the hanging lives (decision 1).** A: a trait and a standard system of `traits`, the kinds declared by the game, the operations called from its input. B: only a query of the lines in `physics`, the game moving its character itself. **Recommended: A** (the rules of the catch and of the delay are the same for every game, and their tests live with the collision).
 2. **The catch (decision 2).** Taken by the agent to keep the round of the owner within fifteen questions, reversible, reviewed in the pull request of the batch; A: the hands cross the line during the step, widened upward by the catch distance, only while not moving up. B: the hands within the catch distance of the line, in any direction. **Recommended: A** (a character jumping up through a rope does not stick to it).
 
 ## State
 
-Proposed on 2026-12-17. No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
 
 ## Acceptance criteria
 

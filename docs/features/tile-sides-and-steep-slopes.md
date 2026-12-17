@@ -1,6 +1,6 @@
 # Feature: tile sides, steep slopes, cell marks and the ground under the feet
 
-**Status: PROPOSED** (written on 2026-12-17 from the needs of a game: hills steeper than 45 degrees, walls and ceilings on one side of a tile, cells that hurt, kill or break painted over their tile, and the ground under each foot of a character). The behaviour below restates what [ADR-0229](../decisions/0229-tile-map-orientations-animated-tiles-slopes-and-ldtk.md), [ADR-0240](../decisions/0240-tile-map-extensions-batch-3-slope-value-query-and-tiled-heights.md), [ADR-0263](../decisions/0263-tile-map-extensions-batch-4-collision-on-slopes.md) and [ADR-0132](../decisions/0132-one-way-platform-tiles.md) decided and what this page changes; the choices are listed with their options in "Decisions of the owner", and no batch starts before the owner validates them. The batch records its final names and the details it fixes in its ADR ([`../../AGENTS.md`](../../AGENTS.md) section 3, point 6).
+**Status: VALIDATED** (written on 2026-12-17 from the needs of a game: hills steeper than 45 degrees, walls and ceilings on one side of a tile, cells that hurt, kill or break painted over their tile, and the ground under each foot of a character). The behaviour below restates what [ADR-0229](../decisions/0229-tile-map-orientations-animated-tiles-slopes-and-ldtk.md), [ADR-0240](../decisions/0240-tile-map-extensions-batch-3-slope-value-query-and-tiled-heights.md), [ADR-0263](../decisions/0263-tile-map-extensions-batch-4-collision-on-slopes.md) and [ADR-0132](../decisions/0132-one-way-platform-tiles.md) decided and what this page changes; the choices are decided in "Decisions of the owner" (validated by the owner on 2026-12-17, answer "Accept all A": option A of every decision). The batch records its final names and the details it fixes in its ADR ([`../../AGENTS.md`](../../AGENTS.md) section 3, point 6).
 
 - Owner: project owner
 - Roadmap phase: 6 (the first games; [`../roadmap.md`](../roadmap.md))
@@ -101,7 +101,7 @@ Meters, fractions of a cell, seconds per step. No new Java API or dependency: `i
 
 ## Decisions of the owner
 
-Asked in one round on 2026-12-17; the answers are written here and the page becomes VALIDATED.
+Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept all A": option A of each decision below is decided.
 
 1. **Steep slopes (decision 1).** A: the two edge heights widened to `[-1, 2]`, the line clipped to the cell (full above its top, no floor under its bottom), so the files and the `Slope` value keep their shape and a 45-degree slope stays as today. B: a slope given by the two end points of its segment inside the cell. C: a height per column of pixels of the tile. **Recommended: A.**
 2. **Sides of a tile (decision 2).** A: a set of four solid sides per tile, each blocking only a mover crossing it from outside, `SOLID` and `ONE_WAY` being two sets with their rules of today. B: sides per cell, painted over the tile as the marks. **Recommended: A** (the collision comes from the tile; an exception per cell is a mark the game reads).
@@ -110,7 +110,7 @@ Asked in one round on 2026-12-17; the answers are written here and the page beco
 
 ## State
 
-Proposed on 2026-12-17. No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
 
 ## Acceptance criteria
 

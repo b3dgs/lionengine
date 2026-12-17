@@ -1,6 +1,6 @@
 # Feature: level editor tools: brush, blocks, marks and markers, the stage map and the import of a picture
 
-**Status: PROPOSED** (written on 2026-12-17 from the needs of a game whose levels are drawn by shape rather than by tile: a brush that draws the collision and lets the engine find the tiles, blocks of tiles put with one click, the marks and the markers of a level painted and placed, a map of the stages of the game with their links, and a level imported from a picture and its tileset, the cells not found listed). It extends the level tab of [`level-format.md`](level-format.md) ([ADR-0389](../decisions/0389-level-tab-of-the-desktop-editor.md), [ADR-0391](../decisions/0391-level-tab-objects-shapes-values-and-import.md)) with the engine features of [`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md), [`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md), [`debug-tiles-and-markers.md`](debug-tiles-and-markers.md) and [`learnt-tiling-and-blocks.md`](learnt-tiling-and-blocks.md). The choices are listed with their options in "Decisions of the owner", and no batch starts before the owner validates them.
+**Status: VALIDATED** (written on 2026-12-17 from the needs of a game whose levels are drawn by shape rather than by tile: a brush that draws the collision and lets the engine find the tiles, blocks of tiles put with one click, the marks and the markers of a level painted and placed, a map of the stages of the game with their links, and a level imported from a picture and its tileset, the cells not found listed). It extends the level tab of [`level-format.md`](level-format.md) ([ADR-0389](../decisions/0389-level-tab-of-the-desktop-editor.md), [ADR-0391](../decisions/0391-level-tab-objects-shapes-values-and-import.md)) with the engine features of [`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md), [`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md), [`debug-tiles-and-markers.md`](debug-tiles-and-markers.md) and [`learnt-tiling-and-blocks.md`](learnt-tiling-and-blocks.md). The choices are decided in "Decisions of the owner" (validated by the owner on 2026-12-17, answer "Accept all A": option A of every decision).
 
 - Owner: project owner
 - Roadmap phase: 6, with the editor ([`../roadmap.md`](../roadmap.md), [`editor.md`](editor.md))
@@ -83,14 +83,14 @@ Cells, meters in the files, pixels in the pictures. `editor` and `editor-swing` 
 
 ## Decisions of the owner
 
-Asked in one round on 2026-12-17; the answers are written here and the page becomes VALIDATED.
+Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept all A": option A of each decision below is decided.
 
 1. **The layout of the stage map (decision 1).** A: computed from the links (columns by distance from a start level), never stored. B: boxes placed by hand, their positions kept in a file of the editor in the project. **Recommended: A** (no editor field in a game file, [ADR-0330](../decisions/0330-engine-editor-scope-and-organization.md) decision 3, and the map is always up to date).
 2. **Matching a picture (decision 2).** A: transparent pixels of a tile not compared, a tolerance per channel, the most specific tile winning, the cells not found empty and listed. B: every pixel compared exactly, the cell left empty and listed when no tile is identical. **Recommended: A** (a picture of a level shows its tiles over a background).
 
 ## State
 
-Proposed on 2026-12-17. No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
 
 ## Acceptance criteria
 

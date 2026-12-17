@@ -1,6 +1,6 @@
 # Feature: tiling learnt from maps, and blocks of tiles
 
-**Status: PROPOSED** (written on 2026-12-17 from the needs of a game whose levels are drawn from a large tileset without rules: learn from the existing maps which tiles go side by side, fill a drawn shape with them so that every pair of neighbours was seen somewhere, the same result for the same seed, and say where nothing fits; and keep groups of tiles cut from the maps as blocks with named sides). The auto-tiling of today shapes a terrain from rules written by hand ([ADR-0089](../decisions/0089-tile-map-auto-tiling-destroy-and-tile-changed-listener.md), [ADR-0275](../decisions/0275-tile-map-extensions-batch-8-auto-tiling-of-an-area-and-placement.md), [ADR-0318](../decisions/0318-terrain-transitions-in-the-auto-tiling-rules-and-the-bog-and-bone-ground.md)); this page learns the pairs instead. The choices are listed with their options in "Decisions of the owner", and no batch starts before the owner validates them.
+**Status: VALIDATED** (written on 2026-12-17 from the needs of a game whose levels are drawn from a large tileset without rules: learn from the existing maps which tiles go side by side, fill a drawn shape with them so that every pair of neighbours was seen somewhere, the same result for the same seed, and say where nothing fits; and keep groups of tiles cut from the maps as blocks with named sides). The auto-tiling of today shapes a terrain from rules written by hand ([ADR-0089](../decisions/0089-tile-map-auto-tiling-destroy-and-tile-changed-listener.md), [ADR-0275](../decisions/0275-tile-map-extensions-batch-8-auto-tiling-of-an-area-and-placement.md), [ADR-0318](../decisions/0318-terrain-transitions-in-the-auto-tiling-rules-and-the-bog-and-bone-ground.md)); this page learns the pairs instead. The choices are decided in "Decisions of the owner" (validated by the owner on 2026-12-17, answer "Accept all A": option A of every decision).
 
 - Owner: project owner
 - Roadmap phase: 6 (the first games; [`../roadmap.md`](../roadmap.md))
@@ -70,14 +70,14 @@ Cells. No new Java API or dependency; `tilemap` is built and tested by the Andro
 
 ## Decisions of the owner
 
-Asked in one round on 2026-12-17; the answers are written here and the page becomes VALIDATED.
+Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept all A": option A of each decision below is decided.
 
 1. **Where nothing fits (decision 1).** A: the cell takes the value of its class with the fewest unseen pairs and is reported, so the shape is always filled and the editor marks it in red. B: the cell is left empty and reported. **Recommended: A** (the designer sees the nearest tile and fixes one cell).
 2. **Blocks (decision 2).** A: a format of their own, `lionengine.blocks`, a list of named blocks over one tileset, their sides named. B: one level file per block. **Recommended: A** (a palette of a hundred blocks is one file, and a block is no level: no objects, no properties).
 
 ## State
 
-Proposed on 2026-12-17. No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
 
 ## Acceptance criteria
 
