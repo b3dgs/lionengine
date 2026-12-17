@@ -53,6 +53,10 @@ final class LevelSides
     private static final String CARD_MARKS = "marks";
     /** The card of the inspector of the selected place. */
     private static final String CARD_PLACE = "place";
+    /** The card of the brush palette. */
+    private static final String CARD_BRUSH = "brush";
+    /** The card of the blocks palette. */
+    private static final String CARD_BLOCKS = "blocks";
 
     /** The tile palette. */
     private final TilePalette tiles = new TilePalette();
@@ -117,6 +121,8 @@ final class LevelSides
         palettes.add(tiles.getComponent(), CARD_TILES);
         palettes.add(definitions.getComponent(), CARD_DEFINITIONS);
         palettes.add(markers.getCells().getPalette().getComponent(), CARD_MARKS);
+        palettes.add(markers.getBrush().getPalette().getComponent(), CARD_BRUSH);
+        palettes.add(markers.getBlocks().getPalette().getComponent(), CARD_BLOCKS);
         inspectors.add(inspector, CARD_LEVEL);
         inspectors.add(object.getComponent(), CARD_OBJECT);
         inspectors.add(place.getComponent(), CARD_PLACE);
@@ -153,16 +159,7 @@ final class LevelSides
             definitions.show(files, ids);
         }
         definitionsShown = objects;
-        final String card;
-        if (tool.isCells() && !objects)
-        {
-            card = CARD_MARKS;
-        }
-        else
-        {
-            card = objects ? CARD_DEFINITIONS : CARD_TILES;
-        }
-        paletteCards.show(palettes, card);
+        paletteCards.show(palettes, objects ? CARD_DEFINITIONS : getCard(layer));
     }
 
     /**
@@ -226,6 +223,24 @@ final class LevelSides
     boolean isPlaceShown()
     {
         return placeShown;
+    }
+
+    /**
+     * Stops the tools listening to the workspace.
+     */
+    void close()
+    {
+        markers.close();
+    }
+
+    /**
+     * Returns the cell and place tools.
+     *
+     * @return The tools.
+     */
+    MarkerTools getMarkers()
+    {
+        return markers;
     }
 
     /**
@@ -316,5 +331,33 @@ final class LevelSides
     JComponent getInspectors()
     {
         return inspectors;
+    }
+
+    /**
+     * Returns the palette of the tool on a layer that holds no object.
+     *
+     * @param layer The index of the selected layer.
+     * @return The card of the palette: the brush, the blocks, the marks or the tiles.
+     */
+    private String getCard(int layer)
+    {
+        final String card;
+        if (tool == LevelTool.BRUSH && markers.getBrush().show(layer))
+        {
+            card = CARD_BRUSH;
+        }
+        else if ((tool == LevelTool.BLOCK || tool == LevelTool.SELECT) && markers.getBlocks().show(layer))
+        {
+            card = CARD_BLOCKS;
+        }
+        else if (tool == LevelTool.MARKS)
+        {
+            card = CARD_MARKS;
+        }
+        else
+        {
+            card = CARD_TILES;
+        }
+        return card;
     }
 }

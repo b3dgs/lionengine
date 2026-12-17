@@ -72,15 +72,23 @@ final class LevelTab implements PreviewTab
      * @param file The file of the level document, opened.
      * @param dialogs The questions of the controls and of the list of the layers.
      * @param clock The clock of the loop of the view.
+     * @param state The state of the editor, which keeps the seed of the brush.
      * @return The tab, named {@link #NAME_LEVEL}.
      * @throws IllegalArgumentException If the preview cannot be created (the reader refuses the level, a tileset file
      *             is missing), with the message of the refusal; nothing is left open then.
      */
-    static LevelTab open(JComponent inspector, Workspace workspace, File file, InspectorDialogs dialogs, Clock clock)
+    static LevelTab open(JComponent inspector,
+                         Workspace workspace,
+                         File file,
+                         InspectorDialogs dialogs,
+                         Clock clock,
+                         EditorState state)
     {
         final ViewPanel view = PreviewViews.level(workspace, file, clock);
         final LevelTab tab = new LevelTab(inspector, view, workspace, file, dialogs);
         tab.bind();
+        tab.controls.setSeed(state.getBrushSeed());
+        tab.controls.bindSeed(state::setBrushSeed);
         return tab;
     }
 
@@ -225,11 +233,12 @@ final class LevelTab implements PreviewTab
     }
 
     /**
-     * Closes the view: its loop, its scene and its platform.
+     * Closes the view: its loop, its scene and its platform; the brush stops listening to the workspace.
      */
     @Override
     public void close()
     {
+        sides.close();
         view.close();
     }
 

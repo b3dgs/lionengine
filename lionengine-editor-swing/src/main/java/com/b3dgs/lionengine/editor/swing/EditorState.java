@@ -92,6 +92,8 @@ final class EditorState
     private static final String MEMBER_TREE_SHOWN = "treeShown";
     /** The member of the problems shown. */
     private static final String MEMBER_PROBLEMS_SHOWN = "problemsShown";
+    /** The member of the seed of the brush of the level tab. */
+    private static final String MEMBER_BRUSH_SEED = "brushSeed";
     /** The member of the recent projects. */
     private static final String MEMBER_RECENT = "recent";
     /** The member of the sprites chosen for object files. */
@@ -156,6 +158,8 @@ final class EditorState
     private boolean treeShown = true;
     /** The problems shown. */
     private boolean problemsShown = true;
+    /** The seed of the brush of the level tab (ADR-0437). */
+    private int brushSeed = 1;
     /** The recent projects, the most recent first. */
     private final List<List<File>> recent = new ArrayList<>();
     /** The sprites chosen for object files, by absolute and normalized object file, in the order chosen. */
@@ -188,6 +192,7 @@ final class EditorState
         writer.name(MEMBER_PROBLEMS_DIVIDER).value(problemsDivider);
         writer.name(MEMBER_TREE_SHOWN).value(treeShown);
         writer.name(MEMBER_PROBLEMS_SHOWN).value(problemsShown);
+        writer.name(MEMBER_BRUSH_SEED).value(brushSeed);
         writer.name(MEMBER_RECENT).beginArray();
         for (final List<File> project : recent)
         {
@@ -323,6 +328,26 @@ final class EditorState
     }
 
     /**
+     * Returns the seed of the brush of the level tab.
+     *
+     * @return The seed, positive, {@code 1} by default.
+     */
+    int getBrushSeed()
+    {
+        return brushSeed;
+    }
+
+    /**
+     * Sets the seed of the brush of the level tab.
+     *
+     * @param seed The seed, a negative value taken as {@code 0}.
+     */
+    void setBrushSeed(int seed)
+    {
+        brushSeed = Math.max(0, seed);
+    }
+
+    /**
      * Returns the recent projects.
      *
      * @return The projects, each the list of its folders, the most recent first (unmodifiable).
@@ -421,6 +446,7 @@ final class EditorState
         problemsDivider = readInt(root, MEMBER_PROBLEMS_DIVIDER, problemsDivider);
         treeShown = readBoolean(root, MEMBER_TREE_SHOWN, treeShown);
         problemsShown = readBoolean(root, MEMBER_PROBLEMS_SHOWN, problemsShown);
+        brushSeed = Math.max(0, readInt(root, MEMBER_BRUSH_SEED, brushSeed));
         if (root.has(MEMBER_RECENT))
         {
             final JsonArray projects = root.get(MEMBER_RECENT).asArray();

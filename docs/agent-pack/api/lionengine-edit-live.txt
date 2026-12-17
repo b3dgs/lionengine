@@ -27,6 +27,7 @@ final class LevelEdits
   static final String MOVE_LAYER
   static final String RENAME_LAYER
   static final String SET_MARKS
+  static final String SET_CELLS_AND_MARKS
   static final String ADD_ENTRY
   static final String SET_ENTRY
   static final String REMOVE_ENTRY
@@ -39,6 +40,7 @@ final class LevelEdits
   LevelEdits(JsonObject root)
   Level getLevel()
   OperationGroup setCells(int layer, List<Cell> cells)
+  OperationGroup setCells(int layer, List<Cell> cells, List<Mark> marks)
   OperationGroup resize(int width, int height)
   OperationGroup addObject(int layer, LevelObject object)
   OperationGroup removeObject(int layer, int object)

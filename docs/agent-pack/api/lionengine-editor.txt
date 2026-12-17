@@ -67,6 +67,16 @@ interface FormatReader
   void read(DataFile file)
 record ImportReport(File level, List<File> written, List<String> review)
   boolean hasReview()
+final class LevelBrush implements AutoCloseable
+  static final int ANY
+  static final int KEEP
+  LevelBrush(Resources resources)
+  void learn(Level level)
+  void clear()
+  TileAdjacency getAdjacency(ResourceKey tileset)
+  Painted paint(Level level, int layer, int[] classes, long seed)
+  void close()
+  record Painted(List<LevelEdits.Cell> cells, TileFillResult result)
 record LevelImport(String type, String property, String value, ResourceKey file, String id)
 final class LevelImporter
   static final String TILED
@@ -134,6 +144,7 @@ final class Workspace
   List<ProjectFile> getFiles()
   ProjectFile getFile(File file)
   Resources getResources(File file)
+  Resources getEditedResources(File file)
   List<Problem> getProblems()
   boolean canOpen(File file)
   EditDocument open(File file)throws IOException

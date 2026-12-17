@@ -56,7 +56,7 @@ final class LevelCanvas
     /** The object and shape tools. */
     private final ObjectTools tools;
     /** The cell tools. */
-    private final CellTools cells;
+    private final MarkerTools markers;
     /** The place tools. */
     private final PlaceTools places;
     /** The overlay. */
@@ -90,7 +90,7 @@ final class LevelCanvas
         this.layer = layer;
         this.post = post;
         tools = sides.getTools();
-        cells = sides.getCells();
+        markers = sides.getMarkers();
         places = sides.getPlaces();
         preview = (LevelPreview) view.getView().getScene();
         painter = new TilePainter(preview, sides.getTiles());
@@ -190,7 +190,7 @@ final class LevelCanvas
         final boolean done;
         if (pressed.isCells())
         {
-            done = cells.press(pressed, layer.getAsInt(), cell.x, cell.y, free);
+            done = markers.press(pressed, layer.getAsInt(), cell.x, cell.y, free);
         }
         else
         {
@@ -228,7 +228,8 @@ final class LevelCanvas
                 places.select(null);
             }
             tools.point(mx, my, free);
-            done = tools.press(pressed, layer.getAsInt(), mx, my, getTolerance(x), clicks);
+            final boolean object = tools.press(pressed, layer.getAsInt(), mx, my, getTolerance(x), clicks);
+            done = object || pressed == LevelTool.SELECT && tools.getSelection() == null && selectCells(x, y);
         }
         return done;
     }
@@ -257,7 +258,7 @@ final class LevelCanvas
         if (cell != null)
         {
             painter.drag(cell.x, cell.y);
-            cells.drag(cell.x, cell.y);
+            markers.drag(cell.x, cell.y);
         }
         hover(x, y, free);
     }
@@ -291,10 +292,10 @@ final class LevelCanvas
             final LevelEdit edit = painter.release();
             applied = edit != null && post.test(edit);
         }
-        else if (cells.isActive())
+        else if (markers.isActive())
         {
             drag(x, y, free);
-            final LevelEdit edit = cells.release();
+            final LevelEdit edit = markers.release(controls.getSeed());
             applied = edit != null && post.test(edit);
         }
         else if (places.isActive() && preview.getLevel() != null)
@@ -327,7 +328,7 @@ final class LevelCanvas
     void cancel()
     {
         painter.cancel();
-        cells.cancel();
+        markers.cancel(true);
         places.cancel();
         tools.cancel();
         layered.repaint();
@@ -382,7 +383,7 @@ final class LevelCanvas
     void update()
     {
         painter.cancel();
-        cells.cancel();
+        markers.cancel(false);
         tools.update();
         places.update();
         navigation.update();
@@ -525,6 +526,19 @@ final class LevelCanvas
                              (int) Math.clamp(ty, -level.height(), 2.0 * level.height()));
         }
         return cell;
+    }
+
+    /**
+     * Starts the selection of a rectangle of cells to cut into a block, on a tile layer.
+     *
+     * @param x The horizontal position on the view, in pixels.
+     * @param y The vertical position on the view, in pixels.
+     * @return {@code true} if a selection started.
+     */
+    private boolean selectCells(int x, int y)
+    {
+        final Point cell = toCell(x, y);
+        return cell != null && markers.getBlocks().select(layer.getAsInt(), cell.x, cell.y);
     }
 
     /**

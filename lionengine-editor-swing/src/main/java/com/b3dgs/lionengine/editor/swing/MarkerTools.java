@@ -24,13 +24,18 @@ import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
 
 /**
- * The tools of the marks, the entries, the checkpoints and the exits of the level tab (REQ-EDIT-015, ADR-0436): the
- * marks tool with its palette of the mark names of the project ({@link CellTools}), the tools of the places
- * ({@link PlaceTools}) and the inspector of the selected place ({@link PlaceInspector}), whose levels and entries are
- * those of the project ({@link LevelLinks}). Thread: the Swing event thread.
+ * The tools of the cells and of the places of the level tab (REQ-EDIT-015, ADR-0436, ADR-0437): the brush
+ * ({@link BrushTools}), the blocks ({@link BlockTools}), the marks tool with its palette of the mark names of the
+ * project ({@link CellTools}), the tools of the places ({@link PlaceTools}) and the inspector of the selected place
+ * ({@link PlaceInspector}), whose levels and entries are those of the project ({@link LevelLinks}). Thread: the Swing
+ * event thread.
  */
 final class MarkerTools
 {
+    /** The brush. */
+    private final BrushTools brush;
+    /** The blocks. */
+    private final BlockTools blocks;
     /** The marks tool. */
     private final CellTools cells;
     /** The place tools. */
@@ -60,10 +65,130 @@ final class MarkerTools
         super();
 
         final Predicate<LevelEdit> post = edit -> apply.apply(edit) == null;
+        brush = new BrushTools(preview, workspace, file);
+        blocks = new BlockTools(preview, dialogs, workspace, file, post);
         cells = new CellTools(preview, new MarkPalette(workspace.getRegistry().getMarkNames()));
         places = new PlaceTools(preview, dialogs, workspace.getDocument(file).getKey(), post, selected);
         final LevelLinks links = new LevelLinks(workspace, file);
         inspector = new PlaceInspector(apply, links::getLevels, links::getEntries).bind();
+    }
+
+    /**
+     * Starts the gesture of a cell tool on a cell: a stroke of the brush or of the marks tool, or the put of a block.
+     *
+     * @param pressed The tool, {@link LevelTool#isCells()}.
+     * @param tileLayer The index of the selected layer.
+     * @param tx The column.
+     * @param ty The row.
+     * @param free {@code true} for the modifier: a rectangle.
+     * @return {@code true} if a gesture started or a block was put.
+     */
+    boolean press(LevelTool pressed, int tileLayer, int tx, int ty, boolean free)
+    {
+        final boolean done;
+        if (pressed == LevelTool.BRUSH)
+        {
+            done = brush.press(tileLayer, tx, ty, free);
+        }
+        else if (pressed == LevelTool.BLOCK)
+        {
+            done = blocks.put(tileLayer, tx, ty);
+        }
+        else
+        {
+            done = cells.press(pressed, tileLayer, tx, ty, free);
+        }
+        return done;
+    }
+
+    /**
+     * Continues the gesture in progress to a cell.
+     *
+     * @param tx The column, any value.
+     * @param ty The row, any value.
+     */
+    void drag(int tx, int ty)
+    {
+        brush.drag(tx, ty);
+        blocks.drag(tx, ty);
+        cells.drag(tx, ty);
+    }
+
+    /**
+     * Ends the gesture in progress: the edit of a stroke, or the rectangle of a block kept for a cut.
+     *
+     * @param seed The seed of the brush.
+     * @return The edit, {@code null} for none.
+     */
+    LevelEdit release(long seed)
+    {
+        LevelEdit edit = null;
+        if (brush.isActive())
+        {
+            edit = brush.release(seed);
+        }
+        else if (blocks.isSelecting())
+        {
+            blocks.release();
+        }
+        else
+        {
+            edit = cells.release();
+        }
+        return edit;
+    }
+
+    /**
+     * Tells whether a gesture is in progress.
+     *
+     * @return {@code true} from a press to its release.
+     */
+    boolean isActive()
+    {
+        return brush.isActive() || blocks.isSelecting() || cells.isActive();
+    }
+
+    /**
+     * Drops the strokes in progress; the rectangle of a block is kept unless asked.
+     *
+     * @param selection {@code true} to drop the rectangle of a block too.
+     */
+    void cancel(boolean selection)
+    {
+        brush.cancel();
+        cells.cancel();
+        if (selection)
+        {
+            blocks.clear();
+        }
+    }
+
+    /**
+     * Stops the tools listening to the workspace.
+     */
+    void close()
+    {
+        brush.close();
+    }
+
+    /**
+     * Returns the brush.
+     *
+     * @return The brush tools.
+     */
+    BrushTools getBrush()
+    {
+        return brush;
+    }
+
+    /**
+     * Returns the blocks.
+     *
+     * @return The block tools.
+     */
+    BlockTools getBlocks()
+    {
+        return blocks;
     }
 
     /**

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.edit.live;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.JsonArray;
@@ -23,6 +24,7 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.JsonPointer;
+import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
@@ -98,6 +100,8 @@ public final class LevelEdits
     public static final String RENAME_LAYER = "Rename layer";
     /** Label of the group of marks set. */
     public static final String SET_MARKS = "Set marks";
+    /** Label of the group of cells set with their marks. */
+    public static final String SET_CELLS_AND_MARKS = "Set cells and marks";
     /** Label of the group of an entry added. */
     public static final String ADD_ENTRY = "Add entry";
     /** Label of the group of an entry changed or moved. */
@@ -226,6 +230,38 @@ public final class LevelEdits
     public OperationGroup setCells(int layer, List<Cell> cells)
     {
         return TileEdits.setCells(root, layer, layer(layer, TileLayer.class), cells, SET_CELLS);
+    }
+
+    /**
+     * Returns the group that sets cells of a tile layer and the marks of cells of the same layer at once: one gesture
+     * putting a block of tiles with its marks (REQ-EDIT-015).
+     *
+     * @param layer The index of the tile layer.
+     * @param cells The cells (never {@code null}, at least one, no {@code null}), as {@link #setCells(int, List)}.
+     * @param marks The marks of cells (never {@code null}, no {@code null}), as {@link #setMarks(int, List)}; empty
+     *            to change no mark.
+     * @return The group: the operations of {@link #setCells(int, List)}, then those of {@link #setMarks(int, List)}
+     *         when marks are given.
+     * @throws IllegalArgumentException If the index is not that of a tile layer, the cells or the marks are refused as
+     *             by {@link #setCells(int, List)} and {@link #setMarks(int, List)}.
+     * @since 11.0.0
+     */
+    public OperationGroup setCells(int layer, List<Cell> cells, List<Mark> marks)
+    {
+        final TileLayer tiles = layer(layer, TileLayer.class);
+        if (marks == null)
+        {
+            throw new IllegalArgumentException("Marks must not be null");
+        }
+        final OperationGroup set = TileEdits.setCells(root, layer, tiles, cells, SET_CELLS_AND_MARKS);
+        OperationGroup group = set;
+        if (!marks.isEmpty())
+        {
+            final List<Operation> operations = new ArrayList<>(set.getOperations());
+            operations.addAll(MarkEdits.setMarks(root, layer, tiles, marks, SET_MARKS).getOperations());
+            group = new OperationGroup(operations, SET_CELLS_AND_MARKS);
+        }
+        return group;
     }
 
     /**

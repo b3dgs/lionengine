@@ -83,7 +83,7 @@ final class TabContents
         final TabFactory sheet = (inspector, workspace, file, dialogs, clock, state) ->
                 SheetTab.open(inspector, workspace, file, dialogs, clock);
         final TabFactory level = (inspector, workspace, file, dialogs, clock, state) ->
-                LevelTab.open(inspector, workspace, file, dialogs, clock);
+                LevelTab.open(inspector, workspace, file, dialogs, clock, state);
         return Map.of(ParticleLoader.FORMAT,
                       particles,
                       SheetLoader.FORMAT,

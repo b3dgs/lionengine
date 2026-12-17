@@ -110,7 +110,7 @@ final class LevelLinks
      * @throws ResourceException If the file cannot be read.
      * @throws DefinitionException If the file is not a JSON document.
      */
-    private JsonValue getRoot(String key)
+    JsonValue getRoot(String key)
     {
         final EditDocument own = workspace.getDocument(file);
         final File folder = own == null ? null : ProjectPaths.getResourceFolder(getFolder(file), own.getKey());
@@ -138,6 +138,24 @@ final class LevelLinks
     private static File getFolder(File file)
     {
         return file.getAbsoluteFile().toPath().normalize().toFile();
+    }
+
+    /**
+     * Returns the resource folder of a level file: the folder its key starts from.
+     *
+     * @param workspace The workspace.
+     * @param file The level file, opened.
+     * @return The folder.
+     * @throws IllegalStateException If the document is closed.
+     */
+    static File getResourceFolder(Workspace workspace, File file)
+    {
+        final EditDocument document = workspace.getDocument(file);
+        if (document == null)
+        {
+            throw new IllegalStateException("Document closed: " + file);
+        }
+        return ProjectPaths.getResourceFolder(getFolder(file), document.getKey());
     }
 
     /**

@@ -24,6 +24,8 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
 
 import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.level.Level;
@@ -44,6 +46,8 @@ final class LevelControls
     static final String NAME_GRID = "grid";
     /** The prefix of the name of the toggle of a family: followed by its bit in {@link FamiliesOverlay}. */
     static final String NAME_FAMILY = "family";
+    /** The name of the seed of the brush. */
+    static final String NAME_SEED = "seed";
     /** The name of the button resizing the level. */
     static final String NAME_RESIZE = "resize";
     /** The question of the size of the level. */
@@ -94,6 +98,8 @@ final class LevelControls
         family(FamiliesOverlay.MARKERS, "Markers", "Show the entries, the checkpoints and the exits"),
         family(FamiliesOverlay.NAMES, "Names", "Show the names of the entries, the checkpoints and the exits")
     };
+    /** The seed of the brush: the same seed gives the same tiles (ADR-0437). */
+    private final JSpinner seed = new JSpinner(new SpinnerNumberModel(1, 0, Integer.MAX_VALUE, 1));
     /** The button resizing the level. */
     private final JButton resize = ViewControls.button(NAME_RESIZE, "Resize");
 
@@ -122,6 +128,9 @@ final class LevelControls
         {
             controls.add(family);
         }
+        seed.setName(NAME_SEED);
+        seed.setToolTipText("Seed of the brush: the same seed paints the same tiles");
+        controls.add(seed);
         controls.add(resize);
     }
 
@@ -179,7 +188,7 @@ final class LevelControls
             }
         }
         final LevelTool tool = getTool();
-        if (tool.isCells())
+        if (tool == LevelTool.MARKS)
         {
             shown |= FamiliesOverlay.MARKS;
         }
@@ -231,6 +240,36 @@ final class LevelControls
     void setTool(LevelTool tool)
     {
         tools.setSelectedItem(tool);
+    }
+
+    /**
+     * Returns the seed of the brush.
+     *
+     * @return The seed, positive.
+     */
+    long getSeed()
+    {
+        return ((Number) seed.getValue()).longValue();
+    }
+
+    /**
+     * Keeps the seed of the brush where it changes.
+     *
+     * @param kept Told the seed each time it changes.
+     */
+    void bindSeed(IntConsumer kept)
+    {
+        seed.addChangeListener(event -> kept.accept(((Number) seed.getValue()).intValue()));
+    }
+
+    /**
+     * Sets the seed of the brush.
+     *
+     * @param value The seed, positive.
+     */
+    void setSeed(int value)
+    {
+        seed.setValue(Integer.valueOf(value));
     }
 
     /**

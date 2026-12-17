@@ -37,8 +37,9 @@ import com.b3dgs.lionengine.level.LevelArea;
  * ADR-0389, ADR-0391): drawn by Swing over the frame of the engine, outside its render commands, through the
  * conversions of the {@link LevelPreview} as the last frame drew the level. It draws the bounds of the level, its grid
  * of cells when the grid is shown, the cells of the tile gesture in progress (the cells crossed by a paint or an erase,
- * the rectangle of a fill, the cells of a marks stroke of the {@link CellTools}), the families of the debug drawing
- * switched on ({@link FamiliesOverlay}: sides, floors, marks, entries, checkpoints and exits, REQ-EDIT-015,
+ * the rectangle of a fill, the cells of a stroke of the brush or of the marks tool, the cells the last fill of the
+ * brush reported and the rectangle selected for a block, {@link MarkerTools}, ADR-0437), the families of the debug
+ * drawing switched on ({@link FamiliesOverlay}: sides, floors, marks, entries, checkpoints and exits, REQ-EDIT-015,
  * ADR-0436), the area being drawn and the selection of the {@link PlaceTools}, the object layers
  * ({@link ObjectOverlay}: the shapes, the markers, the selection and the gesture of the object tools), and the cell
  * under the pointer. Thread: the Swing event thread.
@@ -52,6 +53,8 @@ final class LevelOverlay extends LayerUI<ViewPanel>
     static final Color MARK = SheetOverlay.MARK;
     /** The color filling the cells of the gesture in progress. */
     static final Color PENDING = SheetOverlay.CURRENT;
+    /** The color of the cells the last fill of the brush reported. */
+    static final Color REPORTED = new Color(0xFF, 0x30, 0x30, 0x90);
     /** The smallest side of a cell for which the grid is drawn, in AWT units. */
     private static final int MIN_GRID_CELL = 4;
 
@@ -60,7 +63,7 @@ final class LevelOverlay extends LayerUI<ViewPanel>
     /** The tile tools. */
     private final transient TilePainter painter;
     /** The cell tools. */
-    private final transient CellTools cells;
+    private final transient MarkerTools cells;
     /** The place tools. */
     private final transient PlaceTools places;
     /** The controls, which tell whether the grid is shown and the families switched on. */
@@ -92,7 +95,7 @@ final class LevelOverlay extends LayerUI<ViewPanel>
         this.painter = painter;
         this.controls = controls;
         this.layer = layer;
-        cells = sides.getCells();
+        cells = sides.getMarkers();
         places = sides.getPlaces();
         objects = new ObjectOverlay(preview, sides.getTools());
         families = new FamiliesOverlay(preview);
@@ -267,7 +270,8 @@ final class LevelOverlay extends LayerUI<ViewPanel>
     }
 
     /**
-     * Paints the cells of the tile gesture in progress, filled.
+     * Paints the cells of the gesture in progress filled, the cells reported by the brush and the rectangle selected
+     * for a block.
      *
      * @param g The graphics.
      * @param view The view.
@@ -283,7 +287,17 @@ final class LevelOverlay extends LayerUI<ViewPanel>
             g.fillRect(area.x, area.y, area.width, area.height);
         }
         paintCells(g, view, level, painter.getStroke());
-        paintCells(g, view, level, cells.getStroke());
+        paintCells(g, view, level, cells.getCells().getStroke());
+        paintCells(g, view, level, cells.getBrush().getStroke());
+        g.setColor(REPORTED);
+        paintCells(g, view, level, cells.getBrush().getReported());
+        final Rectangle selection = cells.getBlocks().getSelection();
+        if (selection != null)
+        {
+            final Rectangle area = getArea(view, level, selection);
+            g.setColor(MARK);
+            g.drawRect(area.x, area.y, area.width - 1, area.height - 1);
+        }
     }
 
     /**

@@ -165,6 +165,34 @@ final class LevelPlaceEditsTest
     }
 
     /**
+     * Cells and marks set in one group, as a block put with its marks; without marks, the cells alone; refused marks.
+     */
+    @Test
+    void testCellsAndMarks()
+    {
+        final EditDocument document = LevelFiles.open(FILE);
+        final OperationGroup group = edits(document).setCells(GROUND,
+                                                              List.of(new LevelEdits.Cell(2, 1, 1, 0)),
+                                                              List.of(new LevelEdits.Mark(2, 1, MASK)));
+        assertEquals(LevelEdits.SET_CELLS_AND_MARKS, group.getLabel());
+        assertEquals(4, group.size());
+        assertOperation(group, 3, Operation.Kind.REPLACE, MARKS + "/1");
+        roundTrip(document, group);
+        assertEquals(1, ground(document).getTile(2, 1));
+        assertEquals(MASK, ground(document).getMarks(2, 1));
+
+        final OperationGroup cells = edits(document).setCells(GROUND,
+                                                              List.of(new LevelEdits.Cell(0, 0, 2, 0)),
+                                                              List.of());
+        assertEquals(LevelEdits.SET_CELLS_AND_MARKS, cells.getLabel());
+        assertEquals(2, cells.size());
+        assertThrows(IllegalArgumentException.class,
+                     () -> edits(document).setCells(GROUND, List.of(new LevelEdits.Cell(0, 0, 2, 0)), null));
+        assertThrows(IllegalArgumentException.class,
+                     () -> edits(document).setCells(THINGS, List.of(new LevelEdits.Cell(0, 0, 2, 0)), List.of()));
+    }
+
+    /**
      * The first mark of a layer adds its member; the last removed removes it; marks that change nothing give tests.
      */
     @Test

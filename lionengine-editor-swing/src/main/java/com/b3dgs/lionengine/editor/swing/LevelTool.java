@@ -35,8 +35,18 @@ enum LevelTool
     FILL("Fill"),
     /** Selects the tile and the orientation of the cell pressed. */
     PICK("Pick"),
-    /** Selects the object or the shape under the pointer, a drag moving it or the point of the shape pressed. */
+    /**
+     * Selects the object or the shape under the pointer, a drag moving it or the point of the shape pressed; on a tile
+     * layer, a drag selects a rectangle of cells to cut into a block (ADR-0437).
+     */
     SELECT("Select"),
+    /**
+     * Paints a class of the selected tile layer, the tiles chosen from the pairs learnt from the levels of the project;
+     * free, a rectangle (ADR-0437).
+     */
+    BRUSH("Brush"),
+    /** Puts the selected block with its bottom-left cell on the cell pressed (ADR-0437). */
+    BLOCK("Block"),
     /** Places the selected definition at the pointer. */
     PLACE("Place"),
     /** Adds a point at the pointer. */
@@ -96,11 +106,11 @@ enum LevelTool
     /**
      * Tells whether the tool works on the cells of a tile layer without being a tile tool.
      *
-     * @return {@code true} for {@link #MARKS}.
+     * @return {@code true} for {@link #BRUSH}, {@link #BLOCK} and {@link #MARKS}.
      */
     boolean isCells()
     {
-        return this == MARKS;
+        return this == BRUSH || this == BLOCK || this == MARKS;
     }
 
     /**
