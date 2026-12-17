@@ -42,6 +42,8 @@ final class LevelJson
     static final String LAYERS = "layers";
     /** Member of the rows of a tile layer. */
     static final String ROWS = "rows";
+    /** Member of the marks of a tile layer (REQ-MAP-023). */
+    static final String MARKS = "marks";
     /** Member of the objects of an object layer. */
     static final String OBJECTS = "objects";
     /** Member of the shapes of an object layer. */
@@ -114,6 +116,23 @@ final class LevelJson
     static JsonArray writtenRows(TileLayer layer)
     {
         return layer(layer).get(ROWS).asArray();
+    }
+
+    /**
+     * Returns the marks of a tile layer, as written.
+     *
+     * @param layer The tile layer.
+     * @return The texts of its marks rows, from the bottom, {@code null} when no cell has a mark.
+     */
+    static JsonArray writtenMarks(TileLayer layer)
+    {
+        final JsonObject written = layer(layer);
+        JsonArray marks = null;
+        if (written.has(MARKS))
+        {
+            marks = written.get(MARKS).asArray();
+        }
+        return marks;
     }
 
     /**

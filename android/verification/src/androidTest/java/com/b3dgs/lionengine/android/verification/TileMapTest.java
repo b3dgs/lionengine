@@ -43,7 +43,9 @@ import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.SidedBox;
 import com.b3dgs.lionengine.physics.Slope;
+import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -58,6 +60,7 @@ import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileMapChunks;
 import com.b3dgs.lionengine.tilemap.TileMapOverview;
+import com.b3dgs.lionengine.tilemap.TileMarks;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledLevel;
@@ -1240,6 +1243,84 @@ public final class TileMapTest
                                                             () -> loader.load(loaded, LEVEL));
         assertTrue(exception.getMessage(), exception.getMessage().startsWith("Slope height not in [-1, 2]: 2.5"));
         loaded.release();
+        group.release();
+    }
+
+    /**
+     * Sides, steep slopes and marks: a tile solid on its left only found by the side query with its sides, a steep
+     * slope tile clipped to its cell, the marks of a tile and the own marks of a cell read together at a point, the
+     * values refused, the queries refused once the map is closed (REQ-MAP-021 to REQ-MAP-023, ADR-0424, TileSidesMarksTest).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testSidesAndMarks() throws IOException
+    {
+        final SheetGroup group = new SheetGroup(createCache(new Textures()));
+        group.add(TILES, IMAGE, new SheetGrid(16, 16));
+        final TileMap map = new TileMap(group, TILES, WIDTH, HEIGHT);
+        final Tileset tileset = map.getTileset();
+        tileset.setSides(1, TileSides.LEFT);
+        tileset.setMarks(1, 1 << 3);
+        tileset.setSlope(2, 0.0, 2.0);
+        tileset.setSlope(3, -1.0, 1.0);
+        assertEquals(TileSides.LEFT, tileset.getSides(1));
+        assertEquals(TileSides.NONE, tileset.getSides(0));
+        assertEquals(1 << 3, tileset.getMarks(1));
+        assertEquals(2.0, tileset.getSlopeRight(2), 0.0);
+        assertThrows(IllegalArgumentException.class, () -> tileset.setSlope(3, 0.0, 2.5));
+        assertThrows(IllegalArgumentException.class, () -> tileset.setSlope(3, -1.5, 0.0));
+        map.set(1, 1, 1);
+        map.set(2, 1, 2);
+        map.set(3, 1, 3);
+        map.setPlacement(-2.0, 1.0, 0.5);
+        final Box row = new Box(-0.75, 1.75, 2.5, 0.5);
+
+        final SidedBox[] sides =
+        {
+            new SidedBox(), new SidedBox()
+        };
+        assertEquals(1, map.querySides(row, sides));
+        assertEquals(-1.25, sides[0].getX(), 0.0);
+        assertEquals(1.75, sides[0].getY(), 0.0);
+        assertTrue(sides[0].has(TileSides.LEFT));
+        assertFalse(sides[0].has(TileSides.RIGHT));
+        assertEquals(TileSides.LEFT, sides[0].getSides());
+
+        final Slope[] slopes =
+        {
+            new Slope(), new Slope(), new Slope()
+        };
+        assertEquals(2, map.querySlopes(row, slopes));
+        assertEquals(0.0, slopes[0].getLeft(), 0.0);
+        assertEquals(2.0, slopes[0].getRight(), 0.0);
+        assertEquals(1.75, slopes[0].getSurfaceY(-0.875), 1.0E-12);
+        assertEquals(2.0, slopes[0].getSurfaceY(-0.6), 0.0);
+        assertTrue(slopes[1].hasFloor(-0.1));
+        assertFalse(slopes[1].hasFloor(-0.4));
+        assertEquals(1.5, slopes[1].getSurfaceY(-0.25), 1.0E-12);
+
+        final TileMarks marks = new TileMarks(map);
+        marks.set(0, 1, 1);
+        marks.add(1, 1, 1 << 5);
+        assertEquals(1, marks.getOwn(0, 1));
+        assertEquals(1 << 3, marks.get(1, 1) & (1 << 3));
+        assertEquals((1 << 3) | (1 << 5), marks.get(1, 1));
+        assertEquals(1, marks.getMarks(-1.75, 1.75));
+        assertEquals((1 << 3) | (1 << 5), marks.getMarks(-1.25, 1.75));
+        assertEquals(0, marks.getMarks(0.25, 1.75));
+        marks.remove(1, 1, 1 << 5);
+        assertEquals(1 << 3, marks.get(1, 1));
+        final Box[] found =
+        {
+            new Box()
+        };
+        assertEquals(1, marks.query(row, 1 << 3, found));
+        assertEquals(-1.25, found[0].getX(), 0.0);
+
+        map.close();
+        assertThrows(IllegalStateException.class, () -> map.querySides(row, sides));
+        assertThrows(IllegalStateException.class, () -> marks.get(1, 1));
         group.release();
     }
 

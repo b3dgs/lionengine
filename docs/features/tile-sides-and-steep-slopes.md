@@ -110,7 +110,7 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 
 ## State (2026-12-17)
 
-Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 is done ([ADR-0424](../decisions/0424-tile-sides-steep-slopes-cell-marks-and-the-ground-probe.md), which records the final names and the details the batch fixed): the steep slope value, the sides, the marks and the ground probe over `physics`, `tilemap`, `traits` and `level`, with the example `TileSidesExample`. Left to a next batch: the device test of `android/verification` (outside the files of batch 1) and the marks kept by the editor tools that rebuild a tile layer (`edit-live`, `editor-swing`).
+Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 is done ([ADR-0424](../decisions/0424-tile-sides-steep-slopes-cell-marks-and-the-ground-probe.md), which records the final names and the details the batch fixed): the steep slope value, the sides, the marks and the ground probe over `physics`, `tilemap`, `traits` and `level`, with the example `TileSidesExample`. The follow-up is done (2026-12-17): the device tests of `android/verification` (`PhysicsTest`, `TileMapTest`, run on the API 26 emulator) and the marks kept by the editor tool that resizes a level (`edit-live` `TileEdits`).
 
 ## Acceptance criteria
 
@@ -120,7 +120,7 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 is done ([ADR-042
 - [x] Complete Javadoc.
 - [x] Headless example `TileSidesExample`, its rows in the sources of the API index (`docs/api-index/`) and of the traceability matrix (`docs/traceability/`), the `batch-status` block of this page and the "Tile maps" and "Kinematic collision" areas of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
 - [x] No forbidden coupling.
-- [ ] Android/DEX compatibility verified (the device test of the slopes extended).
+- [x] Android/DEX compatibility verified (the device test of the slopes extended).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 500
@@ -128,6 +128,6 @@ phase: 6
 modules: `physics`, `tilemap`, `traits`, `level`, `examples`
 requirements: REQ-MAP-021 to REQ-MAP-023, REQ-STD-023
 batches: 1
-done: 1 (2026-12-17, ADR-0424)
-remaining: none (the device test of `android/verification` and the marks in the editor tools left to a next batch)
+done: 1 (2026-12-17, ADR-0424), follow-up (2026-12-17: device tests, marks kept by the editor tools)
+remaining: none
 -->

@@ -36,17 +36,24 @@ import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BroadPhase;
 import com.b3dgs.lionengine.physics.Circle;
+import com.b3dgs.lionengine.physics.MarkQuery;
 import com.b3dgs.lionengine.physics.Ray;
 import com.b3dgs.lionengine.physics.RayCaster;
 import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.physics.SideQuery;
+import com.b3dgs.lionengine.physics.SidedBox;
 import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.physics.SlopeQuery;
+import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.physics.Track;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionListener;
 import com.b3dgs.lionengine.traits.CollisionSystem;
 import com.b3dgs.lionengine.traits.ContactSide;
+import com.b3dgs.lionengine.traits.GroundContact;
+import com.b3dgs.lionengine.traits.GroundKind;
+import com.b3dgs.lionengine.traits.GroundProbe;
 import com.b3dgs.lionengine.traits.Gravity;
 import com.b3dgs.lionengine.traits.GravitySystem;
 import com.b3dgs.lionengine.traits.JumpSystem;
@@ -733,6 +740,381 @@ public final class PhysicsTest
         other.setPreviousPosition(6.0, transformable.getPreviousY());
         assertEquals(ContactSide.LEFT, ContactSide.of(transformable, collidables.get(id), other,
                                                       collidables.get(id), 0.0));
+    }
+
+    /**
+     * A wall on the left of a cell only stops a mover walking right into it and lets one walking left go through; a
+     * ceiling only stops a jump from below and lets a mover fall through it from above, at 30, 60 and 120 steps per
+     * second, the contacts reported (REQ-MAP-021, REQ-STD-023, ADR-0424, SideCollisionTest).
+     */
+    @Test
+    public void testSidedCells()
+    {
+        for (final double step : new double[]
+        {
+            1.0 / 30.0, 1.0 / 60.0, 1.0 / 120.0
+        })
+        {
+            final World world = new World();
+            final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
+            final TraitStorage<Movable> movables = world.register(Movable.TYPE);
+            final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
+            final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
+            final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
+            world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+            world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
+            world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+            final CollisionSystem collision = new CollisionSystem(world,
+                                                                  transformables,
+                                                                  collidables,
+                                                                  movables,
+                                                                  jumpables,
+                                                                  boxes(new Box(8.0, 0.5, 16.0, 1.0)));
+            collision.setSideQuery(sides(new SidedBox(10.5, 1.5, 1.0, 1.0, TileSides.LEFT),
+                                         new SidedBox(5.5, 3.5, 1.0, 1.0, TileSides.BOTTOM)));
+            final List<String> contacts = new ArrayList<>();
+            collision.addTileContactListener((object, side, shape) -> contacts.add(object
+                                                                                  + " "
+                                                                                  + side
+                                                                                  + " "
+                                                                                  + shape.getX()
+                                                                                  + " "
+                                                                                  + shape.getY()));
+            world.addSystem(collision, CollisionSystem.SLOT);
+            final long right = walker(world, transformables, movables, gravities, collidables, jumpables, 8.0, 3.0);
+            final long left = walker(world, transformables, movables, gravities, collidables, jumpables, 12.0, -3.0);
+            final long jumping = walker(world, transformables, movables, gravities, collidables, jumpables, 5.5, 0.0);
+            movables.get(jumping).setVelocity(0.0, 9.0);
+            final long falling = walker(world, transformables, movables, gravities, collidables, jumpables, 5.25, 0.0);
+            transformables.get(falling).setPosition(5.25, 5.25);
+            transformables.get(falling).setPreviousPosition(5.25, 5.25);
+            double highest = 0.0;
+
+            for (int i = 0; i < Math.round(2.0 / step); i++)
+            {
+                world.update(step);
+                highest = Math.max(highest, transformables.get(jumping).getY() - 0.25);
+            }
+
+            assertEquals(9.75, transformables.get(right).getX(), 1.0E-9);
+            assertEquals(0.0, movables.get(right).getVelocityX(), 0.0);
+            assertEquals(1.25, transformables.get(right).getY(), 1.0E-9);
+            assertTrue(contacts.toString(), contacts.contains(right + " RIGHT 10.5 1.5"));
+            assertFalse(contacts.toString(), contacts.contains(left + " LEFT 10.5 1.5"));
+            assertEquals(-3.0, movables.get(left).getVelocityX(), 0.0);
+            assertTrue(transformables.get(left).getX() < 10.0 - 0.25 - 3.0 * 0.5);
+            assertEquals(2.5, highest, 1.0E-9);
+            assertTrue(contacts.toString(), contacts.contains(jumping + " CEILING 5.5 3.5"));
+            assertEquals(1.25, transformables.get(jumping).getY(), 1.0E-9);
+            assertEquals(1.25, transformables.get(falling).getY(), 1.0E-9);
+            assertTrue(jumpables.get(falling).isGrounded());
+            assertFalse(contacts.toString(), contacts.contains(falling + " FLOOR 5.5 3.5"));
+            assertTrue(collision.getSideQuery() != null);
+        }
+    }
+
+    /**
+     * A walker climbs a slope of 2 for 1 onto a flat top and goes down another one, at 30, 60 and 120 steps per
+     * second and back, grounded at every step, never stopped, its feet on the surface within {@code 1e-9} m
+     * (REQ-MAP-022, REQ-STD-023, ADR-0424, SteepSlopeCollisionTest).
+     */
+    @Test
+    public void testSteepSlope()
+    {
+        final Slope[] hills =
+        {
+            new Slope(4.5, 1.5, 1.0, 1.0, 0.0, 2.0), new Slope(4.5, 2.5, 1.0, 1.0, -1.0, 1.0),
+            new Slope(5.5, 2.5, 1.0, 1.0, 1.0, 1.0), new Slope(6.5, 2.5, 1.0, 1.0, 1.0, 1.0),
+            new Slope(7.5, 2.5, 1.0, 1.0, 1.0, 1.0), new Slope(8.5, 2.5, 1.0, 1.0, 1.0, -1.0),
+            new Slope(8.5, 1.5, 1.0, 1.0, 2.0, 0.0)
+        };
+        for (final double step : new double[]
+        {
+            1.0 / 30.0, 1.0 / 60.0, 1.0 / 120.0
+        })
+        {
+            final World world = new World();
+            final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
+            final TraitStorage<Movable> movables = world.register(Movable.TYPE);
+            final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
+            final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
+            final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
+            world.addSystem(new TransformCaptureSystem(world, transformables), TransformCaptureSystem.SLOT);
+            world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
+            world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
+            final CollisionSystem collision = new CollisionSystem(world,
+                                                                  transformables,
+                                                                  collidables,
+                                                                  movables,
+                                                                  jumpables,
+                                                                  boxes(new Box(8.0, 0.5, 16.0, 1.0)));
+            collision.setSlopeQuery(slopes(hills));
+            world.addSystem(collision, CollisionSystem.SLOT);
+            final long id = walker(world, transformables, movables, gravities, collidables, jumpables, 1.0, 3.0);
+
+            walk(world, transformables, movables, jumpables, hills, id, 3.0, 12.0, step);
+            movables.get(id).setVelocity(-3.0, 0.0);
+            walk(world, transformables, movables, jumpables, hills, id, -3.0, 1.0, step);
+        }
+    }
+
+    /**
+     * Walks a walker to a limit: at each step grounded, never stopped on X, its feet on the floor under it.
+     *
+     * @param world The world.
+     * @param transformables The transformables.
+     * @param movables The movables.
+     * @param jumpables The jumpables.
+     * @param hills The slopes.
+     * @param id The walker.
+     * @param velocity Its horizontal velocity, in meters per second.
+     * @param limit The X to pass.
+     * @param step The step, in seconds.
+     */
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
+    private static void walk(World world,
+                             TraitStorage<Transformable> transformables,
+                             TraitStorage<Movable> movables,
+                             TraitStorage<Jumpable> jumpables,
+                             Slope[] hills,
+                             long id,
+                             double velocity,
+                             double limit,
+                             double step)
+    {
+        final Transformable walker = transformables.get(id);
+        int steps = 0;
+        while (velocity > 0.0 ? walker.getX() < limit : walker.getX() > limit)
+        {
+            final double before = walker.getX();
+            world.update(step);
+            final double x = walker.getX();
+            assertTrue("Not grounded at step " + steps + ", x " + x, jumpables.get(id).isGrounded());
+            assertEquals("Stopped at step " + steps, velocity, movables.get(id).getVelocityX(), 0.0);
+            assertEquals("Stopped at step " + steps, velocity * step, x - before, 1.0E-12);
+            assertEquals("Off the floor at step " + steps + ", x " + x,
+                         floor(hills, x),
+                         walker.getY() - 0.25,
+                         1.0E-9);
+            steps++;
+        }
+        assertTrue(steps > 0);
+    }
+
+    /**
+     * Returns the floor under a point: the highest surface of the slopes that have a floor there, the solid floor
+     * under them.
+     *
+     * @param hills The slopes.
+     * @param x The horizontal coordinate, in meters.
+     * @return The floor, in meters.
+     */
+    private static double floor(Slope[] hills, double x)
+    {
+        double floor = 1.0;
+        for (final Slope slope : hills)
+        {
+            if (x >= slope.getMinX() && x <= slope.getMaxX() && slope.hasFloor(x))
+            {
+                floor = Math.max(floor, slope.getSurfaceY(x));
+            }
+        }
+        return floor;
+    }
+
+    /**
+     * The ground probe finds the floor of each foot with its kind, height and marks: a flat floor, a marked floor, an
+     * edge with one foot, a gap, a slope of 2 for 1, a sided top, and a sided cell that is not a top (REQ-STD-023,
+     * ADR-0424, GroundProbeTest).
+     */
+    @Test
+    public void testGroundProbe()
+    {
+        final World world = new World();
+        final TraitStorage<Transformable> transformables = world.register(Transformable.TYPE);
+        final TraitStorage<Movable> movables = world.register(Movable.TYPE);
+        final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
+        final TraitStorage<Jumpable> jumpables = world.register(Jumpable.TYPE);
+        final CollisionSystem collision = new CollisionSystem(world,
+                                                              transformables,
+                                                              collidables,
+                                                              movables,
+                                                              jumpables,
+                                                              boxes(floorCells()));
+        collision.setSideQuery(sides(new SidedBox(24.5, 1.5, 1.0, 1.0, TileSides.TOP),
+                                     new SidedBox(26.5, 1.5, 1.0, 1.0, TileSides.LEFT)));
+        collision.setSlopeQuery(slopes(new Slope(20.5, 1.5, 1.0, 1.0, 0.0, 2.0)));
+        collision.setMarkQuery(new MarkQuery()
+        {
+            @Override
+            public int getMarks(double x, double y)
+            {
+                return x >= 2.0 && x < 3.0 && y >= 0.0 && y < 1.0 ? 1 << 3 : 0;
+            }
+
+            @Override
+            public int query(Box area, int mask, Box[] results)
+            {
+                return 0;
+            }
+        });
+        final GroundProbe probe = new GroundProbe(collision);
+        final GroundContact contact = new GroundContact();
+
+        probe.probe(4.5, 1.0, 0.5, 0.25, 0.25, contact);
+        assertFoot(contact, GroundContact.BOTH, GroundKind.SOLID, 1.0, 0, GroundKind.SOLID, 1.0, 0);
+        probe.probe(2.5, 1.1, 0.5, 0.25, 0.25, contact);
+        assertFoot(contact, GroundContact.BOTH, GroundKind.SOLID, 1.0, 8, GroundKind.SOLID, 1.0, 8);
+        probe.probe(15.9, 1.0, 0.5, 0.25, 0.25, contact);
+        assertFoot(contact, GroundContact.LEFT, GroundKind.SOLID, 1.0, 0, GroundKind.NONE, 0.0, 0);
+        probe.probe(18.0, 1.0, 0.5, 0.25, 0.25, contact);
+        assertFoot(contact, GroundContact.NONE, GroundKind.NONE, 0.0, 0, GroundKind.NONE, 0.0, 0);
+        probe.probe(20.5, 1.75, 0.5, 0.25, 0.25, contact);
+        assertFoot(contact, GroundContact.BOTH, GroundKind.SLOPE, 1.5, 0, GroundKind.SLOPE, 2.0, 0);
+        probe.probe(24.5, 2.0, 0.5, 0.25, 0.25, contact);
+        assertFoot(contact, GroundContact.BOTH, GroundKind.SIDE, 2.0, 0, GroundKind.SIDE, 2.0, 0);
+        probe.probe(26.5, 2.0, 0.5, 0.25, 0.25, contact);
+        assertEquals(GroundContact.NONE, contact.getFeet());
+        assertThrows(IllegalArgumentException.class, () -> probe.probe(Double.NaN, 1.0, 0.5, 0.25, 0.25, contact));
+    }
+
+    /**
+     * Returns the floor of the probe test as cells of 1 m: columns 0 to 15 of row 0, each cell found at its center.
+     *
+     * @return The cells.
+     */
+    private static Box[] floorCells()
+    {
+        final Box[] cells = new Box[16];
+        for (int tx = 0; tx < cells.length; tx++)
+        {
+            cells[tx] = new Box(tx + 0.5, 0.5, 1.0, 1.0);
+        }
+        return cells;
+    }
+
+    /**
+     * Checks the result of a probe.
+     *
+     * @param contact The result.
+     * @param feet The expected feet.
+     * @param left The expected kind of the left foot.
+     * @param leftHeight The expected height of the left foot.
+     * @param leftMarks The expected marks of the left foot.
+     * @param right The expected kind of the right foot.
+     * @param rightHeight The expected height of the right foot.
+     * @param rightMarks The expected marks of the right foot.
+     */
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
+    private static void assertFoot(GroundContact contact,
+                                   int feet,
+                                   GroundKind left,
+                                   double leftHeight,
+                                   int leftMarks,
+                                   GroundKind right,
+                                   double rightHeight,
+                                   int rightMarks)
+    {
+        assertEquals(contact.toString(), feet, contact.getFeet());
+        assertEquals(contact.toString(), left, contact.getKind(GroundContact.LEFT));
+        assertEquals(contact.toString(), right, contact.getKind(GroundContact.RIGHT));
+        if (left != GroundKind.NONE)
+        {
+            assertEquals(contact.toString(), leftHeight, contact.getHeight(GroundContact.LEFT), 1.0E-12);
+        }
+        if (right != GroundKind.NONE)
+        {
+            assertEquals(contact.toString(), rightHeight, contact.getHeight(GroundContact.RIGHT), 1.0E-12);
+        }
+        assertEquals(contact.toString(), leftMarks, contact.getMarks(GroundContact.LEFT));
+        assertEquals(contact.toString(), rightMarks, contact.getMarks(GroundContact.RIGHT));
+    }
+
+    /**
+     * Creates a walker with gravity standing on the floor at a horizontal coordinate.
+     *
+     * @param world The world.
+     * @param transformables The transformables.
+     * @param movables The movables.
+     * @param gravities The gravities.
+     * @param collidables The collidables.
+     * @param jumpables The jumpables.
+     * @param x The horizontal coordinate of its center, in meters.
+     * @param velocity Its horizontal velocity, in meters per second.
+     * @return The object, flushed.
+     */
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
+    private static long walker(World world,
+                               TraitStorage<Transformable> transformables,
+                               TraitStorage<Movable> movables,
+                               TraitStorage<Gravity> gravities,
+                               TraitStorage<Collidable> collidables,
+                               TraitStorage<Jumpable> jumpables,
+                               double x,
+                               double velocity)
+    {
+        final long id = world.create();
+        final Transformable transformable = transformables.add(id);
+        transformable.setPosition(x, 1.25);
+        transformable.setPreviousPosition(x, 1.25);
+        movables.add(id).setVelocity(velocity, 0.0);
+        gravities.add(id).setAcceleration(-9.81);
+        collidables.add(id).setSize(0.5, 0.5);
+        jumpables.add(id);
+        world.flush();
+        return id;
+    }
+
+    /**
+     * Returns a slope query over fixed slopes.
+     *
+     * @param hills The slopes.
+     * @return The query.
+     */
+    private static SlopeQuery slopes(Slope... hills)
+    {
+        return (area, results) ->
+        {
+            int count = 0;
+            for (final Slope slope : hills)
+            {
+                if (slope.overlaps(area))
+                {
+                    if (count < results.length)
+                    {
+                        results[count].set(slope);
+                    }
+                    count++;
+                }
+            }
+            return count;
+        };
+    }
+
+    /**
+     * Returns a side query over fixed sided cells.
+     *
+     * @param cells The sided cells.
+     * @return The query.
+     */
+    private static SideQuery sides(SidedBox... cells)
+    {
+        return (area, results) ->
+        {
+            int count = 0;
+            for (final SidedBox cell : cells)
+            {
+                if (cell.overlaps(area))
+                {
+                    if (count < results.length)
+                    {
+                        results[count].set(cell);
+                    }
+                    count++;
+                }
+            }
+            return count;
+        };
     }
 
     /**
