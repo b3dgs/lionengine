@@ -95,7 +95,7 @@ final class FrameTally
      * @param x The column.
      * @param y The row.
      */
-    void different(int x, int y)
+    void addDifferent(int x, int y)
     {
         different++;
         minX = Math.min(minX, x);

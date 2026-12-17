@@ -171,8 +171,8 @@ final class FrameComparisonTest
         assertEquals(new FrameDifference.Size(WIDTH, HEIGHT), result.reference());
         assertEquals(new FrameDifference.Counts(0L, 0L, 0L), result.pixels());
         final int[] wide = actual.copyPixels();
-        assertThrows(IllegalArgumentException.class,
-                     () -> new FrameComparison().difference(wide, WIDTH + 1, HEIGHT, reference, null));
+        final FrameComparison exact = new FrameComparison();
+        assertThrows(IllegalArgumentException.class, () -> exact.difference(wide, WIDTH + 1, HEIGHT, reference, null));
     }
 
     /**

@@ -380,7 +380,7 @@ public final class FrameComparison
                 tally.largest(a, b);
                 if (differs(a, b))
                 {
-                    tally.different(i % width, i / width);
+                    tally.addDifferent(i % width, i / width);
                 }
             }
         }
