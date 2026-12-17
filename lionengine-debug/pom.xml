@@ -53,6 +53,23 @@
             <artifactId>lionengine-dynamics</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0431 decision 1 (owner decision 1 A of debug-tiles-and-markers.md): physics, tilemap and level, for
+             TileCollisionDrawing and LevelMarkersDrawing. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-physics</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-tilemap</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-level</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- Steady-state allocation measure (AllocationMeasure) of the core test JAR (ADR-0045). -->
         <dependency>
             <groupId>${project.groupId}</groupId>

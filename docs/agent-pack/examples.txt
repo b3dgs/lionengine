@@ -5,7 +5,7 @@ lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/audio: AdPlugExa
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/camera: CameraBoundsExample, CameraExample, CameraFollowExample, CameraShakeExample, CameraZoomExample, GroundMap, PinchZoomExample, ZoomedViewExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/composition: CheckpointExample, HillsAssets, HillsCamera, HillsControl, HillsFiles, HillsHero, LevelSceneAssets, LevelSceneExample, LevelSceneObjects, LevelSceneView, LevelSceneWorld, PlatformGameExample, SplitScreenExample, Walker
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/core: DefinitionExample, JsonWriterExample, RandomExample, SchemaExample, StateMachineExample, TimerExample, TweenExample
-lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/debug: Crates, DebugFont, DebugKeys, DebugOverlayDesktop, DebugOverlayExample, JdkAllocationCounter
+lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/debug: Crates, DebugFont, DebugKeys, DebugOverlayDesktop, DebugOverlayExample, DebugTilesExample, DebugTilesFrames, DebugTilesLevel, DebugTilesMap, JdkAllocationCounter
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/depth: CorridorWalk, DepthArt, DepthCorridorDesktop, DepthCorridorExample, DepthCorridorLwjgl, DepthDesktop, DepthFlightDesktop, DepthFlightExample, DepthFlightLwjgl, DepthFont, DepthKeys, DepthLwjgl, DepthPlay, DepthPlayFactory, DepthSceneDesktop, DepthSceneExample, DepthSceneLwjgl, DepthSceneWalk, FlightSystem, FlightWorld, ProjectionExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/dynamics: BoxStackExample, PushCratesExample, RopeBridgeExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/ecs: BombEditor, BombTally, BurnSystem, Frozen, Fuse, LaySystem, ObjectDefinitionExample, ObjectLifecycleExample, QueryExample, RandomSpawnExample, SpawnSystem, Spot, SystemExample, TraitExample
@@ -36,7 +36,7 @@ lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/audio: AdPlugExa
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/camera: CameraBoundsExampleTest, CameraExampleTest, CameraFollowExampleTest, CameraShakeExampleTest, CameraZoomExampleTest, PinchZoomExampleTest, ZoomedViewExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/composition: CheckpointExampleTest, LevelSceneExampleTest, PlatformGameExampleTest, SplitScreenExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/core: DefinitionExampleTest, JsonWriterExampleTest, RandomExampleTest, SchemaExampleTest, StateMachineExampleTest, TimerExampleTest, TweenExampleTest
-lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/debug: DebugOverlayExampleTest
+lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/debug: DebugOverlayExampleTest, DebugTilesExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/depth: DepthCorridorExampleTest, DepthDesktopTest, DepthFlightExampleTest, DepthLwjglTest, DepthSceneExampleTest, DepthSceneWalkTest, ProjectionExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/dynamics: BoxStackExampleTest, PushCratesExampleTest, RopeBridgeExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/ecs: BombEditorTest, ObjectDefinitionExampleTest, ObjectLifecycleExampleTest, QueryExampleTest, RandomSpawnExampleTest, SystemExampleTest, TraitExampleTest

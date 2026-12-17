@@ -1,0 +1,95 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.examples.debug;
+
+import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.debug.LevelMarkersDrawing;
+import com.b3dgs.lionengine.debug.TileCollisionDrawing;
+import com.b3dgs.lionengine.graphics.BitmapFont;
+import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.tilemap.TileMap;
+
+/**
+ * The map, the level and their drawings of {@link DebugTilesExample}, and the frames drawn with the families chosen
+ * (REQ-DEBUG-005, ADR-0431); {@link #close()} closes the map and the shapes.
+ *
+ * @since 11.0.0
+ */
+final class DebugTilesFrames implements AutoCloseable
+{
+    /** Capacity of the command buffer. */
+    private static final int CAPACITY = 4096;
+
+    /** The map. */
+    private final TileMap map;
+    /** The shapes. */
+    private final Shapes shapes;
+    /** The drawing of the map. */
+    private final TileCollisionDrawing tiles;
+    /** The drawing of the level. */
+    private final LevelMarkersDrawing markers;
+    /** The view of the camera. */
+    private final ViewTransform view = new ViewTransform(DebugTilesExample.SCALE,
+                                                         0.0,
+                                                         DebugTilesExample.HEIGHT - DebugTilesExample.SCALE);
+
+    /**
+     * Creates the map, the level and their drawings.
+     *
+     * @param scene The sheets, holding the tileset {@link DebugTilesMap#TILES}.
+     * @param textures The textures of the render backend.
+     * @param font The font of the names, at scale {@code 1}.
+     */
+    DebugTilesFrames(SheetGroup scene, TextureStore textures, BitmapFont font)
+    {
+        map = new TileMap(scene, DebugTilesMap.TILES, DebugTilesMap.WIDTH, DebugTilesMap.HEIGHT);
+        shapes = new Shapes(textures);
+        tiles = new TileCollisionDrawing(map, DebugTilesMap.build(map), shapes, font);
+        tiles.setMarkNames(DebugTilesMap.MARK_NAMES);
+        markers = new LevelMarkersDrawing(DebugTilesLevel.create(), shapes, font);
+    }
+
+    /**
+     * Draws one frame with the families given and counts its entries.
+     *
+     * @param tileFamilies The families of the map.
+     * @param markerFamilies The families of the level.
+     * @return The entries of the frame.
+     */
+    int count(int tileFamilies, int markerFamilies)
+    {
+        final CommandBuffer commands = new CommandBuffer(DebugTilesExample.WIDTH, DebugTilesExample.HEIGHT, CAPACITY);
+        tiles.setFamilies(tileFamilies);
+        markers.setFamilies(markerFamilies);
+        tiles.draw(commands, view, DebugTilesExample.WIDTH, DebugTilesExample.HEIGHT);
+        markers.draw(commands, view);
+        return commands.size();
+    }
+
+    /**
+     * Closes the map and the shapes.
+     */
+    @Override
+    public void close()
+    {
+        map.close();
+        shapes.close();
+    }
+}

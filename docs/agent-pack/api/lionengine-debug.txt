@@ -66,6 +66,32 @@ final class FrameStats
   double getMaxSeconds()
   double getFramesPerSecond()
   double getStepsPerSecond()
+final class LevelMarkersDrawing
+  static final int AREAS
+  static final int PATHS
+  static final int ENTRIES
+  static final int CHECKPOINTS
+  static final int EXITS
+  static final int NAMES
+  static final int ALL
+  static final int DEFAULT_AREAS
+  static final int DEFAULT_PATHS
+  static final int DEFAULT_ENTRIES
+  static final int DEFAULT_CHECKPOINTS
+  static final int DEFAULT_EXITS
+  static final int DEFAULT_NAMES
+  static final float CROSS
+  LevelMarkersDrawing(Level level, Shapes shapes, BitmapFont font)
+  void setFamilies(int mask)
+  int getFamilies()
+  void setColors(int areas, int paths, int entries, int checkpoints, int exits, int names)
+  int getAreasColor()
+  int getPathsColor()
+  int getEntriesColor()
+  int getCheckpointsColor()
+  int getExitsColor()
+  int getNamesColor()
+  int draw(CommandBuffer commands, ViewTransform view)
 final class LogConsole implements LogSink
   static final int DEFAULT_LINES
   static final int DEFAULT_COLUMNS
@@ -81,3 +107,27 @@ final class LogConsole implements LogSink
   synchronized int getLineCount()
   synchronized LogLevel getLevel(int index)
   synchronized void appendLine(int index, StringBuilder target)
+final class TileCollisionDrawing
+  static final int SIDES
+  static final int FLOORS
+  static final int MARKS
+  static final int NAMES
+  static final int ALL
+  static final int DEFAULT_SIDES
+  static final int DEFAULT_FLOORS
+  static final int DEFAULT_PLATFORMS
+  static final int DEFAULT_NAMES
+  static final int DEFAULT_MARK_ALPHA
+  static final int MARK_COUNT
+  TileCollisionDrawing(TileMap map, MarkQuery marks, Shapes shapes, BitmapFont font)
+  void setFamilies(int mask)
+  int getFamilies()
+  void setColors(int sides, int floors, int platforms, int names)
+  void setMarkColor(int mark, int argb)
+  int getMarkColor(int mark)
+  void setMarkNames(String[] names)
+  int getSidesColor()
+  int getFloorsColor()
+  int getPlatformsColor()
+  int getNamesColor()
+  int draw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight)
