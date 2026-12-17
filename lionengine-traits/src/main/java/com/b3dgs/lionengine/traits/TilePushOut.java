@@ -378,11 +378,9 @@ final class TilePushOut
         groundedBefore = jumpable && jumpables.get(id).isGrounded();
         referenceX = transformable.getPreviousX();
         referenceY = transformable.getPreviousY() + solidPass.getCarriedY(position);
-        final boolean onSlope = groundedBefore
-                                && slopes.isOn(referenceX + collidable.getOffsetX(),
-                                               referenceY + collidable.getOffsetY() - collidable.getHeight() * HALF,
-                                               collidable.getWidth());
-        steepness = onSlope ? slopes.getSteepness() : 0.0;
+        steepness = groundedBefore && slopes.isOn(referenceX + collidable.getOffsetX(),
+                                                  referenceY + collidable.getOffsetY() - collidable.getHeight() * HALF,
+                                                  collidable.getWidth()) ? slopes.getSteepness() : 0.0;
         boolean grounded;
         if (collidable.isSwept() && !solidPass.isCarried(position) && isClear(position, transformable, collidable))
         {
@@ -599,8 +597,7 @@ final class TilePushOut
         final int found = findX(position, id, x, previousX, y, collidable);
         final double offsetX = collidable.getOffsetX();
         final double half = collidable.getWidth() * HALF;
-        final double start = previousX + offsetX;
-        final double wall = sides.wall(box, start - half, start + half, x > previousX);
+        final double wall = sides.wall(box, previousX + offsetX - half, previousX + offsetX + half, x > previousX);
         if (found > 0 || Double.isFinite(wall))
         {
             final double velocityX = movable.getVelocityX();
