@@ -134,16 +134,10 @@ final class LevelTab implements PreviewTab
         this.workspace = workspace;
         this.file = file;
         preview = (LevelPreview) view.getView().getScene();
-        sides = new LevelSides(inspector, preview, dialogs, workspace, file, this::post, this::showSelection);
+        sides = new LevelSides(inspector, preview, dialogs, workspace, file, this::apply, this::showSelection);
         layers = new LayerList(preview, dialogs, this::getTilesets, this::post, this::showPalette);
         controls = new LevelControls(view.getView(), dialogs, this::setZoom);
-        canvas = new LevelCanvas(view,
-                                 sides.getTiles(),
-                                 sides.getTools(),
-                                 controls::getTool,
-                                 layers::getLayer,
-                                 controls::isGrid,
-                                 this::post);
+        canvas = new LevelCanvas(view, sides, controls, layers::getLayer, this::post);
         view.setName(ParticleTab.NAME_VIEW);
         refusal.setName(ParticleTab.NAME_REFUSAL);
         refusal.setVisible(false);
@@ -180,32 +174,36 @@ final class LevelTab implements PreviewTab
      */
     boolean post(LevelEdit edit)
     {
+        return apply(edit) == null;
+    }
+
+    /**
+     * Applies the group of a gesture through the workspace, built over the document at its current revision; a
+     * refusal is shown below the view.
+     *
+     * @param edit The gesture.
+     * @return {@code null} if the document took a group, else the message of the refusal (empty when the gesture
+     *         built no group or the document is closed).
+     */
+    String apply(LevelEdit edit)
+    {
         final EditDocument document = workspace.getDocument(file);
-        boolean applied = false;
+        String refused = "";
         try
         {
             final OperationGroup group = document == null ? null : edit.create(new LevelEdits(document.getRoot()));
             if (group != null)
             {
                 workspace.apply(file, group);
-                applied = true;
+                refused = null;
             }
         }
         catch (final DefinitionException | ResourceException | IllegalArgumentException exception)
         {
-            refuse(exception);
+            refused = String.valueOf(exception.getMessage());
+            showRefusal(NOT_APPLIED + refused);
         }
-        return applied;
-    }
-
-    /**
-     * Shows a group refused below the view.
-     *
-     * @param refused The refusal of the document or of the gesture.
-     */
-    private void refuse(RuntimeException refused)
-    {
-        showRefusal(NOT_APPLIED + refused.getMessage());
+        return refused;
     }
 
     /**
@@ -369,15 +367,7 @@ final class LevelTab implements PreviewTab
      */
     private List<String> getKeys(String format)
     {
-        final EditDocument document = workspace.getDocument(file);
-        List<String> keys = List.of();
-        if (document != null)
-        {
-            final File folder = ProjectPaths.getResourceFolder(file.getAbsoluteFile().toPath().normalize().toFile(),
-                                                               document.getKey());
-            keys = ProjectPaths.getKeys(workspace, folder, format);
-        }
-        return keys;
+        return LevelLinks.getKeys(workspace, file, format);
     }
 
     /**
@@ -387,7 +377,7 @@ final class LevelTab implements PreviewTab
     {
         sides.getTiles().bind();
         layers.bind();
-        controls.bind(this::resize, canvas::repaint);
+        controls.bind(this::resize, canvas::repaint, this::changeTool);
         canvas.bind();
         showRefusal(preview.getRefusal() == null ? null : REFUSED + preview.getRefusal());
         layers.show();
@@ -404,10 +394,21 @@ final class LevelTab implements PreviewTab
     }
 
     /**
-     * Shows the palette of the selected layer: the tileset of a tile layer, the definitions of an object layer.
+     * Follows the tool selected: its palette shown, the gesture in progress dropped.
+     */
+    private void changeTool()
+    {
+        canvas.cancel();
+        showPalette();
+    }
+
+    /**
+     * Shows the palette of the selected layer and tool: the tileset of a tile layer, the marks of the marks tool, the
+     * definitions of an object layer.
      */
     private void showPalette()
     {
+        sides.setTool(controls.getTool());
         sides.showLayer(layers.getLayer(), getObjectFiles(), workspace.getRegistry().getLevelObjectIds());
     }
 

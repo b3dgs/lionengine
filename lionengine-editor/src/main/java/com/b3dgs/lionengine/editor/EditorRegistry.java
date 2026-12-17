@@ -48,7 +48,9 @@ import com.b3dgs.lionengine.resources.Resources;
  * and 10, ADR-0370); and the game data of its levels (level-format.md, "The editor: formats, checks and game data",
  * ADR-0384): the schema of its level properties ({@link #setLevelProperties(Schema)}), the registry of its object kinds
  * ({@link #setLevelObjects(Registry)}), its import table ({@link #addImport(LevelImport)}) and the sprite it draws an
- * object kind with ({@link #addKindSprite(String, ResourceKey, String)}).
+ * object kind with ({@link #addKindSprite(String, ResourceKey, String)}); the names of the marks of its cells
+ * ({@link #setMarkNames(List)}) and its start levels ({@link #setStartLevels(List)}), which the level tab and the stage
+ * map show (REQ-EDIT-015, ADR-0436).
  *
  * <p>
  * A format is identified by the {@code format} member of the header of its files
@@ -785,6 +787,58 @@ public final class EditorRegistry
     public ObjectSprite getKindSprite(String id)
     {
         return levels.getSprite(id);
+    }
+
+    /**
+     * Sets the names of the marks of the cells of the game (REQ-EDIT-015, ADR-0436): the palette of the marks tool of
+     * the level tab shows them; without them, the marks are shown by number. A second call replaces them.
+     *
+     * @param names The names, the name of the mark {@code i} at index {@code i} (never {@code null}, at most
+     *            {@value LevelGameData#MARK_COUNT}, no {@code null} or empty name); copied.
+     * @throws IllegalArgumentException If the names are {@code null}, more than {@value LevelGameData#MARK_COUNT}, or a
+     *             name is {@code null} or empty.
+     * @since 11.0.0
+     */
+    public void setMarkNames(List<String> names)
+    {
+        levels.setMarkNames(names);
+    }
+
+    /**
+     * Returns the names of the marks of the cells of the game.
+     *
+     * @return The names, the name of the mark {@code i} at index {@code i}; unmodifiable, empty when the game gives
+     *         none.
+     * @since 11.0.0
+     */
+    public List<String> getMarkNames()
+    {
+        return levels.getMarkNames();
+    }
+
+    /**
+     * Sets the start levels of the game (REQ-EDIT-015, ADR-0436): the level files a game starts from, which the stage
+     * map puts in its first column and never reports as reached by no exit. A second call replaces them.
+     *
+     * @param keys The resource keys of the level files, in the resources of the levels (never {@code null}, no
+     *            {@code null}); copied.
+     * @throws IllegalArgumentException If the keys are {@code null} or hold {@code null}.
+     * @since 11.0.0
+     */
+    public void setStartLevels(List<ResourceKey> keys)
+    {
+        levels.setStartLevels(keys);
+    }
+
+    /**
+     * Returns the start levels of the game.
+     *
+     * @return The resource keys of the level files a game starts from; unmodifiable, empty when the game gives none.
+     * @since 11.0.0
+     */
+    public List<ResourceKey> getStartLevels()
+    {
+        return levels.getStartLevels();
     }
 
     /**

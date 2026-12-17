@@ -78,7 +78,7 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 
 ## State
 
-Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-17 ([ADR-0426](../decisions/0426-ropes-and-climbing-edges-the-hanger-and-the-hang-system.md)): `Hanger`, `HangKind`, `HangSystem`, `HangListener`, `HangEvent`, `HangState` in `traits`, the example `RopeExample`; the details the batch fixed (the hands relative to the middle of the top of the box, the climb centered on the hands, the mark and shape queries given by setters) are in its ADR. Remaining outside this page's batch: the registration of `lionengine:hanger` in the editor and the device test of `android/verification`.
+Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-17 ([ADR-0426](../decisions/0426-ropes-and-climbing-edges-the-hanger-and-the-hang-system.md)): `Hanger`, `HangKind`, `HangSystem`, `HangListener`, `HangEvent`, `HangState` in `traits`, the example `RopeExample`; the details the batch fixed (the hands relative to the middle of the top of the box, the climb centered on the hands, the mark and shape queries given by setters) are in its ADR. `lionengine:hanger` is registered in the editor by `EngineExtension` since the batch of [`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md) ([ADR-0428](../decisions/0428-projectiles-entries-checkpoints-and-exits-of-a-level.md)). Remaining outside this page's batch: the device test of `android/verification`.
 
 ## Acceptance criteria
 

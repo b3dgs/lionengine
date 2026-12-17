@@ -25,6 +25,9 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.JsonPointer;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelCheckpoint;
+import com.b3dgs.lionengine.level.LevelEntry;
+import com.b3dgs.lionengine.level.LevelExit;
 import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelShape;
@@ -34,7 +37,10 @@ import com.b3dgs.lionengine.level.TileLayer;
 /**
  * The groups of the gestures on a level document ({@code lionengine.level}, ADR-0382, decision 24 of the level
  * format), shared by the in-game editor and the desktop level tab: set cells of a tile layer, resize the level, add,
- * remove and move an object or a shape, set and reset a value of an object, add, remove, move and rename a layer.
+ * remove and move an object or a shape, set and reset a value of an object, add, remove, move and rename a layer; set
+ * the marks of cells of a tile layer, add, change (a move included) and remove an entry, a checkpoint or an exit
+ * (REQ-EDIT-015, ADR-0436). The groups change only the parts they name: every other part of the level (the entries,
+ * the checkpoints and the exits of a layer whose objects change, the marks of a layer whose cells change) is kept.
  *
  * <p>
  * Built over the root of a level document at one revision ({@link EditDocument#getRoot()}), whose model it reads with
@@ -90,6 +96,26 @@ public final class LevelEdits
     public static final String MOVE_LAYER = "Move layer";
     /** Label of the group of a layer renamed. */
     public static final String RENAME_LAYER = "Rename layer";
+    /** Label of the group of marks set. */
+    public static final String SET_MARKS = "Set marks";
+    /** Label of the group of an entry added. */
+    public static final String ADD_ENTRY = "Add entry";
+    /** Label of the group of an entry changed or moved. */
+    public static final String SET_ENTRY = "Set entry";
+    /** Label of the group of an entry removed. */
+    public static final String REMOVE_ENTRY = "Remove entry";
+    /** Label of the group of a checkpoint added. */
+    public static final String ADD_CHECKPOINT = "Add checkpoint";
+    /** Label of the group of a checkpoint changed or moved. */
+    public static final String SET_CHECKPOINT = "Set checkpoint";
+    /** Label of the group of a checkpoint removed. */
+    public static final String REMOVE_CHECKPOINT = "Remove checkpoint";
+    /** Label of the group of an exit added. */
+    public static final String ADD_EXIT = "Add exit";
+    /** Label of the group of an exit changed or moved. */
+    public static final String SET_EXIT = "Set exit";
+    /** Label of the group of an exit removed. */
+    public static final String REMOVE_EXIT = "Remove exit";
 
     /** Member of the name of a layer. */
     private static final String NAME = "name";
@@ -109,6 +135,10 @@ public final class LevelEdits
     private static final String ERROR_NAME = "Layer name given twice: ";
     /** Separator of an index in a layer. */
     private static final String IN = " in layer ";
+    /** Error start: an index without element. */
+    private static final String ERROR_PLACE = "No element at index ";
+    /** Error of an argument {@code null}. */
+    private static final String ERROR_NULL = "Marker must not be null";
 
     /**
      * Returns the pointer of a layer.
@@ -506,6 +536,227 @@ public final class LevelEdits
     }
 
     /**
+     * Returns the group that sets the marks of cells of a tile layer: one gesture of the marks tool (REQ-EDIT-015).
+     *
+     * @param layer The index of the tile layer.
+     * @param marks The marks of the cells (never {@code null}, at least one, no {@code null}); for one place given
+     *            twice, the later one wins.
+     * @return The group: for each row touched, from the bottom, the test of its marks text, then its {@code replace}
+     *         when the marks change it; for a layer without marks, the test of its name then the {@code add} of its
+     *         {@code marks}; for marks all removed, the test then the {@code remove} of its {@code marks}; for marks
+     *         that change nothing, tests only.
+     * @throws IllegalArgumentException If the index is not that of a tile layer, the marks are {@code null}, empty or
+     *             hold {@code null}, or a cell is outside the layer.
+     */
+    public OperationGroup setMarks(int layer, List<Mark> marks)
+    {
+        return MarkEdits.setMarks(root, layer, layer(layer, TileLayer.class), marks, SET_MARKS);
+    }
+
+    /**
+     * Returns the group that adds an entry at the end of the entries of an object layer.
+     *
+     * @param layer The index of the object layer.
+     * @param entry The entry (never {@code null}), of a name no entry of the level has.
+     * @return The group: the test of the name of the layer then the {@code add} of the entry; for a layer without
+     *         {@code entries}, the test of the layer then the {@code add} of its {@code entries} holding the entry.
+     * @throws IllegalArgumentException If the index is not that of an object layer, the entry is {@code null}, or
+     *             another entry of the level has its name.
+     */
+    public OperationGroup addEntry(int layer, LevelEntry entry)
+    {
+        layer(layer, ObjectLayer.class);
+        PlaceEdits.checkEntry(level, checkNotNull(entry).name(), -1, -1);
+        return PlaceEdits.add(root, layer, PlaceEdits.ENTRIES, LevelJson.writtenEntries(entry), ADD_ENTRY);
+    }
+
+    /**
+     * Returns the group that changes an entry: its name or its position.
+     *
+     * @param layer The index of the object layer.
+     * @param index The index of the entry in the layer.
+     * @param entry The new entry (never {@code null}), of a name no other entry of the level has.
+     * @return The group: the test then the {@code replace} of the entry; its test alone for the same entry.
+     * @throws IllegalArgumentException If the indexes are not those of an entry, the entry is {@code null}, or
+     *             another entry of the level has its name.
+     */
+    public OperationGroup setEntry(int layer, int index, LevelEntry entry)
+    {
+        final List<LevelEntry> entries = layer(layer, ObjectLayer.class).entries();
+        checkIndex(index, entries.size(), layer);
+        PlaceEdits.checkEntry(level, checkNotNull(entry).name(), layer, index);
+        final boolean same = entries.get(index).equals(entry);
+        return PlaceEdits.set(root,
+                              layer,
+                              PlaceEdits.ENTRIES,
+                              index,
+                              same ? null : LevelJson.writtenEntries(entry).get(0),
+                              SET_ENTRY);
+    }
+
+    /**
+     * Returns the group that removes an entry; the {@code entries} of the layer are removed with the last one.
+     *
+     * @param layer The index of the object layer.
+     * @param index The index of the entry in the layer.
+     * @return The group: the test then the {@code remove} of the entry, or of the {@code entries} for the last one.
+     * @throws IllegalArgumentException If the indexes are not those of an entry.
+     */
+    public OperationGroup removeEntry(int layer, int index)
+    {
+        final int count = layer(layer, ObjectLayer.class).entries().size();
+        checkIndex(index, count, layer);
+        return PlaceEdits.remove(root, layer, PlaceEdits.ENTRIES, index, count, REMOVE_ENTRY);
+    }
+
+    /**
+     * Returns the group that adds a checkpoint at the end of the checkpoints of an object layer.
+     *
+     * @param layer The index of the object layer.
+     * @param checkpoint The checkpoint (never {@code null}), of an order no checkpoint of the level has.
+     * @return The group: the test of the name of the layer then the {@code add} of the checkpoint; for a layer
+     *         without {@code checkpoints}, the test of the layer then the {@code add} of its {@code checkpoints}.
+     * @throws IllegalArgumentException If the index is not that of an object layer, the checkpoint is {@code null},
+     *             or another checkpoint of the level has its order.
+     */
+    public OperationGroup addCheckpoint(int layer, LevelCheckpoint checkpoint)
+    {
+        layer(layer, ObjectLayer.class);
+        PlaceEdits.checkOrder(level, checkNotNull(checkpoint).order(), -1, -1);
+        return PlaceEdits.add(root,
+                              layer,
+                              PlaceEdits.CHECKPOINTS,
+                              LevelJson.writtenCheckpoints(checkpoint),
+                              ADD_CHECKPOINT);
+    }
+
+    /**
+     * Returns the group that changes a checkpoint: its name, area, restart point or order.
+     *
+     * @param layer The index of the object layer.
+     * @param index The index of the checkpoint in the layer.
+     * @param checkpoint The new checkpoint (never {@code null}), of an order no other checkpoint of the level has.
+     * @return The group: the test then the {@code replace} of the checkpoint; its test alone for the same one.
+     * @throws IllegalArgumentException If the indexes are not those of a checkpoint, the checkpoint is {@code null},
+     *             or another checkpoint of the level has its order.
+     */
+    public OperationGroup setCheckpoint(int layer, int index, LevelCheckpoint checkpoint)
+    {
+        final List<LevelCheckpoint> checkpoints = layer(layer, ObjectLayer.class).checkpoints();
+        checkIndex(index, checkpoints.size(), layer);
+        PlaceEdits.checkOrder(level, checkNotNull(checkpoint).order(), layer, index);
+        final boolean same = checkpoints.get(index).equals(checkpoint);
+        return PlaceEdits.set(root,
+                              layer,
+                              PlaceEdits.CHECKPOINTS,
+                              index,
+                              same ? null : LevelJson.writtenCheckpoints(checkpoint).get(0),
+                              SET_CHECKPOINT);
+    }
+
+    /**
+     * Returns the group that removes a checkpoint; the {@code checkpoints} of the layer are removed with the last one.
+     *
+     * @param layer The index of the object layer.
+     * @param index The index of the checkpoint in the layer.
+     * @return The group: the test then the {@code remove} of the checkpoint, or of the {@code checkpoints} for the
+     *         last one.
+     * @throws IllegalArgumentException If the indexes are not those of a checkpoint.
+     */
+    public OperationGroup removeCheckpoint(int layer, int index)
+    {
+        final int count = layer(layer, ObjectLayer.class).checkpoints().size();
+        checkIndex(index, count, layer);
+        return PlaceEdits.remove(root, layer, PlaceEdits.CHECKPOINTS, index, count, REMOVE_CHECKPOINT);
+    }
+
+    /**
+     * Returns the group that adds an exit at the end of the exits of an object layer. Its target is not checked here:
+     * the level reader of the document checks it when it reads the links.
+     *
+     * @param layer The index of the object layer.
+     * @param exit The exit (never {@code null}).
+     * @return The group: the test of the name of the layer then the {@code add} of the exit; for a layer without
+     *         {@code exits}, the test of the layer then the {@code add} of its {@code exits} holding the exit.
+     * @throws IllegalArgumentException If the index is not that of an object layer, or the exit is {@code null}.
+     */
+    public OperationGroup addExit(int layer, LevelExit exit)
+    {
+        layer(layer, ObjectLayer.class);
+        return PlaceEdits.add(root, layer, PlaceEdits.EXITS, LevelJson.writtenExits(checkNotNull(exit)), ADD_EXIT);
+    }
+
+    /**
+     * Returns the group that changes an exit: its name, area, target level, entry or transition.
+     *
+     * @param layer The index of the object layer.
+     * @param index The index of the exit in the layer.
+     * @param exit The new exit (never {@code null}).
+     * @return The group: the test then the {@code replace} of the exit; its test alone for the same exit.
+     * @throws IllegalArgumentException If the indexes are not those of an exit, or the exit is {@code null}.
+     */
+    public OperationGroup setExit(int layer, int index, LevelExit exit)
+    {
+        final List<LevelExit> exits = layer(layer, ObjectLayer.class).exits();
+        checkIndex(index, exits.size(), layer);
+        final boolean same = exits.get(index).equals(checkNotNull(exit));
+        return PlaceEdits.set(root,
+                              layer,
+                              PlaceEdits.EXITS,
+                              index,
+                              same ? null : LevelJson.writtenExits(exit).get(0),
+                              SET_EXIT);
+    }
+
+    /**
+     * Returns the group that removes an exit; the {@code exits} of the layer are removed with the last one.
+     *
+     * @param layer The index of the object layer.
+     * @param index The index of the exit in the layer.
+     * @return The group: the test then the {@code remove} of the exit, or of the {@code exits} for the last one.
+     * @throws IllegalArgumentException If the indexes are not those of an exit.
+     */
+    public OperationGroup removeExit(int layer, int index)
+    {
+        final int count = layer(layer, ObjectLayer.class).exits().size();
+        checkIndex(index, count, layer);
+        return PlaceEdits.remove(root, layer, PlaceEdits.EXITS, index, count, REMOVE_EXIT);
+    }
+
+    /**
+     * Checks a marker.
+     *
+     * @param <T> The type of the marker.
+     * @param marker The marker.
+     * @return The marker.
+     * @throws IllegalArgumentException If {@code null}.
+     */
+    private static <T> T checkNotNull(T marker)
+    {
+        if (marker == null)
+        {
+            throw new IllegalArgumentException(ERROR_NULL);
+        }
+        return marker;
+    }
+
+    /**
+     * Checks the index of an element of a list of a layer.
+     *
+     * @param index The index.
+     * @param count The number of elements.
+     * @param layer The index of the layer.
+     * @throws IllegalArgumentException If the index is outside {@code [0, count)}.
+     */
+    private static void checkIndex(int index, int count, int layer)
+    {
+        if (index < 0 || index >= count)
+        {
+            throw new IllegalArgumentException(ERROR_PLACE + index + IN + layer);
+        }
+    }
+
+    /**
      * Returns a layer of a kind.
      *
      * @param <T> The kind of the layer.
@@ -615,6 +866,19 @@ public final class LevelEdits
      * @since 11.0.0
      */
     public record Cell(int tx, int ty, int tile, int orientation)
+    {
+    }
+
+    /**
+     * The marks of a cell of a tile layer set by a gesture (REQ-MAP-023, REQ-EDIT-015).
+     *
+     * @param tx The column, from {@code 0} on the left.
+     * @param ty The row, from {@code 0} at the bottom.
+     * @param marks The own marks of the cell, a mask of 32 marks, the mark {@code n} the bit {@code 1 << n},
+     *            {@code 0} for none.
+     * @since 11.0.0
+     */
+    public record Mark(int tx, int ty, int marks)
     {
     }
 }

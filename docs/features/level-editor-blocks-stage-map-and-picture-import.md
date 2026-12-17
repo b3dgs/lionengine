@@ -90,7 +90,7 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 
 ## State
 
-Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 in progress: its first commit ([ADR-0436](../decisions/0436-level-tab-marks-markers-and-the-level-file-fidelity.md)) gives the marks and the entries, checkpoints and exits of a level as groups of `LevelEdits`, the marks in the live reloader (`LevelGame.setMarks`), the mark names and start levels of `EditorRegistry`, the exits checked by `validate`, the marks, entry, checkpoint and exit tools of the level tab with the inspector of a place and the toggles of the families drawn over the view, and the regression tests of the parts of a level kept through every edit path; the brush, the blocks, the stage map and the import of a picture follow.
 
 ## Acceptance criteria
 

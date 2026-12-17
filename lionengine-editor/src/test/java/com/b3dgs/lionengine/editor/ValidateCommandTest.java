@@ -167,6 +167,61 @@ final class ValidateCommandTest
     }
 
     /**
+     * Test the links of the exits of levels (ADR-0436, a regression of the must-fix list): an exit to a level that does
+     * not exist reported at its {@code level}, an exit to an entry its target lacks reported at its {@code entry},
+     * both at their line; a valid link and a link to the level itself accepted.
+     *
+     * @param folder The project folder.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testExitLinks(@TempDir Path folder) throws IOException
+    {
+        final String level = """
+            {
+              "format": "lionengine.level",
+              "version": 1,
+              "width": 2,
+              "height": 2,
+              "layers": [
+                {
+                  "name": "places",
+                  "objects": [],
+                  "entries": [{"name": "start", "point": [0.5, 0.5]}],
+                  "exits": [
+                    {"name": "out", "area": [1.0, 0.0, 1.0, 1.0],
+                     "level": "TARGET", "entry": "ENTRY"},
+                    {"name": "loop", "area": [0.0, 1.0, 1.0, 1.0], "level": "SELF", "entry": "start"}
+                  ]
+                }
+              ]
+            }
+            """;
+        write(folder, "a.json", level.replace("TARGET", "b.json").replace("ENTRY", "start").replace("SELF", "a.json"));
+        write(folder, "b.json", level.replace("TARGET", "a.json").replace("ENTRY", "start").replace("SELF", "b.json"));
+        final File missing = write(folder,
+                                   "c.json",
+                                   level.replace("TARGET", "none.json")
+                                        .replace("ENTRY", "start")
+                                        .replace("SELF", "c.json"));
+        final File entry = write(folder,
+                                 "d.json",
+                                 level.replace("TARGET", "a.json").replace("ENTRY", "door").replace("SELF", "d.json"));
+
+        final Launch launch = Launch.engine(VALIDATE, folder.toString());
+
+        final String[] lines = launch.out().split("\n");
+        assertEquals(3, lines.length, launch.out());
+        assertTrue(lines[0].startsWith(missing.getPath() + ":13:"), lines[0]);
+        assertTrue(lines[0].contains(ExitLinks.ERROR_TARGET + "none.json"), lines[0]);
+        assertTrue(lines[0].contains("path $.layers[0].exits[0].level"), lines[0]);
+        assertTrue(lines[1].startsWith(entry.getPath() + ":13:"), lines[1]);
+        assertTrue(lines[1].contains(ExitLinks.ERROR_ENTRY + "door: a.json"), lines[1]);
+        assertEquals("Checked 4 files: 4 validated, 2 with errors, 0 skipped.", lines[2]);
+        assertEquals(CommandLine.INVALID, launch.code());
+    }
+
+    /**
      * Test the files skipped, counted by format, and the folders left out.
      *
      * @param folder The project folder.

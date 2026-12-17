@@ -49,6 +49,29 @@ public interface LevelGame
     void setCell(String layer, int tx, int ty, int tile, int orientation);
 
     /**
+     * Sets the own marks of a cell of the map of a tile layer, which changed in the level (REQ-MAP-023,
+     * REQ-EDIT-015, ADR-0436): the game sets them in the {@code TileMarks} of the map
+     * ({@code maps.getMarks(layer).set(tx, ty, marks)} over the {@code LevelMaps} of {@code level}). Called only for
+     * a layer that has marks before and after the change; a layer that gains or loses its marks is a change of the
+     * layers, which the reloader refuses (the scene loaded again).
+     *
+     * <p>
+     * The default ignores the marks, for a game whose maps keep no marks.
+     * </p>
+     *
+     * @param layer The name of the tile layer.
+     * @param tx The column of the cell, from {@code 0} on the left.
+     * @param ty The row of the cell, from {@code 0} at the bottom.
+     * @param marks The own marks of the cell, a mask of 32 marks, {@code 0} for none.
+     * @throws IllegalArgumentException If the marks of the map cannot take them; reported by the editor.
+     * @since 11.0.0
+     */
+    default void setMarks(String layer, int tx, int ty, int marks)
+    {
+        // A game whose maps keep no marks ignores them.
+    }
+
+    /**
      * Creates the objects of a level, as the game builds them when it loads it.
      *
      * @param level The level (never {@code null}).
@@ -63,8 +86,8 @@ public interface LevelGame
     long[] build(Level level);
 
     /**
-     * Takes the level the game now shows, after a change applied: its shapes, properties and references, and the IDs
-     * of its objects, built again when they changed.
+     * Takes the level the game now shows, after a change applied: its shapes, its entries, checkpoints and exits, its
+     * properties and references, and the IDs of its objects, built again when they changed.
      *
      * @param level The level (never {@code null}).
      * @param objects The IDs of the objects of the level, in its order, as {@link #build(Level)} returned them; a copy

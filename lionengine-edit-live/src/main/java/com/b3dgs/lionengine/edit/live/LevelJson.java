@@ -22,6 +22,9 @@ import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelCheckpoint;
+import com.b3dgs.lionengine.level.LevelEntry;
+import com.b3dgs.lionengine.level.LevelExit;
 import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelReader;
@@ -31,10 +34,11 @@ import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.TileLayer;
 
 /**
- * The JSON of the parts of a level as the engine writes them (ADR-0382): a layer, the rows of a tile layer, a placed
- * object and a shape, each written in a level of its own by {@link LevelWriter} and read back, so that a group of
- * {@link LevelEdits} holds a part exactly as a level file of the engine writes it, the cells of a row in the encoding
- * of {@code level}; and the model of a level document, read by {@link LevelReader}.
+ * The JSON of the parts of a level as the engine writes them (ADR-0382, ADR-0436): a layer, the rows and the marks of
+ * a tile layer, a placed object, a shape, an entry, a checkpoint and an exit, each written in a level of its own by
+ * {@link LevelWriter} and read back, so that a group of {@link LevelEdits} holds a part exactly as a level file of the
+ * engine writes it, the cells of a row in the encoding of {@code level}; and the model of a level document, read by
+ * {@link LevelReader}.
  */
 final class LevelJson
 {
@@ -155,6 +159,47 @@ final class LevelJson
     static JsonArray writtenShapes(LevelShape shape)
     {
         return layer(new ObjectLayer(PART, List.of(), List.of(shape))).get(SHAPES).asArray();
+    }
+
+    /**
+     * Returns the entries member of an object layer holding one entry, as written.
+     *
+     * @param entry The entry.
+     * @return The array of the one entry.
+     */
+    static JsonArray writtenEntries(LevelEntry entry)
+    {
+        final ObjectLayer part = new ObjectLayer(PART, List.of(), List.of(), List.of(entry), List.of(), List.of());
+        return layer(part).get(PlaceEdits.ENTRIES).asArray();
+    }
+
+    /**
+     * Returns the checkpoints member of an object layer holding one checkpoint, as written.
+     *
+     * @param checkpoint The checkpoint.
+     * @return The array of the one checkpoint.
+     */
+    static JsonArray writtenCheckpoints(LevelCheckpoint checkpoint)
+    {
+        final ObjectLayer part = new ObjectLayer(PART,
+                                                 List.of(),
+                                                 List.of(),
+                                                 List.of(),
+                                                 List.of(checkpoint),
+                                                 List.of());
+        return layer(part).get(PlaceEdits.CHECKPOINTS).asArray();
+    }
+
+    /**
+     * Returns the exits member of an object layer holding one exit, as written.
+     *
+     * @param exit The exit.
+     * @return The array of the one exit.
+     */
+    static JsonArray writtenExits(LevelExit exit)
+    {
+        final ObjectLayer part = new ObjectLayer(PART, List.of(), List.of(), List.of(), List.of(), List.of(exit));
+        return layer(part).get(PlaceEdits.EXITS).asArray();
     }
 
     /**

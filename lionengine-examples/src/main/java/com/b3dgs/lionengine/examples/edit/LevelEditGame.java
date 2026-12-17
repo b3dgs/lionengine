@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.RenderCallback;
 import com.b3dgs.lionengine.runtime.UpdateCallback;
+import com.b3dgs.lionengine.tilemap.TileMarks;
 
 /**
  * The game of {@link LevelEditExample}: the level loaded, its tile map and its objects, a player that is not part of
@@ -214,6 +215,16 @@ final class LevelEditGame implements UpdateCallback, RenderCallback, LevelGame, 
     public void setCell(String layer, int tx, int ty, int tile, int orientation)
     {
         maps.getMap(layer).set(tx, ty, tile, orientation);
+    }
+
+    @Override
+    public void setMarks(String layer, int tx, int ty, int marks)
+    {
+        final TileMarks cells = maps.getMarks(layer);
+        if (cells != null)
+        {
+            cells.set(tx, ty, marks);
+        }
     }
 
     @Override

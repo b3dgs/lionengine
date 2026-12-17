@@ -20,10 +20,8 @@ import java.awt.BorderLayout;
 import java.awt.Point;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 import javax.swing.JComponent;
 import javax.swing.JPanel;
@@ -36,10 +34,12 @@ import com.b3dgs.lionengine.level.Level;
  * The view of the level tab and what the pointer does in it (level-format.md "The level tab", decisions 22 and 23,
  * ADR-0389, ADR-0391): the view of the {@link LevelPreview} under its {@link LevelOverlay}, with the scroll bars of its
  * {@link LevelNavigation}. The left button runs the selected tool on the selected layer, a tile tool by the
- * {@link TilePainter}, an object or shape tool by the {@link ObjectTools}, each gesture applied as one group; the
+ * {@link TilePainter}, the marks tool by the {@link CellTools} (the menu shortcut key held removes the mark), an
+ * entry, checkpoint or exit tool by the {@link PlaceTools}, the select tool picking a place before an object, an object
+ * or shape tool by the {@link ObjectTools}, each gesture applied as one group (REQ-EDIT-015, ADR-0436); the
  * positions of the object tools snap to half a tile unless the menu shortcut key of the system is held; the middle
  * button drags the level; the cell under the pointer is outlined. While the view has the focus, {@code Delete} removes
- * the selected object or shape and {@code Escape} drops the gesture ({@link LevelKeys}). Thread: the Swing event
+ * the selected place, object or shape and {@code Escape} drops the gesture ({@link LevelKeys}). Thread: the Swing event
  * thread.
  */
 final class LevelCanvas
@@ -55,12 +55,16 @@ final class LevelCanvas
     private final TilePainter painter;
     /** The object and shape tools. */
     private final ObjectTools tools;
+    /** The cell tools. */
+    private final CellTools cells;
+    /** The place tools. */
+    private final PlaceTools places;
     /** The overlay. */
     private final LevelOverlay overlay;
     /** The navigation. */
     private final LevelNavigation navigation;
-    /** Gives the selected tool. */
-    private final Supplier<LevelTool> tool;
+    /** The controls, which give the selected tool. */
+    private final LevelControls controls;
     /** Gives the index of the selected layer. */
     private final IntSupplier layer;
     /** Applies the group of a gesture, {@code true} if the document took it. */
@@ -72,31 +76,25 @@ final class LevelCanvas
      * Creates the view of the tab; {@link #bind()} binds the pointer.
      *
      * @param view The view of the level preview (never {@code null}).
-     * @param palette The palette (never {@code null}).
-     * @param tools The object and shape tools (never {@code null}).
-     * @param tool Gives the selected tool (never {@code null}).
+     * @param sides The palette and the tools (never {@code null}).
+     * @param controls The controls, which give the selected tool, the grid and the families (never {@code null}).
      * @param layer Gives the index of the selected layer (never {@code null}).
-     * @param grid Tells whether the grid is shown (never {@code null}).
      * @param post Applies the group of a gesture through the workspace (never {@code null}).
      */
-    LevelCanvas(ViewPanel view,
-                TilePalette palette,
-                ObjectTools tools,
-                Supplier<LevelTool> tool,
-                IntSupplier layer,
-                BooleanSupplier grid,
-                Predicate<LevelEdit> post)
+    LevelCanvas(ViewPanel view, LevelSides sides, LevelControls controls, IntSupplier layer, Predicate<LevelEdit> post)
     {
         super();
 
         this.view = view;
-        this.tools = tools;
-        this.tool = tool;
+        this.controls = controls;
         this.layer = layer;
         this.post = post;
+        tools = sides.getTools();
+        cells = sides.getCells();
+        places = sides.getPlaces();
         preview = (LevelPreview) view.getView().getScene();
-        painter = new TilePainter(preview, palette);
-        overlay = new LevelOverlay(preview, painter, tools, grid);
+        painter = new TilePainter(preview, sides.getTiles());
+        overlay = new LevelOverlay(preview, painter, sides, controls, layer);
         navigation = new LevelNavigation(preview, view);
         layered = overlay.over(view);
     }
@@ -150,25 +148,88 @@ final class LevelCanvas
      * @param x The horizontal position in the view, in AWT units.
      * @param y The vertical position in the view, in AWT units.
      * @param clicks The number of clicks of the press, {@code 2} for a double click.
-     * @param free {@code true} if the positions of the object tools do not snap to half a tile.
+     * @param free {@code true} if the positions of the object tools do not snap to half a tile, or if the marks tool
+     *            removes its mark.
      * @return {@code true} if a gesture started, a tile was picked, an item was selected or a group was applied.
      */
     boolean press(int x, int y, int clicks, boolean free)
     {
-        final LevelTool pressed = tool.get();
+        final LevelTool pressed = controls.getTool();
         final boolean done;
-        if (pressed.isTiles())
+        if (pressed.isTiles() || pressed.isCells())
         {
             final Point cell = toCell(x, y);
-            done = cell != null && painter.press(pressed, layer.getAsInt(), cell.x, cell.y);
+            done = cell != null && pressCell(pressed, cell, free);
+        }
+        else if (preview.getLevel() == null)
+        {
+            done = false;
+        }
+        else if (pressed.isPlaces())
+        {
+            done = places.press(pressed, layer.getAsInt(), toMetersX(x), toMetersY(y), getTolerance(x));
         }
         else
         {
-            tools.point(toMetersX(x), toMetersY(y), free);
-            done = preview.getLevel() != null
-                   && tools.press(pressed, layer.getAsInt(), toMetersX(x), toMetersY(y), getTolerance(x), clicks);
+            done = pressObjects(pressed, x, y, clicks, free);
         }
         layered.repaint();
+        return done;
+    }
+
+    /**
+     * Starts a gesture of a tile tool or of the marks tool on a cell.
+     *
+     * @param pressed The tool.
+     * @param cell The cell.
+     * @param free {@code true} if the marks tool removes its mark.
+     * @return {@code true} if a gesture started or a tile was picked.
+     */
+    private boolean pressCell(LevelTool pressed, Point cell, boolean free)
+    {
+        final boolean done;
+        if (pressed.isCells())
+        {
+            done = cells.press(pressed, layer.getAsInt(), cell.x, cell.y, free);
+        }
+        else
+        {
+            done = painter.press(pressed, layer.getAsInt(), cell.x, cell.y);
+        }
+        return done;
+    }
+
+    /**
+     * Starts a gesture of an object or shape tool; the select tool picks a place first.
+     *
+     * @param pressed The tool.
+     * @param x The horizontal position in the view, in AWT units.
+     * @param y The vertical position in the view, in AWT units.
+     * @param clicks The number of clicks of the press.
+     * @param free {@code true} if the positions do not snap to half a tile.
+     * @return {@code true} if a gesture started, an item was selected or a group was applied.
+     */
+    private boolean pressObjects(LevelTool pressed, int x, int y, int clicks, boolean free)
+    {
+        final double mx = toMetersX(x);
+        final double my = toMetersY(y);
+        final boolean place = pressed == LevelTool.SELECT
+                              && places.press(pressed, layer.getAsInt(), mx, my, getTolerance(x));
+        final boolean done;
+        if (place)
+        {
+            tools.select(null);
+            done = true;
+        }
+        else
+        {
+            if (places.getSelection() != null)
+            {
+                places.select(null);
+            }
+            tools.point(mx, my, free);
+            done = tools.press(pressed, layer.getAsInt(), mx, my, getTolerance(x), clicks);
+        }
         return done;
     }
 
@@ -196,6 +257,7 @@ final class LevelCanvas
         if (cell != null)
         {
             painter.drag(cell.x, cell.y);
+            cells.drag(cell.x, cell.y);
         }
         hover(x, y, free);
     }
@@ -229,6 +291,16 @@ final class LevelCanvas
             final LevelEdit edit = painter.release();
             applied = edit != null && post.test(edit);
         }
+        else if (cells.isActive())
+        {
+            drag(x, y, free);
+            final LevelEdit edit = cells.release();
+            applied = edit != null && post.test(edit);
+        }
+        else if (places.isActive() && preview.getLevel() != null)
+        {
+            applied = places.release(toMetersX(x), toMetersY(y));
+        }
         else if (tools.isActive() && preview.getLevel() != null)
         {
             applied = tools.release(toMetersX(x), toMetersY(y), free);
@@ -238,13 +310,13 @@ final class LevelCanvas
     }
 
     /**
-     * Removes the selected object or shape, one group.
+     * Removes the selected place, object or shape, one group.
      *
      * @return {@code true} if it was removed.
      */
     boolean remove()
     {
-        final boolean removed = tools.remove();
+        final boolean removed = places.getSelection() != null ? places.remove() : tools.remove();
         layered.repaint();
         return removed;
     }
@@ -255,6 +327,8 @@ final class LevelCanvas
     void cancel()
     {
         painter.cancel();
+        cells.cancel();
+        places.cancel();
         tools.cancel();
         layered.repaint();
     }
@@ -282,6 +356,7 @@ final class LevelCanvas
         if (preview.getLevel() != null)
         {
             tools.point(toMetersX(x), toMetersY(y), free);
+            places.point(toMetersX(x), toMetersY(y));
         }
         final Point cell = toCell(x, y);
         final Level level = preview.getLevel();
@@ -307,7 +382,9 @@ final class LevelCanvas
     void update()
     {
         painter.cancel();
+        cells.cancel();
         tools.update();
+        places.update();
         navigation.update();
         layered.repaint();
     }

@@ -22,7 +22,8 @@ import com.b3dgs.lionengine.level.LevelShape;
  * The tools of the level tab (level-format.md "The level tab", decision 22, ADR-0389, ADR-0391): what a press, a drag
  * and a release of the left button do in the view. Each gesture is one group of the level document, applied through
  * the workspace: the tile tools on a tile layer ({@link TilePainter}), the object and shape tools on an object layer
- * ({@link ObjectTools}).
+ * ({@link ObjectTools}); the marks tool on a tile layer ({@link CellTools}), the tools of the entries, the
+ * checkpoints and the exits on an object layer ({@link PlaceTools}, REQ-EDIT-015, ADR-0436).
  */
 enum LevelTool
 {
@@ -45,7 +46,15 @@ enum LevelTool
     /** Adds a polygon of the points clicked, ended by a double click. */
     POLYGON("Polygon", LevelShape.Kind.POLYGON),
     /** Adds a polyline of the points clicked, ended by a double click. */
-    POLYLINE("Polyline", LevelShape.Kind.POLYLINE);
+    POLYLINE("Polyline", LevelShape.Kind.POLYLINE),
+    /** Adds the selected mark to each cell the drag crosses, or removes it with the modifier of the system. */
+    MARKS("Marks"),
+    /** Adds an entry at the point clicked. */
+    ENTRY("Entry"),
+    /** Adds a checkpoint: a drag for its area, then a click for its restart point. */
+    CHECKPOINT("Checkpoint"),
+    /** Adds an exit of the area of a drag. */
+    EXIT("Exit");
 
     /** The label shown. */
     private final String label;
@@ -82,6 +91,26 @@ enum LevelTool
     boolean isTiles()
     {
         return ordinal() <= PICK.ordinal();
+    }
+
+    /**
+     * Tells whether the tool works on the cells of a tile layer without being a tile tool.
+     *
+     * @return {@code true} for {@link #MARKS}.
+     */
+    boolean isCells()
+    {
+        return this == MARKS;
+    }
+
+    /**
+     * Tells whether the tool adds an entry, a checkpoint or an exit.
+     *
+     * @return {@code true} for {@link #ENTRY}, {@link #CHECKPOINT} and {@link #EXIT}.
+     */
+    boolean isPlaces()
+    {
+        return ordinal() >= ENTRY.ordinal() && ordinal() <= EXIT.ordinal();
     }
 
     /**

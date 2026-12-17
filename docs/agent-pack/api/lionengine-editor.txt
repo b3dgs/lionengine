@@ -54,6 +54,10 @@ final class EditorRegistry
   List<LevelImport> getImports()
   void addKindSprite(String id, ResourceKey sheet, String animation)
   ObjectSprite getKindSprite(String id)
+  void setMarkNames(List<String> names)
+  List<String> getMarkNames()
+  void setStartLevels(List<ResourceKey> keys)
+  List<ResourceKey> getStartLevels()
   World getWorld()
   TraitFactoryRegistry getTraits()
 final class EngineExtension implements EditorExtension

@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.editor.swing;
 import java.awt.CardLayout;
 import java.io.File;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import javax.swing.JComponent;
@@ -34,8 +35,9 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * The sides of the level tab that follow the selection (level-format.md "The level tab", decision 22, ADR-0389,
  * ADR-0391): at the right, the tile palette of the selected tile layer or the palette of the definitions of the
  * selected object layer; at the left below the layers, the inspector of the level, or the inspector of the object
- * selected by the object tools ({@link ObjectTools}), which place the definition of the palette. Thread: the Swing
- * event thread.
+ * selected by the object tools ({@link ObjectTools}), which place the definition of the palette; the palette of the
+ * marks while the marks tool is selected ({@link CellTools}), and the inspector of the entry, checkpoint or exit
+ * selected by the place tools ({@link PlaceTools}, REQ-EDIT-015, ADR-0436). Thread: the Swing event thread.
  */
 final class LevelSides
 {
@@ -47,6 +49,10 @@ final class LevelSides
     private static final String CARD_LEVEL = "level";
     /** The card of the inspector of the selected object. */
     private static final String CARD_OBJECT = "object";
+    /** The card of the palette of the marks. */
+    private static final String CARD_MARKS = "marks";
+    /** The card of the inspector of the selected place. */
+    private static final String CARD_PLACE = "place";
 
     /** The tile palette. */
     private final TilePalette tiles = new TilePalette();
@@ -70,6 +76,14 @@ final class LevelSides
     private boolean definitionsShown;
     /** {@code true} while the inspector of an object is shown. */
     private boolean objectShown;
+    /** The marks tool, the tools of the entries, checkpoints and exits and the inspector of the selected place. */
+    private final MarkerTools markers;
+    /** The inspector of the selected place. */
+    private final PlaceInspector place;
+    /** The tool of the left button. */
+    private LevelTool tool = LevelTool.PAINT;
+    /** {@code true} while the inspector of a place is shown. */
+    private boolean placeShown;
 
     /**
      * Creates the sides: the tile palette and the inspector of the level shown.
@@ -80,8 +94,8 @@ final class LevelSides
      * @param workspace The workspace, which gives the registry of the editor and the resources of the file (never
      *            {@code null}).
      * @param file The file of the level document (never {@code null}).
-     * @param post Applies the group of a gesture through the workspace, {@code true} if the document took it (never
-     *            {@code null}).
+     * @param apply Applies the group of a gesture through the workspace, returning the message of its refusal,
+     *            {@code null} if the document took it (never {@code null}).
      * @param selected Told when the selection of the object tools changes (never {@code null}).
      */
     LevelSides(JComponent inspector,
@@ -89,18 +103,33 @@ final class LevelSides
                InspectorDialogs dialogs,
                Workspace workspace,
                File file,
-               Predicate<LevelEdit> post,
+               Function<LevelEdit, String> apply,
                Runnable selected)
     {
         super();
 
         this.preview = preview;
+        final Predicate<LevelEdit> post = edit -> apply.apply(edit) == null;
         object = new ObjectInspector(workspace.getRegistry(), workspace.getResources(file), post);
         tools = new ObjectTools(preview, dialogs, definitions::getDefinition, post, selected);
+        markers = new MarkerTools(preview, dialogs, workspace, file, apply, selected);
+        place = markers.getInspector();
         palettes.add(tiles.getComponent(), CARD_TILES);
         palettes.add(definitions.getComponent(), CARD_DEFINITIONS);
+        palettes.add(markers.getCells().getPalette().getComponent(), CARD_MARKS);
         inspectors.add(inspector, CARD_LEVEL);
         inspectors.add(object.getComponent(), CARD_OBJECT);
+        inspectors.add(place.getComponent(), CARD_PLACE);
+    }
+
+    /**
+     * Sets the tool of the left button, whose palette the next {@link #showLayer(int, List, List)} shows.
+     *
+     * @param selectedTool The tool.
+     */
+    void setTool(LevelTool selectedTool)
+    {
+        tool = selectedTool;
     }
 
     /**
@@ -124,7 +153,16 @@ final class LevelSides
             definitions.show(files, ids);
         }
         definitionsShown = objects;
-        paletteCards.show(palettes, objects ? CARD_DEFINITIONS : CARD_TILES);
+        final String card;
+        if (tool.isCells() && !objects)
+        {
+            card = CARD_MARKS;
+        }
+        else
+        {
+            card = objects ? CARD_DEFINITIONS : CARD_TILES;
+        }
+        paletteCards.show(palettes, card);
     }
 
     /**
@@ -135,9 +173,29 @@ final class LevelSides
     int showSelection()
     {
         final LevelItem item = tools.getSelection();
+        final PlaceItem selectedPlace = markers.getPlaces().getSelection();
         objectShown = object.show(item, preview.getLevel());
-        inspectorCards.show(inspectors, objectShown ? CARD_OBJECT : CARD_LEVEL);
-        return item == null ? LayerList.NO_LAYER : item.layer();
+        placeShown = !objectShown && place.show(selectedPlace, preview.getLevel());
+        final String card;
+        if (placeShown)
+        {
+            card = CARD_PLACE;
+        }
+        else
+        {
+            card = objectShown ? CARD_OBJECT : CARD_LEVEL;
+        }
+        inspectorCards.show(inspectors, card);
+        int layer = LayerList.NO_LAYER;
+        if (item != null)
+        {
+            layer = item.layer();
+        }
+        else if (placeShown)
+        {
+            layer = selectedPlace.layer();
+        }
+        return layer;
     }
 
     /**
@@ -158,6 +216,46 @@ final class LevelSides
     boolean isObjectShown()
     {
         return objectShown;
+    }
+
+    /**
+     * Tells whether the inspector of a place is shown.
+     *
+     * @return {@code true} while an entry, a checkpoint or an exit is selected.
+     */
+    boolean isPlaceShown()
+    {
+        return placeShown;
+    }
+
+    /**
+     * Returns the cell tools.
+     *
+     * @return The marks tool.
+     */
+    CellTools getCells()
+    {
+        return markers.getCells();
+    }
+
+    /**
+     * Returns the tools of the entries, checkpoints and exits.
+     *
+     * @return The place tools.
+     */
+    PlaceTools getPlaces()
+    {
+        return markers.getPlaces();
+    }
+
+    /**
+     * Returns the inspector of the selected place.
+     *
+     * @return The inspector.
+     */
+    PlaceInspector getPlace()
+    {
+        return place;
     }
 
     /**

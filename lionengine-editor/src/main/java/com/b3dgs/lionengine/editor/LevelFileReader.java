@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
@@ -28,7 +29,8 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * with the check of the values of its objects over the trait factories of the registry and the object kinds of the game
  * ({@link com.b3dgs.lionengine.composition.LevelObjects#check(com.b3dgs.lionengine.resources.Resources,
  * com.b3dgs.lionengine.ecs.TraitFactoryRegistry, com.b3dgs.lionengine.Registry)}), which creates nothing and calls no
- * factory of the game.
+ * factory of the game; then the links of its exits, as {@code LevelReader.load} checks them ({@link ExitLinks},
+ * ADR-0436): a target level that cannot be read, or that lacks the entry of an exit, is an error at its line.
  *
  * <p>
  * A tileset file or an object file the level names that is missing or cannot be read is an error of the level, located
@@ -58,10 +60,11 @@ final class LevelFileReader implements FormatReader
     {
         try
         {
-            LevelReader.read(file.root(),
-                             registry.getLevelProperties(),
-                             registry.getLevelCheck(file.resources()),
-                             new TilesetLoader(file.resources()));
+            final Level level = LevelReader.read(file.root(),
+                                                 registry.getLevelProperties(),
+                                                 registry.getLevelCheck(file.resources()),
+                                                 new TilesetLoader(file.resources()));
+            new ExitLinks(file.resources(), file.key(), registry.getLevelProperties()).check(file.root(), level);
         }
         catch (final ResourceException exception)
         {
