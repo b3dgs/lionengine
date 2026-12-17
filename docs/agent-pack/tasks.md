@@ -164,6 +164,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Read the neighbours of a large flock from a grid, with the same moves as over the whole flock | `traits`, `ecs` | `NeighbourGrid`, `Steering`, `TraitReader`, `Transformable`, `Movable` | `FlockExample`
 - Run an object through a loop, along walls and ceilings, or on any curve of lines and arcs, falling off when too slow | `physics`, `traits`, `ecs` | `Track`, `TrackRider`, `TrackSystem`, `Transformable`, `Movable`, `Collidable`, `World` | `LoopExample`
 - Write a game-defined trait and system on the model of the standard traits | `ecs`, `traits` | `TraitType`, `TraitStorage`, `TraitReader`, `GameSystem`, `Query`, `World` | `PatrolExample`
+- Read the ground under the two feet of a character: the floor found under each foot, its height, its kind and its marks, an edge or a marked floor | `traits` | `GroundProbe`, `GroundContact`, `GroundKind`, `CollisionSystem` | `TileSidesExample`
 
 ## Tilemap ([`areas/130-tilemap.md`](areas/130-tilemap.md))
 
@@ -184,7 +185,9 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Draw a tile map with a palette per line of the screen: a sky gradient by bands, the colors of the water under a line that moves | `tilemap`, `graphics`, `render-api` | `TileMap`, `TileMapChunks`, `IndexMap`, `LinePalette` | `RasterEffectsExample`
 - Flip and rotate tiles: one drawing placed in eight orientations | `tilemap`, `render-api` | `TileOrientation`, `TileMap`, `TileMapChunks` | `TileOrientationExample`
 - Animate tiles: water, lava, torches drawn by the frames of one tile | `tilemap`, `graphics` | `Tileset`, `TileMap`, `TiledLayers`, `TileMapChunks`, `Animation` | `AnimatedTilesExample`
-- Make slope tiles: hills and ramps whose floor height is read at any x, walked up and down | `tilemap`, `physics`, `traits` | `Tileset`, `TileCollision`, `TileMap`, `Slope`, `SlopeQuery`, `TiledMapLoader`, `CollisionSystem` | `SlopeTilesExample`, `SlopeExample`
+- Make slope tiles: hills and ramps whose floor height is read at any x, walked up and down | `tilemap`, `physics`, `traits` | `Tileset`, `TileCollision`, `TileMap`, `Slope`, `SlopeQuery`, `TiledMapLoader`, `CollisionSystem` | `SlopeTilesExample`, `SlopeExample`, `TileSidesExample`
+- Make tiles solid on some sides only: a wall that stops from one side, a ceiling that stops a jump from below, a floor landed on from above | `tilemap`, `physics`, `traits` | `Tileset`, `TileMap`, `TileSides`, `SidedBox`, `SideQuery`, `CollisionSystem` | `TileSidesExample`
+- Mark cells: hurting, killing or breaking cells painted over their tiles, and marks per tile, read under the feet | `tilemap`, `physics`, `level`, `traits` | `TileMarks`, `Tileset`, `MarkQuery`, `TileLayer`, `LevelMaps`, `CollisionSystem` | `TileSidesExample`
 - Load a level drawn in LDtk: its tile layers, flipped and stacked tiles, the collision and slopes of its tileset tags, its entities and their fields | `tilemap` | `LdtkMapLoader`, `LdtkLevel`, `LdtkEntity` | `LdtkLevelExample`
 - Find the members of an auto-tiling rules file | `tilemap`, `core` | `AutoTileRulesLoader`, `Schema` | `TerrainTransitionsExample`
 - Load a tileset file of the engine and share it between maps; write the tileset of a map as a file | `tilemap` | `TilesetLoader`, `TilesetDefinition`, `TilesetWriter`, `Tileset` | `TilesetFileExample`

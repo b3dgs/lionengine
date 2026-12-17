@@ -102,6 +102,7 @@ final class TileMap implements ShapeQuery
   int query(Box area, Box[] results)
   int queryPlatforms(Box area, Box[] results)
   int querySlopes(Box area, Slope[] results)
+  int querySides(Box area, SidedBox[] results)
   boolean isClosed()
   void close()
 final class TileMapChunks
@@ -125,6 +126,16 @@ final class TileMapOverview
   int getTexture()
   boolean isClosed()
   void close()
+final class TileMarks implements MarkQuery
+  TileMarks(TileMap map)
+  TileMap getMap()
+  int getOwn(int tx, int ty)
+  int get(int tx, int ty)
+  void set(int tx, int ty, int marks)
+  void add(int tx, int ty, int marks)
+  void remove(int tx, int ty, int marks)
+  int getMarks(double x, double y)
+  int query(Box area, int mask, Box[] results)
 final class TileOrientation
   static final int NONE
   static final int FLIP_HORIZONTAL
@@ -166,6 +177,10 @@ final class Tileset
   void setSlope(int tile, double left, double right)
   double getSlopeLeft(int tile)
   double getSlopeRight(int tile)
+  int getSides(int tile)
+  void setSides(int tile, int sides)
+  int getMarks(int tile)
+  void setMarks(int tile, int marks)
   Animation getAnimation(int tile)
   void setAnimation(int tile, Animation animation)
 final class TilesetDefinition
@@ -176,6 +191,8 @@ final class TilesetDefinition
   TileCollision getCollision(int tile)
   double getSlopeLeft(int tile)
   double getSlopeRight(int tile)
+  int getSides(int tile)
+  int getMarks(int tile)
   Animation getAnimation(int tile)
   ResourceKey getAutoTileRulesKey()
   AutoTileRules getAutoTileRules()

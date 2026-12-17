@@ -1197,7 +1197,7 @@ final class TiledMapLoaderTest
     }
 
     /**
-     * A slope height missing, of another type than {@code float} or {@code int}, not a number or outside {@code [0, 1]}
+     * A slope height missing, of another type than {@code float} or {@code int}, not a number or outside {@code [-1, 2]}
      * is refused at its place in the file, before the sheet enters the group (REQ-MAP-014, ADR-0240).
      *
      * @param heights The properties after the collision {@code slope} of the tile {@code 1}, the only entry of
@@ -1221,12 +1221,12 @@ final class TiledMapLoaderTest
         + "{\"name\": \"slope-right\", \"type\": \"float\", \"value\": 0}|Expected|[1].value",
         "{\"name\": \"slope-left\", \"type\": \"float\"}, {\"name\": \"slope-right\", \"type\": \"float\", \"value\": 0}"
         + "|Missing value|[1]",
-        "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": -0.5},"
-        + "{\"name\": \"slope-right\", \"type\": \"float\", \"value\": 0}|Slope height not in [0, 1]: -0.5|[1].value",
-        "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": 1.5},"
-        + "{\"name\": \"slope-right\", \"type\": \"float\", \"value\": 0}|Slope height not in [0, 1]: 1.5|[1].value",
+        "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": -1.5},"
+        + "{\"name\": \"slope-right\", \"type\": \"float\", \"value\": 0}|Slope height not in [-1, 2]: -1.5|[1].value",
+        "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": 2.5},"
+        + "{\"name\": \"slope-right\", \"type\": \"float\", \"value\": 0}|Slope height not in [-1, 2]: 2.5|[1].value",
         "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": 0.5},"
-        + "{\"name\": \"slope-right\", \"type\": \"int\", \"value\": 2}|Slope height not in [0, 1]: 2.0|[2].value"
+        + "{\"name\": \"slope-right\", \"type\": \"int\", \"value\": 3}|Slope height not in [-1, 2]: 3.0|[2].value"
     })
     void testSlopeRefused(String heights, String message, String path)
     {

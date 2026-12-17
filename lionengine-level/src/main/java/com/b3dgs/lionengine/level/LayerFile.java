@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.tilemap.TilesetDefinition;
 
@@ -178,12 +179,23 @@ final class LayerFile
                 throw error;
             }
         }
-        final int[] cells = readCells(layer, width, height);
+        final boolean marked = LevelSchema.MARKS.isPresent(layer);
+        if (marked)
+        {
+            // Read before the cells are decoded: a refused cell row then leaves no member unread
+            LevelSchema.MARKS.read(layer);
+        }
+        final int[] cells = readRows(layer, LevelSchema.ROWS, width, height);
         if (definition != null)
         {
             checkTiles(layer, cells, width, height, tileset, definition);
         }
-        return new TileLayer(name, tileset, width, height, cells);
+        int[] marks = null;
+        if (marked)
+        {
+            marks = readRows(layer, LevelSchema.MARKS, width, height);
+        }
+        return new TileLayer(name, tileset, width, cells, marks);
     }
 
     /**
@@ -226,20 +238,21 @@ final class LayerFile
     }
 
     /**
-     * Reads the cells of a tile layer: the number of rows and the number of cells of each row are checked before the
-     * cells are allocated, then the rows are decoded.
+     * Reads the cells or the marks of a tile layer: the number of rows and the number of cells of each row are checked
+     * before the cells are allocated, then the rows are decoded.
      *
      * @param layer The configuration of the layer.
+     * @param member The rows of the cells ({@link LevelSchema#ROWS}) or of the marks ({@link LevelSchema#MARKS}).
      * @param width The width of the level.
      * @param height The height of the level.
-     * @return The cells, row by row from the bottom, packed.
+     * @return The cells, row by row from the bottom, packed, or the marks.
      * @throws DefinitionException If the layer has another number of rows than the height of the level, or a row is
      *             refused, located at the row.
      */
-    private static int[] readCells(Configuration layer, int width, int height)
+    private static int[] readRows(Configuration layer, Parameter<List<String>> member, int width, int height)
     {
-        final String rowsName = LevelSchema.ROWS.getName();
-        final List<String> rows = LevelSchema.ROWS.read(layer);
+        final String rowsName = member.getName();
+        final List<String> rows = member.read(layer);
         if (rows.size() != height)
         {
             throw layer.createError(rowsName,
@@ -249,20 +262,21 @@ final class LayerFile
         final JsonArray array = layer.getArray(rowsName);
         for (int ty = 0; ty < height; ty++)
         {
-            checkRow(layer, rows, array, ty, width, null);
+            checkRow(layer, member, rows, array, ty, width, null);
         }
         final int[] cells = new int[width * height];
         for (int ty = 0; ty < height; ty++)
         {
-            checkRow(layer, rows, array, ty, width, cells);
+            checkRow(layer, member, rows, array, ty, width, cells);
         }
         return cells;
     }
 
     /**
-     * Checks a row: its number of cells, or its cells while decoding them.
+     * Checks a row: its number of cells, or its cells or its marks while decoding them.
      *
      * @param layer The configuration of the layer.
+     * @param member The rows of the cells ({@link LevelSchema#ROWS}) or of the marks ({@link LevelSchema#MARKS}).
      * @param rows The texts of the rows.
      * @param array The rows as read, for the location of the errors.
      * @param ty The row, from {@code 0} at the bottom.
@@ -271,7 +285,9 @@ final class LayerFile
      *            number of cells, before the cells are allocated.
      * @throws DefinitionException If the row is refused, located at the row.
      */
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
     private static void checkRow(Configuration layer,
+                                 Parameter<List<String>> member,
                                  List<String> rows,
                                  JsonArray array,
                                  int ty,
@@ -284,6 +300,10 @@ final class LayerFile
             {
                 TileRows.checkCount(rows.get(ty), width);
             }
+            else if (member == LevelSchema.MARKS)
+            {
+                MarkRows.decode(rows.get(ty), width, cells, ty * width);
+            }
             else
             {
                 TileRows.decode(rows.get(ty), width, cells, ty * width);
@@ -292,7 +312,7 @@ final class LayerFile
         catch (final IllegalArgumentException exception)
         {
             final DefinitionException error = LevelErrors.at(layer,
-                                                             LevelSchema.ROWS.getName(),
+                                                             member.getName(),
                                                              array.get(ty),
                                                              exception.getMessage());
             error.initCause(exception);

@@ -17,11 +17,14 @@
 package com.b3dgs.lionengine.tilemap;
 
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.SidedBox;
 import com.b3dgs.lionengine.physics.Slope;
+import com.b3dgs.lionengine.physics.TileSides;
 
 /**
- * The world placement of a {@link TileMap} and its shape queries: the solid, the platform and the slope cells
- * overlapping an area (REQ-MAP-008, REQ-MAP-009, REQ-MAP-014, ADR-0028, ADR-0090, ADR-0132, ADR-0240).
+ * The world placement of a {@link TileMap} and its shape queries: the solid, the platform, the slope and the sided
+ * cells overlapping an area (REQ-MAP-008, REQ-MAP-009, REQ-MAP-014, REQ-MAP-021, ADR-0028, ADR-0090, ADR-0132,
+ * ADR-0240, ADR-0424).
  *
  * <p>
  * Package-private, owned by its map: it shares the cells of the map (not copied) and its tileset, and the map checks
@@ -31,7 +34,8 @@ import com.b3dgs.lionengine.physics.Slope;
  * left, the area clipped to the map; nothing is allocated, and neither the area nor the results are kept. A slope cell
  * is written as a {@link Slope} of that box with the heights of its tile, swapped when the cell has the horizontal
  * flip ({@link TileOrientation#FLIP_HORIZONTAL}); its vertical and diagonal bits do not change it (ADR-0229,
- * ADR-0240).
+ * ADR-0240). A sided cell, whose tile has sides ({@link Tileset#setSides(int, int)}), is written as a {@link SidedBox}
+ * of that box with the sides of its tile, the left and the right swapped by the horizontal flip (ADR-0424).
  * </p>
  */
 final class TileQueries
@@ -40,6 +44,8 @@ final class TileQueries
     private static final double HALF = 0.5;
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
+    /** The kind of the sided cells, beside the collision properties. */
+    private static final int SIDED = -1;
 
     /** The cells of the map, shared: row by row from the bottom row. */
     private final int[] cells;
@@ -165,7 +171,7 @@ final class TileQueries
     int query(Box area, Box[] results, TileCollision collision)
     {
         checkArguments(area, results);
-        return find(area, results, null, collision);
+        return find(area, results, collision.ordinal());
     }
 
     /**
@@ -179,19 +185,32 @@ final class TileQueries
     int querySlopes(Box area, Slope[] results)
     {
         checkArguments(area, results);
-        return find(area, null, results, TileCollision.SLOPE);
+        return find(area, results, TileCollision.SLOPE.ordinal());
     }
 
     /**
-     * Finds the cells of a collision property overlapping an area, row by row from the bottom.
+     * Finds the sided cells overlapping an area, each as a sided box.
+     *
+     * @param area The queried area, in world meters.
+     * @param results The sided boxes receiving the found cells.
+     * @return The number of cells found.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    int querySides(Box area, SidedBox[] results)
+    {
+        checkArguments(area, results);
+        return find(area, results, SIDED);
+    }
+
+    /**
+     * Finds the cells of a kind overlapping an area, row by row from the bottom.
      *
      * @param area The queried area.
-     * @param boxes The boxes receiving the found cells, {@code null} for a slope query.
-     * @param slopes The slopes receiving the found cells, {@code null} for a box query.
-     * @param collision The collision property of the found cells.
+     * @param results The boxes, slopes or sided boxes receiving the found cells.
+     * @param kind The ordinal of the collision property of the found cells, or {@link #SIDED}.
      * @return The number of cells found.
      */
-    private int find(Box area, Box[] boxes, Slope[] slopes, TileCollision collision)
+    private int find(Box area, Object[] results, int kind)
     {
         final int firstRow = firstCell(area.getMinY(), originY, height);
         final int lastRow = lastCell(area.getMaxY(), originY, height);
@@ -202,28 +221,26 @@ final class TileQueries
             final double y = originY + (ty + HALF) * tileSize;
             if (Box.overlaps(y - half, y + half, area.getMinY(), area.getMaxY()))
             {
-                count = findRow(area, boxes, slopes, collision, count, ty);
+                count = findRow(area, results, kind, count, ty);
             }
         }
         return count;
     }
 
     /**
-     * Writes the cells of a collision property of a row overlapping an area, from the left.
+     * Writes the cells of a kind of a row overlapping an area, from the left.
      *
      * @param area The area.
-     * @param boxes The boxes receiving the found cells, {@code null} for a slope query.
-     * @param slopes The slopes receiving the found cells, {@code null} for a box query.
-     * @param collision The collision property of the found cells.
+     * @param results The boxes, slopes or sided boxes receiving the found cells.
+     * @param kind The ordinal of the collision property of the found cells, or {@link #SIDED}.
      * @param found The number of cells found before this row.
      * @param ty The row, inside the map, whose cells overlap the area vertically.
      * @return The number of cells found up to this row included.
      */
-    private int findRow(Box area, Box[] boxes, Slope[] slopes, TileCollision collision, int found, int ty)
+    private int findRow(Box area, Object[] results, int kind, int found, int ty)
     {
         final int firstColumn = firstCell(area.getMinX(), originX, width);
         final int lastColumn = lastCell(area.getMaxX(), originX, width);
-        final int length = slopes == null ? boxes.length : slopes.length;
         final double half = tileSize * HALF;
         final double y = originY + (ty + HALF) * tileSize;
         final int row = ty * width;
@@ -232,11 +249,11 @@ final class TileQueries
         {
             final int cell = cells[row + tx];
             final double x = originX + (tx + HALF) * tileSize;
-            if (has(cell, collision) && Box.overlaps(x - half, x + half, area.getMinX(), area.getMaxX()))
+            if (has(cell, kind) && Box.overlaps(x - half, x + half, area.getMinX(), area.getMaxX()))
             {
-                if (count < length)
+                if (count < results.length)
                 {
-                    write(boxes, slopes, count, cell, x, y);
+                    write(results[count], cell, x, y);
                 }
                 count++;
             }
@@ -245,34 +262,32 @@ final class TileQueries
     }
 
     /**
-     * Writes a found cell: its box, or its slope with the heights of its tile, swapped by the horizontal flip.
+     * Writes a found cell: its box, its slope with the heights of its tile, swapped by the horizontal flip, or its
+     * sided box with the sides of its tile, the left and the right swapped by the horizontal flip.
      *
-     * @param boxes The boxes receiving the found cells, {@code null} for a slope query.
-     * @param slopes The slopes receiving the found cells, {@code null} for a box query.
-     * @param index The index of the written result.
+     * @param result The box, slope or sided box receiving the cell.
      * @param cell The value of the cell.
      * @param x The center horizontal coordinate of the cell, in meters.
      * @param y The center vertical coordinate of the cell, in meters.
      */
-    private void write(Box[] boxes, Slope[] slopes, int index, int cell, double x, double y)
+    private void write(Object result, int cell, double x, double y)
     {
-        if (slopes == null)
+        final int tile = cell & TileCells.TILE_MASK;
+        final boolean flipped = (TileCells.orientationOf(cell) & TileOrientation.FLIP_HORIZONTAL) != 0;
+        switch (result)
         {
-            boxes[index].set(x, y, tileSize, tileSize);
-        }
-        else
-        {
-            final int tile = cell & TileCells.TILE_MASK;
-            final double left = tileset.getSlopeLeftUnchecked(tile);
-            final double right = tileset.getSlopeRightUnchecked(tile);
-            if ((TileCells.orientationOf(cell) & TileOrientation.FLIP_HORIZONTAL) == 0)
+            case final Slope slope ->
             {
-                slopes[index].set(x, y, tileSize, tileSize, left, right);
+                final double left = tileset.getSlopeLeftUnchecked(tile);
+                final double right = tileset.getSlopeRightUnchecked(tile);
+                slope.set(x, y, tileSize, tileSize, flipped ? right : left, flipped ? left : right);
             }
-            else
+            case final SidedBox sided ->
             {
-                slopes[index].set(x, y, tileSize, tileSize, right, left);
+                final int sides = tileset.getSidesUnchecked(tile);
+                sided.set(x, y, tileSize, tileSize, flipped ? TileSides.flipHorizontal(sides) : sides);
             }
+            default -> ((Box) result).set(x, y, tileSize, tileSize);
         }
     }
 
@@ -315,14 +330,27 @@ final class TileQueries
     }
 
     /**
-     * Tells whether the tile of a cell has a collision property, whatever its orientation.
+     * Tells whether the tile of a cell is of a kind, whatever its orientation.
      *
      * @param cell The value of the cell.
-     * @param collision The collision property.
-     * @return {@code true} if the cell is not empty and its tile has the property.
+     * @param kind The ordinal of a collision property, or {@link #SIDED} for a tile with sides.
+     * @return {@code true} if the cell is not empty and its tile is of the kind.
      */
-    private boolean has(int cell, TileCollision collision)
+    private boolean has(int cell, int kind)
     {
-        return cell != TileMap.EMPTY && tileset.getCollisionUnchecked(cell & TileCells.TILE_MASK) == collision;
+        final boolean found;
+        if (cell == TileMap.EMPTY)
+        {
+            found = false;
+        }
+        else if (kind == SIDED)
+        {
+            found = tileset.getSidesUnchecked(cell & TileCells.TILE_MASK) != TileSides.NONE;
+        }
+        else
+        {
+            found = tileset.getCollisionUnchecked(cell & TileCells.TILE_MASK).ordinal() == kind;
+        }
+        return found;
     }
 }

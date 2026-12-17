@@ -108,18 +108,18 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 3. **Cell marks (decision 3).** A: 32 marks per cell in a `TileMarks` grid beside the map, created only where needed, with marks per tile in the tileset, a cell having both; numbers in the files, names given by the game. B: 8 marks in a byte per cell inside `TileMap`. C: marks per tile only. **Recommended: A** (no cost for a map without marks; `TileMap` is at its method limit).
 4. **Feet (decision 4).** A: a ground probe the game calls, the push-out keeping its one point. B: a width of the feet on `Collidable`, the push-out standing the box on the higher foot. **Recommended: A** (every existing collision test unchanged; balance and damage are the game's).
 
-## State
+## State (2026-12-17)
 
-Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 is done ([ADR-0424](../decisions/0424-tile-sides-steep-slopes-cell-marks-and-the-ground-probe.md), which records the final names and the details the batch fixed): the steep slope value, the sides, the marks and the ground probe over `physics`, `tilemap`, `traits` and `level`, with the example `TileSidesExample`. Left to a next batch: the device test of `android/verification` (outside the files of batch 1) and the marks kept by the editor tools that rebuild a tile layer (`edit-live`, `editor-swing`).
 
 ## Acceptance criteria
 
-- [ ] Requirements covered (`REQ-MAP-021` to `REQ-MAP-023`, `REQ-STD-023`).
-- [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless example `TileSidesExample`, its rows in the sources of the API index (`docs/api-index/`) and of the traceability matrix (`docs/traceability/`), the `batch-status` block of this page and the "Tile maps" and "Kinematic collision" areas of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
-- [ ] No forbidden coupling.
+- [x] Requirements covered (`REQ-MAP-021` to `REQ-MAP-023`, `REQ-STD-023`).
+- [x] API reviewed in the pull request.
+- [x] Automated tests added and passing.
+- [x] Complete Javadoc.
+- [x] Headless example `TileSidesExample`, its rows in the sources of the API index (`docs/api-index/`) and of the traceability matrix (`docs/traceability/`), the `batch-status` block of this page and the "Tile maps" and "Kinematic collision" areas of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
+- [x] No forbidden coupling.
 - [ ] Android/DEX compatibility verified (the device test of the slopes extended).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
@@ -128,6 +128,6 @@ phase: 6
 modules: `physics`, `tilemap`, `traits`, `level`, `examples`
 requirements: REQ-MAP-021 to REQ-MAP-023, REQ-STD-023
 batches: 1
-done: none
-remaining: 1 (sides, steep slopes, marks and the ground probe)
+done: 1 (2026-12-17, ADR-0424)
+remaining: none (the device test of `android/verification` and the marks in the editor tools left to a next batch)
 -->

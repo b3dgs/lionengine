@@ -198,7 +198,7 @@ final class TileMapSlopeTest
     }
 
     /**
-     * A height outside {@code [0, 1]}, infinite or not a number is refused, and nothing changes.
+     * A height outside {@code [-1, 2]}, infinite or not a number is refused, and nothing changes.
      *
      * @param left The left height.
      * @param right The right height.
@@ -206,7 +206,7 @@ final class TileMapSlopeTest
     @ParameterizedTest
     @CsvSource(
     {
-        "-0.1, 0.5", "0.5, 1.1", "NaN, 0", "0, NaN", "Infinity, 0", "0, -Infinity", "-1, 2"
+        "-1.1, 0.5", "0.5, 2.1", "NaN, 0", "0, NaN", "Infinity, 0", "0, -Infinity", "-2, 3"
     })
     void testSlopeRefused(double left, double right)
     {
@@ -215,7 +215,7 @@ final class TileMapSlopeTest
         final IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                                                                 () -> tileset.setSlope(LOW, left, right));
 
-        assertEquals("Slope height not in [0, 1]: " + left + ", " + right, exception.getMessage());
+        assertEquals("Slope height not in [-1, 2]: " + left + ", " + right, exception.getMessage());
         assertSame(TileCollision.SLOPE, tileset.getCollision(LOW));
         assertEquals(0.0, tileset.getSlopeLeft(LOW));
         assertEquals(0.5, tileset.getSlopeRight(LOW));

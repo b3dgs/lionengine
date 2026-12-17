@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.physics.SidedBox;
 import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -32,8 +33,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 /**
  * A single-layer grid of tiles over a tileset, edited by tile coordinates (REQ-MAP-001, REQ-MAP-003, REQ-SHEET-001,
  * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013,
- * REQ-MAP-014, REQ-MAP-016, REQ-MAP-017, ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0089, ADR-0090, ADR-0229,
- * ADR-0231, ADR-0236, ADR-0240, ADR-0275, ADR-0282).
+ * REQ-MAP-014, REQ-MAP-016, REQ-MAP-017, REQ-MAP-021, ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0089, ADR-0090,
+ * ADR-0229, ADR-0231, ADR-0236, ADR-0240, ADR-0275, ADR-0282, ADR-0424).
  *
  * <p>
  * The map has {@link #getWidth()} &times; {@link #getHeight()} cells. Tile coordinates are {@code int} indices with
@@ -193,8 +194,6 @@ public final class TileMap implements ShapeQuery
 
     /** Error message of a closed map, shared with its tileset. */
     static final String ERROR_CLOSED = "Tile map closed";
-    /** Largest number of cells of one map: the largest length of an {@code int[]}. */
-    private static final long MAX_CELLS = Integer.MAX_VALUE;
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
     /** Separator of a width and a height in a message. */
@@ -266,7 +265,7 @@ public final class TileMap implements ShapeQuery
 
         checkNotNull(group, "Sheet group");
         checkNotNull(tileset, "Tileset");
-        checkSize(width, height);
+        TileCells.checkMapSize(width, height);
         if (!group.has(tileset))
         {
             throw new IllegalStateException("Tileset not in the sheet group: " + tileset);
@@ -319,25 +318,6 @@ public final class TileMap implements ShapeQuery
         if (value < 1)
         {
             throw new IllegalArgumentException(name + " not positive: " + value);
-        }
-    }
-
-    /**
-     * Checks the size of a map.
-     *
-     * @param width The width in tiles.
-     * @param height The height in tiles.
-     * @throws IllegalArgumentException If a size is not positive or the number of cells exceeds {@link #MAX_CELLS}.
-     */
-    private static void checkSize(int width, int height)
-    {
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Map size not positive: " + width + TIMES + height);
-        }
-        if ((long) width * height > MAX_CELLS)
-        {
-            throw new IllegalArgumentException("Too many cells: " + width + TIMES + height);
         }
     }
 
@@ -1024,6 +1004,31 @@ public final class TileMap implements ShapeQuery
     {
         checkOpen();
         return queries.querySlopes(area, results);
+    }
+
+    /**
+     * Finds the sided cells overlapping an area (REQ-MAP-021, ADR-0424): the cells whose tile has solid sides
+     * ({@link Tileset#setSides(int, int)}), each as a {@link SidedBox}: the full box of the cell in the world placement
+     * of the map, with the sides of its tile, the left and the right swapped when the cell has the horizontal flip
+     * ({@link TileOrientation#FLIP_HORIZONTAL}); the vertical and the diagonal bits do not change them. The rules are
+     * those of {@link #query(Box, Box[])}: the strict overlap test, rows from the bottom up and each row from the left,
+     * one box per cell, into the first {@code min(count, results.length)} boxes of {@code results}, the others left
+     * unchanged; the area clipped to the map; nothing allocated. The solid and one-way cells are not found here: their
+     * sides are fixed, found by {@link #query(Box, Box[])} and {@link #queryPlatforms(Box, Box[])}. The method
+     * reference {@code map::querySides} is the {@link com.b3dgs.lionengine.physics.SideQuery} given to the collision
+     * system of the standard traits, which blocks a mover crossing a solid side from outside.
+     *
+     * @param area The queried area, in world meters, read only and not kept.
+     * @param results The sided boxes receiving the found cells, none {@code null} up to the written count, not kept.
+     * @return The number of sided cells overlapping the area, possibly greater than {@code results.length}.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the map is closed (checked first).
+     * @since 11.0.0
+     */
+    public int querySides(Box area, SidedBox[] results)
+    {
+        checkOpen();
+        return queries.querySides(area, results);
     }
 
     /**

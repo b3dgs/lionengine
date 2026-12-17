@@ -651,7 +651,7 @@ final class LdtkMapLoaderTest
 
     /**
      * A slope tile without an entry in the custom data, or without custom data, an entry whose text is not a JSON
-     * object with two heights in {@code [0, 1]}, an entry without its tile, and a tile tagged slope and solid are
+     * object with two heights in {@code [-1, 2]}, an entry without its tile, and a tile tagged slope and solid are
      * refused at their place.
      */
     @Test
@@ -674,12 +674,12 @@ final class LdtkMapLoaderTest
                       entry);
         final DefinitionException exception = assertRefused(withSlopes(slope,
                                                                        data(3,
-                                                                            "{\\\"slope-left\\\": 1.5, "
+                                                                            "{\\\"slope-left\\\": 2.5, "
                                                                                + "\\\"slope-right\\\": 1}")),
                                                              HEIGHTS,
                                                              entry);
-        assertTrue(exception.getMessage().contains("Slope height not in [0, 1]: 1.5"), exception.getMessage());
-        assertRefused(withSlopes(slope, data(3, "{\\\"slope-left\\\": 0, \\\"slope-right\\\": -0.5}")),
+        assertTrue(exception.getMessage().contains("Slope height not in [-1, 2]: 2.5"), exception.getMessage());
+        assertRefused(withSlopes(slope, data(3, "{\\\"slope-left\\\": 0, \\\"slope-right\\\": -1.5}")),
                       HEIGHTS,
                       entry);
         assertRefused(withSlopes(slope, "{\"tileId\": \"3\", \"data\": \"\"}"),

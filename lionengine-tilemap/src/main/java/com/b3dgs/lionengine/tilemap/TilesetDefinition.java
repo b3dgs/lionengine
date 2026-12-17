@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
-import java.util.Arrays;
 import java.util.Objects;
 
 import com.b3dgs.lionengine.graphics.Animation;
@@ -27,13 +26,16 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 /**
  * The content of a tileset file ({@value TilesetLoader#FORMAT}): its image and grid, and the properties of its tiles,
  * read by {@link TilesetLoader}, written by {@link TilesetWriter}, set on the {@link Tileset} of each map created over
- * its sheet by {@link #apply(Tileset)} (REQ-MAP-020, ADR-0028, ADR-0388).
+ * its sheet by {@link #apply(Tileset)} (REQ-MAP-020, REQ-MAP-021, REQ-MAP-022, REQ-MAP-023, ADR-0028, ADR-0388,
+ * ADR-0424).
  *
  * <p>
  * The tiles are the {@code columns * rows} cells of the grid, numbered row by row from the top-left cell of the image,
  * from {@code 0}, as {@link Tileset} numbers them. Each tile has a {@link TileCollision}, {@link TileCollision#EMPTY}
- * by default, a slope tile with the heights of its surface at its left and right edges in {@code [0, 1]}
- * ({@link Tileset#setSlope(int, double, double)}), and at most one {@link Animation} of tiles of the tileset
+ * by default, a slope tile with the heights of its surface at its left and right edges in {@code [-1, 2]}
+ * ({@link Tileset#setSlope(int, double, double)}), the solid sides of an empty or slope tile
+ * ({@link Tileset#setSides(int, int)}), the marks of the tile ({@link Tileset#setMarks(int, int)}), and at most one
+ * {@link Animation} of tiles of the tileset
  * ({@link Tileset#setAnimation(int, Animation)}). The tileset may name its {@code lionengine.autotile} rules file,
  * whose rules it holds once read ({@link #getAutoTileRules()}).
  * </p>
@@ -56,13 +58,23 @@ public final class TilesetDefinition
     static final String ONE_WAY = "one-way";
     /** Name of the collision {@link TileCollision#SLOPE} in a file. */
     static final String SLOPE = "slope";
+    /** Name of the side {@link com.b3dgs.lionengine.physics.TileSides#LEFT} in a file. */
+    static final String LEFT = "left";
+    /** Name of the side {@link com.b3dgs.lionengine.physics.TileSides#RIGHT} in a file. */
+    static final String RIGHT = "right";
+    /** Name of the side {@link com.b3dgs.lionengine.physics.TileSides#TOP} in a file. */
+    static final String TOP = "top";
+    /** Name of the side {@link com.b3dgs.lionengine.physics.TileSides#BOTTOM} in a file. */
+    static final String BOTTOM = "bottom";
+    /** Multiplier of the hash of a field. */
+    static final int HASH = 31;
     /** Name of the tileset argument, for the messages. */
     private static final String NAME_TILESET = "Tileset";
 
     /**
      * Creates the definition of the tileset of a map, for a writer: the image and the grid of its sheet, the
-     * collision, the slope heights and the animation of each tile, the auto-tiling rules and the key of their file, as
-     * the map has them now.
+     * collision, the slope heights, the sides, the marks and the animation of each tile, the auto-tiling rules and the
+     * key of their file, as the map has them now.
      *
      * <p>
      * The rules of a tileset set without a file ({@link Tileset#setAutoTileRules(AutoTileRules)}, the terrain rules of
@@ -86,21 +98,25 @@ public final class TilesetDefinition
                                              sheet.getMargin(),
                                              sheet.getSpacing());
         final int count = tileset.getTileCount();
-        final TileCollision[] collisions = new TileCollision[count];
-        final double[] slopes = new double[2 * count];
-        final Animation[] animations = new Animation[count];
+        final TileProperties tiles = new TileProperties(count);
         for (int tile = 0; tile < count; tile++)
         {
-            collisions[tile] = tileset.getCollision(tile);
-            slopes[2 * tile] = tileset.getSlopeLeft(tile);
-            slopes[2 * tile + 1] = tileset.getSlopeRight(tile);
-            animations[tile] = tileset.getAnimation(tile);
+            final TileCollision collision = tileset.getCollision(tile);
+            if (collision == TileCollision.SLOPE)
+            {
+                tiles.setSlope(tile, tileset.getSlopeLeft(tile), tileset.getSlopeRight(tile));
+            }
+            else
+            {
+                tiles.setCollision(tile, collision);
+            }
+            tiles.setSides(tile, tileset.getSides(tile));
+            tiles.setMarks(tile, tileset.getMarks(tile));
+            tiles.setAnimation(tile, tileset.getAnimation(tile));
         }
         return new TilesetDefinition(sheet.getImage().getKey(),
                                      grid,
-                                     collisions,
-                                     slopes,
-                                     animations,
+                                     tiles,
                                      tileset.getAutoTileRulesKey(),
                                      tileset.getAutoTileRules());
     }
@@ -109,12 +125,8 @@ public final class TilesetDefinition
     private final ResourceKey image;
     /** The grid of the sheet, its columns and rows given. */
     private final SheetGrid grid;
-    /** The collision of each tile, indexed by tile. */
-    private final TileCollision[] collisions;
-    /** The left then the right height of each slope tile, at {@code 2 * tile} and {@code 2 * tile + 1}. */
-    private final double[] slopes;
-    /** The animation of each tile, indexed by tile, {@code null} for a tile without one. */
-    private final Animation[] animations;
+    /** The properties of the tiles. */
+    private final TileProperties tiles;
     /** The key of the auto-tiling rules file, {@code null} for none. */
     private final ResourceKey rulesKey;
     /** The auto-tiling rules, {@link AutoTileRules#NONE} for none. */
@@ -125,18 +137,13 @@ public final class TilesetDefinition
      *
      * @param image The key of the image.
      * @param grid The grid of the sheet, its columns and rows given.
-     * @param collisions The collision of each tile, one per cell of the grid, owned by the definition.
-     * @param slopes The left then the right height of each slope tile, at {@code 2 * tile} and {@code 2 * tile + 1},
-     *            {@code 0} for the other tiles, owned by the definition.
-     * @param animations The animation of each tile, {@code null} for a tile without one, owned by the definition.
+     * @param tiles The properties of the tiles, one per cell of the grid, owned by the definition.
      * @param rulesKey The key of the auto-tiling rules file, {@code null} for none.
      * @param rules The auto-tiling rules, {@link AutoTileRules#NONE} for none.
      */
     TilesetDefinition(ResourceKey image,
                       SheetGrid grid,
-                      TileCollision[] collisions,
-                      double[] slopes,
-                      Animation[] animations,
+                      TileProperties tiles,
                       ResourceKey rulesKey,
                       AutoTileRules rules)
     {
@@ -144,9 +151,7 @@ public final class TilesetDefinition
 
         this.image = image;
         this.grid = grid;
-        this.collisions = collisions;
-        this.slopes = slopes;
-        this.animations = animations;
+        this.tiles = tiles;
         this.rulesKey = rulesKey;
         this.rules = rules;
     }
@@ -182,7 +187,7 @@ public final class TilesetDefinition
      */
     public int getTileCount()
     {
-        return collisions.length;
+        return tiles.getCount();
     }
 
     /**
@@ -195,33 +200,62 @@ public final class TilesetDefinition
      */
     public TileCollision getCollision(int tile)
     {
-        return collisions[checkTile(tile)];
+        return tiles.getCollision(checkTile(tile));
     }
 
     /**
      * Returns the height of the surface of a slope tile at its left edge.
      *
      * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
-     * @return The height, a fraction of the side of a cell in {@code [0, 1]}; {@code 0} for a tile that is not a slope.
+     * @return The height, a fraction of the side of a cell in {@code [-1, 2]}; {@code 0} for a tile that is not a
+     *         slope.
      * @throws IllegalArgumentException If the tile is outside the tileset.
      * @since 11.0.0
      */
     public double getSlopeLeft(int tile)
     {
-        return slopes[2 * checkTile(tile)];
+        return tiles.getSlopeLeft(checkTile(tile));
     }
 
     /**
      * Returns the height of the surface of a slope tile at its right edge.
      *
      * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
-     * @return The height, a fraction of the side of a cell in {@code [0, 1]}; {@code 0} for a tile that is not a slope.
+     * @return The height, a fraction of the side of a cell in {@code [-1, 2]}; {@code 0} for a tile that is not a
+     *         slope.
      * @throws IllegalArgumentException If the tile is outside the tileset.
      * @since 11.0.0
      */
     public double getSlopeRight(int tile)
     {
-        return slopes[2 * checkTile(tile) + 1];
+        return tiles.getSlopeRight(checkTile(tile));
+    }
+
+    /**
+     * Returns the solid sides of a tile.
+     *
+     * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
+     * @return The mask of {@link com.b3dgs.lionengine.physics.TileSides}, none for a tile without sides, a solid tile
+     *         and a one-way tile.
+     * @throws IllegalArgumentException If the tile is outside the tileset.
+     * @since 11.0.0
+     */
+    public int getSides(int tile)
+    {
+        return tiles.getSides(checkTile(tile));
+    }
+
+    /**
+     * Returns the marks of a tile.
+     *
+     * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
+     * @return The mask of 32 marks, {@code 0} for none.
+     * @throws IllegalArgumentException If the tile is outside the tileset.
+     * @since 11.0.0
+     */
+    public int getMarks(int tile)
+    {
+        return tiles.getMarks(checkTile(tile));
     }
 
     /**
@@ -234,7 +268,7 @@ public final class TilesetDefinition
      */
     public Animation getAnimation(int tile)
     {
-        return animations[checkTile(tile)];
+        return tiles.getAnimation(checkTile(tile));
     }
 
     /**
@@ -262,10 +296,10 @@ public final class TilesetDefinition
 
     /**
      * Sets the properties of the tiles on the tileset of a map created over the sheet of this tileset, in the update
-     * phase: the collision of every tile, a slope with its heights, the animation of every tile (a tile without one
-     * loses its animation; an animation set starts at its first frame), and the auto-tiling rules with the key of
-     * their file ({@link Tileset#getAutoTileRulesKey()}). Each map has its own tileset: a change of one map's tileset
-     * changes no other map. Nothing is notified.
+     * phase: the collision of every tile, a slope with its heights, the sides and the marks of every tile, the
+     * animation of every tile (a tile without one loses its animation; an animation set starts at its first frame),
+     * and the auto-tiling rules with the key of their file ({@link Tileset#getAutoTileRulesKey()}). Each map has its
+     * own tileset: a change of one map's tileset changes no other map. Nothing is notified.
      *
      * @param target The tileset of an open map, of {@link #getTileCount()} tiles (never {@code null}).
      * @throws IllegalArgumentException If the target is {@code null} or has another number of tiles; nothing is
@@ -287,15 +321,17 @@ public final class TilesetDefinition
         target.setAutoTileRules(rules, rulesKey);
         for (int tile = 0; tile < count; tile++)
         {
-            if (collisions[tile] == TileCollision.SLOPE)
+            if (tiles.getCollision(tile) == TileCollision.SLOPE)
             {
-                target.setSlope(tile, slopes[2 * tile], slopes[2 * tile + 1]);
+                target.setSlope(tile, tiles.getSlopeLeft(tile), tiles.getSlopeRight(tile));
             }
             else
             {
-                target.setCollision(tile, collisions[tile]);
+                target.setCollision(tile, tiles.getCollision(tile));
             }
-            target.setAnimation(tile, animations[tile]);
+            target.setSides(tile, tiles.getSides(tile));
+            target.setMarks(tile, tiles.getMarks(tile));
+            target.setAnimation(tile, tiles.getAnimation(tile));
         }
     }
 
@@ -323,30 +359,12 @@ public final class TilesetDefinition
                && image.equals(other.image)
                && grid.equals(other.grid)
                && Objects.equals(rulesKey, other.rulesKey)
-               && isSameTiles(other);
+               && tiles.equals(other.tiles);
     }
 
     @Override
     public int hashCode()
     {
-        return Objects.hash(image,
-                            grid,
-                            rulesKey,
-                            Integer.valueOf(Arrays.hashCode(collisions)),
-                            Integer.valueOf(Arrays.hashCode(slopes)),
-                            Integer.valueOf(Arrays.hashCode(animations)));
-    }
-
-    /**
-     * Tells whether the tiles have the properties of the tiles of another definition, tile by tile.
-     *
-     * @param other The other definition.
-     * @return {@code true} if every tile has the same collision, slope heights and animation.
-     */
-    private boolean isSameTiles(TilesetDefinition other)
-    {
-        return Arrays.equals(collisions, other.collisions)
-               && Arrays.equals(slopes, other.slopes)
-               && Arrays.equals(animations, other.animations);
+        return Objects.hash(image, grid, rulesKey, tiles);
     }
 }

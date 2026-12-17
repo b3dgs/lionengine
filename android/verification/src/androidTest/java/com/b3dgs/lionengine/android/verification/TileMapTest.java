@@ -1234,11 +1234,11 @@ public final class TileMapTest
                    .replace("\"tilecount\": 6}",
                             "\"tilecount\": 6, \"tiles\": [{\"id\": 2, \"properties\": ["
                                                 + "{\"name\": \"collision\", \"value\": \"slope\"},"
-                                                + "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": 1.5},"
+                                                + "{\"name\": \"slope-left\", \"type\": \"float\", \"value\": 2.5},"
                                                 + "{\"name\": \"slope-right\", \"type\": \"int\", \"value\": 1}]}]}"));
         final DefinitionException exception = assertThrows(DefinitionException.class,
                                                             () -> loader.load(loaded, LEVEL));
-        assertTrue(exception.getMessage(), exception.getMessage().startsWith("Slope height not in [0, 1]: 1.5"));
+        assertTrue(exception.getMessage(), exception.getMessage().startsWith("Slope height not in [-1, 2]: 2.5"));
         loaded.release();
         group.release();
     }

@@ -86,6 +86,9 @@ abstract class ConvexShape
   final double getMinY()
   final double getMaxY()
   abstract String toString()
+interface MarkQuery
+  int getMarks(double x, double y)
+  int query(Box area, int mask, Box[] results)
 final class MassData
   MassData()
   void compute(Circle circle, double density)
@@ -130,13 +133,38 @@ final class RayHit
   String toString()
 interface ShapeQuery
   int query(Box area, Box[] results)
+interface SideQuery
+  int query(Box area, SidedBox[] results)
+final class SidedBox
+  SidedBox()
+  SidedBox(double x, double y, double width, double height, int sides)
+  void set(double x, double y, double width, double height, int sides)
+  void set(SidedBox other)
+  boolean overlaps(Box area)
+  void toBox(Box box)
+  boolean has(int side)
+  int getSides()
+  double getX()
+  double getY()
+  double getWidth()
+  double getHeight()
+  double getMinX()
+  double getMaxX()
+  double getMinY()
+  double getMaxY()
+  String toString()
 final class Slope
+  static final double MIN_HEIGHT
+  static final double MAX_HEIGHT
   Slope()
   Slope(double x, double y, double width, double height, double left, double right)
   void set(double x, double y, double width, double height, double left, double right)
   void set(Slope other)
   boolean overlaps(Box area)
   double getSurfaceY(double atX)
+  boolean hasFloor(double atX)
+  double getGradient()
+  static boolean isHeight(double height)
   double getX()
   double getY()
   double getWidth()
@@ -150,6 +178,15 @@ final class Slope
   String toString()
 interface SlopeQuery
   int query(Box area, Slope[] results)
+final class TileSides
+  static final int NONE
+  static final int LEFT
+  static final int RIGHT
+  static final int TOP
+  static final int BOTTOM
+  static final int ALL
+  static boolean isValid(int sides)
+  static int flipHorizontal(int sides)
 final class Track
   static final double NO_CROSSING
   Track(double x, double y, double angle)

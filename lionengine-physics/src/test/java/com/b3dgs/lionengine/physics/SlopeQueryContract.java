@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.physics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -72,8 +73,8 @@ public abstract class SlopeQueryContract
      *
      * @param column The column, in [0, 8).
      * @param row The row, in [0, 8).
-     * @param left The height of the surface at the left edge, in {@code [0, 1]}.
-     * @param right The height of the surface at the right edge, in {@code [0, 1]}.
+     * @param left The height of the surface at the left edge, in {@code [-1, 2]}.
+     * @param right The height of the surface at the right edge, in {@code [-1, 2]}.
      * @return The slope.
      */
     protected static Slope slope(int column, int row, double left, double right)
@@ -236,6 +237,30 @@ public abstract class SlopeQueryContract
         assertEquals(1.75, results[0].getSurfaceY(5.5));
         assertEquals(1, query.query(new Box(7.5, 1.5, 0.1, 0.1), results));
         assertEquals(1.75, results[0].getSurfaceY(7.25));
+    }
+
+    /**
+     * Steep slopes keep their heights in {@code [-1, 2]}: a rise of 2 for 1 over two cells of one column, a top inside
+     * a cell and a fall stopping inside a cell, each with its clipped floor (REQ-MAP-022).
+     */
+    @Test
+    void testSteep()
+    {
+        final Slope lower = slope(3, 2, 0.0, 2.0);
+        final Slope upper = slope(3, 3, -1.0, 1.0);
+        final Slope fall = slope(5, 2, 1.0, -1.0);
+        final SlopeQuery query = create(lower, upper, fall);
+
+        assertFound(query, new Box(3.5, 3.0, 0.5, 1.0), lower, upper);
+        final Slope[] results = buffer(1);
+        assertEquals(1, query.query(new Box(3.5, 3.5, 0.1, 0.1), results));
+        assertEquals(3.75, results[0].getSurfaceY(3.875));
+        assertTrue(results[0].hasFloor(3.75));
+        assertEquals(2.0, results[0].getGradient());
+        assertEquals(1, query.query(new Box(5.5, 2.5, 0.1, 0.1), results));
+        assertEquals(2.5, results[0].getSurfaceY(5.25));
+        assertEquals(-2.0, results[0].getGradient());
+        assertFalse(results[0].hasFloor(5.75));
     }
 
     /**

@@ -21,13 +21,16 @@ import java.util.Arrays;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.physics.Slope;
+import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The tileset of a {@link TileMap}: the sprite sheet whose cells are its tiles, and the map's own handle on the sheet
- * group that holds it, the auto-tiling rules, the collision property, the slope heights and the animation of its tiles
- * (REQ-MAP-001, REQ-MAP-006, REQ-MAP-008, REQ-MAP-013, REQ-MAP-014, REQ-SHEET-001, REQ-RES-003, ADR-0028, ADR-0032,
- * ADR-0086, ADR-0089, ADR-0090, ADR-0229, ADR-0236, ADR-0240).
+ * group that holds it, the auto-tiling rules, the collision property, the slope heights, the solid sides, the marks
+ * and the animation of its tiles (REQ-MAP-001, REQ-MAP-006, REQ-MAP-008, REQ-MAP-013, REQ-MAP-014, REQ-MAP-021,
+ * REQ-MAP-022, REQ-MAP-023, REQ-SHEET-001, REQ-RES-003, ADR-0028, ADR-0032, ADR-0086, ADR-0089, ADR-0090, ADR-0229,
+ * ADR-0236, ADR-0240, ADR-0424).
  *
  * <p>
  * A tileset is created by its map and owned by it: the map acquires a handle on the {@link SheetGroup} of the sheet
@@ -67,14 +70,32 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * <p>
  * Slopes (REQ-MAP-014, ADR-0229, ADR-0240): a tile becomes a floor slope with {@link #setSlope(int, double, double)},
  * which gives it the property {@link TileCollision#SLOPE} and the heights of its surface at its left and right edges,
- * fractions of the side of a cell in {@code [0, 1]}: {@code 0} to {@code 1} rises 45 degrees to the right,
- * {@code 0} to {@code 0.5} then {@code 0.5} to {@code 1} rises 22.5 degrees over two tiles, equal heights are a flat
- * floor. The slope query of the map
+ * fractions of the side of a cell in {@code [-1, 2]} ({@link Slope#isHeight(double)}, REQ-MAP-022): {@code 0} to
+ * {@code 1} rises 45 degrees to the right, {@code 0} to {@code 0.5} then {@code 0.5} to {@code 1} rises 22.5 degrees
+ * over two tiles, equal heights are a flat floor, {@code 0} to {@code 2} under {@code -1} to {@code 1} rises 2 for 1
+ * over two cells of one column, the line clipped to each cell ({@link Slope}). The slope query of the map
  * ({@link TileMap#querySlopes(com.b3dgs.lionengine.physics.Box, com.b3dgs.lionengine.physics.Slope[])}) finds the cells
  * holding a slope tile, each with these heights, swapped in a cell with the horizontal flip. A slope always has its
  * heights: {@link #setCollision(int, TileCollision)} refuses {@link TileCollision#SLOPE} and sets both heights of the
  * tile back to {@code 0}. The Tiled loader sets them from the tile properties {@code slope-left} and
  * {@code slope-right}.
+ * </p>
+ *
+ * <p>
+ * Sides (REQ-MAP-021, ADR-0424): a tile {@link TileCollision#EMPTY} or {@link TileCollision#SLOPE} may have solid
+ * sides ({@link #setSides(int, int)}), a mask of {@link TileSides}: the side query of the map
+ * ({@link TileMap#querySides(com.b3dgs.lionengine.physics.Box, com.b3dgs.lionengine.physics.SidedBox[])}) finds the
+ * cells holding a tile with sides, the horizontal flip of a cell swapping its left and right sides, and the collision
+ * of the standard traits blocks a mover crossing one of them from outside. A solid tile has its four sides and a
+ * one-way tile its top, fixed by their collision: they take no sides, and a slope takes no top (its surface is its
+ * floor). {@link #setCollision(int, TileCollision)} and {@link #setSlope(int, double, double)} clear the sides of the
+ * tile, set after them.
+ * </p>
+ *
+ * <p>
+ * Marks (REQ-MAP-023, ADR-0424): each tile has a mask of 32 marks, {@code 0} by default ({@link #setMarks(int, int)}),
+ * which the engine gives no meaning; the marks of a cell of a map are the own marks of the cell in its
+ * {@link TileMarks} and the marks of the tile it holds. The collision property does not change them.
  * </p>
  *
  * <p>
@@ -120,6 +141,10 @@ public final class Tileset
     private final double[] slopeLefts;
     /** The height of the surface at the right edge of each slope tile, indexed by tile, {@code 0} for other tiles. */
     private final double[] slopeRights;
+    /** The solid sides of each tile, a mask of {@link TileSides}, indexed by tile, none by default. */
+    private final int[] sides;
+    /** The marks of each tile, a mask of 32 marks, indexed by tile, {@code 0} by default. */
+    private final int[] marks;
     /** The animations of the tiles and their clock. */
     private final TileAnimations animations;
 
@@ -141,6 +166,8 @@ public final class Tileset
         Arrays.fill(collisions, TileCollision.EMPTY);
         slopeLefts = new double[collisions.length];
         slopeRights = new double[collisions.length];
+        sides = new int[collisions.length];
+        marks = new int[collisions.length];
         animations = new TileAnimations(collisions.length);
     }
 
@@ -272,8 +299,9 @@ public final class Tileset
 
     /**
      * Sets the collision property of a tile, in the update phase: every cell of the map holding the tile is found by
-     * the next shape query as the property says. The slope heights of the tile go back to {@code 0}; a slope is set by
-     * {@link #setSlope(int, double, double)}. Nothing is notified. Allocates nothing.
+     * the next shape query as the property says. The slope heights of the tile go back to {@code 0} and its sides to
+     * none; a slope is set by {@link #setSlope(int, double, double)}, sides by {@link #setSides(int, int)}. Nothing is
+     * notified. Allocates nothing.
      *
      * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
      * @param collision The collision property (never {@code null}, never {@link TileCollision#SLOPE}).
@@ -296,20 +324,21 @@ public final class Tileset
         collisions[tile] = collision;
         slopeLefts[tile] = 0.0;
         slopeRights[tile] = 0.0;
+        sides[tile] = TileSides.NONE;
     }
 
     /**
      * Makes a tile a floor slope, in the update phase: sets its property {@link TileCollision#SLOPE} and the heights of
      * its surface, so that the next slope query of the map finds every cell holding it with these heights (REQ-MAP-014,
-     * ADR-0240). Nothing is notified. Allocates nothing.
+     * REQ-MAP-022, ADR-0240, ADR-0424). The sides of the tile go back to none. Nothing is notified. Allocates nothing.
      *
      * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
      * @param left The height of the surface at the left edge of the tile, a fraction of the side of a cell in
-     *            {@code [0, 1]}.
+     *            {@code [-1, 2]}.
      * @param right The height of the surface at the right edge of the tile, a fraction of the side of a cell in
-     *            {@code [0, 1]}.
+     *            {@code [-1, 2]}.
      * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included) or a
-     *             height is outside {@code [0, 1]} or not a number; nothing is changed.
+     *             height is outside {@code [-1, 2]} or not a number; nothing is changed.
      * @throws IllegalStateException If the map is closed.
      * @since 11.0.0
      */
@@ -317,20 +346,22 @@ public final class Tileset
     {
         checkOpen();
         checkTile(tile);
-        if (!isHeight(left) || !isHeight(right))
+        if (!Slope.isHeight(left) || !Slope.isHeight(right))
         {
-            throw new IllegalArgumentException("Slope height not in [0, 1]: " + left + SEPARATOR + right);
+            throw new IllegalArgumentException("Slope height not in [-1, 2]: " + left + SEPARATOR + right);
         }
         collisions[tile] = TileCollision.SLOPE;
         slopeLefts[tile] = left;
         slopeRights[tile] = right;
+        sides[tile] = TileSides.NONE;
     }
 
     /**
      * Returns the height of the surface of a slope tile at its left edge. Allocates nothing.
      *
      * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
-     * @return The height, a fraction of the side of a cell in {@code [0, 1]}; {@code 0} for a tile that is not a slope.
+     * @return The height, a fraction of the side of a cell in {@code [-1, 2]}; {@code 0} for a tile that is not a
+     *         slope.
      * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included).
      * @throws IllegalStateException If the map is closed.
      * @since 11.0.0
@@ -345,7 +376,8 @@ public final class Tileset
      * Returns the height of the surface of a slope tile at its right edge. Allocates nothing.
      *
      * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
-     * @return The height, a fraction of the side of a cell in {@code [0, 1]}; {@code 0} for a tile that is not a slope.
+     * @return The height, a fraction of the side of a cell in {@code [-1, 2]}; {@code 0} for a tile that is not a
+     *         slope.
      * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included).
      * @throws IllegalStateException If the map is closed.
      * @since 11.0.0
@@ -354,6 +386,78 @@ public final class Tileset
     {
         checkOpen();
         return slopeRights[checkTile(tile)];
+    }
+
+    /**
+     * Returns the solid sides of a tile, those of a sided tile set by {@link #setSides(int, int)}. Allocates nothing.
+     *
+     * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
+     * @return The mask of {@link TileSides}, {@link TileSides#NONE} unless set; always {@link TileSides#NONE} for a
+     *         solid or one-way tile, whose sides are fixed by its collision.
+     * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included).
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public int getSides(int tile)
+    {
+        checkOpen();
+        return sides[checkTile(tile)];
+    }
+
+    /**
+     * Sets the solid sides of a tile {@link TileCollision#EMPTY} or {@link TileCollision#SLOPE}, in the update phase:
+     * the next side query of the map finds every cell holding it with these sides, {@link TileSides#NONE} removing it
+     * from the query (REQ-MAP-021, ADR-0424). Set after the collision: {@link #setCollision(int, TileCollision)} and
+     * {@link #setSlope(int, double, double)} clear them. Nothing is notified. Allocates nothing.
+     *
+     * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
+     * @param sides The solid sides, a mask of {@link TileSides}.
+     * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included), the
+     *             sides are not a mask of {@link TileSides}, the tile is solid or one-way and the sides are not
+     *             {@link TileSides#NONE}, or the tile is a slope and the sides hold {@link TileSides#TOP}; nothing is
+     *             changed.
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public void setSides(int tile, int sides)
+    {
+        checkOpen();
+        checkTile(tile);
+        checkSides(collisions[tile], sides, tile);
+        this.sides[tile] = sides;
+    }
+
+    /**
+     * Returns the marks of a tile. Allocates nothing.
+     *
+     * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
+     * @return The mask of 32 marks, the mark {@code n} the bit {@code 1 << n}; {@code 0} unless set.
+     * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included).
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public int getMarks(int tile)
+    {
+        checkOpen();
+        return marks[checkTile(tile)];
+    }
+
+    /**
+     * Sets the marks of a tile, in the update phase: every cell of the map holding the tile has them, beside its own
+     * marks, from the next query of its {@link TileMarks} on (REQ-MAP-023, ADR-0424). Nothing is notified. Allocates
+     * nothing.
+     *
+     * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
+     * @param marks The mask of 32 marks, the mark {@code n} the bit {@code 1 << n}, {@code 0} for none.
+     * @throws IllegalArgumentException If the tile is not a tile of the tileset ({@link TileMap#EMPTY} included);
+     *             nothing is changed.
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public void setMarks(int tile, int marks)
+    {
+        checkOpen();
+        this.marks[checkTile(tile)] = marks;
     }
 
     /**
@@ -484,6 +588,28 @@ public final class Tileset
     }
 
     /**
+     * Returns the sides of a tile without the checks, for the side query of the map.
+     *
+     * @param tile The tile, a tile of the tileset.
+     * @return The mask of {@link TileSides}.
+     */
+    int getSidesUnchecked(int tile)
+    {
+        return sides[tile];
+    }
+
+    /**
+     * Returns the marks of a tile without the checks, for the marks of the map.
+     *
+     * @param tile The tile, a tile of the tileset.
+     * @return The mask of the marks.
+     */
+    int getMarksUnchecked(int tile)
+    {
+        return marks[tile];
+    }
+
+    /**
      * Returns the auto-tiling rules without the check of an open map, for {@link TileMap#destroy(int, int)}.
      *
      * @return The rules.
@@ -525,14 +651,29 @@ public final class Tileset
     }
 
     /**
-     * Tells whether a value is a valid slope height.
+     * Checks the sides of a tile against its collision.
      *
-     * @param height The height, a fraction of the side of a cell.
-     * @return {@code true} if in {@code [0, 1]} (not a number excluded).
+     * @param collision The collision of the tile.
+     * @param sides The sides.
+     * @param tile The tile, for the message.
+     * @throws IllegalArgumentException If the sides are not a mask of {@link TileSides}, the tile is solid or one-way
+     *             and the sides are not none, or the tile is a slope and the sides hold the top.
      */
-    private static boolean isHeight(double height)
+    static void checkSides(TileCollision collision, int sides, int tile)
     {
-        return height >= 0.0 && height <= 1.0;
+        if (!TileSides.isValid(sides))
+        {
+            throw new IllegalArgumentException("Sides are not a mask of TileSides: " + sides);
+        }
+        final boolean fixed = collision == TileCollision.SOLID || collision == TileCollision.ONE_WAY;
+        if (fixed && sides != TileSides.NONE)
+        {
+            throw new IllegalArgumentException("Sides of a solid or one-way tile are fixed: " + tile);
+        }
+        if (collision == TileCollision.SLOPE && (sides & TileSides.TOP) != 0)
+        {
+            throw new IllegalArgumentException("Top side on a slope tile: " + tile);
+        }
     }
 
     /**

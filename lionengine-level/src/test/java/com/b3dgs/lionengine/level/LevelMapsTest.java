@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.level;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,6 +41,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TileMarks;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
@@ -357,5 +359,73 @@ final class LevelMapsTest
         maps.close();
         assertThrows(IllegalStateException.class, () -> TileLayer.of("ground", LevelTilesetsTest.TILESET, map));
         assertThrows(IllegalArgumentException.class, () -> TileLayer.of("ground", LevelTilesetsTest.TILESET, null));
+    }
+
+    /**
+     * The own marks of the cells of a map, written to a layer, give the marks of the map created from it; a layer
+     * without marks gives none (REQ-MAP-023, ADR-0424).
+     */
+    @Test
+    void testMarks()
+    {
+        final LevelMaps maps = LevelMaps.create(full(), group, resources);
+        assertNull(maps.getMarks("ground"));
+        assertThrows(IllegalArgumentException.class, () -> maps.getMarks("things"));
+        final TileMarks marks = new TileMarks(maps.getMap("ground"));
+        marks.set(0, 0, 1);
+        marks.set(7, 2, 0x8000_0000);
+        marks.add(3, 1, 0xa);
+
+        final TileLayer layer = TileLayer.ofMarks("ground", LevelTilesetsTest.TILESET, marks);
+        assertTrue(layer.hasMarks());
+        assertEquals(0xa, layer.getMarks(3, 1));
+        final Level level = new Level(8, 3, 0.5, List.of(layer), null, null);
+        final LevelMaps again = LevelMaps.create(level, group, resources);
+        final TileMarks read = again.getMarks("ground");
+
+        assertEquals(again.getMap("ground"), read.getMap());
+        assertEquals(1, read.getOwn(0, 0));
+        assertEquals(0x8000_0000, read.getOwn(7, 2));
+        assertEquals(0xa, read.get(3, 1));
+        assertEquals(0, read.getOwn(1, 0));
+        assertEquals(layer, TileLayer.ofMarks("ground", LevelTilesetsTest.TILESET, read));
+        assertEquals(TileLayer.of("ground", LevelTilesetsTest.TILESET, again.getMap("ground")),
+                     new TileLayer("ground", LevelTilesetsTest.TILESET, 8, 3, tiles(layer), orientations(layer)));
+        assertThrows(IllegalArgumentException.class, () -> TileLayer.ofMarks("ground", LevelTilesetsTest.TILESET, null));
+        maps.close();
+        again.close();
+        assertThrows(IllegalStateException.class, () -> TileLayer.ofMarks("ground", LevelTilesetsTest.TILESET, read));
+    }
+
+    /**
+     * Returns the tiles of a layer.
+     *
+     * @param layer The layer.
+     * @return The tiles, row by row from the bottom.
+     */
+    private static int[] tiles(TileLayer layer)
+    {
+        final int[] tiles = new int[layer.width() * layer.height()];
+        for (int i = 0; i < tiles.length; i++)
+        {
+            tiles[i] = layer.getTile(i % layer.width(), i / layer.width());
+        }
+        return tiles;
+    }
+
+    /**
+     * Returns the orientations of a layer.
+     *
+     * @param layer The layer.
+     * @return The orientations, row by row from the bottom.
+     */
+    private static int[] orientations(TileLayer layer)
+    {
+        final int[] orientations = new int[layer.width() * layer.height()];
+        for (int i = 0; i < orientations.length; i++)
+        {
+            orientations[i] = layer.getOrientation(i % layer.width(), i / layer.width());
+        }
+        return orientations;
     }
 }

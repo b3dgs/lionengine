@@ -24,9 +24,12 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BroadPhase;
+import com.b3dgs.lionengine.physics.MarkQuery;
 import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.physics.SideQuery;
 import com.b3dgs.lionengine.physics.SlopeQuery;
+import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * Standard system {@code Collision}: pushes the objects out of the solid tiles, then finds the objects whose shapes
@@ -53,7 +56,7 @@ import com.b3dgs.lionengine.physics.SlopeQuery;
  * <li>an axis without displacement has no pass; a velocity component pointing into a shape that stopped the object is
  * set to {@code 0};</li>
  * <li>the {@link Jumpable} of the object, if it has one, is grounded if and only if the Y pass pushed it up (a contact
- * below); with no shape, platform or slope query, the flags are not written;</li>
+ * below); with no shape, platform, side or slope query, the flags are not written;</li>
  * <li>each pass that stopped the object reports the side and the shape to the {@link TileContactListener}s
  * ({@link #addTileContactListener(TileContactListener)}, ADR-0136), synchronously.</li>
  * </ol>
@@ -71,23 +74,28 @@ import com.b3dgs.lionengine.physics.SlopeQuery;
  * Slopes (REQ-STD-018, ADR-0229 decision 3, ADR-0263): the system also takes a {@link SlopeQuery} of floor slopes
  * ({@link #setSlopeQuery(SlopeQuery)}, none by default; for a tile map, {@code map::querySlopes}). An object meets a
  * slope by its point, the middle of the bottom of its box, at an X inside the box of the slope, edges included, and
- * only from above: its point at the vertical reference must be at or above the surface at its end X, less its
- * horizontal move of the step (the rise of 45 degrees, the steepest slope) and {@code 1e-6} m. A slope never stops an
- * object on X and never from below: it walks through its high end from the side and jumps through it from under it.
- * In the Y pass, among the slopes its box at the end position overlaps:
+ * only from above: its point at the vertical reference must be at or above the surface at its end X, less {@code k}
+ * times its horizontal move of the step and {@code 1e-6} m, where the steepness {@code k} of the slope is the absolute
+ * rise over the run of its line, {@code 1} at least (REQ-STD-023, ADR-0424: a slope of 45 degrees or gentler has the
+ * allowances of one of 45 degrees, a steeper one, up to a rise of 3 for 1, those multiplied by its steepness). A slope
+ * has a floor where its line is in its box or above it ({@code Slope.hasFloor}): a steep slope may end inside its
+ * cell. A slope never stops an object on X and never from below: it walks through its high end from the side and
+ * jumps through it from under it. In the Y pass, among the slopes its box at the end position overlaps:
  * </p>
  * <ol>
  * <li>landing and climbing: an object whose point ends under such a surface is put on it, moving down or up (a path
  * shallower than the slope meets it from above), its downward velocity set to {@code 0}, grounded, the contact below
  * reported with the box of the slope;</li>
  * <li>descending: an object grounded at the previous step (the flag of its {@link Jumpable}) and not moving up whose
- * point ends over such a surface by at most half the width of its box plus its horizontal move plus {@code 1e-6} m is
+ * point ends over such a surface by at most {@code k} times half the width of its box plus its horizontal move, plus
+ * {@code 1e-6} m, is
  * put on it too, its box stopped on the way by a solid shape, an object or a platform; an object without
  * {@link Jumpable} only lands;</li>
  * <li>the object ends on the highest of its floors: the solid tops, the platform tops and the surface;</li>
  * <li>stepping: in the X pass, an object grounded at the previous step whose point stood on a slope (within
- * {@code 1e-6} m) is not stopped by a solid shape whose top is at most half the width of its box plus its horizontal
- * move plus {@code 1e-6} m above its bottom there: it steps onto it in the Y pass, as at the top of a slope.</li>
+ * {@code 1e-6} m) is not stopped by a solid shape whose top is at most {@code k} times half the width of its box plus
+ * its horizontal move, plus {@code 1e-6} m, above its bottom there, {@code k} of the slope it stood on: it steps onto
+ * it in the Y pass, as at the top of a slope.</li>
  * </ol>
  *
  * <p>
@@ -97,6 +105,24 @@ import com.b3dgs.lionengine.physics.SlopeQuery;
  * along its path against the surfaces, met from above only (at most one slope contact, a contact below); a swept object
  * then ends on the slopes by the Y pass of its end position, grounded at the previous step if it was or if its sweep
  * met a floor.
+ * </p>
+ *
+ * <p>
+ * Sided cells (REQ-MAP-021, REQ-STD-023, ADR-0424): the system also takes a {@link SideQuery} of the cells solid on
+ * some of their sides only ({@link #setSideQuery(SideQuery)}, none by default; for a tile map, {@code
+ * map::querySides}). A sided cell blocks a mover crossing one of its solid sides from outside, its box beyond that side
+ * at its previous position (within {@code 1e-6} m), and nothing else: a {@link TileSides#LEFT} side stops a mover
+ * moving right in the X pass at the left of the cell, a {@link TileSides#RIGHT} side one moving left, a
+ * {@link TileSides#BOTTOM} side one moving up in the Y pass under the cell, and a {@link TileSides#TOP} side is a floor
+ * by the rule of the platforms. The velocity into the side is set to {@code 0} and the contact reported with the box of
+ * the cell. A mover already inside a cell is not pushed by a side it was not beyond; a swept mover meets a cell only by
+ * one of its solid sides. The movers meet the sides; solid and platform objects are never moved by them.
+ * </p>
+ *
+ * <p>
+ * Marks (REQ-MAP-023, ADR-0424): the system keeps a {@link MarkQuery} of the marks of the cells ({@link
+ * #setMarkQuery(MarkQuery)}, none by default; for a tile map, its {@code TileMarks}) for the {@link GroundProbe}; the
+ * marks change no collision.
  * </p>
  *
  * <p>
@@ -255,6 +281,8 @@ public final class CollisionSystem implements GameSystem
     private final TilePushOut pushOut;
     /** The listeners, in registration order, replaced on each change. */
     private CollisionListener[] listeners = NO_LISTENERS;
+    /** The marks of the cells, {@code null} for none. */
+    private MarkQuery marks;
 
     /**
      * Creates the system, with the default cell size and without excluded trait type.
@@ -523,6 +551,55 @@ public final class CollisionSystem implements GameSystem
     public void setSlopeQuery(SlopeQuery slopes)
     {
         checkTiles().setSlopeQuery(slopes);
+    }
+
+    /**
+     * Returns the cells solid on some of their sides only (REQ-MAP-021, ADR-0424).
+     *
+     * @return The side query, {@code null} for none.
+     * @throws IllegalStateException If the system was created without the tile storages.
+     * @since 11.0.0
+     */
+    public SideQuery getSideQuery()
+    {
+        return checkTiles().getSides().getQuery();
+    }
+
+    /**
+     * Sets the cells solid on some of their sides only, for example {@code map::querySides} of the map of a new level
+     * (REQ-MAP-021, REQ-STD-023, ADR-0424); used from the next step of the system. A sided cell blocks a mover crossing
+     * one of its solid sides from outside, and nothing else.
+     *
+     * @param sides The side query, kept; {@code null} for none.
+     * @throws IllegalStateException If the system was created without the tile storages.
+     * @since 11.0.0
+     */
+    public void setSideQuery(SideQuery sides)
+    {
+        checkTiles().getSides().setQuery(sides);
+    }
+
+    /**
+     * Returns the marks of the cells read by the {@link GroundProbe} (REQ-MAP-023, ADR-0424).
+     *
+     * @return The mark query, {@code null} for none.
+     * @since 11.0.0
+     */
+    public MarkQuery getMarkQuery()
+    {
+        return marks;
+    }
+
+    /**
+     * Sets the marks of the cells read by the {@link GroundProbe}, for example the {@code TileMarks} of the map of a
+     * new level (REQ-MAP-023, ADR-0424); read from the next probe. The marks change no collision.
+     *
+     * @param marks The mark query, kept; {@code null} for none.
+     * @since 11.0.0
+     */
+    public void setMarkQuery(MarkQuery marks)
+    {
+        this.marks = marks;
     }
 
     /**

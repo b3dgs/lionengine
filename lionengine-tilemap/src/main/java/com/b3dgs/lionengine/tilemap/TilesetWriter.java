@@ -20,18 +20,21 @@ import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.SheetGrid;
+import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * Writes a tileset file of the engine ({@value TilesetLoader#FORMAT}, version {@value TilesetLoader#VERSION}) from its
  * definition, the bytes {@link TilesetLoader} reads back to an equal definition (REQ-MAP-020, REQ-EDIT-008, ADR-0190,
- * ADR-0388).
+ * ADR-0388, ADR-0424).
  *
  * <p>
  * The file is written in the one layout of the {@link JsonWriter} of {@code core}, one member or element per line, its
  * members in the order of the schema ({@link TilesetLoader#getSchema()}): the header, the image and the grid,
  * {@code margin} and {@code spacing} only when not {@code 0}, {@code autoTileRules} only when the definition names a
- * rules file, and {@code tiles} only for the tiles that are not empty or still, in increasing order of tile, each with
- * its {@code collision} unless empty, the heights of a slope, and its {@code animation}: {@code frames},
+ * rules file, and {@code tiles} only for the tiles that are not empty, without sides and marks, and still, in
+ * increasing order of tile, each with its {@code collision} unless empty, the heights of a slope as they are, its
+ * {@code sides} when it has some (left, right, top, bottom, in that order), its {@code marks} when it has some (in
+ * increasing order), and its {@code animation}: {@code frames},
  * {@code frameDuration} (the duration of the first frame), {@code frameDurations} only when the frames do not all last
  * as long, and {@code loop}. So a file written from a definition read from a file holds only what differs from the
  * defaults, and the same definition always gives the same bytes, a small change of a tile a small change of the file.
@@ -108,7 +111,7 @@ public final class TilesetWriter
     }
 
     /**
-     * Writes the entries of the tiles that are not empty or still, if any.
+     * Writes the entries of the tiles that are not empty, without sides and marks, and still, if any.
      *
      * @param definition The definition.
      */
@@ -120,7 +123,8 @@ public final class TilesetWriter
         {
             final TileCollision collision = definition.getCollision(tile);
             final Animation animation = definition.getAnimation(tile);
-            if (collision != TileCollision.EMPTY || animation != null)
+            final boolean other = definition.getSides(tile) != TileSides.NONE || definition.getMarks(tile) != 0;
+            if (collision != TileCollision.EMPTY || animation != null || other)
             {
                 if (!open)
                 {
@@ -157,12 +161,68 @@ public final class TilesetWriter
             writer.name(TilesetSchema.SLOPE_LEFT.getName()).value(definition.getSlopeLeft(tile));
             writer.name(TilesetSchema.SLOPE_RIGHT.getName()).value(definition.getSlopeRight(tile));
         }
+        writeSides(definition.getSides(tile));
+        writeMarks(definition.getMarks(tile));
         if (animation != null)
         {
             writer.name(TilesetSchema.ANIMATION_OF.getName());
             writeAnimation(animation);
         }
         writer.endObject();
+    }
+
+    /**
+     * Writes the sides of a tile, if any, in the order left, right, top, bottom.
+     *
+     * @param sides The mask of {@link TileSides}.
+     */
+    private void writeSides(int sides)
+    {
+        if (sides != TileSides.NONE)
+        {
+            writer.name(TilesetSchema.SIDES.getName()).beginArray();
+            writeSide(sides, TileSides.LEFT, TilesetDefinition.LEFT);
+            writeSide(sides, TileSides.RIGHT, TilesetDefinition.RIGHT);
+            writeSide(sides, TileSides.TOP, TilesetDefinition.TOP);
+            writeSide(sides, TileSides.BOTTOM, TilesetDefinition.BOTTOM);
+            writer.endArray();
+        }
+    }
+
+    /**
+     * Writes a side if the mask holds it.
+     *
+     * @param sides The mask of {@link TileSides}.
+     * @param side The side.
+     * @param name The name of the side.
+     */
+    private void writeSide(int sides, int side, String name)
+    {
+        if ((sides & side) != 0)
+        {
+            writer.value(name);
+        }
+    }
+
+    /**
+     * Writes the marks of a tile, if any, in increasing order.
+     *
+     * @param marks The mask of the marks.
+     */
+    private void writeMarks(int marks)
+    {
+        if (marks != 0)
+        {
+            writer.name(TilesetSchema.MARKS.getName()).beginArray();
+            for (int mark = 0; mark < Integer.SIZE; mark++)
+            {
+                if ((marks & 1 << mark) != 0)
+                {
+                    writer.value(mark);
+                }
+            }
+            writer.endArray();
+        }
     }
 
     /**
