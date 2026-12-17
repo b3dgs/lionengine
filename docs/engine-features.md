@@ -152,7 +152,8 @@ Works now: the audio contracts under every backend: sounds as 16-bit PCM, decode
 
 [`features/ecs.md`](features/ecs.md), [`features/standard-traits.md`](features/standard-traits.md), [`features/pathfinding.md`](features/pathfinding.md), [`features/ropes-and-climbing-edges.md`](features/ropes-and-climbing-edges.md), [`features/projectiles-checkpoints-and-exits.md`](features/projectiles-checkpoints-and-exits.md)
 
-- Specified on 2026-12-17, not built: a character catches a rope or a climbing edge while falling, moves along it, climbs up, lets go or jumps ([`features/ropes-and-climbing-edges.md`](features/ropes-and-climbing-edges.md)); projectiles fired straight or aimed with gravity, a life and an effect at their end, checkpoints whose farthest is kept and exits linking a level to an entry of another ([`features/projectiles-checkpoints-and-exits.md`](features/projectiles-checkpoints-and-exits.md)).
+- A character catches a rope or the edge of a ledge marked on the cells of the map while it falls past it, hangs from it, moves hand over hand along a rope, climbs up onto a ledge, lets go or jumps from it; how far its hands reach and how long after letting go they catch again are its settings (`Hanger`, `HangSystem`, ADR-0426, example `RopeExample`).
+- Specified on 2026-12-17, not built: projectiles fired straight or aimed with gravity, a life and an effect at their end, checkpoints whose farthest is kept and exits linking a level to an entry of another ([`features/projectiles-checkpoints-and-exits.md`](features/projectiles-checkpoints-and-exits.md)).
 - Objects are created and destroyed at any time, and receive or lose behaviors ("traits") while the game runs.
 - Ready-made behaviors: position and size, movement with a speed limit, gravity, jump (with the forgiving "coyote time" and jump buffering), collision with layers and triggers, limited lifetime.
 - Objects stand on and bump into solid tiles of the map.

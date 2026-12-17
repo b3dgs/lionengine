@@ -1,0 +1,1 @@
+index: - [`ADR-0426`](0426-ropes-and-climbing-edges-the-hanger-and-the-hang-system.md) — Ropes and climbing edges: the `Hanger` trait and the `HangSystem` (slot 3200) catching the lines of the cell marks while falling, holding and moving along them, the climb centered on the hands, let go and jump, `HangKind`, `HangListener`; example `RopeExample` (ACCEPTED, 2026-12-17).

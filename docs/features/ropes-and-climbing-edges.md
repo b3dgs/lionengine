@@ -78,16 +78,16 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 
 ## State
 
-Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-17 ([ADR-0426](../decisions/0426-ropes-and-climbing-edges-the-hanger-and-the-hang-system.md)): `Hanger`, `HangKind`, `HangSystem`, `HangListener`, `HangEvent`, `HangState` in `traits`, the example `RopeExample`; the details the batch fixed (the hands relative to the middle of the top of the box, the climb centered on the hands, the mark and shape queries given by setters) are in its ADR. Remaining outside this page's batch: the registration of `lionengine:hanger` in the editor and the device test of `android/verification`.
 
 ## Acceptance criteria
 
-- [ ] Requirement covered (`REQ-STD-024`).
-- [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless example `RopeExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Kinematic collision" area of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
-- [ ] No forbidden coupling.
+- [x] Requirement covered (`REQ-STD-024`).
+- [x] API reviewed in the pull request.
+- [x] Automated tests added and passing.
+- [x] Complete Javadoc.
+- [x] Headless example `RopeExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Kinematic collision" area of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
+- [x] No forbidden coupling.
 - [ ] Android/DEX compatibility verified.
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
@@ -96,6 +96,6 @@ phase: 6
 modules: `traits`, `examples`
 requirements: REQ-STD-024
 batches: 1
-done: none
-remaining: 1 (hanging on ropes and edges)
+done: 1 (2026-12-17, ADR-0426)
+remaining: none
 -->
