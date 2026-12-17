@@ -103,7 +103,7 @@ public final class PhysicsTest
 
     /**
      * A slope is found by the strict overlap of its box, gives the height of its surface between its two end heights,
-     * and refuses heights outside {@code [0, 1]}; a lambda is a slope query (SlopeTest, REQ-MAP-014, ADR-0240).
+     * and refuses heights outside {@code [-1, 2]}; a lambda is a slope query (SlopeTest, REQ-MAP-014, ADR-0240, ADR-0423).
      */
     @Test
     public void testSlope()
@@ -131,7 +131,7 @@ public final class PhysicsTest
         }));
         assertEquals(0.5, copy.getRight(), 0.0);
         assertEquals(3.0, copy.getMaxX(), 0.0);
-        assertThrows(IllegalArgumentException.class, () -> new Slope(0.0, 0.0, 1.0, 1.0, 0.0, 1.5));
+        assertThrows(IllegalArgumentException.class, () -> new Slope(0.0, 0.0, 1.0, 1.0, 0.0, 2.5));
         assertThrows(IllegalArgumentException.class, () -> new Slope(0.0, 0.0, 1.0, 1.0, Double.NaN, 0.0));
         assertThrows(IllegalArgumentException.class, () -> hill.getSurfaceY(Double.NaN));
     }
