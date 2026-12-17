@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * The side-query contract: finds the sided cells of a static collision provider whose box overlaps an area
- * (REQ-MAP-021, ADR-0021, ADR-0423).
+ * (REQ-MAP-021, ADR-0021, ADR-0424).
  *
  * <p>
  * The companion of {@link ShapeQuery} and {@link SlopeQuery} for the cells solid on some sides only, with the same

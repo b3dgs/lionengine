@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * A {@link MarkQuery} over a grid of cells of 1 m whose origin is {@code (0, 0)}: the reference of the contract, for
- * the tests of the ground probe (ADR-0045, ADR-0423).
+ * the tests of the ground probe (ADR-0045, ADR-0424).
  *
  * <p>
  * Public in the {@code physics} test JAR. The cell {@code (column, row)} covers

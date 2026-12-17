@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.physics;
 
 /**
- * Binds the {@link SideQuery} contract suite to its reference {@link SideListQuery} (REQ-MAP-021, ADR-0045, ADR-0423).
+ * Binds the {@link SideQuery} contract suite to its reference {@link SideListQuery} (REQ-MAP-021, ADR-0045, ADR-0424).
  */
 final class SideListQueryContractTest extends SideQueryContract
 {

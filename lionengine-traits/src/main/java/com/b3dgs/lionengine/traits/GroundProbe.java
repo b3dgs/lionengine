@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * The ground under the feet of a character, over the queries of a {@link CollisionSystem}: its solid shapes, its
- * platforms, its sided cells, its slopes and its marks (REQ-STD-023, ADR-0423).
+ * platforms, its sided cells, its slopes and its marks (REQ-STD-023, ADR-0424).
  *
  * <p>
  * For a position {@code x}, the bottom of a box and a width of the feet, the two feet are the points {@code x - width

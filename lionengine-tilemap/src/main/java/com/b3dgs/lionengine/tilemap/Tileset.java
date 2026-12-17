@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * group that holds it, the auto-tiling rules, the collision property, the slope heights, the solid sides, the marks
  * and the animation of its tiles (REQ-MAP-001, REQ-MAP-006, REQ-MAP-008, REQ-MAP-013, REQ-MAP-014, REQ-MAP-021,
  * REQ-MAP-022, REQ-MAP-023, REQ-SHEET-001, REQ-RES-003, ADR-0028, ADR-0032, ADR-0086, ADR-0089, ADR-0090, ADR-0229,
- * ADR-0236, ADR-0240, ADR-0423).
+ * ADR-0236, ADR-0240, ADR-0424).
  *
  * <p>
  * A tileset is created by its map and owned by it: the map acquires a handle on the {@link SheetGroup} of the sheet
@@ -82,7 +82,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
- * Sides (REQ-MAP-021, ADR-0423): a tile {@link TileCollision#EMPTY} or {@link TileCollision#SLOPE} may have solid
+ * Sides (REQ-MAP-021, ADR-0424): a tile {@link TileCollision#EMPTY} or {@link TileCollision#SLOPE} may have solid
  * sides ({@link #setSides(int, int)}), a mask of {@link TileSides}: the side query of the map
  * ({@link TileMap#querySides(com.b3dgs.lionengine.physics.Box, com.b3dgs.lionengine.physics.SidedBox[])}) finds the
  * cells holding a tile with sides, the horizontal flip of a cell swapping its left and right sides, and the collision
@@ -93,7 +93,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
- * Marks (REQ-MAP-023, ADR-0423): each tile has a mask of 32 marks, {@code 0} by default ({@link #setMarks(int, int)}),
+ * Marks (REQ-MAP-023, ADR-0424): each tile has a mask of 32 marks, {@code 0} by default ({@link #setMarks(int, int)}),
  * which the engine gives no meaning; the marks of a cell of a map are the own marks of the cell in its
  * {@link TileMarks} and the marks of the tile it holds. The collision property does not change them.
  * </p>
@@ -330,7 +330,7 @@ public final class Tileset
     /**
      * Makes a tile a floor slope, in the update phase: sets its property {@link TileCollision#SLOPE} and the heights of
      * its surface, so that the next slope query of the map finds every cell holding it with these heights (REQ-MAP-014,
-     * REQ-MAP-022, ADR-0240, ADR-0423). The sides of the tile go back to none. Nothing is notified. Allocates nothing.
+     * REQ-MAP-022, ADR-0240, ADR-0424). The sides of the tile go back to none. Nothing is notified. Allocates nothing.
      *
      * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
      * @param left The height of the surface at the left edge of the tile, a fraction of the side of a cell in
@@ -407,7 +407,7 @@ public final class Tileset
     /**
      * Sets the solid sides of a tile {@link TileCollision#EMPTY} or {@link TileCollision#SLOPE}, in the update phase:
      * the next side query of the map finds every cell holding it with these sides, {@link TileSides#NONE} removing it
-     * from the query (REQ-MAP-021, ADR-0423). Set after the collision: {@link #setCollision(int, TileCollision)} and
+     * from the query (REQ-MAP-021, ADR-0424). Set after the collision: {@link #setCollision(int, TileCollision)} and
      * {@link #setSlope(int, double, double)} clear them. Nothing is notified. Allocates nothing.
      *
      * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.
@@ -444,7 +444,7 @@ public final class Tileset
 
     /**
      * Sets the marks of a tile, in the update phase: every cell of the map holding the tile has them, beside its own
-     * marks, from the next query of its {@link TileMarks} on (REQ-MAP-023, ADR-0423). Nothing is notified. Allocates
+     * marks, from the next query of its {@link TileMarks} on (REQ-MAP-023, ADR-0424). Nothing is notified. Allocates
      * nothing.
      *
      * @param tile The tile, from {@code 0} to {@link #getTileCount()} minus {@code 1}.

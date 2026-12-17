@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.physics.SlopeQuery;
  * {@value #TOLERANCE} m, so that a point that stood on any floor of slopes is never under that limit, across the seams
  * of the cells too. The steepness of a slope is {@code max(1, |rise / run|)} of its line in meters ({@link
  * #getSteepness(Slope)}): every allowance of a slope of 45 degrees or gentler is that of a 45 degrees slope, as before
- * the steep slopes (REQ-STD-023, ADR-0423).
+ * the steep slopes (REQ-STD-023, ADR-0424).
  * </p>
  *
  * <p>
@@ -221,7 +221,7 @@ final class SlopePass
 
     /**
      * Returns the steepness of a slope: the absolute rise over the run of its line in meters, {@code 1} at least, so
-     * that a slope of 45 degrees or gentler has the allowances of a slope of 45 degrees (REQ-STD-023, ADR-0423).
+     * that a slope of 45 degrees or gentler has the allowances of a slope of 45 degrees (REQ-STD-023, ADR-0424).
      *
      * @param slope The slope.
      * @return The steepness, in {@code [1, 3]} for a square box, {@code 1} for a box without width.

@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.physics.TileSides;
  * {@link #start(Collidable)}, then tested against the tiles by {@link #test(ShapeQuery, ShapeQuery, SidePass)} and
  * against each object by {@link #meet(Box, boolean, int)}, and its contact moves the path by
  * {@link #slide(double, boolean, double)}. A sided cell is met only by one of its solid sides, from outside
- * (ADR-0423). The shapes are
+ * (ADR-0424). The shapes are
  * those overlapping the path box of the displacement (the union of the box at its start and at its end, grown by a few
  * ulps of their bounds, {@link #getArea()}); each one is tested by
  * {@link Ray#sweepBox(Box, double, double, Box, RayHit)}.
@@ -234,7 +234,7 @@ final class TileSweep
 
     /**
      * Tests the solid shapes, moving down the platforms met from above, and the sided cells met by one of their solid
-     * sides from outside (REQ-MAP-021, ADR-0423).
+     * sides from outside (REQ-MAP-021, ADR-0424).
      *
      * @param tiles The solid shapes, {@code null} for none.
      * @param platforms The one-way platforms, {@code null} for none.

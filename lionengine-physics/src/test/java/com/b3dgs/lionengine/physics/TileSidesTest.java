@@ -27,7 +27,7 @@ import java.lang.reflect.InvocationTargetException;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests of {@link TileSides} and {@link SidedBox} (REQ-MAP-021, ADR-0423).
+ * Tests of {@link TileSides} and {@link SidedBox} (REQ-MAP-021, ADR-0424).
  */
 final class TileSidesTest
 {

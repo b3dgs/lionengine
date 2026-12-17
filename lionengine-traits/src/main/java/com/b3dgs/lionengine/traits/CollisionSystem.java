@@ -76,7 +76,7 @@ import com.b3dgs.lionengine.physics.TileSides;
  * slope by its point, the middle of the bottom of its box, at an X inside the box of the slope, edges included, and
  * only from above: its point at the vertical reference must be at or above the surface at its end X, less {@code k}
  * times its horizontal move of the step and {@code 1e-6} m, where the steepness {@code k} of the slope is the absolute
- * rise over the run of its line, {@code 1} at least (REQ-STD-023, ADR-0423: a slope of 45 degrees or gentler has the
+ * rise over the run of its line, {@code 1} at least (REQ-STD-023, ADR-0424: a slope of 45 degrees or gentler has the
  * allowances of one of 45 degrees, a steeper one, up to a rise of 3 for 1, those multiplied by its steepness). A slope
  * has a floor where its line is in its box or above it ({@code Slope.hasFloor}): a steep slope may end inside its
  * cell. A slope never stops an object on X and never from below: it walks through its high end from the side and
@@ -108,7 +108,7 @@ import com.b3dgs.lionengine.physics.TileSides;
  * </p>
  *
  * <p>
- * Sided cells (REQ-MAP-021, REQ-STD-023, ADR-0423): the system also takes a {@link SideQuery} of the cells solid on
+ * Sided cells (REQ-MAP-021, REQ-STD-023, ADR-0424): the system also takes a {@link SideQuery} of the cells solid on
  * some of their sides only ({@link #setSideQuery(SideQuery)}, none by default; for a tile map, {@code
  * map::querySides}). A sided cell blocks a mover crossing one of its solid sides from outside, its box beyond that side
  * at its previous position (within {@code 1e-6} m), and nothing else: a {@link TileSides#LEFT} side stops a mover
@@ -120,7 +120,7 @@ import com.b3dgs.lionengine.physics.TileSides;
  * </p>
  *
  * <p>
- * Marks (REQ-MAP-023, ADR-0423): the system keeps a {@link MarkQuery} of the marks of the cells ({@link
+ * Marks (REQ-MAP-023, ADR-0424): the system keeps a {@link MarkQuery} of the marks of the cells ({@link
  * #setMarkQuery(MarkQuery)}, none by default; for a tile map, its {@code TileMarks}) for the {@link GroundProbe}; the
  * marks change no collision.
  * </p>
@@ -554,7 +554,7 @@ public final class CollisionSystem implements GameSystem
     }
 
     /**
-     * Returns the cells solid on some of their sides only (REQ-MAP-021, ADR-0423).
+     * Returns the cells solid on some of their sides only (REQ-MAP-021, ADR-0424).
      *
      * @return The side query, {@code null} for none.
      * @throws IllegalStateException If the system was created without the tile storages.
@@ -567,7 +567,7 @@ public final class CollisionSystem implements GameSystem
 
     /**
      * Sets the cells solid on some of their sides only, for example {@code map::querySides} of the map of a new level
-     * (REQ-MAP-021, REQ-STD-023, ADR-0423); used from the next step of the system. A sided cell blocks a mover crossing
+     * (REQ-MAP-021, REQ-STD-023, ADR-0424); used from the next step of the system. A sided cell blocks a mover crossing
      * one of its solid sides from outside, and nothing else.
      *
      * @param sides The side query, kept; {@code null} for none.
@@ -580,7 +580,7 @@ public final class CollisionSystem implements GameSystem
     }
 
     /**
-     * Returns the marks of the cells read by the {@link GroundProbe} (REQ-MAP-023, ADR-0423).
+     * Returns the marks of the cells read by the {@link GroundProbe} (REQ-MAP-023, ADR-0424).
      *
      * @return The mark query, {@code null} for none.
      * @since 11.0.0
@@ -592,7 +592,7 @@ public final class CollisionSystem implements GameSystem
 
     /**
      * Sets the marks of the cells read by the {@link GroundProbe}, for example the {@code TileMarks} of the map of a
-     * new level (REQ-MAP-023, ADR-0423); read from the next probe. The marks change no collision.
+     * new level (REQ-MAP-023, ADR-0424); read from the next probe. The marks change no collision.
      *
      * @param marks The mark query, kept; {@code null} for none.
      * @since 11.0.0

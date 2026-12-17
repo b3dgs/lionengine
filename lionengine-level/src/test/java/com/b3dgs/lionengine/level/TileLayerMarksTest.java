@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * Tests of the own marks of the cells of a {@link TileLayer} (REQ-MAP-023, ADR-0423): given at the creation, copied,
+ * Tests of the own marks of the cells of a {@link TileLayer} (REQ-MAP-023, ADR-0424): given at the creation, copied,
  * none when every cell is without mark, read from the member {@code marks} of a level file, refused located at their
  * row, written only when a cell has a mark, and read back equal.
  */

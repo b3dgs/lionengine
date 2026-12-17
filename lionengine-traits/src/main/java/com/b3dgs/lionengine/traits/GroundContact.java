@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.traits;
 
 /**
  * The ground under the two feet of a character, written by a {@link GroundProbe}: for each foot, whether a floor was
- * found, its height, its kind and the marks of its cell, and the feet that have ground (REQ-STD-023, ADR-0423).
+ * found, its height, its kind and the marks of its cell, and the feet that have ground (REQ-STD-023, ADR-0424).
  *
  * <p>
  * A foot is {@link #LEFT} or {@link #RIGHT}; {@link #getFeet()} is a mask of the feet that have ground, {@link #NONE},

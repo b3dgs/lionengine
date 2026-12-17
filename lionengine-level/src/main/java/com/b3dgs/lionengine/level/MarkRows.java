@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.level;
 
 /**
- * The text of the rows of the marks of a tile layer (REQ-MAP-023, ADR-0423): the cells of a row separated by one space,
+ * The text of the rows of the marks of a tile layer (REQ-MAP-023, ADR-0424): the cells of a row separated by one space,
  * a cell {@code .} without own mark or its mask in lower-case hexadecimal without prefix, its first digit not
  * {@code 0}, at most 8 digits ({@code 1} the mark {@code 0}, {@code a} the marks {@code 1} and {@code 3},
  * {@code 80000000} the mark {@code 31}).

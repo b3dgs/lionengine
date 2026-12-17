@@ -49,7 +49,7 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * ({@link TilesetDefinition#apply(com.b3dgs.lionengine.tilemap.Tileset)}), placed at the origin with the tile size of
  * the level ({@link TileMap#setPlacement(double, double, double)}, {@code (0, 0)} the bottom-left corner of the level),
  * and filled with the cells and orientations of its layer; a layer with marks ({@link TileLayer#hasMarks()}) gives its
- * map a {@link TileMarks} holding the own marks of its cells ({@link #getMarks(String)}, REQ-MAP-023, ADR-0423), the
+ * map a {@link TileMarks} holding the own marks of its cells ({@link #getMarks(String)}, REQ-MAP-023, ADR-0424), the
  * marks of the tiles coming from the tileset file. A failed creation adds no sheet to the group and creates no
  * map, but for an image that cannot be decoded or whose grid does not fit: the sheets of the tilesets loaded before it
  * stay in the group, where a new creation uses them, and are released with the group.
@@ -393,7 +393,7 @@ public final class LevelMaps
     }
 
     /**
-     * Returns the marks of the map of a tile layer (REQ-MAP-023, ADR-0423): the own marks of its cells read from the
+     * Returns the marks of the map of a tile layer (REQ-MAP-023, ADR-0424): the own marks of its cells read from the
      * layer, the marks of its tiles from its tileset. The game gives them to its collision system for the ground probe
      * ({@code CollisionSystem.setMarkQuery} of {@code traits}) and changes them as it wants (a broken cell).
      *

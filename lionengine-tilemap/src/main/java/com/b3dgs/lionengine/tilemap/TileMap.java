@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * A single-layer grid of tiles over a tileset, edited by tile coordinates (REQ-MAP-001, REQ-MAP-003, REQ-SHEET-001,
  * REQ-RES-003, REQ-MAP-005, REQ-MAP-002, REQ-MAP-006, REQ-MAP-007, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013,
  * REQ-MAP-014, REQ-MAP-016, REQ-MAP-017, REQ-MAP-021, ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0089, ADR-0090,
- * ADR-0229, ADR-0231, ADR-0236, ADR-0240, ADR-0275, ADR-0282, ADR-0423).
+ * ADR-0229, ADR-0231, ADR-0236, ADR-0240, ADR-0275, ADR-0282, ADR-0424).
  *
  * <p>
  * The map has {@link #getWidth()} &times; {@link #getHeight()} cells. Tile coordinates are {@code int} indices with
@@ -1007,7 +1007,7 @@ public final class TileMap implements ShapeQuery
     }
 
     /**
-     * Finds the sided cells overlapping an area (REQ-MAP-021, ADR-0423): the cells whose tile has solid sides
+     * Finds the sided cells overlapping an area (REQ-MAP-021, ADR-0424): the cells whose tile has solid sides
      * ({@link Tileset#setSides(int, int)}), each as a {@link SidedBox}: the full box of the cell in the world placement
      * of the map, with the sides of its tile, the left and the right swapped when the cell has the horizontal flip
      * ({@link TileOrientation#FLIP_HORIZONTAL}); the vertical and the diagonal bits do not change them. The rules are

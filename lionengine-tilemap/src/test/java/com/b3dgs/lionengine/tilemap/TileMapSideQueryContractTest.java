@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * tile {@code 0} solid, its tile {@code 1} one-way and the tile {@code 1 + sides} sided with each mask of
  * {@link TileSides}, the cells of the suite set to their tile, mirrored left to right on every other column with the
  * tile of the mirrored sides, and the other cells to the solid and the one-way tiles in turn, so that those cells are
- * checked to be left out (REQ-MAP-021, ADR-0045, ADR-0423).
+ * checked to be left out (REQ-MAP-021, ADR-0045, ADR-0424).
  */
 final class TileMapSideQueryContractTest extends SideQueryContract
 {

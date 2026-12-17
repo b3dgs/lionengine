@@ -33,7 +33,7 @@ package com.b3dgs.lionengine.physics;
  * </p>
  *
  * <p>
- * The line is clipped to the box (ADR-0423): where it is in {@code [0, 1]} it is the floor; where it is above the top
+ * The line is clipped to the box (ADR-0424): where it is in {@code [0, 1]} it is the floor; where it is above the top
  * of the box the floor is the top of the box (the box is full up to its top there); where it is under the bottom of the
  * box there is no floor ({@link #hasFloor(double)}), the surface being in the box below. So a rise of 2 for 1 is the
  * two boxes of one column {@code (0, 2)} under {@code (-1, 1)}, and a slope with both heights in {@code [0, 1]} is the
@@ -56,13 +56,13 @@ package com.b3dgs.lionengine.physics;
 public final class Slope
 {
     /**
-     * The lowest height of the surface at an edge, a fraction of the height of the box (REQ-MAP-022, ADR-0423).
+     * The lowest height of the surface at an edge, a fraction of the height of the box (REQ-MAP-022, ADR-0424).
      *
      * @since 11.0.0
      */
     public static final double MIN_HEIGHT = -1.0;
     /**
-     * The highest height of the surface at an edge, a fraction of the height of the box (REQ-MAP-022, ADR-0423).
+     * The highest height of the surface at an edge, a fraction of the height of the box (REQ-MAP-022, ADR-0424).
      *
      * @since 11.0.0
      */
@@ -205,7 +205,7 @@ public final class Slope
 
     /**
      * Tells whether the slope has a floor at a horizontal coordinate: its line, as {@link #getSurfaceY(double)} takes
-     * it, is at or above the bottom of the box there (REQ-MAP-022, ADR-0423). Allocates nothing.
+     * it, is at or above the bottom of the box there (REQ-MAP-022, ADR-0424). Allocates nothing.
      *
      * @param atX The horizontal coordinate, in meters.
      * @return {@code true} if the line is at or above the bottom of the box, {@code false} if the surface is in the box
@@ -220,7 +220,7 @@ public final class Slope
 
     /**
      * Returns the gradient of the surface: its rise over its run, both in sides of the box, {@code right - left}; the
-     * rise over the run in meters in a square box (REQ-MAP-022, ADR-0423).
+     * rise over the run in meters in a square box (REQ-MAP-022, ADR-0424).
      *
      * @return The gradient, in {@code [-3, 3]}, positive rising to the right.
      * @since 11.0.0
@@ -233,7 +233,7 @@ public final class Slope
     /**
      * Tells whether a value is a valid height of the surface at an edge: in
      * {@code [}{@value #MIN_HEIGHT}{@code , }{@value #MAX_HEIGHT}{@code ]}, so that a gradient is at most {@code 3}
-     * (about 71.6 degrees), not a number excluded (REQ-MAP-022, ADR-0423).
+     * (about 71.6 degrees), not a number excluded (REQ-MAP-022, ADR-0424).
      *
      * @param height The height, a fraction of the height of the box.
      * @return {@code true} if valid.

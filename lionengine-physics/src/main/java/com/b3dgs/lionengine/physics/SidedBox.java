@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * A sided cell in world coordinates: an axis-aligned box and its solid sides, the mask of {@link TileSides}
- * (REQ-MAP-021, ADR-0423).
+ * (REQ-MAP-021, ADR-0424).
  *
  * <p>
  * A plain mutable value, reused by its owner so that collision paths allocate nothing. The box is set as a

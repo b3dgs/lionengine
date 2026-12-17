@@ -177,7 +177,7 @@ final class TilesetWriterTest
     /**
      * The sides and the marks of a tile are written in their order (sides left, right, top, bottom; marks increasing),
      * a steep slope with its heights, and read again equal; a tile without sides or marks writes neither
-     * (REQ-MAP-021 to REQ-MAP-023, ADR-0423).
+     * (REQ-MAP-021 to REQ-MAP-023, ADR-0424).
      */
     @Test
     void testSidesAndMarks()

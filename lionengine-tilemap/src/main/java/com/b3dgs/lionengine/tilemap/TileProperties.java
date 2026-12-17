@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * The properties of the tiles of a {@link TilesetDefinition}, indexed by tile: the collision, the slope heights, the
- * solid sides, the marks and the animation of each tile (REQ-MAP-020, REQ-MAP-021, REQ-MAP-023, ADR-0388, ADR-0423).
+ * solid sides, the marks and the animation of each tile (REQ-MAP-020, REQ-MAP-021, REQ-MAP-023, ADR-0388, ADR-0424).
  *
  * <p>
  * Created empty for a number of tiles and filled by its reader or by {@link TilesetDefinition#of(Tileset)}, then owned

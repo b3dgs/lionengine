@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * The mark-query contract: gives the marks of the cells of a static provider, a mask of 32 marks per cell, the mark
- * {@code n} the bit {@code 1 << n} (REQ-MAP-023, ADR-0021, ADR-0423).
+ * {@code n} the bit {@code 1 << n} (REQ-MAP-023, ADR-0021, ADR-0424).
  *
  * <p>
  * The engine gives marks no meaning: a game names them (hurts, kills, breaks, a rope, a climbing edge) and reads them.

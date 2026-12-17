@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.traits;
 
 /**
- * The kind of the floor a foot stands on, told by a {@link GroundProbe} (REQ-STD-023, ADR-0423).
+ * The kind of the floor a foot stands on, told by a {@link GroundProbe} (REQ-STD-023, ADR-0424).
  *
  * @since 11.0.0
  */

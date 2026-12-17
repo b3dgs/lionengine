@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.physics.TileSides;
 /**
  * The world placement of a {@link TileMap} and its shape queries: the solid, the platform, the slope and the sided
  * cells overlapping an area (REQ-MAP-008, REQ-MAP-009, REQ-MAP-014, REQ-MAP-021, ADR-0028, ADR-0090, ADR-0132,
- * ADR-0240, ADR-0423).
+ * ADR-0240, ADR-0424).
  *
  * <p>
  * Package-private, owned by its map: it shares the cells of the map (not copied) and its tileset, and the map checks
@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.physics.TileSides;
  * is written as a {@link Slope} of that box with the heights of its tile, swapped when the cell has the horizontal
  * flip ({@link TileOrientation#FLIP_HORIZONTAL}); its vertical and diagonal bits do not change it (ADR-0229,
  * ADR-0240). A sided cell, whose tile has sides ({@link Tileset#setSides(int, int)}), is written as a {@link SidedBox}
- * of that box with the sides of its tile, the left and the right swapped by the horizontal flip (ADR-0423).
+ * of that box with the sides of its tile, the left and the right swapped by the horizontal flip (ADR-0424).
  * </p>
  */
 final class TileQueries

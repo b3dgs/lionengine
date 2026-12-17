@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
- * Contract suite of {@link SideQuery} (REQ-MAP-021, ADR-0045, ADR-0423).
+ * Contract suite of {@link SideQuery} (REQ-MAP-021, ADR-0045, ADR-0424).
  *
  * <p>
  * Published in the {@code physics} test JAR: every provider of sided cells binds it by extending this class and

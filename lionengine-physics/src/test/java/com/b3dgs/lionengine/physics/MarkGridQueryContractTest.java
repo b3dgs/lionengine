@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.physics;
 
 /**
- * Binds the {@link MarkQuery} contract suite to its reference {@link MarkGridQuery} (REQ-MAP-023, ADR-0045, ADR-0423).
+ * Binds the {@link MarkQuery} contract suite to its reference {@link MarkGridQuery} (REQ-MAP-023, ADR-0045, ADR-0424).
  */
 final class MarkGridQueryContractTest extends MarkQueryContract
 {

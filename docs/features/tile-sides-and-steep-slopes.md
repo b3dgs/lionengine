@@ -110,7 +110,7 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 
 ## State (2026-12-17)
 
-Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 is done ([ADR-0423](../decisions/0423-tile-sides-steep-slopes-cell-marks-and-the-ground-probe.md), which records the final names and the details the batch fixed): the steep slope value, the sides, the marks and the ground probe over `physics`, `tilemap`, `traits` and `level`, with the example `TileSidesExample`. Left to a next batch: the device test of `android/verification` (outside the files of batch 1) and the marks kept by the editor tools that rebuild a tile layer (`edit-live`, `editor-swing`).
+Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 is done ([ADR-0424](../decisions/0424-tile-sides-steep-slopes-cell-marks-and-the-ground-probe.md), which records the final names and the details the batch fixed): the steep slope value, the sides, the marks and the ground probe over `physics`, `tilemap`, `traits` and `level`, with the example `TileSidesExample`. Left to a next batch: the device test of `android/verification` (outside the files of batch 1) and the marks kept by the editor tools that rebuild a tile layer (`edit-live`, `editor-swing`).
 
 ## Acceptance criteria
 
@@ -128,6 +128,6 @@ phase: 6
 modules: `physics`, `tilemap`, `traits`, `level`, `examples`
 requirements: REQ-MAP-021 to REQ-MAP-023, REQ-STD-023
 batches: 1
-done: 1 (2026-12-17, ADR-0423)
+done: 1 (2026-12-17, ADR-0424)
 remaining: none (the device test of `android/verification` and the marks in the editor tools left to a next batch)
 -->

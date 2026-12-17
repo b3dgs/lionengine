@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.physics.MarkQuery;
 
 /**
  * The marks of the cells of a {@link TileMap}: a grid of the size of the map, the own marks of each cell, a mask of 32
- * marks, beside the marks of the tile each cell holds ({@link Tileset#setMarks(int, int)}) (REQ-MAP-023, ADR-0423).
+ * marks, beside the marks of the tile each cell holds ({@link Tileset#setMarks(int, int)}) (REQ-MAP-023, ADR-0424).
  *
  * <p>
  * The engine gives marks no meaning: a game names them (hurts, kills, breaks, a rope, a climbing edge) and reads them,

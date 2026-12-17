@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.tilemap.Tileset;
 
 /**
  * A box crossing the three slopes, a wall solid on its left only and a ceiling solid underneath only, its ground probed
- * at every step (REQ-MAP-021 to REQ-MAP-023, REQ-STD-023, ADR-0423).
+ * at every step (REQ-MAP-021 to REQ-MAP-023, REQ-STD-023, ADR-0424).
  *
  * <p>
  * The map is {@value #WIDTH} by {@value #HEIGHT} tiles of 16 by 16 pixels, one meter each, over a tileset of eight

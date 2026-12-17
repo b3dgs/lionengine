@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.physics.TileSides;
  * 2, a slope to a flat top, a top that ends inside a cell, a fall that stops inside a cell, a peak), at 1, 2, 3 and 4
  * pixels per step of tiles of 16 pixels drawn as cells of 1 m, never leaving the ground (grounded at each step, never
  * stopped, its point on the surface within {@code 1e-9} m), and comes back; a jumper lands on a steep slope and on its
- * flat top (REQ-MAP-022, REQ-STD-023, ADR-0423).
+ * flat top (REQ-MAP-022, REQ-STD-023, ADR-0424).
  */
 final class SteepSlopeCollisionTest
 {

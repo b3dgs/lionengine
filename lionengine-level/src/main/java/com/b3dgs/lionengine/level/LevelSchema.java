@@ -186,7 +186,7 @@ final class LevelSchema
                                                                   + " by a space: . for an empty cell, else the tile"
                                                                   + " index followed by d, h and v for its flips.")
                                                      .required();
-    /** The own marks of the cells of a tile layer (REQ-MAP-023, ADR-0423). */
+    /** The own marks of the cells of a tile layer (REQ-MAP-023, ADR-0424). */
     static final Parameter<List<String>> MARKS = LAYER.text("marks")
                                                       .list()
                                                       .description("Own marks of the cells from the bottom row, one"

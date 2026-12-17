@@ -29,7 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests of {@link MarkRows}: a row of marks written and read back, the cells without mark, the largest masks, and the
- * refused tokens (REQ-MAP-023, ADR-0423).
+ * refused tokens (REQ-MAP-023, ADR-0424).
  */
 final class MarkRowsTest
 {

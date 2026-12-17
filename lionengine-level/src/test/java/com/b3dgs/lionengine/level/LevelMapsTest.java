@@ -363,7 +363,7 @@ final class LevelMapsTest
 
     /**
      * The own marks of the cells of a map, written to a layer, give the marks of the map created from it; a layer
-     * without marks gives none (REQ-MAP-023, ADR-0423).
+     * without marks gives none (REQ-MAP-023, ADR-0424).
      */
     @Test
     void testMarks()

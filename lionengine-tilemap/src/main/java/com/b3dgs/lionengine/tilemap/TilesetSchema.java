@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.physics.Slope;
 /**
  * The parameters of a tileset file, declared once: names, types, units, ranges and requirements, read by
  * {@link TilesetLoader} (REQ-MAP-020, REQ-MAP-021, REQ-MAP-022, REQ-MAP-023, REQ-EDIT-002, ADR-0331, ADR-0388,
- * ADR-0423).
+ * ADR-0424).
  *
  * <p>
  * The image and its grid have the members of a sheet file, but {@code columns} and {@code rows} are required: the

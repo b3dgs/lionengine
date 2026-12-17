@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * The sided cells of the push-out of {@link CollisionSystem}: finds the solid sides a mover crosses from outside
- * between its previous and its end position (REQ-MAP-021, REQ-STD-023, ADR-0423).
+ * between its previous and its end position (REQ-MAP-021, REQ-STD-023, ADR-0424).
  *
  * <p>
  * A side of a cell blocks a mover only when the box of the mover was beyond it at its previous position: at or left

@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * the suite at the default placement (origin {@code (0, 0)}, 1 m per tile), whose tile {@code 0} carries the mark
  * {@code 0} and tile {@code 1} none; a cell with the mark {@code 0} holds the tile {@code 0}, the other cells the tile
  * {@code 1} or nothing in turn, and the own marks of each cell are its other marks, so that the marks of a cell are
- * checked to be its own marks and those of its tile (REQ-MAP-023, ADR-0045, ADR-0423).
+ * checked to be its own marks and those of its tile (REQ-MAP-023, ADR-0045, ADR-0424).
  */
 final class TileMarksContractTest extends MarkQueryContract
 {

@@ -1,4 +1,4 @@
-# ADR-0423 — Tile sides, steep slopes, cell marks and the ground probe
+# ADR-0424 — Tile sides, steep slopes, cell marks and the ground probe
 
 - Status: ACCEPTED
 - Date: 2026-12-17

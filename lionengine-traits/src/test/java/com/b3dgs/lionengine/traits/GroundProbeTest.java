@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.physics.TileSides;
  * Tests of {@link GroundProbe} and {@link GroundContact}: the probe on a flat floor, on an edge (one foot), on a slope
  * and a steep slope, on a marked floor, over a gap, on a platform and a sided top, the window and its edges, the order
  * of the kinds on a tie, one point for a width of {@code 0}, the refused arguments, and no allocation (REQ-STD-023,
- * ADR-0423).
+ * ADR-0424).
  */
 final class GroundProbeTest
 {

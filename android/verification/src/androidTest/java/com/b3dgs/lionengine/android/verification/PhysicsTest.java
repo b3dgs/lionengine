@@ -103,7 +103,7 @@ public final class PhysicsTest
 
     /**
      * A slope is found by the strict overlap of its box, gives the height of its surface between its two end heights,
-     * and refuses heights outside {@code [-1, 2]}; a lambda is a slope query (SlopeTest, REQ-MAP-014, ADR-0240, ADR-0423).
+     * and refuses heights outside {@code [-1, 2]}; a lambda is a slope query (SlopeTest, REQ-MAP-014, ADR-0240, ADR-0424).
      */
     @Test
     public void testSlope()

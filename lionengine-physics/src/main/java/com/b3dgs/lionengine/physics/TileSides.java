@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.physics;
 
 /**
- * The solid sides of a tile, as an {@code int} mask of the four constants of this class (REQ-MAP-021, ADR-0423).
+ * The solid sides of a tile, as an {@code int} mask of the four constants of this class (REQ-MAP-021, ADR-0424).
  *
  * <p>
  * A sided cell blocks a mover crossing one of its solid sides from outside, and nothing else: {@link #LEFT} a mover

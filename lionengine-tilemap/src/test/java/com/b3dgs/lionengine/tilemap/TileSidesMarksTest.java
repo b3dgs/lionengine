@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * Tests of the sides and the marks of the tiles of a {@link Tileset}, of the side query of {@link TileMap} and of
  * {@link TileMarks}: the checks of the sides by collision, the sides cleared by a new collision, the horizontal flip of
  * the sides of a cell, the own marks of a cell beside those of its tile, a map placed elsewhere and the closed map
- * (REQ-MAP-021, REQ-MAP-023, ADR-0423).
+ * (REQ-MAP-021, REQ-MAP-023, ADR-0424).
  */
 final class TileSidesMarksTest
 {

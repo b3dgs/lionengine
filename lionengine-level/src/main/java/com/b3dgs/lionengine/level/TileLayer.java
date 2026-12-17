@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.tilemap.TileOrientation;
  * </p>
  *
  * <p>
- * A layer may hold the own marks of its cells (REQ-MAP-023, ADR-0423), a mask of 32 marks per cell, the mark {@code n}
+ * A layer may hold the own marks of its cells (REQ-MAP-023, ADR-0424), a mask of 32 marks per cell, the mark {@code n}
  * the bit {@code 1 << n}, given to the {@link TileMarks} of its map by {@link LevelMaps}. In a level file they are the
  * optional member {@code marks} of the layer, rows of text as {@code rows}: {@code marks[ty]} the row {@code ty}, its
  * cells separated by one space, {@code .} for a cell without own mark, else its mask in lower-case hexadecimal without
@@ -170,7 +170,7 @@ public final class TileLayer implements LevelLayer
     }
 
     /**
-     * Creates a tile layer with the own marks of its cells (REQ-MAP-023, ADR-0423).
+     * Creates a tile layer with the own marks of its cells (REQ-MAP-023, ADR-0424).
      *
      * @param name The name, unique in its level (never {@code null} or empty).
      * @param tileset The key of the tileset file of the layer (never {@code null}).
@@ -291,7 +291,7 @@ public final class TileLayer implements LevelLayer
     }
 
     /**
-     * Creates a tile layer from the cells of a tile map and the own marks of its cells (REQ-MAP-023, ADR-0423): its
+     * Creates a tile layer from the cells of a tile map and the own marks of its cells (REQ-MAP-023, ADR-0424): its
      * size, the tile and the orientation of each cell, and the own marks of each cell ({@link TileMarks#getOwn(int,
      * int)}), the marks of the tiles staying in the tileset.
      *
@@ -376,7 +376,7 @@ public final class TileLayer implements LevelLayer
     }
 
     /**
-     * Returns the own marks of a cell (REQ-MAP-023, ADR-0423).
+     * Returns the own marks of a cell (REQ-MAP-023, ADR-0424).
      *
      * @param tx The column, from {@code 0} on the left.
      * @param ty The row, from {@code 0} at the bottom.
@@ -391,7 +391,7 @@ public final class TileLayer implements LevelLayer
     }
 
     /**
-     * Tells whether a cell of the layer has a mark (REQ-MAP-023, ADR-0423).
+     * Tells whether a cell of the layer has a mark (REQ-MAP-023, ADR-0424).
      *
      * @return {@code true} if a cell has a mark; the level file then has the {@code marks} of the layer.
      * @since 11.0.0

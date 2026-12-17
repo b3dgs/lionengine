@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.physics;
 
 /**
  * A {@link SideQuery} over a fixed list of sided boxes, compared one by one: the reference of the contract, for the
- * tests of the collision systems (ADR-0045, ADR-0423).
+ * tests of the collision systems (ADR-0045, ADR-0424).
  *
  * <p>
  * Public in the {@code physics} test JAR. Finds the boxes of the list that overlap the area by

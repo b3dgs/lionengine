@@ -107,11 +107,11 @@ import com.b3dgs.lionengine.physics.SlopeQuery;
  * surfaces in its sweep; every swept mover then has the Y pass of its end position when slopes are set. Each allowance
  * uses the steepness {@code k} of its slope ({@link SlopePass#getSteepness(Slope)}): a mover that stood on a slope
  * steps onto the solid shapes and snaps down by {@code k} times half the width of its box plus its horizontal move,
- * {@code k} of the slope it stood on (REQ-STD-023, ADR-0423).
+ * {@code k} of the slope it stood on (REQ-STD-023, ADR-0424).
  * </p>
  *
  * <p>
- * Sided cells (REQ-MAP-021, REQ-STD-023, ADR-0423), by {@link SidePass}: a cell blocks a mover crossing one of its
+ * Sided cells (REQ-MAP-021, REQ-STD-023, ADR-0424), by {@link SidePass}: a cell blocks a mover crossing one of its
  * solid sides from outside, the box of the mover beyond that side at its previous position. In the X pass, a solid left
  * side stops a mover moving right as a solid shape does, a solid right side one moving left; in the Y pass, a solid
  * bottom side stops a mover moving up, and a solid top side is a floor by the rule of the platforms. A swept mover
@@ -682,7 +682,7 @@ final class TilePushOut
      * Returns the highest top of the solid shapes a mover steps onto on X: a mover grounded at the previous step whose
      * point, the middle of the bottom of its box, stood on a slope at its reference ({@link #steepness}) is not stopped
      * on X by a solid shape whose top is at most the steepness of that slope times half the width of its box plus its
-     * horizontal move, plus {@value SlopePass#TOLERANCE} m above its bottom there (ADR-0263, ADR-0423).
+     * horizontal move, plus {@value SlopePass#TOLERANCE} m above its bottom there (ADR-0263, ADR-0424).
      *
      * @param x The horizontal position of the mover, in meters.
      * @param previousX The previous horizontal position of the mover, in meters.

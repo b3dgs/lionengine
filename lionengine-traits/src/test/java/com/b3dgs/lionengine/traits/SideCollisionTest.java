@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.physics.TileSides;
  * through from the right; a ceiling only stops a jump from below and lets a mover fall through it from above; a slope
  * tile with a wall; landing on a sided top, walking along a row of them and jumping through them from below; a mover
  * inside a cell is not pushed by a side it was not beyond; swept or not; the same results with the IDs reversed
- * (REQ-MAP-021, REQ-STD-023, ADR-0423).
+ * (REQ-MAP-021, REQ-STD-023, ADR-0424).
  */
 final class SideCollisionTest
 {

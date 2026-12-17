@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * The content of a tileset file ({@value TilesetLoader#FORMAT}): its image and grid, and the properties of its tiles,
  * read by {@link TilesetLoader}, written by {@link TilesetWriter}, set on the {@link Tileset} of each map created over
  * its sheet by {@link #apply(Tileset)} (REQ-MAP-020, REQ-MAP-021, REQ-MAP-022, REQ-MAP-023, ADR-0028, ADR-0388,
- * ADR-0423).
+ * ADR-0424).
  *
  * <p>
  * The tiles are the {@code columns * rows} cells of the grid, numbered row by row from the top-left cell of the image,
