@@ -429,6 +429,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0420`](0420-the-playtest-scripts-and-report-of-the-editor.md) — The playtest scripts and report of the editor: the hook `PlaytestGame` a launcher gives, the format `lionengine.playtest`, the run at the fixed step, the report `lionengine.playtest-report`, the command `playtest`, `ViewPlatform` moved to the root package of `editor` (ACCEPTED, 2026-12-16).
 - [`ADR-0421`](0421-the-playtest-tools-of-the-agent-server.md) — The playtest tools of the agent server: `playtest_probes` and `playtest`, a script from a file or inline run on the levels as edited, the report then the pictures as image contents (ACCEPTED, 2026-12-16).
 - [`ADR-0422`](0422-fox-hop-playtest-hook-and-meadow-scripts.md) — Fox Hop's playtest hook and the scripts of its meadow: `ScriptedPlay` in the game, the hook registered by `FoxHopEditor`, the scripts reaching the den and hopping over the first gap (ACCEPTED, 2026-12-16).
+- [`ADR-0423`](0423-the-editor-modules-in-the-agent-pack.md) — The editor modules in the agent pack: the signatures of `lionengine-editor` and `lionengine-editor-swing`, the editor part of the API index and the task "Give a game its editor launcher", for the editor launcher of a game only; the engine ships no default font (ACCEPTED, 2026-12-17).
 - [`ADR-0432`](0432-the-frame-comparison-of-graphics.md) — The frame comparison of `graphics`: `FrameComparison` and `FrameDifference` compare a captured frame with a reference within a tolerance per channel, a share of different pixels and a mask, and draw the picture of the differences (ACCEPTED, 2026-12-17).
 - [`ADR-0433`](0433-the-playtest-runs-at-the-update-rate-of-the-game.md) — The playtest runs at the update rate of the game: `PlaytestGame.getUpdateRate()`, the limit of one hour of steps at the rate, the member `rate` of the report (ACCEPTED, 2026-12-17).
 
@@ -596,6 +597,7 @@ Every ADR keeps `Status: ACCEPTED` and its text unchanged as history, so the sta
 | [`ADR-0397`](0397-ci-test-selection-and-build-timings.md) | [`ADR-0395`](0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md) decisions 1 to 4 (in part) | standard test selection, conditional Android verification and the exception for Android instrumentation tests |
 | [`ADR-0399`](0399-a-full-build-job-without-a-runner-is-optional.md) | [`ADR-0395`](0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md) decision 3 (in part) | a full-build job that gets no runner (macOS desktop, Windows ARM64) passes the required check with a warning |
 | [`ADR-0402`](0402-edit-session-module-protocol-and-pairing.md) | [`ADR-0330`](0330-engine-editor-scope-and-organization.md) decision 7 (in part) | the session of the desktop editor in a module `edit-session` of its own, not in `edit-live` |
+| [`ADR-0423`](0423-the-editor-modules-in-the-agent-pack.md) | [`ADR-0405`](0405-agent-pack-for-game-repositories.md) decision 5 (in part) | the editor modules and the editor part of the API index are in the agent pack |
 
 <!-- generated:end supersession-map -->
 

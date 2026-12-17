@@ -26,6 +26,9 @@ game repository: they are replaced as a whole when the pinned engine revision ch
 - Shared game code depends on no platform, renderer, input or audio backend: only a launcher does (`modules.md`).
 - Java 21 language and APIs only, whatever JDK runs the build: the same sources run on Android.
 - Every text a player sees comes from strings files (`lionengine.strings`), one per language, never from the code.
+- The engine ships no font, neither a default one nor a character set: a game brings its own font image (a grid
+  sheet for `BitmapFont`, or a BMFont file for `FontLoader`) and the characters it draws, its own choice, and checks
+  that its strings use only those characters.
 - Data files are strict JSON with `format` and `version`.
 - A capability the engine lacks is not worked around in the game: report it as an engine change request with the
   code that needs it and the pinned revision.
@@ -42,6 +45,7 @@ Read the least that answers the question; no file but this one is meant to be re
 | 4 | `examples.txt` | The path of the example named by the task, to read that one file from the engine repository at the pinned revision when the notes are not enough. |
 | - | [`guide.md`](guide.md) | First contact only: how the engine works (loop, scenes, world, rendering) and the path from nothing to a small game. |
 | - | [`modules.md`](modules.md) | Which Maven module to depend on, and what it brings. |
+| - | `areas/210-editor.md` | The editor launcher of a game (task "Give a game its editor launcher"): the window, `validate` in CI, the agent server `serve`, playtest scripts and their hook. |
 
 Searching is cheaper than reading: `grep -n "Animator" tasks.md api/*.txt`, then open the lines around the match.
 
@@ -63,6 +67,7 @@ folder as a whole.
 
 ## Not in the pack
 
-The editor modules, the showcase games, the engine's own decisions and requirements, and its build rules: a game does
-not need them. The Android frontends are source modules of the engine's Gradle build (`modules.md`): their public
+The showcase games, the engine's own decisions and requirements, and its build rules: a game does not need them. The
+editor modules are in the pack (`api/lionengine-editor.txt`, `api/lionengine-editor-swing.txt`) for the editor
+launcher of a game only; its game code never depends on them. The Android frontends are source modules of the engine's Gradle build (`modules.md`): their public
 signatures are in `api/`, their sources come from an engine checkout at build time.

@@ -1,0 +1,384 @@
+# lionengine-editor: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.editor
+
+record DataFile(String source, JsonValue root, Resources resources, ResourceKey key)
+interface EditorExtension
+  void register(EditorRegistry registry)
+final class EditorLauncher
+  static void main(String[] args)
+  static void run(String[] args, EditorExtension... extensions)
+  static int launch(String[] args, PrintStream out, PrintStream err, EditorExtension... extensions)
+  static int launch(String[] args, InputStream in, PrintStream out, PrintStream err, EditorExtension... extensions)
+interface EditorPictures
+  PixelBuffer draw(EditDocument document, EditorRegistry registry, Resources resources, int width, int height, int steps)
+final class EditorRegistry
+  static final int DEFAULT_LOGICAL_WIDTH
+  static final int DEFAULT_LOGICAL_HEIGHT
+  static final double DEFAULT_PIXELS_PER_METER
+  EditorRegistry()
+  void addFormat(String format, FormatReader reader)
+  void addFormat(String format, Schema schema, FormatReader reader)
+  void addRoot(String folder)
+  List<String> getRoots()
+  void addAction(Action action)
+  List<Action> getActions()
+  void addTileCount(ResourceKey rules, int tileCount)
+  int getTileCount(ResourceKey rules)
+  List<String> getFormats()
+  FormatReader getReader(String format)
+  EditFormat getEditFormat(String format)
+  Schema getSchema(String format)
+  void addInspector(Schema schema, String inspector)
+  void addInspector(Parameter.Type type, String inspector)
+  String getInspector(Schema schema)
+  String getInspector(Parameter.Type type)
+  void setLogicalFrame(int width, int height)
+  int getLogicalWidth()
+  int getLogicalHeight()
+  void setPixelsPerMeter(double pixelsPerMeter)
+  double getPixelsPerMeter()
+  void setPictures(EditorPictures pictures)
+  EditorPictures getPictures()
+  void setPlaytest(PlaytestGame playtest)
+  PlaytestGame getPlaytest()
+  void addObjectSprite(ResourceKey object, ResourceKey sheet, String animation)
+  ObjectSprite getObjectSprite(ResourceKey object)
+  void setLevelProperties(Schema properties)
+  Schema getLevelProperties()
+  void setLevelObjects(Registry<?> kinds)
+  List<String> getLevelObjectIds()
+  Schema getLevelObjectSchema(String id)
+  void addImport(LevelImport entry)
+  List<LevelImport> getImports()
+  void addKindSprite(String id, ResourceKey sheet, String animation)
+  ObjectSprite getKindSprite(String id)
+  World getWorld()
+  TraitFactoryRegistry getTraits()
+final class EngineExtension implements EditorExtension
+  EngineExtension()
+  void register(EditorRegistry registry)
+interface FormatReader
+  void read(DataFile file)
+record ImportReport(File level, List<File> written, List<String> review)
+  boolean hasReview()
+record LevelImport(String type, String property, String value, ResourceKey file, String id)
+final class LevelImporter
+  static final String TILED
+  static final String LDTK
+  LevelImporter(EditorRegistry registry)
+  ImportReport importLevel(File source, String level, double tileSize, File folder)throws IOException
+record ObjectSprite(ResourceKey sheet, String animation)
+record PlaytestContext(ResourceKey level, Resources resources, Long seed, Platform platform, RenderBackend backend, Log log)
+interface PlaytestGame
+  default int getUpdateRate()
+  List<PlaytestProbe> getProbes()
+  PlaytestRun start(PlaytestContext context)
+record PlaytestProbe(String name, PlaytestProbe.Type type, String unit, String description, boolean event)
+  static final String ENDED
+  enum Type
+    NUMBER, BOOLEAN, TEXT
+  static PlaytestProbe number(String name, String unit, String description)
+  static PlaytestProbe bool(String name, String description)
+  static PlaytestProbe text(String name, String description)
+  static PlaytestProbe event(String name, String description)
+interface PlaytestRun extends AutoCloseable
+  void step(ActionFrame input)
+  Object getValue(String probe)
+  boolean isEnded()
+  void draw()
+  void close()
+record Problem(File file, int line, int column, String path, String id, String parameter, String message)
+record ProjectFile(File file, String format, Problem problem)
+  boolean hasFormat()
+  boolean hasProblem()
+final class Validator
+  Validator(EditorRegistry registry)
+  ProjectFile check(File file)throws IOException
+final class ViewPlatform implements Platform
+  ViewPlatform(int logicalWidth, int logicalHeight, LogSink logSink)
+  void iterate()
+  void close()
+  <T> T getCapability(Class<T> type)
+  boolean hasCapability(Class<?> type)
+  void start(LoopDriver driver, Inbox inbox)
+  void attach(RenderBackend backend)
+  ThreadWorkerPool getWorkerPool()
+  LogSink getLogSink()
+  void addCloseListener(CloseListener listener)
+  void removeCloseListener(CloseListener listener)
+  void addDisplayListener(DisplayListener listener)
+  void removeDisplayListener(DisplayListener listener)
+  void addFocusListener(FocusListener listener)
+  void removeFocusListener(FocusListener listener)
+  void addLifecycleListener(LifecycleListener listener)
+  void removeLifecycleListener(LifecycleListener listener)
+  boolean isSupported(ScreenMode screenMode)
+  List<DisplayMode> getDisplayModes()
+  DisplayRequest apply(DisplayRequest request)
+  EffectiveResult getEffectiveResult()
+  PresentationGeometry getPresentationGeometry()
+  int getLogicalWidth()
+  int getLogicalHeight()
+  int getSurfaceWidth()
+  int getSurfaceHeight()
+final class Workspace
+  Workspace(EditorRegistry registry, List<File> folders)
+  EditorRegistry getRegistry()
+  List<File> getFolders()
+  List<ProjectFile> getFiles()
+  ProjectFile getFile(File file)
+  Resources getResources(File file)
+  List<Problem> getProblems()
+  boolean canOpen(File file)
+  EditDocument open(File file)throws IOException
+  EditDocument getDocument(File file)
+  List<File> getOpened()
+  OperationGroup apply(File file, OperationGroup group)
+  OperationGroup apply(File file, OperationGroup group, boolean merge)
+  OperationGroup undo(File file)
+  OperationGroup redo(File file)
+  boolean isChanged(File file)
+  boolean hasChanges()
+  void save(File file)throws IOException
+  int saveAll()throws IOException
+  void close(File file)
+  List<File> checkDisk()throws IOException
+  EditDocument reload(File file)throws IOException
+  Journal getJournal()
+  void writeJournal(File file)throws IOException
+  void addListener(WorkspaceListener listener)
+  void removeListener(WorkspaceListener listener)
+enum WorkspaceChange
+  PROBLEM, OPENED, CHANGED, SAVED, RELOADED, CONFLICT, CLOSED
+interface WorkspaceListener
+  void notifyWorkspaceChanged(WorkspaceChange change, File file)
+
+package com.b3dgs.lionengine.editor.inspector
+
+final class InspectorModel
+  InspectorModel(Workspace workspace, File file)
+  File getFile()
+  int getRevision()
+  List<InspectorRow> getRows()
+  String getInspector()
+  boolean isBasicOnly()
+  void setBasicOnly(boolean basicOnly)
+  boolean refresh()
+  OperationGroup change(InspectorRow row, Object value)
+  OperationGroup drag(InspectorRow row, Object value)
+  void endGesture()
+  OperationGroup reset(InspectorRow row)
+  OperationGroup add(InspectorRow list, ValuePrompt prompt)
+  OperationGroup remove(InspectorRow row)
+  OperationGroup move(InspectorRow element, int index)
+  OperationGroup put(InspectorRow map, String key, ValuePrompt prompt)
+  OperationGroup rename(InspectorRow entry, String key)
+  OperationGroup setForm(InspectorRow union, int form, ValuePrompt prompt)
+  OperationGroup setAlternative(InspectorRow row, int alternative, ValuePrompt prompt)
+  OperationGroup setRange(InspectorRow range, boolean split)
+  List<String> getResourceKeys()throws IOException
+final class InspectorRow
+  RowKind getKind()
+  String getName()
+  FieldPath getPath()
+  String getPointer()
+  Parameter<?> getParameter()
+  Alternatives getAlternatives()
+  JsonValue getValue()
+  boolean isDefault()
+  Object getDefault()
+  Unit getUnit()
+  Number getMin()
+  Number getMax()
+  BigDecimal getStep()
+  String getDescription()
+  boolean isBasic()
+  boolean isRequired()
+  List<String> getChoices()
+  List<String> getKeyChoices()
+  int getForm()
+  String getNotBelow()
+  String getSameCount()
+  List<InspectorRow> getRows()
+  String getInspector()
+  String getKey()
+  int getIndex()
+  InspectorRow getParent()
+  boolean canAdd()
+  boolean canRemove()
+  boolean canReset()
+enum RowKind
+  INTEGER, LONG, REAL, RANGE, BOOLEAN, CHOICE, TEXT, RESOURCE_KEY, REGISTRY_ID, COLOR, GROUP, REGISTERED, LIST, MAP, UNION, VALUE, ALTERNATIVES, CUSTOM, READ_ONLY
+interface ValuePrompt
+  JsonValue ask(String pointer, Parameter<?> parameter)
+
+package com.b3dgs.lionengine.editor.session
+
+interface AttachmentListener
+  default void attached(SessionHello hello)
+  default void linked(List<File> different, List<String> leftOut)
+  default void skipped(String key, String reason)
+  default void refused(File file, String message, boolean undone)
+  default void state(boolean paused, int slowdown)
+  default void ended(String reason)
+final class GameAttachment implements AutoCloseable
+  static final String SKIPPED
+  static final String NO_FILE
+  GameAttachment(Workspace workspace, AttachmentListener listener, NetworkTime time)
+  void connect(SessionWay way, NetAddress game, String code, String editorName)
+  void connect(Transport transport, NetAddress game, String code, String editorName)
+  void update()
+  boolean isAttached()
+  SessionHello getHello()
+  List<File> getLinked()
+  List<File> getDifferent()
+  List<String> getLeftOut()
+  int sendProjectVersion(File file)
+  void pause()
+  void resume()
+  void step()
+  void setSlowdown(int slowdown)
+  void close()
+
+package com.b3dgs.lionengine.editor.view
+
+final class EngineView
+  static final double SCALE_NORMAL
+  static final double SCALE_HALF
+  static final double SCALE_QUARTER
+  EngineView(RenderBackend backend, int logicalWidth, int logicalHeight, ViewSceneFactory factory, Clock clock, Log log)
+  GameLoop getLoop()
+  ViewScene getScene()
+  void setFrameListener(FrameListener listener)
+  void play()
+  void pause()
+  boolean isPaused()
+  void step()
+  void setTimeScale(double scale)
+  double getTimeScale()
+  long getSteps()
+  boolean isActive()
+  void close()
+interface FrameListener
+  void framePresented(RenderBackend backend)
+record LevelMarker(int layer, int index, LevelObject object, boolean drawn)
+final class LevelPreview implements ViewScene
+  static final int MIN_ZOOM
+  static final int MAX_ZOOM
+  static final int NO_CELL
+  LevelPreview(EditDocument document, EditorRegistry registry, Resources resources, TextureStore textures, int logicalWidth, int logicalHeight)
+  boolean reload(EditDocument document)
+  String getRefusal()
+  Level getLevel()
+  TileMap getMap(int layer)
+  long[] getObjects()
+  List<LevelMarker> getMarkers()
+  List<LevelShape> getShapes(int layer)
+  World getWorld()
+  TraitFactoryRegistry getTraits()
+  void setLayerVisible(String name, boolean visible)
+  boolean isLayerVisible(String name)
+  void setPosition(double x, double y)
+  double getX()
+  double getY()
+  void setZoom(int value)
+  int getZoom()
+  double getScale()
+  double toMetersX(double frameX)
+  double toMetersY(double frameY)
+  double toFrameX(double metersX)
+  double toFrameY(double metersY)
+  int getColumn(double frameX)
+  int getRow(double frameY)
+  void update(double stepSeconds)
+  void render(CommandBuffer buffer, double alpha)
+  void close()
+final class ObjectPreview implements ViewScene
+  static final int MIN_ZOOM
+  static final int MAX_ZOOM
+  static final int NO_BACKGROUND
+  ObjectPreview(EditDocument document, EditorRegistry registry, Resources resources, TextureStore textures, int logicalWidth, int logicalHeight)
+  boolean reload(EditDocument document)
+  String getRefusal()
+  World getWorld()
+  TraitFactoryRegistry getTraits()
+  long getObject()
+  boolean setSprite(ObjectSprite value, EditDocument document)
+  ObjectSprite getObjectSprite()
+  AnimatedSprite getSprite()
+  String getSpriteRefusal()
+  void setShapesVisible(boolean visible)
+  boolean isShapesVisible()
+  void setSpriteVisible(boolean visible)
+  boolean isSpriteVisible()
+  void setZoom(int value)
+  int getZoom()
+  double getScale()
+  void setBackground(int rgb)
+  int getBackground()
+  void update(double stepSeconds)
+  void render(CommandBuffer buffer, double alpha)
+  void close()
+final class ParticlePreview implements ViewScene
+  static final double PIXELS_PER_METER
+  static final int CAPACITY
+  static final long SEED
+  static final int BURST_PARTICLES
+  static final int MIN_ZOOM
+  static final int MAX_ZOOM
+  static final int NO_BACKGROUND
+  ParticlePreview(EditDocument document, TextureStore textures, int logicalWidth, int logicalHeight)
+  boolean reload(EditDocument document)
+  String getRefusal()
+  ParticleEmitter getEmitter()
+  void restart()
+  void burst()
+  void setPosition(double metersX, double metersY)
+  double toMetersX(double frameX)
+  double toMetersY(double frameY)
+  void setZoom(int value)
+  int getZoom()
+  double getScale()
+  void setBackground(int rgb)
+  int getBackground()
+  void update(double stepSeconds)
+  void render(CommandBuffer buffer, double alpha)
+  void close()
+final class SheetPreview implements ViewScene
+  static final int MIN_ZOOM
+  static final int MAX_ZOOM
+  static final int NO_BACKGROUND
+  static final int NO_CELL
+  SheetPreview(EditDocument document, Resources resources, TextureStore textures, int logicalWidth, int logicalHeight)
+  boolean reload(EditDocument document)
+  String getRefusal()
+  SpriteSheet getSheet()
+  AnimatedSprite getSprite()
+  List<String> getAnimationNames()
+  void selectAnimation(String name)
+  String getSelectedAnimation()
+  void setMode(Mode value)
+  Mode getMode()
+  int getImageX()
+  int getImageY()
+  int getCellAt(double frameX, double frameY)
+  void setZoom(int value)
+  int getZoom()
+  void setBackground(int rgb)
+  int getBackground()
+  void update(double stepSeconds)
+  void render(CommandBuffer buffer, double alpha)
+  void close()
+  enum Mode
+    SHEET, ANIMATION
+final class ViewPictures implements EditorPictures
+  ViewPictures()
+  PixelBuffer draw(EditDocument document, EditorRegistry registry, Resources resources, int width, int height, int steps)
+interface ViewScene
+  void update(double stepSeconds)
+  void render(CommandBuffer buffer, double alpha)
+  default void close()
+interface ViewSceneFactory
+  ViewScene create(RenderBackend backend)
