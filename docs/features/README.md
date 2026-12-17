@@ -73,6 +73,15 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | E7 | [`editor-agents.md`](editor-agents.md) | `editor`; batch 3 `showcase-editor` | REQ-EDIT-010, REQ-EDIT-006 |
 | E7 | [`editor-distribution.md`](editor-distribution.md) | none of the engine; `scripts`, `.github/workflows` | REQ-EDIT-011 |
 | later (editor) | [`playtest-bots.md`](playtest-bots.md) | `editor`, `examples`; batch 3 `showcase`, `showcase-editor` | REQ-EDIT-013, REQ-EDIT-010 |
+| 6 | [`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md) | `physics`, `tilemap`, `traits`, `level`, `examples` | REQ-MAP-021 to REQ-MAP-023, REQ-STD-023 |
+| 6 | [`ropes-and-climbing-edges.md`](ropes-and-climbing-edges.md) | `traits`, `examples` | REQ-STD-024 |
+| 6 | [`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md) | `traits`, `level`, `composition`, `examples` | REQ-STD-025, REQ-EDIT-014 |
+| 6 | [`debug-tiles-and-markers.md`](debug-tiles-and-markers.md) | `debug`, `examples` | REQ-DEBUG-005 |
+| 6 | [`reference-checks.md`](reference-checks.md) | `graphics`, `editor`, `examples` | REQ-FE-005, REQ-EDIT-013 (amended) |
+| 6 | [`learnt-tiling-and-blocks.md`](learnt-tiling-and-blocks.md) | `tilemap`, `examples` | REQ-MAP-024, REQ-MAP-025 |
+| 6, editor | [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md) | `editor`, `editor-swing`, `edit-live`, `examples` | REQ-EDIT-015, REQ-EDIT-016 |
+| 6, E3 | [`themes.md`](themes.md) | batch 1 `graphics`, `editor`, `examples`; batch 2 `graphics`, `editor`, `editor-swing` | REQ-RASTER-006, REQ-RASTER-007 |
+| 6 | [`level-streaming.md`](level-streaming.md) | `level`, `composition`, `examples` | REQ-SCENE-009 |
 
 <!-- generated:end feature-pages -->
 
@@ -157,6 +166,15 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | E7 | [`editor-agents.md`](editor-agents.md) | 3 | 1 to 3 | none |
 | E7 | [`editor-distribution.md`](editor-distribution.md) | 2 | 1 to 2 | none |
 | later (editor) | [`playtest-bots.md`](playtest-bots.md) | 3 | 1 to 3 | none |
+| 6 | [`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md) | 1 | none | 1 (sides, steep slopes, marks and the ground probe) |
+| 6 | [`ropes-and-climbing-edges.md`](ropes-and-climbing-edges.md) | 1 | none | 1 (hanging on ropes and edges) |
+| 6 | [`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md) | 1 | none | 1 (projectiles, entries, checkpoints and exits) |
+| 6 | [`debug-tiles-and-markers.md`](debug-tiles-and-markers.md) | 1 | none | 1 (tile collision and level markers) |
+| 6 | [`reference-checks.md`](reference-checks.md) | 1 | none | 1 (frame comparison and the playtest rate) |
+| 6 | [`learnt-tiling-and-blocks.md`](learnt-tiling-and-blocks.md) | 1 | none | 1 (tiling learnt and blocks) |
+| 6, editor | [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md) | 1 | none | 1 (brush, blocks, marks, markers, stage map and the import of a picture) |
+| 6, E3 | [`themes.md`](themes.md) | 2 | none | 2 (theme file and fade; generator and editor of themes) |
+| 6 | [`level-streaming.md`](level-streaming.md) | 1 | none | 1 (the next level loaded during the play) |
 
 <!-- generated:end batch-status -->
 
