@@ -2,7 +2,7 @@
 
 **Status: VALIDATED — generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate with `python3 -I scripts/generate-docs.py`.**
 
-Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on the smallest set: a module brings the engine modules it depends on. Shared game code depends on no platform, renderer, input or audio backend (`*-awt`, `*-lwjgl`, `*-opengl`, `*-glfw`, `*-sdl`, `*-javasound`, the Android modules): only a launcher does.
+Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on the smallest set: a module brings the engine modules it depends on. Shared game code depends on no platform, renderer, input or audio backend (`*-awt`, `*-lwjgl`, `*-opengl`, `*-glfw`, `*-sdl`, `*-javasound`, the Android modules): only a launcher does. The editor modules are desktop tools: only the editor launcher of a game, a desktop module of its own, depends on them, never the game code or an Android build.
 
 | Module | Content | Engine modules it depends on | Scope |
 |---|---|---|---|
@@ -24,6 +24,8 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
         live reloaders | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-ecs`, `lionengine-camera`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-ui`, `lionengine-level` | compile |
 | `lionengine-edit-session` | Session of the desktop editor attached to a running game in a development build: the protocol, the
         game side over the in-game editor and the editor side | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-edit-live`, `lionengine-network` | compile |
+| `lionengine-editor` | Headless engine editor: extension registry, command line (schema, validate) | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-resources-file`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics`, `lionengine-graphics`, `lionengine-render-api`, `lionengine-render-awt`, `lionengine-platform-api`, `lionengine-platform-awt`, `lionengine-graphics-imageio`, `lionengine-input-api`, `lionengine-tilemap`, `lionengine-inventory`, `lionengine-inventory-ui`, `lionengine-runtime`, `lionengine-edit-live`, `lionengine-edit-session`, `lionengine-network`, `lionengine-camera`, `lionengine-debug`, `lionengine-level`, `lionengine-composition` | editor launcher |
+| `lionengine-editor-swing` | Desktop editor on Swing and FlatLaf: the window over the editor workspace | `lionengine-editor`, `lionengine-edit-session`, `lionengine-network`, `lionengine-platform-awt`, `lionengine-render-awt` | editor launcher |
 | `lionengine-graphics` | Graphics | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-camera` | compile |
 | `lionengine-graphics-imageio` | Optional desktop image decoder on ImageIO, registered explicitly | `lionengine-graphics` | compile |
 | `lionengine-input-api` | Input contracts | `lionengine-core`, `lionengine-resources` | compile |
