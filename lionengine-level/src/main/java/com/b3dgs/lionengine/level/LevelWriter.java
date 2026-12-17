@@ -109,6 +109,15 @@ public final class LevelWriter
                 writer.value(tiles.getRow(ty));
             }
             writer.endArray();
+            if (tiles.hasMarks())
+            {
+                writer.name(LevelSchema.MARKS.getName()).beginArray();
+                for (int ty = 0; ty < height; ty++)
+                {
+                    writer.value(tiles.getMarksRow(ty));
+                }
+                writer.endArray();
+            }
         }
         else if (layer instanceof final ObjectLayer objects)
         {

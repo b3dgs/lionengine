@@ -17,7 +17,9 @@
 package com.b3dgs.lionengine.physics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -89,7 +91,7 @@ final class SlopeTest
     }
 
     /**
-     * A center that is not finite, a size negative or not finite, or a height outside {@code [0, 1]} or not a number,
+     * A center that is not finite, a size negative or not finite, or a height outside {@code [-1, 2]} or not a number,
      * is refused and leaves the slope unchanged.
      *
      * @param width The width.
@@ -100,8 +102,8 @@ final class SlopeTest
     @ParameterizedTest
     @CsvSource(
     {
-        "1, NaN, 0, 1", "1, Infinity, 0, 1", "-0.5, 0, 0, 1", "NaN, 0, 0, 1", "Infinity, 0, 0, 1", "1, 0, -0.1, 1",
-        "1, 0, 0, 1.1", "1, 0, NaN, 1", "1, 0, 0, NaN", "1, 0, Infinity, 0", "1, 0, 0, -Infinity"
+        "1, NaN, 0, 1", "1, Infinity, 0, 1", "-0.5, 0, 0, 1", "NaN, 0, 0, 1", "Infinity, 0, 0, 1", "1, 0, -1.1, 1",
+        "1, 0, 0, 2.1", "1, 0, NaN, 1", "1, 0, 0, NaN", "1, 0, Infinity, 0", "1, 0, 0, -Infinity"
     })
     void testInvalid(double width, double x, double left, double right)
     {
@@ -130,9 +132,9 @@ final class SlopeTest
         assertEquals("Slope size is negative or not finite: -1.0, 1.0",
                      assertThrows(IllegalArgumentException.class,
                                   () -> slope.set(0.0, 0.0, -1.0, 1.0, 0.0, 0.0)).getMessage());
-        assertEquals("Slope height not in [0, 1]: 0.0, 2.0",
+        assertEquals("Slope height not in [-1, 2]: 0.0, 2.5",
                      assertThrows(IllegalArgumentException.class,
-                                  () -> slope.set(0.0, 0.0, 1.0, 1.0, 0.0, 2.0)).getMessage());
+                                  () -> slope.set(0.0, 0.0, 1.0, 1.0, 0.0, 2.5)).getMessage());
         assertEquals("Slope coordinate is not a number",
                      assertThrows(IllegalArgumentException.class, () -> slope.getSurfaceY(Double.NaN)).getMessage());
     }
@@ -210,5 +212,66 @@ final class SlopeTest
         assertEquals(expected, flat.overlaps(area));
         assertEquals(expected, new Box(0.0, 0.0, 1.0, 1.0).overlaps(area));
         assertThrows(IllegalArgumentException.class, () -> flat.overlaps(null));
+    }
+
+    /**
+     * The heights at the ends of the range are accepted, and {@link Slope#isHeight(double)} tells the range.
+     */
+    @Test
+    void testRange()
+    {
+        final Slope slope = new Slope(0.5, 0.5, 1.0, 1.0, Slope.MIN_HEIGHT, Slope.MAX_HEIGHT);
+
+        assertEquals(-1.0, slope.getLeft());
+        assertEquals(2.0, slope.getRight());
+        assertEquals(3.0, slope.getGradient());
+        assertTrue(Slope.isHeight(-1.0));
+        assertTrue(Slope.isHeight(2.0));
+        assertFalse(Slope.isHeight(Math.nextDown(-1.0)));
+        assertFalse(Slope.isHeight(Math.nextUp(2.0)));
+        assertFalse(Slope.isHeight(Double.NaN));
+    }
+
+    /**
+     * The floor of a steep slope of 1 m at {@code [2, 3] x [1, 2]}: the line where it is in the box, the top of the box
+     * where the line is above it, the bottom where the line is under it, with no floor there; the end heights beyond
+     * the edges, clipped the same way (REQ-MAP-022).
+     *
+     * @param left The left height.
+     * @param right The right height.
+     * @param atX The horizontal coordinate.
+     * @param expected The expected vertical coordinate of the floor.
+     * @param floor The expected floor test.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "0, 2, 2, 1, true", "0, 2, 2.25, 1.5, true", "0, 2, 2.5, 2, true", "0, 2, 2.75, 2, true", "0, 2, 3, 2, true",
+        "-1, 1, 2, 1, false", "-1, 1, 2.25, 1, false", "-1, 1, 2.5, 1, true", "-1, 1, 2.75, 1.5, true",
+        "-1, 1, 3, 2, true", "1, -1, 2.25, 1.5, true", "1, -1, 2.5, 1, true", "1, -1, 2.75, 1, false",
+        "2, -1, 2.5, 1.5, true", "0, 2, 1, 1, true", "0, 2, 9, 2, true", "-1, 1, -Infinity, 1, false",
+        "-1, -1, 2.5, 1, false", "2, 2, 2.5, 2, true", "0.5, 2, 2.5, 2, true"
+    })
+    void testSteepFloor(double left, double right, double atX, double expected, boolean floor)
+    {
+        final Slope slope = new Slope(2.5, 1.5, 1.0, 1.0, left, right);
+
+        assertEquals(expected, slope.getSurfaceY(atX));
+        assertEquals(floor, slope.hasFloor(atX));
+    }
+
+    /**
+     * The gradient is the rise over the run in sides of the box, and a coordinate that is not a number is refused by
+     * the floor test too.
+     */
+    @Test
+    void testGradient()
+    {
+        assertEquals(1.0, new Slope(0.5, 0.5, 1.0, 1.0, 0.0, 1.0).getGradient());
+        assertEquals(-0.5, new Slope(0.5, 0.5, 1.0, 1.0, 1.0, 0.5).getGradient());
+        assertEquals(2.0, new Slope(0.5, 0.5, 1.0, 1.0, -1.0, 1.0).getGradient());
+        assertEquals(0.0, new Slope().getGradient());
+        final Slope slope = new Slope();
+        assertThrows(IllegalArgumentException.class, () -> slope.hasFloor(Double.NaN));
     }
 }

@@ -23,16 +23,19 @@ import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.Unit;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
+import com.b3dgs.lionengine.physics.Slope;
 
 /**
  * The parameters of a tileset file, declared once: names, types, units, ranges and requirements, read by
- * {@link TilesetLoader} (REQ-MAP-020, REQ-EDIT-002, ADR-0331, ADR-0388).
+ * {@link TilesetLoader} (REQ-MAP-020, REQ-MAP-021, REQ-MAP-022, REQ-MAP-023, REQ-EDIT-002, ADR-0331, ADR-0388,
+ * ADR-0423).
  *
  * <p>
  * The image and its grid have the members of a sheet file, but {@code columns} and {@code rows} are required: the
  * number of tiles is known without the image. The upper bound of a tile and of a frame is that number, which no schema
  * knows: it is checked by the reader, as the heights of a slope tile, required on a slope tile only and refused on
- * another, and the tile of an entry given once.
+ * another, the sides of a tile, refused on a solid or one-way tile, the top refused on a slope tile, each side given
+ * once, and the tile of an entry given once.
  * </p>
  */
 final class TilesetSchema
@@ -42,8 +45,10 @@ final class TilesetSchema
     /** End of the description of a tile below the tile count. */
     private static final String BELOW_COUNT = " below the number of tiles, columns times rows.";
     /** End of the description of a slope height. */
-    private static final String HEIGHT = " of a slope tile, a fraction of the side of a cell in [0, 1], required on a"
+    private static final String HEIGHT = " of a slope tile, a fraction of the side of a cell in [-1, 2], required on a"
                                          + " slope tile only.";
+    /** The highest mark. */
+    private static final int MAX_MARK = Integer.SIZE - 1;
 
     /** The parameters of the animation of a tile. */
     static final Schema ANIMATION = new Schema();
@@ -97,15 +102,35 @@ final class TilesetSchema
     /** The height of a slope at the left edge of its tile. */
     static final Parameter<Double> SLOPE_LEFT = TILE.real("slopeLeft")
                                                     .description("Height of the surface at the left edge" + HEIGHT)
-                                                    .min(Double.valueOf(0.0))
-                                                    .max(Double.valueOf(1.0))
+                                                    .min(Double.valueOf(Slope.MIN_HEIGHT))
+                                                    .max(Double.valueOf(Slope.MAX_HEIGHT))
                                                     .optional();
     /** The height of a slope at the right edge of its tile. */
     static final Parameter<Double> SLOPE_RIGHT = TILE.real("slopeRight")
                                                      .description("Height of the surface at the right edge" + HEIGHT)
-                                                     .min(Double.valueOf(0.0))
-                                                     .max(Double.valueOf(1.0))
+                                                     .min(Double.valueOf(Slope.MIN_HEIGHT))
+                                                     .max(Double.valueOf(Slope.MAX_HEIGHT))
                                                      .optional();
+    /** The solid sides of a tile. */
+    static final Parameter<List<String>> SIDES = TILE.choice("sides",
+                                                             TilesetDefinition.LEFT,
+                                                             TilesetDefinition.RIGHT,
+                                                             TilesetDefinition.TOP,
+                                                             TilesetDefinition.BOTTOM)
+                                                     .list()
+                                                     .description("Solid sides of an empty or slope tile, each at most"
+                                                                  + " once, blocking a mover crossing it from"
+                                                                  + " outside; the top refused on a slope tile, none"
+                                                                  + " on a solid or one-way tile.")
+                                                     .defaultValue(List.of());
+    /** The marks of a tile. */
+    static final Parameter<List<Integer>> MARKS = TILE.integer("marks")
+                                                      .min(0)
+                                                      .max(MAX_MARK)
+                                                      .list()
+                                                      .description("Marks of the tile, numbers in [0, 31] the game"
+                                                                   + " names, beside the own marks of a cell.")
+                                                      .defaultValue(List.of());
     /** The animation of a tile. */
     static final Parameter<Configuration> ANIMATION_OF = TILE.object("animation", ANIMATION)
                                                              .description("Animation of the tile, none when absent.")
@@ -169,8 +194,9 @@ final class TilesetSchema
     /** The entries of the tiles. */
     static final Parameter<List<Configuration>> TILES = SCHEMA.object("tiles", TILE)
                                                               .list()
-                                                              .description("Collision and animation of the tiles,"
-                                                                           + " a tile not listed empty and still.")
+                                                              .description("Collision, sides, marks and animation"
+                                                                           + " of the tiles, a tile not listed empty"
+                                                                           + " and still.")
                                                               .defaultValue(List.of());
 
     static

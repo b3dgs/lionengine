@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TileMarks;
 import com.b3dgs.lionengine.tilemap.TilesetDefinition;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
@@ -47,7 +48,9 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * sheet of its layer with the size of the level, given the properties of its tileset file
  * ({@link TilesetDefinition#apply(com.b3dgs.lionengine.tilemap.Tileset)}), placed at the origin with the tile size of
  * the level ({@link TileMap#setPlacement(double, double, double)}, {@code (0, 0)} the bottom-left corner of the level),
- * and filled with the cells and orientations of its layer. A failed creation adds no sheet to the group and creates no
+ * and filled with the cells and orientations of its layer; a layer with marks ({@link TileLayer#hasMarks()}) gives its
+ * map a {@link TileMarks} holding the own marks of its cells ({@link #getMarks(String)}, REQ-MAP-023, ADR-0423), the
+ * marks of the tiles coming from the tileset file. A failed creation adds no sheet to the group and creates no
  * map, but for an image that cannot be decoded or whose grid does not fit: the sheets of the tilesets loaded before it
  * stay in the group, where a new creation uses them, and are released with the group.
  * </p>
@@ -115,13 +118,16 @@ public final class LevelMaps
         final Map<ResourceKey, TilesetDefinition> loaded = load(keys, group, loader);
         final List<TileMap> maps = new ArrayList<>(count);
         final List<String> names = new ArrayList<>(count);
+        final List<TileMarks> marks = new ArrayList<>(count);
         for (int i = 0; i < count; i++)
         {
             final TileLayer layer = layers.get(i);
-            maps.add(createMap(level, layer, group, loaded.get(layer.tileset())));
+            final TileMap map = createMap(level, layer, group, loaded.get(layer.tileset()));
+            maps.add(map);
             names.add(layer.name());
+            marks.add(createMarks(layer, map));
         }
-        return new LevelMaps(names, maps);
+        return new LevelMaps(names, maps, marks);
     }
 
     /**
@@ -302,23 +308,53 @@ public final class LevelMaps
         return map;
     }
 
+    /**
+     * Creates the marks of the map of a layer.
+     *
+     * @param layer The layer.
+     * @param map The map of the layer.
+     * @return The marks holding the own marks of the cells of the layer, {@code null} for a layer without marks.
+     */
+    private static TileMarks createMarks(TileLayer layer, TileMap map)
+    {
+        TileMarks marks = null;
+        if (layer.hasMarks())
+        {
+            marks = new TileMarks(map);
+            final int width = layer.width();
+            final int height = layer.height();
+            for (int ty = 0; ty < height; ty++)
+            {
+                for (int tx = 0; tx < width; tx++)
+                {
+                    marks.set(tx, ty, layer.getMarks(tx, ty));
+                }
+            }
+        }
+        return marks;
+    }
+
     /** The names of the tile layers, in their order. */
     private final List<String> names;
     /** The maps, in the order of the layers. */
     private final List<TileMap> maps;
+    /** The marks of the maps, in the order of the layers, {@code null} for a layer without marks. */
+    private final List<TileMarks> marks;
 
     /**
      * Creates the maps of a level.
      *
      * @param names The names of the tile layers.
      * @param maps The maps.
+     * @param marks The marks of the maps, {@code null} for a layer without marks.
      */
-    private LevelMaps(List<String> names, List<TileMap> maps)
+    private LevelMaps(List<String> names, List<TileMap> maps, List<TileMarks> marks)
     {
         super();
 
         this.names = Collections.unmodifiableList(names);
         this.maps = Collections.unmodifiableList(maps);
+        this.marks = marks;
     }
 
     /**
@@ -353,12 +389,40 @@ public final class LevelMaps
      */
     public TileMap getMap(String name)
     {
+        return maps.get(indexOf(name));
+    }
+
+    /**
+     * Returns the marks of the map of a tile layer (REQ-MAP-023, ADR-0423): the own marks of its cells read from the
+     * layer, the marks of its tiles from its tileset. The game gives them to its collision system for the ground probe
+     * ({@code CollisionSystem.setMarkQuery} of {@code traits}) and changes them as it wants (a broken cell).
+     *
+     * @param name The name of the layer.
+     * @return The marks, living as long as the map, {@code null} for a layer without marks ({@link
+     *         TileLayer#hasMarks()}): a game that needs them creates its own {@link TileMarks} over the map.
+     * @throws IllegalArgumentException If no tile layer has that name.
+     * @since 11.0.0
+     */
+    public TileMarks getMarks(String name)
+    {
+        return marks.get(indexOf(name));
+    }
+
+    /**
+     * Returns the index of a tile layer.
+     *
+     * @param name The name of the layer.
+     * @return The index, in the order of the maps.
+     * @throws IllegalArgumentException If no tile layer has that name.
+     */
+    private int indexOf(String name)
+    {
         final int count = names.size();
         for (int i = 0; i < count; i++)
         {
             if (names.get(i).equals(name))
             {
-                return maps.get(i);
+                return i;
             }
         }
         throw new IllegalArgumentException("No tile layer: " + name);

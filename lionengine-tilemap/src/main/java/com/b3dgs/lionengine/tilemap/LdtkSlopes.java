@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.physics.Slope;
 
 /**
  * The heights of the slope tiles of an LDtk tileset, read from the custom data of their tiles (REQ-MAP-015, ADR-0240,
@@ -30,7 +31,7 @@ import com.b3dgs.lionengine.JsonReader;
  * <p>
  * A tile tagged {@code slope} has, in the array {@code customData} of its tileset, the entry of its {@code tileId}
  * whose text {@code data} is a JSON object with the heights of its surface at its edges, named as the properties of a
- * Tiled slope: {@code {"slope-left": 0, "slope-right": 1}}, two numbers in {@code [0, 1]}, fractions of the side of a
+ * Tiled slope: {@code {"slope-left": 0, "slope-right": 1}}, two numbers in {@code [-1, 2]}, fractions of the side of a
  * cell. The other members of the object are ignored. The array is read only when the tileset has a slope tile, and
  * then only the {@code tileId} of the entries of the other tiles; the first entry of a slope tile is used.
  * </p>
@@ -61,7 +62,7 @@ final class LdtkSlopes
      * @param tileset The tileset definition.
      * @param collisions The collision of each tile, read from the tags.
      * @throws DefinitionException If a slope tile has no entry, or its data is not a JSON object with two heights in
-     *             {@code [0, 1]}, or an entry of the custom data has no integer {@code tileId}.
+     *             {@code [-1, 2]}, or an entry of the custom data has no integer {@code tileId}.
      */
     LdtkSlopes(Configuration tileset, TileCollision[] collisions)
     {
@@ -99,15 +100,15 @@ final class LdtkSlopes
      *
      * @param heights The object of the heights.
      * @param name The member of the height.
-     * @return The height, in {@code [0, 1]}.
-     * @throws DefinitionException If the member is missing, not a number, or outside {@code [0, 1]}.
+     * @return The height, in {@code [-1, 2]}.
+     * @throws DefinitionException If the member is missing, not a number, or outside {@code [-1, 2]}.
      */
     private static double readHeight(Configuration heights, String name)
     {
         final double height = heights.getDouble(name);
-        if (height < 0.0 || height > 1.0)
+        if (!Slope.isHeight(height))
         {
-            throw heights.createError(name, "Slope height not in [0, 1]: " + height);
+            throw heights.createError(name, "Slope height not in [-1, 2]: " + height);
         }
         return height;
     }
@@ -145,7 +146,7 @@ final class LdtkSlopes
      * @param entry The entry.
      * @param reader The reader of its text.
      * @throws DefinitionException If the entry has no integer {@code tileId}, or the text of a slope tile is not a JSON
-     *             object with two heights in {@code [0, 1]}.
+     *             object with two heights in {@code [-1, 2]}.
      */
     private void readEntry(Configuration entry, JsonReader reader)
     {

@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -51,7 +52,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * property {@code collision}, of type {@code string} (the default type), is {@code "empty"}, {@code "solid"},
  * {@code "one-way"} or {@code "slope"}, and a tile without it is empty (ADR-0032, ADR-0090, ADR-0132). A slope tile
  * has the properties {@code slope-left} and {@code slope-right}, of type {@code float} or {@code int}, the heights of
- * its surface at its left and right edges in {@code [0, 1]} (REQ-MAP-014, ADR-0229, ADR-0240); on another tile they
+ * its surface at its left and right edges in {@code [-1, 2]} (REQ-MAP-014, ADR-0229, ADR-0240); on another tile they
  * are ignored. Other fields and properties are ignored; for a property given twice, the first one is read.
  * </p>
  */
@@ -427,13 +428,13 @@ final class TiledTileset
     }
 
     /**
-     * Reads a height of a slope tile: a required property of type {@code float} or {@code int} in {@code [0, 1]}.
+     * Reads a height of a slope tile: a required property of type {@code float} or {@code int} in {@code [-1, 2]}.
      *
      * @param tile The tile entry, whose property {@code collision} is {@code "slope"}.
      * @param name The name of the property, {@code slope-left} or {@code slope-right}.
      * @return The height, a fraction of the side of a cell.
      * @throws DefinitionException If the property is missing, of another type, not a number or outside
-     *             {@code [0, 1]}.
+     *             {@code [-1, 2]}.
      */
     private static double readSlopeHeight(Configuration tile, String name)
     {
@@ -448,9 +449,9 @@ final class TiledTileset
             throw property.createError(PROPERTY_TYPE, "Property " + name + " neither a float nor an int: " + type);
         }
         final double height = property.getDouble(PROPERTY_VALUE);
-        if (height < 0.0 || height > 1.0)
+        if (!Slope.isHeight(height))
         {
-            throw property.createError(PROPERTY_VALUE, "Slope height not in [0, 1]: " + height);
+            throw property.createError(PROPERTY_VALUE, "Slope height not in [-1, 2]: " + height);
         }
         return height;
     }

@@ -25,17 +25,26 @@ package com.b3dgs.lionengine.physics;
  * {@link Box} is: its center ({@link #getX()}, {@link #getY()}) and its full size ({@link #getWidth()},
  * {@link #getHeight()}) in meters, X right and Y up, its bounds computed as {@link Box} computes them, so the box of a
  * slope and the box of a solid shape of the same place are the same to the last bit. The surface is given by two
- * heights, fractions of the height of the box in {@code [0, 1]}: {@link #getLeft()} at the left edge and
- * {@link #getRight()} at the right edge, so the surface goes from {@code (minX, minY + left * height)} to
- * {@code (maxX, minY + right * height)} ({@link #getSurfaceY(double)}). {@code 0} to {@code 1} rises 45 degrees to the
- * right in a square box, {@code 1} to {@code 0} to the left, equal heights a flat floor. A slope is a floor only: it
- * has no ceiling, and its box tells where it is, the place a query finds it and a collision reports it.
+ * heights, fractions of the height of the box in {@code [}{@value #MIN_HEIGHT}{@code , }{@value #MAX_HEIGHT}{@code ]}:
+ * {@link #getLeft()} at the left edge and {@link #getRight()} at the right edge, so the line of the surface goes from
+ * {@code (minX, minY + left * height)} to {@code (maxX, minY + right * height)}, of gradient {@code right - left}
+ * ({@link #getGradient()}). {@code 0} to {@code 1} rises 45 degrees to the right in a square box, {@code 1} to
+ * {@code 0} to the left, equal heights a flat floor, {@code 0} to {@code 2} rises 2 for 1 (REQ-MAP-022).
+ * </p>
+ *
+ * <p>
+ * The line is clipped to the box (ADR-0423): where it is in {@code [0, 1]} it is the floor; where it is above the top
+ * of the box the floor is the top of the box (the box is full up to its top there); where it is under the bottom of the
+ * box there is no floor ({@link #hasFloor(double)}), the surface being in the box below. So a rise of 2 for 1 is the
+ * two boxes of one column {@code (0, 2)} under {@code (-1, 1)}, and a slope with both heights in {@code [0, 1]} is the
+ * slope of 45 degrees and gentler of ADR-0240. A slope is a floor only: it has no ceiling, and its box tells where it
+ * is, the place a query finds it and a collision reports it.
  * </p>
  *
  * <p>
  * Invariants checked by {@link #set(double, double, double, double, double, double)}: every value is finite, the size
- * is positive or zero and both heights are in {@code [0, 1]}. A new slope is at {@code (0, 0)} with a size of
- * {@code 0} and both heights {@code 0}.
+ * is positive or zero and both heights are in {@code [}{@value #MIN_HEIGHT}{@code , }{@value #MAX_HEIGHT}{@code ]}
+ * ({@link #isHeight(double)}). A new slope is at {@code (0, 0)} with a size of {@code 0} and both heights {@code 0}.
  * </p>
  *
  * <p>
@@ -46,6 +55,19 @@ package com.b3dgs.lionengine.physics;
  */
 public final class Slope
 {
+    /**
+     * The lowest height of the surface at an edge, a fraction of the height of the box (REQ-MAP-022, ADR-0423).
+     *
+     * @since 11.0.0
+     */
+    public static final double MIN_HEIGHT = -1.0;
+    /**
+     * The highest height of the surface at an edge, a fraction of the height of the box (REQ-MAP-022, ADR-0423).
+     *
+     * @since 11.0.0
+     */
+    public static final double MAX_HEIGHT = 2.0;
+
     /** Half of a size. */
     private static final double HALF = 0.5;
     /** Separator of two values in a message. */
@@ -59,9 +81,9 @@ public final class Slope
     private double width;
     /** Full height, in meters. */
     private double height;
-    /** Height of the surface at the left edge, a fraction of the height in {@code [0, 1]}. */
+    /** Height of the surface at the left edge, a fraction of the height in {@code [-1, 2]}. */
     private double left;
-    /** Height of the surface at the right edge, a fraction of the height in {@code [0, 1]}. */
+    /** Height of the surface at the right edge, a fraction of the height in {@code [-1, 2]}. */
     private double right;
 
     /**
@@ -79,10 +101,10 @@ public final class Slope
      * @param y The center vertical coordinate of the box, in meters, finite.
      * @param width The full width of the box, in meters, positive or zero, finite.
      * @param height The full height of the box, in meters, positive or zero, finite.
-     * @param left The height of the surface at the left edge, a fraction of the height in {@code [0, 1]}.
-     * @param right The height of the surface at the right edge, a fraction of the height in {@code [0, 1]}.
+     * @param left The height of the surface at the left edge, a fraction of the height in {@code [-1, 2]}.
+     * @param right The height of the surface at the right edge, a fraction of the height in {@code [-1, 2]}.
      * @throws IllegalArgumentException If a value is not finite, a size is negative or a height is outside
-     *             {@code [0, 1]}.
+     *             {@code [-1, 2]}.
      */
     public Slope(double x, double y, double width, double height, double left, double right)
     {
@@ -98,10 +120,10 @@ public final class Slope
      * @param y The center vertical coordinate of the box, in meters, finite.
      * @param width The full width of the box, in meters, positive or zero, finite.
      * @param height The full height of the box, in meters, positive or zero, finite.
-     * @param left The height of the surface at the left edge, a fraction of the height in {@code [0, 1]}.
-     * @param right The height of the surface at the right edge, a fraction of the height in {@code [0, 1]}.
+     * @param left The height of the surface at the left edge, a fraction of the height in {@code [-1, 2]}.
+     * @param right The height of the surface at the right edge, a fraction of the height in {@code [-1, 2]}.
      * @throws IllegalArgumentException If a value is not finite, a size is negative or a height is outside
-     *             {@code [0, 1]}; the slope is left unchanged.
+     *             {@code [-1, 2]}; the slope is left unchanged.
      */
     public void set(double x, double y, double width, double height, double left, double right)
     {
@@ -113,9 +135,9 @@ public final class Slope
         {
             throw new IllegalArgumentException("Slope size is negative or not finite: " + width + SEPARATOR + height);
         }
-        if (!isFraction(left) || !isFraction(right))
+        if (!isHeight(left) || !isHeight(right))
         {
-            throw new IllegalArgumentException("Slope height not in [0, 1]: " + left + SEPARATOR + right);
+            throw new IllegalArgumentException("Slope height not in [-1, 2]: " + left + SEPARATOR + right);
         }
         this.x = x;
         this.y = y;
@@ -164,36 +186,62 @@ public final class Slope
     }
 
     /**
-     * Returns the vertical coordinate of the surface at a horizontal coordinate: the straight line from the left end
-     * to the right end, the left height at and before the left edge, the right height at and after the right edge (the
-     * left height first when the box has no width). Allocates nothing.
+     * Returns the vertical coordinate of the floor at a horizontal coordinate: the line of the surface, from the left
+     * end to the right end, the left height at and before the left edge, the right height at and after the right edge
+     * (the left height first when the box has no width), clipped to the box: the top of the box where the line is above
+     * it, the bottom of the box where the line is under it, where there is no floor ({@link #hasFloor(double)}).
+     * Allocates nothing.
      *
      * @param atX The horizontal coordinate, in meters.
-     * @return The vertical coordinate of the surface, in meters, in {@code [minY, maxY]} up to the rounding.
+     * @return The vertical coordinate of the floor, in meters, in {@code [minY, maxY]} up to the rounding, never
+     *         {@code NaN}.
      * @throws IllegalArgumentException If the coordinate is not a number.
      */
     public double getSurfaceY(double atX)
     {
-        if (Double.isNaN(atX))
-        {
-            throw new IllegalArgumentException("Slope coordinate is not a number");
-        }
-        final double minX = getMinX();
-        final double maxX = getMaxX();
-        final double fraction;
-        if (atX <= minX)
-        {
-            fraction = left;
-        }
-        else if (atX >= maxX)
-        {
-            fraction = right;
-        }
-        else
-        {
-            fraction = left + (right - left) * ((atX - minX) / (maxX - minX));
-        }
+        final double fraction = Math.clamp(getLine(atX), 0.0, 1.0);
         return getMinY() + fraction * height;
+    }
+
+    /**
+     * Tells whether the slope has a floor at a horizontal coordinate: its line, as {@link #getSurfaceY(double)} takes
+     * it, is at or above the bottom of the box there (REQ-MAP-022, ADR-0423). Allocates nothing.
+     *
+     * @param atX The horizontal coordinate, in meters.
+     * @return {@code true} if the line is at or above the bottom of the box, {@code false} if the surface is in the box
+     *         below.
+     * @throws IllegalArgumentException If the coordinate is not a number.
+     * @since 11.0.0
+     */
+    public boolean hasFloor(double atX)
+    {
+        return getLine(atX) >= 0.0;
+    }
+
+    /**
+     * Returns the gradient of the surface: its rise over its run, both in sides of the box, {@code right - left}; the
+     * rise over the run in meters in a square box (REQ-MAP-022, ADR-0423).
+     *
+     * @return The gradient, in {@code [-3, 3]}, positive rising to the right.
+     * @since 11.0.0
+     */
+    public double getGradient()
+    {
+        return right - left;
+    }
+
+    /**
+     * Tells whether a value is a valid height of the surface at an edge: in
+     * {@code [}{@value #MIN_HEIGHT}{@code , }{@value #MAX_HEIGHT}{@code ]}, so that a gradient is at most {@code 3}
+     * (about 71.6 degrees), not a number excluded (REQ-MAP-022, ADR-0423).
+     *
+     * @param height The height, a fraction of the height of the box.
+     * @return {@code true} if valid.
+     * @since 11.0.0
+     */
+    public static boolean isHeight(double height)
+    {
+        return height >= MIN_HEIGHT && height <= MAX_HEIGHT;
     }
 
     /**
@@ -239,7 +287,7 @@ public final class Slope
     /**
      * Returns the height of the surface at the left edge.
      *
-     * @return The height, a fraction of the height of the box in {@code [0, 1]}.
+     * @return The height, a fraction of the height of the box in {@code [-1, 2]}.
      */
     public double getLeft()
     {
@@ -249,7 +297,7 @@ public final class Slope
     /**
      * Returns the height of the surface at the right edge.
      *
-     * @return The height, a fraction of the height of the box in {@code [0, 1]}.
+     * @return The height, a fraction of the height of the box in {@code [-1, 2]}.
      */
     public double getRight()
     {
@@ -320,13 +368,33 @@ public final class Slope
     }
 
     /**
-     * Tells whether a value is a valid height of the surface.
+     * Returns the line of the surface at a horizontal coordinate, before the clipping to the box.
      *
-     * @param fraction The height, a fraction of the height of the box.
-     * @return {@code true} if in {@code [0, 1]} (not a number excluded).
+     * @param atX The horizontal coordinate, in meters.
+     * @return The height of the line, a fraction of the height of the box.
+     * @throws IllegalArgumentException If the coordinate is not a number.
      */
-    private static boolean isFraction(double fraction)
+    private double getLine(double atX)
     {
-        return fraction >= 0.0 && fraction <= 1.0;
+        if (Double.isNaN(atX))
+        {
+            throw new IllegalArgumentException("Slope coordinate is not a number");
+        }
+        final double minX = getMinX();
+        final double maxX = getMaxX();
+        final double fraction;
+        if (atX <= minX)
+        {
+            fraction = left;
+        }
+        else if (atX >= maxX)
+        {
+            fraction = right;
+        }
+        else
+        {
+            fraction = left + (right - left) * ((atX - minX) / (maxX - minX));
+        }
+        return fraction;
     }
 }

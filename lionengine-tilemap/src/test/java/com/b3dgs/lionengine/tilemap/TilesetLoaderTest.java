@@ -247,8 +247,8 @@ final class TilesetLoaderTest
         "\"collision\": \"solid\"|\"collision\": \"solid\", \"slopeLeft\": 0.5|Slope height on a tile that is not",
         "\"collision\": \"solid\"|\"collision\": \"solid\", \"slopeRight\": 0.5|Slope height on a tile that is not",
         "\"slopeLeft\": 0.0, ||Slope tile without its height slopeLeft",
-        "\"slopeRight\": 0.5|\"slopeRight\": 1.5|Above the maximum 1.0: 1.5",
-        "\"slopeLeft\": 0.0|\"slopeLeft\": -0.5|Below the minimum 0.0: -0.5",
+        "\"slopeRight\": 0.5|\"slopeRight\": 2.5|Above the maximum 2.0: 2.5",
+        "\"slopeLeft\": 0.0|\"slopeLeft\": -1.5|Below the minimum -1.0: -1.5",
         "\"frames\": [3, 7]|\"frames\": [3, 8]|Tile outside the tileset: 8 (tiles: 8)",
         "\"frames\": [3, 7]|\"frames\": []|",
         "\"frameDuration\": 0.25|\"frameDuration\": 0.0|Below the minimum",
@@ -257,6 +257,13 @@ final class TilesetLoaderTest
         "\"comment\": \"plank\"|\"plank\": true|Unknown field",
         "\"loop\": \"loop\"|\"loop\": \"loop\", \"speed\": 2|Unknown field",
         "\"version\": 1|\"version\": 1, \"version2\": 1|Unknown field",
+        "\"collision\": \"solid\"}|\"collision\": \"solid\", \"sides\": [\"left\"]}|Sides of a solid or one-way",
+        "\"plank\"}|\"plank\", \"sides\": [\"top\"]}|Sides of a solid or one-way tile are fixed: 1",
+        "\"slopeRight\": 0.5}|\"slopeRight\": 0.5, \"sides\": [\"top\"]}|Top side on a slope tile: 2",
+        "\"collision\": \"empty\",|\"sides\": [\"left\", \"left\"],|Side given twice: left",
+        "\"collision\": \"empty\",|\"sides\": [\"front\"],|Unknown value",
+        "\"collision\": \"empty\",|\"marks\": [32],|Above the maximum 31: 32",
+        "\"collision\": \"empty\",|\"marks\": [-1],|Below the minimum 0: -1",
     })
     void testRefused(String from, String to, String message)
     {
@@ -282,7 +289,7 @@ final class TilesetLoaderTest
     {
         "{\"tile\": 2, |{\"tile\": 9, |tiles[2].tile",
         "\"frames\": [3, 7]|\"frames\": [3, 9]|tiles[3].animation.frames[1]",
-        "\"slopeRight\": 0.5|\"slopeRight\": 2.0|tiles[2].slopeRight",
+        "\"slopeRight\": 0.5|\"slopeRight\": 3.0|tiles[2].slopeRight",
     })
     void testPath(String from, String to, String path)
     {

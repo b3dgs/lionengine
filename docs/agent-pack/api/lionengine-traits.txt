@@ -49,6 +49,10 @@ final class CollisionSystem implements GameSystem
   void setPlatformQuery(ShapeQuery platforms)
   SlopeQuery getSlopeQuery()
   void setSlopeQuery(SlopeQuery slopes)
+  SideQuery getSideQuery()
+  void setSideQuery(SideQuery sides)
+  MarkQuery getMarkQuery()
+  void setMarkQuery(MarkQuery marks)
   SolidBodies getSolidBodies()
   void setSolidBodies(SolidBodies bodies)
   void addTileContactListener(TileContactListener listener)
@@ -98,6 +102,23 @@ final class GravitySystem implements GameSystem
   GravitySystem(World world, TraitStorage<Movable> movables, TraitStorage<Gravity> gravities, TraitStorage<?>[] excluded)
   Query getQuery()
   void update(double stepSeconds)
+final class GroundContact
+  static final int NONE
+  static final int LEFT
+  static final int RIGHT
+  static final int BOTH
+  GroundContact()
+  int getFeet()
+  boolean isFound(int foot)
+  double getHeight(int foot)
+  GroundKind getKind(int foot)
+  int getMarks(int foot)
+  String toString()
+enum GroundKind
+  NONE, SOLID, PLATFORM, SIDE, SLOPE
+final class GroundProbe
+  GroundProbe(CollisionSystem system)
+  void probe(double x, double bottom, double width, double up, double down, GroundContact result)
 final class JumpSystem implements GameSystem
   static final int SLOT
   JumpSystem(World world, TraitStorage<Movable> movables, TraitStorage<Jumpable> jumpables)

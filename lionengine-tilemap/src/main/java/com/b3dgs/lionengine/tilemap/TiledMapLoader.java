@@ -60,10 +60,10 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@code "slope"}, set on the tileset of the map ({@link Tileset#setCollision(int, TileCollision)}); a tile without it
  * is {@link TileCollision#EMPTY}. A slope tile (REQ-MAP-014, ADR-0229, ADR-0240) also has the properties
  * {@code slope-left} and {@code slope-right}, of type {@code float} or {@code int}, the heights of its surface at its
- * left and right edges in {@code [0, 1]}, set with it ({@link Tileset#setSlope(int, double, double)}); on a tile that
+ * left and right edges in {@code [-1, 2]}, set with it ({@link Tileset#setSlope(int, double, double)}); on a tile that
  * is not a slope they are ignored. Refused with a {@link DefinitionException}, before the sheet enters the group: an
  * entry that is not an object, an {@code id} missing, outside {@code tilecount} or given twice, another type or value
- * of the property {@code collision}, a slope height missing, of another type, not a number or outside {@code [0, 1]}.
+ * of the property {@code collision}, a slope height missing, of another type, not a number or outside {@code [-1, 2]}.
  * </p>
  *
  * <p>

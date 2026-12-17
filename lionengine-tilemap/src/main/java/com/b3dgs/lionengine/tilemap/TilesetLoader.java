@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Reads a tileset file of the engine, {@code "format": "lionengine.tileset"}, {@code "version": 1}, and puts its sheet
  * in a {@link SheetGroup} under the key of the file, the id a {@link TileMap} is created over (REQ-MAP-020,
- * REQ-DEF-001, REQ-DEF-002, ADR-0028, ADR-0032, ADR-0388).
+ * REQ-DEF-001, REQ-DEF-002, REQ-MAP-021, REQ-MAP-022, REQ-MAP-023, ADR-0028, ADR-0032, ADR-0388, ADR-0423).
  *
  * <p>
  * Members: {@code format} and {@code version} (ADR-0032); the image and its grid, as a sheet file gives them ({@link
@@ -43,18 +43,23 @@ import com.b3dgs.lionengine.resources.Resources;
  * by default), each {@code tile}, a tile from {@code 0} below {@code columns * rows} given once (required), {@code
  * collision}, {@code "empty"} (the default), {@code "solid"}, {@code "one-way"} or {@code "slope"} (optional), {@code
  * slopeLeft} and {@code slopeRight}, the heights of the surface of a slope tile at its left and right edges as
- * fractions of the side of a cell in {@code [0, 1]} (required on a slope tile, refused on another), and {@code
- * animation} (optional), an object of the members of an animation of a sheet file: {@code frames} (tiles of the
- * tileset, at least one), {@code frameDuration} (seconds, positive), {@code frameDurations} (optional, seconds,
- * positive, one per frame, over {@code frameDuration}) and {@code loop} ({@code once}, {@code loop} or {@code
- * ping-pong}); {@code comment}, at any level. A tile not listed is empty and still. Any other member is an error.
+ * fractions of the side of a cell in {@code [-1, 2]} (required on a slope tile, refused on another), {@code sides}, the
+ * solid sides of an empty or slope tile among {@code "left"}, {@code "right"}, {@code "top"} and {@code "bottom"},
+ * each at most once (optional, none by default, refused on a solid or one-way tile, the top refused on a slope tile,
+ * REQ-MAP-021), {@code marks}, the marks of the tile, numbers in {@code [0, 31]} (optional, none by default,
+ * REQ-MAP-023), and {@code animation} (optional), an object of the members of an animation of a sheet file:
+ * {@code frames} (tiles of the tileset, at least one), {@code frameDuration} (seconds, positive), {@code
+ * frameDurations} (optional, seconds, positive, one per frame, over {@code frameDuration}) and {@code loop}
+ * ({@code once}, {@code loop} or {@code ping-pong}); {@code comment}, at any level. A tile not listed is empty and
+ * still. Any other member is an error.
  * </p>
  *
  * <p>
  * Errors: a missing or unreadable file, rules file or image raises the {@link ResourceException} of its key; invalid
  * content raises a {@link DefinitionException} giving the key of the file, the line, the column and the JSON path of
- * the faulty value: a tile or a frame outside the tileset, a tile given twice, a slope height outside {@code [0, 1]} or
- * missing on a slope tile, a duration that is not positive, a rules file that is not valid for the tiles. Every check
+ * the faulty value: a tile or a frame outside the tileset, a tile given twice, a slope height outside {@code [-1, 2]}
+ * or missing on a slope tile, a side given twice or refused by the collision of its tile, a mark outside
+ * {@code [0, 31]}, a duration that is not positive, a rules file that is not valid for the tiles. Every check
  * is made before the sheet enters the group, so a failed load adds nothing to the group, but for an image that cannot
  * be decoded or whose grid does not fit, which fails while the sheet enters the group and adds nothing either. The
  * file is read whole, up to the document limit of the JSON reader, and its stream closed.

@@ -186,6 +186,16 @@ final class LevelSchema
                                                                   + " by a space: . for an empty cell, else the tile"
                                                                   + " index followed by d, h and v for its flips.")
                                                      .required();
+    /** The own marks of the cells of a tile layer (REQ-MAP-023, ADR-0423). */
+    static final Parameter<List<String>> MARKS = LAYER.text("marks")
+                                                      .list()
+                                                      .description("Own marks of the cells from the bottom row, one"
+                                                                   + " text a row of the width of the level, the cells"
+                                                                   + " separated by a space: . for a cell without mark,"
+                                                                   + " else the mask of its marks in lower-case"
+                                                                   + " hexadecimal, 1 the mark 0, 80000000 the mark"
+                                                                   + " 31.")
+                                                      .optional();
     /** The objects of an object layer. */
     static final Parameter<List<Configuration>> OBJECTS = LAYER.object("objects", OBJECT)
                                                                .dottedNames()
@@ -202,7 +212,7 @@ final class LevelSchema
     /** The kind of a layer: tiles or objects. */
     static final Alternatives LAYER_KIND = LAYER.alternatives("layer")
                                                 .description("Kind of the layer: a tile layer or an object layer.")
-                                                .alternative("tiles", TILESET, ROWS)
+                                                .alternative("tiles", TILESET, ROWS, MARKS)
                                                 .alternative(OBJECTS.getName(), OBJECTS, SHAPES)
                                                 .required();
 

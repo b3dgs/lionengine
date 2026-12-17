@@ -65,12 +65,14 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * {@code width} cells of its row separated by one space; a cell is {@code .} when empty, else the index of its tile in
  * the tileset, from {@code 0}, without leading zero, followed by the letters of its orientation, {@code d}, {@code h}
  * and {@code v} in that order for the diagonal, horizontal and vertical flips ({@code 5h} mirrored, {@code 7dv} turned
- * by a quarter). An object layer gives its {@code objects}, required, possibly empty, and its {@code shapes}. An object
- * names its definition by {@code file}, the key of an object definition file, or {@code id}, a registry id
- * ({@code namespace:name}); it has an optional {@code name}, a position {@code x}, {@code y}, and optional
- * {@code values}, an object, checked by the {@link ValuesCheck} the caller gives. A shape has a {@code name} and one of
- * {@code point} ({@code [x, y]}), {@code rectangle} ({@code [x, y, width, height]}, its size positive), {@code polygon}
- * (three points {@code [x, y]} or more) and {@code polyline} (two points or more).
+ * by a quarter). A tile layer may give the own marks of its cells ({@code marks}, REQ-MAP-023, ADR-0423), rows as
+ * {@code rows}, a cell {@code .} without mark, else its mask of 32 marks in lower-case hexadecimal without prefix nor
+ * leading zero ({@link TileLayer}). An object layer gives its {@code objects}, required, possibly empty, and its
+ * {@code shapes}. An object names its definition by {@code file}, the key of an object definition file, or {@code id},
+ * a registry id ({@code namespace:name}); it has an optional {@code name}, a position {@code x}, {@code y}, and
+ * optional {@code values}, an object, checked by the {@link ValuesCheck} the caller gives. A shape has a {@code name}
+ * and one of {@code point} ({@code [x, y]}), {@code rectangle} ({@code [x, y, width, height]}, its size positive),
+ * {@code polygon} (three points {@code [x, y]} or more) and {@code polyline} (two points or more).
  * </p>
  *
  * <p>
@@ -85,8 +87,9 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * <b>Errors</b> ({@code REQ-DEF-002}): each refusal is a {@link DefinitionException} naming the file, the line, the
  * column and the JSON path of the faulty value, and the member: an unknown format, a newer version, a missing,
  * unknown or wrongly typed member, a value out of its range, a key that is not valid, two layers of one name, a tile
- * layer of another number of rows than the height, a row of another number of cells than the width or with a token that
- * is not a cell (at the row), a rectangle of a size that is not positive. A member {@code comment} is allowed anywhere.
+ * layer of another number of rows or of marks than the height, a row of another number of cells than the width or with
+ * a token that is not a cell or a mask of marks (at the row), a rectangle of a size that is not positive. A member
+ * {@code comment} is allowed anywhere.
  * </p>
  *
  * <p>

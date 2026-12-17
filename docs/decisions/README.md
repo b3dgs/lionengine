@@ -429,6 +429,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0420`](0420-the-playtest-scripts-and-report-of-the-editor.md) — The playtest scripts and report of the editor: the hook `PlaytestGame` a launcher gives, the format `lionengine.playtest`, the run at the fixed step, the report `lionengine.playtest-report`, the command `playtest`, `ViewPlatform` moved to the root package of `editor` (ACCEPTED, 2026-12-16).
 - [`ADR-0421`](0421-the-playtest-tools-of-the-agent-server.md) — The playtest tools of the agent server: `playtest_probes` and `playtest`, a script from a file or inline run on the levels as edited, the report then the pictures as image contents (ACCEPTED, 2026-12-16).
 - [`ADR-0422`](0422-fox-hop-playtest-hook-and-meadow-scripts.md) — Fox Hop's playtest hook and the scripts of its meadow: `ScriptedPlay` in the game, the hook registered by `FoxHopEditor`, the scripts reaching the den and hopping over the first gap (ACCEPTED, 2026-12-16).
+- [`ADR-0423`](0423-tile-sides-steep-slopes-cell-marks-and-the-ground-probe.md) — Tile sides, steep slopes, cell marks and the ground probe: slope heights in `[-1, 2]`, the line clipped to its cell, each allowance of the collision times the steepness of the slope met or stood on; `TileSides`, `SidedBox`, `SideQuery`, `Tileset.setSides`, `TileMap.querySides`, `CollisionSystem.setSideQuery`; `MarkQuery`, `TileMarks`, `Tileset.setMarks`, the `marks` of a tile layer and `LevelMaps.getMarks`; `GroundProbe` and `GroundContact`; example `TileSidesExample` (ACCEPTED, 2026-12-17).
 
 <!-- generated:end accepted-decisions -->
 
@@ -594,6 +595,7 @@ Every ADR keeps `Status: ACCEPTED` and its text unchanged as history, so the sta
 | [`ADR-0397`](0397-ci-test-selection-and-build-timings.md) | [`ADR-0395`](0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md) decisions 1 to 4 (in part) | standard test selection, conditional Android verification and the exception for Android instrumentation tests |
 | [`ADR-0399`](0399-a-full-build-job-without-a-runner-is-optional.md) | [`ADR-0395`](0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md) decision 3 (in part) | a full-build job that gets no runner (macOS desktop, Windows ARM64) passes the required check with a warning |
 | [`ADR-0402`](0402-edit-session-module-protocol-and-pairing.md) | [`ADR-0330`](0330-engine-editor-scope-and-organization.md) decision 7 (in part) | the session of the desktop editor in a module `edit-session` of its own, not in `edit-live` |
+| [`ADR-0423`](0423-tile-sides-steep-slopes-cell-marks-and-the-ground-probe.md) | [`ADR-0229`](0229-tile-map-orientations-animated-tiles-slopes-and-ldtk.md), [`ADR-0240`](0240-tile-map-extensions-batch-3-slope-value-query-and-tiled-heights.md) decision 1, [`ADR-0263`](0263-tile-map-extensions-batch-4-collision-on-slopes.md) | the range of the slope heights, `[-1, 2]` with the line clipped to its cell; each allowance of the collision on slopes times the steepness |
 
 <!-- generated:end supersession-map -->
 

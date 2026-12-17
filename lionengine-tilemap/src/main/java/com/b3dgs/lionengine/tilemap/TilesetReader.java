@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
-import java.util.Arrays;
 import java.util.List;
 
 import com.b3dgs.lionengine.Configuration;
@@ -27,12 +26,13 @@ import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.SheetGrid;
+import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Reads the root of a tileset file through the parameters of {@link TilesetSchema} into a {@link TilesetDefinition},
- * its rules file read by an {@link AutoTileRulesLoader} (REQ-MAP-020, ADR-0388): every value checked, each error a
- * {@link DefinitionException} at the place of the value.
+ * its rules file read by an {@link AutoTileRulesLoader} (REQ-MAP-020, REQ-MAP-021, REQ-MAP-023, ADR-0388, ADR-0423):
+ * every value checked, each error a {@link DefinitionException} at the place of the value.
  */
 final class TilesetReader
 {
@@ -75,16 +75,15 @@ final class TilesetReader
                                    "More tiles than " + TileMap.MAX_TILES + ": " + grid.columns() + 'x' + grid.rows());
         }
         final int count = (int) cells;
-        final TileCollision[] collisions = new TileCollision[count];
-        Arrays.fill(collisions, TileCollision.EMPTY);
-        final double[] slopes = new double[2 * count];
-        final Animation[] animations = new Animation[count];
+        final TileProperties tiles = new TileProperties(count);
         final boolean[] seen = new boolean[count];
         for (final Configuration tile : TilesetSchema.TILES.read(root))
         {
             final int index = readTile(tile, seen);
-            collisions[index] = readCollision(tile, slopes, index);
-            animations[index] = readAnimation(tile, count);
+            readCollision(tile, tiles, index);
+            tiles.setSides(index, readSides(tile, tiles.getCollision(index), index));
+            tiles.setMarks(index, readMarks(tile));
+            tiles.setAnimation(index, readAnimation(tile, count));
             tile.checkAllRead();
         }
         final String path = TilesetSchema.RULES.read(root);
@@ -97,7 +96,7 @@ final class TilesetReader
         }
         final ResourceKey image = readKey(root, TilesetSchema.IMAGE.getName(), TilesetSchema.IMAGE.read(root));
         root.checkAllRead();
-        return new TilesetDefinition(image, grid, collisions, slopes, animations, rulesKey, rules);
+        return new TilesetDefinition(image, grid, tiles, rulesKey, rules);
     }
 
     /**
@@ -151,26 +150,99 @@ final class TilesetReader
      * Reads the collision of an entry, and the heights of a slope tile.
      *
      * @param tile The entry.
-     * @param slopes The left then the right height of each slope tile, filled for a slope tile.
+     * @param tiles The properties of the tiles, receiving the collision and the heights of the tile.
      * @param index The tile of the entry.
-     * @return The collision.
      * @throws DefinitionException If the collision is not valid, a height of a slope tile is missing, or a height is
      *             given on another tile.
      */
-    private static TileCollision readCollision(Configuration tile, double[] slopes, int index)
+    private static void readCollision(Configuration tile, TileProperties tiles, int index)
     {
         final TileCollision collision = toCollision(TilesetSchema.COLLISION.read(tile));
         if (collision == TileCollision.SLOPE)
         {
-            slopes[2 * index] = readHeight(tile, TilesetSchema.SLOPE_LEFT);
-            slopes[2 * index + 1] = readHeight(tile, TilesetSchema.SLOPE_RIGHT);
+            final double left = readHeight(tile, TilesetSchema.SLOPE_LEFT);
+            tiles.setSlope(index, left, readHeight(tile, TilesetSchema.SLOPE_RIGHT));
         }
         else
         {
             refuseHeight(tile, TilesetSchema.SLOPE_LEFT, index);
             refuseHeight(tile, TilesetSchema.SLOPE_RIGHT, index);
+            tiles.setCollision(index, collision);
         }
-        return collision;
+    }
+
+    /**
+     * Reads the solid sides of an entry, each at most once.
+     *
+     * @param tile The entry.
+     * @param collision The collision of the tile.
+     * @param index The tile of the entry.
+     * @return The mask of {@link TileSides}.
+     * @throws DefinitionException If a side is not a side or is given twice, sides are given on a solid or one-way
+     *             tile, or the top on a slope tile.
+     */
+    private static int readSides(Configuration tile, TileCollision collision, int index)
+    {
+        final String name = TilesetSchema.SIDES.getName();
+        final List<String> names = TilesetSchema.SIDES.read(tile);
+        int sides = TileSides.NONE;
+        for (int i = 0; i < names.size(); i++)
+        {
+            final int side = toSide(names.get(i));
+            if ((sides & side) != 0)
+            {
+                throw new DefinitionException("Side given twice: " + names.get(i),
+                                              tile.getArray(name).get(i),
+                                              null,
+                                              name);
+            }
+            sides |= side;
+        }
+        try
+        {
+            Tileset.checkSides(collision, sides, index);
+        }
+        catch (final IllegalArgumentException exception)
+        {
+            final DefinitionException error = tile.createError(name, exception.getMessage());
+            error.initCause(exception);
+            throw error;
+        }
+        return sides;
+    }
+
+    /**
+     * Gives the side of its name in a file.
+     *
+     * @param name The name, one of the choices of {@link TilesetSchema#SIDES}.
+     * @return The side, one bit of {@link TileSides}.
+     */
+    private static int toSide(String name)
+    {
+        return switch (name)
+        {
+            case TilesetDefinition.LEFT -> TileSides.LEFT;
+            case TilesetDefinition.RIGHT -> TileSides.RIGHT;
+            case TilesetDefinition.TOP -> TileSides.TOP;
+            default -> TileSides.BOTTOM;
+        };
+    }
+
+    /**
+     * Reads the marks of an entry.
+     *
+     * @param tile The entry.
+     * @return The mask of the marks, a mark given twice counted once.
+     * @throws DefinitionException If a mark is not an integer in {@code [0, 31]}.
+     */
+    private static int readMarks(Configuration tile)
+    {
+        int marks = 0;
+        for (final Integer mark : TilesetSchema.MARKS.read(tile))
+        {
+            marks |= 1 << mark.intValue();
+        }
+        return marks;
     }
 
     /**
@@ -178,8 +250,8 @@ final class TilesetReader
      *
      * @param tile The entry.
      * @param height The parameter of the height.
-     * @return The height, in {@code [0, 1]} as its parameter checks.
-     * @throws DefinitionException If the height is missing, not a number or outside {@code [0, 1]}.
+     * @return The height, in {@code [-1, 2]} as its parameter checks.
+     * @throws DefinitionException If the height is missing, not a number or outside {@code [-1, 2]}.
      */
     private static double readHeight(Configuration tile, Parameter<Double> height)
     {

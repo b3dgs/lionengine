@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -171,6 +172,67 @@ final class TilesetWriterTest
         assertTrue(text.contains("\"frameDuration\": 0.5,\n        \"loop\": \"once\""), text);
         assertTrue(text.contains("\"collision\": \"slope\",\n      \"slopeLeft\": 0.5,\n      \"slopeRight\": 1.0"),
                    text);
+    }
+
+    /**
+     * The sides and the marks of a tile are written in their order (sides left, right, top, bottom; marks increasing),
+     * a steep slope with its heights, and read again equal; a tile without sides or marks writes neither
+     * (REQ-MAP-021 to REQ-MAP-023, ADR-0423).
+     */
+    @Test
+    void testSidesAndMarks()
+    {
+        provider.put(COPY,
+                     TiledJson.utf8(TilesetLoaderTest.MINIMAL.replace("}",
+                                                                      ", \"tiles\": [{\"tile\": 1, \"sides\":"
+                                                                           + " [\"bottom\", \"left\", \"top\"],"
+                                                                           + " \"marks\": [31, 0, 4, 0]},"
+                                                                           + " {\"tile\": 2, \"collision\":"
+                                                                           + " \"slope\", \"slopeLeft\": -1,"
+                                                                           + " \"slopeRight\": 2, \"sides\":"
+                                                                           + " [\"right\"]}]}")));
+
+        final TilesetDefinition definition = loader.read(COPY);
+        final byte[] bytes = writer.write(definition);
+        final String text = new String(bytes, StandardCharsets.UTF_8);
+
+        assertEquals(definition, readBack(bytes));
+        assertEquals(TileSides.LEFT | TileSides.TOP | TileSides.BOTTOM, definition.getSides(1));
+        assertEquals(1 | 1 << 4 | 1 << 31, definition.getMarks(1));
+        assertEquals(TileSides.RIGHT, definition.getSides(2));
+        assertEquals(-1.0, definition.getSlopeLeft(2));
+        assertEquals(2.0, definition.getSlopeRight(2));
+        assertEquals(TileSides.NONE, definition.getSides(0));
+        assertEquals(0, definition.getMarks(0));
+        assertTrue(text.contains("\"sides\": [\n        \"left\",\n        \"top\",\n        \"bottom\"\n      ],"),
+                   text);
+        assertTrue(text.contains("\"marks\": [\n        0,\n        4,\n        31\n      ]"), text);
+        assertTrue(text.contains("\"slopeLeft\": -1.0,\n      \"slopeRight\": 2.0,\n      \"sides\": [\n"), text);
+        assertEquals(2, text.split("\"sides\"", -1).length - 1, text);
+        assertEquals(1, text.split("\"marks\"", -1).length - 1, text);
+    }
+
+    /**
+     * The sides and the marks of the tileset of a map are written and set again on another map.
+     */
+    @Test
+    void testSidesAndMarksOfMap()
+    {
+        loader.load(group, TilesetLoaderTest.KEY);
+        final TileMap map = new TileMap(group, TilesetLoaderTest.KEY, 2, 2);
+        final Tileset tileset = map.getTileset();
+        tileset.setSides(5, TileSides.ALL);
+        tileset.setMarks(6, 1 << 3);
+
+        final TilesetDefinition read = readBack(writer.write(TilesetDefinition.of(tileset)));
+        final TileMap other = new TileMap(group, TilesetLoaderTest.KEY, 2, 2);
+        read.apply(other.getTileset());
+
+        assertEquals(TileSides.ALL, other.getTileset().getSides(5));
+        assertEquals(1 << 3, other.getTileset().getMarks(6));
+        assertEquals(TileSides.NONE, other.getTileset().getSides(6));
+        map.close();
+        other.close();
     }
 
     /**

@@ -26,10 +26,13 @@ import com.b3dgs.lionengine.physics.SlopeQuery;
  * swept mover along its path (REQ-STD-018, ADR-0229 decision 3, ADR-0263).
  *
  * <p>
- * A slope meets a point whose X is in its box, edges included, and only from above: the point at the vertical
- * reference of the mover must be at or above the surface at its end X, less the rise of 45 degrees over the horizontal
- * move of the step and {@value #TOLERANCE} m (no slope is steeper, so a point that stood on any floor of slopes is
- * never under that limit, across the seams of the cells too).
+ * A slope meets a point whose X is in its box, edges included, where the slope has a floor ({@link
+ * Slope#hasFloor(double)}), and only from above: the point at the vertical reference of the mover must be at or above
+ * the surface at its end X, less the steepness {@code k} of the slope times the horizontal move of the step and
+ * {@value #TOLERANCE} m, so that a point that stood on any floor of slopes is never under that limit, across the seams
+ * of the cells too. The steepness of a slope is {@code max(1, |rise / run|)} of its line in meters ({@link
+ * #getSteepness(Slope)}): every allowance of a slope of 45 degrees or gentler is that of a 45 degrees slope, as before
+ * the steep slopes (REQ-STD-023, ADR-0423).
  * </p>
  *
  * <p>
@@ -45,6 +48,8 @@ final class SlopePass
     private static final Slope[] NO_SLOPES = new Slope[0];
     /** Half of a size. */
     private static final double HALF = 0.5;
+    /** The steepness of the steepest slope, of heights {@code -1} and {@code 2}. */
+    private static final double MAX_STEEPNESS = Slope.MAX_HEIGHT - Slope.MIN_HEIGHT;
 
     /** The queried area. */
     private final Box area = new Box();
@@ -60,8 +65,20 @@ final class SlopePass
     private double reference;
     /** The absolute horizontal move of the step, in meters. */
     private double moveX;
-    /** The snap reach below the end bottom, in meters, {@link Double#NEGATIVE_INFINITY} for a mover not grounded. */
-    private double reach;
+    /** Half the width of the box of the mover plus its horizontal move, in meters. */
+    private double span;
+    /** {@code true} if the mover was grounded at the previous step, so it snaps down onto the slopes. */
+    private boolean grounded;
+    /** The steepness of the steepest slope the point of the last {@link #isOn(double, double, double)} is on. */
+    private double steepness = 1.0;
+    /** The horizontal start of the cast point, in meters. */
+    private double castX;
+    /** The vertical start of the cast point, in meters. */
+    private double castY;
+    /** The horizontal displacement of the cast, in meters. */
+    private double castDx;
+    /** The vertical displacement of the cast, in meters. */
+    private double castDy;
 
     /**
      * Creates the pass, without slopes.
@@ -103,23 +120,27 @@ final class SlopePass
 
     /**
      * Returns the highest slope surface a mover is put on at the end of its move: under its point (landing and
-     * climbing), or, for a mover grounded at the previous step, over it by at most the reach, half the width of its
-     * box plus its horizontal move plus {@value #TOLERANCE} m (descending). The slopes searched are those overlapping
-     * its end box, extended down by the reach for a grounded mover.
+     * climbing), or, for a mover grounded at the previous step, over it by at most the reach of the slope, its
+     * steepness times half the width of its box plus its horizontal move, plus {@value #TOLERANCE} m (descending). The
+     * steepness of each allowance is the larger of those of the slope met and of the slope the point stood on, so a
+     * point crossing the seam between two slopes meets the second one. The slopes searched are those overlapping its
+     * end box, extended down by the reach of the steepest slope for a grounded mover.
      *
      * @param end The box of the mover at its end position.
      * @param reference The bottom of its box at its vertical reference, in meters.
      * @param move The absolute horizontal move of the step, in meters.
      * @param grounded {@code true} if the mover was grounded at the previous step.
+     * @param stood The steepness of the slope its point stood on at its reference, {@code 1} if none.
      * @return The surface under the point, in meters, {@link Double#NEGATIVE_INFINITY} if none or without slopes.
      */
-    double floor(Box end, double reference, double move, boolean grounded)
+    double floor(Box end, double reference, double move, boolean grounded, double stood)
     {
         bottom = end.getMinY();
         this.reference = reference;
         moveX = move;
-        reach = grounded ? end.getWidth() * HALF + move + TOLERANCE : Double.NEGATIVE_INFINITY;
-        final double low = bottom - Math.max(reach, 0.0);
+        this.grounded = grounded;
+        span = end.getWidth() * HALF + move;
+        final double low = grounded ? bottom - (MAX_STEEPNESS * span + TOLERANCE) : bottom;
         final double top = end.getMaxY();
         area.set(end.getX(), (low + top) * HALF, end.getWidth(), top - low);
         final int count = find();
@@ -129,10 +150,10 @@ final class SlopePass
         for (int i = 0; i < count; i++)
         {
             final Slope slope = slopes[i];
-            if (x >= slope.getMinX() && x <= slope.getMaxX())
+            if (x >= slope.getMinX() && x <= slope.getMaxX() && slope.hasFloor(x))
             {
                 final double height = slope.getSurfaceY(x);
-                if (height > surface && isMet(height))
+                if (height > surface && isMet(height, Math.max(getSteepness(slope), stood)))
                 {
                     surface = height;
                     found = i;
@@ -144,21 +165,24 @@ final class SlopePass
 
     /**
      * Tells whether a surface under the end point meets the mover of the last {@link #floor(Box, double, double,
-     * boolean)}.
+     * boolean, double)}.
      *
      * @param surface The surface under the end point, in meters.
+     * @param slope The steepness of its slope, {@code 1} or more.
      * @return {@code true} if the point came from above it and ends under it, or over it within the reach.
      */
-    private boolean isMet(double surface)
+    private boolean isMet(double surface, double slope)
     {
-        final boolean above = reference >= surface - moveX - TOLERANCE;
+        final boolean above = reference >= surface - slope * moveX - TOLERANCE;
         final boolean under = bottom < surface;
-        return above && (under || bottom - surface <= reach);
+        final boolean near = grounded && bottom - surface <= slope * span + TOLERANCE;
+        return above && (under || near);
     }
 
     /**
-     * Tells whether a point stands on a slope: its X in the box of a slope, its Y on the surface there within
-     * {@value #TOLERANCE} m.
+     * Tells whether a point stands on a slope: its X in the box of a slope having a floor there, its Y on the surface
+     * there within {@value #TOLERANCE} m; the steepness of the steepest slope it stands on is kept ({@link
+     * #getSteepness()}).
      *
      * @param x The horizontal position of the point, in meters.
      * @param y The vertical position of the point, in meters.
@@ -169,20 +193,56 @@ final class SlopePass
     {
         area.set(x, y, width, 2 * TOLERANCE);
         final int count = find();
+        steepness = 1.0;
         boolean on = false;
-        for (int i = 0; i < count && !on; i++)
+        for (int i = 0; i < count; i++)
         {
             final Slope slope = slopes[i];
-            final boolean inside = x >= slope.getMinX() && x <= slope.getMaxX();
-            on = inside && Math.abs(slope.getSurfaceY(x) - y) <= TOLERANCE;
+            final boolean inside = x >= slope.getMinX() && x <= slope.getMaxX() && slope.hasFloor(x);
+            if (inside && Math.abs(slope.getSurfaceY(x) - y) <= TOLERANCE)
+            {
+                on = true;
+                steepness = Math.max(steepness, getSteepness(slope));
+            }
         }
         return on;
     }
 
     /**
+     * Returns the steepness of the steepest slope the point of the last {@link #isOn(double, double, double)} stands
+     * on.
+     *
+     * @return The steepness, {@code 1} or more, {@code 1} if the point is on no slope.
+     */
+    double getSteepness()
+    {
+        return steepness;
+    }
+
+    /**
+     * Returns the steepness of a slope: the absolute rise over the run of its line in meters, {@code 1} at least, so
+     * that a slope of 45 degrees or gentler has the allowances of a slope of 45 degrees (REQ-STD-023, ADR-0423).
+     *
+     * @param slope The slope.
+     * @return The steepness, in {@code [1, 3]} for a square box, {@code 1} for a box without width.
+     */
+    static double getSteepness(Slope slope)
+    {
+        final double width = slope.getWidth();
+        double found = 1.0;
+        if (width > 0.0)
+        {
+            found = Math.max(found, Math.abs(slope.getGradient()) * slope.getHeight() / width);
+        }
+        return found;
+    }
+
+    /**
      * Casts the point of a box, the middle of its bottom, along a displacement against the surfaces of the slopes its
      * path crosses: a surface is met from above only, the point at or above the line of the surface at the start
-     * (within {@value #TOLERANCE} m) and moving down relative to it, at an X in the box of the slope.
+     * (within {@value #TOLERANCE} m) and moving down relative to it, at an X in the box of the slope where it has a
+     * floor; the surface of a steep slope is its line inside the box and the top of the box where the line is above it
+     * ({@link Slope#getSurfaceY(double)}).
      *
      * @param start The box at the start of the displacement.
      * @param dx The horizontal displacement, in meters.
@@ -197,13 +257,15 @@ final class SlopePass
                  start.getWidth() + Math.abs(dx),
                  start.getHeight() + Math.abs(dy));
         final int count = find();
-        final double x = start.getX();
-        final double y = start.getMinY();
+        castX = start.getX();
+        castY = start.getMinY();
+        castDx = dx;
+        castDy = dy;
         double first = Double.POSITIVE_INFINITY;
         found = -1;
         for (int i = 0; i < count; i++)
         {
-            final double fraction = cast(slopes[i], x, y, dx, dy);
+            final double fraction = cast(slopes[i]);
             if (fraction < first)
             {
                 first = fraction;
@@ -214,31 +276,94 @@ final class SlopePass
     }
 
     /**
-     * Casts a point along a displacement against the surface of a slope.
+     * Casts the point of the last {@link #cast(Box, double, double)} against the surface of a slope: its sloped part,
+     * where its line is in the box, and its flat part, the top of the box where its line is above it.
      *
      * @param slope The slope.
-     * @param x The horizontal start of the point, in meters.
-     * @param y The vertical start of the point, in meters.
-     * @param dx The horizontal displacement, in meters.
-     * @param dy The vertical displacement, in meters.
-     * @return The fraction of the displacement in {@code [0, 1]} at the contact, {@link Double#POSITIVE_INFINITY} if
-     *         none.
+     * @return The fraction of the displacement in {@code [0, 1]} at the first contact, {@link Double#POSITIVE_INFINITY}
+     *         if none.
      */
-    // CHECKSTYLE IGNORE LINE: ParameterNumber
-    private static double cast(Slope slope, double x, double y, double dx, double dy)
+    private double cast(Slope slope)
+    {
+        final double fraction;
+        if (slope.getWidth() > 0.0 && Double.compare(slope.getGradient(), 0.0) != 0)
+        {
+            fraction = castInclined(slope);
+        }
+        else if (slope.getLeft() >= 0.0)
+        {
+            final double minX = slope.getMinX();
+            fraction = castLine(minX, slope.getSurfaceY(minX), 0.0, minX, slope.getMaxX());
+        }
+        else
+        {
+            fraction = Double.POSITIVE_INFINITY;
+        }
+        return fraction;
+    }
+
+    /**
+     * Casts the point of the last {@link #cast(Box, double, double)} against the surface of an inclined slope of a box
+     * with a width: the part of its line in the box, and the top of the box where its line is above it.
+     *
+     * @param slope The slope, its gradient not {@code 0}, its width positive.
+     * @return The fraction of the displacement in {@code [0, 1]} at the first contact, {@link Double#POSITIVE_INFINITY}
+     *         if none.
+     */
+    private double castInclined(Slope slope)
     {
         final double minX = slope.getMinX();
         final double maxX = slope.getMaxX();
-        final double left = slope.getSurfaceY(minX);
-        final double rise = maxX > minX ? (slope.getSurfaceY(maxX) - left) / (maxX - minX) : 0.0;
-        final double gap = y - (left + rise * (x - minX));
-        final double rate = dy - rise * dx;
+        final double width = slope.getWidth();
+        final double gradient = slope.getGradient();
+        final double left = slope.getLeft();
+        final double bottomU = -left / gradient;
+        final double topU = (1.0 - left) / gradient;
+        final double fromU = Math.clamp(Math.min(bottomU, topU), 0.0, 1.0);
+        final double toU = Math.clamp(Math.max(bottomU, topU), 0.0, 1.0);
+        final double from = fromU > 0.0 ? minX + fromU * width : minX;
+        final double to = toU < 1.0 ? minX + toU * width : maxX;
+        double fraction = Double.POSITIVE_INFINITY;
+        if (to > from)
+        {
+            final double fromHeight = fromU > 0.0 ? left + gradient * fromU : left;
+            final double toHeight = toU < 1.0 ? left + gradient * toU : slope.getRight();
+            final double fromY = slope.getMinY() + fromHeight * slope.getHeight();
+            final double toY = slope.getMinY() + toHeight * slope.getHeight();
+            fraction = castLine(from, fromY, (toY - fromY) / (to - from), from, to);
+        }
+        if (gradient > 0.0 && toU < 1.0)
+        {
+            fraction = Math.min(fraction, castLine(to, slope.getMaxY(), 0.0, to, maxX));
+        }
+        else if (gradient < 0.0 && fromU > 0.0)
+        {
+            fraction = Math.min(fraction, castLine(minX, slope.getMaxY(), 0.0, minX, from));
+        }
+        return fraction;
+    }
+
+    /**
+     * Casts the point of the last {@link #cast(Box, double, double)} against a segment of a surface.
+     *
+     * @param x The horizontal coordinate of a point of the line of the segment, in meters.
+     * @param y The vertical coordinate of that point, in meters.
+     * @param rise The rise of the line over its run.
+     * @param from The left end of the segment, in meters.
+     * @param to The right end of the segment, in meters.
+     * @return The fraction of the displacement in {@code [0, 1]} at the contact, {@link Double#POSITIVE_INFINITY} if
+     *         none.
+     */
+    private double castLine(double x, double y, double rise, double from, double to)
+    {
+        final double gap = castY - (y + rise * (castX - x));
+        final double rate = castDy - rise * castDx;
         double fraction = Double.POSITIVE_INFINITY;
         if (gap >= -TOLERANCE && rate < 0.0)
         {
             final double contact = Math.max(gap, 0.0) / -rate;
-            final double at = x + contact * dx;
-            if (contact <= 1.0 && at >= minX && at <= maxX)
+            final double at = castX + contact * castDx;
+            if (contact <= 1.0 && at >= from && at <= to)
             {
                 fraction = contact;
             }
@@ -247,7 +372,7 @@ final class SlopePass
     }
 
     /**
-     * Returns the surface of the slope of the last {@link #floor(Box, double, double, boolean)} or
+     * Returns the surface of the slope of the last {@link #floor(Box, double, double, boolean, double)} or
      * {@link #cast(Box, double, double)} at a horizontal position.
      *
      * @param x The horizontal position, in meters.
@@ -259,7 +384,7 @@ final class SlopePass
     }
 
     /**
-     * Writes the box of the slope of the last {@link #floor(Box, double, double, boolean)} or
+     * Writes the box of the slope of the last {@link #floor(Box, double, double, boolean, double)} or
      * {@link #cast(Box, double, double)} into a box.
      *
      * @param box The box written.

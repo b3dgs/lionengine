@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.physics.SlopeQuery;
 
 /**
@@ -103,7 +104,18 @@ import com.b3dgs.lionengine.physics.SlopeQuery;
  * platform on the way stops it first. Moving up, a mover stopped by no ceiling lands on a surface its point ends
  * under. In the X pass, the solid shapes a mover standing on a slope steps onto do not stop it. A pushable pushed on X
  * follows the slope under its point. A swept mover not grounded at the previous step casts its point against the
- * surfaces in its sweep; every swept mover then has the Y pass of its end position when slopes are set.
+ * surfaces in its sweep; every swept mover then has the Y pass of its end position when slopes are set. Each allowance
+ * uses the steepness {@code k} of its slope ({@link SlopePass#getSteepness(Slope)}): a mover that stood on a slope
+ * steps onto the solid shapes and snaps down by {@code k} times half the width of its box plus its horizontal move,
+ * {@code k} of the slope it stood on (REQ-STD-023, ADR-0423).
+ * </p>
+ *
+ * <p>
+ * Sided cells (REQ-MAP-021, REQ-STD-023, ADR-0423), by {@link SidePass}: a cell blocks a mover crossing one of its
+ * solid sides from outside, the box of the mover beyond that side at its previous position. In the X pass, a solid left
+ * side stops a mover moving right as a solid shape does, a solid right side one moving left; in the Y pass, a solid
+ * bottom side stops a mover moving up, and a solid top side is a floor by the rule of the platforms. A swept mover
+ * meets a sided cell only by one of its solid sides. A contact is reported with the box of the cell.
  * </p>
  *
  * <p>
@@ -157,6 +169,8 @@ final class TilePushOut
     private final SolidPass solidPass;
     /** The slopes. */
     private final SlopePass slopes = new SlopePass();
+    /** The sided cells. */
+    private final SidePass sides = new SidePass();
     /** The box of a slope reported to the listeners. */
     private final Box cell = new Box();
     /** The horizontal reference of the mover resolved: its previous X, in meters. */
@@ -167,6 +181,8 @@ final class TilePushOut
     private boolean groundedBefore;
     /** {@code true} if the mover resolved was grounded at the previous step with its point on a slope there. */
     private boolean onSlope;
+    /** The steepness of the slope the point of the mover stood on at its reference, {@code 1} if none. */
+    private double steepness = 1.0;
     /** The tile contact listeners, in registration order, replaced on each change. */
     private TileContactListener[] listeners = NO_LISTENERS;
 
@@ -276,6 +292,16 @@ final class TilePushOut
     }
 
     /**
+     * Returns the sided cells, whose query {@link CollisionSystem} sets.
+     *
+     * @return The side pass.
+     */
+    SidePass getSides()
+    {
+        return sides;
+    }
+
+    /**
      * Returns the bodies seen as solid objects.
      *
      * @return The bodies, {@code null} for none.
@@ -316,7 +342,8 @@ final class TilePushOut
                                                   transformables,
                                                   collidables,
                                                   bodies);
-        if (tiles == null && platforms == null && !slopes.isSet() && !objects)
+        final boolean shapes = tiles != null || platforms != null;
+        if (!shapes && !slopes.isSet() && !sides.isSet() && !objects)
         {
             return;
         }
@@ -354,6 +381,7 @@ final class TilePushOut
                   && slopes.isOn(referenceX + collidable.getOffsetX(),
                                  referenceY + collidable.getOffsetY() - collidable.getHeight() * HALF,
                                  collidable.getWidth());
+        steepness = onSlope ? slopes.getSteepness() : 1.0;
         boolean grounded;
         if (collidable.isSwept() && !solidPass.isCarried(position) && isClear(position, transformable, collidable))
         {
@@ -442,7 +470,7 @@ final class TilePushOut
         for (int i = 0; i < 2 && sweep.isMoving(); i++)
         {
             final Box start = sweep.start(collidable);
-            sweep.test(tiles, platforms);
+            sweep.test(tiles, platforms, sides);
             solidPass.sweep(sweep, collidable, position);
             final double limit = sweep.isMet() ? sweep.getHit().getFraction() : Double.POSITIVE_INFINITY;
             final double landing = cast ? slopes.cast(start, sweep.getDx(), sweep.getDy()) : Double.POSITIVE_INFINITY;
@@ -567,32 +595,38 @@ final class TilePushOut
             return;
         }
         final double y = referenceY + collidable.getOffsetY();
-        if (findX(position, id, x, previousX, y, collidable) > 0)
+        final int found = findX(position, id, x, previousX, y, collidable);
+        final double offsetX = collidable.getOffsetX();
+        final double half = collidable.getWidth() * HALF;
+        final double start = previousX + offsetX;
+        final double wall = sides.wall(box, start - half, start + half, x > previousX);
+        if (found > 0 || Double.isFinite(wall))
         {
             final double velocityX = movable.getVelocityX();
             final int count = tileCount;
-            final double offsetX = collidable.getOffsetX();
-            final double half = collidable.getWidth() * HALF;
             final double center = box.getY();
             final TileSide side;
             final double limit;
             if (x > previousX)
             {
                 side = TileSide.RIGHT;
-                limit = Math.min(lowest(count, false, Double.NEGATIVE_INFINITY),
-                                 solidPass.lowest(false, Double.NEGATIVE_INFINITY));
+                limit = Math.min(Math.min(lowest(count, false, Double.NEGATIVE_INFINITY),
+                                          solidPass.lowest(false, Double.NEGATIVE_INFINITY)),
+                                 wall);
                 transformable.setPosition(below(limit, offsetX, half), transformable.getY());
                 movable.setVelocity(Math.min(movable.getVelocityX(), 0.0), movable.getVelocityY());
             }
             else
             {
                 side = TileSide.LEFT;
-                limit = Math.max(highest(count, false, Double.POSITIVE_INFINITY),
-                                 solidPass.highest(false, Double.POSITIVE_INFINITY));
+                limit = Math.max(Math.max(highest(count, false, Double.POSITIVE_INFINITY),
+                                          solidPass.highest(false, Double.POSITIVE_INFINITY)),
+                                 wall);
                 transformable.setPosition(above(limit, offsetX, half), transformable.getY());
                 movable.setVelocity(Math.max(movable.getVelocityX(), 0.0), movable.getVelocityY());
             }
-            report(id, side, nearest(solids, count, false, limit, center, Double.POSITIVE_INFINITY));
+            final Box shape = nearest(solids, count, false, limit, center, Double.POSITIVE_INFINITY);
+            report(id, side, shape == null ? sides.toBox(cell, limit) : shape);
             solidPass.report(id, side, limit, center);
             if (collidable.getRole() == CollisionRole.NONE && solidPass.push(id, velocityX, limit, box))
             {
@@ -646,8 +680,8 @@ final class TilePushOut
     /**
      * Returns the highest top of the solid shapes a mover steps onto on X: a mover grounded at the previous step whose
      * point, the middle of the bottom of its box, stood on a slope at its reference ({@link #onSlope}) is not stopped
-     * on X by a solid shape whose top is at most half the width of its box plus its horizontal move plus
-     * {@value SlopePass#TOLERANCE} m above its bottom there (ADR-0263).
+     * on X by a solid shape whose top is at most the steepness of that slope times half the width of its box plus its
+     * horizontal move, plus {@value SlopePass#TOLERANCE} m above its bottom there (ADR-0263, ADR-0423).
      *
      * @param x The horizontal position of the mover, in meters.
      * @param previousX The previous horizontal position of the mover, in meters.
@@ -660,7 +694,7 @@ final class TilePushOut
         if (onSlope)
         {
             final double bottom = referenceY + collidable.getOffsetY() - collidable.getHeight() * HALF;
-            top = bottom + collidable.getWidth() * HALF + Math.abs(x - previousX) + SlopePass.TOLERANCE;
+            top = bottom + steepness * (collidable.getWidth() * HALF + Math.abs(x - previousX)) + SlopePass.TOLERANCE;
         }
         return top;
     }
@@ -751,8 +785,8 @@ final class TilePushOut
 
     /**
      * Returns the vertical position of a pushed pushable that follows the slopes: put on the surface under its point at
-     * its new X by the rules of {@link SlopePass#floor(Box, double, double, boolean)}, its current position as its
-     * reference, grounded if its point stands on a slope there.
+     * its new X by the rules of {@link SlopePass#floor(Box, double, double, boolean, double)}, its current position as
+     * its reference, grounded if its point stands on a slope there.
      *
      * @param transformable The position of the pushable, before the push.
      * @param collidable The shape of the pushable.
@@ -771,7 +805,11 @@ final class TilePushOut
             final double width = collidable.getWidth();
             final boolean on = slopes.isOn(transformable.getX() + collidable.getOffsetX(), bottom, width);
             box.set(placed + collidable.getOffsetX(), y + offsetY, width, collidable.getHeight());
-            final double surface = slopes.floor(box, bottom, Math.abs(placed - transformable.getX()), on);
+            final double surface = slopes.floor(box,
+                                                bottom,
+                                                Math.abs(placed - transformable.getX()),
+                                                on,
+                                                on ? slopes.getSteepness() : 1.0);
             if (surface > Double.NEGATIVE_INFINITY)
             {
                 followed = above(surface, offsetY, half);
@@ -903,8 +941,8 @@ final class TilePushOut
                 collidable.getWidth(),
                 collidable.getHeight());
         final double move = Math.abs(transformable.getX() - referenceX);
-        final double surface = slopes.floor(box, bottom, move, groundedBefore);
-        final double reach = onSlope ? box.getWidth() * HALF + move + SlopePass.TOLERANCE : 0.0;
+        final double surface = slopes.floor(box, bottom, move, groundedBefore, steepness);
+        final double reach = onSlope ? steepness * (box.getWidth() * HALF + move) + SlopePass.TOLERANCE : 0.0;
         final double extended = box.getMinY() - reach;
         final double low = surface > Double.NEGATIVE_INFINITY ? Math.min(extended, surface) : extended;
         if (low < box.getMinY())
@@ -919,7 +957,7 @@ final class TilePushOut
         final double center = box.getX();
         solidPass.addPlatforms(box, collidable, position, bottom);
         final double solid = Math.max(highest(count, true, under), solidPass.highest(true, under));
-        final double floor = Math.max(solid, highestPlatform(bottom));
+        final double floor = Math.max(Math.max(solid, highestPlatform(bottom)), sides.floor(box, bottom));
         final double top = Math.max(floor, surface);
         final boolean grounded = top > Double.NEGATIVE_INFINITY;
         if (grounded)
@@ -960,21 +998,27 @@ final class TilePushOut
                 collidable.getWidth(),
                 collidable.getHeight());
         final double bottom = referenceY + offsetY - half;
-        final double surface = slopes.floor(box, bottom, Math.abs(transformable.getX() - referenceX), false);
+        final double surface = slopes.floor(box,
+                                            bottom,
+                                            Math.abs(transformable.getX() - referenceX),
+                                            false,
+                                            steepness);
         final int count = tiles == null ? 0 : find(tiles, false);
         solidPass.findSolids(box, collidable, position, false);
         solidPass.keepAhead(position, true, true);
         final boolean moved = solidPass.isPushed(position);
         final double center = box.getX();
         final double over = moved ? referenceY + offsetY + half - SolidPass.TOLERANCE : Double.NEGATIVE_INFINITY;
-        final double limit = Math.min(lowest(count, true, over), solidPass.lowest(true, over));
+        final double ceiling = sides.ceiling(box, referenceY + offsetY + half);
+        final double limit = Math.min(Math.min(lowest(count, true, over), solidPass.lowest(true, over)), ceiling);
         final boolean blocked = limit < Double.POSITIVE_INFINITY;
         final boolean landed = !blocked && surface > Double.NEGATIVE_INFINITY;
         if (blocked)
         {
             transformable.setPosition(transformable.getX(), below(limit, offsetY, half));
             movable.setVelocity(movable.getVelocityX(), Math.min(movable.getVelocityY(), 0.0));
-            report(id, TileSide.CEILING, nearest(solids, count, true, limit, center, Double.POSITIVE_INFINITY));
+            final Box shape = nearest(solids, count, true, limit, center, Double.POSITIVE_INFINITY);
+            report(id, TileSide.CEILING, shape == null ? sides.toBox(cell, limit) : shape);
             solidPass.report(id, TileSide.CEILING, limit, center);
         }
         else if (landed)
@@ -1003,7 +1047,8 @@ final class TilePushOut
     {
         final Box floor = nearest(solids, count, true, top, center, under);
         final Box platform = nearest(platformBoxes, platformCount, true, top, center, bottom);
-        report(id, TileSide.FLOOR, closer(floor, platform, center));
+        final Box found = closer(floor, platform, center);
+        report(id, TileSide.FLOOR, found == null ? sides.toBox(cell, top) : found);
         solidPass.report(id, TileSide.FLOOR, top, center);
     }
 

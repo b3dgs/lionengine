@@ -20,6 +20,8 @@ import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.Ray;
 import com.b3dgs.lionengine.physics.RayHit;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.physics.SidedBox;
+import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * The sweep of a swept object by {@link TilePushOut}: finds the first solid shape, or platform met from above, that a
@@ -28,9 +30,10 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  *
  * <p>
  * A path is begun by {@link #begin(double, double, double, double)}; each sweep along it is started by
- * {@link #start(Collidable)}, then tested against the tiles by {@link #test(ShapeQuery, ShapeQuery)} and against each
- * object by {@link #meet(Box, boolean, int)}, and its contact moves the path by
- * {@link #slide(double, boolean, double)}. The shapes are
+ * {@link #start(Collidable)}, then tested against the tiles by {@link #test(ShapeQuery, ShapeQuery, SidePass)} and
+ * against each object by {@link #meet(Box, boolean, int)}, and its contact moves the path by
+ * {@link #slide(double, boolean, double)}. A sided cell is met only by one of its solid sides, from outside
+ * (ADR-0423). The shapes are
  * those overlapping the path box of the displacement (the union of the box at its start and at its end, grown by a few
  * ulps of their bounds, {@link #getArea()}); each one is tested by
  * {@link Ray#sweepBox(Box, double, double, Box, RayHit)}.
@@ -67,6 +70,8 @@ final class TileSweep
     private final Box shape = new Box();
     /** The box at the start of the displacement. */
     private final Box moving = new Box();
+    /** The box of the sided cell tested. */
+    private final Box sided = new Box();
     /** The found shapes. */
     private Box[] found = NO_BOXES;
     /** {@code true} once a contact is kept. */
@@ -228,12 +233,14 @@ final class TileSweep
     }
 
     /**
-     * Tests the solid shapes and, moving down, the platforms met from above.
+     * Tests the solid shapes, moving down the platforms met from above, and the sided cells met by one of their solid
+     * sides from outside (REQ-MAP-021, ADR-0423).
      *
      * @param tiles The solid shapes, {@code null} for none.
      * @param platforms The one-way platforms, {@code null} for none.
+     * @param sides The sided cells, possibly without query.
      */
-    void test(ShapeQuery tiles, ShapeQuery platforms)
+    void test(ShapeQuery tiles, ShapeQuery platforms, SidePass sides)
     {
         if (tiles != null)
         {
@@ -242,6 +249,16 @@ final class TileSweep
         if (platforms != null && dy < 0.0)
         {
             test(platforms, true);
+        }
+        final int count = sides.find(area);
+        for (int i = 0; i < count; i++)
+        {
+            final SidedBox cell = sides.get(i);
+            cell.toBox(sided);
+            if (keep(sided, cell.getSides()))
+            {
+                object = SolidObjects.NONE;
+            }
         }
     }
 
@@ -254,7 +271,7 @@ final class TileSweep
      */
     void meet(Box candidate, boolean platform, int entry)
     {
-        if (keep(candidate, platform))
+        if (keep(candidate, platform ? TileSides.TOP : TileSides.ALL))
         {
             object = entry;
         }
@@ -376,7 +393,7 @@ final class TileSweep
         final int count = query(query);
         for (int i = 0; i < count; i++)
         {
-            if ((platform || !isStep(found[i])) && keep(found[i], platform))
+            if ((platform || !isStep(found[i])) && keep(found[i], platform ? TileSides.TOP : TileSides.ALL))
             {
                 object = SolidObjects.NONE;
             }
@@ -400,12 +417,13 @@ final class TileSweep
      * Tests a shape, keeping its contact if it is the first one so far.
      *
      * @param candidate The shape.
-     * @param platform {@code true} for a platform, met only from above.
+     * @param faces The faces of the shape that stop the box, a mask of {@link TileSides}: {@link TileSides#ALL} for a
+     *            solid shape, {@link TileSides#TOP} for a platform.
      * @return {@code true} if kept.
      */
-    private boolean keep(Box candidate, boolean platform)
+    private boolean keep(Box candidate, int faces)
     {
-        final boolean contact = Ray.sweepBox(moving, dx, dy, candidate, probe) && isContact(platform);
+        final boolean contact = Ray.sweepBox(moving, dx, dy, candidate, probe) && (faces & getFace(probe)) != 0;
         final boolean kept = contact && isFirst(candidate);
         if (kept)
         {
@@ -417,17 +435,36 @@ final class TileSweep
     }
 
     /**
-     * Tells whether the probe is a contact: a shape entered, not overlapped at the start, and a platform by its top.
+     * Returns the face of a shape a box enters by a hit: the face facing the normal of the hit.
      *
-     * @param platform {@code true} for a platform.
-     * @return {@code true} for a contact.
+     * @param hit The hit.
+     * @return The face, one of {@link TileSides}, {@link TileSides#NONE} for a shape overlapped at the start (the
+     *         normal {@code (0, 0)}).
      */
-    private boolean isContact(boolean platform)
+    private static int getFace(RayHit hit)
     {
-        final double normalX = probe.getNormalX();
-        final double normalY = probe.getNormalY();
-        final boolean entered = normalX * normalX + normalY * normalY > 0.0;
-        return entered && (!platform || normalY > 0.0);
+        final int face;
+        if (hit.getNormalY() > 0.0)
+        {
+            face = TileSides.TOP;
+        }
+        else if (hit.getNormalY() < 0.0)
+        {
+            face = TileSides.BOTTOM;
+        }
+        else if (hit.getNormalX() < 0.0)
+        {
+            face = TileSides.LEFT;
+        }
+        else if (hit.getNormalX() > 0.0)
+        {
+            face = TileSides.RIGHT;
+        }
+        else
+        {
+            face = TileSides.NONE;
+        }
+        return face;
     }
 
     /**

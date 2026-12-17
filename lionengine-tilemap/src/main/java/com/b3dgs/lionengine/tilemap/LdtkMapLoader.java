@@ -88,7 +88,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * the tiles of a value {@code solid} are {@link TileCollision#SOLID}, those of {@code one-way} or {@code one_way}
  * {@link TileCollision#ONE_WAY}, those of {@code slope} {@link TileCollision#SLOPE}, case ignored; other values are
  * ignored. The heights of a slope tile are in the {@code customData} of its tileset: the {@code data} of the entry of
- * its {@code tileId} is the JSON object {@code {"slope-left": 0, "slope-right": 1}}, two numbers in {@code [0, 1]},
+ * its {@code tileId} is the JSON object {@code {"slope-left": 0, "slope-right": 1}}, two numbers in {@code [-1, 2]},
  * named as the properties of a Tiled slope (ADR-0240).
  * </p>
  *
