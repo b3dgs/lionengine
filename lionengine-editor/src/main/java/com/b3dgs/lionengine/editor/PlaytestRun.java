@@ -34,7 +34,8 @@ import com.b3dgs.lionengine.input.ActionFrame;
 public interface PlaytestRun extends AutoCloseable
 {
     /**
-     * Runs one update step of the play, of one fixed step of the game ({@code 1/60} s), with the input of the step:
+     * Runs one update step of the play, of one fixed step of the game, at the update rate of its
+     * hook ({@link PlaytestGame#getUpdateRate()}), with the input of the step:
      * the game drives the input state of its player with it ({@code InputState.advance(ActionFrame)}), never reading a
      * device.
      *

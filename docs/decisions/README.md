@@ -429,6 +429,8 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0420`](0420-the-playtest-scripts-and-report-of-the-editor.md) — The playtest scripts and report of the editor: the hook `PlaytestGame` a launcher gives, the format `lionengine.playtest`, the run at the fixed step, the report `lionengine.playtest-report`, the command `playtest`, `ViewPlatform` moved to the root package of `editor` (ACCEPTED, 2026-12-16).
 - [`ADR-0421`](0421-the-playtest-tools-of-the-agent-server.md) — The playtest tools of the agent server: `playtest_probes` and `playtest`, a script from a file or inline run on the levels as edited, the report then the pictures as image contents (ACCEPTED, 2026-12-16).
 - [`ADR-0422`](0422-fox-hop-playtest-hook-and-meadow-scripts.md) — Fox Hop's playtest hook and the scripts of its meadow: `ScriptedPlay` in the game, the hook registered by `FoxHopEditor`, the scripts reaching the den and hopping over the first gap (ACCEPTED, 2026-12-16).
+- [`ADR-0432`](0432-the-frame-comparison-of-graphics.md) — The frame comparison of `graphics`: `FrameComparison` and `FrameDifference` compare a captured frame with a reference within a tolerance per channel, a share of different pixels and a mask, and draw the picture of the differences (ACCEPTED, 2026-12-17).
+- [`ADR-0433`](0433-the-playtest-runs-at-the-update-rate-of-the-game.md) — The playtest runs at the update rate of the game: `PlaytestGame.getUpdateRate()`, the limit of one hour of steps at the rate, the member `rate` of the report (ACCEPTED, 2026-12-17).
 
 <!-- generated:end accepted-decisions -->
 

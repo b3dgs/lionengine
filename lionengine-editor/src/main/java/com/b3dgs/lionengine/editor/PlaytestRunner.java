@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
  * The run of a playtest script (playtest-bots.md, "The run", ADR-0420): the play scene of the game built by its hook
@@ -41,19 +42,41 @@ final class PlaytestRunner
     private final EditorRegistry registry;
     /** The hook of the game. */
     private final PlaytestGame game;
+    /** The update rate of the game, in steps per second. */
+    private final int rate;
     /** The probes of the game. */
     private final List<PlaytestProbe> probes;
+
+    /**
+     * Checks the update rate of a hook.
+     *
+     * @param game The hook (not {@code null}).
+     * @return The rate, in steps per second.
+     * @throws IllegalArgumentException If the rate is outside the range of {@link LoopConfig}.
+     */
+    static int checkRate(PlaytestGame game)
+    {
+        final int value = game.getUpdateRate();
+        if (value < LoopConfig.MIN_UPDATE_RATE || value > LoopConfig.MAX_UPDATE_RATE)
+        {
+            throw new IllegalArgumentException("Update rate of the game out of range [" + LoopConfig.MIN_UPDATE_RATE
+                                               + ", " + LoopConfig.MAX_UPDATE_RATE + "]: " + value);
+        }
+        return value;
+    }
 
     /**
      * Creates a runner.
      *
      * @param registry The registry (not {@code null}).
      * @param game The hook of the game (not {@code null}).
+     * @throws IllegalArgumentException If the update rate of the hook is out of range.
      */
     PlaytestRunner(EditorRegistry registry, PlaytestGame game)
     {
         this.registry = registry;
         this.game = game;
+        rate = checkRate(game);
         probes = List.copyOf(game.getProbes());
     }
 
@@ -206,7 +229,7 @@ final class PlaytestRunner
                 values = observe(step);
                 stop = stopOf(step, values);
             }
-            return new PlaytestResult(step, stop, checks.finish(step, values), events, values, drawn);
+            return new PlaytestResult(rate, step, stop, checks.finish(step, values), events, values, drawn);
         }
 
         /**

@@ -33,13 +33,11 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * A run of the runner on a level: a box of {@value #WIDTH} by {@value #HEIGHT} meters starting at the point
  * {@value #START}, running at {@value #SPEED} m/s, jumping at {@value #JUMP_SPEED} m/s under a gravity of
  * {@value #GRAVITY} m/s², blocked by every tile of the tile layers; it falls in a gap below the level and exits in the
- * rectangle {@value #EXIT}. One step is {@code 1/60} s. The level is drawn as gray tiles, the exit green and the runner
- * red, Y up.
+ * rectangle {@value #EXIT}. One step is {@code 1/rate} s, the update rate of the hook. The level is drawn as gray
+ * tiles, the exit green and the runner red, Y up.
  */
 final class MeadowRun implements PlaytestRun
 {
-    /** The duration of a step, in seconds. */
-    static final double STEP = 1.0 / 60.0;
     /** The speed of a run, in m/s. */
     static final double SPEED = 4.0;
     /** The speed of a jump, in m/s. */
@@ -81,6 +79,8 @@ final class MeadowRun implements PlaytestRun
     /** Color of the runner. */
     private static final int RED = 0xFFE04040;
 
+    /** The duration of a step, in seconds. */
+    private final double step;
     /** The level. */
     private final Level level;
     /** The backend the frames are drawn on. */
@@ -111,9 +111,11 @@ final class MeadowRun implements PlaytestRun
      *
      * @param level The level.
      * @param backend The backend the frames are drawn on.
+     * @param rate The update rate of the game, in steps per second.
      */
-    MeadowRun(Level level, RenderBackend backend)
+    MeadowRun(Level level, RenderBackend backend, int rate)
     {
+        step = 1.0 / rate;
         this.level = level;
         this.backend = backend;
         final List<Double> start = find(START).coordinates();
@@ -223,13 +225,13 @@ final class MeadowRun implements PlaytestRun
             vy = JUMP_SPEED;
             jumped = true;
         }
-        vy -= GRAVITY * STEP;
-        final double nx = x + vx * STEP;
+        vy -= GRAVITY * step;
+        final double nx = x + vx * step;
         if (!overlaps(nx, y))
         {
             x = nx;
         }
-        final double ny = y + vy * STEP;
+        final double ny = y + vy * step;
         if (overlaps(x, ny))
         {
             if (vy < 0.0)

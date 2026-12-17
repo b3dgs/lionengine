@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.Alternatives;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
  * The schema of the playtest scripts, {@code "format": "lionengine.playtest"}, version {@value #VERSION}
@@ -34,8 +35,10 @@ final class PlaytestSchema
     static final String FORMAT = "lionengine.playtest";
     /** The version of the format. */
     static final int VERSION = 1;
-    /** The most steps of a run: one hour at 60 steps per second. */
-    static final int MAX_STEPS = 216_000;
+    /** The seconds of a run at most: the most steps of a run are one hour at the rate of the game. */
+    static final int MAX_SECONDS = 3600;
+    /** The most steps of a run whatever the rate: one hour at the largest rate; the reader applies the game's. */
+    static final int MAX_STEPS = MAX_SECONDS * LoopConfig.MAX_UPDATE_RATE;
     /** The most pictures of a run. */
     static final int MAX_FRAMES = 16;
 
@@ -185,7 +188,9 @@ final class PlaytestSchema
                                               .optional();
     /** The steps. */
     static final Parameter<Integer> STEPS = SCHEMA.integer("steps")
-                                                  .description("The most steps the run takes, of 1/60 s each.")
+                                                  .description("The most steps the run takes, of one step of the"
+                                                                + " game each, at most one hour at its update"
+                                                                + " rate.")
                                                   .min(Integer.valueOf(1))
                                                   .max(Integer.valueOf(MAX_STEPS))
                                                   .required();
@@ -214,6 +219,17 @@ final class PlaytestSchema
     static
     {
         SCHEMA.close();
+    }
+
+    /**
+     * Returns the most steps of a script for a game.
+     *
+     * @param rate The update rate of the game, in steps per second.
+     * @return One hour of steps at the rate.
+     */
+    static int getMaxSteps(int rate)
+    {
+        return MAX_SECONDS * rate;
     }
 
     /**

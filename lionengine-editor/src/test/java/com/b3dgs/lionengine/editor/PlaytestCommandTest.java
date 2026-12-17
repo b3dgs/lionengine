@@ -130,6 +130,7 @@ final class PlaytestCommandTest
         assertEquals("passed", report.get("result").asString());
         assertEquals("decided", report.get("stop").asString());
         assertEquals(6, report.get("steps").asInt());
+        assertEquals(60, report.get("rate").asInt());
         assertTrue(report.get("seed").isNull());
         assertEquals(3, expectation(report, 0).get("step").asInt());
         assertEquals(3.0, expectation(report, 0).get("value").asDouble());
@@ -397,5 +398,44 @@ final class PlaytestCommandTest
         Files.writeString(blocked, "");
         assertEquals(CommandLine.USAGE,
                      run(game, script, PlaytestCommand.OPTION_REPORT, blocked.resolve("r.json").toString()).code());
+    }
+
+    /**
+     * Test a game at 50 steps per second: the rate written in the report, the same report twice, the limit of the
+     * steps at one hour of the game (180,000) and a rate out of the range of the loop refused.
+     *
+     * @throws IOException If the script cannot be written.
+     */
+    @Test
+    void testUpdateRate() throws IOException
+    {
+        final String script = script("\"steps\": 20, \"input\": [" + GO + "], \"expect\": ["
+                                     + "{\"probe\": \"count\", \"atLeast\": 3, \"by\": 10}]");
+        final CounterGame game = new CounterGame(100, false, 50);
+        final Launch launch = run(game, script);
+
+        assertEquals(CommandLine.SUCCESS, launch.code(), launch.out() + launch.err());
+        final JsonObject report = parse(launch.out());
+        assertEquals(50, report.get("rate").asInt());
+        assertEquals(3, report.get("steps").asInt());
+        assertEquals(launch.out(), run(game, script).out());
+
+        final String atLimit = script("\"steps\": 180000");
+        assertEquals(CommandLine.SUCCESS, run(new CounterGame(2, false, 50), atLimit).code());
+        final String above = script("\"steps\": 180001");
+        final Launch tooMany = run(new CounterGame(2, false, 50), above);
+        assertEquals(CommandLine.INVALID, tooMany.code(), tooMany.out() + tooMany.err());
+        assertTrue(tooMany.out().contains("Steps above one hour at 50 steps per second: 180001"), tooMany.out());
+        assertEquals(CommandLine.SUCCESS, run(new CounterGame(2, false, 60), script("\"steps\": 180001")).code());
+
+        for (final int rate : new int[]
+        {
+            0, -1, 1001
+        })
+        {
+            final Launch refused = run(new CounterGame(2, false, rate), script);
+            assertEquals(CommandLine.USAGE, refused.code(), refused.out());
+            assertTrue(refused.err().contains("Update rate of the game out of range"), refused.err());
+        }
     }
 }
