@@ -112,9 +112,10 @@ until the first push; later pushes only fix CI, grouped into one push.
 - [ ] 3. Coverage of the new classes at least 80 %: the build writes only `jacoco.xml`; for the CSV run
   `mvn -B -q org.jacoco:jacoco-maven-plugin:report -pl lionengine-<module>` after the tests ran, then read
   `lionengine-<module>/target/site/jacoco/jacoco.csv`.
-- [ ] 4. `git add -A`, then `python3 -I scripts/check-sonar.py` in the background (several minutes). It may report issues in
-  files the batch did not touch: fix them too, and run it again until it prints `No issue beyond those of main`.
-- [ ] 5. Commit as a Conventional Commit (`feat(inventory): ...`, `docs/conventions.md` "Commits and pull requests"; the pull request title follows the same format, it becomes the squash commit), with a `Refs: REQ-*, ADR-NNNN` footer and the attribution lines of the session.
+- [ ] 4. Commit as a Conventional Commit (`feat(inventory): ...`, `docs/conventions.md` "Commits and pull requests"; the pull request title follows the same format, it becomes the squash commit), with a `Refs: REQ-*, ADR-NNNN` footer and the attribution lines of the session.
+- [ ] 5. `python3 -I scripts/check-sonar.py` in the background (several minutes), on the commit: it refuses an uncommitted
+  file, since SonarCloud would leave its issues unreported. It may report issues in files the batch did not touch: fix
+  them too, amend the commit, and run it again until it prints `No issue beyond those of main`.
 
 - A Sonar issue the table of implementation-guide section 5 does not explain: [`pitfalls-java.md`](pitfalls-java.md).
 

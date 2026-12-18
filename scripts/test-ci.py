@@ -488,5 +488,53 @@ class DispatchCheckTest(unittest.TestCase):
         self.assertIn("b.md and", result.stdout)
 
 
+class SonarCheckTest(unittest.TestCase):
+    """The check of scripts/check-sonar.py: SonarCloud keeps the issues of a short-lived branch on committed lines
+    only, so the check refuses an uncommitted change, staged or not, before it builds or calls SonarCloud."""
+
+    def refused(self, prepare):
+        with tempfile.TemporaryDirectory() as folder:
+            git = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+            subprocess.run([*git, "init", "-q"], cwd=folder, check=True)
+            Path(folder, "Kept.java").write_text("class Kept {}\n", encoding="utf-8")
+            Path(folder, ".gitignore").write_text("target/\n", encoding="utf-8")
+            subprocess.run([*git, "add", "-A"], cwd=folder, check=True)
+            subprocess.run([*git, "commit", "-q", "-m", "base"], cwd=folder, check=True)
+            Path(folder, "target").mkdir()
+            Path(folder, "target", "Ignored.class").write_text("", encoding="utf-8")
+            prepare(folder, git)
+            result = subprocess.run([sys.executable, "-I", str(ROOT / "scripts/check-sonar.py")], cwd=folder,
+                                    capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertNotIn("Running:", result.stdout)
+        self.assertNotIn("Ignored.class", result.stderr)
+        return result.stderr
+
+    def test_untracked(self):
+        message = self.refused(
+            lambda folder, git: Path(folder, "New.java").write_text("class New {}\n", encoding="utf-8"))
+        self.assertIn("1 uncommitted file(s): New.java.", message)
+        self.assertIn("commit them", message)
+
+    def test_staged(self):
+        def prepare(folder, git):
+            Path(folder, "New.java").write_text("class New {}\n", encoding="utf-8")
+            subprocess.run([*git, "add", "New.java"], cwd=folder, check=True)
+        self.assertIn("1 uncommitted file(s): New.java.", self.refused(prepare))
+
+    def test_modified(self):
+        message = self.refused(
+            lambda folder, git: Path(folder, "Kept.java").write_text("class Kept { }\n", encoding="utf-8"))
+        self.assertIn("1 uncommitted file(s): Kept.java.", message)
+
+    def test_many(self):
+        def prepare(folder, git):
+            for index in range(7):
+                Path(folder, f"New{index}.java").write_text("class New {}\n", encoding="utf-8")
+        message = self.refused(prepare)
+        self.assertIn("7 uncommitted file(s): New0.java, New1.java, New2.java, New3.java, New4.java and 2 more.",
+                      message)
+
+
 if __name__ == "__main__":
     unittest.main()

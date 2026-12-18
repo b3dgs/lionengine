@@ -317,7 +317,7 @@ A compilation is **not** a validation. Every change passes, locally:
   - `check-api-index.py`: every public API is indexed, with an example
   - `check-provenance.py`: origin and license of every asset
   - `check-docs.py`: links, orphans, identifiers, statuses, generated regions
-- `check-sonar.py`: a SonarCloud analysis of the working tree, **before** the first push
+- `check-sonar.py`: a SonarCloud analysis of the last commit, **before** the first push
 
 > "Never claim a test was run if it was not. Report each command run and its result."
 

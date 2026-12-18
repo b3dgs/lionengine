@@ -4,7 +4,7 @@
 Usage (from the repository root):
     python3 -I scripts/check-sonar.py [--keep]
 
-Standard library only. Runs a SonarCloud branch analysis of the working tree on the analysis branch
+Standard library only. Runs a SonarCloud branch analysis of the current commit on the analysis branch
 "precheck/<current git branch>", waits for SonarCloud to process it, then lists its open issues that main
 does not have (same rule, file and message; the line is ignored, since it moves with unrelated edits). Prints each
 as "rule file:line message". Exit code 0 when none remains, 1 when some remain or a step fails.
@@ -12,6 +12,11 @@ as "rule file:line message". Exit code 0 when none remains, 1 when some remain o
 SonarCloud computes "new code only" for real pull requests, so a check before any push is a branch analysis
 compared with the open issues of main. It does not replace the quality gate of the CI "sonar" job, which also
 checks the coverage of the new code.
+
+The analysis branch is short-lived: SonarCloud reports its issues only on the lines its commits changed since their
+merge base with main, never on an uncommitted line, staged or not. An issue in an uncommitted change would pass
+unchecked, so the check refuses to start while git reports a changed or untracked file: commit first (amend the
+commit before the first push to fix what the check reports).
 
 The token is SONAR_TOKEN from the environment when set; otherwise a placeholder is sent and the agent proxy of a
 cloud session replaces it with the token saved for sonarcloud.io and api.sonarcloud.io. The scanner gets it in its
@@ -74,8 +79,15 @@ def current_branch():
     return branch
 
 
+def uncommitted():
+    """Return the files git reports as changed, staged or untracked (ignored files excepted)."""
+    result = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"], capture_output=True, text=True,
+                            check=True)
+    return [line[3:] for line in result.stdout.splitlines() if line.strip()]
+
+
 def analyze(branch):
-    """Run the build and the Sonar analysis of the working tree on the analysis branch.
+    """Run the build and the Sonar analysis of the current commit on the analysis branch.
 
     The token goes to the scanner in the environment variable SONAR_TOKEN, not in the command: the command shows in the
     process list and in the CalledProcessError of a failed build, which main prints.
@@ -182,8 +194,15 @@ def main(arguments):
             return 1
     try:
         branch = BRANCH_PREFIX + current_branch()
+        pending = uncommitted()
     except (OSError, subprocess.CalledProcessError, RuntimeError) as error:
         print(f"check-sonar: {error}", file=sys.stderr)
+        return 1
+    if pending:
+        shown = ", ".join(pending[:5]) + (f" and {len(pending) - 5} more" if len(pending) > 5 else "")
+        print(f"check-sonar: {len(pending)} uncommitted file(s): {shown}. SonarCloud reports the issues of the "
+              "analysis branch on committed lines only, so they would pass unchecked: commit them, then run this "
+              "again.", file=sys.stderr)
         return 1
     try:
         analyze(branch)
