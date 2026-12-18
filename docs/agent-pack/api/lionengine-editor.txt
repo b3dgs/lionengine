@@ -84,6 +84,17 @@ final class LevelImporter
   LevelImporter(EditorRegistry registry)
   ImportReport importLevel(File source, String level, double tileSize, File folder)throws IOException
 record ObjectSprite(ResourceKey sheet, String animation)
+final class PictureImporter
+  static final String PNG
+  static final int NO_BACKGROUND
+  static final int MAX_TOLERANCE
+  PictureImporter(EditorRegistry registry)
+  PictureReport importPicture(File picture, File tileset, Options options, File folder)throws IOException
+  record Options(double tileSize, int tolerance, int background)
+    static final Options DEFAULT
+record PictureReport(File level, List<File> written, int width, int height, List<PictureReport.Cell> notFound)
+  boolean hasNotFound()
+  record Cell(int tx, int ty, int x, int y)
 record PlaytestContext(ResourceKey level, Resources resources, Long seed, Platform platform, RenderBackend backend, Log log)
 interface PlaytestGame
   default int getUpdateRate()
@@ -107,6 +118,20 @@ record Problem(File file, int line, int column, String path, String id, String p
 record ProjectFile(File file, String format, Problem problem)
   boolean hasFormat()
   boolean hasProblem()
+final class StageMap
+  static final String NOT_REACHED
+  static final String NO_EXIT
+  static final String TARGET_REFUSED
+  static StageMap of(Workspace workspace)
+  List<Node> getNodes()
+  Node getNode(String key)
+  List<Edge> getEdges()
+  List<Issue> getProblems()
+  int getColumns()
+  record Node(String key, File file, String refusal, int column, int row)
+    boolean isRefused()
+  record Edge(String from, int layer, int index, String exit, String to, String entry, Transition transition)
+  record Issue(String level, String message)
 final class Validator
   Validator(EditorRegistry registry)
   ProjectFile check(File file)throws IOException

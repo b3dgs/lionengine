@@ -48,6 +48,8 @@ final class FakeDialogs implements Dialogs
     private List<ServerInfo> found = List.of();
     /** {@code true} to send the project's version of every different document. */
     private boolean send;
+    /** The files chosen, in the order asked; a question beyond them cancelled. */
+    private final List<File> chosen = new ArrayList<>();
     /** The texts typed, in the order asked; a question beyond them cancelled. */
     private final List<String> texts = new ArrayList<>();
 
@@ -109,6 +111,17 @@ final class FakeDialogs implements Dialogs
     {
         this.source = source;
         this.folder = folder;
+    }
+
+    /**
+     * Sets the files chosen by {@link #chooseFile(String, String, File)}.
+     *
+     * @param files The files, in the order asked.
+     */
+    void setFiles(File... files)
+    {
+        chosen.clear();
+        chosen.addAll(Arrays.asList(files));
     }
 
     /**
@@ -201,6 +214,13 @@ final class FakeDialogs implements Dialogs
     {
         calls.add("import");
         return source;
+    }
+
+    @Override
+    public File chooseFile(String title, String extension, File offered)
+    {
+        calls.add("file " + extension);
+        return chosen.isEmpty() ? null : chosen.remove(0);
     }
 
     @Override

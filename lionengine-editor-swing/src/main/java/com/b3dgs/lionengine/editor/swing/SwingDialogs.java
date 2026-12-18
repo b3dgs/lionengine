@@ -148,6 +148,20 @@ final class SwingDialogs implements Dialogs
     }
 
     @Override
+    public File chooseFile(String title, String extension, File folder)
+    {
+        final JFileChooser chooser = new JFileChooser(folder);
+        chooser.setDialogTitle(title);
+        chooser.setFileFilter(new FileNameExtensionFilter("*." + extension, extension));
+        File file = null;
+        if (chooser.showOpenDialog(parent) == JFileChooser.APPROVE_OPTION)
+        {
+            file = chooser.getSelectedFile();
+        }
+        return file;
+    }
+
+    @Override
     public File chooseImportFolder(File folder)
     {
         final JFileChooser chooser = new JFileChooser(folder);

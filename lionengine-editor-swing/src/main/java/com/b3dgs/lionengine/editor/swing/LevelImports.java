@@ -70,6 +70,18 @@ final class LevelImports
     }
 
     /**
+     * Imports a level from a picture, the other import of the menu File ({@link PictureImports}, ADR-0438).
+     *
+     * @param registry The registry of the editor (never {@code null}).
+     * @param dialogs The questions and messages (never {@code null}).
+     * @return The level file written, absolute and normalized; {@code null} if cancelled or refused.
+     */
+    static File importPicture(EditorRegistry registry, Dialogs dialogs)
+    {
+        return PictureImports.importPicture(registry, dialogs);
+    }
+
+    /**
      * Returns the text of the report of an import.
      *
      * @param source The source imported.

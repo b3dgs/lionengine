@@ -16,7 +16,7 @@ A developer, an agent or the CI checks every data file of a project without a wi
 
 ## Out of scope
 
-- The commands `import` (phase E5) and `render`, and the agent server (phase E7): [`editor.md`](editor.md). The command `apply` is specified in [`edit-documents.md`](edit-documents.md), "Command `apply`" (phase E2, [ADR-0348](../decisions/0348-command-apply-of-the-editor-command-line.md)).
+- The commands `import` (phase E5) and `render`, and the agent server (phase E7): [`editor.md`](editor.md). The command `apply` is specified in [`edit-documents.md`](edit-documents.md), "Command `apply`" (phase E2, [ADR-0348](../decisions/0348-command-apply-of-the-editor-command-line.md)); the command `import-picture` in [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md) ([ADR-0438](../decisions/0438-stage-map-and-level-import-from-a-picture.md)).
 - Edit documents, inspectors and the Swing application (phases E2 and E3).
 - The formats of other tools (Tiled, LDtk, Aseprite) and the provenance files of the assets: they have no engine reader in the editor and are skipped.
 - A JSON Schema validator: `validate` runs the engine readers, not the exported JSON Schemas; no library is added.

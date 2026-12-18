@@ -305,6 +305,17 @@ final class PlaceTools
     }
 
     /**
+     * Selects an exit, as the stage map does when an arrow is opened (ADR-0438).
+     *
+     * @param layer The index of the object layer of the exit.
+     * @param index The index of the exit in its layer.
+     */
+    void selectExit(int layer, int index)
+    {
+        select(new PlaceItem(LevelTool.EXIT, layer, index));
+    }
+
+    /**
      * Returns the selected place.
      *
      * @return The place, {@code null} for none.

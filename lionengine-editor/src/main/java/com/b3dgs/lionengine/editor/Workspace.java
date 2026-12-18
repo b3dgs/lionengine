@@ -247,6 +247,24 @@ public final class Workspace
     }
 
     /**
+     * Returns the resource key of a data file (the stage map, ADR-0438): its path in the folder of its resources.
+     *
+     * @param file A data file of the project.
+     * @return The key.
+     * @throws IllegalArgumentException If the file is {@code null} or not a data file of the project.
+     */
+    ResourceKey getKey(File file)
+    {
+        final File path = normalize(file);
+        final Integer index = indexes.get(path);
+        if (index == null)
+        {
+            throw new IllegalArgumentException(NOT_DATA + file);
+        }
+        return DataFiles.key(path, fileFolders.get(index.intValue()), registry.getRoots());
+    }
+
+    /**
      * Finds the data file of a resource key (playtest-bots.md batch 2, ADR-0421): the first file of the project, in the
      * order of {@link #getFiles()}, whose key under the folder of its resources is the key given.
      *

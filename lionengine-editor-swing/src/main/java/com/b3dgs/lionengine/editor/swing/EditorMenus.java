@@ -63,6 +63,10 @@ final class EditorMenus
     static final String JOURNAL = "journal";
     /** The name of the item importing a level. */
     static final String IMPORT = "import";
+    /** The name of the item importing a level from a picture. */
+    static final String IMPORT_PICTURE = "importPicture";
+    /** The name of the item showing the stage map. */
+    static final String STAGE_MAP = "stageMap";
     /** The name of the item closing the window. */
     static final String QUIT = "quit";
     /** The name of the item undoing. */
@@ -161,6 +165,8 @@ final class EditorMenus
         items.get(SAVE_ALL).setEnabled(shell.hasChanges());
         items.get(JOURNAL).setEnabled(project);
         items.get(IMPORT).setEnabled(project);
+        items.get(IMPORT_PICTURE).setEnabled(project);
+        items.get(STAGE_MAP).setEnabled(project);
         items.get(UNDO).setEnabled(shell.canUndo());
         items.get(REDO).setEnabled(shell.canRedo());
         updateGame();
@@ -183,8 +189,8 @@ final class EditorMenus
      * Returns an item.
      *
      * @param name The name of the item: {@code open}, {@code close}, {@code save}, {@code saveAll}, {@code journal},
-     *            {@code import}, {@code quit}, {@code undo}, {@code redo}, {@code light}, {@code dark}, {@code tree},
-     *            {@code problems} or {@code about}.
+     *            {@code import}, {@code importPicture}, {@code stageMap}, {@code quit}, {@code undo}, {@code redo},
+     *            {@code light}, {@code dark}, {@code tree}, {@code problems} or {@code about}.
      * @return The item.
      */
     AbstractButton getItem(String name)
@@ -230,6 +236,7 @@ final class EditorMenus
         file.add(item(SAVE_ALL, "Save all", key(KeyEvent.VK_S, InputEvent.SHIFT_DOWN_MASK), shell::saveAll));
         file.add(item(JOURNAL, "Export journal...", null, shell::exportJournal));
         file.add(item(IMPORT, "Import level...", null, shell::importLevel));
+        file.add(item(IMPORT_PICTURE, "Import level from picture...", null, shell::importPicture));
         file.addSeparator();
         file.add(item(QUIT, "Quit", key(KeyEvent.VK_Q, 0), quit));
         return file;
@@ -322,6 +329,8 @@ final class EditorMenus
         view.addSeparator();
         view.add(register(TREE, new JCheckBoxMenuItem("File tree"))).addActionListener(event -> setPanels());
         view.add(register(PROBLEMS, new JCheckBoxMenuItem("Problems"))).addActionListener(event -> setPanels());
+        view.addSeparator();
+        view.add(item(STAGE_MAP, "Stage map", null, () -> StageMapPanel.show(shell)));
         return view;
     }
 
