@@ -40,9 +40,6 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  */
 final class LevelStreamingExampleTest
 {
-    /** The longest iteration allowed on the JVM: the budget of one update step at 60 steps per second. */
-    private static final long BUDGET = LevelStreamingExample.FRAME_BUDGET_NANOS;
-
     /**
      * Creates the test.
      */
@@ -53,8 +50,9 @@ final class LevelStreamingExampleTest
 
     /**
      * With two loading workers, the second level is preloaded over several steps, the change places it so that its
-     * entry lies on the exit of the first, its sixty objects are alive, and no iteration of the loop, from the first
-     * play step to the last release, is longer than a step of the budget.
+     * entry lies on the exit of the first, its sixty objects are alive, and every phase was measured. The budget of a
+     * step is asserted by {@link LevelStreamingBenchmarkTest}, out of the default build: a time measured on a shared
+     * machine is not deterministic (docs/testing.md).
      */
     @Test
     void testRun()
@@ -74,11 +72,6 @@ final class LevelStreamingExampleTest
             assertTrue(result.longestPlayNanos() > 0L);
             assertTrue(result.changeNanos() > 0L);
             assertTrue(result.longestReleaseNanos() > 0L);
-            assertTrue(result.longestNanos() < BUDGET,
-                       "Longest step: play " + result.longestPlayNanos() + ", preload "
-                                                       + result.longestPreloadNanos() + ", change "
-                                                       + result.changeNanos() + ", release "
-                                                       + result.longestReleaseNanos());
         }
         finally
         {
