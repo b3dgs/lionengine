@@ -17,14 +17,15 @@
 package com.b3dgs.lionengine.traits;
 
 /**
- * Listener of the events of a {@link HangSystem}: a catch, a release, a jump and the end of a climb (REQ-STD-024,
- * ADR-0426).
+ * Listener of the events of a {@link HangSystem}: a catch, a release, a jump, the end of a climb up, and the start and
+ * the end of a climb down (REQ-STD-024, ADR-0426, ADR-0444).
  *
  * <p>
  * Called synchronously on the runtime thread: in the step of the system, in ascending object ID, for the catches, the
- * lines lost and the ends of the climbs; in the call of the operation for {@link HangSystem#release(long)} and
- * {@link HangSystem#jump(long, double, double)}. A listener must not add or remove listeners of the system while it is
- * called. One abstract method, so a lambda is a listener.
+ * lines lost and the ends of the climbs; in the call of the operation for {@link HangSystem#release(long)},
+ * {@link HangSystem#jump(long, double, double)} and the start of a climb down by {@link HangSystem#descend(long)}. A
+ * listener must not add or remove listeners of the system while it is called. One abstract method, so a lambda is a
+ * listener.
  * </p>
  *
  * @since 11.0.0

@@ -51,6 +51,7 @@ final class HangerTest
         assertEquals(Hanger.ALL_KINDS, hanger.getKinds());
         assertEquals(HangState.FREE, hanger.getState());
         assertFalse(hanger.isHanging());
+        assertFalse(hanger.isDescending());
         assertEquals(Hanger.NO_KIND, hanger.getKind());
         assertEquals(0.0, hanger.getLineMinX());
         assertEquals(0.0, hanger.getLineMaxX());
@@ -170,6 +171,44 @@ final class HangerTest
     }
 
     /**
+     * The climb down: climbing, descending, the line and the X of the hands kept until it hangs; a climb up, a hang or
+     * a release is not descending.
+     */
+    @Test
+    void testDescend()
+    {
+        final Hanger hanger = new Hanger();
+        hanger.setClimbDuration(0.5);
+        hanger.descend(2, 5.5, 1.0, 5.0, 9.0, 6.0, 6.5);
+
+        assertEquals(HangState.CLIMBING, hanger.getState());
+        assertTrue(hanger.isDescending());
+        assertFalse(hanger.isHanging());
+        assertEquals(2, hanger.getKind());
+        assertEquals(5.0, hanger.getLineMinX());
+        assertEquals(9.0, hanger.getLineMaxX());
+        assertEquals(6.0, hanger.getLineY());
+        assertEquals(5.5, hanger.getCellY());
+        assertEquals(1.0, hanger.getCellWidth());
+        assertEquals(6.5, hanger.getDescentX());
+        assertEquals(0.5, hanger.getClimbLeft());
+        assertEquals(0.0, hanger.getDelayLeft());
+
+        hanger.hang(2, 5.5, 1.0, 5.0, 9.0, 6.0);
+        assertTrue(hanger.isHanging());
+        assertFalse(hanger.isDescending());
+        assertEquals(0.0, hanger.getDescentX());
+
+        hanger.climb();
+        assertFalse(hanger.isDescending());
+
+        hanger.descend(2, 5.5, 1.0, 5.0, 9.0, 6.0, 6.5);
+        hanger.release();
+        assertFalse(hanger.isDescending());
+        assertEquals(0.0, hanger.getDescentX());
+    }
+
+    /**
      * The reset brings back the defaults and frees the hanger.
      */
     @Test
@@ -181,7 +220,7 @@ final class HangerTest
         hanger.setDelay(1.0);
         hanger.setClimbDuration(1.0);
         hanger.setKinds(0);
-        hanger.hang(0, 0.5, 1.0, 0.0, 1.0, 1.0);
+        hanger.descend(0, 0.5, 1.0, 0.0, 1.0, 1.0, 0.5);
 
         Hanger.TYPE.reset(hanger);
 
@@ -192,6 +231,8 @@ final class HangerTest
         assertEquals(0.0, hanger.getClimbDuration());
         assertEquals(Hanger.ALL_KINDS, hanger.getKinds());
         assertEquals(HangState.FREE, hanger.getState());
+        assertFalse(hanger.isDescending());
+        assertEquals(0.0, hanger.getClimbLeft());
         assertEquals(0.0, hanger.getDelayLeft());
     }
 

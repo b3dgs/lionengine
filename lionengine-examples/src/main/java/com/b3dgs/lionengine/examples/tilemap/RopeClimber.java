@@ -167,6 +167,16 @@ final class RopeClimber
     }
 
     /**
+     * Climbs the box down from the line it stands on, to hang from it.
+     *
+     * @return {@code true} if the climb down started.
+     */
+    boolean descend()
+    {
+        return hang.descend(box);
+    }
+
+    /**
      * Tells whether the box hangs.
      *
      * @return {@code true} while it hangs.

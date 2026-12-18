@@ -33,7 +33,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Tests of {@link RopeExample}: the box catches the upper rope, stops at its end, catches the lower rope after its
- * delay, then the edge of the ledge, and climbs onto the ledge, at the three step rates (REQ-STD-024, REQ-DOC-001).
+ * delay, then the edge of the ledge, climbs onto the ledge and back down from it, at the three step rates
+ * (REQ-STD-024, REQ-DOC-001).
  */
 final class RopeExampleTest
 {
@@ -49,8 +50,9 @@ final class RopeExampleTest
     }
 
     /**
-     * The box hangs from each line in turn with its hands on it, stops at the end of the upper rope, and ends standing
-     * on the ledge with the middle of its bottom at its hands; the events are printed in order.
+     * The box hangs from each line in turn with its hands on it, stops at the end of the upper rope, stands on the
+     * ledge with the middle of its bottom at its hands, then climbs back down and ends hanging from the edge, its hands
+     * where the middle of its bottom stood; the events are printed in order.
      *
      * @param rate The steps per second.
      * @throws IOException If the image cannot be written.
@@ -77,12 +79,17 @@ final class RopeExampleTest
         assertTrue(result.climbed());
         assertEquals(RopeExample.LEDGE_LEFT, result.endX(), EPSILON);
         assertEquals(RopeExample.LEDGE_TOP, result.endBottom(), EPSILON);
+        assertTrue(result.descended());
+        assertEquals(RopeExample.LEDGE_LEFT - RopeExample.HANDS_X, result.hangX(), EPSILON);
+        assertEquals(RopeExample.LEDGE_TOP, result.hangTop(), EPSILON);
         assertEquals(List.of("CATCH rope from 2.00 to 6.00 at 9.00",
                              "RELEASE rope from 2.00 to 6.00 at 9.00",
                              "CATCH rope from 4.00 to 11.00 at 7.00",
                              "RELEASE rope from 4.00 to 11.00 at 7.00",
                              "CATCH edge from 11.00 to 12.00 at 4.00",
-                             "CLIMB edge from 11.00 to 12.00 at 4.00"),
+                             "CLIMB edge from 11.00 to 12.00 at 4.00",
+                             "CLIMB edge from 11.00 to 12.00 at 4.00",
+                             "CATCH edge from 11.00 to 12.00 at 4.00"),
                      result.lines());
     }
 }

@@ -24,7 +24,8 @@ import com.b3dgs.lionengine.ecs.World;
 
 /**
  * The world of the tests of {@link HangSystem}: the standard pipeline (capture, gravity, movement, hang, collision)
- * over a grid of solid tiles and a grid of marks of 1 m, and the events reported, one line each (ADR-0426).
+ * over a grid of solid tiles, a grid of one-way platforms and a grid of marks of 1 m, and the events reported, one line
+ * each (ADR-0426, ADR-0444).
  */
 final class HangScene
 {
@@ -32,6 +33,8 @@ final class HangScene
     static final HangKind ROPE = new HangKind(1, true, false);
     /** The edge: climbed, not moved along, the mark {@code 1}. */
     static final HangKind EDGE = new HangKind(2, false, true);
+    /** The rope a box stands on and climbs down from: moved along and climbed, the mark {@code 2}. */
+    static final HangKind LINE = new HangKind(4, true, true);
     /** The gravity, in meters per second squared. */
     static final double GRAVITY = -20.0;
     /** The step, in seconds. */
@@ -60,6 +63,8 @@ final class HangScene
     final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
     /** The solid tiles. */
     final TileGrid tiles;
+    /** The one-way platforms, none at first. */
+    final TileGrid platforms;
     /** The marks. */
     final MarkCells marks;
     /** The system tested. */
@@ -100,6 +105,7 @@ final class HangScene
     HangScene(int columns, int rows, HangKind... kinds)
     {
         tiles = new TileGrid(columns, rows);
+        platforms = new TileGrid(columns, rows);
         marks = new MarkCells(columns, rows);
         system = new HangSystem(world, transformables, movables, collidables, jumpables, hangers, kinds);
         system.setMarkQuery(marks);
@@ -109,8 +115,14 @@ final class HangScene
         world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
         world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
         world.addSystem(system, HangSystem.SLOT);
-        world.addSystem(new CollisionSystem(world, transformables, collidables, movables, jumpables, tiles),
-                        CollisionSystem.SLOT);
+        final CollisionSystem collision = new CollisionSystem(world,
+                                                              transformables,
+                                                              collidables,
+                                                              movables,
+                                                              jumpables,
+                                                              tiles);
+        collision.setPlatformQuery(platforms);
+        world.addSystem(collision, CollisionSystem.SLOT);
     }
 
     /**

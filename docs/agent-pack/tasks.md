@@ -168,7 +168,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Run an object through a loop, along walls and ceilings, or on any curve of lines and arcs, falling off when too slow | `physics`, `traits`, `ecs` | `Track`, `TrackRider`, `TrackSystem`, `Transformable`, `Movable`, `Collidable`, `World` | `LoopExample`
 - Write a game-defined trait and system on the model of the standard traits | `ecs`, `traits` | `TraitType`, `TraitStorage`, `TraitReader`, `GameSystem`, `Query`, `World` | `PatrolExample`
 - Read the ground under the two feet of a character: the floor found under each foot, its height, its kind and its marks, an edge or a marked floor | `traits` | `GroundProbe`, `GroundContact`, `GroundKind`, `CollisionSystem` | `TileSidesExample`
-- Hang from a rope or a climbing edge marked on the cells: catch it while falling, move along it, climb up, let go or jump | `traits`, `physics`, `tilemap` | `Hanger`, `HangKind`, `HangSystem`, `HangListener`, `HangEvent`, `HangState`, `MarkQuery`, `TileMarks` | `RopeExample`
+- Hang from a rope or a climbing edge marked on the cells: catch it while falling, move along it, climb up, let go or jump; climb down from it to hang | `traits`, `physics`, `tilemap` | `Hanger`, `HangKind`, `HangSystem`, `HangListener`, `HangEvent`, `HangState`, `MarkQuery`, `TileMarks` | `RopeExample`
 - Fire a shot straight or aimed at a point, falling under gravity or not, living a while, ending on the first object of its mask, on a wall or at its life, with the id of its effect | `traits`, `ecs`, `physics` | `Projectile`, `ProjectileSystem`, `ProjectileListener`, `ProjectileEnd`, `CollisionSystem`, `Lifetime`, `Gravity` | `ProjectileExample`
 
 ## Tilemap ([`areas/130-tilemap.md`](areas/130-tilemap.md))

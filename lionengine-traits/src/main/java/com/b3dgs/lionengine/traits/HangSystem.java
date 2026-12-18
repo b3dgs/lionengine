@@ -27,7 +27,8 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
 /**
  * Standard system {@code Hang}: the hands of the {@link Hanger}s catch the horizontal lines marked on the cells (a
  * rope, a climbing edge) while they fall past them, hold them on the lines, move them along, and lets them climb up,
- * let go and jump from them by its operations (REQ-STD-024, ADR-0426).
+ * let go and jump from them, and climb down from a line they stand on to hang from it, by its operations (REQ-STD-024,
+ * ADR-0426, ADR-0444).
  *
  * <p>
  * Lines: the game declares the kinds of lines ({@link HangKind}) at construction, and gives the marks of the cells
@@ -57,16 +58,21 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * the hands, so it follows the marks added or removed; a cell under the hands that lost the marks of the kind lets the
  * hanger go, as {@link #release(long)} does.</li>
  * <li><b>Climbing.</b> A climbing hanger counts the step off its climb; until it is over, it is held where it was at
- * the previous position, its velocity {@code 0}, so the push-out has no move to resolve. Then its box is put with the
- * middle of its bottom at the X of its hands on the line, its previous position set to it too (no move for the
- * push-out), its velocity {@code 0}; it is free, without delay, and {@link HangEvent#CLIMB} is reported. Its
- * {@link Jumpable} is grounded by the push-out of the next step, once its gravity moves it into the floor.</li>
+ * the previous position, its velocity {@code 0}, so the push-out has no move to resolve and the gravity makes it
+ * neither fall nor land. At the end of a climb up, its box is put with the middle of its bottom at the X of its hands
+ * on the line, its previous position set to it too (no move for the push-out), its velocity {@code 0}; it is free,
+ * without delay, and {@link HangEvent#CLIMB} is reported. Its {@link Jumpable} is grounded by the push-out of the next
+ * step, once its gravity moves it into the floor. At the end of a climb down ({@link Hanger#isDescending()}), it is
+ * put with its hands on the line at the X its climb down fixed, its previous position set to it too, its velocity
+ * {@code 0}, the grounded flag of its {@link Jumpable}, if it has one, cleared; it hangs, and {@link HangEvent#CATCH}
+ * is reported.</li>
  * </ol>
  *
  * <p>
  * Operations, called by the game from its actions, between steps or from a system before this one:
- * {@link #climb(long)}, {@link #release(long)} and {@link #jump(long, double, double)}. A release or a jump reports its
- * event in the call. The listeners ({@link #addListener(HangListener)}) are called synchronously.
+ * {@link #climb(long)}, {@link #descend(long)}, {@link #release(long)} and {@link #jump(long, double, double)}. A
+ * release, a jump or the start of a climb down reports its event in the call. The listeners
+ * ({@link #addListener(HangListener)}) are called synchronously.
  * </p>
  *
  * <p>
@@ -126,6 +132,8 @@ public final class HangSystem implements GameSystem
     private final Query query;
     /** The kinds, by index. */
     private final HangKind[] kinds;
+    /** The mask of the indexes of the kinds that allow climbing, the kind {@code i} the bit {@code 1 << i}. */
+    private final int climbKinds;
     /** The area queried. */
     private final Box area = new Box();
     /** The solid shapes found by the climb check. */
@@ -181,6 +189,7 @@ public final class HangSystem implements GameSystem
         MovementSystem.check(world, jumpables, "Jumpable");
         MovementSystem.check(world, hangers, "Hanger");
         this.kinds = checkKinds(kinds);
+        climbKinds = getClimbKinds(this.kinds);
         query = world.createQuery(transformables, movables, collidables, hangers);
         this.transformables = transformables;
         this.movables = movables;
@@ -211,6 +220,25 @@ public final class HangSystem implements GameSystem
             }
         }
         return copy;
+    }
+
+    /**
+     * Returns the kinds that allow climbing.
+     *
+     * @param kinds The kinds, by index.
+     * @return The mask of their indexes, the kind {@code i} the bit {@code 1 << i}.
+     */
+    private static int getClimbKinds(HangKind[] kinds)
+    {
+        int mask = 0;
+        for (int k = 0; k < kinds.length; k++)
+        {
+            if (kinds[k].climb())
+            {
+                mask |= 1 << k;
+            }
+        }
+        return mask;
     }
 
     /**
@@ -397,6 +425,67 @@ public final class HangSystem implements GameSystem
             {
                 hanger.climb();
                 movables.get(objectId).setVelocity(0.0, 0.0);
+                started = true;
+            }
+        }
+        return started;
+    }
+
+    /**
+     * Climbs down from a line the object stands on, to hang from it at the end of the climb duration of its
+     * {@link Hanger}: the mirror of {@link #climb(long)}.
+     *
+     * <p>
+     * Done only for a free object whose {@link Jumpable} is grounded, standing on a line: the cells under the bottom of
+     * its box whose marks meet the marks of a kind that allows climbing and that its {@link Hanger} catches
+     * ({@link Hanger#getKinds()}), the line of the kind at the height of the bottom of the box, at its position or at
+     * its previous one (so that a call from a system after {@link MovementSystem} in the step reads it where it stood),
+     * within {@code 1e-6} m. Of several lines, the highest is taken, then the lowest index of kind. Its hands are to
+     * end on the line at the X of the middle of the bottom of its box, kept inside the span of the line: the mirror of
+     * a climb up, which ends with the middle of the bottom of the box at the X of the hands. The climb down is done
+     * when its box hanging there overlaps no solid shape ({@link #setShapeQuery(ShapeQuery)}): the object is then
+     * climbing, {@link Hanger#isDescending()} {@code true}, its velocity set to {@code 0}, the kind and the line read
+     * through its {@link Hanger}, and {@link HangEvent#CLIMB} is reported in the call. Otherwise, in the air, without
+     * mark query, on no such line or when the box would overlap a solid shape, nothing changes.
+     * </p>
+     *
+     * <p>
+     * Until the end of the climb the object is held where it stood (rule "Climbing" of the system); then it hangs from
+     * the line, its velocity {@code 0}, not grounded, and {@link HangEvent#CATCH} is reported. A standing object
+     * reaches a rope only if the game gives the cell of the rope a floor, such as a one-way platform: a solid tile
+     * under the line is a solid shape the hanging box overlaps.
+     * </p>
+     *
+     * @param objectId The ID of an object having a {@link Hanger}.
+     * @return {@code true} if the climb down started.
+     * @throws IllegalArgumentException If the ID is stale or never named an object of the world.
+     * @throws IllegalStateException If the object has no {@link Hanger}, or is pending, or is free and grounded without
+     *             a {@link Transformable}, a {@link Movable} or a {@link Collidable}.
+     */
+    public boolean descend(long objectId)
+    {
+        final Hanger hanger = hangers.get(objectId);
+        final boolean standing = hanger.getState() == HangState.FREE
+                                 && jumpables.has(objectId)
+                                 && jumpables.get(objectId).isGrounded();
+        boolean started = false;
+        if (standing && marks != null && findUnder(objectId, hanger))
+        {
+            final Box cell = cells[foundCell];
+            final int mask = kinds[foundKind].marks();
+            final double width = cell.getWidth();
+            final double minX = HangLines.left(marks, mask, cell.getX(), cell.getY(), width);
+            final double maxX = HangLines.right(marks, mask, cell.getX(), cell.getY(), width);
+            final Collidable collidable = collidables.get(objectId);
+            final double feetX = transformables.get(objectId).getX() + collidable.getOffsetX();
+            final double handsX = Math.clamp(feetX, minX, maxX);
+            final double height = collidable.getHeight();
+            final double y = foundY - hanger.getHandsY() - height * HALF;
+            if (fits(handsX - hanger.getHandsX(), y, collidable.getWidth(), height))
+            {
+                hanger.descend(foundKind, cell.getY(), width, minX, maxX, foundY, handsX);
+                movables.get(objectId).setVelocity(0.0, 0.0);
+                report(objectId, HangEvent.CLIMB, foundKind, minX, maxX, foundY);
                 started = true;
             }
         }
@@ -600,7 +689,7 @@ public final class HangSystem implements GameSystem
     }
 
     /**
-     * Holds a climbing hanger, and puts it on its line at the end of the climb.
+     * Holds a climbing hanger, and puts it on its line, or hanging from it, at the end of the climb.
      *
      * @param id The ID of the object.
      * @param hanger The hanger, climbing.
@@ -610,24 +699,66 @@ public final class HangSystem implements GameSystem
     {
         final Transformable transformable = transformables.get(id);
         movables.get(id).setVelocity(0.0, 0.0);
-        if (hanger.tickClimb(stepSeconds, TIME_EPSILON))
-        {
-            final Collidable collidable = collidables.get(id);
-            final double x = transformable.getPreviousX() + hanger.getHandsX();
-            final double y = hanger.getLineY() - collidable.getOffsetY() + collidable.getHeight() * HALF;
-            transformable.setPosition(x, y);
-            transformable.setPreviousPosition(x, y);
-            final int kind = hanger.getKind();
-            final double minX = hanger.getLineMinX();
-            final double maxX = hanger.getLineMaxX();
-            final double lineY = hanger.getLineY();
-            hanger.land();
-            report(id, HangEvent.CLIMB, kind, minX, maxX, lineY);
-        }
-        else
+        if (!hanger.tickClimb(stepSeconds, TIME_EPSILON))
         {
             transformable.setPosition(transformable.getPreviousX(), transformable.getPreviousY());
         }
+        else if (hanger.isDescending())
+        {
+            endDescent(id, hanger, transformable);
+        }
+        else
+        {
+            endClimb(id, hanger, transformable);
+        }
+    }
+
+    /**
+     * Puts a hanger that climbed up standing on its line, free.
+     *
+     * @param id The ID of the object.
+     * @param hanger The hanger, at the end of its climb up.
+     * @param transformable The position of the object.
+     */
+    private void endClimb(long id, Hanger hanger, Transformable transformable)
+    {
+        final Collidable collidable = collidables.get(id);
+        final double x = transformable.getPreviousX() + hanger.getHandsX();
+        final double y = hanger.getLineY() - collidable.getOffsetY() + collidable.getHeight() * HALF;
+        transformable.setPosition(x, y);
+        transformable.setPreviousPosition(x, y);
+        final int kind = hanger.getKind();
+        final double minX = hanger.getLineMinX();
+        final double maxX = hanger.getLineMaxX();
+        final double lineY = hanger.getLineY();
+        hanger.land();
+        report(id, HangEvent.CLIMB, kind, minX, maxX, lineY);
+    }
+
+    /**
+     * Puts a hanger that climbed down hanging from its line, its hands on it.
+     *
+     * @param id The ID of the object.
+     * @param hanger The hanger, at the end of its climb down.
+     * @param transformable The position of the object.
+     */
+    private void endDescent(long id, Hanger hanger, Transformable transformable)
+    {
+        final Collidable collidable = collidables.get(id);
+        final double x = hanger.getDescentX() - collidable.getOffsetX() - hanger.getHandsX();
+        final double y = hanger.getLineY() - getHandsUp(collidable, hanger);
+        transformable.setPosition(x, y);
+        transformable.setPreviousPosition(x, y);
+        final int kind = hanger.getKind();
+        final double minX = hanger.getLineMinX();
+        final double maxX = hanger.getLineMaxX();
+        final double lineY = hanger.getLineY();
+        hanger.hang(kind, hanger.getCellY(), hanger.getCellWidth(), minX, maxX, lineY);
+        if (jumpables.has(id))
+        {
+            jumpables.get(id).setGrounded(false);
+        }
+        report(id, HangEvent.CATCH, kind, minX, maxX, lineY);
     }
 
     /**
@@ -676,15 +807,70 @@ public final class HangSystem implements GameSystem
      */
     private boolean find(Hanger hanger, double handsX, double low, double high)
     {
+        final int allowed = hanger.getKinds();
+        final int count = queryCells(allowed, handsX, 2.0 * MARGIN, low - MARGIN, high + MARGIN);
+        for (int i = 0; i < count; i++)
+        {
+            final Box cell = cells[i];
+            if (handsX >= cell.getMinX() && handsX <= cell.getMaxX())
+            {
+                consider(allowed, i, marks.getMarks(cell.getX(), cell.getY()), low, high);
+            }
+        }
+        return foundKind != Hanger.NO_KIND;
+    }
+
+    /**
+     * Finds the line under the feet of a standing object: the highest line of a kind that allows climbing and that its
+     * hanger catches, in the cells under the bottom of its box, at the height of the bottom at its position or at its
+     * previous one within {@value #MARGIN} m, then the lowest index of kind; written to {@link #foundCell},
+     * {@link #foundKind} and {@link #foundY}.
+     *
+     * @param id The ID of the object.
+     * @param hanger The hanger, free.
+     * @return {@code true} if a line was found.
+     */
+    private boolean findUnder(long id, Hanger hanger)
+    {
+        final int allowed = hanger.getKinds() & climbKinds;
+        final Transformable transformable = transformables.get(id);
+        final Collidable collidable = collidables.get(id);
+        final double down = collidable.getOffsetY() - collidable.getHeight() * HALF;
+        final double bottom = transformable.getY() + down;
+        final double previous = transformable.getPreviousY() + down;
+        final double low = Math.min(bottom, previous) - MARGIN;
+        final double high = Math.max(bottom, previous) + MARGIN;
+        final double x = transformable.getX() + collidable.getOffsetX();
+        final int count = allowed == 0 ? 0 : queryCells(allowed, x, collidable.getWidth(), low, high);
+        for (int i = 0; i < count; i++)
+        {
+            final Box cell = cells[i];
+            consider(allowed, i, marks.getMarks(cell.getX(), cell.getY()), low, high);
+        }
+        return foundKind != Hanger.NO_KIND;
+    }
+
+    /**
+     * Queries the cells of the kinds allowed in an area, the buffer grown to hold them, and clears the line found.
+     *
+     * @param allowed The mask of the indexes of the kinds allowed.
+     * @param x The horizontal center of the area, in meters.
+     * @param width The width of the area, in meters.
+     * @param low The bottom of the area, in meters.
+     * @param high The top of the area, in meters.
+     * @return The number of cells found, in {@link #cells}.
+     */
+    private int queryCells(int allowed, double x, double width, double low, double high)
+    {
         int mask = 0;
         for (int k = 0; k < kinds.length; k++)
         {
-            if (hanger.catches(k))
+            if ((allowed & 1 << k) != 0)
             {
                 mask |= kinds[k].marks();
             }
         }
-        area.set(handsX, (low + high) * HALF, 2.0 * MARGIN, high - low + 2.0 * MARGIN);
+        area.set(x, (low + high) * HALF, width, high - low);
         int count = marks.query(area, mask, cells);
         if (count > cells.length)
         {
@@ -693,28 +879,20 @@ public final class HangSystem implements GameSystem
         }
         foundKind = Hanger.NO_KIND;
         foundY = Double.NEGATIVE_INFINITY;
-        for (int i = 0; i < count; i++)
-        {
-            final Box cell = cells[i];
-            if (handsX >= cell.getMinX() && handsX <= cell.getMaxX())
-            {
-                consider(hanger, i, marks.getMarks(cell.getX(), cell.getY()), low, high);
-            }
-        }
-        return foundKind != Hanger.NO_KIND;
+        return count;
     }
 
     /**
-     * Keeps the line of a cell for each kind of its marks, if higher than the line found, or as high with a lower
-     * index of kind.
+     * Keeps the line of a cell for each kind allowed of its marks, if higher than the line found, or as high with a
+     * lower index of kind.
      *
-     * @param hanger The hanger.
+     * @param allowed The mask of the indexes of the kinds allowed.
      * @param index The index of the cell in {@link #cells}.
      * @param cellMarks The marks of the cell.
      * @param low The lowest height of the line, in meters.
      * @param high The highest height of the line, in meters.
      */
-    private void consider(Hanger hanger, int index, int cellMarks, double low, double high)
+    private void consider(int allowed, int index, int cellMarks, double low, double high)
     {
         final Box cell = cells[index];
         for (int k = 0; k < kinds.length; k++)
@@ -724,7 +902,8 @@ public final class HangSystem implements GameSystem
             final boolean between = y >= low && y <= high;
             final int order = Double.compare(y, foundY);
             final boolean better = order > 0 || order == 0 && k < foundKind;
-            final boolean caught = hanger.catches(k) && (cellMarks & kind.marks()) != 0;
+            final boolean kindAllowed = (allowed & 1 << k) != 0;
+            final boolean caught = kindAllowed && (cellMarks & kind.marks()) != 0;
             if (between && better && caught)
             {
                 foundCell = index;

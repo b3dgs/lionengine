@@ -158,6 +158,7 @@ final class HangSystemApiTest
         final long id = scene.add(6.5, 7.5);
 
         assertFalse(scene.system.climb(id));
+        assertFalse(scene.system.descend(id));
         assertFalse(scene.system.release(id));
         assertFalse(scene.system.jump(id, 1.0, 1.0));
         assertEquals(HangState.FREE, scene.hanger(id).getState());
