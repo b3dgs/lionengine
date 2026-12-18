@@ -174,6 +174,8 @@ public final class PerspectiveLayer
     private int width;
     /** Layer of the entry. */
     private int layer;
+    /** Opacity of the entry, in {@code [0, 1]}. */
+    private float alpha = 1.0F;
 
     /**
      * Creates a layer over an image: a floor as wide as the frame, flat (both scales {@code 1}), following the scroll
@@ -418,7 +420,18 @@ public final class PerspectiveLayer
         commands.add(image.getTexture(), image.getTextureX(), image.getTextureY(), texels, rows)
                 .position((float) Math.floor(offsetX), (float) Math.floor(offsetY + scrollY * factorY))
                 .layer(layer)
+                .alpha(alpha)
                 .lines(table, planeWidth, WrapMode.REPEAT);
+    }
+
+    /**
+     * Sets the opacity of the entry of the plane, for the fade of a theme.
+     *
+     * @param value The opacity, in {@code [0, 1]}.
+     */
+    void setAlpha(float value)
+    {
+        alpha = value;
     }
 
     /**

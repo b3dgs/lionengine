@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.background",
+  "version": 1,
+  "comment": "The hills of the day of ThemeFadeExample: the mountains of the perspective floor example standing on the horizon, their top band the farthest, cut into two bands that follow less of the scroll than their foot.",
+  "horizon": 200,
+  "parallax": [
+    { "name": "mountains", "image": "floor/mountains.png", "factor": { "x": 0.5, "y": 0.0 },
+      "bands": [ { "lines": 56, "factor": 0.2 }, { "lines": 56, "factor": 0.35 } ],
+      "anchor": "HORIZON", "align": "BOTTOM", "layer": 1 }
+  ]
+}

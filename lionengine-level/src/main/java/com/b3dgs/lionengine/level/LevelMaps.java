@@ -136,7 +136,7 @@ public final class LevelMaps
      * @param level The level.
      * @return The tile layers.
      */
-    private static List<TileLayer> tileLayers(Level level)
+    static List<TileLayer> tileLayers(Level level)
     {
         final List<LevelLayer> all = level.layers();
         final int count = all.size();
@@ -212,7 +212,7 @@ public final class LevelMaps
      * @param level The level.
      * @throws IllegalArgumentException If its width or its height in meters is not finite.
      */
-    private static void checkExtent(Level level)
+    static void checkExtent(Level level)
     {
         final double tileSize = level.tileSize();
         if (!Double.isFinite(level.width() * tileSize) || !Double.isFinite(level.height() * tileSize))
@@ -287,7 +287,7 @@ public final class LevelMaps
      * @param tileset The tileset of the layer.
      * @return The map, placed and filled.
      */
-    private static TileMap createMap(Level level, TileLayer layer, SheetGroup group, TilesetDefinition tileset)
+    static TileMap createMap(Level level, TileLayer layer, SheetGroup group, TilesetDefinition tileset)
     {
         final int width = layer.width();
         final int height = layer.height();
@@ -315,7 +315,7 @@ public final class LevelMaps
      * @param map The map of the layer.
      * @return The marks holding the own marks of the cells of the layer, {@code null} for a layer without marks.
      */
-    private static TileMarks createMarks(TileLayer layer, TileMap map)
+    static TileMarks createMarks(TileLayer layer, TileMap map)
     {
         TileMarks marks = null;
         if (layer.hasMarks())
@@ -332,6 +332,19 @@ public final class LevelMaps
             }
         }
         return marks;
+    }
+
+    /**
+     * Gathers maps already created, one at a time, as {@link LevelPreload} makes them.
+     *
+     * @param names The names of the tile layers.
+     * @param maps The maps, in the order of the layers.
+     * @param marks The marks of the maps, {@code null} for a layer without marks.
+     * @return The maps of the level, owned by the caller.
+     */
+    static LevelMaps of(List<String> names, List<TileMap> maps, List<TileMarks> marks)
+    {
+        return new LevelMaps(names, maps, marks);
     }
 
     /** The names of the tile layers, in their order. */

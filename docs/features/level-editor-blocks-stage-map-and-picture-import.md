@@ -90,17 +90,17 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 
 ## State
 
-Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-17, in three commits: its first commit ([ADR-0436](../decisions/0436-level-tab-marks-markers-and-the-level-file-fidelity.md)) gives the marks and the entries, checkpoints and exits of a level as groups of `LevelEdits`, the marks in the live reloader (`LevelGame.setMarks`), the mark names and start levels of `EditorRegistry`, the exits checked by `validate`, the marks, entry, checkpoint and exit tools of the level tab with the inspector of a place and the toggles of the families drawn over the view, and the regression tests of the parts of a level kept through every edit path. Its second commit ([ADR-0437](../decisions/0437-level-tab-brush-and-blocks.md)) gives the brush (`LevelBrush` of `editor`) and the blocks of the level tab, a block put as one group `LevelEdits.setCells(layer, cells, marks)`. Its third commit ([ADR-0438](../decisions/0438-stage-map-and-level-import-from-a-picture.md)) gives the stage map (`StageMap` of `editor` and the tab `View > Stage map`), the import of a level from a picture (`PictureImporter` and `PictureReport` of `editor`, the command `import-picture` and `File > Import level from picture...`; 115 ms for 212 by 15 cells over 256 tiles, measured) and the example `LevelToolsExample`. The live reloader test is `LevelPlaceEditsTest.testReloader` of `edit-live`, over a game that records the marks it is given.
 
 ## Acceptance criteria
 
-- [ ] Requirements covered (`REQ-EDIT-015`, `REQ-EDIT-016`).
+- [x] Requirements covered (`REQ-EDIT-015`, `REQ-EDIT-016`).
 - [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless example `LevelToolsExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Editor" area of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
-- [ ] No forbidden coupling.
-- [ ] Android/DEX compatibility verified for `edit-live`.
+- [x] Automated tests added and passing.
+- [x] Complete Javadoc.
+- [x] Headless example `LevelToolsExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Editor" area of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
+- [x] No forbidden coupling.
+- [x] Android/DEX compatibility verified for `edit-live` (`verifyDebugDex` and `verifyReleaseDex` green, 2026-12-18).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 530
@@ -108,6 +108,6 @@ phase: 6, editor
 modules: `editor`, `editor-swing`, `edit-live`, `examples`
 requirements: REQ-EDIT-015, REQ-EDIT-016
 batches: 1
-done: none
-remaining: 1 (brush, blocks, marks, markers, stage map and the import of a picture)
+done: 1 (2026-12-17, ADR-0436, ADR-0437, ADR-0438)
+remaining: none
 -->

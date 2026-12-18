@@ -52,9 +52,11 @@ final class SchemaCommandTest
         "lionengine.sheet",
         "lionengine.background",
         "lionengine.water",
+        "lionengine.theme",
         "lionengine.bindings",
         "lionengine.autotile",
         "lionengine.tileset",
+        "lionengine.blocks",
         "lionengine.level",
         "lionengine.journal",
         "lionengine.playtest"
@@ -64,7 +66,7 @@ final class SchemaCommandTest
     {
         "lionengine.transformable", "lionengine.movable", "lionengine.gravity", "lionengine.jumpable",
         "lionengine.collidable", "lionengine.lifetime", "lionengine.steerer", "lionengine.depth",
-        "lionengine.track-rider", "lionengine.rigid-body"
+        "lionengine.track-rider", "lionengine.rigid-body", "lionengine.hanger", "lionengine.projectile"
     };
 
     /**

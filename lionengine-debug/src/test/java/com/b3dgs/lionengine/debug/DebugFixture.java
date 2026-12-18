@@ -41,6 +41,14 @@ final class DebugFixture implements AutoCloseable
     static final int GLYPH = 8;
     /** Advance of a character, in pixels. */
     static final int ADVANCE = 6;
+    /** Id of the tileset sheet: eight tiles of 16 by 16 pixels. */
+    static final ResourceKey TILES = new ResourceKey("sheets/tiles");
+    /** Size of a tile, in pixels. */
+    static final int TILE = 16;
+    /** Tiles of the tileset. */
+    static final int TILE_COUNT = 8;
+    /** Key of the tileset image. */
+    private static final ResourceKey TILES_IMAGE = new ResourceKey("tiles/debug.png");
     /** Key of the font image. */
     private static final ResourceKey FONT_IMAGE = new ResourceKey("fonts/text.png");
     /** Id of the font sheet. */
@@ -65,8 +73,20 @@ final class DebugFixture implements AutoCloseable
         final int[] pixels = new int[width * GLYPH];
         Arrays.fill(pixels, 0xFFFFFFFF);
         provider.put(FONT_IMAGE, PngWriter.rgba(width, GLYPH, pixels).write());
+        provider.put(TILES_IMAGE, PngWriter.rgba(TILE * TILE_COUNT, TILE, new int[TILE * TILE_COUNT * TILE]).write());
         sheets = new SheetGroup(new ImageCache(new Resources(provider), backend));
         font = new BitmapFont(sheets.add(FONT, FONT_IMAGE, new SheetGrid(GLYPH, GLYPH)), CHARACTERS, ADVANCE);
+        sheets.add(TILES, TILES_IMAGE, new SheetGrid(TILE, TILE));
+    }
+
+    /**
+     * Returns the sheets: the font and the tileset {@link #TILES}.
+     *
+     * @return The sheets.
+     */
+    SheetGroup getSheets()
+    {
+        return sheets;
     }
 
     /**

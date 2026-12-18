@@ -32,8 +32,9 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * The file is written by the {@link JsonWriter} of {@code core}, in its one layout (two spaces of indentation, one
  * member or element per line, so one row of cells per line), the members in the order of the schema of the format
  * ({@link LevelReader#getSchema()}), with only the members that differ from their default: a {@code tileSize} of
- * {@link TileMap#DEFAULT_TILE_SIZE}, an empty list of layers, of shapes, of emitters or of backgrounds, no music, no
- * name of an object, empty values and empty properties are left out; the {@code objects} of an object layer are always
+ * {@link TileMap#DEFAULT_TILE_SIZE}, an empty list of layers, of shapes, of entries, of checkpoints, of exits, of
+ * emitters or of backgrounds, a transition {@link Transition#FADE}, no music, no name of an object, empty values and
+ * empty properties are left out; the {@code objects} of an object layer are always
  * written, as they tell its kind. A model written then read again gives an equal model, and a file read then written
  * gives the same bytes when it was written by this writer.
  * </p>
@@ -127,7 +128,8 @@ public final class LevelWriter
     }
 
     /**
-     * Writes the members of an object layer: its objects, always, and its shapes.
+     * Writes the members of an object layer: its objects, always, its shapes, its entries, its checkpoints and its
+     * exits.
      *
      * @param writer The writer.
      * @param layer The layer.
@@ -153,6 +155,7 @@ public final class LevelWriter
             }
             writer.endArray();
         }
+        PlacesWriter.write(writer, layer);
     }
 
     /**

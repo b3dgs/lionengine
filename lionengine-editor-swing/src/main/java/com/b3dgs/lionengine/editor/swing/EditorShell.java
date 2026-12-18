@@ -31,7 +31,6 @@ import javax.swing.JSplitPane;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.ProjectFile;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.WorkspaceChange;
 import com.b3dgs.lionengine.editor.WorkspaceListener;
@@ -82,6 +81,8 @@ final class EditorShell implements WorkspaceListener
     private Workspace workspace;
     /** The components of the inspectors of the extensions, by inspector name (ADR-0365). */
     private final Map<String, CustomInspector> inspectors = new HashMap<>();
+    /** Follows the changes of the workspace beside the tabs: the stage map, {@code null} for none (ADR-0438). */
+    private WorkspaceListener follower;
     /** The questions of the inspectors, created over each inspector. */
     private Function<JComponent, InspectorDialogs> inspectorDialogs = SwingInspectorDialogs.FACTORY;
     /** The timer of the views of the tabs (ADR-0364, ADR-0366). */
@@ -185,7 +186,8 @@ final class EditorShell implements WorkspaceListener
                 else
                 {
                     final String text = Files.readString(file.toPath(), StandardCharsets.UTF_8);
-                    tabs.add(file, file.getName(), file.getPath(), TabContents.createText(text, getLine(file)));
+                    final int line = TabContents.getLine(workspace.getFile(file));
+                    tabs.add(file, file.getName(), file.getPath(), TabContents.createText(text, line));
                 }
             }
             catch (final IOException | DefinitionException | ResourceException exception)
@@ -368,6 +370,48 @@ final class EditorShell implements WorkspaceListener
             openFile(level);
         }
         return opened;
+    }
+
+    /**
+     * Imports a level from a picture from the menu (ADR-0438), as {@link #importLevel()}: the project opened again to
+     * list the new file, then the level opened.
+     *
+     * @return {@code true} if the level was imported and opened.
+     */
+    boolean importPicture()
+    {
+        final File level = workspace == null ? null : LevelImports.importPicture(registry, dialogs);
+        final List<File> folders = workspace == null ? List.of() : workspace.getFolders();
+        final boolean opened = level != null
+                               && ProjectPaths.getFolder(folders, level) != null
+                               && openProject(folders);
+        if (opened)
+        {
+            openFile(level);
+        }
+        return opened;
+    }
+
+    /**
+     * Sets what follows the changes of the workspace beside the tabs, as the stage map (ADR-0438), and updates the
+     * menus.
+     *
+     * @param follower The follower, {@code null} for none.
+     */
+    void setFollower(WorkspaceListener follower)
+    {
+        this.follower = follower;
+        changed.run();
+    }
+
+    /**
+     * Returns what follows the changes of the workspace beside the tabs.
+     *
+     * @return The follower, {@code null} for none.
+     */
+    WorkspaceListener getFollower()
+    {
+        return follower;
     }
 
     /**
@@ -735,19 +779,6 @@ final class EditorShell implements WorkspaceListener
     }
 
     /**
-     * Returns the line of the first problem of a file.
-     *
-     * @param file A data file.
-     * @return The line, {@code 1} when unknown.
-     */
-    private int getLine(File file)
-    {
-        final ProjectFile data = workspace.getFile(file);
-        final int line = data != null && data.hasProblem() ? data.problem().line() : DefinitionException.UNKNOWN;
-        return Math.max(1, line);
-    }
-
-    /**
      * Updates the tab of a document when it is shown.
      *
      * @param file The file of the document.
@@ -817,6 +848,10 @@ final class EditorShell implements WorkspaceListener
             {
                 // OPENED: the tab is added by openFile; CONFLICT: asked by checkDisk
             }
+        }
+        if (follower != null)
+        {
+            follower.notifyWorkspaceChanged(change, file);
         }
         changed.run();
     }

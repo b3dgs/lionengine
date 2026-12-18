@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-17",
+  "comment": "Theme files and background files of the example ThemeFadeExample (features/themes.md, ADR-0439): a day and a dusk over the tileset palette of the raster effects example, with the images of the perspective floor example, written for the project."
+}

@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -40,8 +41,14 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditFormat;
+import com.b3dgs.lionengine.graphics.RasterPalette;
+import com.b3dgs.lionengine.graphics.RasterPaletteLoader;
+import com.b3dgs.lionengine.graphics.ThemeDefinition;
+import com.b3dgs.lionengine.graphics.ThemeGenerator;
+import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.StreamProvider;
 import com.b3dgs.lionengine.resources.file.FileProvider;
 
 /**
@@ -87,27 +94,56 @@ final class RoundTripTest
             }
         }
 
-        assertEquals(Map.of("lionengine.background",
-                            2,
-                            "lionengine.items",
-                            1,
-                            "lionengine.level",
-                            3,
-                            "lionengine.object",
-                            5,
-                            "lionengine.panel",
-                            3,
-                            "lionengine.particles",
-                            1,
-                            "lionengine.playtest",
-                            3,
-                            "lionengine.sheet",
-                            1,
-                            "lionengine.tileset",
-                            2,
-                            "lionengine.water",
-                            2),
+        assertEquals(Map.ofEntries(Map.entry("lionengine.background", Integer.valueOf(4)),
+                                   Map.entry("lionengine.items", Integer.valueOf(1)),
+                                   Map.entry("lionengine.level", Integer.valueOf(5)),
+                                   Map.entry("lionengine.object", Integer.valueOf(5)),
+                                   Map.entry("lionengine.panel", Integer.valueOf(3)),
+                                   Map.entry("lionengine.particles", Integer.valueOf(1)),
+                                   Map.entry("lionengine.playtest", Integer.valueOf(3)),
+                                   Map.entry("lionengine.sheet", Integer.valueOf(1)),
+                                   Map.entry("lionengine.theme", Integer.valueOf(2)),
+                                   Map.entry("lionengine.tileset", Integer.valueOf(2)),
+                                   Map.entry("lionengine.water", Integer.valueOf(2))),
                      counts);
+    }
+
+    /**
+     * Test the file the theme generator makes round trips through the editor as a hand-written theme does, and the
+     * loader reads it, in 8 and in 4 bits (REQ-RASTER-007, ADR-0330 decision 9, ADR-0441).
+     *
+     * @param temp The folder of the files.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testGeneratedThemeRoundTrip(@TempDir Path temp) throws IOException
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        final Resources resources = new Resources(new FileProvider(new File(EXAMPLES, "main/resources/"
+                                                                                       + "com/b3dgs/lionengine/examples")));
+        final ResourceKey palette = new ResourceKey("raster/tiles-palette.png");
+        final RasterPalette sources = RasterPaletteLoader.load(resources, palette);
+        final ResourceKey key = new ResourceKey("raster/theme/generated.json");
+
+        for (final int depth : new int[]
+        {
+            8, 4
+        })
+        {
+            final byte[] generated = new ThemeGenerator(0x1C3C8D, 0xC9E1F1, 0xFEEFBF, 0x0F1041, 0.6, depth)
+                    .generate(palette, sources, 120, 320);
+            final File file = Files.write(temp.resolve("generated" + depth + ".json"), generated).toFile();
+
+            RoundTrip.check(file, registry.getEditFormat(ThemeLoader.FORMAT), resources, key);
+
+            final StreamProvider served = new StreamProvider();
+            served.register(key, () -> new ByteArrayInputStream(generated));
+            final ThemeDefinition definition = ThemeLoader.load(new Resources(served, new FileProvider(
+                    new File(EXAMPLES, "main/resources/com/b3dgs/lionengine/examples"))), key);
+            assertEquals(depth, definition.getColorDepth());
+            assertEquals(palette, definition.getPaletteKey());
+        }
     }
 
     /**

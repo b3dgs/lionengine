@@ -167,14 +167,14 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | E7 | [`editor-distribution.md`](editor-distribution.md) | 2 | 1 to 2 | none |
 | later (editor) | [`playtest-bots.md`](playtest-bots.md) | 3 | 1 to 3 | none |
 | 6 | [`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md) | 1 | 1 (2026-12-17, ADR-0424), follow-up (2026-12-17: device tests, marks kept by the editor tools) | none |
-| 6 | [`ropes-and-climbing-edges.md`](ropes-and-climbing-edges.md) | 1 | none | 1 (hanging on ropes and edges) |
-| 6 | [`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md) | 1 | none | 1 (projectiles, entries, checkpoints and exits) |
-| 6 | [`debug-tiles-and-markers.md`](debug-tiles-and-markers.md) | 1 | none | 1 (tile collision and level markers) |
+| 6 | [`ropes-and-climbing-edges.md`](ropes-and-climbing-edges.md) | 1 | 1 (2026-12-17, ADR-0426) | none |
+| 6 | [`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md) | 1 | 1 (2026-12-17, ADR-0428) | none |
+| 6 | [`debug-tiles-and-markers.md`](debug-tiles-and-markers.md) | 1 | 1 (2026-12-17, ADR-0431) | none |
 | 6 | [`reference-checks.md`](reference-checks.md) | 1 | 1 | none |
-| 6 | [`learnt-tiling-and-blocks.md`](learnt-tiling-and-blocks.md) | 1 | none | 1 (tiling learnt and blocks) |
-| 6, editor | [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md) | 1 | none | 1 (brush, blocks, marks, markers, stage map and the import of a picture) |
-| 6, E3 | [`themes.md`](themes.md) | 2 | none | 2 (theme file and fade; generator and editor of themes) |
-| 6 | [`level-streaming.md`](level-streaming.md) | 1 | none | 1 (the next level loaded during the play) |
+| 6 | [`learnt-tiling-and-blocks.md`](learnt-tiling-and-blocks.md) | 1 | 1 (2026-12-17, ADR-0434) | none |
+| 6, editor | [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md) | 1 | 1 (2026-12-17, ADR-0436, ADR-0437, ADR-0438) | none |
+| 6, E3 | [`themes.md`](themes.md) | 2 | 1, 2 (2026-12-17, ADR-0439, ADR-0441) | none |
+| 6 | [`level-streaming.md`](level-streaming.md) | 1 | 1 (2026-12-17, ADR-0443) | none |
 
 <!-- generated:end batch-status -->
 

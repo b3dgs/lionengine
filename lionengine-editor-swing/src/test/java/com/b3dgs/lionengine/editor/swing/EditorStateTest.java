@@ -74,6 +74,7 @@ final class EditorStateTest
         assertEquals(EditorState.DEFAULT_PROBLEMS_DIVIDER, state.getProblemsDivider());
         assertTrue(state.isTreeShown());
         assertTrue(state.isProblemsShown());
+        assertEquals(1, state.getBrushSeed());
         assertEquals(List.of(), state.getRecent());
         assertEquals(new File(new File(System.getProperty("user.home"), ".lionengine"), "editor"),
                      EditorState.getFolder());
@@ -94,6 +95,7 @@ final class EditorStateTest
         state.setSize(WIDTH, HEIGHT);
         state.setDividers(TREE, PROBLEMS);
         state.setShown(false, true);
+        state.setBrushSeed(WIDTH);
         state.addRecent(List.of(new File("a"), new File("b")));
         state.addRecent(List.of(new File("c")));
 
@@ -107,6 +109,7 @@ final class EditorStateTest
         assertEquals(PROBLEMS, read.getProblemsDivider());
         assertFalse(read.isTreeShown());
         assertTrue(read.isProblemsShown());
+        assertEquals(WIDTH, read.getBrushSeed());
         assertEquals(List.of(List.of(new File("c")), List.of(new File("a"), new File("b"))), read.getRecent());
         assertTrue(Files.readString(file.toPath(), StandardCharsets.UTF_8).contains("\"format\""));
     }

@@ -46,17 +46,20 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  * <ol>
  * <li>refuses a level whose size ({@code width}, {@code height} or {@code tileSize}), layers (their number, order,
- * names and kinds) or tileset of a tile layer differ from the level the game shows: its maps cannot follow it, the
+ * names and kinds) or tileset of a tile layer differ from the level the game shows, or whose tile layer gains or loses
+ * its marks (ADR-0436): its maps cannot follow it, the
  * game loads its scene again to show it; nothing changes and the editor reports the refusal;</li>
  * <li>sets in the map of its layer each cell that differs from what the maps hold
  * ({@link LevelGame#setCell(String, int, int, int, int)}), layer by layer from the bottom, row by row from the bottom;
- * the reloader keeps the cells it set, so that a cell a map refused (reported) is set again by the next change;</li>
+ * the reloader keeps the cells it set, so that a cell a map refused (reported) is set again by the next change; then
+ * the own marks of each cell that differ from what the maps hold ({@link LevelGame#setMarks(String, int, int, int)},
+ * ADR-0436), in the same order;</li>
  * <li>when the objects of the level differ from those of the last build (their definitions, names, positions or
  * values, in the order of the level), builds them with {@link LevelGame#build(Level)}, then removes from the world the
  * objects of the last build still alive or pending and flushes the world: the objects of the level are built again and
  * no other object is touched; a refused build leaves the objects of the last build as they were;</li>
  * <li>gives the new level and the IDs of its objects to the game ({@link LevelGame#setLevel(Level, long[])}): its
- * shapes, properties and references are the game's to follow.</li>
+ * shapes, entries, checkpoints, exits, properties and references are the game's to follow.</li>
  * </ol>
  *
  * <p>
@@ -83,6 +86,8 @@ public final class LevelReloader implements LiveReloader
     private final int[][] tiles;
     /** The orientations the maps hold, as {@link #tiles}. */
     private final int[][] orientations;
+    /** The own marks the maps hold, as {@link #tiles}; {@code null} for a layer without marks. */
+    private final int[][] marks;
     /** The level shown: the last applied, whose objects were built. */
     private Level level;
     /** The IDs of the objects of the last build, in the order of the level. */
@@ -118,6 +123,7 @@ public final class LevelReloader implements LiveReloader
         final List<LevelLayer> layers = level.layers();
         tiles = new int[layers.size()][];
         orientations = new int[layers.size()][];
+        marks = new int[layers.size()][];
         for (int i = 0; i < layers.size(); i++)
         {
             if (layers.get(i) instanceof final TileLayer layer)
@@ -125,6 +131,7 @@ public final class LevelReloader implements LiveReloader
                 tiles[i] = new int[layer.width() * layer.height()];
                 orientations[i] = new int[tiles[i].length];
                 copy(layer, tiles[i], orientations[i]);
+                marks[i] = copyMarks(layer);
             }
         }
     }
@@ -201,7 +208,7 @@ public final class LevelReloader implements LiveReloader
     }
 
     /**
-     * Tells whether two layers have the same name, kind and tileset.
+     * Tells whether two layers have the same name, kind, tileset and presence of marks.
      *
      * @param before The layer shown.
      * @param after The new layer.
@@ -212,7 +219,9 @@ public final class LevelReloader implements LiveReloader
         final boolean same;
         if (before instanceof final TileLayer tilesBefore)
         {
-            same = after instanceof final TileLayer tilesAfter && tilesBefore.tileset().equals(tilesAfter.tileset());
+            same = after instanceof final TileLayer tilesAfter
+                   && tilesBefore.tileset().equals(tilesAfter.tileset())
+                   && tilesBefore.hasMarks() == tilesAfter.hasMarks();
         }
         else
         {
@@ -235,6 +244,7 @@ public final class LevelReloader implements LiveReloader
             if (tiles[i] != null)
             {
                 setCells((TileLayer) layers.get(i), tiles[i], orientations[i]);
+                setMarks((TileLayer) layers.get(i), marks[i]);
             }
         }
     }
@@ -263,6 +273,47 @@ public final class LevelReloader implements LiveReloader
                     shownTiles[index] = tile;
                     shownOrientations[index] = orientation;
                 }
+            }
+        }
+    }
+
+    /**
+     * Sets the own marks of the cells of a tile layer that differ from its map, row by row from the bottom.
+     *
+     * @param layer The new tile layer, of marks as the map.
+     * @param shown The marks its map holds, updated; {@code null} for a layer without marks.
+     * @throws IllegalArgumentException If the marks of the map refused a cell; the marks set before it are kept.
+     */
+    private void setMarks(TileLayer layer, int[] shown)
+    {
+        if (shown != null)
+        {
+            for (int ty = 0; ty < layer.height(); ty++)
+            {
+                setMarksRow(layer, shown, ty);
+            }
+        }
+    }
+
+    /**
+     * Sets the own marks of the cells of a row of a tile layer that differ from its map.
+     *
+     * @param layer The new tile layer, of marks as the map.
+     * @param shown The marks its map holds, updated.
+     * @param ty The row.
+     * @throws IllegalArgumentException If the marks of the map refused a cell; the marks set before it are kept.
+     */
+    private void setMarksRow(TileLayer layer, int[] shown, int ty)
+    {
+        final int width = layer.width();
+        for (int tx = 0; tx < width; tx++)
+        {
+            final int index = ty * width + tx;
+            final int mask = layer.getMarks(tx, ty);
+            if (mask != shown[index])
+            {
+                game.setMarks(layer.name(), tx, ty, mask);
+                shown[index] = mask;
             }
         }
     }
@@ -331,5 +382,29 @@ public final class LevelReloader implements LiveReloader
                 orientations[ty * width + tx] = layer.getOrientation(tx, ty);
             }
         }
+    }
+
+    /**
+     * Copies the own marks of the cells of a tile layer.
+     *
+     * @param layer The layer.
+     * @return The marks, row after row from the bottom; {@code null} for a layer without marks.
+     */
+    private static int[] copyMarks(TileLayer layer)
+    {
+        int[] copy = null;
+        if (layer.hasMarks())
+        {
+            final int width = layer.width();
+            copy = new int[width * layer.height()];
+            for (int ty = 0; ty < layer.height(); ty++)
+            {
+                for (int tx = 0; tx < width; tx++)
+                {
+                    copy[ty * width + tx] = layer.getMarks(tx, ty);
+                }
+            }
+        }
+        return copy;
     }
 }

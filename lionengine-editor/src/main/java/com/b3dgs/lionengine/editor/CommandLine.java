@@ -28,7 +28,8 @@ import java.util.List;
  *
  * <p>
  * Commands: {@code schema <folder>}, {@code validate <path>...}, {@code apply <journal> <folder>...},
- * {@code import <file> [--level <name>] [--tile-size <meters>] <folder>}, {@code help}. Exit codes: {@link #SUCCESS},
+ * {@code import <file> [--level <name>] [--tile-size <meters>] <folder>}, {@code import-picture} (ADR-0438),
+ * {@code help}. Exit codes: {@link #SUCCESS},
  * {@link #INVALID} (a data file is invalid, a group of a journal was not applied, an imported level has lines to
  * review), {@link #USAGE} (no command, an unknown command, missing or extra arguments, a missing path, a file that
  * cannot be read or written, an import refused). The usage goes to the standard error, except for
@@ -54,6 +55,10 @@ final class CommandLine
           import <file> [--level <name>] [--tile-size <meters>] <folder>
                               Imports a Tiled map (*.tmj) or a level of an LDtk project (*.ldtk) into a level file
                               and its tileset files in the folder, never over an existing file.
+          import-picture <picture> <tileset> [--tile-size <meters>] [--tolerance <0-255>]
+                         [--background <#rrggbb>] <folder>
+                              Imports a level from a picture (*.png) drawn with the tileset into a level file in
+                              the folder, each cell found among the tiles, never over an existing file.
           render <file> <out.png> [--size <width>x<height>] [--steps <count>] <folder>...
                               Draws a level, an object, a sprite sheet or a particle file of the project as the
                               window shows it, into a PNG (default size: the whole level, or 320x240).
@@ -64,9 +69,9 @@ final class CommandLine
           serve <folder>...   Serves the Model Context Protocol over the standard input and output for an agent, on
                               the project of the folders, until the end of the input.
           help                Prints this usage.
-        Exit codes: 0 success, 1 an invalid data file, a group not applied, an imported level to review or a
-        playtest expectation failed, 2 a usage, input or output error, an import refused or no playtest hook,
-        nothing written.""";
+        Exit codes: 0 success, 1 an invalid data file, a group not applied, an imported level to review, a cell
+        of a picture not found or a playtest expectation failed, 2 a usage, input or output error, an import
+        refused or no playtest hook, nothing written.""";
 
     /** The schema command. */
     private static final String SCHEMA = "schema";
@@ -76,6 +81,8 @@ final class CommandLine
     private static final String APPLY = "apply";
     /** The import command. */
     private static final String IMPORT = "import";
+    /** The import-picture command. */
+    private static final String IMPORT_PICTURE = "import-picture";
     /** The render command. */
     private static final String RENDER = "render";
     /** The serve command. */
@@ -176,6 +183,10 @@ final class CommandLine
         if (IMPORT.equals(command) && arguments.size() > 1)
         {
             code = new ImportCommand(registry, out, err).run(arguments);
+        }
+        else if (IMPORT_PICTURE.equals(command) && arguments.size() > 2)
+        {
+            code = PictureCommand.run(registry, out, err, arguments);
         }
         else if (RENDER.equals(command) && arguments.size() > 2)
         {

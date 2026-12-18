@@ -24,14 +24,19 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.ParameterBuilder;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.StringTable;
@@ -42,6 +47,7 @@ import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.graphics.BackgroundLoader;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
+import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
@@ -53,6 +59,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
+import com.b3dgs.lionengine.tilemap.TileBlocksLoader;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
@@ -214,7 +221,9 @@ final class EditorRegistryTest
                              "lionengine:steerer",
                              "lionengine:depth",
                              "lionengine:track-rider",
-                             "lionengine:rigid-body"),
+                             "lionengine:rigid-body",
+                             "lionengine:hanger",
+                             "lionengine:projectile"),
                      registry.getTraits().getIds());
         assertEquals(List.of(ObjectDefinition.FORMAT,
                              "lionengine.particles",
@@ -224,9 +233,11 @@ final class EditorRegistryTest
                              SheetLoader.FORMAT,
                              "lionengine.background",
                              "lionengine.water",
+                             "lionengine.theme",
                              Bindings.FORMAT,
                              AutoTileRulesLoader.FORMAT,
                              TilesetLoader.FORMAT,
+                             TileBlocksLoader.FORMAT,
                              LevelReader.FORMAT,
                              Journal.FORMAT,
                              PlaytestSchema.FORMAT),
@@ -242,6 +253,7 @@ final class EditorRegistryTest
         assertSame(Bindings.getSchema(), registry.getSchema(Bindings.FORMAT));
         assertSame(AutoTileRulesLoader.getSchema(), registry.getSchema(AutoTileRulesLoader.FORMAT));
         assertSame(TilesetLoader.getSchema(), registry.getSchema(TilesetLoader.FORMAT));
+        assertSame(TileBlocksLoader.getSchema(), registry.getSchema(TileBlocksLoader.FORMAT));
         assertSame(LevelReader.getSchema(), registry.getSchema(LevelReader.FORMAT));
         assertSame(Journal.getSchema(), registry.getSchema(Journal.FORMAT));
         assertSame(PlaytestSchema.SCHEMA, registry.getSchema(PlaytestSchema.FORMAT));
@@ -352,5 +364,37 @@ final class EditorRegistryTest
         final ResourceKey other = new ResourceKey("a");
         assertThrows(IllegalArgumentException.class, () -> registry.addTileCount(other, 0));
         assertThrows(IllegalArgumentException.class, () -> registry.addTileCount(null, 1));
+    }
+
+    /**
+     * Test the reader of the theme files: a palette image the file names that is missing is an error of the file at
+     * the member that names it, one that cannot be decoded an error of the file (ADR-0439).
+     *
+     * @param folder The folder of the files.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testThemeReader(@TempDir Path folder) throws IOException
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        final FormatReader reader = registry.getReader(ThemeLoader.FORMAT);
+        final String text = """
+            {"format": "lionengine.theme", "version": 1,
+             "gradation": {"palette": "palette.png"}}
+            """;
+        Files.writeString(folder.resolve("theme.json"), text, StandardCharsets.UTF_8);
+        final DataFile file = new DataFile("theme.json",
+                                           new JsonReader().read(text.getBytes(StandardCharsets.UTF_8), "theme.json"),
+                                           new Resources(new FileProvider(folder.toFile())),
+                                           new ResourceKey("theme.json"));
+
+        final DefinitionException missing = assertThrows(DefinitionException.class, () -> reader.read(file));
+        assertEquals(2, missing.getLine(), missing.getMessage());
+        assertEquals("palette", missing.getParameter(), missing.getMessage());
+
+        Files.writeString(folder.resolve("palette.png"), "not an image", StandardCharsets.UTF_8);
+        final DefinitionException undecoded = assertThrows(DefinitionException.class, () -> reader.read(file));
+        assertTrue(undecoded.getMessage().contains("palette.png"), undecoded.getMessage());
     }
 }

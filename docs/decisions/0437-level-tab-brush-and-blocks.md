@@ -1,0 +1,40 @@
+# ADR-0437 — Level tab: brush and blocks
+
+- Status: ACCEPTED
+- Date: 2026-12-17
+- Decision makers: owner (the page [`level-editor-blocks-stage-map-and-picture-import.md`](../features/level-editor-blocks-stage-map-and-picture-import.md), answer "Accept all A" of 2026-12-17) and agent (the names and the details below that the page leaves to its batch 1), reviewed in the pull request, reversible by a superseding ADR
+- Related requirements: `REQ-EDIT-015`; kept: `REQ-EDIT-003`, `REQ-EDIT-004`, `REQ-EDIT-007`, `REQ-EDIT-009`
+- Open questions resolved: none
+- Supersedes / superseded by: extends [ADR-0436](0436-level-tab-marks-markers-and-the-level-file-fidelity.md) (the tools of the level tab), [ADR-0382](0382-operations-of-a-level-document-in-edit-live.md) (a group of the cells and the marks of a block) and [ADR-0389](0389-level-tab-of-the-desktop-editor.md); uses the fill and the blocks of [`learnt-tiling-and-blocks.md`](../features/learnt-tiling-and-blocks.md)
+
+## Context
+
+The second commit of batch 1 of [`level-editor-blocks-stage-map-and-picture-import.md`](../features/level-editor-blocks-stage-map-and-picture-import.md) adds the brush and the blocks of the level tab, over the engine's `TileAdjacency`, `TileFill`, `TileBlock`, `TileBlocksLoader` and `TileBlocksWriter`. The page fixes the gestures; it leaves the classes, the names, where the brush learns, where its report is shown and how a block reaches a blocks file to the batch.
+
+## Decision
+
+1. **The brush, headless (`editor`).** `LevelBrush` (public, `AutoCloseable`): `new LevelBrush(resources)` over the resources of the level file (its tilesets loaded once, headless, released by `close()`); `learn(level)` adds the pairs of each tile layer of a level to the adjacency of its tileset key (`TileAdjacency.learn`); `clear()`; `getAdjacency(tileset)`; `paint(level, layer, classes, seed)` fills the cells whose class is not `LevelBrush.KEEP` (`TileFill.KEEP`; `LevelBrush.ANY` is `TileFill.ANY`) inside their bounding rectangle with `TileFill` and the adjacency of the layer's tileset, and returns `LevelBrush.Painted`: the cells the fill changed, as `LevelEdits.Cell`, and the `TileFillResult` with its reported cells. The same level, classes and seed give the same cells.
+2. **Where the brush learns.** From every tile layer, over the same tileset file, of the level files of the project under the resource folder of the level (as their open document holds them, else as their file holds them) and of the document as edited; learnt the first time the brush palette is shown, which is when the brush is first selected, rather than when the tab opens (the tiles chosen are the same, and a tab that never paints learns nothing), and again after each save of a document of the workspace. A level file that cannot be read teaches nothing (it is a problem of the workspace, shown there).
+3. **The brush gesture (`editor-swing`, package-private).** `LevelTool.BRUSH`; the palette lists "Any" then each class of the adjacency of the tileset of the selected tile layer, by the picture of its first value and its label (its number, its collision, the heights of a slope, its sides, its marks). A drag paints the selected class on the cells it crosses, a rectangle with the modifier of the system; at the release one group `LevelEdits.setCells` carries every cell the fill changed, none when nothing changed. The seed is a field of the bar (`seed`, default `1`), kept in the state of the editor (`brushSeed`). The cells reported by the fill are drawn in red by the overlay until the next press of the brush, and listed with their count (`Cells reported: <n> (x, y)...`) in the line below the brush palette, the status line of the brush, rather than in the line below the view that shows the refusals of the document.
+4. **The group of a block (`edit-live`).** `LevelEdits.setCells(layer, cells, marks)`: the operations of `setCells(layer, cells)` then those of `setMarks(layer, marks)` when the marks are not empty, one group labelled `"Set cells and marks"`; `null` marks refused.
+5. **The blocks gesture (`editor-swing`, package-private).** `LevelTool.BLOCK`; the palette lists the blocks of the blocks files (`lionengine.blocks`) of the project under the resource folder of the level whose tileset is the tileset of the selected tile layer, read as the workspace holds them (`Workspace.getEditedResources`, made public), each by its picture and `<key>: <name>`. A click puts the selected block with its bottom-left cell under the pointer: one group of its cells, and of its own marks when it has some (`setCells(layer, cells, marks)`); a block that leaves the layer is refused by the group and changes nothing.
+6. **Cutting a block.** On a tile layer, a drag of the select tool that picks no object and no place selects a rectangle of cells, outlined by the overlay; the button `Cut block` of the blocks palette (shown for the select and block tools) asks the blocks file among those of the project over the tileset, or `New blocks file` with its key (`<tileset without .json>-blocks.json` offered), then the name of the block and of its sides in one text, `name; left; right; top; bottom` (an empty side has no name). The block takes the values of the cells and their own marks when the layer has marks. Into a file of the project: one group of its document (`add` of `/blocks/-`, or of `/blocks` when the file has none), undone in that document. Into a new file: the file is written on the disk (never over a file that exists), listed by the palette at once and by the workspace when the project is opened again; a second block cut into it before then is added to the file on the disk. A refusal (a name given twice, a file that cannot be written) is shown below the blocks palette as `Not applied: ` and its message.
+7. **The pictures of the palettes.** Drawn from the image of the tileset at 16 by 16 pixels per cell, orientation ignored (the label tells the class; the block is put with its orientations).
+
+## Options considered
+
+- **Learning when the tab opens.** Rejected for the first use of the brush: the same tiles, no cost for a tab that never paints (decision 2).
+- **The reported cells in the line below the view.** Rejected: that line shows the refusals of the document and is hidden when a group is applied; the report lives with the brush that made it (decision 3).
+- **A new blocks file created as a document of the workspace.** Rejected: the workspace lists the files of the project when it is opened; a file written on the disk keeps the workspace unchanged and is listed at the next opening (decision 6).
+- **Putting a block with `TileBlock.put` on the level's maps.** Rejected: the level tab changes the document only through groups; the cells and marks of the block are one group of `LevelEdits`.
+
+## Consequences
+
+- **Positive consequences:** a designer paints classes and lets the engine choose the tiles, sees where nothing fits, and puts and cuts blocks, each gesture one group undone and redone as one.
+- **Costs / constraints:** the brush reads every level of the project once, then after each save; a new blocks file is not undoable from the editor (its file is deleted by hand).
+- **Impact on modules and APIs:** `edit-live`: `LevelEdits.setCells(layer, cells, marks)`, `LevelEdits.SET_CELLS_AND_MARKS`; `editor`: `LevelBrush`, `LevelBrush.Painted`, `Workspace.getEditedResources` public; `editor-swing`: package-private classes only (`BrushTools`, `BrushPalette`, `BlockTools`, `BlockPalette`, `BlockCut`, `TileIcons`, `LevelTool.BRUSH` and `BLOCK`, the seed of `EditorState`). No dependency added.
+- **Impact on tests and documentation (including Android/DEX compatibility):** `LevelPlaceEditsTest.testCellsAndMarks` (`edit-live`), `LevelBrushTest` (`editor`), `LevelBrushBlocksTest` and `EditorStateTest` (`editor-swing`); `edit-live` uses only the APIs it used before, built by the Android verification job; the editor modules are desktop only.
+
+## Validation
+
+Batch 1 of [`level-editor-blocks-stage-map-and-picture-import.md`](../features/level-editor-blocks-stage-map-and-picture-import.md), second commit.

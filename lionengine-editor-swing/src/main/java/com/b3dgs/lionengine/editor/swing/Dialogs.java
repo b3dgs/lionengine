@@ -72,6 +72,16 @@ interface Dialogs
     File chooseImport();
 
     /**
+     * Asks for a file of one extension: the picture and the tileset of a level imported from a picture (ADR-0438).
+     *
+     * @param title The title of the question.
+     * @param extension The extension of the files offered, without its dot ({@code png}, {@code json}).
+     * @param folder The folder offered first, {@code null} for the default one.
+     * @return The file, {@code null} when cancelled.
+     */
+    File chooseFile(String title, String extension, File folder);
+
+    /**
      * Asks for the folder receiving the files of an imported level.
      *
      * @param folder The folder offered first.

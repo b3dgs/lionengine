@@ -54,6 +54,10 @@ final class EditorRegistry
   List<LevelImport> getImports()
   void addKindSprite(String id, ResourceKey sheet, String animation)
   ObjectSprite getKindSprite(String id)
+  void setMarkNames(List<String> names)
+  List<String> getMarkNames()
+  void setStartLevels(List<ResourceKey> keys)
+  List<ResourceKey> getStartLevels()
   World getWorld()
   TraitFactoryRegistry getTraits()
 final class EngineExtension implements EditorExtension
@@ -63,6 +67,16 @@ interface FormatReader
   void read(DataFile file)
 record ImportReport(File level, List<File> written, List<String> review)
   boolean hasReview()
+final class LevelBrush implements AutoCloseable
+  static final int ANY
+  static final int KEEP
+  LevelBrush(Resources resources)
+  void learn(Level level)
+  void clear()
+  TileAdjacency getAdjacency(ResourceKey tileset)
+  Painted paint(Level level, int layer, int[] classes, long seed)
+  void close()
+  record Painted(List<LevelEdits.Cell> cells, TileFillResult result)
 record LevelImport(String type, String property, String value, ResourceKey file, String id)
 final class LevelImporter
   static final String TILED
@@ -70,6 +84,17 @@ final class LevelImporter
   LevelImporter(EditorRegistry registry)
   ImportReport importLevel(File source, String level, double tileSize, File folder)throws IOException
 record ObjectSprite(ResourceKey sheet, String animation)
+final class PictureImporter
+  static final String PNG
+  static final int NO_BACKGROUND
+  static final int MAX_TOLERANCE
+  PictureImporter(EditorRegistry registry)
+  PictureReport importPicture(File picture, File tileset, Options options, File folder)throws IOException
+  record Options(double tileSize, int tolerance, int background)
+    static final Options DEFAULT
+record PictureReport(File level, List<File> written, int width, int height, List<PictureReport.Cell> notFound)
+  boolean hasNotFound()
+  record Cell(int tx, int ty, int x, int y)
 record PlaytestContext(ResourceKey level, Resources resources, Long seed, Platform platform, RenderBackend backend, Log log)
 interface PlaytestGame
   default int getUpdateRate()
@@ -93,6 +118,20 @@ record Problem(File file, int line, int column, String path, String id, String p
 record ProjectFile(File file, String format, Problem problem)
   boolean hasFormat()
   boolean hasProblem()
+final class StageMap
+  static final String NOT_REACHED
+  static final String NO_EXIT
+  static final String TARGET_REFUSED
+  static StageMap of(Workspace workspace)
+  List<Node> getNodes()
+  Node getNode(String key)
+  List<Edge> getEdges()
+  List<Issue> getProblems()
+  int getColumns()
+  record Node(String key, File file, String refusal, int column, int row)
+    boolean isRefused()
+  record Edge(String from, int layer, int index, String exit, String to, String entry, Transition transition)
+  record Issue(String level, String message)
 final class Validator
   Validator(EditorRegistry registry)
   ProjectFile check(File file)throws IOException
@@ -130,6 +169,7 @@ final class Workspace
   List<ProjectFile> getFiles()
   ProjectFile getFile(File file)
   Resources getResources(File file)
+  Resources getEditedResources(File file)
   List<Problem> getProblems()
   boolean canOpen(File file)
   EditDocument open(File file)throws IOException
@@ -295,6 +335,32 @@ final class LevelPreview implements ViewScene
   void update(double stepSeconds)
   void render(CommandBuffer buffer, double alpha)
   void close()
+final class LevelThemePreview implements ViewScene
+  static final double FIRST
+  static final double SECOND
+  LevelThemePreview(EditDocument document, EditorRegistry registry, Resources resources, TextureStore textures, int logicalWidth, int logicalHeight)
+  boolean reload(EditDocument next)
+  boolean setSecond(ResourceKey file)
+  boolean setLevel(ResourceKey file, Resources files)
+  void setWeight(double next)
+  void setCamera(int x, int line)
+  void update(double stepSeconds)
+  void render(CommandBuffer buffer, double alpha)
+  void close()
+  Theme getTheme()
+  Theme getSecondTheme()
+  ThemeFade getFade()
+  LineProgram getProgram()
+  double getWeight()
+  ResourceKey getLevel()
+  ResourceKey getSecond()
+  int getLevelWidth()
+  int getLevelHeight()
+  int getCameraX()
+  int getCameraLine()
+  int getFrameWidth()
+  int getFrameHeight()
+  String getRefusal()
 final class ObjectPreview implements ViewScene
   static final int MIN_ZOOM
   static final int MAX_ZOOM

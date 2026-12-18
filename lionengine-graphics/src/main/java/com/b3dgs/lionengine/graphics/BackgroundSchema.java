@@ -139,6 +139,25 @@ final class BackgroundSchema
                                                       .description("Whether the image repeats one above the other.")
                                                       .defaultValue(Boolean.FALSE);
 
+    /** The members of an element of the {@code bands} list of a parallax layer. */
+    static final Schema BAND = new Schema();
+    /** The rows of a band. */
+    static final Parameter<Integer> BAND_LINES = BAND.integer("lines")
+                                                     .unit(Unit.PIXELS)
+                                                     .description("Rows of the image in the band, under the band"
+                                                                  + " before, or from the top of the image.")
+                                                     .min(1)
+                                                     .step(1)
+                                                     .required();
+    /** The horizontal factor of a band. */
+    static final Parameter<Double> BAND_FACTOR = BAND.real(FACTOR)
+                                                     .description("Part of the horizontal scroll the rows of the"
+                                                                  + " band follow: 0 still, 1 with the world.")
+                                                     .min(0.0)
+                                                     .max(FACTOR_MAX)
+                                                     .step(FACTOR_STEP)
+                                                     .required();
+
     /** The members of a parallax layer. */
     static final Schema PARALLAX_LAYER = new Schema();
     /** The name of a parallax layer. */
@@ -158,6 +177,17 @@ final class BackgroundSchema
                                                                                        + " follows.")
                                                                           .basic()
                                                                           .defaultValue(null);
+    /** The bands of a parallax layer. */
+    static final Parameter<List<Configuration>> BANDS = PARALLAX_LAYER.object("bands", BAND)
+                                                                      .dottedNames()
+                                                                      .list()
+                                                                      .description("Horizontal bands of the image"
+                                                                                   + " from its top, each following"
+                                                                                   + " its own part of the"
+                                                                                   + " horizontal scroll; the rows"
+                                                                                   + " under the last band follow the"
+                                                                                   + " factor of the layer.")
+                                                                      .defaultValue(List.of());
     /** The plane a parallax layer follows. */
     static final Parameter<String> FOLLOW = PARALLAX_LAYER.text("follow")
                                                           .description("Name of a plane whose far edge the layer"

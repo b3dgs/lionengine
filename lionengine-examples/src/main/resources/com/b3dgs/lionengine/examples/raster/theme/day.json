@@ -1,0 +1,28 @@
+{
+  "format": "lionengine.theme",
+  "version": 1,
+  "comment": "The day of ThemeFadeExample: a blue sky down to the horizon, the grass and the rock darker with the depth, no tint on the enemies, the hills in bands and the pond.",
+  "steps": 16,
+  "sky": {
+    "anchor": "HORIZON",
+    "band": 8,
+    "stops": [
+      { "line": -200, "color": "#1C3C8C" },
+      { "line": -40, "color": "#68A8E8" },
+      { "line": 0, "color": "#C8E0F0" }
+    ]
+  },
+  "gradation": {
+    "palette": "raster/tiles-palette.png",
+    "band": 16,
+    "colors": [
+      { "source": "#60B048", "stops": [ { "line": 96, "color": "#78C850" }, { "line": 304, "color": "#3C7830" } ] },
+      { "source": "#887870", "stops": [ { "line": 96, "color": "#A09080" }, { "line": 304, "color": "#584C48" } ] }
+    ]
+  },
+  "tints": [
+    { "group": "enemies", "color": "#FFFFFF", "amount": 0.0 }
+  ],
+  "background": "raster/theme/day-hills.json",
+  "water": "graphics/water/pond.json"
+}

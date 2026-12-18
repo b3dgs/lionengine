@@ -6,7 +6,12 @@ package com.b3dgs.lionengine.level
 record Level(int width, int height, double tileSize, List<LevelLayer> layers, JsonObject properties, LevelReferences references)
   boolean equals(Object object)
   int hashCode()
+record LevelArea(double x, double y, double width, double height)
+record LevelCheckpoint(String name, LevelArea area, double restartX, double restartY, int order)
 record LevelEmitter(ResourceKey file, double x, double y)
+record LevelEntry(String name, double x, double y)
+  static final int MAX_NAME_LENGTH
+record LevelExit(String name, LevelArea area, ResourceKey level, String entry, Transition transition)
 sealed interface LevelLayer permits TileLayer, ObjectLayer
   String name()
 final class LevelMaps
@@ -19,6 +24,15 @@ final class LevelMaps
 record LevelObject(ResourceKey file, String id, String name, double x, double y, JsonObject values)
   boolean equals(Object object)
   int hashCode()
+final class LevelPreload
+  static LevelPreload start(LevelRequest request, ImageCache cache, SheetGroup group, WorkerPool workers, Inbox inbox)
+  void update()
+  boolean cancel()
+  AsyncState getState()
+  double getProgress()
+  RuntimeException getFailure()
+  Level getLevel()
+  LevelMaps getMaps()
 final class LevelReader
   static final String FORMAT
   static final int VERSION
@@ -28,12 +42,14 @@ final class LevelReader
   static Level load(Resources resources, ResourceKey key, Schema properties, ValuesCheck check)
 record LevelReferences(List<LevelEmitter> particles, List<ResourceKey> backgrounds, ResourceKey music)
   static final LevelReferences NONE
+record LevelRequest(Resources resources, ResourceKey key, Schema properties, ValuesCheck check)
 record LevelShape(String name, LevelShape.Kind kind, List<Double> coordinates)
   enum Kind
     POINT, RECTANGLE, POLYGON, POLYLINE
 final class LevelWriter
   static byte[] write(Level level)
-record ObjectLayer(String name, List<LevelObject> objects, List<LevelShape> shapes)implements LevelLayer
+record ObjectLayer(String name, List<LevelObject> objects, List<LevelShape> shapes, List<LevelEntry> entries, List<LevelCheckpoint> checkpoints, List<LevelExit> exits)implements LevelLayer
+  ObjectLayer(String name, List<LevelObject> objects, List<LevelShape> shapes)
 final class TileLayer implements LevelLayer
   TileLayer(String name, ResourceKey tileset, int width, int height, int[] tiles, int[] orientations)
   TileLayer(String name, ResourceKey tileset, int width, int height, int[] tiles, int[] orientations, int[] marks)
@@ -50,5 +66,7 @@ final class TileLayer implements LevelLayer
   boolean equals(Object object)
   int hashCode()
   String toString()
+enum Transition
+  CUT, FADE, SEAMLESS
 interface ValuesCheck
   void check(LevelObject object, JsonObject source)

@@ -22,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -196,5 +198,36 @@ final class EditorRegistryLevelsTest
         assertThrows(IllegalArgumentException.class, () -> registry.addKindSprite(COIN, sheet, ""));
         assertNull(registry.getKindSprite(COIN));
         assertEquals(new ObjectSprite(sheet, "walk"), registry.getKindSprite(MONSTER));
+    }
+
+    /**
+     * The names of the marks and the start levels (ADR-0436): none by default, copied when set, replaced by a second
+     * call; refused when {@code null}, too many, or holding an empty name or a {@code null}.
+     */
+    @Test
+    void testMarkNamesAndStartLevels()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        assertTrue(registry.getMarkNames().isEmpty());
+        assertTrue(registry.getStartLevels().isEmpty());
+
+        registry.setMarkNames(List.of("hurt", "rope"));
+        assertEquals(List.of("hurt", "rope"), registry.getMarkNames());
+        registry.setStartLevels(List.of(new ResourceKey("levels/a.json")));
+        assertEquals(List.of(new ResourceKey("levels/a.json")), registry.getStartLevels());
+        registry.setStartLevels(List.of());
+        assertTrue(registry.getStartLevels().isEmpty());
+
+        final List<String> many = Collections.nCopies(Integer.SIZE + 1, "m");
+        final List<String> empty = List.of("");
+        final List<String> nothing = Arrays.asList("a", null);
+        final List<ResourceKey> noKey = Arrays.asList((ResourceKey) null);
+        assertThrows(IllegalArgumentException.class, () -> registry.setMarkNames(null));
+        assertThrows(IllegalArgumentException.class, () -> registry.setMarkNames(many));
+        assertThrows(IllegalArgumentException.class, () -> registry.setMarkNames(empty));
+        assertThrows(IllegalArgumentException.class, () -> registry.setMarkNames(nothing));
+        assertThrows(IllegalArgumentException.class, () -> registry.setStartLevels(null));
+        assertThrows(IllegalArgumentException.class, () -> registry.setStartLevels(noKey));
+        assertEquals(List.of("hurt", "rope"), registry.getMarkNames());
     }
 }

@@ -1,0 +1,72 @@
+{
+  "format": "lionengine.level",
+  "version": 1,
+  "width": 30,
+  "height": 4,
+  "layers": [
+    {
+      "name": "places",
+      "objects": [],
+      "entries": [
+        {
+          "name": "start",
+          "point": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "from-cave",
+          "point": [
+            27.0,
+            1.0
+          ]
+        }
+      ],
+      "checkpoints": [
+        {
+          "name": "post",
+          "area": [
+            10.0,
+            0.0,
+            1.0,
+            4.0
+          ],
+          "restart": [
+            10.5,
+            1.0
+          ],
+          "order": 1
+        },
+        {
+          "name": "bridge",
+          "area": [
+            20.0,
+            0.0,
+            1.0,
+            4.0
+          ],
+          "restart": [
+            20.5,
+            1.0
+          ],
+          "order": 2
+        }
+      ],
+      "exits": [
+        {
+          "name": "cave-door",
+          "area": [
+            29.0,
+            0.0,
+            1.0,
+            4.0
+          ],
+          "level": "composition/checkpoint/cave.json",
+          "entry": "from-road",
+          "transition": "CUT"
+        }
+      ]
+    }
+  ]
+}

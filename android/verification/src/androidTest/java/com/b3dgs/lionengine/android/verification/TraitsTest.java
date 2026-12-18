@@ -21,6 +21,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import java.util.List;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -34,15 +36,20 @@ import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.Track;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Gravity;
 import com.b3dgs.lionengine.traits.GravitySystem;
+import com.b3dgs.lionengine.traits.HangState;
+import com.b3dgs.lionengine.traits.Hanger;
 import com.b3dgs.lionengine.traits.Jumpable;
 import com.b3dgs.lionengine.traits.Lifetime;
 import com.b3dgs.lionengine.traits.LifetimeSystem;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.MovementSystem;
+import com.b3dgs.lionengine.traits.ProjectileEnd;
+import com.b3dgs.lionengine.traits.ProjectileSystem;
 import com.b3dgs.lionengine.traits.TrackRider;
 import com.b3dgs.lionengine.traits.TrackSystem;
 import com.b3dgs.lionengine.traits.TransformCaptureSystem;
@@ -58,7 +65,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  * LifetimeSystemTest); the standard trait factories reading an object definition file (ADR-0137), as the contract
  * suites of the JVM tests (TransformableFactoryContractTest and the five others); a rider through a loop of
  * {@code TrackSystem} at the same steps, going round once and out forward, or falling off a slow one, with the values
- * of TrackSystemTest (REQ-STD-022, ADR-0312).
+ * of TrackSystemTest (REQ-STD-022, ADR-0312); a box catching a rope, moving along it, letting go and climbing an
+ * edge, with the events of HangSystemTest (REQ-STD-024, ADR-0426); an aimed shot, a shot ending on a wall and at its
+ * life, with the ends of ProjectileSystemTest (REQ-STD-025, ADR-0428).
  */
 @RunWith(AndroidJUnit4.class)
 public final class TraitsTest
@@ -454,5 +463,146 @@ public final class TraitsTest
             assertTrue(fall[3] < -3.0);
             assertTrue(fall[4] < 0.0);
         }
+    }
+
+    /**
+     * A box falling onto a rope catches it, hands on the line, velocity 0, not grounded, the event once; it moves
+     * along the rope and stops with its hands at its end; letting go reports the event and it falls to the floor
+     * (REQ-STD-024, ADR-0426, HangSystemTest.testCatch, testMoveAlong, testRelease).
+     */
+    @Test
+    public void testRope()
+    {
+        final DeviceHangScene scene = new DeviceHangScene(20, 14, new Box(10.0, 0.5, 20.0, 1.0));
+        scene.marks.set(5, 5, 4, DeviceHangScene.ROPE.marks());
+        final long id = scene.add(6.5, 7.5);
+
+        assertTrue(scene.stepUntilHanging(id, 240) < 240);
+
+        final Hanger hanger = scene.hangers.get(id);
+        assertEquals(HangState.HANGING, hanger.getState());
+        assertEquals(0, hanger.getKind());
+        assertEquals(5.0, hanger.getLineMinX(), 0.0);
+        assertEquals(9.0, hanger.getLineMaxX(), 0.0);
+        assertEquals(6.0, hanger.getLineY(), 0.0);
+        assertEquals(6.0, scene.getTop(id), EPSILON);
+        assertEquals(0.0, scene.movables.get(id).getVelocityY(), 0.0);
+        assertFalse(scene.jumpables.get(id).isGrounded());
+        assertEquals(List.of(id + " CATCH 0 5.0 9.0 6.0"), scene.events);
+
+        scene.movables.get(id).setVelocity(3.0, 0.0);
+        scene.step(10);
+        assertEquals(7.0, scene.getX(id), EPSILON);
+        scene.step(60);
+        assertTrue(hanger.isHanging());
+        assertEquals(9.0, scene.getX(id), EPSILON);
+        assertEquals(0.0, scene.movables.get(id).getVelocityX(), 0.0);
+        assertEquals(6.0, scene.getTop(id), EPSILON);
+
+        assertTrue(scene.system.release(id));
+        assertFalse(scene.system.release(id));
+        assertEquals(HangState.FREE, hanger.getState());
+        assertEquals(Hanger.DEFAULT_DELAY, hanger.getDelayLeft(), 0.0);
+        assertEquals(id + " RELEASE 0 5.0 9.0 6.0", scene.events.get(1));
+        scene.step(240);
+        assertEquals(1.0, scene.getBottom(id), EPSILON);
+        assertEquals(2, scene.events.size());
+    }
+
+    /**
+     * A box hanging from the edge of a ledge, its hands beyond its side, climbs up onto it and stands on it, grounded;
+     * a rope cannot be climbed (HangSystemTest.testClimb, testClimbRefused).
+     */
+    @Test
+    public void testClimbingEdge()
+    {
+        final DeviceHangScene scene = new DeviceHangScene(20, 14,
+                                                          new Box(10.0, 0.5, 20.0, 1.0),
+                                                          new Box(12.5, 3.0, 5.0, 6.0));
+        scene.marks.set(10, 5, 1, DeviceHangScene.EDGE.marks());
+        final long id = scene.add(9.75, 7.5);
+        scene.hangers.get(id).setHands(0.35, 0.0);
+        scene.stepUntilHanging(id, 240);
+        assertTrue(scene.hangers.get(id).isHanging());
+        assertEquals(1, scene.hangers.get(id).getKind());
+        assertEquals(9.75, scene.getX(id), EPSILON);
+        assertEquals(6.0, scene.getTop(id), EPSILON);
+
+        assertTrue(scene.system.climb(id));
+        assertEquals(HangState.CLIMBING, scene.hangers.get(id).getState());
+        scene.step(1);
+
+        assertEquals(HangState.FREE, scene.hangers.get(id).getState());
+        assertEquals(10.1, scene.getX(id), EPSILON);
+        assertEquals(6.0, scene.getBottom(id), EPSILON);
+        assertEquals(id + " CLIMB 1 10.0 11.0 6.0", scene.events.get(scene.events.size() - 1));
+        scene.step(10);
+        assertTrue(scene.jumpables.get(id).isGrounded());
+        assertEquals(6.0, scene.getBottom(id), EPSILON);
+
+        final DeviceHangScene rope = new DeviceHangScene(20, 14, new Box(10.0, 0.5, 20.0, 1.0));
+        rope.marks.set(5, 5, 4, DeviceHangScene.ROPE.marks());
+        final long hanging = rope.add(6.5, 7.5);
+        rope.stepUntilHanging(hanging, 240);
+        assertFalse(rope.system.climb(hanging));
+        assertTrue(rope.hangers.get(hanging).isHanging());
+    }
+
+    /**
+     * An aimed shot under gravity ends on its target once, then is removed; a shot ends on the wall with its effect
+     * at its contact; a shot whose tiles do not end it ends at its life, once (REQ-STD-025, ADR-0428,
+     * ProjectileSystemTest.testAimedShotReachesTarget, testWall, testExpired).
+     */
+    @Test
+    public void testProjectiles()
+    {
+        final DeviceProjectileScene scene = new DeviceProjectileScene();
+        final long target = scene.target(15.0, 3.0, 1.0);
+        final long shot = scene.shot(0.0, 1.0, 20.0);
+        scene.gravities.add(shot).setAcceleration(-9.81);
+        scene.projectiles.get(shot).setAimed(true);
+        scene.world.flush();
+        scene.system.aim(shot, 15.0, 3.0);
+        assertTrue(scene.movables.get(shot).getVelocityY() > 0.0);
+        scene.step(120);
+        assertEquals(1, scene.ends.size());
+        assertEquals(ProjectileEnd.HIT_OBJECT, scene.kinds.get(0));
+        assertTrue(scene.ends.get(0), scene.ends.get(0).startsWith(shot + " HIT_OBJECT "));
+        assertTrue(scene.ends.get(0), scene.ends.get(0).endsWith(" " + target + " null"));
+        assertFalse(scene.world.isAlive(shot));
+        assertTrue(scene.world.isAlive(target));
+
+        final DeviceProjectileScene wall = new DeviceProjectileScene();
+        final long fast = wall.shot(25.0, 1.0, 600.0);
+        wall.projectiles.get(fast).setEffect("spark");
+        wall.system.fire(fast, 1.0, 0.0);
+        wall.step(3);
+        assertEquals(List.of(fast
+                             + " HIT_TILE "
+                             + (DeviceProjectileScene.WALL_X - DeviceProjectileScene.SHOT_SIZE / 2.0)
+                             + " 1.0 "
+                             + ProjectileSystem.NO_OBJECT
+                             + " spark"),
+                     wall.ends);
+        assertFalse(wall.world.isAlive(fast));
+
+        final DeviceProjectileScene life = new DeviceProjectileScene();
+        final long slow = life.shot(35.0, 1.0, 60.0);
+        life.projectiles.get(slow).setHittingTiles(false);
+        life.projectiles.get(slow).setEffect("puff");
+        life.lifetimes.add(slow).setDuration(0.5);
+        life.world.flush();
+        life.system.fire(slow, 1.0, 0.0);
+        life.step(29);
+        assertTrue(life.ends.isEmpty());
+        assertEquals(DeviceProjectileScene.WALL_X - DeviceProjectileScene.SHOT_SIZE / 2.0,
+                     life.transformables.get(slow).getX(),
+                     EPSILON);
+        life.step(2);
+        assertEquals(List.of(ProjectileEnd.EXPIRED), life.kinds);
+        assertTrue(life.ends.get(0), life.ends.get(0).endsWith(" puff"));
+        assertFalse(life.world.isAlive(slow));
+        life.step(2);
+        assertEquals(1, life.ends.size());
     }
 }

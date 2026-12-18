@@ -26,9 +26,21 @@ final class LevelEdits
   static final String REMOVE_LAYER
   static final String MOVE_LAYER
   static final String RENAME_LAYER
+  static final String SET_MARKS
+  static final String SET_CELLS_AND_MARKS
+  static final String ADD_ENTRY
+  static final String SET_ENTRY
+  static final String REMOVE_ENTRY
+  static final String ADD_CHECKPOINT
+  static final String SET_CHECKPOINT
+  static final String REMOVE_CHECKPOINT
+  static final String ADD_EXIT
+  static final String SET_EXIT
+  static final String REMOVE_EXIT
   LevelEdits(JsonObject root)
   Level getLevel()
   OperationGroup setCells(int layer, List<Cell> cells)
+  OperationGroup setCells(int layer, List<Cell> cells, List<Mark> marks)
   OperationGroup resize(int width, int height)
   OperationGroup addObject(int layer, LevelObject object)
   OperationGroup removeObject(int layer, int object)
@@ -43,9 +55,21 @@ final class LevelEdits
   OperationGroup removeLayer(int layer)
   OperationGroup moveLayer(int from, int to)
   OperationGroup renameLayer(int layer, String name)
+  OperationGroup setMarks(int layer, List<Mark> marks)
+  OperationGroup addEntry(int layer, LevelEntry entry)
+  OperationGroup setEntry(int layer, int index, LevelEntry entry)
+  OperationGroup removeEntry(int layer, int index)
+  OperationGroup addCheckpoint(int layer, LevelCheckpoint checkpoint)
+  OperationGroup setCheckpoint(int layer, int index, LevelCheckpoint checkpoint)
+  OperationGroup removeCheckpoint(int layer, int index)
+  OperationGroup addExit(int layer, LevelExit exit)
+  OperationGroup setExit(int layer, int index, LevelExit exit)
+  OperationGroup removeExit(int layer, int index)
   record Cell(int tx, int ty, int tile, int orientation)
+  record Mark(int tx, int ty, int marks)
 interface LevelGame
   void setCell(String layer, int tx, int ty, int tile, int orientation)
+  default void setMarks(String layer, int tx, int ty, int marks)
   long[] build(Level level)
   void setLevel(Level level, long[] objects)
 enum LevelOperation

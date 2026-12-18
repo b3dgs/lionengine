@@ -307,6 +307,25 @@ public final class Background implements AutoCloseable
     }
 
     /**
+     * Sets the opacity of the commands of every layer, for the fade of a theme (ADR-0439).
+     *
+     * @param alpha The opacity, in {@code [0, 1]}.
+     */
+    void setAlpha(float alpha)
+    {
+        final int parallaxCount = parallax.size();
+        for (int i = 0; i < parallaxCount; i++)
+        {
+            parallax.get(i).setAlpha(alpha);
+        }
+        final int planeCount = planes.size();
+        for (int i = 0; i < planeCount; i++)
+        {
+            planes.get(i).setAlpha(alpha);
+        }
+    }
+
+    /**
      * Tells whether the background is closed.
      *
      * @return {@code true} once {@link #close()} was called.
@@ -383,6 +402,7 @@ public final class Background implements AutoCloseable
             layer.setDrift(entry.driftX, entry.driftY);
             layer.setRepeat(entry.repeatX, entry.repeatY);
             layer.setLayer(entry.layer);
+            layer.setBands(entry.bandLines, entry.bandFactors);
         }
         final int planeCount = planes.size();
         for (int i = 0; i < planeCount; i++)

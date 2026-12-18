@@ -45,6 +45,7 @@ Members, every one optional with its default unless marked required; pixels are 
   - `align`: choice `TOP` (`y` places the top edge of the image) or `BOTTOM` (its bottom edge: the offset is `y` minus the height of the image, known when the background is built), default `TOP`.
   - `drift`: group `x` and `y`, reals, pixels per second (question 8), step `1`, defaults `0`.
   - `repeat`: group `x` and `y`, booleans, defaults `true` and `false` (the defaults of `ParallaxLayer`).
+  - `bands`: optional list of `{lines, factor}`, both required, default none ([`themes.md`](themes.md), [ADR-0439](../decisions/0439-themes-of-a-level-the-theme-file-and-the-fade.md)): the image is cut into horizontal bands of `lines` rows (at least `1`) from its top, each following `factor` (in `[0, 2]`) of the horizontal scroll, the vertical factor staying that of the layer; the rows under the last band follow the factor of the layer, and bands taller than the image are cut to it. The bands are drawn as parts of the same texture; the format version stays `1` and a layer without `bands` draws as before.
   - `layer`: integer, step `1`, default `0`: the render layer.
 - `perspective`: list of groups, default empty, drawn after the parallax layers, in their order; each group is one `PerspectiveLayer`:
   - `name`, `image`: as above.

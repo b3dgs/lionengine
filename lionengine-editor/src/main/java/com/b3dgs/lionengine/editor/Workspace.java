@@ -223,14 +223,15 @@ public final class Workspace
 
     /**
      * Returns the resources a data file is read with, in the state of the editor (playtest-bots.md batch 2,
-     * ADR-0421): those of {@link #getResources(File)}, the documents opened from the same folder giving their edited
-     * bytes.
+     * ADR-0421; public for the blocks of the level tab, ADR-0437): those of {@link #getResources(File)}, the documents
+     * opened from the same folder giving their edited bytes.
      *
      * @param file A data file of the project (never {@code null}).
      * @return New read-only resources; they hold no stream.
      * @throws IllegalArgumentException If the file is {@code null} or not a data file of the project.
+     * @since 11.0.0
      */
-    Resources getEditedResources(File file)
+    public Resources getEditedResources(File file)
     {
         final File folder = getFolder(file);
         final Map<ResourceKey, byte[]> edited = new HashMap<>();
@@ -243,6 +244,24 @@ public final class Workspace
             }
         }
         return new Resources(new EditedProvider(new FileProvider(folder), edited));
+    }
+
+    /**
+     * Returns the resource key of a data file (the stage map, ADR-0438): its path in the folder of its resources.
+     *
+     * @param file A data file of the project.
+     * @return The key.
+     * @throws IllegalArgumentException If the file is {@code null} or not a data file of the project.
+     */
+    ResourceKey getKey(File file)
+    {
+        final File path = normalize(file);
+        final Integer index = indexes.get(path);
+        if (index == null)
+        {
+            throw new IllegalArgumentException(NOT_DATA + file);
+        }
+        return DataFiles.key(path, fileFolders.get(index.intValue()), registry.getRoots());
     }
 
     /**

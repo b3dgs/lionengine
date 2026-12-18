@@ -75,19 +75,19 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 1. **Where nothing fits (decision 1).** A: the cell takes the value of its class with the fewest unseen pairs and is reported, so the shape is always filled and the editor marks it in red. B: the cell is left empty and reported. **Recommended: A** (the designer sees the nearest tile and fixes one cell).
 2. **Blocks (decision 2).** A: a format of their own, `lionengine.blocks`, a list of named blocks over one tileset, their sides named. B: one level file per block. **Recommended: A** (a palette of a hundred blocks is one file, and a block is no level: no objects, no properties).
 
-## State
+## State (2026-12-17)
 
-Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 is done ([ADR-0434](../decisions/0434-tiling-learnt-from-maps-and-blocks-of-tiles.md), which records the final names, the details the batch fixed and the measure on the showcase): `TileClasses`, `TileAdjacency`, `TileFill` and `TileFillResult`, `TileBlock`, `TileBlocks`, `TileBlocksLoader` and `TileBlocksWriter` in `tilemap`, the format `lionengine.blocks` registered by `EngineExtension`, and the example `LearntTilingExample`. The fill takes one array of classes per cell of a rectangle, `TileFill.ANY` and `TileFill.KEEP` standing for the mask of the "Envisaged APIs" (ADR-0434 decision 3). Not verified by this batch: the Android device run (no new Java API; `tilemap` is built by the Android verification job).
 
 ## Acceptance criteria
 
-- [ ] Requirements covered (`REQ-MAP-024`, `REQ-MAP-025`).
+- [x] Requirements covered (`REQ-MAP-024`, `REQ-MAP-025`).
 - [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless example `LearntTilingExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Tile maps" area of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
-- [ ] No forbidden coupling.
-- [ ] Android/DEX compatibility verified.
+- [x] Automated tests added and passing.
+- [x] Complete Javadoc.
+- [x] Headless example `LearntTilingExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Tile maps" area of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
+- [x] No forbidden coupling.
+- [x] Android/DEX compatibility verified (the device tests `TileMapTest.testLearntClasses`, `testLearntAdjacency`, `testLearntFill` and `testBlocks` on the API 26 emulator, 2026-12-18).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 525
@@ -95,6 +95,6 @@ phase: 6
 modules: `tilemap`, `examples`
 requirements: REQ-MAP-024, REQ-MAP-025
 batches: 1
-done: none
-remaining: 1 (tiling learnt and blocks)
+done: 1 (2026-12-17, ADR-0434)
+remaining: none
 -->

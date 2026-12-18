@@ -31,11 +31,12 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * reader and written in their order by the writer (REQ-EDIT-008, REQ-EDIT-002, ADR-0331, ADR-0380).
  *
  * <p>
- * A layer is a tile layer ({@code tileset}, {@code rows}) or an object layer ({@code objects}, {@code shapes}), an
- * object names a file or a registry id, a shape is one of four: alternatives of their schemas (ADR-0338). The members
- * of the layers, the objects, the shapes and the emitters are named with their path in the errors
- * ({@code layers.objects.x}). The rules beyond the schemas (the cells of the rows, the size of a rectangle, the names
- * of the layers unique, the keys valid, the level properties) are checked by the reader.
+ * A layer is a tile layer ({@code tileset}, {@code rows}) or an object layer ({@code objects}, {@code shapes},
+ * {@code entries}, {@code checkpoints}, {@code exits}), an object names a file or a registry id, a shape is one of
+ * four: alternatives of their schemas (ADR-0338). The members of the layers, the objects, the shapes and the emitters
+ * are named with their path in the errors ({@code layers.objects.x}). The rules beyond the schemas (the cells of the
+ * rows, the size of a rectangle or an area, the names of the layers and of the entries and the orders of the
+ * checkpoints unique, the keys valid, the links of the exits, the level properties) are checked by the reader.
  * </p>
  */
 final class LevelSchema
@@ -52,6 +53,11 @@ final class LevelSchema
     private static final String X_TEXT = "Horizontal position, in meters from the left of the level.";
     /** Description of a vertical position. */
     private static final String Y_TEXT = "Vertical position, in meters from the bottom of the level, Y up.";
+    /** Member of a checkpoint and an exit: its area. */
+    private static final String AREA = "area";
+    /** Description of an area. */
+    private static final String AREA_TEXT = "[x, y, width, height], its bottom-left corner and its positive size, in"
+                                            + " meters, Y up.";
     /** The numbers of a point: its two coordinates. */
     private static final int POINT_COUNT = 2;
     /** The numbers of a rectangle. */
@@ -128,6 +134,91 @@ final class LevelSchema
                                                 .alternative(POLYGON.getName(), POLYGON)
                                                 .alternative(POLYLINE.getName(), POLYLINE)
                                                 .required();
+
+    /** The members of an entry (REQ-EDIT-014, ADR-0428). */
+    static final Schema ENTRY = new Schema();
+    /** The name of an entry. */
+    static final Parameter<String> ENTRY_NAME = ENTRY.text(NAME)
+                                                     .description("Name of the entry, unique in the level: the name"
+                                                                  + " an exit gives.")
+                                                     .minLength(1)
+                                                     .maxLength(LevelEntry.MAX_NAME_LENGTH)
+                                                     .required();
+    /** The point of an entry. */
+    static final Parameter<List<Double>> ENTRY_POINT = ENTRY.real(POINT.getName())
+                                                            .unit(Unit.METERS)
+                                                            .list()
+                                                            .minCount(POINT_COUNT)
+                                                            .maxCount(POINT_COUNT)
+                                                            .description("Where a character starts or arrives: [x,"
+                                                                         + " y], in meters, Y up.")
+                                                            .required();
+
+    /** The members of a checkpoint (REQ-EDIT-014, ADR-0428). */
+    static final Schema CHECKPOINT = new Schema();
+    /** The name of a checkpoint. */
+    static final Parameter<String> CHECKPOINT_NAME = CHECKPOINT.text(NAME)
+                                                               .description("Name of the checkpoint.")
+                                                               .minLength(1)
+                                                               .required();
+    /** The area of a checkpoint. */
+    static final Parameter<List<Double>> CHECKPOINT_AREA = CHECKPOINT.real(AREA)
+                                                                     .unit(Unit.METERS)
+                                                                     .list()
+                                                                     .minCount(RECTANGLE_COUNT)
+                                                                     .maxCount(RECTANGLE_COUNT)
+                                                                     .description("Area crossed: " + AREA_TEXT)
+                                                                     .required();
+    /** The restart point of a checkpoint. */
+    static final Parameter<List<Double>> RESTART = CHECKPOINT.real("restart")
+                                                             .unit(Unit.METERS)
+                                                             .list()
+                                                             .minCount(POINT_COUNT)
+                                                             .maxCount(POINT_COUNT)
+                                                             .description("Where a character comes back after a"
+                                                                          + " loss: [x, y], in meters, Y up.")
+                                                             .required();
+    /** The order of a checkpoint. */
+    static final Parameter<Integer> ORDER = CHECKPOINT.integer("order")
+                                                      .description("Order of the checkpoint, unique in the level:"
+                                                                   + " the farthest crossed is kept.")
+                                                      .min(0)
+                                                      .step(1)
+                                                      .required();
+
+    /** The members of an exit (REQ-EDIT-014, ADR-0428). */
+    static final Schema EXIT = new Schema();
+    /** The name of an exit. */
+    static final Parameter<String> EXIT_NAME = EXIT.text(NAME)
+                                                   .description("Name of the exit.")
+                                                   .minLength(1)
+                                                   .required();
+    /** The area of an exit. */
+    static final Parameter<List<Double>> EXIT_AREA = EXIT.real(AREA)
+                                                         .unit(Unit.METERS)
+                                                         .list()
+                                                         .minCount(RECTANGLE_COUNT)
+                                                         .maxCount(RECTANGLE_COUNT)
+                                                         .description("Area entered: " + AREA_TEXT)
+                                                         .required();
+    /** The target level of an exit. */
+    static final Parameter<String> EXIT_LEVEL = EXIT.resourceKey("level")
+                                                    .description("Resource key of the target level file"
+                                                                 + " (lionengine.level), possibly the level itself.")
+                                                    .required();
+    /** The entry of the target level of an exit. */
+    static final Parameter<String> EXIT_ENTRY = EXIT.text("entry")
+                                                    .description("Name of the entry of the target level.")
+                                                    .minLength(1)
+                                                    .maxLength(LevelEntry.MAX_NAME_LENGTH)
+                                                    .required();
+    /** The transition of an exit, a name of {@link Transition}. */
+    static final Parameter<String> TRANSITION = EXIT.choice("transition",
+                                                            Transition.CUT.name(),
+                                                            Transition.FADE.name(),
+                                                            Transition.SEAMLESS.name())
+                                                    .description("Kind of transition to the target level.")
+                                                    .defaultValue(Transition.FADE.name());
 
     /** The members of a placed object. */
     static final Schema OBJECT = new Schema();
@@ -209,11 +300,38 @@ final class LevelSchema
                                                               .description("Named points, rectangles, polygons and"
                                                                            + " polylines of the layer.")
                                                               .defaultValue(List.of());
+    /** The entries of an object layer (REQ-EDIT-014, ADR-0428). */
+    static final Parameter<List<Configuration>> ENTRIES = LAYER.object("entries", ENTRY)
+                                                               .dottedNames()
+                                                               .list()
+                                                               .description("Entries of the level: where a character"
+                                                                            + " starts or arrives.")
+                                                               .defaultValue(List.of());
+    /** The checkpoints of an object layer (REQ-EDIT-014, ADR-0428). */
+    static final Parameter<List<Configuration>> CHECKPOINTS = LAYER.object("checkpoints", CHECKPOINT)
+                                                                   .dottedNames()
+                                                                   .list()
+                                                                   .description("Checkpoints of the level: where a"
+                                                                                + " character comes back after a"
+                                                                                + " loss.")
+                                                                   .defaultValue(List.of());
+    /** The exits of an object layer (REQ-EDIT-014, ADR-0428). */
+    static final Parameter<List<Configuration>> EXITS = LAYER.object("exits", EXIT)
+                                                             .dottedNames()
+                                                             .list()
+                                                             .description("Exits of the level: areas leading to an"
+                                                                          + " entry of a level.")
+                                                             .defaultValue(List.of());
     /** The kind of a layer: tiles or objects. */
     static final Alternatives LAYER_KIND = LAYER.alternatives("layer")
                                                 .description("Kind of the layer: a tile layer or an object layer.")
                                                 .alternative("tiles", TILESET, ROWS, MARKS)
-                                                .alternative(OBJECTS.getName(), OBJECTS, SHAPES)
+                                                .alternative(OBJECTS.getName(),
+                                                             OBJECTS,
+                                                             SHAPES,
+                                                             ENTRIES,
+                                                             CHECKPOINTS,
+                                                             EXITS)
                                                 .required();
 
     /** The members of the file. */

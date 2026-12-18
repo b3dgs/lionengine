@@ -119,6 +119,60 @@ enum GroundKind
 final class GroundProbe
   GroundProbe(CollisionSystem system)
   void probe(double x, double bottom, double width, double up, double down, GroundContact result)
+enum HangEvent
+  CATCH, RELEASE, JUMP, CLIMB
+record HangKind(int marks, boolean move, boolean climb, double height)
+  static final double TOP
+  HangKind(int marks, boolean move, boolean climb)
+interface HangListener
+  void onHang(long objectId, HangEvent event, int kind, double minX, double maxX, double y)
+enum HangState
+  FREE, HANGING, CLIMBING
+final class HangSystem implements GameSystem
+  static final int SLOT
+  static final int MAX_KINDS
+  static final double TIME_EPSILON
+  HangSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<Movable> movables, TraitStorage<Collidable> collidables, TraitStorage<Jumpable> jumpables, TraitStorage<Hanger> hangers, HangKind[] kinds)
+  Query getQuery()
+  int getKindCount()
+  HangKind getKind(int index)
+  MarkQuery getMarkQuery()
+  void setMarkQuery(MarkQuery marks)
+  ShapeQuery getShapeQuery()
+  void setShapeQuery(ShapeQuery shapes)
+  void addListener(HangListener listener)
+  void removeListener(HangListener listener)
+  boolean climb(long objectId)
+  boolean release(long objectId)
+  boolean jump(long objectId, double velocityX, double velocityY)
+  void update(double stepSeconds)
+final class Hanger
+  static final double DEFAULT_DELAY
+  static final int ALL_KINDS
+  static final int NO_KIND
+  static final TraitType<Hanger> TYPE
+  static final TraitFactory<Hanger> FACTORY
+  Hanger()
+  double getHandsX()
+  double getHandsY()
+  void setHands(double handsX, double handsY)
+  double getCatchDistance()
+  void setCatchDistance(double catchDistance)
+  double getDelay()
+  void setDelay(double delay)
+  double getClimbDuration()
+  void setClimbDuration(double climbDuration)
+  int getKinds()
+  void setKinds(int kinds)
+  boolean catches(int index)
+  HangState getState()
+  boolean isHanging()
+  int getKind()
+  double getLineMinX()
+  double getLineMaxX()
+  double getLineY()
+  double getDelayLeft()
+  double getClimbLeft()
 final class JumpSystem implements GameSystem
   static final int SLOT
   JumpSystem(World world, TraitStorage<Movable> movables, TraitStorage<Jumpable> jumpables)
@@ -180,6 +234,34 @@ final class NeighbourGrid
   void build(TraitReader<Transformable> flock)
   int getCount()
   int getCapacity()
+final class Projectile
+  static final TraitType<Projectile> TYPE
+  static final TraitFactory<Projectile> FACTORY
+  Projectile()
+  double getSpeed()
+  void setSpeed(double speed)
+  boolean isAimed()
+  void setAimed(boolean aimed)
+  boolean isHittingTiles()
+  void setHittingTiles(boolean hittingTiles)
+  String getEffect()
+  void setEffect(String effect)
+enum ProjectileEnd
+  HIT_OBJECT, HIT_TILE, EXPIRED
+interface ProjectileListener
+  void onEnd(long projectile, ProjectileEnd end, double x, double y, long other, String effect)
+final class ProjectileSystem implements GameSystem, CollisionListener, TileContactListener
+  static final int SLOT
+  static final long NO_OBJECT
+  ProjectileSystem(World world, TraitStorage<Transformable> transformables, TraitStorage<Movable> movables, TraitStorage<Gravity> gravities, TraitStorage<Lifetime> lifetimes, TraitStorage<Projectile> projectiles)
+  Query getQuery()
+  void fire(long id, double dx, double dy)
+  void aim(long id, double x, double y)
+  void addListener(ProjectileListener listener)
+  void removeListener(ProjectileListener listener)
+  void onEnter(long objectA, long objectB)
+  void onTileContact(long object, TileSide side, Box shape)
+  void update(double stepSeconds)
 interface SolidBodies
   int MAX_CORNERS
   int getSolidCount()

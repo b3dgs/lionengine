@@ -17,6 +17,7 @@
 /**
  * Example of the {@code debug} module: crates bouncing in a world, their collision boxes outlined, and the debug
  * overlay with the frame times, the draw calls, the memory and the log console, shown and hidden by a key on the
- * desktop.
+ * desktop; and {@code DebugTilesExample}, the sides, floors and marks of a tile map and the markers of a level
+ * drawn over the game.
  */
 package com.b3dgs.lionengine.examples.debug;

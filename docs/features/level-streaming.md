@@ -69,17 +69,17 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 
 ## State
 
-Validated on 2026-12-17 (owner answer "Accept all A"). No batch done yet.
+Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-17 ([ADR-0443](../decisions/0443-the-next-level-preloaded-and-changed-in-one-step.md)): `LevelPreload` and `LevelRequest` in `level` (the level and its tileset files read on a worker, the images decoded on workers, one texture and one tile map per step); `LevelChange` and `LevelOffset` in `composition`, and `LevelObjects.build(level, offsetX, offsetY)` (the change in one step, the old maps closed one per step, the seamless offset of an exit); the example `LevelStreamingExample`, which prints the longest step: on the JVM every phase is under the 16.7 ms of a step (the values are in the ADR). The details the batch fixed (no chunks made by the preload, the ground layer named once for the collision, the corner of the exit's area, the sheets staying in the group) are in its ADR. Remaining outside this page's batch: the device test of `android/verification`, which records the Android measure.
 
 ## Acceptance criteria
 
-- [ ] Requirement covered (`REQ-SCENE-009`).
-- [ ] API reviewed in the pull request.
-- [ ] Automated tests added and passing.
-- [ ] Complete Javadoc.
-- [ ] Headless example `LevelStreamingExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Scene composition" area of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
-- [ ] No forbidden coupling.
-- [ ] Android/DEX compatibility verified, the measure on Android recorded.
+- [x] Requirement covered (`REQ-SCENE-009`).
+- [x] API reviewed in the pull request.
+- [x] Automated tests added and passing.
+- [x] Complete Javadoc.
+- [x] Headless example `LevelStreamingExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Scene composition" area of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
+- [x] No forbidden coupling.
+- [x] Android/DEX compatibility verified, the measure on Android recorded (`StreamingTest` on the API 26 emulator, 2026-12-18; [ADR-0443](../decisions/0443-the-next-level-preloaded-and-changed-in-one-step.md) decision 9).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 540
@@ -87,6 +87,6 @@ phase: 6
 modules: `level`, `composition`, `examples`
 requirements: REQ-SCENE-009
 batches: 1
-done: none
-remaining: 1 (the next level loaded during the play)
+done: 1 (2026-12-17, ADR-0443)
+remaining: none
 -->

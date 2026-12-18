@@ -40,6 +40,8 @@ final class FakeInspectorDialogs implements InspectorDialogs
     private boolean first;
     /** The text typed, {@code null} to cancel. */
     private String text;
+    /** The texts typed next, in order, before {@link #text}. */
+    private final List<String> texts = new ArrayList<>();
     /** The color chosen, {@code null} to cancel. */
     private Integer color;
 
@@ -94,6 +96,17 @@ final class FakeInspectorDialogs implements InspectorDialogs
     }
 
     /**
+     * Sets the texts typed by the next questions, in order; the text of {@link #setText(String)} after them.
+     *
+     * @param values The texts.
+     */
+    void setTexts(String... values)
+    {
+        texts.clear();
+        texts.addAll(Arrays.asList(values));
+    }
+
+    /**
      * Sets the color chosen.
      *
      * @param color The color, {@code null} to cancel.
@@ -140,7 +153,7 @@ final class FakeInspectorDialogs implements InspectorDialogs
     public String askText(String title, String typed)
     {
         questions.add("text " + typed);
-        return text;
+        return texts.isEmpty() ? text : texts.remove(0);
     }
 
     @Override

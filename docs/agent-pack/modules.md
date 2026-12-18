@@ -16,7 +16,7 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-camera` | Camera | `lionengine-core` | compile |
 | `lionengine-composition` | Optional ready-made scene composition | `lionengine-runtime`, `lionengine-ecs`, `lionengine-traits`, `lionengine-physics`, `lionengine-camera`, `lionengine-graphics`, `lionengine-tilemap`, `lionengine-level`, `lionengine-audio-api`, `lionengine-input-api`, `lionengine-platform-api`, `lionengine-render-api` | compile |
 | `lionengine-core` | Engine core | none | compile |
-| `lionengine-debug` | Debug overlay: frame times, draw calls, memory, collision boxes, log console | `lionengine-core`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-ecs`, `lionengine-traits`, `lionengine-camera`, `lionengine-dynamics` | compile |
+| `lionengine-debug` | Debug overlay: frame times, draw calls, memory, collision boxes, log console | `lionengine-core`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-ecs`, `lionengine-traits`, `lionengine-camera`, `lionengine-dynamics`, `lionengine-physics`, `lionengine-tilemap`, `lionengine-level` | compile |
 | `lionengine-dynamics` | Rigid-body dynamics: bodies, contacts and the impulse solver (optional) | `lionengine-traits`, `lionengine-ecs`, `lionengine-physics`, `lionengine-core` | compile |
 | `lionengine-ecs` | The object model | `lionengine-core` | compile |
 | `lionengine-edit` | Headless edit documents: JSON Pointers, JSON Patch operations, canonical bytes | `lionengine-core`, `lionengine-resources` | compile |

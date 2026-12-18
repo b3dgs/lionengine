@@ -33,7 +33,8 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * The game data of the levels of a game, held by the {@link EditorRegistry} (level-format.md, "The editor: formats,
  * checks and game data", ADR-0384): the schema of the level properties, the registry of the object kinds, the import
- * table and the sprites of the object kinds.
+ * table and the sprites of the object kinds; the names of the marks of the cells and the start levels (REQ-EDIT-015,
+ * ADR-0436).
  *
  * <p>
  * Not thread-safe, as the registry.
@@ -41,6 +42,9 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 final class LevelGameData
 {
+    /** The number of marks of a cell. */
+    static final int MARK_COUNT = Integer.SIZE;
+
     /** The schema of the level properties, {@code null} when the game gives none. */
     private Schema properties;
     /** The object kinds of the game, empty when the game gives none. */
@@ -51,6 +55,10 @@ final class LevelGameData
     private final List<LevelImport> imports = Collections.unmodifiableList(importList);
     /** The sprite of each object kind, by its registry id. */
     private final Map<String, ObjectSprite> sprites = new HashMap<>();
+    /** The names of the marks, the name of the mark {@code i} at index {@code i}; empty when the game gives none. */
+    private List<String> markNames = List.of();
+    /** The keys of the start levels; empty when the game gives none. */
+    private List<ResourceKey> startLevels = List.of();
 
     /**
      * Creates the data of a game that gives none, for the registry.
@@ -217,5 +225,74 @@ final class LevelGameData
     ObjectSprite getSprite(String id)
     {
         return sprites.get(id);
+    }
+
+    /**
+     * Sets the names of the marks of the cells.
+     *
+     * @param names The names, the name of the mark {@code i} at index {@code i} (never {@code null}, at most
+     *            {@value #MARK_COUNT}, no {@code null} or empty name); copied.
+     * @throws IllegalArgumentException If the names are {@code null}, more than {@value #MARK_COUNT}, or a name is
+     *             {@code null} or empty.
+     */
+    void setMarkNames(List<String> names)
+    {
+        if (names == null || names.size() > MARK_COUNT)
+        {
+            throw new IllegalArgumentException("Mark names must be at most " + MARK_COUNT);
+        }
+        for (int i = 0; i < names.size(); i++)
+        {
+            final String name = names.get(i);
+            if (name == null || name.isEmpty())
+            {
+                throw new IllegalArgumentException("Mark name must not be empty: " + i);
+            }
+        }
+        markNames = List.copyOf(names);
+    }
+
+    /**
+     * Returns the names of the marks of the cells.
+     *
+     * @return The names, the name of the mark {@code i} at index {@code i}; unmodifiable, empty when the game gives
+     *         none.
+     */
+    List<String> getMarkNames()
+    {
+        return markNames;
+    }
+
+    /**
+     * Sets the start levels.
+     *
+     * @param keys The resource keys of the level files a game starts from (never {@code null}, no {@code null});
+     *            copied.
+     * @throws IllegalArgumentException If the keys are {@code null} or hold {@code null}.
+     */
+    void setStartLevels(List<ResourceKey> keys)
+    {
+        if (keys == null)
+        {
+            throw new IllegalArgumentException("Start levels must not be null");
+        }
+        for (int i = 0; i < keys.size(); i++)
+        {
+            if (keys.get(i) == null)
+            {
+                throw new IllegalArgumentException("Start level must not be null: " + i);
+            }
+        }
+        startLevels = List.copyOf(keys);
+    }
+
+    /**
+     * Returns the start levels.
+     *
+     * @return The resource keys of the level files a game starts from; unmodifiable, empty when the game gives none.
+     */
+    List<ResourceKey> getStartLevels()
+    {
+        return startLevels;
     }
 }

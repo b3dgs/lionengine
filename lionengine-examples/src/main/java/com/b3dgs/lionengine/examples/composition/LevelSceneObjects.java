@@ -104,6 +104,16 @@ final class LevelSceneObjects
     }
 
     /**
+     * Returns the builder of the objects of a level, for a change of level.
+     *
+     * @return The builder.
+     */
+    LevelObjects getBuilder()
+    {
+        return builder;
+    }
+
+    /**
      * Creates the objects of a level.
      *
      * @param level The level.

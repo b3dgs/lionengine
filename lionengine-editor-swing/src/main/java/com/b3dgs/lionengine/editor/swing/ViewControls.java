@@ -108,7 +108,7 @@ final class ViewControls
     private final JComboBox<String> scale = new JComboBox<>(LABELS);
     /** The zoom. */
     private final JSpinner zoom = new JSpinner(new SpinnerNumberModel(MIN_ZOOM, MIN_ZOOM, MAX_ZOOM, 1));
-    /** The controls after those added by a tab: the zoom, and the background when there is one. */
+    /** The controls after those added by a tab: the zoom and the background, when there are ones. */
     private final int lastControls;
 
     /**
@@ -116,8 +116,9 @@ final class ViewControls
      *
      * @param view The loop of the view (never {@code null}).
      * @param dialogs The questions, for the background color (never {@code null}).
-     * @param setZoom Sets the zoom of the preview, from {@value #MIN_ZOOM} to {@value #MAX_ZOOM} (never
-     *            {@code null}).
+     * @param setZoom Sets the zoom of the preview, from {@value #MIN_ZOOM} to {@value #MAX_ZOOM}; {@code null} for a
+     *            preview without zoom (the preview of a theme, which draws the logical frame as it is): no zoom
+     *            spinner.
      * @param background Gives the background of the preview, {@code 0xRRGGBB}, or a negative value for none, the
      *            {@code NO_BACKGROUND} of the previews; {@code null} for a preview without background: no background
      *            button.
@@ -142,16 +143,18 @@ final class ViewControls
         bar.add(play);
         bar.add(step);
         bar.add(scale);
-        bar.add(zoom);
-        if (background == null)
+        int last = 0;
+        if (setZoom != null)
         {
-            lastControls = 1;
+            bar.add(zoom);
+            last++;
         }
-        else
+        if (background != null)
         {
             bar.add(color);
-            lastControls = 2;
+            last++;
         }
+        lastControls = last;
     }
 
     /**
@@ -164,7 +167,10 @@ final class ViewControls
         play.addActionListener(event -> togglePlay());
         step.addActionListener(event -> step());
         scale.addActionListener(event -> view.setTimeScale(SCALES[scale.getSelectedIndex()]));
-        zoom.addChangeListener(event -> setZoom.accept(((Number) zoom.getValue()).intValue()));
+        if (setZoom != null)
+        {
+            zoom.addChangeListener(event -> setZoom.accept(((Number) zoom.getValue()).intValue()));
+        }
         color.addActionListener(event -> chooseBackground());
         return this;
     }

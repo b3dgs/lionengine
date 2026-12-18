@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
@@ -23,21 +24,27 @@ import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.graphics.BackgroundLoader;
+import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
+import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.graphics.WaterLoader;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ui.PanelLayout;
 import com.b3dgs.lionengine.level.LevelReader;
+import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
+import com.b3dgs.lionengine.tilemap.TileBlocksLoader;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Depth;
 import com.b3dgs.lionengine.traits.Gravity;
+import com.b3dgs.lionengine.traits.Hanger;
 import com.b3dgs.lionengine.traits.Jumpable;
 import com.b3dgs.lionengine.traits.Lifetime;
 import com.b3dgs.lionengine.traits.Movable;
+import com.b3dgs.lionengine.traits.Projectile;
 import com.b3dgs.lionengine.traits.Steerer;
 import com.b3dgs.lionengine.traits.TrackRider;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -51,20 +58,25 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <ul>
  * <li>the standard trait ids and their factories (ADR-0032, ADR-0137): {@code lionengine:transformable},
  * {@code lionengine:movable}, {@code lionengine:gravity}, {@code lionengine:jumpable}, {@code lionengine:collidable},
- * {@code lionengine:lifetime}, {@code lionengine:steerer}, {@code lionengine:depth}, {@code lionengine:track-rider}
- * and {@code lionengine:rigid-body};</li>
+ * {@code lionengine:lifetime}, {@code lionengine:steerer}, {@code lionengine:depth}, {@code lionengine:track-rider},
+ * {@code lionengine:rigid-body}, {@code lionengine:hanger} (ADR-0426) and {@code lionengine:projectile}
+ * (ADR-0428);</li>
  * <li>the engine formats, each checked by its engine reader: {@value ObjectDefinition#FORMAT} (over the trait
  * factories of the registry, a game adding its own), {@value ParticleLoader#FORMAT}, {@value ItemCatalog#FORMAT},
  * {@value PanelLayout#FORMAT}, {@value StringTable#FORMAT}, {@value SheetLoader#FORMAT} (its image loaded from the
  * resource root of the file, {@link EditorRegistry#addRoot(String)}), {@value BackgroundLoader#FORMAT} (its images
- * not loaded), {@value WaterLoader#FORMAT}, {@value Bindings#FORMAT} (for the actions the game gives,
+ * not loaded), {@value WaterLoader#FORMAT}, {@value ThemeLoader#FORMAT} (its palette image, background file and water
+ * file read from the resource root of the file, a missing one an error at the member that names it, ADR-0439),
+ * {@value Bindings#FORMAT} (for the actions the game gives,
  * {@link EditorRegistry#addAction(com.b3dgs.lionengine.input.Action)}) and
  * {@value AutoTileRulesLoader#FORMAT} (for the tile count the game gives,
  * {@link EditorRegistry#addTileCount(com.b3dgs.lionengine.resources.ResourceKey, int)}),
  * {@value TilesetLoader#FORMAT} (its image and its rules file loaded from the resource root of the file, as a sprite
- * sheet's) and {@value LevelReader#FORMAT} (with its tileset files, its images not loaded, the schema of the level
- * properties and the check of the values of its objects over the trait factories of the registry and the object kinds
- * the game gives, {@link EditorRegistry#setLevelProperties(com.b3dgs.lionengine.Schema)} and
+ * sheet's), {@value TileBlocksLoader#FORMAT} (with its tileset file, read from the resource root of the file, a
+ * missing one an error at the member that names it, ADR-0434) and {@value LevelReader#FORMAT} (with its tileset
+ * files, its images not loaded, the schema of the level properties and the check of the values of its objects over
+ * the trait factories of the registry and the object kinds the game gives,
+ * {@link EditorRegistry#setLevelProperties(com.b3dgs.lionengine.Schema)} and
  * {@link EditorRegistry#setLevelObjects(com.b3dgs.lionengine.Registry)}, ADR-0384), and the operation journal
  * {@value Journal#FORMAT} of the edit documents (read by {@link Journal#read(com.b3dgs.lionengine.JsonValue)}),
  * and the playtest scripts {@code lionengine.playtest} (for the actions the game gives and the probes of its playtest
@@ -109,6 +121,8 @@ public final class EngineExtension implements EditorExtension
         traits.register("lionengine:depth", world.register(Depth.TYPE), Depth.FACTORY);
         traits.register("lionengine:track-rider", world.register(TrackRider.TYPE), TrackRider.FACTORY);
         traits.register("lionengine:rigid-body", world.register(RigidBody.TYPE), RigidBody.FACTORY);
+        traits.register("lionengine:hanger", world.register(Hanger.TYPE), Hanger.FACTORY);
+        traits.register("lionengine:projectile", world.register(Projectile.TYPE), Projectile.FACTORY);
 
         registry.addFormat(ObjectDefinition.FORMAT,
                            ObjectDefinition.getSchema(),
@@ -126,13 +140,59 @@ public final class EngineExtension implements EditorExtension
         registry.addFormat(WaterLoader.FORMAT,
                            WaterLoader.getSchema(),
                            file -> WaterLoader.load(file.resources(), file.key()));
+        registry.addFormat(ThemeLoader.FORMAT, ThemeLoader.getSchema(), EngineExtension::readTheme);
         registry.addFormat(Bindings.FORMAT,
                            Bindings.getSchema(),
                            file -> Bindings.read(file.root(), registry.getActions()));
         registry.addFormat(AutoTileRulesLoader.FORMAT, AutoTileRulesLoader.getSchema(), new RulesReader(registry));
         registry.addFormat(TilesetLoader.FORMAT, TilesetLoader.getSchema(), SheetReader.tilesets());
+        registry.addFormat(TileBlocksLoader.FORMAT, TileBlocksLoader.getSchema(), EngineExtension::readBlocks);
         registry.addFormat(LevelReader.FORMAT, LevelReader.getSchema(), new LevelFileReader(registry));
         registry.addFormat(Journal.FORMAT, Journal.getSchema(), file -> Journal.read(file.root()));
         registry.addFormat(PlaytestSchema.FORMAT, PlaytestSchema.SCHEMA, new PlaytestReader(registry));
+    }
+
+    /**
+     * Reads a blocks file with its tileset file, from the resource root of the file.
+     *
+     * @param file The data file.
+     * @throws DefinitionException If the file or its tileset file is not valid, or its tileset file is missing (located
+     *             at the member that names it).
+     */
+    private static void readBlocks(DataFile file)
+    {
+        try
+        {
+            new TileBlocksLoader(file.resources()).load(file.key());
+        }
+        catch (final ResourceException exception)
+        {
+            throw KeyErrors.of(file.root(), exception);
+        }
+    }
+
+    /**
+     * Reads a theme file with the files it names, from the resource root of the file.
+     *
+     * @param file The data file.
+     * @throws DefinitionException If the file or a file it names is not valid, a file it names is missing (located at
+     *             the member that names it) or its palette image cannot be decoded.
+     */
+    private static void readTheme(DataFile file)
+    {
+        try
+        {
+            ThemeLoader.load(file.resources(), file.key());
+        }
+        catch (final ResourceException exception)
+        {
+            throw KeyErrors.of(file.root(), exception);
+        }
+        catch (final ImageDecodingException exception)
+        {
+            final DefinitionException error = new DefinitionException(exception.getMessage(), file.root(), null, null);
+            error.initCause(exception);
+            throw error;
+        }
     }
 }

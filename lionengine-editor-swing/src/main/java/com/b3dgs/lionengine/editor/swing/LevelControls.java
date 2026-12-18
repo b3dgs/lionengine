@@ -24,6 +24,8 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
 
 import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.level.Level;
@@ -31,8 +33,10 @@ import com.b3dgs.lionengine.level.Level;
 /**
  * The controls of the level tab (level-format.md "The level tab", decision 22, ADR-0389), above the view: those of
  * every view ({@link ViewControls}: play and pause, one step, the time scale, the zoom; no background, the level
- * drawing its own), then the tool of the left button, the toggle of the grid and the button resizing the level. The
- * tool and the grid are the editor's own state for the life of the tab. Thread: the Swing event thread.
+ * drawing its own), then the tool of the left button, the toggle of the grid, the toggles of the families of the debug
+ * drawing ({@link FamiliesOverlay}: sides, floors, marks, markers and their names, all off at first, REQ-EDIT-015,
+ * ADR-0436) and the button resizing the level. The tool, the grid and the families are the editor's own state for the
+ * life of the tab. Thread: the Swing event thread.
  */
 final class LevelControls
 {
@@ -40,6 +44,10 @@ final class LevelControls
     static final String NAME_TOOL = "tool";
     /** The name of the toggle of the grid. */
     static final String NAME_GRID = "grid";
+    /** The prefix of the name of the toggle of a family: followed by its bit in {@link FamiliesOverlay}. */
+    static final String NAME_FAMILY = "family";
+    /** The name of the seed of the brush. */
+    static final String NAME_SEED = "seed";
     /** The name of the button resizing the level. */
     static final String NAME_RESIZE = "resize";
     /** The question of the size of the level. */
@@ -82,6 +90,16 @@ final class LevelControls
     private final JComboBox<LevelTool> tools = new JComboBox<>(LevelTool.values());
     /** The toggle of the grid. */
     private final JCheckBox grid = new JCheckBox("Grid", true);
+    /** The toggles of the families, in the order of their bits. */
+    private final JCheckBox[] families = {
+        family(FamiliesOverlay.SIDES, "Sides", "Show the solid sides of the cells of the selected tile layer"),
+        family(FamiliesOverlay.FLOORS, "Floors", "Show the floors of the cells of the selected tile layer"),
+        family(FamiliesOverlay.MARKS, "Marks", "Show the marks of the cells of the selected tile layer"),
+        family(FamiliesOverlay.MARKERS, "Markers", "Show the entries, the checkpoints and the exits"),
+        family(FamiliesOverlay.NAMES, "Names", "Show the names of the entries, the checkpoints and the exits")
+    };
+    /** The seed of the brush: the same seed gives the same tiles (ADR-0437). */
+    private final JSpinner seed = new JSpinner(new SpinnerNumberModel(1, 0, Integer.MAX_VALUE, 1));
     /** The button resizing the level. */
     private final JButton resize = ViewControls.button(NAME_RESIZE, "Resize");
 
@@ -106,7 +124,30 @@ final class LevelControls
         resize.setToolTipText("Resize the level, anchored at its bottom-left corner");
         controls.add(tools);
         controls.add(grid);
+        for (final JCheckBox family : families)
+        {
+            controls.add(family);
+        }
+        seed.setName(NAME_SEED);
+        seed.setToolTipText("Seed of the brush: the same seed paints the same tiles");
+        controls.add(seed);
         controls.add(resize);
+    }
+
+    /**
+     * Creates the toggle of a family, off.
+     *
+     * @param bit The bit of the family.
+     * @param text The text of the toggle.
+     * @param tip The tool tip of the toggle.
+     * @return The toggle, named {@link #NAME_FAMILY} followed by the bit.
+     */
+    private static JCheckBox family(int bit, String text, String tip)
+    {
+        final JCheckBox toggle = new JCheckBox(text, false);
+        toggle.setName(NAME_FAMILY + bit);
+        toggle.setToolTipText(tip);
+        return toggle;
     }
 
     /**
@@ -114,14 +155,59 @@ final class LevelControls
      *
      * @param resizer Resizes the level (never {@code null}).
      * @param repaint Repaints the view (never {@code null}).
+     * @param toolChanged Told when the tool changes (never {@code null}).
      * @return The controls.
      */
-    LevelControls bind(Runnable resizer, Runnable repaint)
+    LevelControls bind(Runnable resizer, Runnable repaint, Runnable toolChanged)
     {
         controls.bind();
         grid.addActionListener(event -> repaint.run());
+        for (final JCheckBox family : families)
+        {
+            family.addActionListener(event -> repaint.run());
+        }
+        tools.addActionListener(event -> toolChanged.run());
         resize.addActionListener(event -> resizer.run());
         return this;
+    }
+
+    /**
+     * Returns the families of the debug drawing to draw: those switched on, the marks while the marks tool is
+     * selected, the entries, checkpoints and exits while a place tool is selected.
+     *
+     * @return The families, bits of {@link FamiliesOverlay}.
+     */
+    int getFamilies()
+    {
+        int shown = 0;
+        for (int i = 0; i < families.length; i++)
+        {
+            if (families[i].isSelected())
+            {
+                shown |= 1 << i;
+            }
+        }
+        final LevelTool tool = getTool();
+        if (tool == LevelTool.MARKS)
+        {
+            shown |= FamiliesOverlay.MARKS;
+        }
+        if (tool.isPlaces())
+        {
+            shown |= FamiliesOverlay.MARKERS;
+        }
+        return shown;
+    }
+
+    /**
+     * Switches a family of the debug drawing.
+     *
+     * @param bit The bit of the family in {@link FamiliesOverlay}.
+     * @param shown {@code true} to show it.
+     */
+    void setFamily(int bit, boolean shown)
+    {
+        families[Integer.numberOfTrailingZeros(bit)].setSelected(shown);
     }
 
     /**
@@ -154,6 +240,36 @@ final class LevelControls
     void setTool(LevelTool tool)
     {
         tools.setSelectedItem(tool);
+    }
+
+    /**
+     * Returns the seed of the brush.
+     *
+     * @return The seed, positive.
+     */
+    long getSeed()
+    {
+        return ((Number) seed.getValue()).longValue();
+    }
+
+    /**
+     * Keeps the seed of the brush where it changes.
+     *
+     * @param kept Told the seed each time it changes.
+     */
+    void bindSeed(IntConsumer kept)
+    {
+        seed.addChangeListener(event -> kept.accept(((Number) seed.getValue()).intValue()));
+    }
+
+    /**
+     * Sets the seed of the brush.
+     *
+     * @param value The seed, positive.
+     */
+    void setSeed(int value)
+    {
+        seed.setValue(Integer.valueOf(value));
     }
 
     /**

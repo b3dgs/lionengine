@@ -564,6 +564,56 @@ final class TextBox
   int getTextWidth()
   int getTextHeight()
   int getEnd()
+final class Theme implements AutoCloseable
+  static final int SKY_LAYER
+  Theme(ThemeDefinition definition, ImageCache cache, TextureStore textures, int lines)
+  void advance(double seconds)
+  void render(CommandBuffer commands, double scrollX, double scrollY, int width, int height)
+  void apply(LineProgram program, int cameraY)
+  ColorTransform getTint(String group)
+  LinePalette getLinePalette()
+  Water getWater()
+  Background getBackground()
+  double getTime()
+  ThemeDefinition getDefinition()
+  int getLineCount()
+  boolean isClosed()
+  void close()
+final class ThemeDefinition
+  int getColorDepth()
+  int getSteps()
+  ResourceKey getBackgroundKey()
+  ResourceKey getWaterKey()
+  ResourceKey getPaletteKey()
+final class ThemeFade implements AutoCloseable
+  ThemeFade(Theme first, Theme second)
+  void start(double seconds)
+  void advance(double seconds)
+  void follow(double from, double to, double position)
+  void render(CommandBuffer commands, double scrollX, double scrollY, int width, int height)
+  void apply(LineProgram program, int cameraY)
+  ColorTransform getTint(String group)
+  LinePalette getLinePalette()
+  Water getWater()
+  double getTime()
+  double getWeight()
+  int getStep()
+  int getSteps()
+  boolean isRunning()
+  boolean isClosed()
+  void close()
+final class ThemeGenerator
+  static final double DEFAULT_CONTRAST
+  static final int MAX_SHIFT_PERCENT
+  ThemeGenerator(int skyTop, int skyHorizon, int light, int shade)
+  ThemeGenerator(int skyTop, int skyHorizon, int light, int shade, double contrast, int colorDepth)
+  byte[] generate(ResourceKey palette, RasterPalette sources, int skyLines, int levelLines)
+final class ThemeLoader
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  static ThemeDefinition load(Resources resources, ResourceKey key)
+  static ThemeDefinition load(Resources resources, ResourceKey key, JsonReader reader)
 enum VerticalAlign
   TOP, MIDDLE, BOTTOM
 final class Water implements AutoCloseable
