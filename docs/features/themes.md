@@ -121,7 +121,7 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done (2026-12-17,
 - [x] Complete Javadoc (batches 1 and 2).
 - [x] Headless examples `ThemeFadeExample` and `ThemeGenerateExample`, their rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Raster effects" and "Editor" areas of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
 - [x] No forbidden coupling (`scripts/check-modules.py`).
-- [ ] Android/DEX compatibility verified: the Android verification job green (no new API used).
+- [x] Android/DEX compatibility verified: the Android verification job green (no new API used), and the device tests `ThemesTest` on the API 26 emulator (2026-12-18).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 535

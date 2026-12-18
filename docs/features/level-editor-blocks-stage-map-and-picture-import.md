@@ -100,7 +100,7 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-1
 - [x] Complete Javadoc.
 - [x] Headless example `LevelToolsExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Editor" area of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
 - [x] No forbidden coupling.
-- [ ] Android/DEX compatibility verified for `edit-live`.
+- [x] Android/DEX compatibility verified for `edit-live` (`verifyDebugDex` and `verifyReleaseDex` green, 2026-12-18).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 530

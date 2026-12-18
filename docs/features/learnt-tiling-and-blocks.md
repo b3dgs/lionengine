@@ -87,7 +87,7 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 is done ([ADR-043
 - [x] Complete Javadoc.
 - [x] Headless example `LearntTilingExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Tile maps" area of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
 - [x] No forbidden coupling.
-- [ ] Android/DEX compatibility verified.
+- [x] Android/DEX compatibility verified (the device tests `TileMapTest.testLearntClasses`, `testLearntAdjacency`, `testLearntFill` and `testBlocks` on the API 26 emulator, 2026-12-18).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 525

@@ -16,8 +16,10 @@
  */
 package com.b3dgs.lionengine.android.verification;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -25,6 +27,7 @@ import static org.junit.Assert.assertTrue;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -56,7 +59,15 @@ import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
 import com.b3dgs.lionengine.tilemap.LdtkEntity;
 import com.b3dgs.lionengine.tilemap.LdtkLevel;
 import com.b3dgs.lionengine.tilemap.LdtkMapLoader;
+import com.b3dgs.lionengine.tilemap.TileAdjacency;
+import com.b3dgs.lionengine.tilemap.TileBlock;
+import com.b3dgs.lionengine.tilemap.TileBlocks;
+import com.b3dgs.lionengine.tilemap.TileBlocksLoader;
+import com.b3dgs.lionengine.tilemap.TileBlocksWriter;
+import com.b3dgs.lionengine.tilemap.TileClasses;
 import com.b3dgs.lionengine.tilemap.TileCollision;
+import com.b3dgs.lionengine.tilemap.TileFill;
+import com.b3dgs.lionengine.tilemap.TileFillResult;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileMapChunks;
 import com.b3dgs.lionengine.tilemap.TileMapOverview;
@@ -96,7 +107,9 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * TileMapAnimationRenderTest, LdtkMapLoaderTest); the terrain auto-tiling of a map of two terrains with a join, in
  * code and from a version 2 rules file, with the tiles of TileMapTerrainTest and AutoTileRulesLoaderTerrainTest
  * computed on the JVM (REQ-MAP-018, ADR-0318), and the terrain rules of the edge wang set of a Tiled tileset with the
- * values of TiledWangSetTest (REQ-MAP-019, ADR-0319). The tileset image comes from a stand-in decoder, so that the test
+ * values of TiledWangSetTest (REQ-MAP-019, ADR-0319). The classes, the adjacency, the fill of a hole and the blocks of the learnt tiling run with the values of
+ * TileClassesTest, TileAdjacencyTest, TileFillTest, TileBlockTest and TileBlocksLoaderTest (REQ-MAP-024,
+ * REQ-MAP-025, ADR-0434). The tileset image comes from a stand-in decoder, so that the test
  * needs no image encoder.
  */
 @RunWith(AndroidJUnit4.class)
@@ -1596,6 +1609,303 @@ public final class TileMapTest
         assertEquals(LEVEL_FILE.path(), flips.getSource());
         assertEquals(0, group.size());
         group.release();
+    }
+
+    /**
+     * The classes of a tileset are numbered empty first then by the first value of each, a horizontal flip swaps the
+     * heights of a slope and the sides left and right, a value is read back as its tile and orientation, and the
+     * classes are read once (REQ-MAP-024, ADR-0434, TileClassesTest).
+     *
+     * @throws IOException If the image cannot be written.
+     */
+    @Test
+    public void testLearntClasses() throws IOException
+    {
+        try (DeviceLearntTiles tiles = new DeviceLearntTiles())
+        {
+            final TileMap map = tiles.map(".");
+            final TileClasses classes = new TileClasses(map.getTileset());
+            assertEquals(TileClasses.EMPTY_VALUE, TileClasses.valueOf(TileMap.EMPTY, TileOrientation.NONE));
+            assertEquals(DeviceLearntTiles.HILL * TileOrientation.COUNT + TileOrientation.ROTATE_180,
+                         TileClasses.valueOf(DeviceLearntTiles.HILL, TileOrientation.ROTATE_180));
+            final int value = TileClasses.valueOf(DeviceLearntTiles.WALL, TileOrientation.FLIP_VERTICAL);
+            assertEquals(DeviceLearntTiles.WALL, TileClasses.tileOf(value));
+            assertEquals(TileOrientation.FLIP_VERTICAL, TileClasses.orientationOf(value));
+            assertThrows(IllegalArgumentException.class, () -> TileClasses.valueOf(0, TileOrientation.COUNT));
+
+            assertEquals(DeviceLearntTiles.TILES, classes.getTilesetId());
+            assertEquals(DeviceLearntTiles.COUNT, classes.getTileCount());
+            assertEquals(DeviceLearntTiles.COUNT * TileOrientation.COUNT, classes.getValueCount());
+            assertEquals(8, classes.getCount());
+            assertEquals(TileClasses.EMPTY, classes.classOf(TileClasses.EMPTY_VALUE));
+            assertEquals(TileClasses.EMPTY, classOf(classes, DeviceLearntTiles.SKY, TileOrientation.NONE));
+            assertEquals(1, classOf(classes, DeviceLearntTiles.ROCK, TileOrientation.NONE));
+            assertEquals(1, classOf(classes, DeviceLearntTiles.GRASS, TileOrientation.FLIP_HORIZONTAL));
+            assertEquals(2, classOf(classes, DeviceLearntTiles.PLANK, TileOrientation.NONE));
+            assertEquals(3, classOf(classes, DeviceLearntTiles.HILL, TileOrientation.NONE));
+            assertEquals(4, classOf(classes, DeviceLearntTiles.HILL, TileOrientation.FLIP_HORIZONTAL));
+            assertEquals(5, classOf(classes, DeviceLearntTiles.WALL, TileOrientation.NONE));
+            assertEquals(6, classOf(classes, DeviceLearntTiles.WALL, TileOrientation.FLIP_HORIZONTAL));
+            assertEquals(7, classOf(classes, DeviceLearntTiles.SPIKE, TileOrientation.NONE));
+            assertEquals(TileCollision.SOLID, classes.getCollision(1));
+            assertEquals(TileCollision.ONE_WAY, classes.getCollision(2));
+            assertEquals(DeviceLearntTiles.HURT, classes.getMarks(7));
+            assertEquals(TileCollision.SLOPE, classes.getCollision(3));
+            assertEquals(0.0, classes.getSlopeLeft(3), 0.0);
+            assertEquals(1.0, classes.getSlopeRight(3), 0.0);
+            assertEquals(1.0, classes.getSlopeLeft(4), 0.0);
+            assertEquals(0.0, classes.getSlopeRight(4), 0.0);
+            assertEquals(TileSides.LEFT, classes.getSides(5));
+            assertEquals(TileSides.RIGHT, classes.getSides(6));
+            assertEquals(5, classOf(classes, DeviceLearntTiles.WALL, TileOrientation.FLIP_VERTICAL));
+
+            map.getTileset().setCollision(DeviceLearntTiles.SKY, TileCollision.SOLID);
+            assertEquals(TileClasses.EMPTY, classes.classOf(TileClasses.valueOf(DeviceLearntTiles.SKY, 0)));
+            assertEquals(1,
+                         new TileClasses(map.getTileset()).classOf(TileClasses.valueOf(DeviceLearntTiles.SKY, 0)));
+            assertThrows(IllegalArgumentException.class, () -> classes.classOf(classes.getValueCount()));
+            assertThrows(IllegalArgumentException.class, () -> new TileClasses(null));
+        }
+    }
+
+    /**
+     * Returns the class of a tile with an orientation.
+     *
+     * @param classes The classes.
+     * @param tile The tile.
+     * @param orientation The orientation.
+     * @return The class.
+     */
+    private static int classOf(TileClasses classes, int tile, int orientation)
+    {
+        return classes.classOf(TileClasses.valueOf(tile, orientation));
+    }
+
+    /**
+     * A map counts its values and its pairs of rows and of columns, a neighbor outside counts nothing, the pairs are
+     * read back in the order first seen, a second map adds its counts, and a map of another tileset is refused
+     * (REQ-MAP-024, ADR-0434, TileAdjacencyTest).
+     *
+     * @throws IOException If the image cannot be written.
+     */
+    @Test
+    public void testLearntAdjacency() throws IOException
+    {
+        try (DeviceLearntTiles tiles = new DeviceLearntTiles())
+        {
+            final int rock = TileClasses.valueOf(DeviceLearntTiles.ROCK, TileOrientation.NONE);
+            final int grass = TileClasses.valueOf(DeviceLearntTiles.GRASS, TileOrientation.NONE);
+            final int flipped = TileClasses.valueOf(DeviceLearntTiles.GRASS, TileOrientation.FLIP_HORIZONTAL);
+            final int empty = TileClasses.EMPTY_VALUE;
+            final TileAdjacency adjacency = new TileAdjacency(new TileClasses(tiles.map(".").getTileset()));
+            adjacency.learn(tiles.map(". 1h", "0 0"));
+            assertEquals(2, adjacency.getSeen(rock));
+            assertEquals(1, adjacency.getSeen(flipped));
+            assertEquals(1, adjacency.getSeen(empty));
+            assertEquals(0, adjacency.getSeen(grass));
+            assertEquals(1, adjacency.getCount(TileAdjacency.HORIZONTAL, rock, rock));
+            assertEquals(1, adjacency.getCount(TileAdjacency.HORIZONTAL, empty, flipped));
+            assertEquals(0, adjacency.getCount(TileAdjacency.HORIZONTAL, flipped, empty));
+            assertEquals(1, adjacency.getCount(TileAdjacency.VERTICAL, rock, empty));
+            assertEquals(1, adjacency.getCount(TileAdjacency.VERTICAL, rock, flipped));
+            assertEquals(0, adjacency.getCount(TileAdjacency.VERTICAL, empty, rock));
+            assertEquals(2, adjacency.getPairs(TileAdjacency.HORIZONTAL));
+            assertEquals(rock, adjacency.getPairFirst(TileAdjacency.HORIZONTAL, 0));
+            assertEquals(empty, adjacency.getPairFirst(TileAdjacency.HORIZONTAL, 1));
+            assertEquals(flipped, adjacency.getPairSecond(TileAdjacency.HORIZONTAL, 1));
+            assertEquals(2, adjacency.getPairs(TileAdjacency.VERTICAL));
+
+            final TileMap row = tiles.map("0 0 1");
+            adjacency.learn(row);
+            assertEquals(2, adjacency.getCount(TileAdjacency.HORIZONTAL, rock, rock));
+            assertEquals(1, adjacency.getCount(TileAdjacency.HORIZONTAL, rock, grass));
+            final TileMap closed = tiles.map("0 0");
+            closed.close();
+            assertThrows(IllegalStateException.class, () -> adjacency.learn(closed));
+            assertThrows(IllegalArgumentException.class, () -> adjacency.learn(null));
+        }
+    }
+
+    /**
+     * A hole erased in a learnt map and filled with the classes of its cells: every pair of the cells filled was seen,
+     * each cell has its class, the cells outside are unchanged, nothing is reported; the same seed gives the same map
+     * (REQ-MAP-024, ADR-0434, TileFillTest).
+     *
+     * @throws IOException If the image cannot be written.
+     */
+    @Test
+    public void testLearntFill() throws IOException
+    {
+        final String[] source =
+        {
+            "2 2 3 2 2 2 2 3 2 2 2 2", "2 4 4 4 2 2 2 2 2 4 4 2", "2 2 2 2 2 5 1 1 2 2 2 2",
+            "1 1 1 1 1 0 0 0 1 1 1 1", "0 0 0 0 0 0 0 0 0 0 0 0", "0 0 0 0 0 0 0 0 0 0 0 0"
+        };
+        final int holeX = 2;
+        final int holeY = 1;
+        final int holeWidth = 6;
+        final int holeHeight = 4;
+        try (DeviceLearntTiles tiles = new DeviceLearntTiles())
+        {
+            final TileMap learnt = tiles.map(source);
+            final TileClasses classes = new TileClasses(learnt.getTileset());
+            final TileAdjacency adjacency = new TileAdjacency(classes);
+            adjacency.learn(learnt);
+            final TileFill fill = new TileFill(adjacency);
+            final int[] types = new int[holeWidth * holeHeight];
+            for (int i = 0; i < types.length; i++)
+            {
+                types[i] = classes.classOf(TileClasses.valueAt(learnt, holeX + i % holeWidth, holeY + i / holeWidth));
+            }
+
+            final String[] texts = new String[2];
+            for (int run = 0; run < texts.length; run++)
+            {
+                final TileMap map = tiles.map(source);
+                for (int i = 0; i < types.length; i++)
+                {
+                    map.clear(holeX + i % holeWidth, holeY + i / holeWidth);
+                }
+                final TileFillResult result = fill.fill(map, holeX, holeY, holeWidth, holeHeight, types, 1L);
+                assertEquals(holeWidth * holeHeight, result.getCells());
+                assertEquals(0, result.getReported());
+                assertFalse(result.isRelaxed());
+                for (int ty = 0; ty < map.getHeight(); ty++)
+                {
+                    for (int tx = 0; tx < map.getWidth(); tx++)
+                    {
+                        final int value = TileClasses.valueAt(map, tx, ty);
+                        if (tx + 1 < map.getWidth())
+                        {
+                            final int right = TileClasses.valueAt(map, tx + 1, ty);
+                            assertTrue(tx + ", " + ty,
+                                       adjacency.getCount(TileAdjacency.HORIZONTAL, value, right) > 0);
+                        }
+                        if (ty + 1 < map.getHeight())
+                        {
+                            final int upper = TileClasses.valueAt(map, tx, ty + 1);
+                            assertTrue(tx + ", " + ty, adjacency.getCount(TileAdjacency.VERTICAL, value, upper) > 0);
+                        }
+                    }
+                }
+                for (int i = 0; i < types.length; i++)
+                {
+                    assertEquals(types[i],
+                                 classes.classOf(TileClasses.valueAt(map,
+                                                                    holeX + i % holeWidth,
+                                                                    holeY + i / holeWidth)));
+                }
+                for (int ty = 0; ty < map.getHeight(); ty++)
+                {
+                    for (int tx = 0; tx < map.getWidth(); tx++)
+                    {
+                        final boolean inside = tx >= holeX
+                                               && tx < holeX + holeWidth
+                                               && ty >= holeY
+                                               && ty < holeY + holeHeight;
+                        if (!inside)
+                        {
+                            assertEquals(learnt.get(tx, ty), map.get(tx, ty));
+                            assertEquals(learnt.getOrientation(tx, ty), map.getOrientation(tx, ty));
+                        }
+                    }
+                }
+                texts[run] = DeviceLearntTiles.text(map);
+            }
+            assertEquals(texts[0], texts[1]);
+        }
+    }
+
+    /**
+     * A block cut with marks holds the values of its rectangle and its own marks, put into another map every cell
+     * takes them with one notification per real change in order, named sides decide which blocks meet, and a blocks
+     * file is written and read back the same (REQ-MAP-025, ADR-0434, TileBlockTest, TileBlocksLoaderTest).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testBlocks() throws IOException
+    {
+        final int mark = 1 << 5;
+        try (DeviceLearntTiles tiles = new DeviceLearntTiles())
+        {
+            final TileMap source = tiles.map("2 5h .", "1 1 0");
+            final TileMarks sourceMarks = new TileMarks(source);
+            sourceMarks.set(1, 1, mark);
+            final TileBlock block = TileBlock.cut("hill", source, sourceMarks, 0, 0, 3, 2);
+            assertEquals("hill", block.getName());
+            assertEquals(3, block.getWidth());
+            assertEquals(2, block.getHeight());
+            assertEquals(TileClasses.valueOf(DeviceLearntTiles.GRASS, 0), block.getValue(0, 0));
+            assertEquals(TileClasses.valueOf(DeviceLearntTiles.HILL, TileOrientation.FLIP_HORIZONTAL),
+                         block.getValue(1, 1));
+            assertEquals(TileClasses.EMPTY_VALUE, block.getValue(2, 1));
+            assertTrue(block.hasMarks());
+            assertEquals(mark, block.getMarks(1, 1));
+
+            final TileMap target = tiles.map("3 3 3 3", "3 3 3 3", "3 1 0 3");
+            final TileMarks targetMarks = new TileMarks(target);
+            targetMarks.set(2, 1, mark << 1);
+            final List<String> changes = new ArrayList<>();
+            target.setTileChangedListener((tx, ty, oldTile, newTile) -> changes.add(tx + "," + ty));
+            block.put(target, targetMarks, 1, 0);
+            assertEquals("3 3 3 3\n3 2 5h .\n3 1 1 0\n", DeviceLearntTiles.text(target));
+            assertEquals(List.of("2,0", "3,0", "1,1", "2,1", "3,1"), changes);
+            assertEquals(mark, targetMarks.getOwn(2, 1));
+            assertEquals(0, targetMarks.getOwn(1, 0));
+            assertEquals(block, TileBlock.cut("hill", target, targetMarks, 1, 0, 3, 2));
+
+            final TileBlock base = new TileBlock("a", 1, 1, new int[]
+            {
+                0
+            }, null);
+            final TileBlock left = base.withSide(TileSides.RIGHT, "grass").withSide(TileSides.TOP, "sky");
+            final TileBlock right = new TileBlock("b", 1, 1, new int[]
+            {
+                TileClasses.EMPTY_VALUE
+            }, null).withSide(TileSides.LEFT, "grass").withSide(TileSides.BOTTOM, "rock");
+            assertNull(base.getSide(TileSides.RIGHT));
+            assertEquals("grass", left.getSide(TileSides.RIGHT));
+            assertTrue(left.meets(TileSides.RIGHT, right));
+            assertTrue(right.meets(TileSides.LEFT, left));
+            assertFalse(left.meets(TileSides.LEFT, right));
+            assertNull(left.withSide(TileSides.TOP, null).getSide(TileSides.TOP));
+
+            final ResourceKey tileset = new ResourceKey("tiles/meadow.json");
+            final ResourceKey file = new ResourceKey("tiles/blocks.json");
+            final MemoryProvider memory = new MemoryProvider();
+            write(memory,
+                  tileset,
+                  "{\"format\": \"lionengine.tileset\", \"version\": 1, \"image\": \"tiles/meadow.png\", "
+                  + "\"cellWidth\": 16, \"cellHeight\": 16, \"columns\": 4, \"rows\": 2}");
+            final TileBlocks blocks = new TileBlocks(tileset);
+            blocks.add(new TileBlock("hut", 3, 2, new int[]
+            {
+                0, 8, TileClasses.EMPTY_VALUE, TileClasses.valueOf(2, TileOrientation.FLIP_HORIZONTAL), 7 * 8 + 7, 3 * 8
+            }, new int[]
+            {
+                0, 0x1f, 0, 1, 0, 0x10
+            }).withSide(TileSides.LEFT, "grass").withSide(TileSides.TOP, "sky"));
+            blocks.add(new TileBlock("post", 1, 1, new int[]
+            {
+                TileClasses.valueOf(5, TileOrientation.FLIP_VERTICAL)
+            }, null).withSide(TileSides.RIGHT, "a").withSide(TileSides.BOTTOM, "b"));
+            final TileBlocksWriter writer = new TileBlocksWriter();
+            final byte[] bytes = writer.write(blocks);
+            try (OutputStream output = memory.openWrite(file))
+            {
+                output.write(bytes);
+            }
+            final TileBlocks read = new TileBlocksLoader(new Resources(memory)).load(file);
+            assertEquals(tileset, read.getTileset());
+            assertEquals(2, read.size());
+            assertEquals(blocks.get(0), read.get(0));
+            assertEquals(blocks.get(1), read.get("post"));
+            assertArrayEquals(bytes, writer.write(read));
+            final String text = new String(bytes, StandardCharsets.UTF_8);
+            assertTrue(text, text.contains("\"0 1 .\""));
+            assertTrue(text, text.contains("\"2h 7dhv 3\""));
+        }
     }
 
     /**

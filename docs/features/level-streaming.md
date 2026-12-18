@@ -79,7 +79,7 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-1
 - [x] Complete Javadoc.
 - [x] Headless example `LevelStreamingExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Scene composition" area of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
 - [x] No forbidden coupling.
-- [ ] Android/DEX compatibility verified, the measure on Android recorded.
+- [x] Android/DEX compatibility verified, the measure on Android recorded (`StreamingTest` on the API 26 emulator, 2026-12-18; [ADR-0443](../decisions/0443-the-next-level-preloaded-and-changed-in-one-step.md) decision 9).
 
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 540
