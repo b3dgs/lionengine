@@ -425,5 +425,68 @@ class EditorWorkflowTest(unittest.TestCase):
         self.assertLessEqual(editor, set(re.findall(r"uses: (\S+)", self.SHOWCASE)))
 
 
+class DispatchCheckTest(unittest.TestCase):
+    """The check of scripts/dispatch-check.py: the generated files of the agent pack (ADR-0405) are never declared and
+    never reported as changed outside the declared set (ADR-0218); its hand-written SKILL.md is a file like another."""
+
+    PROMPT = "Files you may edit:\n- {}\n\nReserved IDs: none\n"
+
+    @staticmethod
+    def run_check(cwd, *arguments):
+        return subprocess.run([sys.executable, "-I", str(ROOT / "scripts/dispatch-check.py"), *arguments], cwd=cwd,
+                              capture_output=True, text=True, encoding="utf-8")
+
+    @staticmethod
+    def write(folder, path, text):
+        Path(folder, path).parent.mkdir(parents=True, exist_ok=True)
+        Path(folder, path).write_text(text, encoding="utf-8")
+
+    def changed(self, *paths):
+        """Run --changed on a branch that changes the given files, against a prompt declaring the API index part."""
+        with tempfile.TemporaryDirectory() as folder:
+            git = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+            subprocess.run([*git, "init", "-q"], cwd=folder, check=True)
+            self.write(folder, "prompt.md", self.PROMPT.format("docs/api-index/120-standard-traits.txt"))
+            self.write(folder, "docs/open-questions.md", "# Open questions\n")
+            subprocess.run([*git, "add", "-A"], cwd=folder, check=True)
+            subprocess.run([*git, "commit", "-q", "-m", "base"], cwd=folder, check=True)
+            subprocess.run([*git, "tag", "base"], cwd=folder, check=True)
+            for path in paths:
+                self.write(folder, path, "changed\n")
+            subprocess.run([*git, "add", "-A"], cwd=folder, check=True)
+            subprocess.run([*git, "commit", "-q", "-m", "batch"], cwd=folder, check=True)
+            return self.run_check(folder, "--changed", "prompt.md", "--base", "base")
+
+    def test_generated_pack_changed(self):
+        result = self.changed("docs/api-index/120-standard-traits.txt", "docs/agent-pack/tasks.md",
+                              "docs/agent-pack/api/lionengine-traits.txt",
+                              "docs/agent-pack/areas/120-standard-traits.md")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn("4 changed file(s)", result.stdout)
+
+    def test_hand_written_and_undeclared(self):
+        result = self.changed("docs/agent-pack/tasks.md", "docs/agent-pack/SKILL.md", "docs/other.md")
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertIn("2 problem(s) found", result.stdout)
+        self.assertIn("docs/agent-pack/SKILL.md changed, outside the declared set", result.stdout)
+        self.assertIn("docs/other.md changed, outside the declared set", result.stdout)
+        self.assertNotIn("tasks.md", result.stdout)
+
+    def test_generated_pack_declared(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.write(folder, "a.md", self.PROMPT.format("docs/agent-pack/api/, docs/agent-pack/tasks.md"))
+            self.write(folder, "b.md", self.PROMPT.format("docs/agent-pack/SKILL.md"))
+            self.write(folder, "c.md", self.PROMPT.format("docs/agent-pack/*.txt"))
+            self.write(folder, "d.md", self.PROMPT.format("docs/agent-pack/*.md"))
+            result = self.run_check(ROOT, *(str(Path(folder, name)) for name in ("a.md", "b.md", "c.md", "d.md")))
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertIn("a.md: docs/agent-pack/api/ is generated", result.stdout)
+        self.assertIn("a.md: docs/agent-pack/tasks.md is generated", result.stdout)
+        self.assertIn("c.md: docs/agent-pack/*.txt is generated", result.stdout)
+        self.assertNotIn("b.md: docs/agent-pack/SKILL.md is generated", result.stdout)
+        self.assertNotIn("d.md: docs/agent-pack/*.md is generated", result.stdout)
+        self.assertIn("b.md and", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
