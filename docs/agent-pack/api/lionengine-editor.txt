@@ -335,6 +335,32 @@ final class LevelPreview implements ViewScene
   void update(double stepSeconds)
   void render(CommandBuffer buffer, double alpha)
   void close()
+final class LevelThemePreview implements ViewScene
+  static final double FIRST
+  static final double SECOND
+  LevelThemePreview(EditDocument document, EditorRegistry registry, Resources resources, TextureStore textures, int logicalWidth, int logicalHeight)
+  boolean reload(EditDocument next)
+  boolean setSecond(ResourceKey file)
+  boolean setLevel(ResourceKey file, Resources files)
+  void setWeight(double next)
+  void setCamera(int x, int line)
+  void update(double stepSeconds)
+  void render(CommandBuffer buffer, double alpha)
+  void close()
+  Theme getTheme()
+  Theme getSecondTheme()
+  ThemeFade getFade()
+  LineProgram getProgram()
+  double getWeight()
+  ResourceKey getLevel()
+  ResourceKey getSecond()
+  int getLevelWidth()
+  int getLevelHeight()
+  int getCameraX()
+  int getCameraLine()
+  int getFrameWidth()
+  int getFrameHeight()
+  String getRefusal()
 final class ObjectPreview implements ViewScene
   static final int MIN_ZOOM
   static final int MAX_ZOOM

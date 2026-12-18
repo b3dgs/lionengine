@@ -602,6 +602,12 @@ final class ThemeFade implements AutoCloseable
   boolean isRunning()
   boolean isClosed()
   void close()
+final class ThemeGenerator
+  static final double DEFAULT_CONTRAST
+  static final int MAX_SHIFT_PERCENT
+  ThemeGenerator(int skyTop, int skyHorizon, int light, int shade)
+  ThemeGenerator(int skyTop, int skyHorizon, int light, int shade, double contrast, int colorDepth)
+  byte[] generate(ResourceKey palette, RasterPalette sources, int skyLines, int levelLines)
 final class ThemeLoader
   static final String FORMAT
   static final int VERSION

@@ -173,7 +173,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 6 | [`reference-checks.md`](reference-checks.md) | 1 | 1 | none |
 | 6 | [`learnt-tiling-and-blocks.md`](learnt-tiling-and-blocks.md) | 1 | 1 (2026-12-17, ADR-0434) | none |
 | 6, editor | [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md) | 1 | 1 (2026-12-17, ADR-0436, ADR-0437, ADR-0438) | none |
-| 6, E3 | [`themes.md`](themes.md) | 2 | 1 (2026-12-17, ADR-0439) | 2 (generator and editor of themes) |
+| 6, E3 | [`themes.md`](themes.md) | 2 | 1, 2 (2026-12-17, ADR-0439, ADR-0441) | none |
 | 6 | [`level-streaming.md`](level-streaming.md) | 1 | 1 (2026-12-17, ADR-0443) | none |
 
 <!-- generated:end batch-status -->
