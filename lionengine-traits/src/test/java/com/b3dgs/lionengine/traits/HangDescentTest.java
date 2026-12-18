@@ -127,6 +127,28 @@ final class HangDescentTest
     }
 
     /**
+     * Checks that a box hangs at the end of its climb down: hanging, not descending, no climb left, its hands on the
+     * line, at an X, velocity {@code 0}, not grounded.
+     *
+     * @param scene The scene.
+     * @param id The box.
+     * @param x The horizontal center of the box expected, in meters.
+     */
+    private static void assertHanging(HangScene scene, long id, double x)
+    {
+        final Hanger hanger = scene.hanger(id);
+
+        assertEquals(HangState.HANGING, hanger.getState());
+        assertFalse(hanger.isDescending());
+        assertEquals(0.0, hanger.getClimbLeft());
+        assertEquals(hanger.getLineY(), scene.getTop(id), EPSILON);
+        assertEquals(x, scene.getX(id), EPSILON);
+        assertEquals(0.0, scene.movables.get(id).getVelocityX());
+        assertEquals(0.0, scene.movables.get(id).getVelocityY());
+        assertFalse(scene.jumpables.get(id).isGrounded());
+    }
+
+    /**
      * The case of the game: a box standing on a rope climbs down in 51 steps of 1/50 s, held where it stood, then
      * hangs from the rope, its hands on the line at its X, velocity {@code 0}, not grounded, the listener told
      * {@code CLIMB} then {@code CATCH}.
@@ -167,15 +189,8 @@ final class HangDescentTest
 
         scene.world.update(GAME_STEP);
 
-        assertEquals(HangState.HANGING, hanger.getState());
-        assertFalse(hanger.isDescending());
-        assertEquals(0.0, hanger.getClimbLeft());
+        assertHanging(scene, id, STAND_X);
         assertEquals(ROPE_Y, scene.getTop(id), EPSILON);
-        assertEquals(hanger.getLineY(), scene.getTop(id), EPSILON);
-        assertEquals(STAND_X, scene.getX(id), EPSILON);
-        assertEquals(0.0, scene.movables.get(id).getVelocityX());
-        assertEquals(0.0, scene.movables.get(id).getVelocityY());
-        assertFalse(scene.jumpables.get(id).isGrounded());
         assertEquals(List.of("CLIMB 2 5.0 9.0 6.0", "CATCH 2 5.0 9.0 6.0"), events(scene));
 
         scene.step(30);
@@ -271,10 +286,8 @@ final class HangDescentTest
 
         scene.step(1);
 
-        assertTrue(hanger.isHanging());
-        assertEquals(9.75, scene.getX(id), EPSILON);
+        assertHanging(scene, id, 9.75);
         assertEquals(ROPE_Y, scene.getTop(id), EPSILON);
-        assertFalse(scene.jumpables.get(id).isGrounded());
         assertEquals(List.of("CATCH 1 10.0 11.0 6.0",
                              "CLIMB 1 10.0 11.0 6.0",
                              "CLIMB 1 10.0 11.0 6.0",
