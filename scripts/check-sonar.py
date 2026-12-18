@@ -14,9 +14,10 @@ compared with the open issues of main. It does not replace the quality gate of t
 checks the coverage of the new code.
 
 The token is SONAR_TOKEN from the environment when set; otherwise a placeholder is sent and the agent proxy of a
-cloud session replaces it with the token saved for sonarcloud.io and api.sonarcloud.io. The analysis needs the hosts
-api.sonarcloud.io (scanner bootstrap) and scanner.sonarcloud.io (engine download). The JDK of JAVA_HOME runs the
-scanner (no JRE provisioning).
+cloud session replaces it with the token saved for sonarcloud.io and api.sonarcloud.io. The scanner gets it in its
+environment variable SONAR_TOKEN, never on the command line, so neither the process list nor the message of a failed
+build shows it. The analysis needs the hosts api.sonarcloud.io (scanner bootstrap) and scanner.sonarcloud.io (engine
+download). The JDK of JAVA_HOME runs the scanner (no JRE provisioning).
 
 After the comparison, the analysis branch is deleted on SonarCloud (POST api/project_branches/delete) unless --keep
 is given; when the token may not delete it, a warning is printed and the branch is left (SonarCloud purges inactive
@@ -74,7 +75,11 @@ def current_branch():
 
 
 def analyze(branch):
-    """Run the build and the Sonar analysis of the working tree on the analysis branch."""
+    """Run the build and the Sonar analysis of the working tree on the analysis branch.
+
+    The token goes to the scanner in the environment variable SONAR_TOKEN, not in the command: the command shows in the
+    process list and in the CalledProcessError of a failed build, which main prints.
+    """
     command = [
         "mvn", "-B", "-ntp", "verify", "-Psonar",
         f"-Dsonar.host.url={HOST}",
@@ -83,11 +88,9 @@ def analyze(branch):
         f"-Dsonar.branch.name={branch}",
         "-Dsonar.scanner.skipJreProvisioning=true",
         "-Dsonar.qualitygate.wait=false",
-        f"-Dsonar.token={token()}",
     ]
-    printable = " ".join(part if not part.startswith("-Dsonar.token=") else "-Dsonar.token=***" for part in command)
-    print(f"Running: {printable}", flush=True)
-    subprocess.run(command, check=True)
+    print(f"Running: {' '.join(command)}", flush=True)
+    subprocess.run(command, check=True, env=dict(os.environ, SONAR_TOKEN=token()))
 
 
 def task_id():
