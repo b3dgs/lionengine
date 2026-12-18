@@ -303,8 +303,9 @@ jobs:
           sonar=()
           if [ -n "$SONAR_TOKEN" ]; then
             profiles=platform-tests,ci-editor,sonar
+            # The scanner reads the token from SONAR_TOKEN of the job environment, never from the command line.
             sonar=(-Dsonar.host.url=https://sonarcloud.io -Dsonar.organization=b3dgs
-                   -Dsonar.projectKey=b3dgs_lionengine -Dsonar.qualitygate.wait=true -Dsonar.token="$SONAR_TOKEN")
+                   -Dsonar.projectKey=b3dgs_lionengine -Dsonar.qualitygate.wait=true)
             # A dispatched build of an agent pull request is analysed as that pull request, as on its pull_request
             # event, not as a branch of its own.
             if [ -n "$PULL_REQUEST" ]; then
