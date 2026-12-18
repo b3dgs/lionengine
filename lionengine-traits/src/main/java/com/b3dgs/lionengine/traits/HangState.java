@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.traits;
 
 /**
- * The state of a {@link Hanger}, written by {@link HangSystem} (REQ-STD-024, ADR-0426).
+ * The state of a {@link Hanger}, written by {@link HangSystem} (REQ-STD-024, ADR-0426, ADR-0444).
  *
  * @since 11.0.0
  */
@@ -27,6 +27,9 @@ public enum HangState
     FREE,
     /** Holding a line with its hands: not moved vertically, moved along the line when its kind allows it. */
     HANGING,
-    /** Climbing up onto the line held: not moved until the end of its climb, then standing on the line. */
+    /**
+     * Climbing up onto the line held, or down from the line stood on ({@link Hanger#isDescending()}): not moved until
+     * the end of its climb, then standing on the line, or hanging from it.
+     */
     CLIMBING
 }

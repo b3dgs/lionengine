@@ -66,7 +66,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * suites of the JVM tests (TransformableFactoryContractTest and the five others); a rider through a loop of
  * {@code TrackSystem} at the same steps, going round once and out forward, or falling off a slow one, with the values
  * of TrackSystemTest (REQ-STD-022, ADR-0312); a box catching a rope, moving along it, letting go and climbing an
- * edge, with the events of HangSystemTest (REQ-STD-024, ADR-0426); an aimed shot, a shot ending on a wall and at its
+ * edge, with the events of HangSystemTest (REQ-STD-024, ADR-0426), and climbing down from a rope and an edge it stands
+ * on, with those of HangDescentTest (ADR-0444); an aimed shot, a shot ending on a wall and at its
  * life, with the ends of ProjectileSystemTest (REQ-STD-025, ADR-0428).
  */
 @RunWith(AndroidJUnit4.class)
@@ -510,8 +511,9 @@ public final class TraitsTest
     }
 
     /**
-     * A box hanging from the edge of a ledge, its hands beyond its side, climbs up onto it and stands on it, grounded;
-     * a rope cannot be climbed (HangSystemTest.testClimb, testClimbRefused).
+     * A box hanging from the edge of a ledge, its hands beyond its side, climbs up onto it and stands on it, grounded,
+     * then climbs back down and hangs where it hung; a rope cannot be climbed (HangSystemTest.testClimb,
+     * testClimbRefused, HangDescentTest.testDescendLedge).
      */
     @Test
     public void testClimbingEdge()
@@ -540,12 +542,82 @@ public final class TraitsTest
         assertTrue(scene.jumpables.get(id).isGrounded());
         assertEquals(6.0, scene.getBottom(id), EPSILON);
 
+        assertTrue(scene.system.descend(id));
+        assertTrue(scene.hangers.get(id).isDescending());
+        scene.step(1);
+        assertTrue(scene.hangers.get(id).isHanging());
+        assertEquals(9.75, scene.getX(id), EPSILON);
+        assertEquals(6.0, scene.getTop(id), EPSILON);
+        assertEquals(List.of(id + " CATCH 1 10.0 11.0 6.0",
+                             id + " CLIMB 1 10.0 11.0 6.0",
+                             id + " CLIMB 1 10.0 11.0 6.0",
+                             id + " CATCH 1 10.0 11.0 6.0"),
+                     scene.events);
+
         final DeviceHangScene rope = new DeviceHangScene(20, 14, new Box(10.0, 0.5, 20.0, 1.0));
         rope.marks.set(5, 5, 4, DeviceHangScene.ROPE.marks());
         final long hanging = rope.add(6.5, 7.5);
         rope.stepUntilHanging(hanging, 240);
         assertFalse(rope.system.climb(hanging));
         assertTrue(rope.hangers.get(hanging).isHanging());
+    }
+
+    /**
+     * A box standing on a rope, a one-way platform, climbs down in 51 steps of 1/50 s, held where it stood, then hangs
+     * from it with its hands on the line, velocity 0, not grounded, the events {@code CLIMB} then {@code CATCH}; it
+     * moves along it, and lets go through it to the floor; on a solid tile under the rope the climb down is refused
+     * (REQ-STD-024, ADR-0444, HangDescentTest.testDescendRope, testDescendThenAsBefore, testRefused).
+     */
+    @Test
+    public void testClimbDown()
+    {
+        final DeviceHangScene scene = new DeviceHangScene(20, 14, new Box(10.0, 0.5, 20.0, 1.0));
+        scene.setPlatforms(new Box(7.0, 5.5, 4.0, 1.0));
+        scene.marks.set(5, 5, 4, DeviceHangScene.LINE.marks());
+        final long id = scene.add(6.5, 7.0);
+        final Hanger hanger = scene.hangers.get(id);
+        hanger.setClimbDuration(51.0 / 50.0);
+        scene.step(10);
+        assertTrue(scene.jumpables.get(id).isGrounded());
+        assertEquals(6.0, scene.getBottom(id), EPSILON);
+
+        assertTrue(scene.system.descend(id));
+        assertEquals(HangState.CLIMBING, hanger.getState());
+        assertTrue(hanger.isDescending());
+        assertEquals(2, hanger.getKind());
+        assertEquals(List.of(id + " CLIMB 2 5.0 9.0 6.0"), scene.events);
+        for (int i = 0; i < 50; i++)
+        {
+            scene.world.update(1.0 / 50.0);
+            assertEquals(HangState.CLIMBING, hanger.getState());
+            assertEquals(6.0, scene.getBottom(id), EPSILON);
+        }
+        scene.world.update(1.0 / 50.0);
+        assertTrue(hanger.isHanging());
+        assertFalse(hanger.isDescending());
+        assertEquals(6.0, scene.getTop(id), EPSILON);
+        assertEquals(6.5, scene.getX(id), EPSILON);
+        assertEquals(0.0, scene.movables.get(id).getVelocityY(), 0.0);
+        assertFalse(scene.jumpables.get(id).isGrounded());
+        assertEquals(List.of(id + " CLIMB 2 5.0 9.0 6.0", id + " CATCH 2 5.0 9.0 6.0"), scene.events);
+
+        scene.movables.get(id).setVelocity(3.0, 0.0);
+        scene.step(10);
+        assertEquals(7.0, scene.getX(id), EPSILON);
+        assertTrue(scene.system.release(id));
+        scene.step(240);
+        assertEquals(1.0, scene.getBottom(id), EPSILON);
+
+        final DeviceHangScene solid = new DeviceHangScene(20, 14,
+                                                          new Box(10.0, 0.5, 20.0, 1.0),
+                                                          new Box(7.0, 5.5, 4.0, 1.0));
+        solid.marks.set(5, 5, 4, DeviceHangScene.LINE.marks());
+        final long standing = solid.add(6.5, 7.0);
+        solid.step(10);
+        assertTrue(solid.jumpables.get(standing).isGrounded());
+        assertFalse(solid.system.descend(standing));
+        assertEquals(HangState.FREE, solid.hangers.get(standing).getState());
+        assertTrue(solid.events.isEmpty());
     }
 
     /**

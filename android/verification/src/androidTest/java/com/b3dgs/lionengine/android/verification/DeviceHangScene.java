@@ -37,8 +37,8 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The world of the device tests of the ropes and climbing edges: the standard pipeline (capture, gravity, movement,
- * hang, collision) over solid boxes and a grid of marks, and the events reported, one line each, as {@code HangScene}
- * of the JVM tests of {@code lionengine-traits} (ADR-0426).
+ * hang, collision) over solid boxes, one-way platforms and a grid of marks, and the events reported, one line each, as
+ * {@code HangScene} of the JVM tests of {@code lionengine-traits} (ADR-0426, ADR-0444).
  */
 final class DeviceHangScene
 {
@@ -46,6 +46,8 @@ final class DeviceHangScene
     static final HangKind ROPE = new HangKind(1, true, false);
     /** The edge: climbed, not moved along, the mark {@code 1}. */
     static final HangKind EDGE = new HangKind(2, false, true);
+    /** The rope a box stands on and climbs down from: moved along and climbed, the mark {@code 2}. */
+    static final HangKind LINE = new HangKind(4, true, true);
     /** The step, in seconds. */
     static final double STEP = 1.0 / 60.0;
     /** Width of a box, in meters. */
@@ -77,9 +79,11 @@ final class DeviceHangScene
     private final TraitStorage<Collidable> collidables = world.register(Collidable.TYPE);
     /** The gravities. */
     private final TraitStorage<Gravity> gravities = world.register(Gravity.TYPE);
+    /** The collision. */
+    private final CollisionSystem collision;
 
     /**
-     * Creates the scene with the rope and the edge as kinds 0 and 1, a floor of one row of solid cells.
+     * Creates the scene with the rope, the edge and the line climbed down as kinds 0, 1 and 2, without platform.
      *
      * @param columns The columns of the marks.
      * @param rows The rows of the marks.
@@ -90,7 +94,7 @@ final class DeviceHangScene
         marks = new DeviceGrid(columns, rows);
         system = new HangSystem(world, transformables, movables, collidables, jumpables, hangers, new HangKind[]
         {
-            ROPE, EDGE
+            ROPE, EDGE, LINE
         });
         system.setMarkQuery(marks);
         system.setShapeQuery(DeviceGrid.boxes(solids));
@@ -109,13 +113,23 @@ final class DeviceHangScene
         world.addSystem(new GravitySystem(world, movables, gravities), GravitySystem.SLOT);
         world.addSystem(new MovementSystem(world, transformables, movables), MovementSystem.SLOT);
         world.addSystem(system, HangSystem.SLOT);
-        world.addSystem(new CollisionSystem(world,
-                                            transformables,
-                                            collidables,
-                                            movables,
-                                            jumpables,
-                                            DeviceGrid.boxes(solids)),
-                        CollisionSystem.SLOT);
+        collision = new CollisionSystem(world,
+                                        transformables,
+                                        collidables,
+                                        movables,
+                                        jumpables,
+                                        DeviceGrid.boxes(solids));
+        world.addSystem(collision, CollisionSystem.SLOT);
+    }
+
+    /**
+     * Sets the one-way platforms the boxes land on, which the climb down does not count as solid.
+     *
+     * @param platforms The platforms.
+     */
+    void setPlatforms(Box... platforms)
+    {
+        collision.setPlatformQuery(DeviceGrid.boxes(platforms));
     }
 
     /**

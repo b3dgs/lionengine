@@ -18,18 +18,30 @@ package com.b3dgs.lionengine.traits;
 
 /**
  * What happened to a {@link Hanger}, reported to the {@link HangListener}s of its {@link HangSystem} (REQ-STD-024,
- * ADR-0426).
+ * ADR-0426, ADR-0444).
+ *
+ * <p>
+ * A climb down ({@link HangSystem#descend(long)}) reports {@link #CLIMB} at its start and {@link #CATCH} at its end;
+ * {@link Hanger#isDescending()} tells it from a climb up when {@link #CLIMB} is reported.
+ * </p>
  *
  * @since 11.0.0
  */
 public enum HangEvent
 {
-    /** The hands caught a line while the object fell past it: it hangs from now. */
+    /**
+     * The hands caught a line while the object fell past it, or reached the line at the end of a climb down: it hangs
+     * from now.
+     */
     CATCH,
     /** The object let go of its line, by {@link HangSystem#release(long)} or because the line lost its marks. */
     RELEASE,
     /** The object jumped from its line, by {@link HangSystem#jump(long, double, double)}. */
     JUMP,
-    /** The climb started by {@link HangSystem#climb(long)} ended: the object stands on the line. */
+    /**
+     * A climb: the climb up started by {@link HangSystem#climb(long)} ended, the object stands on the line and is
+     * free ({@link Hanger#isDescending()} {@code false}); or a climb down started by {@link HangSystem#descend(long)},
+     * reported in its call, the object climbing down to the line ({@link Hanger#isDescending()} {@code true}).
+     */
     CLIMB
 }

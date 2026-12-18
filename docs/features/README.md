@@ -167,7 +167,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | E7 | [`editor-distribution.md`](editor-distribution.md) | 2 | 1 to 2 | none |
 | later (editor) | [`playtest-bots.md`](playtest-bots.md) | 3 | 1 to 3 | none |
 | 6 | [`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md) | 1 | 1 (2026-12-17, ADR-0424), follow-up (2026-12-17: device tests, marks kept by the editor tools) | none |
-| 6 | [`ropes-and-climbing-edges.md`](ropes-and-climbing-edges.md) | 1 | 1 (2026-12-17, ADR-0426) | none |
+| 6 | [`ropes-and-climbing-edges.md`](ropes-and-climbing-edges.md) | 2 | 1 (2026-12-17, ADR-0426), 2 (2026-12-18, ADR-0444) | none |
 | 6 | [`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md) | 1 | 1 (2026-12-17, ADR-0428) | none |
 | 6 | [`debug-tiles-and-markers.md`](debug-tiles-and-markers.md) | 1 | 1 (2026-12-17, ADR-0431) | none |
 | 6 | [`reference-checks.md`](reference-checks.md) | 1 | 1 | none |

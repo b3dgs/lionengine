@@ -29,7 +29,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
  * A box catching a rope while it falls, moving along it, letting go, catching a second rope two tiles under it after
- * its delay, then the edge of a ledge, and climbing up onto the ledge (REQ-STD-024, ADR-0426).
+ * its delay, then the edge of a ledge, climbing up onto the ledge and back down from it (REQ-STD-024, ADR-0426,
+ * ADR-0444).
  *
  * <p>
  * The map is {@value #WIDTH} by {@value #HEIGHT} tiles of 16 by 16 pixels, one meter each, over a tileset of one rock
@@ -49,7 +50,9 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * grabs. It falls onto the upper rope, moves right along it at {@value #SPEED} m/s and stops at its end, lets go,
  * catches the lower rope once its delay of a quarter of a second is over, moves right to its end beside the ledge,
  * lets go, catches the edge of the ledge, and climbs up onto it in {@value #CLIMB_DURATION} s: it stands on the ledge,
- * the middle of its bottom at its hands. Each event of the system is printed, one line. Headless; nothing is rendered.
+ * the middle of its bottom at its hands. Then it climbs back down from the edge it stands on, in the same time, and
+ * hangs from it beside the ledge, its hands where the middle of its bottom stood. Each event of the system is printed,
+ * one line. Headless; nothing is rendered.
  * </p>
  *
  * @since 11.0.0
@@ -139,13 +142,20 @@ public final class RopeExample
         {
             box.step(stepSeconds);
         }
+        final double endX = box.getX();
+        final double endBottom = box.getBottom();
+        final boolean descended = box.descend();
+        hang(box, stepSeconds);
         final Result result = new Result(upperY,
                                          upperEnd,
                                          lowerY,
                                          edgeY,
                                          climbed,
+                                         endX,
+                                         endBottom,
+                                         descended,
                                          box.getX(),
-                                         box.getBottom(),
+                                         box.getTop(),
                                          box.getLines());
         map.close();
         scene.release();
@@ -211,8 +221,12 @@ public final class RopeExample
      * @param lowerY The top of the box hanging from the lower rope, in meters: its line, 7 m.
      * @param edgeY The top of the box hanging from the edge, in meters: the top of the ledge, 4 m.
      * @param climbed {@code true} if the climb started.
-     * @param endX The center of the box at the end, in meters: its hands, the left side of the ledge, 11 m.
-     * @param endBottom The bottom of the box at the end, in meters: the top of the ledge, 4 m.
+     * @param endX The center of the box standing on the ledge, in meters: its hands, the left side of the ledge, 11 m.
+     * @param endBottom The bottom of the box standing on the ledge, in meters: the top of the ledge, 4 m.
+     * @param descended {@code true} if the climb down from the ledge started.
+     * @param hangX The center of the box hanging from the edge at the end, in meters: its hands at 11 m, beside the
+     *            ledge, 10.625 m.
+     * @param hangTop The top of the box hanging from the edge at the end, in meters: the top of the ledge, 4 m.
      * @param lines The events printed, one line each.
      * @since 11.0.0
      */
@@ -223,6 +237,9 @@ public final class RopeExample
                          boolean climbed,
                          double endX,
                          double endBottom,
+                         boolean descended,
+                         double hangX,
+                         double hangTop,
                          List<String> lines)
     {
         /**
@@ -233,8 +250,11 @@ public final class RopeExample
          * @param lowerY The top of the box hanging from the lower rope, in meters.
          * @param edgeY The top of the box hanging from the edge, in meters.
          * @param climbed {@code true} if the climb started.
-         * @param endX The center of the box at the end, in meters.
-         * @param endBottom The bottom of the box at the end, in meters.
+         * @param endX The center of the box standing on the ledge, in meters.
+         * @param endBottom The bottom of the box standing on the ledge, in meters.
+         * @param descended {@code true} if the climb down from the ledge started.
+         * @param hangX The center of the box hanging from the edge at the end, in meters.
+         * @param hangTop The top of the box hanging from the edge at the end, in meters.
          * @param lines The events printed.
          */
         public Result

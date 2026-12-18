@@ -62,6 +62,53 @@ final class HangAllocationTest
     }
 
     /**
+     * Steady rounds of hangers standing on a rope, climbing down to hang from it, then climbing up to stand on it
+     * again, allocate nothing (ADR-0444).
+     */
+    @Test
+    void testDescentAllocatesNothing()
+    {
+        final HangScene scene = new HangScene(COLUMNS, 10, HangScene.ROPE, HangScene.EDGE, HangScene.LINE);
+        scene.system.removeListener(scene.recorder);
+        scene.marks.set(1, 5, COLUMNS - 2, HangScene.LINE.marks());
+        scene.platforms.fill(1, 5, COLUMNS - 2, 1);
+        final long[] ids = new long[HANGERS];
+        for (int i = 0; i < HANGERS; i++)
+        {
+            ids[i] = scene.add(2.0 + i * 0.1, 6.0 + HangScene.HEIGHT);
+            scene.collidables.get(ids[i]).setMask(0);
+        }
+        scene.step(2);
+        descentRound(scene, ids);
+
+        final long allocated = AllocationMeasure.steadyState(() -> descentRound(scene, ids), ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(scene.jumpables.get(ids[0]).isGrounded());
+        assertTrue(scene.system.descend(ids[0]));
+    }
+
+    /**
+     * Climbs every hanger down from the rope it stands on, then up onto it, and grounds it again.
+     *
+     * @param scene The scene.
+     * @param ids The hangers, standing on the rope.
+     */
+    private static void descentRound(HangScene scene, long[] ids)
+    {
+        for (final long id : ids)
+        {
+            scene.system.descend(id);
+        }
+        scene.step(1);
+        for (final long id : ids)
+        {
+            scene.system.climb(id);
+        }
+        scene.step(2);
+    }
+
+    /**
      * Lets every hanger go above the rope, moving right, then plays the steps of a round.
      *
      * @param scene The scene.

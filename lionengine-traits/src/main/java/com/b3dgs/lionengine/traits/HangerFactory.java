@@ -68,7 +68,8 @@ final class HangerFactory implements TraitFactory<Hanger>
     /** Duration of a climb. */
     static final Parameter<Double> CLIMB_DURATION = SCHEMA.real("climbDuration")
                                                           .unit(Unit.SECONDS)
-                                                          .description("Duration of a climb up onto a line.")
+                                                          .description("Duration of a climb up onto a line, "
+                                                                       + "or down from it.")
                                                           .min(0.0)
                                                           .defaultValue(0.0);
     /** Indexes of the kinds caught. */

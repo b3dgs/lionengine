@@ -22,8 +22,8 @@ import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
  * Standard trait: an object whose hands catch the horizontal lines marked on the cells (a rope, a climbing edge) while
- * it falls past them, then hang from them, move along them, climb up onto them, let go or jump from them (REQ-STD-024,
- * ADR-0426).
+ * it falls past them, then hang from them, move along them, climb up onto them, let go or jump from them, and that
+ * climbs down from a line it stands on to hang from it (REQ-STD-024, ADR-0426, ADR-0444).
  *
  * <p>
  * Data only, the rules being applied by {@link HangSystem}. Settings:
@@ -37,16 +37,18 @@ import com.b3dgs.lionengine.ecs.TraitType;
  * <li>the delay ({@link #getDelay()}), in seconds, positive or zero, {@value #DEFAULT_DELAY} by default: how long after
  * letting go or jumping the hands catch no line;</li>
  * <li>the climb duration ({@link #getClimbDuration()}), in seconds, positive or zero, {@code 0} by default: how long
- * the climb up onto a line lasts before the object stands on it, the time of the animation of the game;</li>
+ * the climb up onto a line lasts before the object stands on it, and the climb down from a line before it hangs from
+ * it, the time of the animation of the game;</li>
  * <li>the kinds caught ({@link #getKinds()}), a mask of the indexes of the kinds of its system (the kind {@code i} the
  * bit {@code 1 << i}), {@link #ALL_KINDS} by default.</li>
  * </ul>
  *
  * <p>
- * State, written by {@link HangSystem}: the state ({@link #getState()}), the index of the kind of the line held
- * ({@link #getKind()}, {@link #NO_KIND} when free), the line held ({@link #getLineMinX()}, {@link #getLineMaxX()},
- * {@link #getLineY()}, {@code 0} when free), the time left before the hands catch again ({@link #getDelayLeft()}) and
- * the time left of the climb ({@link #getClimbLeft()}).
+ * State, written by {@link HangSystem}: the state ({@link #getState()}), the direction of a climb
+ * ({@link #isDescending()}), the index of the kind of the line held ({@link #getKind()}, {@link #NO_KIND} when free),
+ * the line held or climbed down to ({@link #getLineMinX()}, {@link #getLineMaxX()}, {@link #getLineY()}, {@code 0}
+ * when free), the time left before the hands catch again ({@link #getDelayLeft()}) and the time left of the climb
+ * ({@link #getClimbLeft()}).
  * </p>
  *
  * <p>
@@ -140,6 +142,10 @@ public final class Hanger
     private double delayLeft;
     /** Time left of the climb, in seconds. */
     private double climbLeft;
+    /** {@code true} while climbing down to the line. */
+    private boolean descending;
+    /** Horizontal place of the hands at the end of the climb down, in meters. */
+    private double descentX;
 
     /**
      * Creates a hanger in its reset state: the default settings, free.
@@ -250,7 +256,7 @@ public final class Hanger
     /**
      * Returns the climb duration.
      *
-     * @return How long a climb up onto a line lasts, in seconds, positive or zero.
+     * @return How long a climb up onto a line, or down from it, lasts, in seconds, positive or zero.
      */
     public double getClimbDuration()
     {
@@ -258,10 +264,10 @@ public final class Hanger
     }
 
     /**
-     * Sets the climb duration, applied from the next climb.
+     * Sets the climb duration, applied from the next climb, up or down.
      *
-     * @param climbDuration How long a climb up onto a line lasts, in seconds, positive or zero, finite; {@code 0} to
-     *            stand on the line at the next step of the system.
+     * @param climbDuration How long a climb up onto a line, or down from it, lasts, in seconds, positive or zero,
+     *            finite; {@code 0} to stand on the line, or hang from it, at the next step of the system.
      * @throws IllegalArgumentException If the duration is negative, infinite or not a number.
      */
     public void setClimbDuration(double climbDuration)
@@ -323,7 +329,19 @@ public final class Hanger
     }
 
     /**
-     * Returns the kind of the line held.
+     * Tells the direction of the climb: down from a line the object stood on to hang from it
+     * ({@link HangSystem#descend(long)}), or up onto the line held ({@link HangSystem#climb(long)}).
+     *
+     * @return {@code true} while climbing down ({@link HangState#CLIMBING}), {@code false} while climbing up, hanging
+     *         or free.
+     */
+    public boolean isDescending()
+    {
+        return descending;
+    }
+
+    /**
+     * Returns the kind of the line held, or climbed down to.
      *
      * @return The index of the kind in its system, {@link #NO_KIND} when free.
      */
@@ -333,7 +351,7 @@ public final class Hanger
     }
 
     /**
-     * Returns the left end of the line held.
+     * Returns the left end of the line held, or climbed down to.
      *
      * @return The left edge of its first cell, in meters, {@code 0} when free.
      */
@@ -343,7 +361,7 @@ public final class Hanger
     }
 
     /**
-     * Returns the right end of the line held.
+     * Returns the right end of the line held, or climbed down to.
      *
      * @return The right edge of its last cell, in meters, {@code 0} when free.
      */
@@ -353,7 +371,7 @@ public final class Hanger
     }
 
     /**
-     * Returns the height of the line held.
+     * Returns the height of the line held, or climbed down to.
      *
      * @return The height, in meters, {@code 0} when free.
      */
@@ -403,6 +421,16 @@ public final class Hanger
     }
 
     /**
+     * Returns the horizontal place of the hands at the end of the climb down.
+     *
+     * @return The place, in meters, {@code 0} when not climbing down.
+     */
+    double getDescentX()
+    {
+        return descentX;
+    }
+
+    /**
      * Hangs from a line.
      *
      * @param kind The index of its kind.
@@ -423,6 +451,8 @@ public final class Hanger
         lineY = y;
         delayLeft = 0.0;
         climbLeft = 0.0;
+        descending = false;
+        descentX = 0.0;
     }
 
     /**
@@ -444,6 +474,26 @@ public final class Hanger
     {
         state = HangState.CLIMBING;
         climbLeft = climbDuration;
+        descending = false;
+    }
+
+    /**
+     * Starts the climb down from a line stood on, for the climb duration, to hang from it at its end.
+     *
+     * @param kind The index of its kind.
+     * @param cellY The vertical center of its cells, in meters.
+     * @param cellWidth The width of its cells, in meters.
+     * @param minX The left end, in meters.
+     * @param maxX The right end, in meters.
+     * @param y The height, in meters.
+     * @param handsX The horizontal place of the hands at the end, in meters.
+     */
+    void descend(int kind, double cellY, double cellWidth, double minX, double maxX, double y, double handsX)
+    {
+        hang(kind, cellY, cellWidth, minX, maxX, y);
+        climb();
+        descending = true;
+        descentX = handsX;
     }
 
     /**
@@ -469,6 +519,8 @@ public final class Hanger
         lineY = 0.0;
         delayLeft = 0.0;
         climbLeft = 0.0;
+        descending = false;
+        descentX = 0.0;
     }
 
     /**
