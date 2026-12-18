@@ -76,29 +76,7 @@ final class MeadowPicture
         final int cells = ground.width() * ground.height();
         for (int cell = 0; cell < cells; cell++)
         {
-            final int tx = cell % ground.width();
-            final int ty = cell / ground.width();
-            final int tile = ground.getTile(tx, ty);
-            final int left = tile % columns * width;
-            final int top = tile / columns * height;
-            final int orientation = ground.getOrientation(tx, ty);
-            for (int i = 0; i < width * height; i++)
-            {
-                final int x = i % width;
-                final int y = i / width;
-                int sx = (orientation & TileOrientation.FLIP_HORIZONTAL) == 0 ? x : width - 1 - x;
-                int sy = (orientation & TileOrientation.FLIP_VERTICAL) == 0 ? y : height - 1 - y;
-                if (TileOrientation.isDiagonal(orientation))
-                {
-                    final int swap = sx;
-                    sx = sy;
-                    sy = swap;
-                }
-                final int pixel = tile == TileMap.EMPTY ? 0 : image.getPixel(left + sx, top + sy);
-                picture.setPixel(tx * width + x,
-                                 (ground.height() - 1 - ty) * height + y,
-                                 pixel >>> ALPHA == 0 ? OPAQUE | BACKGROUND : pixel);
-            }
+            drawCell(picture, image, ground, cell, columns, width, height);
         }
         final File file = new File(folder, name);
         try (OutputStream output = Files.newOutputStream(file.toPath()))
@@ -106,6 +84,50 @@ final class MeadowPicture
             new PngEncoder().encode(picture, output);
         }
         return file;
+    }
+
+    /**
+     * Draws a cell of a tile layer into a picture.
+     *
+     * @param picture The picture, written.
+     * @param image The image of the tileset.
+     * @param ground The tile layer.
+     * @param cell The index of the cell, row by row from the bottom.
+     * @param columns The number of columns of the tileset.
+     * @param width The width of a tile, in pixels.
+     * @param height The height of a tile, in pixels.
+     */
+    private static void drawCell(PixelBuffer picture,
+                                 PixelBuffer image,
+                                 TileLayer ground,
+                                 int cell,
+                                 int columns,
+                                 int width,
+                                 int height)
+    {
+        final int tx = cell % ground.width();
+        final int ty = cell / ground.width();
+        final int tile = ground.getTile(tx, ty);
+        final int left = tile % columns * width;
+        final int top = tile / columns * height;
+        final int orientation = ground.getOrientation(tx, ty);
+        for (int i = 0; i < width * height; i++)
+        {
+            final int x = i % width;
+            final int y = i / width;
+            int sx = (orientation & TileOrientation.FLIP_HORIZONTAL) == 0 ? x : width - 1 - x;
+            int sy = (orientation & TileOrientation.FLIP_VERTICAL) == 0 ? y : height - 1 - y;
+            if (TileOrientation.isDiagonal(orientation))
+            {
+                final int swap = sx;
+                sx = sy;
+                sy = swap;
+            }
+            final int pixel = tile == TileMap.EMPTY ? 0 : image.getPixel(left + sx, top + sy);
+            picture.setPixel(tx * width + x,
+                             (ground.height() - 1 - ty) * height + y,
+                             pixel >>> ALPHA == 0 ? OPAQUE | BACKGROUND : pixel);
+        }
     }
 
     /**

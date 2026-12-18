@@ -28,8 +28,10 @@ import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 import javax.swing.text.BadLocationException;
 
+import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.editor.ProjectFile;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
@@ -85,8 +87,7 @@ final class TabContents
                 ParticleTab.open(inspector, workspace, file, dialogs, clock);
         final TabFactory sheet = (inspector, workspace, file, dialogs, clock, state) ->
                 SheetTab.open(inspector, workspace, file, dialogs, clock);
-        final TabFactory level = (inspector, workspace, file, dialogs, clock, state) ->
-                LevelTab.open(inspector, workspace, file, dialogs, clock, state);
+        final TabFactory level = LevelTab::open;
         final TabFactory theme = (inspector, workspace, file, dialogs, clock, state) ->
                 LevelThemeTab.open(inspector, workspace, file, dialogs, clock);
         return Map.of(ParticleLoader.FORMAT,
@@ -281,6 +282,18 @@ final class TabContents
         split.setResizeWeight(RESIZE_WEIGHT);
         split.setDividerLocation(INSPECTOR_WIDTH);
         return split;
+    }
+
+    /**
+     * Returns the line of the first problem of a file.
+     *
+     * @param data A data file, {@code null} if the workspace holds none.
+     * @return The line, {@code 1} when unknown.
+     */
+    static int getLine(ProjectFile data)
+    {
+        final int line = data != null && data.hasProblem() ? data.problem().line() : DefinitionException.UNKNOWN;
+        return Math.max(1, line);
     }
 
     /**

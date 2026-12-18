@@ -16,6 +16,10 @@
  */
 package com.b3dgs.lionengine.examples.composition;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.WorkerPool;
@@ -87,29 +91,47 @@ public final class LevelStreamingExample
     public static Result run(Resources resources, TextureStore textures, WorkerPool workers, Log log)
     {
         final StreamingGame game = new StreamingGame(resources, textures);
-        final StreamingMeasure measure = new StreamingMeasure(game, workers, log);
-        measure.run();
-        final StreamingScene scene = measure.getScene();
-        final Result result = new Result(scene.getPreloadSteps(),
-                                         game.getIds().length,
-                                         scene.getOffset().x(),
-                                         scene.getOffset().y(),
-                                         measure.getLongest());
-        final RuntimeException failure = scene.getFailure();
-        final boolean done = scene.getPhase() == StreamingScene.Phase.DONE;
-        game.close();
-        if (failure != null)
+        final Result result;
+        try
         {
-            throw failure;
+            final StreamingMeasure measure = new StreamingMeasure(game, workers, log);
+            measure.run();
+            final StreamingScene scene = measure.getScene();
+            result = new Result(scene.getPreloadSteps(),
+                                game.getIds().length,
+                                scene.getOffset().x(),
+                                scene.getOffset().y(),
+                                measure.getLongest());
+            check(scene, measure.getFrames());
         }
-        if (!done)
+        finally
         {
-            throw new IllegalStateException("The scenario did not end in " + measure.getFrames() + " frames");
+            game.close();
         }
         log.log(LogLevel.INFO, "Longest step (ms): play", result.longestPlayNanos() / NANOS_PER_MILLI);
         log.log(LogLevel.INFO, "Longest step (ms): preload", result.longestPreloadNanos() / NANOS_PER_MILLI);
         log.log(LogLevel.INFO, "Longest step (ms): change", result.changeNanos() / NANOS_PER_MILLI);
         return result;
+    }
+
+    /**
+     * Checks that the scenario ended without failure.
+     *
+     * @param scene The scene of the scenario.
+     * @param frames The frames of the loop.
+     * @throws IllegalStateException If the scenario did not end.
+     */
+    private static void check(StreamingScene scene, int frames)
+    {
+        final RuntimeException failure = scene.getFailure();
+        if (failure != null)
+        {
+            throw failure;
+        }
+        if (scene.getPhase() != StreamingScene.Phase.DONE)
+        {
+            throw new IllegalStateException("The scenario did not end in " + frames + " frames");
+        }
     }
 
     /**
@@ -133,6 +155,26 @@ public final class LevelStreamingExample
      */
     public record Result(int preloadSteps, int objects, double offsetX, double offsetY, long[] longest)
     {
+        @Override
+        public boolean equals(Object object)
+        {
+            return object instanceof Result(int steps, int count, double x, double y, long[] times)
+                   && preloadSteps == steps && objects == count && Double.compare(offsetX, x) == 0
+                   && Double.compare(offsetY, y) == 0 && Arrays.equals(longest, times);
+        }
+
+        @Override
+        public int hashCode()
+        {
+            return Objects.hash(preloadSteps, objects, offsetX, offsetY, Arrays.hashCode(longest));
+        }
+
+        @Override
+        public String toString()
+        {
+            return "Result" + List.of(preloadSteps, objects, offsetX, offsetY, Arrays.toString(longest));
+        }
+
         /**
          * Returns the longest iteration while the first level was played alone.
          *
@@ -180,12 +222,7 @@ public final class LevelStreamingExample
          */
         public long longestNanos()
         {
-            long max = 0L;
-            for (final long duration : longest)
-            {
-                max = Math.max(max, duration);
-            }
-            return max;
+            return Arrays.stream(longest).max().orElse(0L);
         }
     }
 }

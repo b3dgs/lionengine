@@ -20,6 +20,7 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.List;
 
+import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.LevelEdits;
 import com.b3dgs.lionengine.editor.LevelBrush;
@@ -47,6 +48,24 @@ final class LevelTools
     private static final int PAINTED = 5;
 
     /**
+     * Returns the document of a level file.
+     *
+     * @param workspace The workspace.
+     * @param file The level file, opened.
+     * @return The document.
+     * @throws IllegalStateException If the file is not opened.
+     */
+    private static EditDocument document(Workspace workspace, File file)
+    {
+        final EditDocument document = workspace.getDocument(file);
+        if (document == null)
+        {
+            throw new IllegalStateException("Level file is not opened: " + file);
+        }
+        return document;
+    }
+
+    /**
      * Returns the operations of the level document as edited.
      *
      * @param workspace The workspace.
@@ -55,7 +74,7 @@ final class LevelTools
      */
     static LevelEdits edits(Workspace workspace, File file)
     {
-        return new LevelEdits(workspace.getDocument(file).getRoot());
+        return new LevelEdits(document(workspace, file).getRoot());
     }
 
     /**
@@ -146,7 +165,7 @@ final class LevelTools
     static int undoAll(Workspace workspace, File file)
     {
         int undone = 0;
-        while (workspace.getDocument(file).canUndo())
+        while (document(workspace, file).canUndo())
         {
             workspace.undo(file);
             undone++;

@@ -23,7 +23,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.LevelEdits;
@@ -34,7 +33,6 @@ import com.b3dgs.lionengine.editor.WorkspaceListener;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.TileLayer;
-import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.tilemap.TileAdjacency;
 import com.b3dgs.lionengine.tilemap.TileClasses;
 import com.b3dgs.lionengine.tilemap.TileFillResult;
@@ -80,15 +78,29 @@ final class BrushTools implements WorkspaceListener
      * @param preview The view of the level.
      * @param workspace The workspace.
      * @param file The level file.
+     * @return The brush, listening to the workspace.
      */
-    BrushTools(LevelPreview preview, Workspace workspace, File file)
+    static BrushTools create(LevelPreview preview, Workspace workspace, File file)
+    {
+        final BrushTools tools = new BrushTools(preview, workspace, file);
+        workspace.addListener(tools);
+        return tools;
+    }
+
+    /**
+     * Creates the brush of a level tab.
+     *
+     * @param preview The view of the level.
+     * @param workspace The workspace.
+     * @param file The level file.
+     */
+    private BrushTools(LevelPreview preview, Workspace workspace, File file)
     {
         super();
 
         this.preview = preview;
         this.workspace = workspace;
         this.file = file;
-        workspace.addListener(this);
     }
 
     /**
@@ -344,16 +356,27 @@ final class BrushTools implements WorkspaceListener
         final EditDocument own = workspace.getDocument(file);
         if (own == null || !key.equals(own.getKey().path()))
         {
-            try
+            // A level that cannot be read is a problem of the workspace, shown there: it teaches no pair
+            final Refusals.Attempt<Level> read = Refusals.attempt(() -> learnt(links, key));
+            if (read.isRefused())
             {
-                brush.learn(new LevelEdits(links.getRoot(key).asObject()).getLevel());
-            }
-            catch (final DefinitionException | ResourceException | IllegalArgumentException exception)
-            {
-                // A level that cannot be read is a problem of the workspace, shown there: it teaches no pair
                 skipped++;
             }
         }
+    }
+
+    /**
+     * Learns the pairs of a level file of the project.
+     *
+     * @param links The levels of the project.
+     * @param key The key of the level file.
+     * @return The level learnt.
+     */
+    private Level learnt(LevelLinks links, String key)
+    {
+        final Level level = new LevelEdits(links.getRoot(key).asObject()).getLevel();
+        brush.learn(level);
+        return level;
     }
 
     /**

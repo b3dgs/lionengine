@@ -26,7 +26,6 @@ import java.util.Locale;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.ToolTipManager;
 
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
@@ -41,14 +40,14 @@ import com.b3dgs.lionengine.graphics.RasterPalette;
  * one row for each source color of its gradation, the source color first, then its color in each band of the level, as
  * the line palette of the theme gives them. At 4 bits per component every color shown is quantized: the stops of the
  * sky are rounded as the loader rounds them, the bands are those of the line palette, already quantized. A swatch
- * shows its color as {@code #RRGGBB} in its tool tip. Thread: the Swing event thread.
+ * shows its color as {@code #RRGGBB} in its tool tip. Thread: the Swing event thread. Not meant to be serialized: no
+ * {@code serialVersionUID} is declared (Sonar S4926).
  */
+@SuppressWarnings("serial")
 final class LevelThemeGrid extends JComponent
 {
     /** The name of the grid. */
     static final String NAME_GRID = "colors";
-    /** The serial version. */
-    private static final long serialVersionUID = 1L;
     /** The height of the wrapped grid, in AWT units. */
     private static final int HEIGHT = 140;
     /** The side of a swatch, in AWT units. */
@@ -160,7 +159,7 @@ final class LevelThemeGrid extends JComponent
         super();
 
         setName(NAME_GRID);
-        ToolTipManager.sharedInstance().registerComponent(this);
+        setToolTipText("");
         setPreferredSize(new Dimension(SWATCH, SWATCH));
     }
 

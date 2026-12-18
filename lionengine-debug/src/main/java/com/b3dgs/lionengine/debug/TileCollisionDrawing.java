@@ -104,7 +104,7 @@ public final class TileCollisionDrawing
     /** The map. */
     private final TileMap map;
     /** The mark query, or {@code null}. */
-    private final MarkQuery marks;
+    private final MarkQuery markQuery;
     /** The shapes. */
     private final Shapes shapes;
     /** The font. */
@@ -150,7 +150,7 @@ public final class TileCollisionDrawing
         CollisionBoxes.checkNotNull(shapes, "Shapes");
         CollisionBoxes.checkNotNull(font, "Font");
         this.map = map;
-        this.marks = marks;
+        this.markQuery = marks;
         this.shapes = shapes;
         this.font = font;
         grow(INITIAL_CELLS);
@@ -317,7 +317,7 @@ public final class TileCollisionDrawing
             {
                 drawFloors(commands, view);
             }
-            if ((families & MARKS) != 0 && marks != null)
+            if ((families & MARKS) != 0 && markQuery != null)
             {
                 drawMarks(commands, view);
             }
@@ -505,8 +505,9 @@ public final class TileCollisionDrawing
         final double left = slope.getLeft();
         final double rise = slope.getRight() - left;
         int count = 0;
-        cuts[count++] = 0.0;
-        if (rise != 0.0)
+        cuts[count] = 0.0;
+        count++;
+        if (Math.abs(rise) > 0.0)
         {
             final double toBottom = -left / rise;
             final double toTop = (1.0 - left) / rise;
@@ -514,14 +515,17 @@ public final class TileCollisionDrawing
             final double second = Math.max(toBottom, toTop);
             if (first > 0.0 && first < 1.0)
             {
-                cuts[count++] = first;
+                cuts[count] = first;
+                count++;
             }
             if (second > 0.0 && second < 1.0)
             {
-                cuts[count++] = second;
+                cuts[count] = second;
+                count++;
             }
         }
-        cuts[count++] = 1.0;
+        cuts[count] = 1.0;
+        count++;
         final double minX = slope.getMinX();
         final double width = slope.getWidth();
         for (int i = 1; i < count; i++)
@@ -547,11 +551,11 @@ public final class TileCollisionDrawing
      */
     private void drawMarks(CommandBuffer commands, ViewTransform view)
     {
-        int count = marks.query(area, EVERY_MARK, boxes);
+        int count = markQuery.query(area, EVERY_MARK, boxes);
         if (count > boxes.length)
         {
             grow(count);
-            count = marks.query(area, EVERY_MARK, boxes);
+            count = markQuery.query(area, EVERY_MARK, boxes);
         }
         final boolean names = (families & NAMES) != 0;
         final int previousLayer = font.getLayer();
@@ -559,7 +563,7 @@ public final class TileCollisionDrawing
         for (int i = 0; i < count; i++)
         {
             final Box cell = boxes[i];
-            final int mask = marks.getMarks(cell.getX(), cell.getY());
+            final int mask = markQuery.getMarks(cell.getX(), cell.getY());
             if (mask != 0)
             {
                 mark(commands, view, cell, mask, names);
@@ -619,7 +623,10 @@ public final class TileCollisionDrawing
     {
         if (name != null)
         {
-            font.draw(commands, name, left + NAME_OFFSET, top + NAME_OFFSET + line, TextAlign.LEFT, 1, namesColor);
+            final double offset = NAME_OFFSET;
+            final float x = (float) (left + offset);
+            final float y = (float) (top + offset + line);
+            font.draw(commands, name, x, y, TextAlign.LEFT, 1, namesColor);
         }
     }
 }

@@ -30,6 +30,9 @@ import java.util.Set;
  */
 final class CellStroke
 {
+    /** The shift of the column in the key of a cell. */
+    private static final int KEY_SHIFT = 32;
+
     /** The width of the level, in cells. */
     private int width;
     /** The height of the level, in cells. */
@@ -40,8 +43,8 @@ final class CellStroke
     private Point end;
     /** {@code true} for a rectangle. */
     private boolean rectangle;
-    /** The cells crossed, in order. */
-    private final Set<Point> cells = new LinkedHashSet<>();
+    /** The keys of the cells crossed, in order: the column in the high word, the row in the low word. */
+    private final Set<Long> cells = new LinkedHashSet<>();
 
     /**
      * Creates an empty stroke.
@@ -120,10 +123,14 @@ final class CellStroke
         Rectangle area = null;
         if (rectangle && start != null)
         {
-            final int left = Math.max(0, Math.min(start.x, end.x));
-            final int bottom = Math.max(0, Math.min(start.y, end.y));
-            final int right = Math.min(width - 1, Math.max(start.x, end.x));
-            final int top = Math.min(height - 1, Math.max(start.y, end.y));
+            final int lowX = Math.min(start.x, end.x);
+            final int lowY = Math.min(start.y, end.y);
+            final int highX = Math.max(start.x, end.x);
+            final int highY = Math.max(start.y, end.y);
+            final int left = Math.max(0, lowX);
+            final int bottom = Math.max(0, lowY);
+            final int right = Math.min(width - 1, highX);
+            final int top = Math.min(height - 1, highY);
             if (left <= right && bottom <= top)
             {
                 area = new Rectangle(left, bottom, right - left + 1, top - bottom + 1);
@@ -153,9 +160,9 @@ final class CellStroke
         }
         else if (!rectangle)
         {
-            for (final Point cell : cells)
+            for (final Long cell : cells)
             {
-                found.add(new Point(cell));
+                found.add(new Point((int) (cell.longValue() >> KEY_SHIFT), (int) cell.longValue()));
             }
         }
         return found;
@@ -203,7 +210,7 @@ final class CellStroke
     {
         if (tx >= 0 && ty >= 0 && tx < width && ty < height)
         {
-            cells.add(new Point(tx, ty));
+            cells.add(Long.valueOf((long) tx << KEY_SHIFT | ty));
         }
     }
 }

@@ -110,8 +110,6 @@ public final class LevelPreload
         return new LevelPreload(request, cache, group, workers, inbox, reading);
     }
 
-    /** The request. */
-    private final LevelRequest request;
     /** The image cache. */
     private final ImageCache cache;
     /** The sheet group. */
@@ -166,7 +164,6 @@ public final class LevelPreload
     {
         super();
 
-        this.request = request;
         this.cache = cache;
         this.group = group;
         this.workers = workers;

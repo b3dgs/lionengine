@@ -285,13 +285,31 @@ final class LevelMarkersTest
 
     /**
      * Test the checkpoint tool: a drag draws its area, a click sets its restart point, its name asked, its order the
-     * next one; an order used twice refused at its field; each group undone as one.
+     * next one; a drag dropped by the cancel key leaves no area.
      *
      * @param temp The copy of the project.
      * @throws IOException If a file cannot be copied.
      */
     @Test
     void testCheckpoints(@TempDir Path temp) throws IOException
+    {
+        final LevelTab tab = addCheckpoints(temp);
+
+        tab.getCanvas().cancel();
+        LevelObjectsTest.drag(tab, new double[] {4.0, 0.0}, new double[] {5.0, 2.0}, false);
+        tab.getView().getActionMap().get(LevelKeys.CANCEL).actionPerformed(null);
+        assertNull(tab.getSides().getPlaces().getPendingArea());
+    }
+
+    /**
+     * Opens the level and adds two checkpoints with the checkpoint tool: a drag draws the area, a click sets the
+     * restart point, the name is asked, the order is the next one.
+     *
+     * @param temp The copy of the project.
+     * @return The tab, its second checkpoint selected.
+     * @throws IOException If a file cannot be copied.
+     */
+    private LevelTab addCheckpoints(Path temp) throws IOException
     {
         final LevelTab tab = open(temp, false);
         tab.getLayers().select(THINGS);
@@ -313,6 +331,19 @@ final class LevelMarkersTest
         assertTrue(LevelObjectsTest.click(tab, 4.5, 1.0, 1));
         assertEquals(1, things(root()).checkpoints().get(1).order());
         assertEquals(new PlaceItem(LevelTool.CHECKPOINT, THINGS, 1), tab.getSides().getPlaces().getSelection());
+        return tab;
+    }
+
+    /**
+     * Test the inspector of a checkpoint: an order used twice refused at its field; each group undone as one.
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testCheckpointInspector(@TempDir Path temp) throws IOException
+    {
+        final LevelTab tab = addCheckpoints(temp);
 
         final PlaceInspector inspector = tab.getSides().getPlace();
         assertEquals("1", inspector.getOrderField().getText());
@@ -336,11 +367,6 @@ final class LevelMarkersTest
         assertEquals(1, things(root()).checkpoints().get(1).order());
         shell.undo();
         assertEquals(1, things(root()).checkpoints().size());
-
-        tab.getCanvas().cancel();
-        LevelObjectsTest.drag(tab, new double[] {4.0, 0.0}, new double[] {5.0, 2.0}, false);
-        tab.getView().getActionMap().get(LevelKeys.CANCEL).actionPerformed(null);
-        assertNull(tab.getSides().getPlaces().getPendingArea());
     }
 
     /**

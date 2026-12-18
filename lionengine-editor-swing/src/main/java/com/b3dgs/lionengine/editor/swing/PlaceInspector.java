@@ -379,11 +379,11 @@ final class PlaceInspector
     private void commitEntry()
     {
         final LevelExit exit = item == null ? null : item.getExit(shown);
-        final String name = (String) entry.getSelectedItem();
-        if (!filling && exit != null && name != null && !name.equals(exit.entry()))
+        final String target = (String) entry.getSelectedItem();
+        if (!filling && exit != null && target != null && !target.equals(exit.entry()))
         {
             commit(FIELD_ENTRY,
-                   () -> PlaceChanges.change(exit, exit.name(), exit.level().path(), name, exit.transition()));
+                   () -> PlaceChanges.change(exit, exit.name(), exit.level().path(), target, exit.transition()));
         }
     }
 
@@ -418,7 +418,7 @@ final class PlaceInspector
         }
         catch (final IllegalArgumentException exception)
         {
-            refused = exception.getMessage();
+            refused = Refusals.describe(exception);
         }
         refusal.setText(refused == null || refused.isEmpty() ? "" : REFUSED + field + SEPARATOR + refused);
     }
@@ -433,19 +433,11 @@ final class PlaceInspector
      */
     private static OperationGroup set(LevelEdits edits, PlaceItem place, Object value)
     {
-        final OperationGroup group;
-        if (value instanceof final LevelEntry changed)
+        return switch (value)
         {
-            group = edits.setEntry(place.layer(), place.index(), changed);
-        }
-        else if (value instanceof final LevelCheckpoint changed)
-        {
-            group = edits.setCheckpoint(place.layer(), place.index(), changed);
-        }
-        else
-        {
-            group = edits.setExit(place.layer(), place.index(), (LevelExit) value);
-        }
-        return group;
+            case LevelEntry changed -> edits.setEntry(place.layer(), place.index(), changed);
+            case LevelCheckpoint changed -> edits.setCheckpoint(place.layer(), place.index(), changed);
+            default -> edits.setExit(place.layer(), place.index(), (LevelExit) value);
+        };
     }
 }

@@ -288,19 +288,32 @@ public final class LevelReloader implements LiveReloader
     {
         if (shown != null)
         {
-            final int width = layer.width();
             for (int ty = 0; ty < layer.height(); ty++)
             {
-                for (int tx = 0; tx < width; tx++)
-                {
-                    final int index = ty * width + tx;
-                    final int mask = layer.getMarks(tx, ty);
-                    if (mask != shown[index])
-                    {
-                        game.setMarks(layer.name(), tx, ty, mask);
-                        shown[index] = mask;
-                    }
-                }
+                setMarksRow(layer, shown, ty);
+            }
+        }
+    }
+
+    /**
+     * Sets the own marks of the cells of a row of a tile layer that differ from its map.
+     *
+     * @param layer The new tile layer, of marks as the map.
+     * @param shown The marks its map holds, updated.
+     * @param ty The row.
+     * @throws IllegalArgumentException If the marks of the map refused a cell; the marks set before it are kept.
+     */
+    private void setMarksRow(TileLayer layer, int[] shown, int ty)
+    {
+        final int width = layer.width();
+        for (int tx = 0; tx < width; tx++)
+        {
+            final int index = ty * width + tx;
+            final int mask = layer.getMarks(tx, ty);
+            if (mask != shown[index])
+            {
+                game.setMarks(layer.name(), tx, ty, mask);
+                shown[index] = mask;
             }
         }
     }

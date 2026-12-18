@@ -81,6 +81,8 @@ final class LevelThemeGeneration
     {
         PALETTE, SKY_TOP, SKY_HORIZON, LIGHT, SHADE, CONTRAST, DEPTH, SKY_LINES, LEVEL_LINES
     };
+    /** The start of the pointer of a member of the theme. */
+    private static final char POINTER = '/';
     /** The index of the palette in the answers. */
     private static final int PALETTE_INDEX = 0;
     /** The index of the color of the top of the sky in the answers. */
@@ -168,7 +170,7 @@ final class LevelThemeGeneration
             final String name = theme.getKey(i);
             if (!KEPT.contains(name))
             {
-                final String path = "/" + name;
+                final String path = POINTER + name;
                 final JsonValue value = theme.getValue(i);
                 operations.add(root.has(name) ? Operation.replace(path, value) : Operation.add(path, value));
             }

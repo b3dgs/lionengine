@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -335,38 +336,23 @@ final class PictureImporterTest
         final PictureImporter importer = new PictureImporter(registry());
         final PictureImporter.Options options = PictureImporter.Options.DEFAULT;
 
+        final File odd = folder.resolve("odd.png").toFile();
+        final File tileset = folder.resolve(TILESET).toFile();
+        final File picture = folder.resolve(PICTURE).toFile();
+        final File none = folder.resolve("none.png").toFile();
+        final File missing = folder.resolve("none").toFile();
+        final File root = folder.toFile();
+
         final IllegalArgumentException size = assertThrows(IllegalArgumentException.class,
-                                                           () -> importer.importPicture(folder.resolve("odd.png")
-                                                                                              .toFile(),
-                                                                                        folder.resolve(TILESET)
-                                                                                              .toFile(),
-                                                                                        options,
-                                                                                        folder.toFile()));
+                                                           () -> importer.importPicture(odd, tileset, options, root));
         assertTrue(size.getMessage().contains("5 x 4 is not a whole multiple of the cell size 4 x 4"),
                    size.getMessage());
         assertFalse(Files.exists(folder.resolve("odd.json")));
-        assertThrows(IllegalArgumentException.class,
-                     () -> importer.importPicture(folder.resolve(TILESET).toFile(),
-                                                  folder.resolve(TILESET).toFile(),
-                                                  options,
-                                                  folder.toFile()));
-        assertThrows(NoSuchFileException.class,
-                     () -> importer.importPicture(folder.resolve("none.png").toFile(),
-                                                  folder.resolve(TILESET).toFile(),
-                                                  options,
-                                                  folder.toFile()));
-        assertThrows(NoSuchFileException.class,
-                     () -> importer.importPicture(folder.resolve(PICTURE).toFile(),
-                                                  folder.resolve(TILESET).toFile(),
-                                                  options,
-                                                  folder.resolve("none").toFile()));
-        assertThrows(IllegalArgumentException.class,
-                     () -> importer.importPicture(folder.resolve(PICTURE).toFile(),
-                                                  folder.resolve(TILESET).toFile(),
-                                                  null,
-                                                  folder.toFile()));
-        assertThrows(IllegalArgumentException.class,
-                     () -> importer.importPicture(null, null, options, folder.toFile()));
+        assertThrows(IllegalArgumentException.class, () -> importer.importPicture(tileset, tileset, options, root));
+        assertThrows(NoSuchFileException.class, () -> importer.importPicture(none, tileset, options, root));
+        assertThrows(NoSuchFileException.class, () -> importer.importPicture(picture, tileset, options, missing));
+        assertThrows(IllegalArgumentException.class, () -> importer.importPicture(picture, tileset, null, root));
+        assertThrows(IllegalArgumentException.class, () -> importer.importPicture(null, null, options, root));
         assertThrows(IllegalArgumentException.class, () -> new PictureImporter(null));
         assertThrows(IllegalArgumentException.class, () -> new PictureImporter.Options(0.0, 0, -1));
         assertThrows(IllegalArgumentException.class, () -> new PictureImporter.Options(Double.NaN, 0, -1));

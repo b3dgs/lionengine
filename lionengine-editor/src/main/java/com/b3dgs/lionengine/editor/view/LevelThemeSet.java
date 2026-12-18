@@ -16,12 +16,15 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
+import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.Theme;
 import com.b3dgs.lionengine.graphics.ThemeFade;
 import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
@@ -56,7 +59,6 @@ final class LevelThemeSet
                                int lines)
     {
         final LevelThemeSet set = new LevelThemeSet();
-        boolean done = false;
         try
         {
             set.theme = new Theme(ThemeLoader.load(files, first), cache, textures, lines);
@@ -65,14 +67,12 @@ final class LevelThemeSet
                 set.other = new Theme(ThemeLoader.load(files, second), cache, textures, lines);
                 set.fade = new ThemeFade(set.theme, set.other);
             }
-            done = true;
         }
-        finally
+        catch (final DefinitionException | ResourceException | ImageDecodingException | IllegalArgumentException
+                     | UnsupportedOperationException exception)
         {
-            if (!done)
-            {
-                set.close();
-            }
+            set.close();
+            throw exception;
         }
         return set;
     }

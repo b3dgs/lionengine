@@ -55,11 +55,11 @@ final class StageMapPanel implements WorkspaceListener
      */
     static StageMapPanel show(EditorShell shell)
     {
-        StageMapPanel shown = shell.getFollower() instanceof final StageMapPanel panel ? panel : null;
         if (shell.getWorkspace() == null)
         {
             return null;
         }
+        StageMapPanel shown = shell.getFollower() instanceof final StageMapPanel panel ? panel : null;
         final DocumentTabs tabs = shell.getTabs();
         if (shown == null || !shown.isShown())
         {
@@ -140,13 +140,17 @@ final class StageMapPanel implements WorkspaceListener
      */
     void openExit(StageMap.Edge edge)
     {
-        final File file = map.getNode(edge.from()).file();
-        shell.openFile(file);
-        final DocumentTabs tabs = shell.getTabs();
-        final LevelTab tab = tabs.contains(file) ? LevelTab.of(tabs.getContent(file)) : null;
-        if (tab != null)
+        final StageMap.Node from = map.getNode(edge.from());
+        if (from != null)
         {
-            tab.getSides().getPlaces().selectExit(edge.layer(), edge.index());
+            final File file = from.file();
+            shell.openFile(file);
+            final DocumentTabs tabs = shell.getTabs();
+            final LevelTab tab = tabs.contains(file) ? LevelTab.of(tabs.getContent(file)) : null;
+            if (tab != null)
+            {
+                tab.getSides().getPlaces().selectExit(edge.layer(), edge.index());
+            }
         }
     }
 

@@ -73,6 +73,27 @@ final class ThemeFadeTints
     }
 
     /**
+     * Returns the color of a group of a theme.
+     *
+     * @param tints The tints of the theme.
+     * @param index The index of the group, {@code -1} for none (a group is always in one of the two themes).
+     * @return The color, {@code 0} for none.
+     */
+    private static int colorOf(ThemeTints tints, int index)
+    {
+        final int color;
+        if (index >= 0)
+        {
+            color = tints.getColor(index);
+        }
+        else
+        {
+            color = 0;
+        }
+        return color;
+    }
+
+    /**
      * Computes the transforms of a group on every step.
      *
      * @param first The tints of the first theme.
@@ -85,7 +106,7 @@ final class ThemeFadeTints
     {
         final int from = first.indexOf(groups[group]);
         final int to = second.indexOf(groups[group]);
-        final int fromColor = from < 0 ? second.getColor(to) : first.getColor(from);
+        final int fromColor = from >= 0 ? first.getColor(from) : colorOf(second, to);
         final int toColor = to < 0 ? fromColor : second.getColor(to);
         final double fromAmount = from < 0 ? 0.0 : first.getAmount(from);
         final double toAmount = to < 0 ? 0.0 : second.getAmount(to);

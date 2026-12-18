@@ -71,6 +71,27 @@ final class LevelLinks
     }
 
     /**
+     * Adds the names of the entries of a level, in the order of the level.
+     *
+     * @param names The names, added.
+     * @param level The level.
+     */
+    private static void addEntries(List<String> names, Level level)
+    {
+        final List<LevelLayer> layers = level.layers();
+        for (int i = 0; i < layers.size(); i++)
+        {
+            if (layers.get(i) instanceof final ObjectLayer objects)
+            {
+                for (int j = 0; j < objects.entries().size(); j++)
+                {
+                    names.add(objects.entries().get(j).name());
+                }
+            }
+        }
+    }
+
+    /**
      * Returns the entries of a level file.
      *
      * @param key The key of the level file in the resources of the level file.
@@ -80,24 +101,13 @@ final class LevelLinks
     List<String> getEntries(String key)
     {
         final List<String> names = new ArrayList<>();
-        try
+        final Refusals.Attempt<Level> level = Refusals.attempt(() -> LevelReader.read(getRoot(key),
+                                                                                       workspace.getRegistry()
+                                                                                                .getLevelProperties(),
+                                                                                       null));
+        if (!level.isRefused())
         {
-            final Level level = LevelReader.read(getRoot(key), workspace.getRegistry().getLevelProperties(), null);
-            final List<LevelLayer> layers = level.layers();
-            for (int i = 0; i < layers.size(); i++)
-            {
-                if (layers.get(i) instanceof final ObjectLayer objects)
-                {
-                    for (int j = 0; j < objects.entries().size(); j++)
-                    {
-                        names.add(objects.entries().get(j).name());
-                    }
-                }
-            }
-        }
-        catch (final DefinitionException | ResourceException | IllegalArgumentException exception)
-        {
-            names.clear();
+            addEntries(names, level.value());
         }
         return names;
     }

@@ -129,16 +129,34 @@ public final class LevelChange
         {
             if (layers.get(i) instanceof final ObjectLayer layer)
             {
-                for (final LevelEntry entry : layer.entries())
+                final LevelEntry entry = findEntry(layer, name);
+                if (entry != null)
                 {
-                    if (entry.name().equals(name))
-                    {
-                        return entry;
-                    }
+                    return entry;
                 }
             }
         }
         throw new IllegalArgumentException("No entry in the level: " + name);
+    }
+
+    /**
+     * Finds an entry of an object layer.
+     *
+     * @param layer The layer.
+     * @param name The name of the entry.
+     * @return The entry, {@code null} if the layer has none of that name.
+     */
+    private static LevelEntry findEntry(ObjectLayer layer, String name)
+    {
+        LevelEntry found = null;
+        for (final LevelEntry entry : layer.entries())
+        {
+            if (found == null && entry.name().equals(name))
+            {
+                found = entry;
+            }
+        }
+        return found;
     }
 
     /** The world of the objects. */

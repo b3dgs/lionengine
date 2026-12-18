@@ -248,11 +248,11 @@ public final class LevelEdits
      */
     public OperationGroup setCells(int layer, List<Cell> cells, List<Mark> marks)
     {
-        final TileLayer tiles = layer(layer, TileLayer.class);
         if (marks == null)
         {
             throw new IllegalArgumentException("Marks must not be null");
         }
+        final TileLayer tiles = layer(layer, TileLayer.class);
         final OperationGroup set = TileEdits.setCells(root, layer, tiles, cells, SET_CELLS_AND_MARKS);
         OperationGroup group = set;
         if (!marks.isEmpty())

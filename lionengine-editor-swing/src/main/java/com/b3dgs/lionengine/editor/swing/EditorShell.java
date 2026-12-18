@@ -31,7 +31,6 @@ import javax.swing.JSplitPane;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.ProjectFile;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.WorkspaceChange;
 import com.b3dgs.lionengine.editor.WorkspaceListener;
@@ -187,7 +186,8 @@ final class EditorShell implements WorkspaceListener
                 else
                 {
                     final String text = Files.readString(file.toPath(), StandardCharsets.UTF_8);
-                    tabs.add(file, file.getName(), file.getPath(), TabContents.createText(text, getLine(file)));
+                    final int line = TabContents.getLine(workspace.getFile(file));
+                    tabs.add(file, file.getName(), file.getPath(), TabContents.createText(text, line));
                 }
             }
             catch (final IOException | DefinitionException | ResourceException exception)
@@ -776,19 +776,6 @@ final class EditorShell implements WorkspaceListener
     private String getTitle(File file)
     {
         return workspace.isChanged(file) ? DocumentTabs.CHANGED + file.getName() : file.getName();
-    }
-
-    /**
-     * Returns the line of the first problem of a file.
-     *
-     * @param file A data file.
-     * @return The line, {@code 1} when unknown.
-     */
-    private int getLine(File file)
-    {
-        final ProjectFile data = workspace.getFile(file);
-        final int line = data != null && data.hasProblem() ? data.problem().line() : DefinitionException.UNKNOWN;
-        return Math.max(1, line);
     }
 
     /**

@@ -38,8 +38,10 @@ import com.b3dgs.lionengine.editor.StageMap;
 /**
  * The view of the stage map (REQ-EDIT-015, ADR-0438): a box per level at its place in the layout of {@link StageMap},
  * a refused level outlined in red, an arrow per exit labelled with its name and transition, two exits between the same
- * levels drawn apart, an exit to a level of no box drawn in red below its level. Thread: the Swing event thread.
+ * levels drawn apart, an exit to a level of no box drawn in red below its level. Thread: the Swing event thread. Not
+ * meant to be serialized: no {@code serialVersionUID} is declared (Sonar S4926).
  */
+@SuppressWarnings("serial")
 final class StageMapView extends JComponent
 {
     /** The width of a box, in AWT units. */
@@ -56,8 +58,6 @@ final class StageMapView extends JComponent
     static final int APART = 8;
     /** The side of the tip of an arrow, in AWT units. */
     private static final int TIP = APART / 2;
-    /** The version of the serialized form. */
-    private static final long serialVersionUID = 1L;
     /** The distance from an arrow at which a click picks it, in AWT units. */
     private static final double PICK = 4.0;
     /** The color of a refused level. */

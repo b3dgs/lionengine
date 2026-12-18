@@ -139,7 +139,7 @@ public final class StageMap
         }
         catch (final IOException | DefinitionException | ResourceException | IllegalArgumentException exception)
         {
-            refusal = refusal == null ? String.valueOf(exception.getMessage()) : refusal;
+            refusal = refusal == null ? ValidateCommand.describe(exception) : refusal;
         }
         return new Read(file, refusal, exits);
     }

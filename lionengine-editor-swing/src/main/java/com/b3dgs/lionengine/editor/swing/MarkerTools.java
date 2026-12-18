@@ -65,7 +65,7 @@ final class MarkerTools
         super();
 
         final Predicate<LevelEdit> post = edit -> apply.apply(edit) == null;
-        brush = new BrushTools(preview, workspace, file);
+        brush = BrushTools.create(preview, workspace, file);
         blocks = new BlockTools(preview, dialogs, workspace, file, post);
         cells = new CellTools(preview, new MarkPalette(workspace.getRegistry().getMarkNames()));
         places = new PlaceTools(preview, dialogs, workspace.getDocument(file).getKey(), post, selected);
@@ -85,20 +85,12 @@ final class MarkerTools
      */
     boolean press(LevelTool pressed, int tileLayer, int tx, int ty, boolean free)
     {
-        final boolean done;
-        if (pressed == LevelTool.BRUSH)
+        return switch (pressed)
         {
-            done = brush.press(tileLayer, tx, ty, free);
-        }
-        else if (pressed == LevelTool.BLOCK)
-        {
-            done = blocks.put(tileLayer, tx, ty);
-        }
-        else
-        {
-            done = cells.press(pressed, tileLayer, tx, ty, free);
-        }
-        return done;
+            case BRUSH -> brush.press(tileLayer, tx, ty, free);
+            case BLOCK -> blocks.put(tileLayer, tx, ty);
+            default -> cells.press(pressed, tileLayer, tx, ty, free);
+        };
     }
 
     /**

@@ -77,7 +77,7 @@ final class FamiliesOverlay
      */
     static Color markColor(int mark)
     {
-        final int rgb = Color.HSBtoRGB((float) mark / MarkPalette.MARK_COUNT, SATURATION, 1.0F) & RGB;
+        final int rgb = Color.HSBtoRGB((float) ((double) mark / MarkPalette.MARK_COUNT), SATURATION, 1.0F) & RGB;
         return new Color(MARK_ALPHA << ALPHA_SHIFT | rgb, true);
     }
 

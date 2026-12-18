@@ -68,7 +68,7 @@ final class BlockTools
     /** The workspace. */
     private final Workspace workspace;
     /** The level file. */
-    private final File file;
+    private final File levelFile;
     /** Applies the group of a gesture. */
     private final Predicate<LevelEdit> post;
     /** The palette. */
@@ -102,7 +102,7 @@ final class BlockTools
         this.preview = preview;
         this.dialogs = dialogs;
         this.workspace = workspace;
-        this.file = file;
+        this.levelFile = file;
         this.post = post;
         palette.bind(this::cut);
         palette.setCutEnabled(false);
@@ -281,7 +281,7 @@ final class BlockTools
         try
         {
             final TileBlock block = BlockCut.block(tiles, area, text);
-            final File blocksFile = new File(LevelLinks.getResourceFolder(workspace, file), key);
+            final File blocksFile = new File(LevelLinks.getResourceFolder(workspace, levelFile), key);
             if (workspace.getFile(blocksFile) == null && blocksFile.isFile())
             {
                 BlockCut.append(blocksFile, read(key, tiles.tileset()), block);
@@ -300,7 +300,7 @@ final class BlockTools
         }
         catch (final IOException | DefinitionException | ResourceException | IllegalArgumentException exception)
         {
-            palette.setRefusal(LevelTab.NOT_APPLIED + exception.getMessage());
+            palette.setRefusal(LevelTab.NOT_APPLIED + Refusals.describe(exception));
         }
         show(layer);
         return done;
@@ -335,7 +335,7 @@ final class BlockTools
     private List<String> getFiles(ResourceKey tileset)
     {
         final List<String> keys = new ArrayList<>();
-        final List<String> found = new ArrayList<>(LevelLinks.getKeys(workspace, file, TileBlocksLoader.FORMAT));
+        final List<String> found = new ArrayList<>(LevelLinks.getKeys(workspace, levelFile, TileBlocksLoader.FORMAT));
         for (final String key : created)
         {
             if (!found.contains(key))
@@ -362,14 +362,16 @@ final class BlockTools
      */
     private TileBlocks read(String key, ResourceKey tileset)
     {
-        TileBlocks blocks;
-        try
-        {
-            blocks = new TileBlocksLoader(workspace.getEditedResources(file)).load(new ResourceKey(key));
-        }
-        catch (final DefinitionException | ResourceException | IllegalArgumentException exception)
+        final Refusals.Attempt<TileBlocks> attempt = Refusals.attempt(() -> new TileBlocksLoader(workspace
+                .getEditedResources(levelFile)).load(new ResourceKey(key)));
+        final TileBlocks blocks;
+        if (attempt.isRefused())
         {
             blocks = new TileBlocks(tileset == null ? NONE : tileset);
+        }
+        else
+        {
+            blocks = attempt.value();
         }
         return blocks;
     }

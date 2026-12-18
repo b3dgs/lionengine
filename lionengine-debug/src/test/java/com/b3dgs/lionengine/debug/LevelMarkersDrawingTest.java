@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelArea;
@@ -39,6 +40,7 @@ import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.Transition;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 
@@ -327,10 +329,12 @@ final class LevelMarkersDrawingTest
         assertEquals(0, drawing.getFamilies());
         assertThrows(IllegalArgumentException.class, () -> drawing.setFamilies(LevelMarkersDrawing.ALL + 1));
         final Level level = new Level(1, 1, 1.0, List.of(), null, null);
+        final Shapes shapes = fixture.getShapes();
+        final BitmapFont font = fixture.getFont();
         assertThrows(IllegalArgumentException.class,
-                     () -> new LevelMarkersDrawing(null, fixture.getShapes(), fixture.getFont()));
-        assertThrows(IllegalArgumentException.class, () -> new LevelMarkersDrawing(level, null, fixture.getFont()));
-        assertThrows(IllegalArgumentException.class, () -> new LevelMarkersDrawing(level, fixture.getShapes(), null));
+                     () -> new LevelMarkersDrawing(null, shapes, font));
+        assertThrows(IllegalArgumentException.class, () -> new LevelMarkersDrawing(level, null, font));
+        assertThrows(IllegalArgumentException.class, () -> new LevelMarkersDrawing(level, shapes, null));
         assertThrows(IllegalArgumentException.class, () -> drawing.draw(null, VIEW));
         assertThrows(IllegalArgumentException.class, () -> drawing.draw(commands, null));
         assertEquals(0, new LevelMarkersDrawing(level, fixture.getShapes(), fixture.getFont()).draw(commands, VIEW));

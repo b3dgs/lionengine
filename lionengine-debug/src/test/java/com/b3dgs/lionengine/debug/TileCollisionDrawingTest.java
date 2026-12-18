@@ -28,9 +28,11 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.camera.ViewTransform;
+import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -488,12 +490,14 @@ final class TileCollisionDrawingTest
         assertThrows(IllegalArgumentException.class, () -> drawing.setMarkColor(TileCollisionDrawing.MARK_COUNT, 0));
         assertThrows(IllegalArgumentException.class, () -> drawing.getMarkColor(TileCollisionDrawing.MARK_COUNT));
         assertThrows(IllegalArgumentException.class, () -> drawing.setMarkNames(null));
+        final Shapes shapes = fixture.getShapes();
+        final BitmapFont font = fixture.getFont();
         assertThrows(IllegalArgumentException.class,
-                     () -> new TileCollisionDrawing(null, marks, fixture.getShapes(), fixture.getFont()));
+                     () -> new TileCollisionDrawing(null, marks, shapes, font));
         assertThrows(IllegalArgumentException.class,
-                     () -> new TileCollisionDrawing(map, marks, null, fixture.getFont()));
+                     () -> new TileCollisionDrawing(map, marks, null, font));
         assertThrows(IllegalArgumentException.class,
-                     () -> new TileCollisionDrawing(map, marks, fixture.getShapes(), null));
+                     () -> new TileCollisionDrawing(map, marks, shapes, null));
         assertThrows(IllegalArgumentException.class,
                      () -> drawing.draw(null, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT));
         assertThrows(IllegalArgumentException.class,

@@ -131,6 +131,17 @@ final class ThemeLoaderTest
         assertEquals(100, definition.getHorizon());
         assertEquals(1, definition.getBackground().getParallaxCount());
         assertEquals(200, definition.getWater().getLine());
+        assertEquals(0, files.provider.getUnclosed());
+    }
+
+    /**
+     * The sky, the gradation and the tints of a file with every member give their values.
+     */
+    @Test
+    void testFullGroups()
+    {
+        final ThemeDefinition definition = files.define(ThemeFixture.FIRST, FULL);
+
         final ThemeSky sky = definition.getSky();
         assertEquals(10, sky.getBand());
         assertEquals(0x000000, sky.getColor(80, 100, 8));
@@ -152,7 +163,6 @@ final class ThemeLoaderTest
         assertEquals(1, tints.indexOf("foreground"));
         assertEquals(-1, tints.indexOf("background"));
         assertEquals(-1, tints.indexOf(null));
-        assertEquals(0, files.provider.getUnclosed());
     }
 
     /**

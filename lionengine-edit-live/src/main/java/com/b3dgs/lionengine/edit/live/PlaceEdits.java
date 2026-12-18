@@ -160,14 +160,26 @@ final class PlaceEdits
         {
             if (layers.get(i) instanceof final ObjectLayer objects)
             {
-                final List<LevelEntry> entries = objects.entries();
-                for (int j = 0; j < entries.size(); j++)
-                {
-                    if (!(i == layer && j == index) && entries.get(j).name().equals(name))
-                    {
-                        throw new IllegalArgumentException(ERROR_ENTRY + name);
-                    }
-                }
+                checkEntry(objects.entries(), name, i == layer ? index : -1);
+            }
+        }
+    }
+
+    /**
+     * Checks that no other entry of an object layer has a name.
+     *
+     * @param entries The entries of the layer.
+     * @param name The name.
+     * @param skipped The index of the entry replaced, {@code -1} for none.
+     * @throws IllegalArgumentException If another entry has the name.
+     */
+    private static void checkEntry(List<LevelEntry> entries, String name, int skipped)
+    {
+        for (int j = 0; j < entries.size(); j++)
+        {
+            if (j != skipped && entries.get(j).name().equals(name))
+            {
+                throw new IllegalArgumentException(ERROR_ENTRY + name);
             }
         }
     }
@@ -188,14 +200,26 @@ final class PlaceEdits
         {
             if (layers.get(i) instanceof final ObjectLayer objects)
             {
-                final List<LevelCheckpoint> checkpoints = objects.checkpoints();
-                for (int j = 0; j < checkpoints.size(); j++)
-                {
-                    if (!(i == layer && j == index) && checkpoints.get(j).order() == order)
-                    {
-                        throw new IllegalArgumentException(ERROR_ORDER + order);
-                    }
-                }
+                checkOrder(objects.checkpoints(), order, i == layer ? index : -1);
+            }
+        }
+    }
+
+    /**
+     * Checks that no other checkpoint of an object layer has an order.
+     *
+     * @param checkpoints The checkpoints of the layer.
+     * @param order The order.
+     * @param skipped The index of the checkpoint replaced, {@code -1} for none.
+     * @throws IllegalArgumentException If another checkpoint has the order.
+     */
+    private static void checkOrder(List<LevelCheckpoint> checkpoints, int order, int skipped)
+    {
+        for (int j = 0; j < checkpoints.size(); j++)
+        {
+            if (j != skipped && checkpoints.get(j).order() == order)
+            {
+                throw new IllegalArgumentException(ERROR_ORDER + order);
             }
         }
     }

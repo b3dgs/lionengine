@@ -179,7 +179,7 @@ public final class TileBlock
     /** The own marks, row by row from the bottom, {@code null} for none. */
     private final int[] marks;
     /** The name of each side, by index of side, {@code null} for none. */
-    private final String[] sides;
+    private final String[] names;
 
     /**
      * Creates a block without named side.
@@ -207,11 +207,11 @@ public final class TileBlock
      * @param height The height in cells.
      * @param values The values, checked.
      * @param marks The own marks, {@code null} for none.
-     * @param sides The names of the sides, owned by the block.
+     * @param sideNames The names of the sides, owned by the block.
      * @throws IllegalArgumentException If the name is {@code null} or of another length, or the marks are of another
      *             number.
      */
-    private TileBlock(String name, int width, int height, int[] values, int[] marks, String[] sides)
+    private TileBlock(String name, int width, int height, int[] values, int[] marks, String[] sideNames)
     {
         super();
 
@@ -226,7 +226,7 @@ public final class TileBlock
         this.height = height;
         this.values = values.clone();
         this.marks = hasMark(marks) ? marks.clone() : null;
-        this.sides = sides;
+        this.names = sideNames;
     }
 
     /**
@@ -362,7 +362,7 @@ public final class TileBlock
      */
     public String getSide(int side)
     {
-        return sides[sideIndex(side)];
+        return names[sideIndex(side)];
     }
 
     /**
@@ -382,7 +382,7 @@ public final class TileBlock
         {
             checkName(sideName, "Side");
         }
-        final String[] named = sides.clone();
+        final String[] named = names.clone();
         named[index] = sideName;
         return new TileBlock(name, width, height, values, marks, named);
     }
@@ -400,11 +400,11 @@ public final class TileBlock
      */
     public boolean meets(int side, TileBlock other)
     {
-        final String own = getSide(side);
         if (other == null)
         {
             throw new IllegalArgumentException("Other block is null");
         }
+        final String own = getSide(side);
         return own != null && own.equals(other.getSide(opposite(side)));
     }
 
@@ -483,7 +483,7 @@ public final class TileBlock
             equal = shape
                     && Arrays.equals(values, other.values)
                     && Arrays.equals(marks, other.marks)
-                    && Arrays.equals(sides, other.sides);
+                    && Arrays.equals(names, other.names);
         }
         else
         {
@@ -498,7 +498,7 @@ public final class TileBlock
         return Objects.hash(name, Integer.valueOf(width), Integer.valueOf(height))
                + Arrays.hashCode(values)
                + Arrays.hashCode(marks)
-               + Arrays.hashCode(sides);
+               + Arrays.hashCode(names);
     }
 
     @Override

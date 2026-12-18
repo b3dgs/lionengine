@@ -227,7 +227,8 @@ final class TileBlocksLoaderTest
         assertThrows(DefinitionException.class, () -> loader.load(BLOCKS));
         provider.put(BLOCKS, TiledJson.utf8(HEADER + END.replace("]", "], \"extra\": 1")));
         assertThrows(DefinitionException.class, () -> loader.load(BLOCKS));
-        assertThrows(ResourceException.class, () -> loader.load(new ResourceKey("tiles/none.json")));
+        final ResourceKey none = new ResourceKey("tiles/none.json");
+        assertThrows(ResourceException.class, () -> loader.load(none));
     }
 
     /**
@@ -240,7 +241,8 @@ final class TileBlocksLoaderTest
         assertThrows(IllegalArgumentException.class, () -> new TileBlocksLoader(null));
         assertThrows(IllegalArgumentException.class, () -> new TileBlocksLoader(resources, null));
         assertThrows(IllegalArgumentException.class, () -> loader.load(null));
-        assertThrows(IllegalArgumentException.class, () -> new TileBlocksWriter().write(null));
+        final TileBlocksWriter writer = new TileBlocksWriter();
+        assertThrows(IllegalArgumentException.class, () -> writer.write(null));
         assertThrows(IllegalArgumentException.class, () -> new TileBlocks(null));
         assertSame(TileBlocksSchema.SCHEMA, TileBlocksLoader.getSchema());
         assertEquals(Configuration.FORMAT, TileBlocksLoader.getSchema().get(0).getName());

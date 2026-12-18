@@ -189,9 +189,7 @@ final class LevelBrushBlocksTest
 
     /**
      * Test the blocks: the select tool selects a rectangle of the tile layer, cut into a new blocks file listed at
-     * once, then into the same file again; a name given twice refused in the palette; a cut without rectangle refused;
-     * a cut into a blocks file of the project is one group of its document; the block tool puts a block as one group,
-     * its marks with its cells, undone and redone as one.
+     * once, then into the same file again; a name given twice refused in the palette.
      *
      * @param temp The copy of the project.
      * @throws IOException If a file cannot be copied.
@@ -227,6 +225,38 @@ final class LevelBrushBlocksTest
         questions.setTexts(FLOOR);
         assertFalse(blocks.cut());
         assertTrue(palette.getRefusal().getText().startsWith(LevelTab.NOT_APPLIED), palette.getRefusal()::getText);
+    }
+
+    /**
+     * Opens the level, selects the first two cells of its tile layer with the select tool.
+     *
+     * @param temp The copy of the project.
+     * @return The tab.
+     * @throws IOException If a file cannot be copied.
+     */
+    private LevelTab openSelected(Path temp) throws IOException
+    {
+        final LevelTab tab = open(temp);
+        tab.getLayers().select(GROUND);
+        tab.getControls().setTool(LevelTool.SELECT);
+        assertFalse(LevelObjectsTest.drag(tab, new double[] {0.5, 0.5}, new double[] {1.5, 0.5}, false),
+                    "a selection applies no group");
+        return tab;
+    }
+
+    /**
+     * Test the blocks: a cut without rectangle refused; a cut into a blocks file of the project is one group of its
+     * document; the block tool puts a block as one group, its marks with its cells, undone and redone as one.
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testBlocksOfProject(@TempDir Path temp) throws IOException
+    {
+        final LevelTab tab = openSelected(temp);
+        final BlockTools blocks = tab.getSides().getMarkers().getBlocks();
+        final BlockPalette palette = blocks.getPalette();
 
         final File project = temp.resolve(PROJECT).toFile();
         questions.setAnswers(PROJECT);

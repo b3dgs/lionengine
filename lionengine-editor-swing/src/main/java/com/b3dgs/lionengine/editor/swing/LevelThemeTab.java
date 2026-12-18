@@ -193,7 +193,7 @@ final class LevelThemeTab implements PreviewTab
      */
     boolean chooseSecond()
     {
-        final String key = ask(SECOND, ThemeLoader.FORMAT, workspace.getDocument(file).getKey().path());
+        final String key = ask(SECOND, ThemeLoader.FORMAT, getDocument().getKey().path());
         boolean chosen = false;
         if (key != null)
         {
@@ -222,7 +222,7 @@ final class LevelThemeTab implements PreviewTab
         }
         catch (final DefinitionException | ResourceException | ImageDecodingException | IllegalArgumentException cause)
         {
-            showRefusal(LevelThemeGeneration.NOT_GENERATED + cause.getMessage());
+            showRefusal(LevelThemeGeneration.NOT_GENERATED + Refusals.describe(cause));
         }
         return group != null && apply(group);
     }
@@ -412,6 +412,22 @@ final class LevelThemeTab implements PreviewTab
     }
 
     /**
+     * Returns the document of the tab.
+     *
+     * @return The document, which the workspace keeps open as long as the tab is shown.
+     * @throws IllegalStateException If the workspace does not hold the document any more.
+     */
+    private EditDocument getDocument()
+    {
+        final EditDocument document = workspace.getDocument(file);
+        if (document == null)
+        {
+            throw new IllegalStateException("Document is not open: " + file);
+        }
+        return document;
+    }
+
+    /**
      * Asks a file of a format among those of the folder of the resources of the document.
      *
      * @param question The question.
@@ -421,7 +437,7 @@ final class LevelThemeTab implements PreviewTab
      */
     private String ask(String question, String format, String excluded)
     {
-        final File folder = ProjectPaths.getResourceFolder(file, workspace.getDocument(file).getKey());
+        final File folder = ProjectPaths.getResourceFolder(file, getDocument().getKey());
         final List<String> keys = new ArrayList<>();
         keys.add(NONE);
         for (final String key : ProjectPaths.getKeys(workspace, folder, format))
@@ -443,7 +459,7 @@ final class LevelThemeTab implements PreviewTab
      */
     private boolean isFile(Path path, ResourceKey key)
     {
-        final File folder = ProjectPaths.getResourceFolder(file, workspace.getDocument(file).getKey());
+        final File folder = ProjectPaths.getResourceFolder(file, getDocument().getKey());
         return path.equals(new File(folder, key.path()).toPath().toAbsolutePath().normalize());
     }
 
@@ -463,7 +479,7 @@ final class LevelThemeTab implements PreviewTab
         }
         catch (final DefinitionException | ResourceException cause)
         {
-            showRefusal(LevelThemeGeneration.NOT_GENERATED + cause.getMessage());
+            showRefusal(LevelThemeGeneration.NOT_GENERATED + Refusals.describe(cause));
         }
         return applied;
     }

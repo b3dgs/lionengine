@@ -98,9 +98,9 @@ final class ThemeTest
     {
         assertEquals(Theme.SKY_LAYER, band.getLayer());
         assertEquals(0.0F, band.getX());
-        assertEquals(top, band.getY());
-        assertEquals(ThemeFixture.WIDTH, band.getScaleX());
-        assertEquals(height, band.getScaleY());
+        assertEquals((float) top, band.getY());
+        assertEquals((float) ThemeFixture.WIDTH, band.getScaleX());
+        assertEquals((float) height, band.getScaleY());
         assertEquals(argb, band.getTint(), Integer.toHexString(band.getTint()));
     }
 

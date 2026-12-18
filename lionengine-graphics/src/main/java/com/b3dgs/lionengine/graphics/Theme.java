@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.graphics;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
  * The theme of a level, built from a {@link ThemeDefinition} (REQ-RASTER-006, ADR-0439, features/themes.md): its sky,
@@ -161,26 +162,32 @@ public final class Theme implements AutoCloseable
         shapes.layer(SKY_LAYER);
         Background loaded = null;
         LinePalette created = null;
-        boolean done = false;
         try
         {
             loaded = definition.getBackground() == null ? null : new Background(definition.getBackground(), cache);
             created = createLinePalette(definition, textures, lines);
-            done = true;
         }
-        finally
+        catch (final ResourceException | UnsupportedOperationException | IllegalArgumentException exception)
         {
-            if (!done)
-            {
-                shapes.close();
-                if (loaded != null)
-                {
-                    loaded.close();
-                }
-            }
+            release(loaded);
+            throw exception;
         }
         background = loaded;
         linePalette = created;
+    }
+
+    /**
+     * Releases what the constructor created when it fails.
+     *
+     * @param loaded The background created so far, {@code null} for none.
+     */
+    private void release(Background loaded)
+    {
+        shapes.close();
+        if (loaded != null)
+        {
+            loaded.close();
+        }
     }
 
     /**

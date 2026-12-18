@@ -95,9 +95,9 @@ public final class ThemeFadeExample implements AutoCloseable
     private static final int RISE = 3;
 
     /** The theme of the day. */
-    private final Theme day;
+    private final Theme dayTheme;
     /** The theme of the dusk. */
-    private final Theme dusk;
+    private final Theme duskTheme;
     /** The fade from the day to the dusk. */
     private final ThemeFade fade;
     /** The sheets of the level. */
@@ -109,7 +109,7 @@ public final class ThemeFadeExample implements AutoCloseable
     /** The row of the line palette each line of the frame takes. */
     private final LineProgram program;
     /** Number of steps played. */
-    private int step;
+    private int stepsPlayed;
 
     /**
      * Creates the example: reads both themes and the files they name, makes the fade, and builds the level over the
@@ -126,9 +126,9 @@ public final class ThemeFadeExample implements AutoCloseable
         super();
 
         // #region theme-fade
-        day = new Theme(ThemeLoader.load(resources, DAY), cache, textures, HEIGHT);
-        dusk = new Theme(ThemeLoader.load(resources, DUSK), cache, textures, HEIGHT);
-        fade = new ThemeFade(day, dusk);
+        dayTheme = new Theme(ThemeLoader.load(resources, DAY), cache, textures, HEIGHT);
+        duskTheme = new Theme(ThemeLoader.load(resources, DUSK), cache, textures, HEIGHT);
+        fade = new ThemeFade(dayTheme, duskTheme);
         // #endregion theme-fade
 
         sheets = new SheetGroup(cache);
@@ -150,7 +150,7 @@ public final class ThemeFadeExample implements AutoCloseable
      */
     public void update()
     {
-        step = (step + 1) % (2 * TRAVEL);
+        stepsPlayed = (stepsPlayed + 1) % (2 * TRAVEL);
         // #region theme-follow
         fade.follow(FADE_FROM, FADE_TO, getCameraX());
         fade.advance(STEP);
@@ -178,7 +178,7 @@ public final class ThemeFadeExample implements AutoCloseable
      */
     public int getCameraX()
     {
-        return step <= TRAVEL ? step : 2 * TRAVEL - step;
+        return stepsPlayed <= TRAVEL ? stepsPlayed : 2 * TRAVEL - stepsPlayed;
     }
 
     /**
@@ -223,8 +223,8 @@ public final class ThemeFadeExample implements AutoCloseable
             map.close();
             indexMap.release();
             sheets.release();
-            dusk.close();
-            day.close();
+            duskTheme.close();
+            dayTheme.close();
         }
     }
 

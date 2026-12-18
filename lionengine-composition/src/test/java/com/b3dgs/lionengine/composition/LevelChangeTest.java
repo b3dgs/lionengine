@@ -158,7 +158,7 @@ final class LevelChangeTest
         traits.register("lionengine:transformable", transformables, Transformable.FACTORY);
         collision = new CollisionSystem(world, transformables, collidables, movables, jumpables, null);
         final Registry<LevelObjectKind> kinds = new Registry<>();
-        kinds.register("game:coin", values -> (x, y) -> coin(x, y));
+        kinds.register("game:coin", values -> this::coin);
         builder = new LevelObjects(resources, traits, kinds, world);
     }
 
@@ -318,8 +318,9 @@ final class LevelChangeTest
         final long[] oldIds = change.change(first, null, null);
         final LevelPreload second = preload(SECOND);
 
-        assertThrows(DefinitionException.class,
-                     () -> change.change(second, oldIds, first.getMaps(), new LevelOffset(5.0, 5.0)));
+        final LevelMaps oldMaps = first.getMaps();
+        final LevelOffset offset = new LevelOffset(5.0, 5.0);
+        assertThrows(DefinitionException.class, () -> change.change(second, oldIds, oldMaps, offset));
 
         assertEquals(3, world.getObjectCount());
         assertTrue(world.isAlive(oldIds[0]));

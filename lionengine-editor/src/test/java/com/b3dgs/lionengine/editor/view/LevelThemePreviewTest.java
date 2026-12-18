@@ -49,6 +49,7 @@ import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.graphics.Theme;
 import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StreamProvider;
@@ -375,9 +376,11 @@ final class LevelThemePreviewTest
     /**
      * Test the reload after a change of the document: the sky follows, the level, the second theme and the weight
      * stay; a change the preview cannot build is refused and leaves the view as it was.
+     *
+     * @throws IOException If the file of a theme cannot be read.
      */
     @Test
-    void testReload()
+    void testReload() throws IOException
     {
         assertTrue(preview.setLevel(LEVEL, resources));
         assertTrue(preview.setSecond(DUSK));
@@ -406,7 +409,8 @@ final class LevelThemePreviewTest
         assertNull(preview.getRefusal());
 
         assertThrows(IllegalArgumentException.class, () -> preview.reload(null));
-        assertThrows(IllegalArgumentException.class, () -> preview.reload(open(DUSK)));
+        final EditDocument dusk = open(DUSK);
+        assertThrows(IllegalArgumentException.class, () -> preview.reload(dusk));
     }
 
     /**
@@ -436,17 +440,18 @@ final class LevelThemePreviewTest
         final EditorRegistry reg = registry;
         final Resources files = resources;
         final EditDocument doc = document;
+        final TextureStore textures = backend.getTextureStore();
         assertThrows(IllegalArgumentException.class,
-                     () -> new LevelThemePreview(null, reg, files, backend.getTextureStore(), WIDTH, HEIGHT));
+                     () -> new LevelThemePreview(null, reg, files, textures, WIDTH, HEIGHT));
         assertThrows(IllegalArgumentException.class,
-                     () -> new LevelThemePreview(doc, null, files, backend.getTextureStore(), WIDTH, HEIGHT));
+                     () -> new LevelThemePreview(doc, null, files, textures, WIDTH, HEIGHT));
         assertThrows(IllegalArgumentException.class,
-                     () -> new LevelThemePreview(doc, reg, null, backend.getTextureStore(), WIDTH, HEIGHT));
+                     () -> new LevelThemePreview(doc, reg, null, textures, WIDTH, HEIGHT));
         assertThrows(IllegalArgumentException.class, () -> new LevelThemePreview(doc, reg, files, null, WIDTH, HEIGHT));
         assertThrows(IllegalArgumentException.class,
-                     () -> new LevelThemePreview(doc, reg, files, backend.getTextureStore(), 0, HEIGHT));
+                     () -> new LevelThemePreview(doc, reg, files, textures, 0, HEIGHT));
         assertThrows(IllegalArgumentException.class,
-                     () -> new LevelThemePreview(doc, reg, files, backend.getTextureStore(), WIDTH, 0));
+                     () -> new LevelThemePreview(doc, reg, files, textures, WIDTH, 0));
 
         preview.close();
         preview.close();
@@ -464,11 +469,9 @@ final class LevelThemePreviewTest
 
     /**
      * Test the preview of a document that is not a theme is refused.
-     *
-     * @throws IOException If a file cannot be read.
      */
     @Test
-    void testNotATheme() throws IOException
+    void testNotATheme()
     {
         final EditFormat format = new EditFormat("lionengine.particles", new Schema(), (r, s, k) ->
         {
@@ -477,7 +480,8 @@ final class LevelThemePreviewTest
         final byte[] text = "{\"format\": \"lionengine.particles\", \"version\": 1}".getBytes(UTF_8);
         final EditDocument other = EditDocument.open(text, new ResourceKey("test/particles.json"), format, resources);
 
+        final TextureStore textures = backend.getTextureStore();
         assertThrows(IllegalArgumentException.class,
-                     () -> new LevelThemePreview(other, registry, resources, backend.getTextureStore(), WIDTH, HEIGHT));
+                     () -> new LevelThemePreview(other, registry, resources, textures, WIDTH, HEIGHT));
     }
 }

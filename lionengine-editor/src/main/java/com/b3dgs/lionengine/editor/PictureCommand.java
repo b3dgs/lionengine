@@ -86,13 +86,13 @@ final class PictureCommand
     /** The standard error. */
     private final PrintStream err;
     /** The picture, the tileset and the folder, in order. */
-    private final List<String> files = new ArrayList<>();
+    private final List<String> paths = new ArrayList<>();
     /** The tile size, {@code null} if not given. */
     private String tileSize;
     /** The tolerance, {@code null} if not given. */
-    private String tolerance;
+    private String toleranceText;
     /** The background color, {@code null} if not given. */
-    private String background;
+    private String backgroundText;
 
     /**
      * Creates the command.
@@ -154,11 +154,11 @@ final class PictureCommand
             }
             else
             {
-                files.add(arg);
+                paths.add(arg);
                 i++;
             }
         }
-        if (error == null && files.size() != FILES)
+        if (error == null && paths.size() != FILES)
         {
             error = "The picture, the tileset and the folder must be given";
         }
@@ -183,13 +183,13 @@ final class PictureCommand
         {
             tileSize = value;
         }
-        else if (TOLERANCE.equals(name) && tolerance == null)
+        else if (TOLERANCE.equals(name) && toleranceText == null)
         {
-            tolerance = value;
+            toleranceText = value;
         }
-        else if (BACKGROUND.equals(name) && background == null)
+        else if (BACKGROUND.equals(name) && backgroundText == null)
         {
-            background = value;
+            backgroundText = value;
         }
         else
         {
@@ -206,13 +206,13 @@ final class PictureCommand
     private int importPicture()
     {
         int code = CommandLine.USAGE;
-        final String picture = files.get(0);
+        final String picture = paths.get(0);
         try
         {
             final PictureReport report = new PictureImporter(registry).importPicture(new File(picture),
-                                                                                     new File(files.get(1)),
+                                                                                     new File(paths.get(1)),
                                                                                      options(),
-                                                                                     new File(files.get(2)));
+                                                                                     new File(paths.get(2)));
             for (final PictureReport.Cell cell : report.notFound())
             {
                 out.println(describe(picture, cell));
@@ -228,11 +228,11 @@ final class PictureCommand
         }
         catch (final FileAlreadyExistsException exception)
         {
-            refused("File already exists with other bytes, not written over: " + exception.getFile());
+            refused("File already exists with other bytes, not written over: " + ValidateCommand.describe(exception));
         }
         catch (final NoSuchFileException exception)
         {
-            refused("No such file or folder: " + exception.getFile());
+            refused("No such file or folder: " + ValidateCommand.describe(exception));
         }
         catch (final IOException exception)
         {
@@ -258,8 +258,9 @@ final class PictureCommand
         try
         {
             final double size = tileSize == null ? defaults.tileSize() : Double.parseDouble(tileSize);
-            final int accepted = tolerance == null ? defaults.tolerance() : Integer.parseInt(tolerance);
-            return new PictureImporter.Options(size, accepted, background == null ? defaults.background() : color());
+            final int accepted = toleranceText == null ? defaults.tolerance() : Integer.parseInt(toleranceText);
+            final int fill = backgroundText == null ? defaults.background() : color();
+            return new PictureImporter.Options(size, accepted, fill);
         }
         catch (final NumberFormatException exception)
         {
@@ -275,10 +276,10 @@ final class PictureCommand
      */
     private int color()
     {
-        final String text = background.strip().toLowerCase(Locale.ROOT);
+        final String text = backgroundText.strip().toLowerCase(Locale.ROOT);
         if (!text.startsWith(HASH) || text.length() != HASH.length() + DIGITS)
         {
-            throw new IllegalArgumentException("Not a color #rrggbb: " + background);
+            throw new IllegalArgumentException("Not a color #rrggbb: " + backgroundText);
         }
         return Integer.parseInt(text.substring(HASH.length()), HEX);
     }

@@ -376,8 +376,7 @@ public final class TileAdjacency
             }
             else
             {
-                final int i = index.intValue();
-                counts[i] = increment(counts[i]);
+                counts[index] = increment(counts[index]);
             }
         }
     }

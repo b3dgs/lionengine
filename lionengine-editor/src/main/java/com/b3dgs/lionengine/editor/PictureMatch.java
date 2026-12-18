@@ -21,7 +21,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngDecoder;
@@ -32,7 +34,6 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.file.FileProvider;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
-import com.b3dgs.lionengine.tilemap.TilesetDefinition;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
@@ -82,19 +83,12 @@ final class PictureMatch
         final SheetGroup group = SheetReader.group(resources);
         try
         {
-            final TilesetDefinition definition = new TilesetLoader(resources).load(group, key);
-            final SpriteSheet sheet = group.get(key);
-            if (pixels.getWidth() % sheet.getCellWidth() != 0 || pixels.getHeight() % sheet.getCellHeight() != 0)
-            {
-                throw new IllegalArgumentException("Picture size " + pixels.getWidth() + BY + pixels.getHeight()
-                                                   + " is not a whole multiple of the cell size "
-                                                   + sheet.getCellWidth() + BY + sheet.getCellHeight() + ": "
-                                                   + picture);
-            }
-            final PictureMatch match = new PictureMatch(sheet,
-                                                        definition.getTileCount(),
+            final int tileCount = new TilesetLoader(resources).load(group, key).getTileCount();
+            final PictureMatch match = new PictureMatch(group.get(key),
+                                                        tileCount,
                                                         options.tolerance(),
                                                         options.background());
+            match.checkSize(pixels, picture);
             return match.match(key, pixels);
         }
         finally
@@ -168,28 +162,66 @@ final class PictureMatch
         final List<PictureReport.Cell> missing = new ArrayList<>();
         for (int row = 0; row < rows; row++)
         {
-            for (int column = 0; column < columns; column++)
+            matchRow(picture, row, rows, found, orientations, missing);
+        }
+        return new Result(tileset, columns, rows, found, orientations, missing);
+    }
+
+    /**
+     * Checks that the size of a picture is a whole multiple of the cell size.
+     *
+     * @param pixels The picture.
+     * @param picture The picture file, named in the error.
+     * @throws IllegalArgumentException If it is not.
+     */
+    private void checkSize(PixelBuffer pixels, File picture)
+    {
+        if (pixels.getWidth() % width != 0 || pixels.getHeight() % height != 0)
+        {
+            throw new IllegalArgumentException("Picture size " + pixels.getWidth() + BY + pixels.getHeight()
+                                               + " is not a whole multiple of the cell size " + width + BY + height
+                                               + ": " + picture);
+        }
+    }
+
+    /**
+     * Matches the cells of a row of a picture.
+     *
+     * @param picture The picture.
+     * @param row The row, from the top.
+     * @param rows The height of the picture, in cells.
+     * @param found The tile of each cell, rows from the bottom, written.
+     * @param orientations The orientation of each cell, written.
+     * @param missing The cells not found, added.
+     */
+    private void matchRow(PixelBuffer picture,
+                          int row,
+                          int rows,
+                          int[] found,
+                          int[] orientations,
+                          List<PictureReport.Cell> missing)
+    {
+        final int columns = picture.getWidth() / width;
+        for (int column = 0; column < columns; column++)
+        {
+            final int[] cell = cell(picture, column * width, row * height);
+            final int ty = rows - 1 - row;
+            final int index = ty * columns + column;
+            found[index] = TileMap.EMPTY;
+            if (!isBackground(cell))
             {
-                final int[] cell = cell(picture, column * width, row * height);
-                final int ty = rows - 1 - row;
-                final int index = ty * columns + column;
-                found[index] = TileMap.EMPTY;
-                if (!isBackground(cell))
+                final int best = best(cell);
+                if (best < 0)
                 {
-                    final int best = best(cell);
-                    if (best < 0)
-                    {
-                        missing.add(new PictureReport.Cell(column, ty, column * width, row * height));
-                    }
-                    else
-                    {
-                        found[index] = best / TileOrientation.COUNT;
-                        orientations[index] = best % TileOrientation.COUNT;
-                    }
+                    missing.add(new PictureReport.Cell(column, ty, column * width, row * height));
+                }
+                else
+                {
+                    found[index] = best / TileOrientation.COUNT;
+                    orientations[index] = best % TileOrientation.COUNT;
                 }
             }
         }
-        return new Result(tileset, columns, rows, found, orientations, missing);
     }
 
     /**
@@ -328,6 +360,35 @@ final class PictureMatch
     record Result(ResourceKey tileset,
                   int columns, int rows, int[] tiles, int[] orientations, List<PictureReport.Cell> missing)
     {
-        // Value type.
+        @Override
+        public boolean equals(Object object)
+        {
+            return object instanceof Result(ResourceKey key,
+                                            int columnCount,
+                                            int rowCount,
+                                            int[] found,
+                                            int[] turned,
+                                            List<PictureReport.Cell> lost)
+                   && tileset.equals(key)
+                   && columns == columnCount
+                   && rows == rowCount
+                   && Arrays.equals(tiles, found)
+                   && Arrays.equals(orientations, turned)
+                   && missing.equals(lost);
+        }
+
+        @Override
+        public int hashCode()
+        {
+            return Objects.hash(tileset, columns, rows, Arrays.hashCode(tiles), Arrays.hashCode(orientations), missing);
+        }
+
+        @Override
+        public String toString()
+        {
+            return "Result[tileset=" + tileset + ", columns=" + columns + ", rows=" + rows + ", tiles="
+                   + Arrays.toString(tiles) + ", orientations=" + Arrays.toString(orientations) + ", missing="
+                   + missing + "]";
+        }
     }
 }

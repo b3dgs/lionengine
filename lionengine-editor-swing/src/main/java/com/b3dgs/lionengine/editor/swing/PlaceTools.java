@@ -78,22 +78,27 @@ final class PlaceTools
      */
     private static int count(ObjectLayer objects, LevelTool kind, int count)
     {
+        return switch (kind)
+        {
+            case ENTRY -> count + objects.entries().size();
+            case EXIT -> count + objects.exits().size();
+            default -> nextOrder(objects.checkpoints(), count);
+        };
+    }
+
+    /**
+     * Returns the highest order of checkpoints plus one.
+     *
+     * @param checkpoints The checkpoints.
+     * @param count The count so far.
+     * @return The highest order plus one, or the count if it is higher.
+     */
+    private static int nextOrder(List<LevelCheckpoint> checkpoints, int count)
+    {
         int result = count;
-        if (kind == LevelTool.ENTRY)
+        for (int j = 0; j < checkpoints.size(); j++)
         {
-            result += objects.entries().size();
-        }
-        else if (kind == LevelTool.EXIT)
-        {
-            result += objects.exits().size();
-        }
-        else
-        {
-            final List<LevelCheckpoint> checkpoints = objects.checkpoints();
-            for (int j = 0; j < checkpoints.size(); j++)
-            {
-                result = Math.max(result, checkpoints.get(j).order() + 1);
-            }
+            result = Math.max(result, checkpoints.get(j).order() + 1);
         }
         return result;
     }
@@ -472,19 +477,12 @@ final class PlaceTools
         final ObjectLayer objects = done ? new PlaceItem(kind, layer, 0).getLayer(preview.getLevel()) : null;
         if (objects != null)
         {
-            final int size;
-            if (kind == LevelTool.ENTRY)
+            final int size = switch (kind)
             {
-                size = objects.entries().size();
-            }
-            else if (kind == LevelTool.CHECKPOINT)
-            {
-                size = objects.checkpoints().size();
-            }
-            else
-            {
-                size = objects.exits().size();
-            }
+                case ENTRY -> objects.entries().size();
+                case CHECKPOINT -> objects.checkpoints().size();
+                default -> objects.exits().size();
+            };
             select(new PlaceItem(kind, layer, size - 1));
         }
     }

@@ -112,11 +112,11 @@ public final class LevelMarkersDrawing
     /** The shapes of the level. */
     private final List<LevelShape> levelShapes = new ArrayList<>();
     /** The entries of the level. */
-    private final List<LevelEntry> entries = new ArrayList<>();
+    private final List<LevelEntry> levelEntries = new ArrayList<>();
     /** The checkpoints of the level. */
-    private final List<LevelCheckpoint> checkpoints = new ArrayList<>();
+    private final List<LevelCheckpoint> levelCheckpoints = new ArrayList<>();
     /** The exits of the level. */
-    private final List<LevelExit> exits = new ArrayList<>();
+    private final List<LevelExit> levelExits = new ArrayList<>();
     /** The labels of the checkpoints. */
     private final List<String> checkpointLabels = new ArrayList<>();
     /** The labels of the exits. */
@@ -307,15 +307,15 @@ public final class LevelMarkersDrawing
     private void add(ObjectLayer layer)
     {
         levelShapes.addAll(layer.shapes());
-        entries.addAll(layer.entries());
+        levelEntries.addAll(layer.entries());
         for (final LevelCheckpoint checkpoint : layer.checkpoints())
         {
-            checkpoints.add(checkpoint);
+            levelCheckpoints.add(checkpoint);
             checkpointLabels.add(checkpoint.name() + ORDER + checkpoint.order());
         }
         for (final LevelExit exit : layer.exits())
         {
-            exits.add(exit);
+            levelExits.add(exit);
             exitLabels.add(exit.name() + TARGET + exit.level() + ENTRY + exit.entry());
         }
     }
@@ -375,12 +375,7 @@ public final class LevelMarkersDrawing
                 square(commands, view, coordinates.get(0).doubleValue(), coordinates.get(1).doubleValue());
                 break;
             case RECTANGLE:
-                outline(commands,
-                        view,
-                        coordinates.get(0).doubleValue(),
-                        coordinates.get(1).doubleValue(),
-                        coordinates.get(PAIR).doubleValue(),
-                        coordinates.get(PAIR + 1).doubleValue());
+                outline(commands, view, coordinates);
                 break;
             case POLYGON:
                 polyline(commands, view, coordinates, true);
@@ -441,6 +436,23 @@ public final class LevelMarkersDrawing
     }
 
     /**
+     * Draws the outline of a rectangle shape.
+     *
+     * @param commands The command buffer.
+     * @param view The view.
+     * @param coordinates The coordinates of the rectangle: its position, then its size, in meters.
+     */
+    private void outline(CommandBuffer commands, ViewTransform view, List<Double> coordinates)
+    {
+        outline(commands,
+                view,
+                coordinates.get(0).doubleValue(),
+                coordinates.get(1).doubleValue(),
+                coordinates.get(PAIR).doubleValue(),
+                coordinates.get(PAIR + 1).doubleValue());
+    }
+
+    /**
      * Draws a small square centered on a position.
      *
      * @param commands The command buffer.
@@ -450,12 +462,10 @@ public final class LevelMarkersDrawing
      */
     private void square(CommandBuffer commands, ViewTransform view, double x, double y)
     {
-        final float half = POINT / PAIR;
-        shapes.fillRectangle(commands,
-                             (float) view.toScreenX(x) - half,
-                             (float) view.toScreenY(y) - half,
-                             POINT,
-                             POINT);
+        final double half = (double) POINT / PAIR;
+        final float left = (float) (view.toScreenX(x) - half);
+        final float top = (float) (view.toScreenY(y) - half);
+        shapes.fillRectangle(commands, left, top, POINT, POINT);
     }
 
     /**
@@ -468,10 +478,14 @@ public final class LevelMarkersDrawing
      */
     private void cross(CommandBuffer commands, ViewTransform view, double x, double y)
     {
-        final float screenX = (float) view.toScreenX(x);
-        final float screenY = (float) view.toScreenY(y);
-        shapes.line(commands, screenX - CROSS, screenY, screenX + CROSS, screenY);
-        shapes.line(commands, screenX, screenY - CROSS, screenX, screenY + CROSS);
+        final double screenX = view.toScreenX(x);
+        final double screenY = view.toScreenY(y);
+        final float left = (float) (screenX - CROSS);
+        final float right = (float) (screenX + CROSS);
+        final float top = (float) (screenY - CROSS);
+        final float bottom = (float) (screenY + CROSS);
+        shapes.line(commands, left, (float) screenY, right, (float) screenY);
+        shapes.line(commands, (float) screenX, top, (float) screenX, bottom);
     }
 
     /**
@@ -485,9 +499,9 @@ public final class LevelMarkersDrawing
         if ((families & ENTRIES) != 0)
         {
             shapes.color(entriesColor);
-            for (int i = 0; i < entries.size(); i++)
+            for (int i = 0; i < levelEntries.size(); i++)
             {
-                final LevelEntry entry = entries.get(i);
+                final LevelEntry entry = levelEntries.get(i);
                 cross(commands, view, entry.x(), entry.y());
                 name(commands, entry.name(), view.toScreenX(entry.x()), view.toScreenY(entry.y()));
             }
@@ -505,9 +519,9 @@ public final class LevelMarkersDrawing
         if ((families & CHECKPOINTS) != 0)
         {
             shapes.color(checkpointsColor);
-            for (int i = 0; i < checkpoints.size(); i++)
+            for (int i = 0; i < levelCheckpoints.size(); i++)
             {
-                final LevelCheckpoint checkpoint = checkpoints.get(i);
+                final LevelCheckpoint checkpoint = levelCheckpoints.get(i);
                 final LevelArea area = checkpoint.area();
                 outline(commands, view, area.x(), area.y(), area.width(), area.height());
                 cross(commands, view, checkpoint.restartX(), checkpoint.restartY());
@@ -530,9 +544,9 @@ public final class LevelMarkersDrawing
         if ((families & EXITS) != 0)
         {
             shapes.color(exitsColor);
-            for (int i = 0; i < exits.size(); i++)
+            for (int i = 0; i < levelExits.size(); i++)
             {
-                final LevelArea area = exits.get(i).area();
+                final LevelArea area = levelExits.get(i).area();
                 outline(commands, view, area.x(), area.y(), area.width(), area.height());
                 name(commands, exitLabels.get(i), view.toScreenX(area.x()), view.toScreenY(area.y() + area.height()));
             }

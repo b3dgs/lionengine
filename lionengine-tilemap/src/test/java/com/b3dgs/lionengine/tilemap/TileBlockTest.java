@@ -168,14 +168,15 @@ final class TileBlockTest
         assertNotEquals(base, left);
         assertNotEquals(base, right);
         assertNotEquals(base, new Object());
-        assertEquals(base, base);
+        assertEquals(base, base.withSide(TileSides.LEFT, null));
         assertTrue(base.toString().contains("a"));
 
         assertThrows(IllegalArgumentException.class, () -> base.getSide(TileSides.LEFT | TileSides.TOP));
         assertThrows(IllegalArgumentException.class, () -> base.getSide(TileSides.NONE));
         assertThrows(IllegalArgumentException.class, () -> base.getSide(1 << 4));
         assertThrows(IllegalArgumentException.class, () -> base.withSide(TileSides.LEFT, ""));
-        assertThrows(IllegalArgumentException.class, () -> base.withSide(TileSides.LEFT, "x".repeat(65)));
+        final String tooLong = "x".repeat(65);
+        assertThrows(IllegalArgumentException.class, () -> base.withSide(TileSides.LEFT, tooLong));
         assertThrows(IllegalArgumentException.class, () -> base.meets(TileSides.LEFT, null));
     }
 

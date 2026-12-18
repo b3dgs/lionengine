@@ -186,10 +186,10 @@ final class LevelPlaceEditsTest
                                                               List.of());
         assertEquals(LevelEdits.SET_CELLS_AND_MARKS, cells.getLabel());
         assertEquals(2, cells.size());
-        assertThrows(IllegalArgumentException.class,
-                     () -> edits(document).setCells(GROUND, List.of(new LevelEdits.Cell(0, 0, 2, 0)), null));
-        assertThrows(IllegalArgumentException.class,
-                     () -> edits(document).setCells(THINGS, List.of(new LevelEdits.Cell(0, 0, 2, 0)), List.of()));
+        final LevelEdits latest = edits(document);
+        final List<LevelEdits.Cell> one = List.of(new LevelEdits.Cell(0, 0, 2, 0));
+        assertThrows(IllegalArgumentException.class, () -> latest.setCells(GROUND, one, null));
+        assertThrows(IllegalArgumentException.class, () -> latest.setCells(THINGS, one, List.of()));
     }
 
     /**
@@ -324,7 +324,8 @@ final class LevelPlaceEditsTest
         assertOperation(removed, 1, Operation.Kind.REMOVE, "/layers/1/checkpoints/1");
         roundTrip(document, removed);
         assertEquals(1, objects(document, THINGS).checkpoints().size());
-        assertThrows(IllegalArgumentException.class, () -> edits(document).removeCheckpoint(THINGS, 1));
+        final LevelEdits latest = edits(document);
+        assertThrows(IllegalArgumentException.class, () -> latest.removeCheckpoint(THINGS, 1));
     }
 
     /**
@@ -355,14 +356,16 @@ final class LevelPlaceEditsTest
         roundTrip(document, set);
         assertEquals(changed, objects(document, MARKERS).exits().get(0));
         assertEquals(1, edits(document).setExit(MARKERS, 0, changed).size());
-        assertThrows(IllegalArgumentException.class, () -> edits(document).setExit(MARKERS, 1, changed));
-        assertThrows(IllegalArgumentException.class, () -> edits(document).addExit(MARKERS, null));
+        final LevelEdits current = edits(document);
+        assertThrows(IllegalArgumentException.class, () -> current.setExit(MARKERS, 1, changed));
+        assertThrows(IllegalArgumentException.class, () -> current.addExit(MARKERS, null));
 
         final OperationGroup removed = edits(document).removeExit(MARKERS, 0);
         assertEquals(LevelEdits.REMOVE_EXIT, removed.getLabel());
         roundTrip(document, removed);
         assertTrue(objects(document, MARKERS).exits().isEmpty());
-        assertThrows(IllegalArgumentException.class, () -> edits(document).removeExit(MARKERS, 0));
+        final LevelEdits latest = edits(document);
+        assertThrows(IllegalArgumentException.class, () -> latest.removeExit(MARKERS, 0));
         assertMarkersKept(document);
     }
 

@@ -105,7 +105,7 @@ public final class LevelThemePreview implements ViewScene
     /** The key of the level chosen, {@code null} for none. */
     private ResourceKey level;
     /** The key of the second theme, {@code null} for none. */
-    private ResourceKey second;
+    private ResourceKey secondKey;
     /** Weight of the fade, in {@code [0, 1]}. */
     private double weight;
     /** Left column of the frame in the level. */
@@ -187,7 +187,7 @@ public final class LevelThemePreview implements ViewScene
         {
             throw new IllegalArgumentException("Not the document of " + key);
         }
-        return replace(next, second);
+        return replace(next, secondKey);
     }
 
     /**
@@ -247,7 +247,7 @@ public final class LevelThemePreview implements ViewScene
             {
                 next.close();
             }
-            refusal = cause.getMessage();
+            refusal = describe(cause);
             done = false;
         }
         return done;
@@ -422,7 +422,7 @@ public final class LevelThemePreview implements ViewScene
      */
     public ResourceKey getSecond()
     {
-        return second;
+        return secondKey;
     }
 
     /**
@@ -530,31 +530,55 @@ public final class LevelThemePreview implements ViewScene
         try
         {
             final LevelThemeSet created = create(source, next);
-            if (maps != null)
-            {
-                try
-                {
-                    maps.bind(cache, created.getLinePalette());
-                }
-                catch (final IllegalStateException | IllegalArgumentException cause)
-                {
-                    created.close();
-                    throw cause;
-                }
-            }
+            bindMaps(created);
             built.close();
             built = created;
             document = source;
-            second = next;
+            secondKey = next;
             refusal = null;
         }
         catch (final DefinitionException | ResourceException | ImageDecodingException | IllegalArgumentException
                      | UnsupportedOperationException | IllegalStateException cause)
         {
-            refusal = cause.getMessage();
+            refusal = describe(cause);
             replaced = false;
         }
         return replaced;
+    }
+
+    /**
+     * Binds the maps of the level chosen to the line palette of themes just built, closing them when it fails.
+     *
+     * @param created The themes built.
+     * @throws IllegalStateException If the maps are closed.
+     * @throws IllegalArgumentException If the palette does not suit the maps.
+     */
+    private void bindMaps(LevelThemeSet created)
+    {
+        if (maps != null)
+        {
+            try
+            {
+                maps.bind(cache, created.getLinePalette());
+            }
+            catch (final IllegalStateException | IllegalArgumentException cause)
+            {
+                created.close();
+                throw cause;
+            }
+        }
+    }
+
+    /**
+     * Describes a refusal.
+     *
+     * @param cause The refusal.
+     * @return Its message, the name of its class if it has none.
+     */
+    private static String describe(Exception cause)
+    {
+        final String message = cause.getMessage();
+        return message == null ? cause.getClass().getName() : message;
     }
 
     /**

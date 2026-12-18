@@ -208,7 +208,7 @@ final class LevelTab implements PreviewTab
         }
         catch (final DefinitionException | ResourceException | IllegalArgumentException exception)
         {
-            refused = String.valueOf(exception.getMessage());
+            refused = Refusals.describe(exception);
             showRefusal(NOT_APPLIED + refused);
         }
         return refused;

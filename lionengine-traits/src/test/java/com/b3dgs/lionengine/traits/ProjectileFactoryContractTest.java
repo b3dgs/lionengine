@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.traits;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -81,7 +82,7 @@ final class ProjectileFactoryContractTest extends TraitFactoryContract<Projectil
         assertEquals(3.0, trait.getSpeed(), EPSILON);
         assertEquals(Boolean.FALSE, Boolean.valueOf(trait.isAimed()));
         assertTrue(trait.isHittingTiles());
-        assertEquals(null, trait.getEffect());
+        assertNull(trait.getEffect());
     }
 
     @Override

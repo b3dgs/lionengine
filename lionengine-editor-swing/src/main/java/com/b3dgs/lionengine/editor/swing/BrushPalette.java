@@ -229,13 +229,12 @@ final class BrushPalette
     }
 
     /**
-     * The renderer of a list whose rows have a picture.
+     * The renderer of a list whose rows have a picture. Not meant to be serialized: no {@code serialVersionUID} is
+     * declared (Sonar S4926).
      */
+    @SuppressWarnings("serial")
     static final class IconRenderer extends DefaultListCellRenderer
     {
-        /** The version of the serialized form. */
-        private static final long serialVersionUID = 1L;
-
         /** The pictures, by row. */
         private transient List<Icon> icons = List.of();
 

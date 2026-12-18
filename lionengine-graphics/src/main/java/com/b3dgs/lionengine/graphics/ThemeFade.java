@@ -268,9 +268,9 @@ public final class ThemeFade implements AutoCloseable
         }
         else
         {
-            final float weight = (float) getWeight();
-            first.renderBackground(commands, scrollX, scrollY, width, height, 1.0F - weight);
-            second.renderBackground(commands, scrollX, scrollY, width, height, weight);
+            final double weight = getWeight();
+            first.renderBackground(commands, scrollX, scrollY, width, height, (float) (1.0 - weight));
+            second.renderBackground(commands, scrollX, scrollY, width, height, (float) weight);
         }
     }
 

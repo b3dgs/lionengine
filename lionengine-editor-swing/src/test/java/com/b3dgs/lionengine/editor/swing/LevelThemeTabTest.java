@@ -48,6 +48,7 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.editor.view.LevelThemePreview;
 import com.b3dgs.lionengine.graphics.ThemeLoader;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -591,7 +592,8 @@ final class LevelThemeTabTest
         assertFalse(tab.getRefusal().isVisible());
         assertNotNull(tab.getPreview().getFade());
         assertEquals(0, tab.getPreview().getCameraX());
-        assertThrows(IllegalArgumentException.class, () -> tab.getPreview().setWeight(2.0));
+        final LevelThemePreview preview = tab.getPreview();
+        assertThrows(IllegalArgumentException.class, () -> preview.setWeight(2.0));
     }
 
     /**

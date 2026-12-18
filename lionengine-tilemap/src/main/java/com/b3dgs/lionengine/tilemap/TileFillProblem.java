@@ -101,7 +101,7 @@ final class TileFillProblem
     /** The neighbor of each cell in each direction, by {@code cell * DIRECTIONS + direction}. */
     private final int[] neighbors;
     /** The value of each fixed neighbor, by {@code cell * DIRECTIONS + direction}. */
-    private final int[] fixed;
+    private final int[] fixedValues;
     /** The candidates of the class of each cell, by {@code cell * words}. */
     private final long[] classes;
     /** The values allowed beside each value in each direction, by {@code value * words} in each direction. */
@@ -127,7 +127,7 @@ final class TileFillProblem
         size = weights.length;
         words = Math.max(1, (size + WORD_MASK) >>> WORD_SHIFT);
         neighbors = new int[count * DIRECTIONS];
-        fixed = new int[count * DIRECTIONS];
+        fixedValues = new int[count * DIRECTIONS];
         classes = new long[count * words];
         allowed = new long[DIRECTIONS][size * words];
         random = new RandomSource(seed);
@@ -164,7 +164,7 @@ final class TileFillProblem
     void setNeighbor(int cell, int direction, int neighbor, int value)
     {
         neighbors[cell * DIRECTIONS + direction] = neighbor;
-        fixed[cell * DIRECTIONS + direction] = value;
+        fixedValues[cell * DIRECTIONS + direction] = value;
     }
 
     /**
@@ -188,7 +188,7 @@ final class TileFillProblem
      */
     int getFixed(int cell, int direction)
     {
-        return fixed[cell * DIRECTIONS + direction];
+        return fixedValues[cell * DIRECTIONS + direction];
     }
 
     /**
@@ -379,7 +379,7 @@ final class TileFillProblem
         }
         long pick = Math.floorMod(random.nextLong(), total);
         int value = next(set, offset, 0);
-        while (pick >= weights[value])
+        while (value >= 0 && pick >= weights[value])
         {
             pick -= weights[value];
             value = next(set, offset, value + 1);

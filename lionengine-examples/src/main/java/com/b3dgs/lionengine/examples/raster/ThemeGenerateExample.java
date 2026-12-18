@@ -67,12 +67,11 @@ public final class ThemeGenerateExample
     {
         // #region theme-generate
         final ThemeGenerator generator = new ThemeGenerator(SKY_TOP, SKY_HORIZON, LIGHT, SHADE, CONTRAST, DEPTH);
-        final byte[] file = generator.generate(PALETTE,
-                                               RasterPaletteLoader.load(resources, PALETTE),
-                                               ThemeFadeExample.HEIGHT,
-                                               RasterTiles.HEIGHT);
+        return generator.generate(PALETTE,
+                                  RasterPaletteLoader.load(resources, PALETTE),
+                                  ThemeFadeExample.HEIGHT,
+                                  RasterTiles.HEIGHT);
         // #endregion theme-generate
-        return file;
     }
 
     /**
