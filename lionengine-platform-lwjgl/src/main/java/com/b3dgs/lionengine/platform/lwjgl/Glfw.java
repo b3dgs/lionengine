@@ -226,6 +226,13 @@ interface Glfw
     void swapBuffers(long window);
 
     /**
+     * Sets the number of refreshes a swap of the current context waits for (ADR-0448).
+     *
+     * @param interval {@code 1} for the vertical synchronization, {@code 0} for none.
+     */
+    void swapInterval(int interval);
+
+    /**
      * Destroys a window and its context, which is no longer current.
      *
      * @param window The window.

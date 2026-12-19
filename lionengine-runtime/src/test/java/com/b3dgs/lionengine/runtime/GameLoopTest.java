@@ -34,6 +34,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.LogSink;
+import com.b3dgs.lionengine.LoopDriver;
 
 /**
  * Test {@link GameLoop} with a controllable clock (REQ-LOOP-003 to REQ-LOOP-012, REQ-TEST-001).
@@ -43,7 +44,7 @@ final class GameLoopTest
     /** Step of the test configuration: 10 ms at 100 Hz. */
     static final long STEP = 10_000_000L;
     /** Test configuration: 100 Hz, lag cap 0.25 s, time scale 1, tolerance 0.25 ms, 1,024 events. */
-    static final LoopConfig CONFIG = new LoopConfig(100, 0.25, 1.0, 0.000_25, 1024);
+    static final LoopConfig CONFIG = new LoopConfig(100, 0.25, 1.0, 0.000_25, 1024, LoopDriver.UNCAPPED);
     /** Tolerance on simulated time, in nanoseconds. */
     private static final double SIMULATED_TOLERANCE = 1.0;
 
@@ -245,7 +246,7 @@ final class GameLoopTest
     {
         final ControllableClock clock = new ControllableClock();
         final Recorder recorder = new Recorder();
-        final GameLoop loop = start(new LoopConfig(100, 0.25, 0.1, 0.0, 1024), clock, recorder);
+        final GameLoop loop = start(new LoopConfig(100, 0.25, 0.1, 0.0, 1024, LoopDriver.UNCAPPED), clock, recorder);
         final long frameNanos = 1_000_003L;
         for (int i = 0; i < 1_000_000; i++)
         {
@@ -286,7 +287,7 @@ final class GameLoopTest
     {
         final ControllableClock clock = new ControllableClock();
         final Recorder recorder = new Recorder();
-        final GameLoop loop = start(new LoopConfig(100, 0.25, 1.0, 0.0, 1024), clock, recorder);
+        final GameLoop loop = start(new LoopConfig(100, 0.25, 1.0, 0.0, 1024, LoopDriver.UNCAPPED), clock, recorder);
 
         frame(loop, clock, 10_100_000L);
 

@@ -552,6 +552,33 @@ final class LwjglPlatformTest
     }
 
     /**
+     * A frame rate cap of the loop below the refresh rate turns the vertical synchronization off at the next frame, and
+     * on again once the cap is gone or reaches the refresh rate (ADR-0448).
+     */
+    @Test
+    void testFrameRateCap()
+    {
+        final FakeGlfw glfw = new FakeGlfw();
+        final LwjglPlatform platform = create(glfw, LwjglFixtures.WINDOWED, true);
+        final ManualLoopDriver driver = new ManualLoopDriver();
+        platform.start(driver, new InboxSpy());
+        platform.iterate();
+        assertEquals(1, glfw.getSwapInterval());
+        assertFalse(platform.isCapped());
+
+        driver.setMaxFrameRate(50);
+        platform.iterate();
+        assertEquals(0, glfw.getSwapInterval());
+        assertTrue(platform.isCapped());
+
+        driver.setMaxFrameRate(FakeGlfw.RATE);
+        platform.iterate();
+        assertEquals(1, glfw.getSwapInterval());
+        assertFalse(platform.isCapped());
+        platform.close();
+    }
+
+    /**
      * A frame lasts one refresh period of the monitor, 60 Hz when unknown, at most 10 Hz in the background; the wait
      * ends at once on an interrupted thread.
      */
@@ -559,12 +586,18 @@ final class LwjglPlatformTest
     void testPacing()
     {
         final LwjglDisplay display = display(new DisplayMode(WIDTH, HEIGHT, 144, 0));
-        assertEquals(1_000_000_000L / 144, display.getFramePeriod(false));
-        assertEquals(1_000_000_000L / LwjglDisplay.BACKGROUND_RATE, display.getFramePeriod(true));
+        assertEquals(1_000_000_000L / 144, display.getFramePeriod(false, LoopDriver.UNCAPPED));
+        assertEquals(1_000_000_000L / LwjglDisplay.BACKGROUND_RATE, display.getFramePeriod(true, LoopDriver.UNCAPPED));
         final LwjglDisplay unknown = display(new DisplayMode(WIDTH, HEIGHT, 0, 0));
-        assertEquals(1_000_000_000L / LwjglDisplay.DEFAULT_REFRESH_RATE, unknown.getFramePeriod(false));
+        assertEquals(1_000_000_000L / LwjglDisplay.DEFAULT_REFRESH_RATE, unknown.getFramePeriod(false, LoopDriver.UNCAPPED));
         final LwjglDisplay slow = display(new DisplayMode(WIDTH, HEIGHT, 5, 0));
-        assertEquals(1_000_000_000L / 5, slow.getFramePeriod(true));
+        assertEquals(1_000_000_000L / 5, slow.getFramePeriod(true, LoopDriver.UNCAPPED));
+        assertEquals(1_000_000_000L / 50, display.getFramePeriod(false, 50), "capped below the refresh rate");
+        assertEquals(1_000_000_000L / 144, display.getFramePeriod(false, 200), "a cap above the refresh rate");
+        assertEquals(1_000_000_000L / LwjglDisplay.BACKGROUND_RATE, display.getFramePeriod(true, 50));
+        assertTrue(display.isCapped(50));
+        assertFalse(display.isCapped(144));
+        assertFalse(display.isCapped(LoopDriver.UNCAPPED));
 
         final long start = System.nanoTime();
         LwjglDisplay.waitUntil(start + 5_000_000L);

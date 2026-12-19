@@ -84,6 +84,8 @@ public final class GameLoop implements LoopDriver
     private final UpdateCallback update;
     /** Presentation of a frame. */
     private final RenderCallback render;
+    /** Frame rate cap of the configuration, in Hz, {@link LoopDriver#UNCAPPED} for none. */
+    private final int maxFrameRate;
     /** Duration of the fixed step given to the updates, in seconds. */
     private final double stepSeconds;
     /** Accumulated simulation time. */
@@ -149,6 +151,7 @@ public final class GameLoop implements LoopDriver
         this.update = update;
         this.render = render;
         stepSeconds = config.stepSeconds();
+        maxFrameRate = config.maxFrameRate();
         time = new FixedStepAccumulator(config);
         inbox = new BoundedInbox(config.inboxCapacity(), log);
         requestedTimeScale = config.timeScale();
@@ -245,6 +248,17 @@ public final class GameLoop implements LoopDriver
                 state = LoopState.FAILED;
             }
         }
+    }
+
+    /**
+     * Returns the frame rate cap of the configuration (ADR-0448).
+     *
+     * @return {@link LoopConfig#maxFrameRate()}.
+     */
+    @Override
+    public int getMaxFrameRate()
+    {
+        return maxFrameRate;
     }
 
     @Override

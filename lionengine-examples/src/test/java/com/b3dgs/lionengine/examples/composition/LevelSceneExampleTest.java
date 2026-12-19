@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
@@ -137,7 +138,7 @@ final class LevelSceneExampleTest
                                                  LoopConfig.DEFAULT_LAG_CAP_SECONDS,
                                                  LoopConfig.DEFAULT_TIME_SCALE,
                                                  LoopConfig.DEFAULT_SNAP_TOLERANCE_SECONDS,
-                                                 LoopConfig.DEFAULT_INBOX_CAPACITY);
+                                                 LoopConfig.DEFAULT_INBOX_CAPACITY, LoopDriver.UNCAPPED);
         final HeadlessPlatform platform = new HeadlessPlatform(LevelSceneExample.WIDTH,
                                                                LevelSceneExample.HEIGHT,
                                                                new DisplayRequest(ScreenMode.WINDOWED,

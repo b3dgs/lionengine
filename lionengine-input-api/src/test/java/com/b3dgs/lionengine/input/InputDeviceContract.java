@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
@@ -575,7 +576,7 @@ public abstract class InputDeviceContract
         final AtomicInteger pressed = new AtomicInteger();
         final AtomicInteger released = new AtomicInteger();
         final ControllableClock clock = new ControllableClock();
-        final GameLoop loop = new GameLoop(new LoopConfig(RATE, LAG_CAP, 1.0, SNAP, INBOX), clock, new Log(), step ->
+        final GameLoop loop = new GameLoop(new LoopConfig(RATE, LAG_CAP, 1.0, SNAP, INBOX, LoopDriver.UNCAPPED), clock, new Log(), step ->
         {
             state.advance();
             pressed.addAndGet(state.wasPressed(FIRST) ? 1 : 0);
@@ -953,7 +954,7 @@ public abstract class InputDeviceContract
         final AtomicInteger seen = new AtomicInteger(-1);
         final AtomicReference<AssertionError> failure = new AtomicReference<>();
         final ControllableClock clock = new ControllableClock();
-        final GameLoop loop = new GameLoop(new LoopConfig(RATE, LAG_CAP, 1.0, SNAP, INBOX), clock, new Log(), step ->
+        final GameLoop loop = new GameLoop(new LoopConfig(RATE, LAG_CAP, 1.0, SNAP, INBOX, LoopDriver.UNCAPPED), clock, new Log(), step ->
         {
             state.advance();
             observe(state, samples, seen, failure);

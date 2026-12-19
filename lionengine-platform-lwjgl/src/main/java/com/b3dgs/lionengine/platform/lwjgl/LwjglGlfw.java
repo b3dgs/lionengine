@@ -386,6 +386,12 @@ final class LwjglGlfw implements Glfw
     }
 
     @Override
+    public void swapInterval(int interval)
+    {
+        GLFW.glfwSwapInterval(interval);
+    }
+
+    @Override
     public void destroyWindow(long window)
     {
         Callbacks.glfwFreeCallbacks(window);

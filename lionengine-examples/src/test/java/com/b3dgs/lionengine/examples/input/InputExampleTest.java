@@ -29,6 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.FakeDevice;
 import com.b3dgs.lionengine.input.GamepadAxis;
@@ -170,7 +171,7 @@ final class InputExampleTest
         final ControllableClock clock = new ControllableClock();
         final InputState input = new InputState(load(InputExample.BINDINGS));
         final Hero hero = new Hero(input);
-        final GameLoop loop = new GameLoop(new LoopConfig(rate, 0.25, 1.0, 0.000_25, 64), clock, new Log(), hero,
+        final GameLoop loop = new GameLoop(new LoopConfig(rate, 0.25, 1.0, 0.000_25, 64, LoopDriver.UNCAPPED), clock, new Log(), hero,
                                            (alpha, delta) ->
                                            {
                                                // No rendering in this test.

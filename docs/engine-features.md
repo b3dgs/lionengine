@@ -67,6 +67,7 @@ Where the 31 areas stand (the table below): 30 *Available*, 1 *In progress*, 0 *
 - Menus and other presentation-only effects keep animating during pause and slow motion.
 - Long loads can run in the background, with a progress value for a loading screen.
 - Every behavior can be tested without a window, with a clock that the test controls.
+- A game caps its frame rate, for example at its update rate, so that a window on the desktop shows one frame per update step on any monitor: 50 frames per second as on a PAL display, without one step in five shown twice on a 60 Hz monitor (available, [ADR-0448](decisions/0448-frame-rate-cap-of-the-loop.md), `LoopConfig.maxFrameRate`, example `GameLoopExample`; the Android platform follows its display).
 
 Works now: the fixed-step loop with interpolation, catch-up, lag cap and report, pause, time scale, snapping, fail-fast stop, and the inbox for events from other threads (example `GameLoopExample`); background loading on worker threads with progress and load groups for a loading screen, images first (example `LoadingScreenExample`).
 

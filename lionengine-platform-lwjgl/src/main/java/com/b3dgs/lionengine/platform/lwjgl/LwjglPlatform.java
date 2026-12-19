@@ -60,8 +60,10 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * capability gives to the renderer; it is never lost while the window lives. Each frame handles the window events,
  * applies a pending display request, runs one iteration of the loop and shows the frame with vertical synchronization;
  * a frame lasts at least one refresh period of the video mode in effect (60 Hz when unknown), so the loop is paced
- * where the system has no vertical synchronization too. The {@code WindowAppearance} capability gives the title and the
- * icon of the window (ADR-0139), the {@code SystemCursor} capability hides the system cursor over its content
+ * where the system has no vertical synchronization too. A loop whose frame rate cap is below the refresh rate
+ * ({@code LoopDriver.getMaxFrameRate()}) is paced by its cap, the vertical synchronization off meanwhile (ADR-0448).
+ * The {@code WindowAppearance} capability gives the title and the icon of the window (ADR-0139), the
+ * {@code SystemCursor} capability hides the system cursor over its content
  * (ADR-0277), and the {@code PointerCapture} capability captures it with {@code GLFW_CURSOR_DISABLED} (ADR-0306), all
  * applied when the window opens and at the frame boundary.
  * </p>
@@ -129,6 +131,8 @@ public final class LwjglPlatform implements Platform
     private final boolean manual;
     /** {@code true} while the window is in the background: the loop is paused and paced slowly. */
     private boolean background;
+    /** {@code true} while the frame rate cap of the loop paces the frames, without vertical synchronization. */
+    private boolean capped;
     /** Request applied at the next frame boundary, {@code null} if none. */
     private DisplayRequest pending;
     /** Loop driver, {@code null} until started. */
@@ -290,8 +294,33 @@ public final class LwjglPlatform implements Platform
         }
         applyPending();
         window.applyAppearance();
+        applyCap();
         driver.iterate();
         window.swap();
+    }
+
+    /**
+     * Turns the vertical synchronization off while the frame rate cap of the loop is below the refresh rate, so that
+     * the frames follow the cap rather than the refreshes, and on again otherwise (ADR-0448).
+     */
+    private void applyCap()
+    {
+        final boolean cap = display.isCapped(driver.getMaxFrameRate());
+        if (cap != capped)
+        {
+            capped = cap;
+            glfw.swapInterval(cap ? 0 : 1);
+        }
+    }
+
+    /**
+     * Returns whether the frame rate cap of the loop paces the frames, for the tests.
+     *
+     * @return {@code true} while the vertical synchronization is off for the cap.
+     */
+    boolean isCapped()
+    {
+        return capped;
     }
 
     /**
@@ -334,7 +363,7 @@ public final class LwjglPlatform implements Platform
                 {
                     driver.stop();
                 }
-                LwjglDisplay.waitUntil(begin + display.getFramePeriod(background));
+                LwjglDisplay.waitUntil(begin + display.getFramePeriod(background, driver.getMaxFrameRate()));
             }
             while (driver.isRunning());
         }

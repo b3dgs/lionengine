@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.runtime;
 
+import com.b3dgs.lionengine.LoopDriver;
+
 /**
  * Configuration of the game loop (ADR-0017, ADR-0031, REQ-LOOP-007, REQ-LOOP-008, REQ-LOOP-011, REQ-LOOP-012,
  * REQ-RT-009).
@@ -40,13 +42,17 @@ package com.b3dgs.lionengine.runtime;
  *            elapsed time this close to 1 to 4 steps is snapped to that multiple; {@code 0} disables snapping. From
  *            half a step, every elapsed time would be snapped and the simulation would drift from real time.
  * @param inboxCapacity The number of events the inbox holds, positive.
+ * @param maxFrameRate The highest number of frames per second the platform presents, in Hz, in
+ *            [{@link #MIN_UPDATE_RATE}, {@link #MAX_UPDATE_RATE}], or {@link LoopDriver#UNCAPPED} to present at the
+ *            refresh rate of the display (ADR-0448); the update rate presents one frame per update step.
  * @since 11.0.0
  */
 public record LoopConfig(int updateRate,
                          double lagCapSeconds,
                          double timeScale,
                          double snapToleranceSeconds,
-                         int inboxCapacity)
+                         int inboxCapacity,
+                         int maxFrameRate)
 {
     /** Default update rate: 60 Hz. */
     public static final int DEFAULT_UPDATE_RATE = 60;
@@ -73,7 +79,8 @@ public record LoopConfig(int updateRate,
                                                             DEFAULT_LAG_CAP_SECONDS,
                                                             DEFAULT_TIME_SCALE,
                                                             DEFAULT_SNAP_TOLERANCE_SECONDS,
-                                                            DEFAULT_INBOX_CAPACITY);
+                                                            DEFAULT_INBOX_CAPACITY,
+                                                            LoopDriver.UNCAPPED);
 
     /** Nanoseconds per second. */
     static final double NANOS_PER_SECOND = 1e9;
@@ -90,6 +97,21 @@ public record LoopConfig(int updateRate,
         if (!(scale >= MIN_TIME_SCALE && scale <= MAX_TIME_SCALE))
         {
             throw new IllegalArgumentException("Time scale outside [0.1, 4.0]: " + scale);
+        }
+    }
+
+    /**
+     * Checks a frame rate cap.
+     *
+     * @param rate The cap, in Hz.
+     * @throws IllegalArgumentException If the cap is neither {@link LoopDriver#UNCAPPED} nor in
+     *             [{@link #MIN_UPDATE_RATE}, {@link #MAX_UPDATE_RATE}].
+     */
+    private static void checkMaxFrameRate(int rate)
+    {
+        if (rate != LoopDriver.UNCAPPED && (rate < MIN_UPDATE_RATE || rate > MAX_UPDATE_RATE))
+        {
+            throw new IllegalArgumentException("Frame rate cap neither 0 nor in [1, 1000] Hz: " + rate);
         }
     }
 
@@ -114,6 +136,8 @@ public record LoopConfig(int updateRate,
      * @param snapToleranceSeconds The snapping tolerance in seconds, not negative and below half a step; {@code 0}
      *            disables it.
      * @param inboxCapacity The inbox capacity, positive.
+     * @param maxFrameRate The frame rate cap, in Hz, in [{@link #MIN_UPDATE_RATE}, {@link #MAX_UPDATE_RATE}], or
+     *            {@link LoopDriver#UNCAPPED}.
      * @throws IllegalArgumentException If a value is outside its range or not a number.
      */
     public LoopConfig
@@ -138,6 +162,22 @@ public record LoopConfig(int updateRate,
         {
             throw new IllegalArgumentException("Inbox capacity not positive: " + inboxCapacity);
         }
+        checkMaxFrameRate(maxFrameRate);
+    }
+
+    /**
+     * Returns this configuration with another frame rate cap (ADR-0448), for example its update rate, so that a window
+     * presents one frame per update step: {@code LoopConfig.DEFAULT.withMaxFrameRate(50)} on a 60 Hz monitor presents
+     * 50 frames per second.
+     *
+     * @param rate The frame rate cap, in Hz, in [{@link #MIN_UPDATE_RATE}, {@link #MAX_UPDATE_RATE}], or
+     *            {@link LoopDriver#UNCAPPED}.
+     * @return The configuration with the cap, the other values kept.
+     * @throws IllegalArgumentException If the rate is outside its range.
+     */
+    public LoopConfig withMaxFrameRate(int rate)
+    {
+        return new LoopConfig(updateRate, lagCapSeconds, timeScale, snapToleranceSeconds, inboxCapacity, rate);
     }
 
     /**

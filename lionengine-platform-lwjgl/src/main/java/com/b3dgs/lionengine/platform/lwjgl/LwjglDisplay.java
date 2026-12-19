@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.concurrent.locks.LockSupport;
 
 import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.platform.DisplayListener;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -208,16 +209,44 @@ final class LwjglDisplay
     }
 
     /**
-     * Returns the duration a frame lasts at least: one refresh period of the video mode in effect,
-     * {@value #DEFAULT_REFRESH_RATE} Hz when unknown, at most {@value #BACKGROUND_RATE} Hz in the background.
+     * Returns the frame period: the refresh rate of the video mode in effect, {@value #DEFAULT_REFRESH_RATE} Hz if
+     * unknown, at most the frame rate cap of the loop (ADR-0448), at most {@value #BACKGROUND_RATE} Hz in the
+     * background.
      *
-     * @param background {@code true} while the window is in the background.
-     * @return The period in nanoseconds.
+     * @param background {@code true} in the background.
+     * @param maxFrameRate The frame rate cap of the loop, in Hz, {@link LoopDriver#UNCAPPED} for none.
+     * @return The period, in nanoseconds.
      */
-    long getFramePeriod(boolean background)
+    long getFramePeriod(boolean background, int maxFrameRate)
     {
-        final int rate = current.isRefreshRateKnown() ? current.refreshRate() : DEFAULT_REFRESH_RATE;
+        int rate = getRefreshRate();
+        if (maxFrameRate > LoopDriver.UNCAPPED)
+        {
+            rate = Math.min(rate, maxFrameRate);
+        }
         return NANOS_PER_SECOND / (background ? Math.min(rate, BACKGROUND_RATE) : rate);
+    }
+
+    /**
+     * Tells whether a frame rate cap is below the refresh rate of the video mode in effect: the frames are then paced
+     * by the cap, without vertical synchronization (ADR-0448).
+     *
+     * @param maxFrameRate The frame rate cap of the loop, in Hz, {@link LoopDriver#UNCAPPED} for none.
+     * @return {@code true} if the cap paces the frames.
+     */
+    boolean isCapped(int maxFrameRate)
+    {
+        return maxFrameRate > LoopDriver.UNCAPPED && maxFrameRate < getRefreshRate();
+    }
+
+    /**
+     * Returns the refresh rate of the video mode in effect.
+     *
+     * @return The refresh rate, in Hz, {@value #DEFAULT_REFRESH_RATE} when unknown.
+     */
+    private int getRefreshRate()
+    {
+        return current.isRefreshRateKnown() ? current.refreshRate() : DEFAULT_REFRESH_RATE;
     }
 
     /**

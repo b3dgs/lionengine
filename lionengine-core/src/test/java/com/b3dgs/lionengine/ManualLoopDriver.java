@@ -46,6 +46,8 @@ public final class ManualLoopDriver implements LoopDriver
     private boolean stopRequested;
     /** Last requested time scale. */
     private double timeScale = 1.0;
+    /** Frame rate cap. */
+    private int maxFrameRate = UNCAPPED;
 
     /**
      * Creates a driver never iterated.
@@ -103,6 +105,22 @@ public final class ManualLoopDriver implements LoopDriver
             throw new IllegalArgumentException("Time scale outside [0.1, 4.0]: " + scale);
         }
         timeScale = scale;
+    }
+
+    @Override
+    public int getMaxFrameRate()
+    {
+        return maxFrameRate;
+    }
+
+    /**
+     * Sets the frame rate cap the driver gives the platform (ADR-0448).
+     *
+     * @param rate The cap, in Hz, {@link #UNCAPPED} for none.
+     */
+    public void setMaxFrameRate(int rate)
+    {
+        maxFrameRate = rate;
     }
 
     /**
