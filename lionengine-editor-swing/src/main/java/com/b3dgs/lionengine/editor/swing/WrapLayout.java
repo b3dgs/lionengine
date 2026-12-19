@@ -27,13 +27,12 @@ import java.awt.Insets;
  * the height of these rows as its preferred height, so that a bar placed above a view (north of a
  * {@link java.awt.BorderLayout}, as {@link TabContents#createSplit} places the bars of the tabs) keeps every control
  * reachable in a narrow window. The available width is that of the parent of the bar, without its insets, the bar
- * spanning it; with no sized parent, that of the bar; with neither, a single row. Thread: the Swing event thread.
+ * spanning it; with no sized parent, that of the bar; with neither, a single row. Thread: the Swing event thread. Not
+ * meant to be serialized: no {@code serialVersionUID} is declared (Sonar S4926).
  */
+@SuppressWarnings("serial")
 final class WrapLayout extends FlowLayout
 {
-    /** The version of the serialized form. */
-    private static final long serialVersionUID = 1L;
-
     /**
      * Creates the layout, left aligned, with the default gaps of {@link FlowLayout}.
      */
