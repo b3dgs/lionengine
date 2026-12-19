@@ -39,6 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -264,6 +265,27 @@ final class BombEditorTest
     }
 
     /**
+     * Test the frame of a runner drawn over the view of a level (ADR-0450): its sheet a file of the examples beside the
+     * level of the runners, read from the resource root of the examples, naming the image of the hero of the hills, at
+     * the scale of the game, with the animation of the sprite; the sheet validated with the other data files of the
+     * examples ({@link #testExamplesLevels()}).
+     *
+     * @throws IOException If the sheet file cannot be read.
+     */
+    @Test
+    void testRunnerSprite() throws IOException
+    {
+        final Path sheet = Path.of(EXAMPLES, BombEditor.RUNNER_SPRITE.sheet().path());
+        final JsonValue root = new JsonReader().read(Files.readAllBytes(sheet), "runner.json");
+
+        final String image = root.asObject().get("image").asString();
+        assertTrue(Files.isRegularFile(Path.of(EXAMPLES, image)), image);
+        assertEquals("composition/hills/hero.png", image);
+        assertEquals(BombEditor.PIXELS_PER_METER, root.asObject().get("cellWidth").asDouble(), 0.0);
+        assertTrue(root.asObject().get("animations").asObject().has(BombEditor.RUNNER_SPRITE.animation()));
+    }
+
+    /**
      * Describes the parameters of a schema, to compare two schemas declared apart.
      *
      * @param schema The schema.
@@ -307,9 +329,9 @@ final class BombEditorTest
     }
 
     /**
-     * Test the drawing of the runs over the view of a level (ADR-0445): registered by the launcher; a line and a circle
-     * per runner, as long as its speed (its value, else the default of its schema), the selected runner in its own
-     * color, a coin drawing nothing.
+     * Test the drawing of the runs over the view of a level (ADR-0445): registered by the launcher; per runner, its
+     * frame at its position (ADR-0450), then a line and a circle as long as its speed (its value, else the default of
+     * its schema), the selected runner in its own color, a coin drawing nothing.
      */
     @Test
     void testDrawRuns()
@@ -372,11 +394,21 @@ final class BombEditorTest
             {
                 drawn.add("text");
             }
+
+            @Override
+            public void sprite(ObjectSprite sprite, int frame, double x, double y, boolean mirror)
+            {
+                drawn.add("sprite " + sprite.sheet().path() + " " + sprite.animation() + " " + frame + " " + x + " " + y
+                          + " " + mirror);
+            }
         });
 
-        assertEquals(List.of("color " + Integer.toHexString(BombEditor.RUN_COLOR),
+        final String sprite = "sprite composition/level/runner.json idle 0 ";
+        assertEquals(List.of(sprite + "1.0 2.0 false",
+                             "color " + Integer.toHexString(BombEditor.RUN_COLOR),
                              "line 1.0 2.0 3.0 2.0",
                              "circle 3.0 2.0 0.25",
+                             sprite + "3.0 1.0 false",
                              "color " + Integer.toHexString(BombEditor.SELECTED_RUN_COLOR),
                              "line 3.0 1.0 9.0 1.0",
                              "circle 9.0 1.0 0.25"),
@@ -458,9 +490,10 @@ final class BombEditorTest
     }
 
     /**
-     * Test every data file of the examples with the launcher: the levels and the tilesets validated with the others,
-     * none with an error; without the launcher, the levels and the tilesets miss the files they name from the
-     * resource root of the examples, and the exits their target levels (ADR-0436).
+     * Test every data file of the examples with the launcher: the levels, the tilesets and the sheet of the runner
+     * (ADR-0450) validated with the others, none with an error; without the launcher, the levels, the tilesets and the
+     * sheet of the runner miss the files they name from the resource root of the examples, and the exits their target
+     * levels (ADR-0436).
      */
     @Test
     void testExamplesLevels()
@@ -484,13 +517,13 @@ final class BombEditorTest
 
         final String text = game.toString(StandardCharsets.UTF_8);
         assertTrue(text.startsWith("Checked "), text);
-        assertTrue(text.contains(": 29 validated, 0 with errors"), text);
+        assertTrue(text.contains(": 30 validated, 0 with errors"), text);
         assertEquals(0, code, text);
         final String errors = engine.toString(StandardCharsets.UTF_8);
         assertTrue(errors.contains("level" + File.separator + "meadow.json:9:18: MISSING: tilemap/tileset/meadow.json"),
                    errors);
         assertTrue(errors.contains("Target level cannot be read: composition/checkpoint/road.json"), errors);
-        assertTrue(errors.contains(": 29 validated, 9 with errors"), errors);
+        assertTrue(errors.contains(": 30 validated, 10 with errors"), errors);
         assertEquals(1, without, errors);
     }
 

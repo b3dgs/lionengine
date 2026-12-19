@@ -18,12 +18,15 @@ package com.b3dgs.lionengine.editor.swing;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.util.List;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.editor.LevelDrawing;
 import com.b3dgs.lionengine.editor.LevelPen;
 import com.b3dgs.lionengine.editor.LevelShown;
+import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
@@ -34,7 +37,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * The drawings of the game over the view of a level (ADR-0445): each {@link LevelDrawing} of the registry called in
  * turn by the {@link LevelOverlay} with the level shown (its key and its resources as edited, given again when the
  * level changes, ADR-0449) and this pen, whose meters are converted through the {@link LevelPreview} as the
- * last frame drew the level, then through the {@link ViewPanel}. A drawing that throws an
+ * last frame drew the level, then through the {@link ViewPanel}; the frames of sprite sheets are drawn from the sheets
+ * of {@link PenSprites}, read with the resources of the level shown (ADR-0450). A drawing that throws an
  * {@link IllegalArgumentException}, an {@link IllegalStateException}, an {@link IndexOutOfBoundsException}, a
  * {@link DefinitionException} or a {@link ResourceException} is skipped for the paint, its message kept and shown over
  * the view; any other exception goes up to the window, as a defect of the game. Thread: the Swing event thread.
@@ -56,6 +60,10 @@ final class GameDrawings implements LevelPen
     private final LevelPreview preview;
     /** The drawings of the game. */
     private final List<LevelDrawing> drawings;
+    /** The log of the sheets, animations and frames not found. */
+    private final Log log = new Log();
+    /** The sheets of the frames drawn. */
+    private final PenSprites sprites = new PenSprites(log);
     /** The key of the level file and its resources as edited. */
     private final LevelSource source;
     /** The level the resources were given for, {@code null} before the first paint. */
@@ -115,6 +123,7 @@ final class GameDrawings implements LevelPen
         {
             resourcesLevel = level;
             resources = source.resources().get();
+            sprites.setResources(resources);
         }
         final LevelShown shown = new LevelShown(source.key(), resources, level, selected);
         try
@@ -134,6 +143,26 @@ final class GameDrawings implements LevelPen
             g.setColor(ERROR);
             g.drawString(FAILED + failure, MARGIN, MARGIN + g.getFontMetrics().getAscent());
         }
+    }
+
+    /**
+     * Returns the log of the sheets, animations and frames not found.
+     *
+     * @return The log, its sink the error stream at first.
+     */
+    Log getLog()
+    {
+        return log;
+    }
+
+    /**
+     * Returns the sheets of the frames drawn.
+     *
+     * @return The sheets.
+     */
+    PenSprites getSprites()
+    {
+        return sprites;
     }
 
     /**
@@ -269,6 +298,36 @@ final class GameDrawings implements LevelPen
         if (isDrawing())
         {
             graphics.drawString(text, toX(x), toY(y));
+        }
+    }
+
+    @Override
+    public void sprite(ObjectSprite sprite, int frame, double x, double y, boolean mirror)
+    {
+        if (sprite == null)
+        {
+            throw new IllegalArgumentException("Sprite must not be null");
+        }
+        if (graphics == null)
+        {
+            throw new IllegalStateException(OUTSIDE);
+        }
+        final PenSheet sheet = sprites.getSheet(sprite.sheet());
+        if (sheet != null)
+        {
+            final int cell = sprites.getCell(sheet, sprite, frame);
+            if (cell >= 0)
+            {
+                graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                                          RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+                sheet.draw(graphics,
+                           view,
+                           cell,
+                           preview.toFrameX(x),
+                           preview.toFrameY(y),
+                           preview.getZoom(),
+                           mirror);
+            }
         }
     }
 }

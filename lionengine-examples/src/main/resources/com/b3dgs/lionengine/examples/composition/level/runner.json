@@ -1,0 +1,12 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "image": "composition/hills/hero.png",
+  "cellWidth": 16,
+  "cellHeight": 16,
+  "pivotX": 8,
+  "pivotY": 16,
+  "animations": {
+    "idle": {"frames": [0], "frameDuration": 1.0, "loop": "loop"}
+  }
+}
