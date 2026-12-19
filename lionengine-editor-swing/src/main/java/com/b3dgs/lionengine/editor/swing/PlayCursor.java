@@ -43,6 +43,20 @@ final class PlayCursor
     private static final double HALF = 0.5;
 
     /**
+     * Starts the game at the cell under the pointer of the level tab shown; nothing when the tab shown is not a level
+     * tab.
+     *
+     * @param tabs The tabs of the shell.
+     * @return {@code true} if the hook of the game was called and returned.
+     */
+    static boolean playShown(DocumentTabs tabs)
+    {
+        final File shown = tabs.getShown();
+        final LevelTab level = shown == null ? null : LevelTab.of(tabs.getContent(shown));
+        return level != null && level.playFromCursor();
+    }
+
+    /**
      * Calls the hook of the game at a cell of a level.
      *
      * @param workspace The workspace, which gives the registry, the document and its resources.
@@ -53,7 +67,7 @@ final class PlayCursor
      */
     static String play(Workspace workspace, File file, Level level, Point cell)
     {
-        final PlayFrom hook = workspace.getRegistry().getPlayFrom();
+        final PlayFrom hook = workspace.getRegistry().getLevelHooks().getPlayFrom();
         final EditDocument document = workspace.getDocument(file);
         String refused = null;
         if (hook == null)

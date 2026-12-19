@@ -59,12 +59,8 @@ final class LevelGameData
     private List<String> markNames = List.of();
     /** The keys of the start levels; empty when the game gives none. */
     private List<ResourceKey> startLevels = List.of();
-    /** The drawings of the game over the view of a level, in registration order. */
-    private final List<LevelDrawing> drawingList = new ArrayList<>();
-    /** The view of the drawings. */
-    private final List<LevelDrawing> drawings = Collections.unmodifiableList(drawingList);
-    /** The hook starting the game at a point of a level, {@code null} when the game gives none. */
-    private PlayFrom playFrom;
+    /** The hooks of the game in the level tab. */
+    private final LevelHooks hooks = new LevelHooks();
 
     /**
      * Creates the data of a game that gives none, for the registry.
@@ -303,52 +299,12 @@ final class LevelGameData
     }
 
     /**
-     * Adds a drawing of the game over the view of a level.
+     * Returns the hooks of the game in the level tab.
      *
-     * @param drawing The drawing (never {@code null}).
-     * @throws IllegalArgumentException If the drawing is {@code null}.
+     * @return The hooks.
      */
-    void addDrawing(LevelDrawing drawing)
+    LevelHooks getHooks()
     {
-        if (drawing == null)
-        {
-            throw new IllegalArgumentException("Drawing must not be null");
-        }
-        drawingList.add(drawing);
-    }
-
-    /**
-     * Returns the drawings of the game over the view of a level.
-     *
-     * @return The drawings, in registration order; unmodifiable, empty when the game gives none.
-     */
-    List<LevelDrawing> getDrawings()
-    {
-        return drawings;
-    }
-
-    /**
-     * Sets the hook starting the game at a point of a level.
-     *
-     * @param hook The hook (never {@code null}).
-     * @throws IllegalArgumentException If the hook is {@code null}.
-     */
-    void setPlayFrom(PlayFrom hook)
-    {
-        if (hook == null)
-        {
-            throw new IllegalArgumentException("Play from must not be null");
-        }
-        playFrom = hook;
-    }
-
-    /**
-     * Returns the hook starting the game at a point of a level.
-     *
-     * @return The hook, {@code null} when the game gives none.
-     */
-    PlayFrom getPlayFrom()
-    {
-        return playFrom;
+        return hooks;
     }
 }

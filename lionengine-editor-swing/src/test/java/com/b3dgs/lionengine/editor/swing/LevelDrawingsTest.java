@@ -91,7 +91,7 @@ final class LevelDrawingsTest
      */
     private LevelTab open(Path temp) throws IOException
     {
-        registry.addLevelDrawing((level, selected, pen) ->
+        registry.getLevelHooks().addDrawing((level, selected, pen) ->
         {
             levels.add(level);
             selections.add(selected);
@@ -106,7 +106,7 @@ final class LevelDrawingsTest
             pen.setColor(0);
             pen.fillRectangle(0.0, 0.0, 9.0, 9.0);
         });
-        registry.addLevelDrawing((level, selected, pen) ->
+        registry.getLevelHooks().addDrawing((level, selected, pen) ->
         {
             if (failing)
             {

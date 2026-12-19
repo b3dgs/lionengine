@@ -415,19 +415,6 @@ final class EditorShell implements WorkspaceListener
     }
 
     /**
-     * Starts the game at the cell under the pointer of the level tab shown (ADR-0446); nothing when the tab shown is
-     * not a level tab.
-     *
-     * @return {@code true} if the hook of the game was called and returned.
-     */
-    boolean playFromCursor()
-    {
-        final File shown = tabs.getShown();
-        final LevelTab level = shown == null ? null : LevelTab.of(tabs.getContent(shown));
-        return level != null && level.playFromCursor();
-    }
-
-    /**
      * Closes the tab shown, after the question on its changes.
      */
     void closeShown()

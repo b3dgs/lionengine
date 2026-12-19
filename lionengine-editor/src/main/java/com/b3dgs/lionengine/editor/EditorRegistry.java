@@ -842,54 +842,16 @@ public final class EditorRegistry
     }
 
     /**
-     * Adds a drawing of the game over the view of a level (ADR-0445): the window calls the drawings, in the order they
-     * were added, each time it paints the view of a level tab, so that a game shows what its objects do (the path of a
-     * platform, the reach of a shooter) from its own types. A game that adds none sees the level as the engine draws
-     * it.
+     * Returns the hooks of the game in the level tab of the window (ADR-0445, ADR-0446): its drawings over the view of
+     * a level ({@link LevelHooks#addDrawing(LevelDrawing)}) and its start of a play at a point of a level
+     * ({@link LevelHooks#setPlayFrom(PlayFrom)}); none at first.
      *
-     * @param drawing The drawing (never {@code null}).
-     * @throws IllegalArgumentException If the drawing is {@code null}.
+     * @return The hooks of this registry, filled by the launcher of the game.
      * @since 11.0.0
      */
-    public void addLevelDrawing(LevelDrawing drawing)
+    public LevelHooks getLevelHooks()
     {
-        levels.addDrawing(drawing);
-    }
-
-    /**
-     * Returns the drawings of the game over the view of a level.
-     *
-     * @return The drawings, in the order they were added; unmodifiable, empty when the game gives none.
-     * @since 11.0.0
-     */
-    public List<LevelDrawing> getLevelDrawings()
-    {
-        return levels.getDrawings();
-    }
-
-    /**
-     * Gives the hook that starts the game at a point of a level (ADR-0446): the window offers
-     * {@code Game > Play from cursor} on a level tab, which calls it with the level as edited and the cell under the
-     * pointer, to test a passage without playing the whole stage. A second call replaces the hook.
-     *
-     * @param hook The hook of the game (never {@code null}).
-     * @throws IllegalArgumentException If the hook is {@code null}.
-     * @since 11.0.0
-     */
-    public void setPlayFrom(PlayFrom hook)
-    {
-        levels.setPlayFrom(hook);
-    }
-
-    /**
-     * Returns the hook that starts the game at a point of a level.
-     *
-     * @return The hook given, {@code null} if the launcher gives none: the window then refuses to play from the cursor.
-     * @since 11.0.0
-     */
-    public PlayFrom getPlayFrom()
-    {
-        return levels.getPlayFrom();
+        return levels.getHooks();
     }
 
     /**

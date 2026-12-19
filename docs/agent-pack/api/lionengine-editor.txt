@@ -58,10 +58,7 @@ final class EditorRegistry
   List<String> getMarkNames()
   void setStartLevels(List<ResourceKey> keys)
   List<ResourceKey> getStartLevels()
-  void addLevelDrawing(LevelDrawing drawing)
-  List<LevelDrawing> getLevelDrawings()
-  void setPlayFrom(PlayFrom hook)
-  PlayFrom getPlayFrom()
+  LevelHooks getLevelHooks()
   World getWorld()
   TraitFactoryRegistry getTraits()
 final class EngineExtension implements EditorExtension
@@ -91,6 +88,11 @@ final class LevelBrush implements AutoCloseable
   record UnseenPair(int tx, int ty, int direction)
 interface LevelDrawing
   void draw(Level level, LevelObject selected, LevelPen pen)
+final class LevelHooks
+  void addDrawing(LevelDrawing drawing)
+  List<LevelDrawing> getDrawings()
+  void setPlayFrom(PlayFrom hook)
+  PlayFrom getPlayFrom()
 record LevelImport(String type, String property, String value, ResourceKey file, String id)
 final class LevelImporter
   static final String TILED

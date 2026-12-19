@@ -123,9 +123,9 @@ final class LevelPlayFromTest
     @Test
     void testPlayFrom(@TempDir Path temp) throws IOException
     {
-        registry.setPlayFrom(this::play);
+        registry.getLevelHooks().setPlayFrom(this::play);
         final LevelTab tab = open(temp);
-        final EditorMenus menus = new EditorMenus(shell, InputEvent.CTRL_DOWN_MASK, false, () -> starts.clear(), t ->
+        final EditorMenus menus = new EditorMenus(shell, InputEvent.CTRL_DOWN_MASK, false, starts::clear, t ->
         {
             // No theme
         });
@@ -169,17 +169,17 @@ final class LevelPlayFromTest
         assertFalse(tab.playFromCursor());
         assertEquals(PlayCursor.NOT_PLAYED + PlayCursor.NO_HOOK, tab.getRefusal().getText());
 
-        registry.setPlayFrom(start ->
+        registry.getLevelHooks().setPlayFrom(start ->
         {
             throw new IllegalStateException("no music");
         });
-        assertFalse(shell.playFromCursor());
+        assertFalse(PlayCursor.playShown(shell.getTabs()));
         assertEquals(PlayCursor.NOT_PLAYED + "no music", tab.getRefusal().getText());
 
-        registry.setPlayFrom(starts::add);
-        assertTrue(shell.playFromCursor());
+        registry.getLevelHooks().setPlayFrom(starts::add);
+        assertTrue(PlayCursor.playShown(shell.getTabs()));
         assertFalse(tab.getRefusal().isVisible());
         assertEquals(1, starts.size());
-        assertFalse(new EditorShell(registry, new EditorState(), dialogs).playFromCursor(), "no level tab shown");
+        assertFalse(PlayCursor.playShown(new EditorShell(registry, new EditorState(), dialogs).getTabs()), "no level tab shown");
     }
 }

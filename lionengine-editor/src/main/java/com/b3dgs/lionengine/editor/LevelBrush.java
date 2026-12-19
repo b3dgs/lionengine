@@ -282,11 +282,11 @@ public final class LevelBrush implements AutoCloseable
      */
     public void accept(Level level, int layer, int tx, int ty, int value)
     {
-        final TileLayer tiles = getCell(level, layer, tx, ty);
         if (value < TileClasses.EMPTY_VALUE)
         {
             throw new IllegalArgumentException("Invalid value: " + value);
         }
+        final TileLayer tiles = getCell(level, layer, tx, ty);
         for (final Level pair : BrushPairs.teach(tiles, tx, ty, value))
         {
             learn(pair);

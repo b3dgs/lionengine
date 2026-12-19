@@ -116,7 +116,7 @@ final class LevelSides
         super();
 
         this.preview = preview;
-        drawings = workspace.getRegistry().getLevelDrawings();
+        drawings = workspace.getRegistry().getLevelHooks().getDrawings();
         final Predicate<LevelEdit> post = edit -> apply.apply(edit) == null;
         object = new ObjectInspector(workspace.getRegistry(), workspace.getResources(file), post);
         tools = new ObjectTools(preview, dialogs, definitions::getDefinition, post, selected);

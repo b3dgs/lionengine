@@ -298,7 +298,7 @@ final class EditorMenus
         menu.add(item(PLAY_FROM,
                       "Play from cursor",
                       KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0),
-                      shell::playFromCursor));
+                      () -> PlayCursor.playShown(shell.getTabs())));
         menu.addSeparator();
         menu.add(item(PAUSE, "Pause", null, game::pause));
         menu.add(item(RESUME, "Resume", null, game::resume));

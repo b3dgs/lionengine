@@ -240,15 +240,16 @@ final class EditorRegistryLevelsTest
     void testLevelDrawings()
     {
         final EditorRegistry registry = new EditorRegistry();
-        assertTrue(registry.getLevelDrawings().isEmpty());
+        assertTrue(registry.getLevelHooks().getDrawings().isEmpty());
         final LevelDrawing first = (level, selected, pen) -> pen.line(0.0, 0.0, 1.0, 1.0);
         final LevelDrawing second = (level, selected, pen) -> pen.circle(0.0, 0.0, 1.0);
-        registry.addLevelDrawing(first);
-        registry.addLevelDrawing(second);
+        registry.getLevelHooks().addDrawing(first);
+        registry.getLevelHooks().addDrawing(second);
 
-        assertEquals(List.of(first, second), registry.getLevelDrawings());
-        assertThrows(IllegalArgumentException.class, () -> registry.addLevelDrawing(null));
-        final List<LevelDrawing> drawings = registry.getLevelDrawings();
+        assertEquals(List.of(first, second), registry.getLevelHooks().getDrawings());
+        final LevelHooks hooks = registry.getLevelHooks();
+        assertThrows(IllegalArgumentException.class, () -> hooks.addDrawing(null));
+        final List<LevelDrawing> drawings = registry.getLevelHooks().getDrawings();
         assertThrows(UnsupportedOperationException.class, drawings::clear);
     }
 
@@ -260,15 +261,16 @@ final class EditorRegistryLevelsTest
     void testPlayFrom()
     {
         final EditorRegistry registry = new EditorRegistry();
-        assertNull(registry.getPlayFrom());
+        assertNull(registry.getLevelHooks().getPlayFrom());
         final PlayFrom first = start -> assertTrue(start.x() >= 0.0);
         final PlayFrom second = start -> assertTrue(start.y() >= 0.0);
-        registry.setPlayFrom(first);
-        assertSame(first, registry.getPlayFrom());
-        registry.setPlayFrom(second);
-        assertSame(second, registry.getPlayFrom());
-        assertThrows(IllegalArgumentException.class, () -> registry.setPlayFrom(null));
-        assertSame(second, registry.getPlayFrom());
+        registry.getLevelHooks().setPlayFrom(first);
+        assertSame(first, registry.getLevelHooks().getPlayFrom());
+        registry.getLevelHooks().setPlayFrom(second);
+        assertSame(second, registry.getLevelHooks().getPlayFrom());
+        final LevelHooks hooks = registry.getLevelHooks();
+        assertThrows(IllegalArgumentException.class, () -> hooks.setPlayFrom(null));
+        assertSame(second, registry.getLevelHooks().getPlayFrom());
 
         final ResourceKey level = new ResourceKey("levels/a.json");
         final Resources resources = new Resources();

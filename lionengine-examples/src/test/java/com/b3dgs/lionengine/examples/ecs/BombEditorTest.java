@@ -316,7 +316,7 @@ final class BombEditorTest
         final EditorRegistry registry = new EditorRegistry();
         new EngineExtension().register(registry);
         new BombEditor().register(registry);
-        assertEquals(1, registry.getLevelDrawings().size());
+        assertEquals(1, registry.getLevelHooks().getDrawings().size());
 
         final LevelObject slow = new LevelObject(null,
                                                  BombEditor.RUNNER,
@@ -333,7 +333,7 @@ final class BombEditorTest
                                       null,
                                       null);
         final List<String> drawn = new ArrayList<>();
-        registry.getLevelDrawings().get(0).draw(level, fast, new LevelPen()
+        registry.getLevelHooks().getDrawings().get(0).draw(level, fast, new LevelPen()
         {
             @Override
             public void setColor(int argb)
@@ -391,14 +391,14 @@ final class BombEditorTest
         final EditorRegistry registry = new EditorRegistry();
         new EngineExtension().register(registry);
         new BombEditor().register(registry);
-        assertNotNull(registry.getPlayFrom());
+        assertNotNull(registry.getLevelHooks().getPlayFrom());
 
         final Resources resources = new Resources(new ClassPathProvider(BombEditorTest.class.getClassLoader(),
                                                                         BombEditor.ROOT));
         final ResourceKey key = LevelFileExample.LEVEL;
         final Level level = BombEditor.playFrom(new PlayStart(key, resources, 0.5, 0.0));
         assertTrue(level.width() > 0);
-        registry.getPlayFrom().play(new PlayStart(key, resources, 0.5, 0.0));
+        registry.getLevelHooks().getPlayFrom().play(new PlayStart(key, resources, 0.5, 0.0));
         final PlayStart outside = new PlayStart(key, resources, -1.0, 0.0);
         assertThrows(IllegalArgumentException.class, () -> BombEditor.playFrom(outside));
     }
