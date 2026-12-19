@@ -87,7 +87,7 @@ final class LevelBrush implements AutoCloseable
     int orientation()
   record UnseenPair(int tx, int ty, int direction)
 interface LevelDrawing
-  void draw(Level level, LevelObject selected, LevelPen pen)
+  void draw(LevelShown shown, LevelPen pen)
 final class LevelHooks
   void addDrawing(LevelDrawing drawing)
   List<LevelDrawing> getDrawings()
@@ -107,6 +107,7 @@ interface LevelPen
   void fillRectangle(double x, double y, double width, double height)
   void circle(double x, double y, double radius)
   void text(String text, double x, double y)
+record LevelShown(ResourceKey key, Resources resources, Level level, LevelObject selected)
 record ObjectSprite(ResourceKey sheet, String animation)
 final class PictureImporter
   static final String PNG

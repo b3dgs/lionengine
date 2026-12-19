@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -37,11 +38,15 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.edit.live.LevelEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.LevelPen;
+import com.b3dgs.lionengine.editor.LevelShown;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.ObjectLayer;
+import com.b3dgs.lionengine.level.TileLayer;
 
 /**
  * Test the drawings of the game over the view of a level without display (ADR-0445, issue #1389): each drawing of the
@@ -68,6 +73,8 @@ final class LevelDrawingsTest
     private final List<LevelObject> selections = new ArrayList<>();
     /** The levels given to the drawing, one per call. */
     private final List<Level> levels = new ArrayList<>();
+    /** The levels shown given to the drawing, one per call. */
+    private final List<LevelShown> shownList = new ArrayList<>();
     /** The pen of the last call. */
     private LevelPen last;
     /** {@code true} to make the second drawing throw. */
@@ -91,10 +98,11 @@ final class LevelDrawingsTest
      */
     private LevelTab open(Path temp) throws IOException
     {
-        registry.getLevelHooks().addDrawing((level, selected, pen) ->
+        registry.getLevelHooks().addDrawing((shown, pen) ->
         {
-            levels.add(level);
-            selections.add(selected);
+            shownList.add(shown);
+            levels.add(shown.level());
+            selections.add(shown.selected());
             last = pen;
             pen.setColor(RED);
             pen.fillRectangle(0.0, 0.0, 1.0, 1.0);
@@ -106,7 +114,7 @@ final class LevelDrawingsTest
             pen.setColor(0);
             pen.fillRectangle(0.0, 0.0, 9.0, 9.0);
         });
-        registry.getLevelHooks().addDrawing((level, selected, pen) ->
+        registry.getLevelHooks().addDrawing((shown, pen) ->
         {
             if (failing)
             {
@@ -141,6 +149,8 @@ final class LevelDrawingsTest
         assertEquals(1, levels.size());
         assertSame(tab.getPreview().getLevel(), levels.get(0));
         assertNull(selections.get(0));
+        assertEquals(LevelFiles.MEADOW, shownList.get(0).key().path());
+        assertTrue(shownList.get(0).resources().exists(shownList.get(0).key()), "the level read through its resources");
         final Rectangle cell = tab.getCanvas().getOverlay().getCellBounds(tab.getView(), 0, 0);
         assertEquals(RED, image.getRGB(cell.x + cell.width / 2, cell.y + cell.height / 2));
         assertNull(tab.getCanvas().getOverlay().getGame().getFailure());
@@ -156,6 +166,33 @@ final class LevelDrawingsTest
         final BufferedImage hidden = LevelFiles.paint(tab);
         assertEquals(2, levels.size(), "not called while hidden");
         assertNotEquals(RED, hidden.getRGB(cell.x + cell.width / 2, cell.y + cell.height / 2));
+    }
+
+    /**
+     * Test the resources a drawing is given (ADR-0449): the level file as edited, a group not saved included; the same
+     * resources while the level shown is the same, new ones once it changes.
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testResources(@TempDir Path temp) throws IOException
+    {
+        final LevelTab tab = open(temp);
+        LevelFiles.paint(tab);
+        LevelFiles.paint(tab);
+        assertSame(shownList.get(0).resources(), shownList.get(1).resources(), "kept while the level is the same");
+
+        assertTrue(tab.post(edits -> edits.setCells(0, List.of(new LevelEdits.Cell(5, 0, 0, 0)))));
+        tab.getView().iterate();
+        LevelFiles.paint(tab);
+        final LevelShown after = shownList.get(shownList.size() - 1);
+        assertNotSame(shownList.get(0).resources(), after.resources(), "given again once the level changed");
+        final byte[] bytes = after.resources().readBytes(after.key(), JsonReader.DEFAULT_MAX_DOCUMENT_SIZE);
+        final TileLayer ground = (TileLayer) new LevelEdits(new JsonReader().read(bytes, "level").asObject()).getLevel()
+                                                                                                         .layers()
+                                                                                                         .get(0);
+        assertEquals(0, ground.getTile(5, 0), "the level as edited, not saved");
     }
 
     /**

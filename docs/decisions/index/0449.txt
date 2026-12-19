@@ -1,0 +1,1 @@
+index: - [`ADR-0449`](0449-level-drawing-key-and-resources.md) — The key and the resources of the level given to a level drawing: `LevelDrawing.draw(LevelShown, LevelPen)`, `LevelShown` (the key of the level file, its resources as edited, built again only when the level changes, the level, the selected object), superseding decision 1 of ADR-0445 (ACCEPTED, 2026-12-19).

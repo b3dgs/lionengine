@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.ParameterBuilder;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
@@ -241,8 +242,8 @@ final class EditorRegistryLevelsTest
     {
         final EditorRegistry registry = new EditorRegistry();
         assertTrue(registry.getLevelHooks().getDrawings().isEmpty());
-        final LevelDrawing first = (level, selected, pen) -> pen.line(0.0, 0.0, 1.0, 1.0);
-        final LevelDrawing second = (level, selected, pen) -> pen.circle(0.0, 0.0, 1.0);
+        final LevelDrawing first = (shown, pen) -> pen.line(0.0, 0.0, 1.0, 1.0);
+        final LevelDrawing second = (shown, pen) -> pen.circle(0.0, 0.0, 1.0);
         registry.getLevelHooks().addDrawing(first);
         registry.getLevelHooks().addDrawing(second);
 
@@ -284,5 +285,25 @@ final class EditorRegistryLevelsTest
         assertThrows(IllegalArgumentException.class, () -> new PlayStart(level, resources, Double.NaN, 0.0));
         assertThrows(IllegalArgumentException.class,
                      () -> new PlayStart(level, resources, 0.0, Double.POSITIVE_INFINITY));
+    }
+
+    /**
+     * The level a drawing is given (ADR-0449): its key, its resources, the level and the selected object; refused
+     * without a key, resources or a level.
+     */
+    @Test
+    void testLevelShown()
+    {
+        final ResourceKey key = new ResourceKey("levels/a.json");
+        final Resources resources = new Resources();
+        final Level level = new Level(2, 1, 1.0, List.of(), null, null);
+        final LevelShown shown = new LevelShown(key, resources, level, null);
+        assertEquals(key, shown.key());
+        assertSame(resources, shown.resources());
+        assertSame(level, shown.level());
+        assertNull(shown.selected());
+        assertThrows(IllegalArgumentException.class, () -> new LevelShown(null, resources, level, null));
+        assertThrows(IllegalArgumentException.class, () -> new LevelShown(key, null, level, null));
+        assertThrows(IllegalArgumentException.class, () -> new LevelShown(key, resources, null, null));
     }
 }

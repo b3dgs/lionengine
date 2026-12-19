@@ -23,14 +23,17 @@ import java.util.List;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.editor.LevelDrawing;
 import com.b3dgs.lionengine.editor.LevelPen;
+import com.b3dgs.lionengine.editor.LevelShown;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The drawings of the game over the view of a level (ADR-0445): each {@link LevelDrawing} of the registry called in
- * turn by the {@link LevelOverlay} with this pen, whose meters are converted through the {@link LevelPreview} as the
+ * turn by the {@link LevelOverlay} with the level shown (its key and its resources as edited, given again when the
+ * level changes, ADR-0449) and this pen, whose meters are converted through the {@link LevelPreview} as the
  * last frame drew the level, then through the {@link ViewPanel}. A drawing that throws an
  * {@link IllegalArgumentException}, an {@link IllegalStateException}, an {@link IndexOutOfBoundsException}, a
  * {@link DefinitionException} or a {@link ResourceException} is skipped for the paint, its message kept and shown over
@@ -53,6 +56,12 @@ final class GameDrawings implements LevelPen
     private final LevelPreview preview;
     /** The drawings of the game. */
     private final List<LevelDrawing> drawings;
+    /** The key of the level file and its resources as edited. */
+    private final LevelSource source;
+    /** The level the resources were given for, {@code null} before the first paint. */
+    private Level resourcesLevel;
+    /** The resources of the level file as edited when {@link #resourcesLevel} was shown. */
+    private Resources resources;
     /** The graphics of the paint in progress, {@code null} outside it. */
     private Graphics2D graphics;
     /** The view of the paint in progress, {@code null} outside it. */
@@ -67,13 +76,16 @@ final class GameDrawings implements LevelPen
      *
      * @param preview The view of the level (never {@code null}).
      * @param drawings The drawings of the game, in their order (never {@code null}).
+     * @param source The key of the level file and its resources as edited (never {@code null}); the resources are
+     *            asked once per change of the level shown, not at each paint.
      */
-    GameDrawings(LevelPreview preview, List<LevelDrawing> drawings)
+    GameDrawings(LevelPreview preview, List<LevelDrawing> drawings, LevelSource source)
     {
         super();
 
         this.preview = preview;
         this.drawings = drawings;
+        this.source = source;
     }
 
     /**
@@ -99,11 +111,17 @@ final class GameDrawings implements LevelPen
         graphics = g;
         view = panel;
         failure = null;
+        if (!level.equals(resourcesLevel))
+        {
+            resourcesLevel = level;
+            resources = source.resources().get();
+        }
+        final LevelShown shown = new LevelShown(source.key(), resources, level, selected);
         try
         {
             for (int i = 0; i < drawings.size(); i++)
             {
-                draw(drawings.get(i), level, selected);
+                draw(drawings.get(i), shown);
             }
         }
         finally
@@ -132,15 +150,14 @@ final class GameDrawings implements LevelPen
      * Calls a drawing, its color reset first.
      *
      * @param drawing The drawing.
-     * @param level The level shown.
-     * @param selected The selected object, {@code null} if none.
+     * @param shown The level shown.
      */
-    private void draw(LevelDrawing drawing, Level level, LevelObject selected)
+    private void draw(LevelDrawing drawing, LevelShown shown)
     {
         setColor(DEFAULT_COLOR);
         try
         {
-            drawing.draw(level, selected, this);
+            drawing.draw(shown, this);
         }
         catch (final IllegalArgumentException
                      | IllegalStateException
