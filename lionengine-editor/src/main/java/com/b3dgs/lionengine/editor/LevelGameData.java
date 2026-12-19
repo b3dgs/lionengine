@@ -59,6 +59,8 @@ final class LevelGameData
     private List<String> markNames = List.of();
     /** The keys of the start levels; empty when the game gives none. */
     private List<ResourceKey> startLevels = List.of();
+    /** The hooks of the game in the level tab. */
+    private final LevelHooks hooks = new LevelHooks();
 
     /**
      * Creates the data of a game that gives none, for the registry.
@@ -294,5 +296,15 @@ final class LevelGameData
     List<ResourceKey> getStartLevels()
     {
         return startLevels;
+    }
+
+    /**
+     * Returns the hooks of the game in the level tab.
+     *
+     * @return The hooks.
+     */
+    LevelHooks getHooks()
+    {
+        return hooks;
     }
 }

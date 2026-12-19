@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.ParameterBuilder;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Tests of the game data of levels in {@link EditorRegistry} (level-format.md batch 6, ADR-0384): the schema of the
@@ -229,5 +230,59 @@ final class EditorRegistryLevelsTest
         assertThrows(IllegalArgumentException.class, () -> registry.setStartLevels(null));
         assertThrows(IllegalArgumentException.class, () -> registry.setStartLevels(noKey));
         assertEquals(List.of("hurt", "rope"), registry.getMarkNames());
+    }
+
+    /**
+     * The drawings of the game over the view of a level (ADR-0445): none by default, kept in the order added,
+     * unmodifiable, {@code null} refused.
+     */
+    @Test
+    void testLevelDrawings()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        assertTrue(registry.getLevelHooks().getDrawings().isEmpty());
+        final LevelDrawing first = (level, selected, pen) -> pen.line(0.0, 0.0, 1.0, 1.0);
+        final LevelDrawing second = (level, selected, pen) -> pen.circle(0.0, 0.0, 1.0);
+        registry.getLevelHooks().addDrawing(first);
+        registry.getLevelHooks().addDrawing(second);
+
+        assertEquals(List.of(first, second), registry.getLevelHooks().getDrawings());
+        final LevelHooks hooks = registry.getLevelHooks();
+        assertThrows(IllegalArgumentException.class, () -> hooks.addDrawing(null));
+        final List<LevelDrawing> drawings = registry.getLevelHooks().getDrawings();
+        assertThrows(UnsupportedOperationException.class, drawings::clear);
+    }
+
+    /**
+     * The hook playing from a point of a level (ADR-0446): none by default, replaced by a second call, {@code null}
+     * refused; a start refused without a level or resources or with a position that is not finite.
+     */
+    @Test
+    void testPlayFrom()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        assertNull(registry.getLevelHooks().getPlayFrom());
+        final PlayFrom first = start -> assertTrue(start.x() >= 0.0);
+        final PlayFrom second = start -> assertTrue(start.y() >= 0.0);
+        registry.getLevelHooks().setPlayFrom(first);
+        assertSame(first, registry.getLevelHooks().getPlayFrom());
+        registry.getLevelHooks().setPlayFrom(second);
+        assertSame(second, registry.getLevelHooks().getPlayFrom());
+        final LevelHooks hooks = registry.getLevelHooks();
+        assertThrows(IllegalArgumentException.class, () -> hooks.setPlayFrom(null));
+        assertSame(second, registry.getLevelHooks().getPlayFrom());
+
+        final ResourceKey level = new ResourceKey("levels/a.json");
+        final Resources resources = new Resources();
+        final PlayStart start = new PlayStart(level, resources, 1.5, 2.0);
+        assertEquals(level, start.level());
+        assertSame(resources, start.resources());
+        assertEquals(1.5, start.x());
+        assertEquals(2.0, start.y());
+        assertThrows(IllegalArgumentException.class, () -> new PlayStart(null, resources, 0.0, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> new PlayStart(level, null, 0.0, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> new PlayStart(level, resources, Double.NaN, 0.0));
+        assertThrows(IllegalArgumentException.class,
+                     () -> new PlayStart(level, resources, 0.0, Double.POSITIVE_INFINITY));
     }
 }

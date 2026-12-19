@@ -58,6 +58,7 @@ final class EditorRegistry
   List<String> getMarkNames()
   void setStartLevels(List<ResourceKey> keys)
   List<ResourceKey> getStartLevels()
+  LevelHooks getLevelHooks()
   World getWorld()
   TraitFactoryRegistry getTraits()
 final class EngineExtension implements EditorExtension
@@ -75,14 +76,37 @@ final class LevelBrush implements AutoCloseable
   void clear()
   TileAdjacency getAdjacency(ResourceKey tileset)
   Painted paint(Level level, int layer, int[] classes, long seed)
+  List<TileChoice> suggest(Level level, int layer, int tx, int ty)
+  boolean isSeen(Level level, int layer, int tx, int ty, int value)
+  List<UnseenPair> getUnseen(Level level, int layer)
+  void accept(Level level, int layer, int tx, int ty, int value)
   void close()
   record Painted(List<LevelEdits.Cell> cells, TileFillResult result)
+  record TileChoice(int value, int count, int total)
+    int tile()
+    int orientation()
+  record UnseenPair(int tx, int ty, int direction)
+interface LevelDrawing
+  void draw(Level level, LevelObject selected, LevelPen pen)
+final class LevelHooks
+  void addDrawing(LevelDrawing drawing)
+  List<LevelDrawing> getDrawings()
+  void setPlayFrom(PlayFrom hook)
+  PlayFrom getPlayFrom()
 record LevelImport(String type, String property, String value, ResourceKey file, String id)
 final class LevelImporter
   static final String TILED
   static final String LDTK
   LevelImporter(EditorRegistry registry)
   ImportReport importLevel(File source, String level, double tileSize, File folder)throws IOException
+interface LevelPen
+  int DEFAULT_COLOR
+  void setColor(int argb)
+  void line(double x1, double y1, double x2, double y2)
+  void rectangle(double x, double y, double width, double height)
+  void fillRectangle(double x, double y, double width, double height)
+  void circle(double x, double y, double radius)
+  void text(String text, double x, double y)
 record ObjectSprite(ResourceKey sheet, String animation)
 final class PictureImporter
   static final String PNG
@@ -95,6 +119,9 @@ final class PictureImporter
 record PictureReport(File level, List<File> written, int width, int height, List<PictureReport.Cell> notFound)
   boolean hasNotFound()
   record Cell(int tx, int ty, int x, int y)
+interface PlayFrom
+  void play(PlayStart start)
+record PlayStart(ResourceKey level, Resources resources, double x, double y)
 record PlaytestContext(ResourceKey level, Resources resources, Long seed, Platform platform, RenderBackend backend, Log log)
 interface PlaytestGame
   default int getUpdateRate()

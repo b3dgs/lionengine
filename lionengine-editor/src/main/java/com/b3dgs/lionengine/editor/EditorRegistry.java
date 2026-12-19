@@ -842,6 +842,19 @@ public final class EditorRegistry
     }
 
     /**
+     * Returns the hooks of the game in the level tab of the window (ADR-0445, ADR-0446): its drawings over the view of
+     * a level ({@link LevelHooks#addDrawing(LevelDrawing)}) and its start of a play at a point of a level
+     * ({@link LevelHooks#setPlayFrom(PlayFrom)}); none at first.
+     *
+     * @return The hooks of this registry, filled by the launcher of the game.
+     * @since 11.0.0
+     */
+    public LevelHooks getLevelHooks()
+    {
+        return levels.getHooks();
+    }
+
+    /**
      * Returns the check of the values of the objects of a level (level-format.md decision 9): over the trait factories
      * of this registry and the object kinds of the game, creating nothing.
      *

@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.editor.swing;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.io.File;
 import java.util.Map;
 import java.util.function.Function;
@@ -282,6 +283,19 @@ final class TabContents
         split.setResizeWeight(RESIZE_WEIGHT);
         split.setDividerLocation(INSPECTOR_WIDTH);
         return split;
+    }
+
+    /**
+     * Fixes the preferred width of a component, its preferred height left to its layout.
+     *
+     * @param component The component.
+     * @param width The width, in AWT units.
+     * @return The component.
+     */
+    static JComponent fixWidth(JComponent component, int width)
+    {
+        component.setPreferredSize(new Dimension(width, 0));
+        return component;
     }
 
     /**

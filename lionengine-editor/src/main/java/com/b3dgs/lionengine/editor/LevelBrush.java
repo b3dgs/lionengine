@@ -38,7 +38,10 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 /**
  * The brush of the level tab, headless (REQ-EDIT-015, ADR-0437): the pairs of tiles seen next to each other in the
  * tile layers of levels, learnt per tileset file ({@link TileAdjacency}), and the fill of the cells a brush painted
- * with a class of collision ({@link TileFill}), the other cells of the layer kept.
+ * with a class of collision ({@link TileFill}), the other cells of the layer kept; and its assistant (ADR-0447): the
+ * tiles seen next to the neighbours of a cell, best first ({@link #suggest(Level, int, int, int)}), the pairs of a
+ * layer never seen ({@link #isSeen(Level, int, int, int, int)}, {@link #getUnseen(Level, int)}), and a pair taught
+ * ({@link #accept(Level, int, int, int, int)}).
  *
  * <p>
  * The maps of a level are created headless over the resources given (its tileset files and their images, decoded by
@@ -201,6 +204,96 @@ public final class LevelBrush implements AutoCloseable
     }
 
     /**
+     * Returns the tiles the assistant of the brush offers at a cell of a tile layer (ADR-0447): each value of the
+     * tileset (a tile with its orientation, the empty value excluded) whose pair with every neighbour of the cell
+     * inside the layer (left, right, below, above, as the layer holds them now, empty cells included) was seen in the
+     * levels learnt, best first: the largest smallest count of its pairs, then the largest total of their counts, then
+     * the lowest value. A cell without neighbour in its layer offers the values seen, by the number of cells seen.
+     *
+     * @param level The level as edited (never {@code null}).
+     * @param layer The index of the tile layer.
+     * @param tx The column, inside the layer.
+     * @param ty The row, inside the layer.
+     * @return The choices, best first; empty when nothing of the tileset of the layer was learnt or nothing fits.
+     * @throws IllegalArgumentException If the level is {@code null}, the index is not that of a tile layer, or the cell
+     *             is outside the layer.
+     * @since 11.0.0
+     */
+    public List<TileChoice> suggest(Level level, int layer, int tx, int ty)
+    {
+        final TileLayer tiles = getCell(level, layer, tx, ty);
+        return BrushPairs.suggest(learnt.get(tiles.tileset()), tiles, tx, ty);
+    }
+
+    /**
+     * Tells whether a value at a cell of a tile layer makes only pairs seen with the neighbours of the cell inside the
+     * layer (ADR-0447): {@code false} is drawn in red by the window.
+     *
+     * @param level The level as edited (never {@code null}).
+     * @param layer The index of the tile layer.
+     * @param tx The column, inside the layer.
+     * @param ty The row, inside the layer.
+     * @param value The value, {@code TileClasses.valueOf(tile, orientation)}, {@code TileClasses.EMPTY_VALUE}
+     *            included.
+     * @return {@code true} if every pair was seen, {@code false} if one was never seen or nothing of the tileset of the
+     *         layer was learnt.
+     * @throws IllegalArgumentException If the level is {@code null}, the index is not that of a tile layer, the cell is
+     *             outside the layer, or the value is not a value of the tileset learnt.
+     * @since 11.0.0
+     */
+    public boolean isSeen(Level level, int layer, int tx, int ty, int value)
+    {
+        final TileLayer tiles = getCell(level, layer, tx, ty);
+        return BrushPairs.isSeen(learnt.get(tiles.tileset()), tiles, tx, ty, value);
+    }
+
+    /**
+     * Returns the pairs of neighbour cells of a tile layer never seen in the levels learnt (ADR-0447): each cell with
+     * its right neighbour, then with its upper neighbour, rows from the bottom, each from the left.
+     *
+     * @param level The level as edited (never {@code null}).
+     * @param layer The index of the tile layer.
+     * @return The pairs never seen; every pair when nothing of the tileset of the layer was learnt.
+     * @throws IllegalArgumentException If the level is {@code null} or the index is not that of a tile layer.
+     * @since 11.0.0
+     */
+    public List<UnseenPair> getUnseen(Level level, int layer)
+    {
+        final TileLayer tiles = getTiles(level, layer);
+        return BrushPairs.unseen(learnt.get(tiles.tileset()), tiles);
+    }
+
+    /**
+     * Teaches the pairs a value makes with the neighbours of a cell of a tile layer inside the layer (ADR-0447), each
+     * counted once, as two cells seen next to each other in a map: the assistant then offers it and no longer reports
+     * it, and the fill of the brush may use it. Kept until {@link #clear()}; nothing is written.
+     *
+     * @param level The level as edited (never {@code null}).
+     * @param layer The index of the tile layer.
+     * @param tx The column, inside the layer.
+     * @param ty The row, inside the layer.
+     * @param value The value, {@code TileClasses.valueOf(tile, orientation)}, {@code TileClasses.EMPTY_VALUE}
+     *            included.
+     * @throws IllegalArgumentException If the level is {@code null}, the index is not that of a tile layer, the cell is
+     *             outside the layer, the value is not a valid value, or a tile is refused by the tileset.
+     * @throws com.b3dgs.lionengine.DefinitionException If the tileset file is not valid.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the tileset file or its image cannot be read.
+     * @since 11.0.0
+     */
+    public void accept(Level level, int layer, int tx, int ty, int value)
+    {
+        if (value < TileClasses.EMPTY_VALUE)
+        {
+            throw new IllegalArgumentException("Invalid value: " + value);
+        }
+        final TileLayer tiles = getCell(level, layer, tx, ty);
+        for (final Level pair : BrushPairs.teach(tiles, tx, ty, value))
+        {
+            learn(pair);
+        }
+    }
+
+    /**
      * Releases the images loaded by the brush.
      *
      * @since 11.0.0
@@ -254,6 +347,27 @@ public final class LevelBrush implements AutoCloseable
             throw new IllegalArgumentException("Not a tile layer: " + layer);
         }
         return (TileLayer) level.layers().get(layer);
+    }
+
+    /**
+     * Returns a tile layer of a level and checks a cell.
+     *
+     * @param level The level.
+     * @param layer The index of the layer.
+     * @param tx The column.
+     * @param ty The row.
+     * @return The layer.
+     * @throws IllegalArgumentException If the level is {@code null}, the index is not that of a tile layer, or the cell
+     *             is outside the layer.
+     */
+    private static TileLayer getCell(Level level, int layer, int tx, int ty)
+    {
+        final TileLayer tiles = getTiles(level, layer);
+        if (tx < 0 || ty < 0 || tx >= tiles.width() || ty >= tiles.height())
+        {
+            throw new IllegalArgumentException("Cell outside the layer: " + tx + ", " + ty);
+        }
+        return tiles;
     }
 
     /**
@@ -324,6 +438,54 @@ public final class LevelBrush implements AutoCloseable
         {
             cells = List.copyOf(cells);
         }
+    }
+
+    /**
+     * A tile the assistant of the brush offers at a cell (ADR-0447).
+     *
+     * @param value The value: the tile with its orientation, {@code TileClasses.valueOf(tile, orientation)}.
+     * @param count The smallest count of the pairs the value makes with the neighbours of the cell, at least {@code 1}:
+     *            how sure the choice is.
+     * @param total The total of the counts of those pairs.
+     * @since 11.0.0
+     */
+    public record TileChoice(int value, int count, int total)
+    {
+        /**
+         * Returns the tile of the choice.
+         *
+         * @return The tile, {@code TileClasses.tileOf(value)}.
+         * @since 11.0.0
+         */
+        public int tile()
+        {
+            return TileClasses.tileOf(value);
+        }
+
+        /**
+         * Returns the orientation of the choice.
+         *
+         * @return The orientation, {@code TileClasses.orientationOf(value)}.
+         * @since 11.0.0
+         */
+        public int orientation()
+        {
+            return TileClasses.orientationOf(value);
+        }
+    }
+
+    /**
+     * A pair of neighbour cells of a tile layer never seen in the levels learnt (ADR-0447): a cell and its right
+     * neighbour ({@code TileAdjacency.HORIZONTAL}) or its upper neighbour ({@code TileAdjacency.VERTICAL}).
+     *
+     * @param tx The column of the left or lower cell.
+     * @param ty The row of the left or lower cell.
+     * @param direction {@code TileAdjacency.HORIZONTAL} or {@code TileAdjacency.VERTICAL}.
+     * @since 11.0.0
+     */
+    public record UnseenPair(int tx, int ty, int direction)
+    {
+        // Values only
     }
 
     /**
