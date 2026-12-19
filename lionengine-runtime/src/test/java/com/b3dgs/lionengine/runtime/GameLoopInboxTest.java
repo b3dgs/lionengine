@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxEvent;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LoopDriver;
 
 /**
  * Test the inbox of {@link GameLoop} and the runtime-thread rules (REQ-RT-001, REQ-RT-002, REQ-RT-009), and the
@@ -53,7 +54,7 @@ final class GameLoopInboxTest
      */
     private static GameLoop start(int capacity, ControllableClock clock, GameLoopTest.Recorder recorder)
     {
-        return GameLoopTest.start(new LoopConfig(100, 0.25, 1.0, 0.000_25, capacity), clock, recorder);
+        return GameLoopTest.start(new LoopConfig(100, 0.25, 1.0, 0.000_25, capacity, LoopDriver.UNCAPPED), clock, recorder);
     }
 
     /**

@@ -26,6 +26,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LoopDriver;
+
 /**
  * Test {@link LoopConfig} and {@link ControllableClock} (REQ-LOOP-008, REQ-LOOP-011, REQ-LOOP-012, REQ-RT-009,
  * REQ-TEST-001).
@@ -71,6 +74,31 @@ final class LoopConfigTest
         assertEquals(1024, config.inboxCapacity());
         assertEquals(16_666_667L, config.stepNanos());
         assertEquals(0.016_666_667, config.stepSeconds());
+        assertEquals(LoopDriver.UNCAPPED, config.maxFrameRate());
+    }
+
+    /**
+     * The frame rate cap (ADR-0448): none by default, set with the other values kept, refused outside {@code 0} and
+     * [1, 1000] Hz; the loop gives it to its platform.
+     */
+    @Test
+    void testMaxFrameRate()
+    {
+        final LoopConfig config = new LoopConfig(50, 0.25, 1.0, LoopConfig.DEFAULT_SNAP_TOLERANCE_SECONDS, 16, 50);
+        assertEquals(50, config.maxFrameRate());
+        final LoopConfig capped = LoopConfig.DEFAULT.withMaxFrameRate(30);
+        assertEquals(30, capped.maxFrameRate());
+        assertEquals(LoopConfig.DEFAULT.updateRate(), capped.updateRate());
+        assertEquals(LoopConfig.DEFAULT.inboxCapacity(), capped.inboxCapacity());
+        assertEquals(LoopConfig.DEFAULT, capped.withMaxFrameRate(LoopDriver.UNCAPPED));
+        assertEquals(1000, LoopConfig.DEFAULT.withMaxFrameRate(1000).maxFrameRate());
+        assertThrows(IllegalArgumentException.class, () -> LoopConfig.DEFAULT.withMaxFrameRate(-1));
+        assertThrows(IllegalArgumentException.class, () -> LoopConfig.DEFAULT.withMaxFrameRate(1001));
+
+        final GameLoop loop = new GameLoop(config, () -> 0L, new Log(), step -> { }, (alpha, delta) -> { });
+        assertEquals(50, loop.getMaxFrameRate());
+        final LoopDriver driver = new GameLoop(LoopConfig.DEFAULT, () -> 0L, new Log(), step -> { }, (a, d) -> { });
+        assertEquals(LoopDriver.UNCAPPED, driver.getMaxFrameRate());
     }
 
     /**
@@ -79,12 +107,12 @@ final class LoopConfigTest
     @Test
     void testStep()
     {
-        assertEquals(1_000_000_000L, new LoopConfig(1, 1.0, 1.0, 0.0, 1).stepNanos());
-        assertEquals(1_000_000L, new LoopConfig(1000, 0.25, 1.0, 0.0, 1).stepNanos());
-        assertEquals(33_333_333L, new LoopConfig(30, 0.25, 1.0, 0.0, 1).stepNanos());
-        assertEquals(0.01, new LoopConfig(100, 0.01, 1.0, 0.0, 1).stepSeconds());
-        assertEquals(0.004_999, new LoopConfig(100, 0.25, 1.0, 0.004_999, 1).snapToleranceSeconds());
-        assertEquals(1_000_000L, new LoopConfig(1000, 0.25, 1.0, LoopConfig.DEFAULT_SNAP_TOLERANCE_SECONDS, 1).stepNanos());
+        assertEquals(1_000_000_000L, new LoopConfig(1, 1.0, 1.0, 0.0, 1, LoopDriver.UNCAPPED).stepNanos());
+        assertEquals(1_000_000L, new LoopConfig(1000, 0.25, 1.0, 0.0, 1, LoopDriver.UNCAPPED).stepNanos());
+        assertEquals(33_333_333L, new LoopConfig(30, 0.25, 1.0, 0.0, 1, LoopDriver.UNCAPPED).stepNanos());
+        assertEquals(0.01, new LoopConfig(100, 0.01, 1.0, 0.0, 1, LoopDriver.UNCAPPED).stepSeconds());
+        assertEquals(0.004_999, new LoopConfig(100, 0.25, 1.0, 0.004_999, 1, LoopDriver.UNCAPPED).snapToleranceSeconds());
+        assertEquals(1_000_000L, new LoopConfig(1000, 0.25, 1.0, LoopConfig.DEFAULT_SNAP_TOLERANCE_SECONDS, 1, LoopDriver.UNCAPPED).stepNanos());
     }
 
     /**
@@ -100,7 +128,7 @@ final class LoopConfigTest
     @MethodSource("invalid")
     void testInvalid(int rate, double lagCap, double scale, double tolerance, int capacity)
     {
-        assertThrows(IllegalArgumentException.class, () -> new LoopConfig(rate, lagCap, scale, tolerance, capacity));
+        assertThrows(IllegalArgumentException.class, () -> new LoopConfig(rate, lagCap, scale, tolerance, capacity, LoopDriver.UNCAPPED));
     }
 
     /**

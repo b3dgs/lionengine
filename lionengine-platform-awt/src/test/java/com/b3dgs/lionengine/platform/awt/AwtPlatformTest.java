@@ -29,6 +29,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import com.b3dgs.lionengine.LogSink;
+import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.ScalingPolicy;
@@ -87,6 +88,20 @@ final class AwtPlatformTest
         assertEquals(110L, AwtPlatform.nextDeadline(100L, 10L, 115L));
         assertEquals(110L, AwtPlatform.nextDeadline(100L, 10L, 120L));
         assertEquals(121L, AwtPlatform.nextDeadline(100L, 10L, 121L));
+    }
+
+    /**
+     * The frame rate of the pacing: the refresh rate, at most the cap of the loop, at most 10 Hz in the background
+     * (ADR-0448).
+     */
+    @Test
+    void testFrameRate()
+    {
+        assertEquals(60, AwtPlatform.getFrameRate(60, LoopDriver.UNCAPPED, false));
+        assertEquals(50, AwtPlatform.getFrameRate(60, 50, false));
+        assertEquals(60, AwtPlatform.getFrameRate(60, 144, false));
+        assertEquals(10, AwtPlatform.getFrameRate(60, 50, true));
+        assertEquals(5, AwtPlatform.getFrameRate(5, 50, true));
     }
 
     /**

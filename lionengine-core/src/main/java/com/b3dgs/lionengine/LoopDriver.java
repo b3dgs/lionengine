@@ -22,13 +22,30 @@ package com.b3dgs.lionengine;
  * <p>
  * The platform calls {@link #iterate()} repeatedly on its runtime thread (a dedicated thread on desktop, the renderer
  * thread on OpenGL and Android) while {@link #isRunning()} is {@code true}. The control requests inherited from
- * {@link LoopControl} stay callable from any thread.
+ * {@link LoopControl} stay callable from any thread. The platform paces the iterations: at most one per refresh of its
+ * display, and at most {@link #getMaxFrameRate()} per second when the loop gives a cap.
  * </p>
  *
  * @since 11.0.0
  */
 public interface LoopDriver extends LoopControl
 {
+    /** The highest frame rate of a loop that leaves the pacing to the platform: no cap. */
+    int UNCAPPED = 0;
+
+    /**
+     * Returns the highest number of frames per second the loop wants presented (ADR-0448): a desktop platform paces
+     * its frames to the slower of the refresh rate of its display and this rate, so that a loop whose cap is its update
+     * rate presents one frame per update step in a window too.
+     *
+     * @return The frame rate cap, in Hz, positive; {@link #UNCAPPED} to present at the refresh rate of the display.
+     * @since 11.0.0
+     */
+    default int getMaxFrameRate()
+    {
+        return UNCAPPED;
+    }
+
     /**
      * Runs one iteration on the calling thread: read the control requests, deliver the inbox, run zero or more fixed
      * steps, render once. The first call starts the loop with an elapsed time of {@code 0}.

@@ -22,7 +22,7 @@ Scenes (see [`scenes.md`](scenes.md)); the platform threads themselves (see [`pl
 ### Clock and configuration
 
 - `Clock`: monotonic nanoseconds (`System.nanoTime` in production; a controllable clock in the `runtime` test JAR, reused by `test-support`, ADR-0045).
-- `LoopConfig` defaults: update rate 60 Hz (`int` in `[1, 1000]`); lag cap 0.25 s (in `[one step, 1 s]`); time scale 1.0 (in `[0.1, 4.0]`); vsync snapping tolerance 0.25 ms (`0` disables); inbox capacity 1,024. Out-of-range values throw `IllegalArgumentException`.
+- `LoopConfig` defaults: update rate 60 Hz (`int` in `[1, 1000]`); lag cap 0.25 s (in `[one step, 1 s]`); time scale 1.0 (in `[0.1, 4.0]`); vsync snapping tolerance 0.25 ms (`0` disables); inbox capacity 1,024; frame rate cap none (`LoopDriver.UNCAPPED`, else in `[1, 1000]` Hz, read by the desktop platforms to pace their frames at the slower of the refresh rate and the cap, [ADR-0448](../decisions/0448-frame-rate-cap-of-the-loop.md)). Out-of-range values throw `IllegalArgumentException`.
 
 ### One iteration (exact order)
 
@@ -83,7 +83,7 @@ Controllable-clock tests: exact update counts for given elapsed times; `alpha` b
 
 ## State (2026-11-26)
 
-Batches 1 to 4 are implemented, with the examples `GameLoopExample` and `LoadingScreenExample` and their API-index rows: the feature is complete. Names and details chosen by the batches, within this page, ADR-0017, ADR-0031 and ADR-0040:
+Batches 1 to 4 are implemented, with the examples `GameLoopExample` and `LoadingScreenExample` and their API-index rows: the feature is complete. Names and details chosen by the batches, within this page, ADR-0017, ADR-0031 and ADR-0040: Engine change request #1391 (2026-12-19, [ADR-0448](../decisions/0448-frame-rate-cap-of-the-loop.md)): `LoopConfig` gains its sixth value, the frame rate cap, which `GameLoop` gives its platform through `LoopDriver.getMaxFrameRate()`; `platform-awt` and `platform-lwjgl` honor it, `platform-android` not yet.
 - `LoopConfig` is a record of the five values with their default and range constants and `DEFAULT`; `stepNanos()` and `stepSeconds()` derive the step. The snapping tolerance must be below half a step (the default 0.25 ms is valid at every rate): from half a step every elapsed time would be snapped and the simulation would drift from real time. The elapsed time is compared with the nearest multiple of the step.
 - `GameLoop` implements `LoopDriver`. Its constructors take the configuration, the clock (`System.nanoTime` by default), the `Log` of the inbox reports and the two callbacks. `LoopState` gives the state; `getDroppedLagCount()`, `getDroppedLagSeconds()` and `setLagListener()` report the lag; `getTimeScale()` returns the scale applied by the last iteration. The control requests are volatile fields. A pause is never lost: a pause requested and cancelled before the same frame boundary is applied there as a pause immediately resumed, so the elapsed time is discarded and a short trip to the background causes no catch-up.
 - At the iteration where the loop resumes, the elapsed time is discarded and the accumulator cleared, so the factor is `0`. The lag listener is called before the updates of its iteration.

@@ -28,6 +28,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.input.FakeDevice;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
@@ -101,7 +102,7 @@ final class PlayersExampleTest
         final Runner one = new Runner(first.getState());
         final Runner two = new Runner(second.getState());
         final int[] plugs = new int[1];
-        final GameLoop loop = new GameLoop(new LoopConfig(rate, 0.25, 1.0, 0.000_25, 64), clock, new Log(), step ->
+        final GameLoop loop = new GameLoop(new LoopConfig(rate, 0.25, 1.0, 0.000_25, 64, LoopDriver.UNCAPPED), clock, new Log(), step ->
         {
             first.getState().advance();
             second.getState().advance();

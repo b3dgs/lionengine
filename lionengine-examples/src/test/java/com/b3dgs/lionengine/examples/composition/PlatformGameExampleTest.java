@@ -27,6 +27,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.input.DeviceEvents;
 import com.b3dgs.lionengine.input.Key;
@@ -84,7 +85,7 @@ final class PlatformGameExampleTest
                                                  LoopConfig.DEFAULT_LAG_CAP_SECONDS,
                                                  LoopConfig.DEFAULT_TIME_SCALE,
                                                  LoopConfig.DEFAULT_SNAP_TOLERANCE_SECONDS,
-                                                 LoopConfig.DEFAULT_INBOX_CAPACITY);
+                                                 LoopConfig.DEFAULT_INBOX_CAPACITY, LoopDriver.UNCAPPED);
         final HeadlessPlatform platform = new HeadlessPlatform(PlatformGameExample.WIDTH,
                                                                PlatformGameExample.HEIGHT,
                                                                new DisplayRequest(ScreenMode.WINDOWED,

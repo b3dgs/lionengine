@@ -26,6 +26,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.InboxSpy;
+import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -259,11 +260,11 @@ final class LwjglFullScreenTest
                                                       MODES,
                                                       DESKTOP,
                                                       request(ScreenMode.FULL_SCREEN, MEDIUM_FAST));
-        assertEquals(1_000_000_000L / FakeGlfw.RATE, display.getFramePeriod(false));
+        assertEquals(1_000_000_000L / FakeGlfw.RATE, display.getFramePeriod(false, LoopDriver.UNCAPPED));
         assertEquals(MEDIUM_FAST, display.getTarget());
 
         display.setCurrent(MEDIUM_FAST);
-        assertEquals(1_000_000_000L / 75, display.getFramePeriod(false));
+        assertEquals(1_000_000_000L / 75, display.getFramePeriod(false, LoopDriver.UNCAPPED));
         assertFalse(display.getResult().degraded());
     }
 }

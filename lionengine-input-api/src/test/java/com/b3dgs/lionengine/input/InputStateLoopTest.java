@@ -30,6 +30,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
@@ -80,7 +81,7 @@ final class InputStateLoopTest
      */
     private void start(int rate)
     {
-        loop = new GameLoop(new LoopConfig(rate, LAG_CAP, 1.0, SNAP, INBOX), clock, new Log(), step ->
+        loop = new GameLoop(new LoopConfig(rate, LAG_CAP, 1.0, SNAP, INBOX, LoopDriver.UNCAPPED), clock, new Log(), step ->
         {
             input.advance();
             steps.add(InputStateTest.state(input, JUMP));

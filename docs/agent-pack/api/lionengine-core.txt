@@ -165,6 +165,8 @@ interface LoopControl
   void stop()
   void setTimeScale(double scale)
 interface LoopDriver extends LoopControl
+  int UNCAPPED
+  default int getMaxFrameRate()
   void iterate()
   boolean isRunning()
 final class Parameter<T>

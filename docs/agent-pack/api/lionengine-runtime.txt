@@ -15,6 +15,7 @@ final class GameLoop implements LoopDriver
   long getDroppedLagCount()
   double getDroppedLagSeconds()
   void iterate()
+  int getMaxFrameRate()
   boolean isRunning()
   void pause()
   void resume()
@@ -22,7 +23,7 @@ final class GameLoop implements LoopDriver
   void setTimeScale(double scale)
 interface LagListener
   void onLag(double droppedSeconds)
-record LoopConfig(int updateRate, double lagCapSeconds, double timeScale, double snapToleranceSeconds, int inboxCapacity)
+record LoopConfig(int updateRate, double lagCapSeconds, double timeScale, double snapToleranceSeconds, int inboxCapacity, int maxFrameRate)
   static final int DEFAULT_UPDATE_RATE
   static final int MIN_UPDATE_RATE
   static final int MAX_UPDATE_RATE
@@ -34,6 +35,7 @@ record LoopConfig(int updateRate, double lagCapSeconds, double timeScale, double
   static final double DEFAULT_SNAP_TOLERANCE_SECONDS
   static final int DEFAULT_INBOX_CAPACITY
   static final LoopConfig DEFAULT
+  LoopConfig withMaxFrameRate(int rate)
   long stepNanos()
   double stepSeconds()
 enum LoopState

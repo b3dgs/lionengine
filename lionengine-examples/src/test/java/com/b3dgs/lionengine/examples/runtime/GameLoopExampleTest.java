@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.runtime;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -36,6 +37,19 @@ final class GameLoopExampleTest
     void testRun()
     {
         assertEquals(new GameLoopExample.Result(180L, 182, LoopState.STOPPED), GameLoopExample.run(new Log()));
+    }
+
+    /**
+     * Three seconds at 50 Hz capped at 50 frames per second on a 60 Hz display are 150 updates, one per frame; the
+     * start and stop iterations render too (ADR-0448). On a 30 Hz display the refresh rate wins: fewer frames than
+     * steps.
+     */
+    @Test
+    void testRunPaced()
+    {
+        assertEquals(new GameLoopExample.Result(150L, 152, LoopState.STOPPED), GameLoopExample.runPaced(new Log(), 60));
+        final GameLoopExample.Result slow = GameLoopExample.runPaced(new Log(), 30);
+        assertTrue(slow.frames() < slow.updates(), slow::toString);
     }
 
     /**

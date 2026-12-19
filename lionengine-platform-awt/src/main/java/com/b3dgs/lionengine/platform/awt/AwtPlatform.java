@@ -358,15 +358,34 @@ public final class AwtPlatform implements Platform
 
     /**
      * Returns the frame period: the refresh rate of the display mode in effect, {@value #DEFAULT_REFRESH_RATE} Hz if
-     * unknown, at most {@value #BACKGROUND_RATE} Hz in the background.
+     * unknown, at most the frame rate cap of the loop (ADR-0448), at most {@value #BACKGROUND_RATE} Hz in the
+     * background.
      *
      * @return The period in nanoseconds.
      */
-    private long getPeriod()
+    long getPeriod()
     {
         final DisplayMode mode = display.getDisplayMode();
         final int rate = mode.isRefreshRateKnown() ? mode.refreshRate() : DEFAULT_REFRESH_RATE;
-        return NANOS_PER_SECOND / (background ? Math.min(rate, BACKGROUND_RATE) : rate);
+        return NANOS_PER_SECOND / getFrameRate(rate, driver.getMaxFrameRate(), background);
+    }
+
+    /**
+     * Returns the frame rate of the pacing.
+     *
+     * @param refreshRate The refresh rate of the display, in Hz, positive.
+     * @param maxFrameRate The frame rate cap of the loop, in Hz, {@link LoopDriver#UNCAPPED} for none.
+     * @param background {@code true} in the background.
+     * @return The smallest of the refresh rate, the cap when there is one and the background rate in the background.
+     */
+    static int getFrameRate(int refreshRate, int maxFrameRate, boolean background)
+    {
+        int rate = refreshRate;
+        if (maxFrameRate > LoopDriver.UNCAPPED)
+        {
+            rate = Math.min(rate, maxFrameRate);
+        }
+        return background ? Math.min(rate, BACKGROUND_RATE) : rate;
     }
 
     /**

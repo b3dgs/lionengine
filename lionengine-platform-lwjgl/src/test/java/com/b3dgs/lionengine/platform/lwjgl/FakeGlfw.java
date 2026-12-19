@@ -122,6 +122,8 @@ final class FakeGlfw implements Glfw
     private int polls;
     /** Number of swaps. */
     private int swaps;
+    /** The last swap interval set, {@code 1} as the window creation sets it. */
+    private int swapInterval = 1;
     /** Thread that created the window, {@code null} if none. */
     private Thread windowThread;
 
@@ -670,6 +672,22 @@ final class FakeGlfw implements Glfw
     public void swapBuffers(long window)
     {
         swaps++;
+    }
+
+    @Override
+    public void swapInterval(int interval)
+    {
+        swapInterval = interval;
+    }
+
+    /**
+     * Returns the last swap interval set.
+     *
+     * @return The interval, {@code 1} until one is set.
+     */
+    int getSwapInterval()
+    {
+        return swapInterval;
     }
 
     @Override

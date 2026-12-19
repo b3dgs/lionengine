@@ -29,6 +29,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
@@ -51,7 +52,7 @@ import com.b3dgs.lionengine.runtime.UpdateCallback;
 public final class RuntimeTest
 {
     /** Test configuration: 100 Hz, lag cap 0.25 s, time scale 1, tolerance 0.25 ms, 1,024 events. */
-    private static final LoopConfig CONFIG = new LoopConfig(100, 0.25, 1.0, 0.000_25, 1024);
+    private static final LoopConfig CONFIG = new LoopConfig(100, 0.25, 1.0, 0.000_25, 1024, LoopDriver.UNCAPPED);
 
     /**
      * Clock moved by the test.
