@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.FlowLayout;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
@@ -35,7 +34,8 @@ import com.b3dgs.lionengine.editor.view.EngineView;
  * to {@value #MAX_ZOOM} and the background color; a tab adds the controls of its own preview between the time scale
  * and the zoom ({@link #add(JComponent)}). A preview without a background of its own (a level, whose backgrounds are
  * those of its file, ADR-0389) has no background button. Their values are the editor's own state for the life of the
- * tab, never written in a game file. Thread: the Swing event thread.
+ * tab, never written in a game file. The bar wraps its controls onto more rows when the window is too narrow for one
+ * ({@link WrapLayout}). Thread: the Swing event thread.
  */
 final class ViewControls
 {
@@ -96,8 +96,8 @@ final class ViewControls
     private final IntConsumer setBackground;
     /** Sets the zoom of the preview. */
     private final IntConsumer setZoom;
-    /** The bar of the controls. */
-    private final JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    /** The bar of the controls, wrapped onto more rows in a narrow window. */
+    private final JPanel bar = new JPanel(new WrapLayout());
     /** The play and pause button. */
     private final JButton play = button(NAME_PLAY, TEXT_PAUSE);
     /** The one step button. */
