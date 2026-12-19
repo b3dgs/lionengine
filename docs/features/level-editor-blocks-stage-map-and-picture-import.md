@@ -16,7 +16,7 @@ A designer draws a level the way they think of it: a brush paints the ground, a 
 
 ## Out of scope
 
-The assistant that offers the tiles seen next to a cell, best first (a later batch, over the counts of the adjacency); random levels made of blocks; editing a blocks file other than by cutting blocks into it and naming their sides (a block's cells are edited as text or by cutting it again); the stage map editing links by drawing arrows (links are edited on their exit); positions of the boxes of the stage map kept between sessions (decision 1); importing several pictures at once or a picture of several layers; matching a cell against tiles of several tilesets.
+Random levels made of blocks; editing a blocks file other than by cutting blocks into it and naming their sides (a block's cells are edited as text or by cutting it again); the stage map editing links by drawing arrows (links are edited on their exit); positions of the boxes of the stage map kept between sessions (decision 1); importing several pictures at once or a picture of several layers; matching a cell against tiles of several tilesets.
 
 ## Expected behavior
 
@@ -61,6 +61,8 @@ Starting points: in `editor`, `EditorRegistry.setMarkNames`, `getMarkNames`, `se
 
 1. **Brush, blocks, marks, markers, stage map and the import of a picture** (`REQ-EDIT-015`, `REQ-EDIT-016`). Depends on [`debug-tiles-and-markers.md`](debug-tiles-and-markers.md) batch 1 and [`learnt-tiling-and-blocks.md`](learnt-tiling-and-blocks.md) batch 1 (and through them on the pages they depend on). Files to read: this page; [`level-format.md`](level-format.md) "The level tab" and "Operations of a level document"; `editor-swing` `LevelTab`, `LevelTool`, `ObjectTools`, `LevelOverlay`, `LevelControls`; `edit-live` `LevelEdits`, `LevelReloader` and their tests; `editor` `LevelImporter`, `ImportCommand`, `EditorRegistry`, `Workspace`; the examples `LevelEditExample` and `LevelImportExample`. Acceptance: the tests below; the example `LevelToolsExample` (each tool applied headless to a level and undone; a picture imported). Model: Opus, effort high.
 
+2. **Requests of a game for the level tab** (`REQ-EDIT-015`, engine change requests #1387 to #1390 of Lionheart Remake, batch G14 of the game). The palettes at the right of the view keep one width whatever the tool, a wider palette scrolling (#1390); a game draws over the view what its objects do ([ADR-0445](../decisions/0445-game-drawings-over-the-level-view.md), #1389); `Game > Play from cursor` starts the game at the cell under the pointer through a hook of its launcher ([ADR-0446](../decisions/0446-play-from-the-cursor-in-the-editor.md), #1388); the assistant of the brush offers the tiles seen next to a cell, best first, marks the pairs never seen and accepts a pair ([ADR-0447](../decisions/0447-assistant-of-the-brush.md), #1387). Decided by the agent under the requests, each detail in its ADR, reviewed in the pull request. Acceptance: `LevelBrushBlocksTest.testPaletteWidth`, `LevelDrawingsTest`, `LevelPlayFromTest`, `LevelAssistantTest` (`editor-swing`), `EditorRegistryLevelsTest`, `LevelBrushAssistantTest` (`editor`), `BombEditorTest`, `LevelToolsExampleTest` (`examples`).
+
 ## Lifecycle and concurrency
 
 The tools, the stage map and the import run on the Swing event thread through the workspace, as the tools of today; the fill and the import are headless and synchronous; the live reloader runs between two steps of the game.
@@ -90,7 +92,7 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 
 ## State
 
-Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-17, in three commits: its first commit ([ADR-0436](../decisions/0436-level-tab-marks-markers-and-the-level-file-fidelity.md)) gives the marks and the entries, checkpoints and exits of a level as groups of `LevelEdits`, the marks in the live reloader (`LevelGame.setMarks`), the mark names and start levels of `EditorRegistry`, the exits checked by `validate`, the marks, entry, checkpoint and exit tools of the level tab with the inspector of a place and the toggles of the families drawn over the view, and the regression tests of the parts of a level kept through every edit path. Its second commit ([ADR-0437](../decisions/0437-level-tab-brush-and-blocks.md)) gives the brush (`LevelBrush` of `editor`) and the blocks of the level tab, a block put as one group `LevelEdits.setCells(layer, cells, marks)`. Its third commit ([ADR-0438](../decisions/0438-stage-map-and-level-import-from-a-picture.md)) gives the stage map (`StageMap` of `editor` and the tab `View > Stage map`), the import of a level from a picture (`PictureImporter` and `PictureReport` of `editor`, the command `import-picture` and `File > Import level from picture...`; 115 ms for 212 by 15 cells over 256 tiles, measured) and the example `LevelToolsExample`. The live reloader test is `LevelPlaceEditsTest.testReloader` of `edit-live`, over a game that records the marks it is given.
+Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-17, in three commits: its first commit ([ADR-0436](../decisions/0436-level-tab-marks-markers-and-the-level-file-fidelity.md)) gives the marks and the entries, checkpoints and exits of a level as groups of `LevelEdits`, the marks in the live reloader (`LevelGame.setMarks`), the mark names and start levels of `EditorRegistry`, the exits checked by `validate`, the marks, entry, checkpoint and exit tools of the level tab with the inspector of a place and the toggles of the families drawn over the view, and the regression tests of the parts of a level kept through every edit path. Its second commit ([ADR-0437](../decisions/0437-level-tab-brush-and-blocks.md)) gives the brush (`LevelBrush` of `editor`) and the blocks of the level tab, a block put as one group `LevelEdits.setCells(layer, cells, marks)`. Its third commit ([ADR-0438](../decisions/0438-stage-map-and-level-import-from-a-picture.md)) gives the stage map (`StageMap` of `editor` and the tab `View > Stage map`), the import of a level from a picture (`PictureImporter` and `PictureReport` of `editor`, the command `import-picture` and `File > Import level from picture...`; 115 ms for 212 by 15 cells over 256 tiles, measured) and the example `LevelToolsExample`. The live reloader test is `LevelPlaceEditsTest.testReloader` of `edit-live`, over a game that records the marks it is given. Batch 2 done on 2026-12-19, in four commits, one per engine change request of Lionheart Remake: the width of the palettes (#1390), the drawings of a game over the view ([ADR-0445](../decisions/0445-game-drawings-over-the-level-view.md), #1389), play from the cursor ([ADR-0446](../decisions/0446-play-from-the-cursor-in-the-editor.md), #1388) and the assistant of the brush ([ADR-0447](../decisions/0447-assistant-of-the-brush.md), #1387).
 
 ## Acceptance criteria
 
@@ -107,7 +109,7 @@ order: 530
 phase: 6, editor
 modules: `editor`, `editor-swing`, `edit-live`, `examples`
 requirements: REQ-EDIT-015, REQ-EDIT-016
-batches: 1
-done: 1 (2026-12-17, ADR-0436, ADR-0437, ADR-0438)
+batches: 2
+done: 1 (2026-12-17, ADR-0436, ADR-0437, ADR-0438), 2 (2026-12-19, ADR-0445, ADR-0446, ADR-0447)
 remaining: none
 -->

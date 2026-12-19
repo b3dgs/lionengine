@@ -93,6 +93,8 @@ final class EditorMenus
     static final String RESUME = "resume";
     /** Name of the item that runs one step of the game. */
     static final String STEP = "step";
+    /** The name of the item playing from the cursor. */
+    static final String PLAY_FROM = "playFromCursor";
     /** Prefix of the names of the items of the slowdowns, followed by the slowdown. */
     static final String SLOWDOWN = "slowdown";
     /** The separator of the folder names of a recent project. */
@@ -292,6 +294,11 @@ final class EditorMenus
         menu.add(item(SEARCH, "Search games...", null, game::search));
         menu.add(item(DETACH, "Detach", null, game::detach));
         menu.add(item(SEND, "Send project version", null, game::sendShown));
+        menu.addSeparator();
+        menu.add(item(PLAY_FROM,
+                      "Play from cursor",
+                      KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0),
+                      () -> PlayCursor.playShown(shell.getTabs())));
         menu.addSeparator();
         menu.add(item(PAUSE, "Pause", null, game::pause));
         menu.add(item(RESUME, "Resume", null, game::resume));

@@ -18,7 +18,9 @@ package com.b3dgs.lionengine.examples.ecs;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -48,12 +50,18 @@ import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.LevelImport;
+import com.b3dgs.lionengine.editor.LevelPen;
+import com.b3dgs.lionengine.editor.PlayStart;
 import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 import com.b3dgs.lionengine.examples.editor.ObjectPreviewExample;
 import com.b3dgs.lionengine.examples.editor.SheetPreviewExample;
 import com.b3dgs.lionengine.examples.level.LevelFileExample;
+import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelObject;
+import com.b3dgs.lionengine.level.ObjectLayer;
+import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.file.FileProvider;
@@ -295,6 +303,104 @@ final class BombEditorTest
         assertEquals(List.of(new LevelImport(BombEditor.PLAYER, null, null, null, BombEditor.RUNNER),
                              new LevelImport(BombEditor.COIN_TYPE, null, null, null, BombEditor.COIN)),
                      registry.getImports());
+    }
+
+    /**
+     * Test the drawing of the runs over the view of a level (ADR-0445): registered by the launcher; a line and a circle
+     * per runner, as long as its speed (its value, else the default of its schema), the selected runner in its own
+     * color, a coin drawing nothing.
+     */
+    @Test
+    void testDrawRuns()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        new BombEditor().register(registry);
+        assertEquals(1, registry.getLevelHooks().getDrawings().size());
+
+        final LevelObject slow = new LevelObject(null,
+                                                 BombEditor.RUNNER,
+                                                 null,
+                                                 1.0,
+                                                 2.0,
+                                                 new JsonReader().read("{\"speed\": 2.0}", "runner").asObject());
+        final LevelObject fast = new LevelObject(null, BombEditor.RUNNER, null, 3.0, 1.0, null);
+        final LevelObject coin = new LevelObject(null, BombEditor.COIN, null, 5.0, 1.0, null);
+        final Level level = new Level(10,
+                                      4,
+                                      1.0,
+                                      List.of(new ObjectLayer("things", List.of(slow, fast, coin), List.of())),
+                                      null,
+                                      null);
+        final List<String> drawn = new ArrayList<>();
+        registry.getLevelHooks().getDrawings().get(0).draw(level, fast, new LevelPen()
+        {
+            @Override
+            public void setColor(int argb)
+            {
+                drawn.add("color " + Integer.toHexString(argb));
+            }
+
+            @Override
+            public void line(double x1, double y1, double x2, double y2)
+            {
+                drawn.add("line " + x1 + " " + y1 + " " + x2 + " " + y2);
+            }
+
+            @Override
+            public void rectangle(double x, double y, double width, double height)
+            {
+                drawn.add("rectangle");
+            }
+
+            @Override
+            public void fillRectangle(double x, double y, double width, double height)
+            {
+                drawn.add("fill");
+            }
+
+            @Override
+            public void circle(double x, double y, double radius)
+            {
+                drawn.add("circle " + x + " " + y + " " + radius);
+            }
+
+            @Override
+            public void text(String text, double x, double y)
+            {
+                drawn.add("text");
+            }
+        });
+
+        assertEquals(List.of("color " + Integer.toHexString(BombEditor.RUN_COLOR),
+                             "line 1.0 2.0 3.0 2.0",
+                             "circle 3.0 2.0 0.25",
+                             "color " + Integer.toHexString(BombEditor.SELECTED_RUN_COLOR),
+                             "line 3.0 1.0 9.0 1.0",
+                             "circle 9.0 1.0 0.25"),
+                     drawn);
+    }
+
+    /**
+     * Test play from a point (ADR-0446): registered by the launcher; a level of the examples read through the resources
+     * and the point checked inside it; a point outside refused.
+     */
+    @Test
+    void testPlayFrom()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        new BombEditor().register(registry);
+        assertNotNull(registry.getLevelHooks().getPlayFrom());
+
+        final Resources resources = new Resources(new ClassPathProvider(BombEditorTest.class.getClassLoader(),
+                                                                        BombEditor.ROOT));
+        final ResourceKey key = LevelFileExample.LEVEL;
+        final Level level = BombEditor.playFrom(new PlayStart(key, resources, 0.5, 0.0));
+        assertTrue(level.width() > 0);
+        registry.getLevelHooks().getPlayFrom().play(new PlayStart(key, resources, 0.5, 0.0));
+        final PlayStart outside = new PlayStart(key, resources, -1.0, 0.0);
+        assertThrows(IllegalArgumentException.class, () -> BombEditor.playFrom(outside));
     }
 
     /**

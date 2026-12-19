@@ -30,11 +30,21 @@ import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.LevelDrawing;
+import com.b3dgs.lionengine.editor.LevelHooks;
 import com.b3dgs.lionengine.editor.LevelImport;
+import com.b3dgs.lionengine.editor.LevelPen;
+import com.b3dgs.lionengine.editor.PlayFrom;
+import com.b3dgs.lionengine.editor.PlayStart;
 import com.b3dgs.lionengine.editor.swing.CustomInspector;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
+import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelLayer;
+import com.b3dgs.lionengine.level.LevelObject;
+import com.b3dgs.lionengine.level.LevelReader;
+import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -75,7 +85,10 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * {@code examples.level.LevelFileExample} and {@code examples.composition.LevelSceneExample} read their levels
  * with, declared here again since a package of the examples uses only itself and its ancestors (ADR-0037). A game
  * that wants its own component in the inspector registers the name of an inspector ({@link #INSPECTOR}, for its
- * bindings file) and gives the Swing component of that name to the launcher ({@link #getInspectors()}).
+ * bindings file) and gives the Swing component of that name to the launcher ({@link #getInspectors()}). A game shows
+ * over the view of a level what its objects do, drawn from its own rules ({@link #drawRuns(Level, LevelObject,
+ * LevelPen)}, given by {@link LevelHooks#addDrawing(LevelDrawing)}, ADR-0445), and starts a play from a
+ * point of a level ({@link #playFrom(PlayStart)}, given by {@link LevelHooks#setPlayFrom(PlayFrom)}, ADR-0446).
  * </p>
  *
  * <pre>
@@ -120,6 +133,12 @@ public final class BombEditor implements EditorExtension
     public static final String PLAYER = "player";
     /** The Tiled type of a coin of {@code tutorial/platformer/levels/level.tmj}, imported as a {@value #COIN}. */
     public static final String COIN_TYPE = "coin";
+    /** The color of the run of a runner drawn over the view of a level: opaque yellow, {@code 0xAARRGGBB}. */
+    public static final int RUN_COLOR = 0xFFFFD000;
+    /** The color of the run of the selected runner: opaque red, {@code 0xAARRGGBB}. */
+    public static final int SELECTED_RUN_COLOR = 0xFFFF3030;
+    /** The radius of the circle at the end of a run, in meters. */
+    public static final double RUN_END = 0.25;
     /** The name of the inspector of the bindings file of the game, bound to its Swing component. */
     public static final String INSPECTOR = "bomb:bindings";
     /** The bindings file of the game, as it would be stored under {@code resources}. */
@@ -136,6 +155,8 @@ public final class BombEditor implements EditorExtension
     private static final int TIME_LIMIT = 120;
     /** The default speed of a runner, in meters per second. */
     private static final double RUNNER_SPEED = 6.0;
+    /** The parameter of the speed of a runner. */
+    private static final String SPEED = "speed";
     /**
      * The schema of the values of a runner: the one {@code examples.composition.LevelSceneExample} registers, its
      * speed in meters per second.
@@ -144,7 +165,7 @@ public final class BombEditor implements EditorExtension
 
     static
     {
-        RUNNER_SCHEMA.real("speed")
+        RUNNER_SCHEMA.real(SPEED)
                      .description("Speed of the run to the right.")
                      .unit(Unit.METERS_PER_SECOND)
                      .min(0.0)
@@ -180,6 +201,72 @@ public final class BombEditor implements EditorExtension
     public static void main(String[] args)
     {
         SwingLauncher.run(args, getInspectors(), new EngineExtension(), new BombEditor());
+    }
+
+    /**
+     * Draws over the view of a level what each runner does in one second, from the game's own rule (ADR-0445): a line
+     * from its position to the right, as long as its speed, ended by a circle; the selected runner in
+     * {@link #SELECTED_RUN_COLOR}, the others in {@link #RUN_COLOR}. Given to the registry by
+     * {@link LevelHooks#addDrawing(LevelDrawing)}.
+     *
+     * @param level The level shown.
+     * @param selected The selected object, {@code null} if none.
+     * @param pen The pen, in meters of the level, Y up.
+     */
+    public static void drawRuns(Level level, LevelObject selected, LevelPen pen)
+    {
+        final List<LevelLayer> layers = level.layers();
+        for (int i = 0; i < layers.size(); i++)
+        {
+            if (layers.get(i) instanceof final ObjectLayer objects)
+            {
+                drawRuns(objects, selected, pen);
+            }
+        }
+    }
+
+    /**
+     * Draws the run of each runner of an object layer.
+     *
+     * @param objects The object layer.
+     * @param selected The selected object, {@code null} if none.
+     * @param pen The pen, in meters of the level, Y up.
+     */
+    private static void drawRuns(ObjectLayer objects, LevelObject selected, LevelPen pen)
+    {
+        for (final LevelObject object : objects.objects())
+        {
+            if (RUNNER.equals(object.id()))
+            {
+                final double speed = object.values().has(SPEED) ? object.values().get(SPEED).asDouble() : RUNNER_SPEED;
+                pen.setColor(object == selected ? SELECTED_RUN_COLOR : RUN_COLOR);
+                pen.line(object.x(), object.y(), object.x() + speed, object.y());
+                pen.circle(object.x() + speed, object.y(), RUN_END);
+            }
+        }
+    }
+
+    /**
+     * Starts a play at a point of a level, as the window asks it from {@code Game > Play from cursor} (ADR-0446): the
+     * level read through the resources given, as edited, and the point checked inside it. The examples have no play
+     * window: a game builds its play scene at the point here, in a window and on a thread of its own, and returns.
+     * Given to the registry by {@link LevelHooks#setPlayFrom(PlayFrom)}.
+     *
+     * @param start The level, its resources and the point, in meters (never {@code null}).
+     * @return The level read, ready to be played from the point.
+     * @throws IllegalArgumentException If the point is outside the level: the window shows the message.
+     * @throws com.b3dgs.lionengine.DefinitionException If the level is not valid.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the level cannot be read.
+     */
+    public static Level playFrom(PlayStart start)
+    {
+        final Level level = LevelReader.load(start.resources(), start.level(), getLevelProperties(), null);
+        final boolean insideX = start.x() >= 0.0 && start.x() < level.width() * level.tileSize();
+        if (!insideX || start.y() < 0.0 || start.y() >= level.height() * level.tileSize())
+        {
+            throw new IllegalArgumentException("Start outside the level: " + start.x() + ", " + start.y());
+        }
+        return level;
     }
 
     /**
@@ -250,5 +337,7 @@ public final class BombEditor implements EditorExtension
         registry.setLevelObjects(getLevelObjects());
         registry.addImport(new LevelImport(PLAYER, null, null, null, RUNNER));
         registry.addImport(new LevelImport(COIN_TYPE, null, null, null, COIN));
+        registry.getLevelHooks().addDrawing(BombEditor::drawRuns);
+        registry.getLevelHooks().setPlayFrom(BombEditor::playFrom);
     }
 }
