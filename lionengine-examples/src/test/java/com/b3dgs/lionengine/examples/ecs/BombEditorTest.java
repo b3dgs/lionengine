@@ -18,7 +18,9 @@ package com.b3dgs.lionengine.examples.ecs;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -49,6 +51,7 @@ import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.LevelPen;
+import com.b3dgs.lionengine.editor.PlayStart;
 import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
@@ -58,6 +61,7 @@ import com.b3dgs.lionengine.examples.level.LevelFileExample;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.ObjectLayer;
+import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.file.FileProvider;
@@ -375,6 +379,28 @@ final class BombEditorTest
                              "line 3.0 1.0 9.0 1.0",
                              "circle 9.0 1.0 0.25"),
                      drawn);
+    }
+
+    /**
+     * Test play from a point (ADR-0446): registered by the launcher; a level of the examples read through the resources
+     * and the point checked inside it; a point outside refused.
+     */
+    @Test
+    void testPlayFrom()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        new BombEditor().register(registry);
+        assertNotNull(registry.getPlayFrom());
+
+        final Resources resources = new Resources(new ClassPathProvider(BombEditorTest.class.getClassLoader(),
+                                                                        BombEditor.ROOT));
+        final ResourceKey key = LevelFileExample.LEVEL;
+        final Level level = BombEditor.playFrom(new PlayStart(key, resources, 0.5, 0.0));
+        assertTrue(level.width() > 0);
+        registry.getPlayFrom().play(new PlayStart(key, resources, 0.5, 0.0));
+        final PlayStart outside = new PlayStart(key, resources, -1.0, 0.0);
+        assertThrows(IllegalArgumentException.class, () -> BombEditor.playFrom(outside));
     }
 
     /**

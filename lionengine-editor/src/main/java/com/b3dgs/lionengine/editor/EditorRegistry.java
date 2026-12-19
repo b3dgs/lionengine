@@ -868,6 +868,31 @@ public final class EditorRegistry
     }
 
     /**
+     * Gives the hook that starts the game at a point of a level (ADR-0446): the window offers
+     * {@code Game > Play from cursor} on a level tab, which calls it with the level as edited and the cell under the
+     * pointer, to test a passage without playing the whole stage. A second call replaces the hook.
+     *
+     * @param hook The hook of the game (never {@code null}).
+     * @throws IllegalArgumentException If the hook is {@code null}.
+     * @since 11.0.0
+     */
+    public void setPlayFrom(PlayFrom hook)
+    {
+        levels.setPlayFrom(hook);
+    }
+
+    /**
+     * Returns the hook that starts the game at a point of a level.
+     *
+     * @return The hook given, {@code null} if the launcher gives none: the window then refuses to play from the cursor.
+     * @since 11.0.0
+     */
+    public PlayFrom getPlayFrom()
+    {
+        return levels.getPlayFrom();
+    }
+
+    /**
      * Returns the check of the values of the objects of a level (level-format.md decision 9): over the trait factories
      * of this registry and the object kinds of the game, creating nothing.
      *

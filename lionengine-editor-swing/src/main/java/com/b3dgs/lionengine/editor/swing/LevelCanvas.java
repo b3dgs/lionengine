@@ -76,6 +76,8 @@ final class LevelCanvas
     private final Predicate<LevelEdit> post;
     /** The view under its overlay. */
     private final JComponent layered;
+    /** The last cell of the level under the pointer, kept when the pointer leaves the view, {@code null} if none. */
+    private Point cursor;
 
     /**
      * Creates the view of the tab; {@link #bind()} binds the pointer.
@@ -372,7 +374,22 @@ final class LevelCanvas
                                && cell.y >= 0
                                && isBelow(cell, level);
         overlay.setHover(inside ? cell : null);
+        if (inside)
+        {
+            cursor = cell;
+        }
         layered.repaint();
+    }
+
+    /**
+     * Returns the last cell of the level under the pointer, kept when the pointer leaves the view so that a menu item
+     * still knows it (ADR-0446).
+     *
+     * @return The column and the row of the cell, {@code null} if the pointer has never been over the level.
+     */
+    Point getCursor()
+    {
+        return cursor;
     }
 
     /**

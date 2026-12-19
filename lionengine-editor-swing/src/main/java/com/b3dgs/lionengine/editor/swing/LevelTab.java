@@ -215,6 +215,19 @@ final class LevelTab implements PreviewTab
     }
 
     /**
+     * Starts the game of the registry at the cell under the pointer (ADR-0446, {@link PlayCursor}); a refusal shown
+     * below the view as {@value PlayCursor#NOT_PLAYED} followed by the reason.
+     *
+     * @return {@code true} if the hook of the game was called and returned.
+     */
+    boolean playFromCursor()
+    {
+        final String refused = PlayCursor.play(workspace, file, preview.getLevel(), canvas.getCursor());
+        showRefusal(refused == null ? null : PlayCursor.NOT_PLAYED + refused);
+        return refused == null;
+    }
+
+    /**
      * Gives the view the document as it is now, then shows the layers, the palette and the scroll bars again; shows
      * the refusal, or hides the last one.
      *

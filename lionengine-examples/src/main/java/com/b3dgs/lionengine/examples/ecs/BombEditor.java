@@ -33,6 +33,8 @@ import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.LevelDrawing;
 import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.LevelPen;
+import com.b3dgs.lionengine.editor.PlayFrom;
+import com.b3dgs.lionengine.editor.PlayStart;
 import com.b3dgs.lionengine.editor.swing.CustomInspector;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.input.Action;
@@ -40,6 +42,7 @@ import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelObject;
+import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -83,7 +86,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * that wants its own component in the inspector registers the name of an inspector ({@link #INSPECTOR}, for its
  * bindings file) and gives the Swing component of that name to the launcher ({@link #getInspectors()}). A game shows
  * over the view of a level what its objects do, drawn from its own rules ({@link #drawRuns(Level, LevelObject,
- * LevelPen)}, given by {@link EditorRegistry#addLevelDrawing(LevelDrawing)}, ADR-0445).
+ * LevelPen)}, given by {@link EditorRegistry#addLevelDrawing(LevelDrawing)}, ADR-0445), and starts a play from a
+ * point of a level ({@link #playFrom(PlayStart)}, given by {@link EditorRegistry#setPlayFrom(PlayFrom)}, ADR-0446).
  * </p>
  *
  * <pre>
@@ -231,6 +235,29 @@ public final class BombEditor implements EditorExtension
     }
 
     /**
+     * Starts a play at a point of a level, as the window asks it from {@code Game > Play from cursor} (ADR-0446): the
+     * level read through the resources given, as edited, and the point checked inside it. The examples have no play
+     * window: a game builds its play scene at the point here, in a window and on a thread of its own, and returns.
+     * Given to the registry by {@link EditorRegistry#setPlayFrom(PlayFrom)}.
+     *
+     * @param start The level, its resources and the point, in meters (never {@code null}).
+     * @return The level read, ready to be played from the point.
+     * @throws IllegalArgumentException If the point is outside the level: the window shows the message.
+     * @throws com.b3dgs.lionengine.DefinitionException If the level is not valid.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the level cannot be read.
+     */
+    public static Level playFrom(PlayStart start)
+    {
+        final Level level = LevelReader.load(start.resources(), start.level(), getLevelProperties(), null);
+        final boolean insideX = start.x() >= 0.0 && start.x() < level.width() * level.tileSize();
+        if (!insideX || start.y() < 0.0 || start.y() >= level.height() * level.tileSize())
+        {
+            throw new IllegalArgumentException("Start outside the level: " + start.x() + ", " + start.y());
+        }
+        return level;
+    }
+
+    /**
      * Returns the Swing components of the inspectors the game registers, by name.
      *
      * @return The component of the bindings file, a label naming the file the inspector shows.
@@ -299,5 +326,6 @@ public final class BombEditor implements EditorExtension
         registry.addImport(new LevelImport(PLAYER, null, null, null, RUNNER));
         registry.addImport(new LevelImport(COIN_TYPE, null, null, null, COIN));
         registry.addLevelDrawing(BombEditor::drawRuns);
+        registry.setPlayFrom(BombEditor::playFrom);
     }
 }

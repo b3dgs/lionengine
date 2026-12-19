@@ -63,6 +63,8 @@ final class LevelGameData
     private final List<LevelDrawing> drawingList = new ArrayList<>();
     /** The view of the drawings. */
     private final List<LevelDrawing> drawings = Collections.unmodifiableList(drawingList);
+    /** The hook starting the game at a point of a level, {@code null} when the game gives none. */
+    private PlayFrom playFrom;
 
     /**
      * Creates the data of a game that gives none, for the registry.
@@ -323,5 +325,30 @@ final class LevelGameData
     List<LevelDrawing> getDrawings()
     {
         return drawings;
+    }
+
+    /**
+     * Sets the hook starting the game at a point of a level.
+     *
+     * @param hook The hook (never {@code null}).
+     * @throws IllegalArgumentException If the hook is {@code null}.
+     */
+    void setPlayFrom(PlayFrom hook)
+    {
+        if (hook == null)
+        {
+            throw new IllegalArgumentException("Play from must not be null");
+        }
+        playFrom = hook;
+    }
+
+    /**
+     * Returns the hook starting the game at a point of a level.
+     *
+     * @return The hook, {@code null} when the game gives none.
+     */
+    PlayFrom getPlayFrom()
+    {
+        return playFrom;
     }
 }

@@ -60,6 +60,8 @@ final class EditorRegistry
   List<ResourceKey> getStartLevels()
   void addLevelDrawing(LevelDrawing drawing)
   List<LevelDrawing> getLevelDrawings()
+  void setPlayFrom(PlayFrom hook)
+  PlayFrom getPlayFrom()
   World getWorld()
   TraitFactoryRegistry getTraits()
 final class EngineExtension implements EditorExtension
@@ -107,6 +109,9 @@ final class PictureImporter
 record PictureReport(File level, List<File> written, int width, int height, List<PictureReport.Cell> notFound)
   boolean hasNotFound()
   record Cell(int tx, int ty, int x, int y)
+interface PlayFrom
+  void play(PlayStart start)
+record PlayStart(ResourceKey level, Resources resources, double x, double y)
 record PlaytestContext(ResourceKey level, Resources resources, Long seed, Platform platform, RenderBackend backend, Log log)
 interface PlaytestGame
   default int getUpdateRate()
