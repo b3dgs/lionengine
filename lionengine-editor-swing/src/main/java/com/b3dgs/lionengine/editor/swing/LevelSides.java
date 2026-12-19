@@ -125,7 +125,8 @@ final class LevelSides
         palettes.add(tiles.getComponent(), CARD_TILES);
         palettes.add(definitions.getComponent(), CARD_DEFINITIONS);
         palettes.add(markers.getCells().getPalette().getComponent(), CARD_MARKS);
-        palettes.add(markers.getBrush().getPalette().getComponent(), CARD_BRUSH);
+        final JComponent brush = markers.getBrush().getPalette().getComponent();
+        palettes.add(markers.getAssistant().wrap(brush), CARD_BRUSH);
         palettes.add(markers.getBlocks().getPalette().getComponent(), CARD_BLOCKS);
         inspectors.add(inspector, CARD_LEVEL);
         inspectors.add(object.getComponent(), CARD_OBJECT);

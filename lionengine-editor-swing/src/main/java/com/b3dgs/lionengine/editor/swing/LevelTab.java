@@ -242,6 +242,7 @@ final class LevelTab implements PreviewTab
         layers.show();
         canvas.update();
         showSelection();
+        sides.getMarkers().getAssistant().refresh();
         return reloaded;
     }
 

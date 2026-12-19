@@ -117,6 +117,7 @@ final class LevelCanvas
         view.addMouseListener(pointer);
         view.addMouseMotionListener(pointer);
         LevelKeys.bind(view, this::remove, this::cancel);
+        markers.getAssistant().bind(layered::repaint);
         navigation.bind();
         return this;
     }
@@ -377,6 +378,10 @@ final class LevelCanvas
         if (inside)
         {
             cursor = cell;
+            if (controls.getTool() == LevelTool.BRUSH)
+            {
+                markers.getAssistant().follow(layer.getAsInt(), cell);
+            }
         }
         layered.repaint();
     }

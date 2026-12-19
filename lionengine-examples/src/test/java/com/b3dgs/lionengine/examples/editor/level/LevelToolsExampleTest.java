@@ -105,5 +105,7 @@ final class LevelToolsExampleTest
         assertEquals(folder.resolve(LevelToolsExample.IMPORTED).toFile().getAbsoluteFile().toPath().normalize(),
                      result.imported().level().getAbsoluteFile().toPath().normalize());
         assertEquals(CELLS, result.same());
+        final int offered = LevelToolsExample.assist(folder.toFile());
+        assertTrue(offered > 0, () -> String.valueOf(offered));
     }
 }

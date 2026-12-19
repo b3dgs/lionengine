@@ -28,9 +28,11 @@ import javax.swing.JComponent;
 import javax.swing.JLayer;
 import javax.swing.plaf.LayerUI;
 
+import com.b3dgs.lionengine.editor.LevelBrush;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelArea;
+import com.b3dgs.lionengine.tilemap.TileAdjacency;
 
 /**
  * The overlay of the view of a level (level-format.md "The level view" and "The level tab", decisions 19 and 22,
@@ -56,6 +58,8 @@ final class LevelOverlay extends LayerUI<ViewPanel>
     static final Color PENDING = SheetOverlay.CURRENT;
     /** The color of the cells the last fill of the brush reported. */
     static final Color REPORTED = new Color(0xFF, 0x30, 0x30, 0x90);
+    /** The width of the edge of a pair never seen, in AWT units. */
+    static final int UNSEEN_WIDTH = 3;
     /** The smallest side of a cell for which the grid is drawn, in AWT units. */
     private static final int MIN_GRID_CELL = 4;
 
@@ -333,12 +337,43 @@ final class LevelOverlay extends LayerUI<ViewPanel>
         paintCells(g, view, level, cells.getBrush().getStroke());
         g.setColor(REPORTED);
         paintCells(g, view, level, cells.getBrush().getReported());
+        if (controls.getTool() == LevelTool.BRUSH)
+        {
+            paintUnseen(g, view, level, cells.getAssistant().getUnseen(level, layer.getAsInt()));
+        }
         final Rectangle selection = cells.getBlocks().getSelection();
         if (selection != null)
         {
             final Rectangle area = getArea(view, level, selection);
             g.setColor(MARK);
             g.drawRect(area.x, area.y, area.width - 1, area.height - 1);
+        }
+    }
+
+    /**
+     * Paints in red the edge between the two cells of each pair never seen (ADR-0447), {@value #UNSEEN_WIDTH} units
+     * wide.
+     *
+     * @param g The graphics.
+     * @param view The view.
+     * @param level The level shown.
+     * @param pairs The pairs never seen.
+     */
+    private void paintUnseen(Graphics2D g, ViewPanel view, Level level, List<LevelBrush.UnseenPair> pairs)
+    {
+        g.setColor(REPORTED);
+        for (int i = 0; i < pairs.size(); i++)
+        {
+            final LevelBrush.UnseenPair pair = pairs.get(i);
+            final Rectangle cell = getArea(view, level, new Rectangle(pair.tx(), pair.ty(), 1, 1));
+            if (pair.direction() == TileAdjacency.HORIZONTAL)
+            {
+                g.fillRect(cell.x + cell.width - UNSEEN_WIDTH / 2, cell.y, UNSEEN_WIDTH, cell.height);
+            }
+            else
+            {
+                g.fillRect(cell.x, cell.y - UNSEEN_WIDTH / 2, cell.width, UNSEEN_WIDTH);
+            }
         }
     }
 
