@@ -166,6 +166,7 @@ final class BrushPalette
     void setReport(String text)
     {
         report.setText(text);
+        report.setToolTipText(text.isEmpty() ? null : text);
     }
 
     /**

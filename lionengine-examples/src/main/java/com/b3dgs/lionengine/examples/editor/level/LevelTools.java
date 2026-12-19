@@ -129,6 +129,31 @@ final class LevelTools
     }
 
     /**
+     * The assistant of the brush (ADR-0447): the tiles seen next to the neighbours of the bottom-left cell of the
+     * ground, then its tile turned upside down, whose pairs were never seen, accepted.
+     *
+     * @param workspace The workspace.
+     * @param file The level file, opened.
+     * @return The number of tiles offered at the cell, negated when the turned tile was seen before or is not seen
+     *         after its accept.
+     */
+    static int assist(Workspace workspace, File file)
+    {
+        final Level level = edits(workspace, file).getLevel();
+        try (LevelBrush brush = new LevelBrush(workspace.getEditedResources(file)))
+        {
+            brush.learn(level);
+            final TileLayer ground = (TileLayer) level.layers().get(GROUND);
+            final List<LevelBrush.TileChoice> offered = brush.suggest(level, GROUND, 0, 0);
+            final int turned = TileClasses.valueOf(ground.getTile(0, 0), TileOrientation.ROTATE_180);
+            final boolean before = brush.isSeen(level, GROUND, 0, 0, turned);
+            brush.accept(level, GROUND, 0, 0, turned);
+            final boolean accepted = !before && brush.isSeen(level, GROUND, 0, 0, turned);
+            return accepted ? offered.size() : -offered.size();
+        }
+    }
+
+    /**
      * A block put: two cells and the mark of one, as one group.
      *
      * @param workspace The workspace.

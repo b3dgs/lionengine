@@ -38,8 +38,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The tools of the level tab of the editor applied without a window (REQ-EDIT-015, REQ-EDIT-016, ADR-0436, ADR-0437,
- * ADR-0438): each one a group of operations of the level document applied through the workspace and undone, the stage
- * map of the project, and a level imported from a picture.
+ * ADR-0438, ADR-0447): each one a group of operations of the level document applied through the workspace and
+ * undone, the stage map of the project, and a level imported from a picture.
  *
  * <p>
  * The project folder holds the meadow {@value #LEVEL} of {@link LevelPreviewExample} and the files it names. The
@@ -62,6 +62,14 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * over the background color {@value #BACKGROUND_TEXT}, and {@link PictureImporter} imports it into the project folder:
  * the level {@value #IMPORTED}, each cell found again with its tile and orientation. The command
  * {@code import-picture <picture> <tileset> --background #rrggbb <folder>} of the editor does the same.
+ * </p>
+ *
+ * <p>
+ * The assistant of the brush ({@link #assist(File)}, ADR-0447) offers the tiles seen next to the neighbours of the
+ * bottom-left cell of the meadow, best first
+ * ({@link LevelBrush#suggest(com.b3dgs.lionengine.level.Level, int, int, int)}); the tile of that cell turned upside
+ * down makes pairs never seen ({@link LevelBrush#isSeen(com.b3dgs.lionengine.level.Level, int, int, int, int)}),
+ * accepted ({@link LevelBrush#accept(com.b3dgs.lionengine.level.Level, int, int, int, int)}), and then seen.
  * </p>
  *
  * @since 11.0.0
@@ -138,6 +146,22 @@ public final class LevelToolsExample
         final PictureReport report = MeadowPicture.importPicture(registry, folder, picture);
         final int same = MeadowPicture.countSame(report.level(), ground);
         return new Result(brushed, groups, linked, undone, unlinked, report, same);
+    }
+
+    /**
+     * Runs the assistant of the brush on the meadow of a project (ADR-0447).
+     *
+     * @param folder The project folder, holding {@value #LEVEL}, the files it names and their images.
+     * @return The number of tiles offered at the bottom-left cell of the ground, negated when the tile turned upside
+     *         down there was seen before its accept or is not seen after.
+     * @throws IOException If a file cannot be read.
+     */
+    public static int assist(File folder) throws IOException
+    {
+        final Workspace workspace = new Workspace(registry(), List.of(folder));
+        final File file = new File(folder, LEVEL).getAbsoluteFile().toPath().normalize().toFile();
+        workspace.open(file);
+        return LevelTools.assist(workspace, file);
     }
 
     /**

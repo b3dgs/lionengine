@@ -229,6 +229,17 @@ final class BrushTools implements WorkspaceListener
     }
 
     /**
+     * Returns the brush, its pairs learnt from the levels of the project first when they do not follow the files.
+     *
+     * @return The brush.
+     */
+    LevelBrush getLearnt()
+    {
+        learn();
+        return brush;
+    }
+
+    /**
      * Returns the palette.
      *
      * @return The palette.

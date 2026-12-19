@@ -25,6 +25,7 @@ import java.util.function.Predicate;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 
+import com.b3dgs.lionengine.editor.LevelDrawing;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
 import com.b3dgs.lionengine.level.Level;
@@ -88,6 +89,8 @@ final class LevelSides
     private LevelTool tool = LevelTool.PAINT;
     /** {@code true} while the inspector of a place is shown. */
     private boolean placeShown;
+    /** The drawings of the game over the view. */
+    private final List<LevelDrawing> drawings;
 
     /**
      * Creates the sides: the tile palette and the inspector of the level shown.
@@ -113,6 +116,7 @@ final class LevelSides
         super();
 
         this.preview = preview;
+        drawings = workspace.getRegistry().getLevelHooks().getDrawings();
         final Predicate<LevelEdit> post = edit -> apply.apply(edit) == null;
         object = new ObjectInspector(workspace.getRegistry(), workspace.getResources(file), post);
         tools = new ObjectTools(preview, dialogs, definitions::getDefinition, post, selected);
@@ -121,7 +125,8 @@ final class LevelSides
         palettes.add(tiles.getComponent(), CARD_TILES);
         palettes.add(definitions.getComponent(), CARD_DEFINITIONS);
         palettes.add(markers.getCells().getPalette().getComponent(), CARD_MARKS);
-        palettes.add(markers.getBrush().getPalette().getComponent(), CARD_BRUSH);
+        final JComponent brush = markers.getBrush().getPalette().getComponent();
+        palettes.add(markers.getAssistant().wrap(brush), CARD_BRUSH);
         palettes.add(markers.getBlocks().getPalette().getComponent(), CARD_BLOCKS);
         inspectors.add(inspector, CARD_LEVEL);
         inspectors.add(object.getComponent(), CARD_OBJECT);
@@ -321,6 +326,16 @@ final class LevelSides
     JComponent getPalettes()
     {
         return palettes;
+    }
+
+    /**
+     * Returns the drawings of the game over the view (ADR-0445).
+     *
+     * @return The drawings of the registry, in their order.
+     */
+    List<LevelDrawing> getDrawings()
+    {
+        return drawings;
     }
 
     /**

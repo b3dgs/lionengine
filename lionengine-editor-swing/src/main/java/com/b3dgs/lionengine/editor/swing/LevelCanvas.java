@@ -46,6 +46,11 @@ final class LevelCanvas
 {
     /** The distance a point may be from a shape or a point to pick it, in AWT units. */
     static final int PICK = 6;
+    /**
+     * The width of the palettes at the right of the view, the same for every tool, in AWT units: a palette wider
+     * scrolls or is clipped rather than taking the width of the view (issue #1390).
+     */
+    static final int PALETTE_WIDTH = 288;
 
     /** The view. */
     private final ViewPanel view;
@@ -71,6 +76,8 @@ final class LevelCanvas
     private final Predicate<LevelEdit> post;
     /** The view under its overlay. */
     private final JComponent layered;
+    /** The last cell of the level under the pointer, kept when the pointer leaves the view, {@code null} if none. */
+    private Point cursor;
 
     /**
      * Creates the view of the tab; {@link #bind()} binds the pointer.
@@ -110,13 +117,15 @@ final class LevelCanvas
         view.addMouseListener(pointer);
         view.addMouseMotionListener(pointer);
         LevelKeys.bind(view, this::remove, this::cancel);
+        markers.getAssistant().bind(layered::repaint);
         navigation.bind();
         return this;
     }
 
     /**
      * Creates the middle and the right of the tab: the view under its overlay with its scroll bars, and the palette at
-     * its right.
+     * its right, {@link #PALETTE_WIDTH} wide whatever the tool, so that the view keeps its width when the tool
+     * changes.
      *
      * @param palette The palette.
      * @return The panel.
@@ -125,7 +134,7 @@ final class LevelCanvas
     {
         final JPanel center = new JPanel(new BorderLayout());
         center.add(navigation.wrap(layered), BorderLayout.CENTER);
-        center.add(palette, BorderLayout.EAST);
+        center.add(TabContents.fixWidth(palette, PALETTE_WIDTH), BorderLayout.EAST);
         return center;
     }
 
@@ -366,7 +375,26 @@ final class LevelCanvas
                                && cell.y >= 0
                                && isBelow(cell, level);
         overlay.setHover(inside ? cell : null);
+        if (inside)
+        {
+            cursor = cell;
+            if (controls.getTool() == LevelTool.BRUSH)
+            {
+                markers.getAssistant().follow(layer.getAsInt(), cell);
+            }
+        }
         layered.repaint();
+    }
+
+    /**
+     * Returns the last cell of the level under the pointer, kept when the pointer leaves the view so that a menu item
+     * still knows it (ADR-0446).
+     *
+     * @return The column and the row of the cell, {@code null} if the pointer has never been over the level.
+     */
+    Point getCursor()
+    {
+        return cursor;
     }
 
     /**

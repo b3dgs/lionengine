@@ -34,6 +34,8 @@ final class MarkerTools
 {
     /** The brush. */
     private final BrushTools brush;
+    /** The assistant of the brush. */
+    private final BrushAssistant assistant;
     /** The blocks. */
     private final BlockTools blocks;
     /** The marks tool. */
@@ -66,6 +68,7 @@ final class MarkerTools
 
         final Predicate<LevelEdit> post = edit -> apply.apply(edit) == null;
         brush = BrushTools.create(preview, workspace, file);
+        assistant = new BrushAssistant(preview, brush::getLearnt, post);
         blocks = new BlockTools(preview, dialogs, workspace, file, post);
         cells = new CellTools(preview, new MarkPalette(workspace.getRegistry().getMarkNames()));
         places = new PlaceTools(preview, dialogs, workspace.getDocument(file).getKey(), post, selected);
@@ -161,6 +164,16 @@ final class MarkerTools
     void close()
     {
         brush.close();
+    }
+
+    /**
+     * Returns the assistant of the brush (ADR-0447).
+     *
+     * @return The assistant.
+     */
+    BrushAssistant getAssistant()
+    {
+        return assistant;
     }
 
     /**
