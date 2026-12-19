@@ -330,7 +330,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 ## Editor ([`areas/210-editor.md`](areas/210-editor.md))
 
-- Give a game its editor launcher: one `main` that opens the desktop editor on its data, checks them in CI, serves them to an agent and runs its playtest scripts | `editor-swing`, `editor` (desktop only) | `SwingLauncher`, `EditorLauncher`, `EditorExtension`, `EditorRegistry`, `EngineExtension`, `PlaytestGame` | `BombEditor` (`BombEditorTest`), `PlaytestExample` (`PlaytestExampleTest`)
+- Give a game its editor launcher: one `main` that opens the desktop editor on its data, checks them in CI, serves them to an agent and runs its playtest scripts | `editor-swing`, `editor` (desktop only) | `SwingLauncher`, `EditorLauncher`, `EditorExtension`, `EditorRegistry`, `EngineExtension`, `PlaytestGame`, `LevelDrawing`, `LevelPen` | `BombEditor` (`BombEditorTest`), `PlaytestExample` (`PlaytestExampleTest`)
 - Check the data files of a project and export their JSON Schemas from the command line | `editor` (desktop only) | `EditorLauncher`, `EditorExtension`, `EditorRegistry`, `EngineExtension`, `FormatReader`, `DataFile` | `BombEditor`
 - Open the data folders of a game as a project of the desktop editor: its files by format with their problems, documents changed through one journal, undo, redo, save with the round trip, files changed on disk | `editor` (desktop only) | `Workspace`, `WorkspaceListener`, `WorkspaceChange`, `Validator`, `Problem`, `ProjectFile` | `ParticlePreviewExample`
 - Open the desktop editor of a game in a window, or run its commands, from one launcher | `editor-swing` (desktop only) | `SwingLauncher` | `BombEditor` (`BombEditorTest`), the six launchers of `showcase-editor` (desktop-editor batch 8)

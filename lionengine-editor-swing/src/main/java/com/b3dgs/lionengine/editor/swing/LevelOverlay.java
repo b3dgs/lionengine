@@ -41,8 +41,9 @@ import com.b3dgs.lionengine.level.LevelArea;
  * brush reported and the rectangle selected for a block, {@link MarkerTools}, ADR-0437), the families of the debug
  * drawing switched on ({@link FamiliesOverlay}: sides, floors, marks, entries, checkpoints and exits, REQ-EDIT-015,
  * ADR-0436), the area being drawn and the selection of the {@link PlaceTools}, the object layers
- * ({@link ObjectOverlay}: the shapes, the markers, the selection and the gesture of the object tools), and the cell
- * under the pointer. Thread: the Swing event thread.
+ * ({@link ObjectOverlay}: the shapes, the markers, the selection and the gesture of the object tools), the drawings
+ * of the game while their toggle is on ({@link GameDrawings}, ADR-0445), and the cell under the pointer. Thread: the
+ * Swing event thread.
  */
 @SuppressWarnings("serial")
 final class LevelOverlay extends LayerUI<ViewPanel>
@@ -74,6 +75,10 @@ final class LevelOverlay extends LayerUI<ViewPanel>
     private final transient ObjectOverlay objects;
     /** The families of the debug drawing. */
     private final transient FamiliesOverlay families;
+    /** The drawings of the game. */
+    private final transient GameDrawings game;
+    /** The object tools, which hold the selection. */
+    private final transient ObjectTools tools;
     /** The cell under the pointer, {@code null} if none. */
     private Point hover;
 
@@ -99,6 +104,8 @@ final class LevelOverlay extends LayerUI<ViewPanel>
         places = sides.getPlaces();
         objects = new ObjectOverlay(preview, sides.getTools());
         families = new FamiliesOverlay(preview);
+        tools = sides.getTools();
+        game = new GameDrawings(preview, sides.getDrawings());
     }
 
     /**
@@ -219,6 +226,7 @@ final class LevelOverlay extends LayerUI<ViewPanel>
                 paintGesture(g, view, level);
                 paintPlaces(g, view);
                 objects.paint(g, view, level);
+                paintGame(g, view, level);
                 final Point cell = hover;
                 if (cell != null)
                 {
@@ -230,6 +238,40 @@ final class LevelOverlay extends LayerUI<ViewPanel>
             finally
             {
                 g.dispose();
+            }
+        }
+    }
+
+    /**
+     * Returns the drawings of the game.
+     *
+     * @return The drawings.
+     */
+    GameDrawings getGame()
+    {
+        return game;
+    }
+
+    /**
+     * Paints the drawings of the game while their toggle is on, with the selected object.
+     *
+     * @param g The graphics.
+     * @param view The view.
+     * @param level The level shown.
+     */
+    private void paintGame(Graphics2D g, ViewPanel view, Level level)
+    {
+        if (!game.isEmpty() && controls.isGame())
+        {
+            final LevelItem selection = tools.getSelection();
+            final Graphics2D drawing = (Graphics2D) g.create();
+            try
+            {
+                game.paint(drawing, view, level, selection == null ? null : selection.getObject(level));
+            }
+            finally
+            {
+                drawing.dispose();
             }
         }
     }

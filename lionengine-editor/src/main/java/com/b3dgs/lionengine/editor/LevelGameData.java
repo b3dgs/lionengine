@@ -59,6 +59,10 @@ final class LevelGameData
     private List<String> markNames = List.of();
     /** The keys of the start levels; empty when the game gives none. */
     private List<ResourceKey> startLevels = List.of();
+    /** The drawings of the game over the view of a level, in registration order. */
+    private final List<LevelDrawing> drawingList = new ArrayList<>();
+    /** The view of the drawings. */
+    private final List<LevelDrawing> drawings = Collections.unmodifiableList(drawingList);
 
     /**
      * Creates the data of a game that gives none, for the registry.
@@ -294,5 +298,30 @@ final class LevelGameData
     List<ResourceKey> getStartLevels()
     {
         return startLevels;
+    }
+
+    /**
+     * Adds a drawing of the game over the view of a level.
+     *
+     * @param drawing The drawing (never {@code null}).
+     * @throws IllegalArgumentException If the drawing is {@code null}.
+     */
+    void addDrawing(LevelDrawing drawing)
+    {
+        if (drawing == null)
+        {
+            throw new IllegalArgumentException("Drawing must not be null");
+        }
+        drawingList.add(drawing);
+    }
+
+    /**
+     * Returns the drawings of the game over the view of a level.
+     *
+     * @return The drawings, in registration order; unmodifiable, empty when the game gives none.
+     */
+    List<LevelDrawing> getDrawings()
+    {
+        return drawings;
     }
 }

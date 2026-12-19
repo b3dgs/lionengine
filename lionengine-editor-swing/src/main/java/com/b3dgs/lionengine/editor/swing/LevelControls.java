@@ -35,8 +35,9 @@ import com.b3dgs.lionengine.level.Level;
  * every view ({@link ViewControls}: play and pause, one step, the time scale, the zoom; no background, the level
  * drawing its own), then the tool of the left button, the toggle of the grid, the toggles of the families of the debug
  * drawing ({@link FamiliesOverlay}: sides, floors, marks, markers and their names, all off at first, REQ-EDIT-015,
- * ADR-0436) and the button resizing the level. The tool, the grid and the families are the editor's own state for the
- * life of the tab. Thread: the Swing event thread.
+ * ADR-0436), the toggle of the drawings of the game (on at first, ADR-0445) and the button resizing the level. The
+ * tool, the grid, the families and the toggle of the game are the editor's own state for the life of the tab.
+ * Thread: the Swing event thread.
  */
 final class LevelControls
 {
@@ -46,6 +47,8 @@ final class LevelControls
     static final String NAME_GRID = "grid";
     /** The prefix of the name of the toggle of a family: followed by its bit in {@link FamiliesOverlay}. */
     static final String NAME_FAMILY = "family";
+    /** The name of the toggle of the drawings of the game. */
+    static final String NAME_GAME = "game";
     /** The name of the seed of the brush. */
     static final String NAME_SEED = "seed";
     /** The name of the button resizing the level. */
@@ -90,6 +93,8 @@ final class LevelControls
     private final JComboBox<LevelTool> tools = new JComboBox<>(LevelTool.values());
     /** The toggle of the grid. */
     private final JCheckBox grid = new JCheckBox("Grid", true);
+    /** The toggle of the drawings of the game. */
+    private final JCheckBox game = new JCheckBox("Game", true);
     /** The toggles of the families, in the order of their bits. */
     private final JCheckBox[] families = {
         family(FamiliesOverlay.SIDES, "Sides", "Show the solid sides of the cells of the selected tile layer"),
@@ -128,6 +133,9 @@ final class LevelControls
         {
             controls.add(family);
         }
+        game.setName(NAME_GAME);
+        game.setToolTipText("Show what the game draws over the level");
+        controls.add(game);
         seed.setName(NAME_SEED);
         seed.setToolTipText("Seed of the brush: the same seed paints the same tiles");
         controls.add(seed);
@@ -162,6 +170,7 @@ final class LevelControls
     {
         controls.bind();
         grid.addActionListener(event -> repaint.run());
+        game.addActionListener(event -> repaint.run());
         for (final JCheckBox family : families)
         {
             family.addActionListener(event -> repaint.run());
@@ -197,6 +206,26 @@ final class LevelControls
             shown |= FamiliesOverlay.MARKERS;
         }
         return shown;
+    }
+
+    /**
+     * Tells whether the drawings of the game are shown.
+     *
+     * @return {@code true} while the toggle {@code Game} is on.
+     */
+    boolean isGame()
+    {
+        return game.isSelected();
+    }
+
+    /**
+     * Shows or hides the drawings of the game.
+     *
+     * @param shown {@code true} to show them.
+     */
+    void setGame(boolean shown)
+    {
+        game.setSelected(shown);
     }
 
     /**

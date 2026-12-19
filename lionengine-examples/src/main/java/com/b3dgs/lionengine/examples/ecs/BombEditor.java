@@ -30,11 +30,17 @@ import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.LevelDrawing;
 import com.b3dgs.lionengine.editor.LevelImport;
+import com.b3dgs.lionengine.editor.LevelPen;
 import com.b3dgs.lionengine.editor.swing.CustomInspector;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
+import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelLayer;
+import com.b3dgs.lionengine.level.LevelObject;
+import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -75,7 +81,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * {@code examples.level.LevelFileExample} and {@code examples.composition.LevelSceneExample} read their levels
  * with, declared here again since a package of the examples uses only itself and its ancestors (ADR-0037). A game
  * that wants its own component in the inspector registers the name of an inspector ({@link #INSPECTOR}, for its
- * bindings file) and gives the Swing component of that name to the launcher ({@link #getInspectors()}).
+ * bindings file) and gives the Swing component of that name to the launcher ({@link #getInspectors()}). A game shows
+ * over the view of a level what its objects do, drawn from its own rules ({@link #drawRuns(Level, LevelObject,
+ * LevelPen)}, given by {@link EditorRegistry#addLevelDrawing(LevelDrawing)}, ADR-0445).
  * </p>
  *
  * <pre>
@@ -120,6 +128,12 @@ public final class BombEditor implements EditorExtension
     public static final String PLAYER = "player";
     /** The Tiled type of a coin of {@code tutorial/platformer/levels/level.tmj}, imported as a {@value #COIN}. */
     public static final String COIN_TYPE = "coin";
+    /** The color of the run of a runner drawn over the view of a level: opaque yellow, {@code 0xAARRGGBB}. */
+    public static final int RUN_COLOR = 0xFFFFD000;
+    /** The color of the run of the selected runner: opaque red, {@code 0xAARRGGBB}. */
+    public static final int SELECTED_RUN_COLOR = 0xFFFF3030;
+    /** The radius of the circle at the end of a run, in meters. */
+    public static final double RUN_END = 0.25;
     /** The name of the inspector of the bindings file of the game, bound to its Swing component. */
     public static final String INSPECTOR = "bomb:bindings";
     /** The bindings file of the game, as it would be stored under {@code resources}. */
@@ -136,6 +150,8 @@ public final class BombEditor implements EditorExtension
     private static final int TIME_LIMIT = 120;
     /** The default speed of a runner, in meters per second. */
     private static final double RUNNER_SPEED = 6.0;
+    /** The parameter of the speed of a runner. */
+    private static final String SPEED = "speed";
     /**
      * The schema of the values of a runner: the one {@code examples.composition.LevelSceneExample} registers, its
      * speed in meters per second.
@@ -144,7 +160,7 @@ public final class BombEditor implements EditorExtension
 
     static
     {
-        RUNNER_SCHEMA.real("speed")
+        RUNNER_SCHEMA.real(SPEED)
                      .description("Speed of the run to the right.")
                      .unit(Unit.METERS_PER_SECOND)
                      .min(0.0)
@@ -180,6 +196,38 @@ public final class BombEditor implements EditorExtension
     public static void main(String[] args)
     {
         SwingLauncher.run(args, getInspectors(), new EngineExtension(), new BombEditor());
+    }
+
+    /**
+     * Draws over the view of a level what each runner does in one second, from the game's own rule (ADR-0445): a line
+     * from its position to the right, as long as its speed, ended by a circle; the selected runner in
+     * {@link #SELECTED_RUN_COLOR}, the others in {@link #RUN_COLOR}. Given to the registry by
+     * {@link EditorRegistry#addLevelDrawing(LevelDrawing)}.
+     *
+     * @param level The level shown.
+     * @param selected The selected object, {@code null} if none.
+     * @param pen The pen, in meters of the level, Y up.
+     */
+    public static void drawRuns(Level level, LevelObject selected, LevelPen pen)
+    {
+        final List<LevelLayer> layers = level.layers();
+        for (int i = 0; i < layers.size(); i++)
+        {
+            if (layers.get(i) instanceof final ObjectLayer objects)
+            {
+                for (final LevelObject object : objects.objects())
+                {
+                    if (RUNNER.equals(object.id()))
+                    {
+                        final double speed = object.values().has(SPEED) ? object.values().get(SPEED).asDouble()
+                                                                         : RUNNER_SPEED;
+                        pen.setColor(object == selected ? SELECTED_RUN_COLOR : RUN_COLOR);
+                        pen.line(object.x(), object.y(), object.x() + speed, object.y());
+                        pen.circle(object.x() + speed, object.y(), RUN_END);
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -250,5 +298,6 @@ public final class BombEditor implements EditorExtension
         registry.setLevelObjects(getLevelObjects());
         registry.addImport(new LevelImport(PLAYER, null, null, null, RUNNER));
         registry.addImport(new LevelImport(COIN_TYPE, null, null, null, COIN));
+        registry.addLevelDrawing(BombEditor::drawRuns);
     }
 }

@@ -230,4 +230,24 @@ final class EditorRegistryLevelsTest
         assertThrows(IllegalArgumentException.class, () -> registry.setStartLevels(noKey));
         assertEquals(List.of("hurt", "rope"), registry.getMarkNames());
     }
+
+    /**
+     * The drawings of the game over the view of a level (ADR-0445): none by default, kept in the order added,
+     * unmodifiable, {@code null} refused.
+     */
+    @Test
+    void testLevelDrawings()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        assertTrue(registry.getLevelDrawings().isEmpty());
+        final LevelDrawing first = (level, selected, pen) -> pen.line(0.0, 0.0, 1.0, 1.0);
+        final LevelDrawing second = (level, selected, pen) -> pen.circle(0.0, 0.0, 1.0);
+        registry.addLevelDrawing(first);
+        registry.addLevelDrawing(second);
+
+        assertEquals(List.of(first, second), registry.getLevelDrawings());
+        assertThrows(IllegalArgumentException.class, () -> registry.addLevelDrawing(null));
+        final List<LevelDrawing> drawings = registry.getLevelDrawings();
+        assertThrows(UnsupportedOperationException.class, drawings::clear);
+    }
 }

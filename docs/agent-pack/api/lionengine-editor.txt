@@ -58,6 +58,8 @@ final class EditorRegistry
   List<String> getMarkNames()
   void setStartLevels(List<ResourceKey> keys)
   List<ResourceKey> getStartLevels()
+  void addLevelDrawing(LevelDrawing drawing)
+  List<LevelDrawing> getLevelDrawings()
   World getWorld()
   TraitFactoryRegistry getTraits()
 final class EngineExtension implements EditorExtension
@@ -77,12 +79,22 @@ final class LevelBrush implements AutoCloseable
   Painted paint(Level level, int layer, int[] classes, long seed)
   void close()
   record Painted(List<LevelEdits.Cell> cells, TileFillResult result)
+interface LevelDrawing
+  void draw(Level level, LevelObject selected, LevelPen pen)
 record LevelImport(String type, String property, String value, ResourceKey file, String id)
 final class LevelImporter
   static final String TILED
   static final String LDTK
   LevelImporter(EditorRegistry registry)
   ImportReport importLevel(File source, String level, double tileSize, File folder)throws IOException
+interface LevelPen
+  int DEFAULT_COLOR
+  void setColor(int argb)
+  void line(double x1, double y1, double x2, double y2)
+  void rectangle(double x, double y, double width, double height)
+  void fillRectangle(double x, double y, double width, double height)
+  void circle(double x, double y, double radius)
+  void text(String text, double x, double y)
 record ObjectSprite(ResourceKey sheet, String animation)
 final class PictureImporter
   static final String PNG

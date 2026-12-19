@@ -842,6 +842,32 @@ public final class EditorRegistry
     }
 
     /**
+     * Adds a drawing of the game over the view of a level (ADR-0445): the window calls the drawings, in the order they
+     * were added, each time it paints the view of a level tab, so that a game shows what its objects do (the path of a
+     * platform, the reach of a shooter) from its own types. A game that adds none sees the level as the engine draws
+     * it.
+     *
+     * @param drawing The drawing (never {@code null}).
+     * @throws IllegalArgumentException If the drawing is {@code null}.
+     * @since 11.0.0
+     */
+    public void addLevelDrawing(LevelDrawing drawing)
+    {
+        levels.addDrawing(drawing);
+    }
+
+    /**
+     * Returns the drawings of the game over the view of a level.
+     *
+     * @return The drawings, in the order they were added; unmodifiable, empty when the game gives none.
+     * @since 11.0.0
+     */
+    public List<LevelDrawing> getLevelDrawings()
+    {
+        return levels.getDrawings();
+    }
+
+    /**
      * Returns the check of the values of the objects of a level (level-format.md decision 9): over the trait factories
      * of this registry and the object kinds of the game, creating nothing.
      *
