@@ -23,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Rectangle;
 import java.io.File;
 import java.io.IOException;
@@ -30,6 +32,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+
+import javax.swing.JComponent;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -71,6 +75,10 @@ final class LevelBrushBlocksTest
     private static final int FIRST_TILE = 0;
     /** A column of the meadow whose bottom cell is empty. */
     private static final int EMPTY_COLUMN = 5;
+    /** The width of the content of a window 1280 units wide. */
+    private static final int WINDOW_WIDTH = 1280;
+    /** The height of the content of a window 800 units high. */
+    private static final int WINDOW_HEIGHT = 800;
 
     /**
      * Returns the tile layer of a level document as the engine reads it.
@@ -185,6 +193,65 @@ final class LevelBrushBlocksTest
         tab.getLayers().select(THINGS);
         assertFalse(LevelObjectsTest.click(tab, 0.5, 0.5, 1));
         assertTrue(brush.getReported().isEmpty() || palette.getReport().getText().startsWith(BrushPalette.REPORTED));
+    }
+
+    /**
+     * Test the width of the palettes (issue #1390): in a window 1280 units wide, the brush palette with a long report
+     * of its cells takes the width of the tile palette, the view keeping its width; the report is clipped, its whole
+     * text given as the tooltip.
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testPaletteWidth(@TempDir Path temp) throws IOException
+    {
+        final LevelTab tab = open(temp);
+        tab.getLayers().select(GROUND);
+        final JComponent palettes = tab.getSides().getPalettes();
+        layout(tab.getComponent());
+        assertEquals(LevelCanvas.PALETTE_WIDTH, palettes.getWidth());
+        final int view = palettes.getX();
+        assertTrue(view > LevelCanvas.PALETTE_WIDTH, () -> String.valueOf(view));
+
+        tab.getControls().setTool(LevelTool.BRUSH);
+        final BrushPalette palette = tab.getSides().getMarkers().getBrush().getPalette();
+        final String report = BrushPalette.REPORTED + "(1, 2) ".repeat(400);
+        palette.setReport(report);
+        layout(tab.getComponent());
+        assertEquals(LevelCanvas.PALETTE_WIDTH, palettes.getWidth(), "the brush palette as wide as the tiles");
+        assertEquals(view, palettes.getX(), "the view keeps its width");
+        assertEquals(report, palette.getReport().getToolTipText());
+        palette.setReport("");
+        assertNull(palette.getReport().getToolTipText());
+    }
+
+    /**
+     * Lays a component out at the size of a window 1280 units wide, its children recursively.
+     *
+     * @param component The component.
+     */
+    private static void layout(JComponent component)
+    {
+        component.setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
+        layoutTree(component);
+    }
+
+    /**
+     * Lays out a container and its children.
+     *
+     * @param container The container.
+     */
+    private static void layoutTree(Container container)
+    {
+        container.doLayout();
+        for (final Component child : container.getComponents())
+        {
+            if (child instanceof final Container inner)
+            {
+                layoutTree(inner);
+            }
+        }
     }
 
     /**

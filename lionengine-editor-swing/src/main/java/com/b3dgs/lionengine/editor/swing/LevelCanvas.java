@@ -46,6 +46,11 @@ final class LevelCanvas
 {
     /** The distance a point may be from a shape or a point to pick it, in AWT units. */
     static final int PICK = 6;
+    /**
+     * The width of the palettes at the right of the view, the same for every tool, in AWT units: a palette wider
+     * scrolls or is clipped rather than taking the width of the view (issue #1390).
+     */
+    static final int PALETTE_WIDTH = 288;
 
     /** The view. */
     private final ViewPanel view;
@@ -116,7 +121,8 @@ final class LevelCanvas
 
     /**
      * Creates the middle and the right of the tab: the view under its overlay with its scroll bars, and the palette at
-     * its right.
+     * its right, {@link #PALETTE_WIDTH} wide whatever the tool, so that the view keeps its width when the tool
+     * changes.
      *
      * @param palette The palette.
      * @return The panel.
@@ -125,7 +131,7 @@ final class LevelCanvas
     {
         final JPanel center = new JPanel(new BorderLayout());
         center.add(navigation.wrap(layered), BorderLayout.CENTER);
-        center.add(palette, BorderLayout.EAST);
+        center.add(TabContents.fixWidth(palette, PALETTE_WIDTH), BorderLayout.EAST);
         return center;
     }
 
