@@ -31,6 +31,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 
 import javax.swing.JComponent;
@@ -224,6 +225,37 @@ final class LevelBrushBlocksTest
         assertEquals(report, palette.getReport().getToolTipText());
         palette.setReport("");
         assertNull(palette.getReport().getToolTipText());
+    }
+
+    /**
+     * Test the width of the controls (the reproducer of issue #1390): in a window 1280 units wide, the bar of the level
+     * tab wraps its controls onto a second row, every control, the toggle of the game, the seed of the brush and the
+     * button resizing the level included, laid out with a size inside the bar.
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testControlsWidth(@TempDir Path temp) throws IOException
+    {
+        final LevelTab tab = open(temp);
+        final JComponent bar = tab.getControls().getComponent();
+        layout(tab.getComponent());
+        final Rectangle inside = new Rectangle(bar.getSize());
+        final Component[] controls = bar.getComponents();
+        for (final Component control : controls)
+        {
+            final Rectangle bounds = control.getBounds();
+            assertFalse(bounds.isEmpty(), control::toString);
+            assertTrue(inside.contains(bounds), () -> bounds + " outside " + inside + ": " + control);
+        }
+        assertTrue(controls[controls.length - 1].getY() > controls[0].getY(), "the bar wraps onto a second row");
+        assertEquals(bar.getPreferredSize().height, bar.getHeight());
+        final List<String> names = Arrays.stream(controls).map(Component::getName).toList();
+        assertTrue(names.containsAll(List.of(LevelControls.NAME_GAME,
+                                             LevelControls.NAME_SEED,
+                                             LevelControls.NAME_RESIZE)),
+                   names::toString);
     }
 
     /**
