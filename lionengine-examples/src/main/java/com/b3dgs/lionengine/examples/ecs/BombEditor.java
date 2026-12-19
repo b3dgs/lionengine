@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.editor.LevelHooks;
 import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.LevelPen;
 import com.b3dgs.lionengine.editor.LevelShown;
+import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.editor.PlayFrom;
 import com.b3dgs.lionengine.editor.PlayStart;
 import com.b3dgs.lionengine.editor.swing.CustomInspector;
@@ -88,7 +89,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * that wants its own component in the inspector registers the name of an inspector ({@link #INSPECTOR}, for its
  * bindings file) and gives the Swing component of that name to the launcher ({@link #getInspectors()}). A game shows
  * over the view of a level what its objects do, drawn from its own rules ({@link #drawRuns(LevelShown, LevelPen)},
- * given by {@link LevelHooks#addDrawing(LevelDrawing)}, ADR-0445, ADR-0449), and starts a play from a point of a level
+ * given by {@link LevelHooks#addDrawing(LevelDrawing)}, ADR-0445, ADR-0449: each runner drawn with the frame of its
+ * sheet, {@link #RUNNER_SPRITE}, ADR-0450), and starts a play from a point of a level
  * ({@link #playFrom(PlayStart)}, given by {@link LevelHooks#setPlayFrom(PlayFrom)}, ADR-0446).
  * </p>
  *
@@ -140,6 +142,12 @@ public final class BombEditor implements EditorExtension
     public static final int SELECTED_RUN_COLOR = 0xFFFF3030;
     /** The radius of the circle at the end of a run, in meters. */
     public static final double RUN_END = 0.25;
+    /**
+     * The frame a runner is drawn with over the view of a level (ADR-0450): the animation {@code idle} of the sheet
+     * {@code composition/level/runner.json}, beside the level of the runners, its one frame the hero of
+     * {@code composition/hills/hero.png} with its pivot at the middle of its feet, as a runner stands.
+     */
+    public static final ObjectSprite RUNNER_SPRITE = Sprites.RUNNER;
     /** The name of the inspector of the bindings file of the game, bound to its Swing component. */
     public static final String INSPECTOR = "bomb:bindings";
     /** The bindings file of the game, as it would be stored under {@code resources}. */
@@ -205,13 +213,13 @@ public final class BombEditor implements EditorExtension
     }
 
     /**
-     * Draws over the view of a level what each runner does in one second, from the game's own rule (ADR-0445): a line
-     * from its position to the right, as long as its speed, ended by a circle; the selected runner in
+     * Draws over the view of a level what each runner does in one second, from the game's own rule (ADR-0445): the
+     * runner with its frame ({@link #RUNNER_SPRITE}, ADR-0450, its sheet read with the resources of the level), then a
+     * line from its position to the right, as long as its speed, ended by a circle; the selected runner in
      * {@link #SELECTED_RUN_COLOR}, the others in {@link #RUN_COLOR}. Given to the registry by
      * {@link LevelHooks#addDrawing(LevelDrawing)}.
      *
-     * @param shown The level shown, with the selected object (its key and its resources unused: the runners are in
-     *            the level).
+     * @param shown The level shown, with the selected object (its key unused: the runners are in the level).
      * @param pen The pen, in meters of the level, Y up.
      */
     public static void drawRuns(LevelShown shown, LevelPen pen)
@@ -241,6 +249,7 @@ public final class BombEditor implements EditorExtension
             if (RUNNER.equals(object.id()))
             {
                 final double speed = object.values().has(SPEED) ? object.values().get(SPEED).asDouble() : RUNNER_SPEED;
+                pen.sprite(RUNNER_SPRITE, 0, object.x(), object.y(), false);
                 pen.setColor(object == selected ? SELECTED_RUN_COLOR : RUN_COLOR);
                 pen.line(object.x(), object.y(), object.x() + speed, object.y());
                 pen.circle(object.x() + speed, object.y(), RUN_END);
@@ -341,5 +350,22 @@ public final class BombEditor implements EditorExtension
         registry.addImport(new LevelImport(COIN_TYPE, null, null, null, COIN));
         registry.getLevelHooks().addDrawing(BombEditor::drawRuns);
         registry.getLevelHooks().setPlayFrom(BombEditor::playFrom);
+    }
+
+    /**
+     * The sprites the game draws its objects with over the view of a level.
+     */
+    private static final class Sprites
+    {
+        /** The sprite of a runner. */
+        static final ObjectSprite RUNNER = new ObjectSprite(new ResourceKey("composition/level/runner.json"), "idle");
+
+        /**
+         * Private constructor.
+         */
+        private Sprites()
+        {
+            throw new UnsupportedOperationException();
+        }
     }
 }

@@ -101,7 +101,7 @@ final class RoundTripTest
                                    Map.entry("lionengine.panel", Integer.valueOf(3)),
                                    Map.entry("lionengine.particles", Integer.valueOf(1)),
                                    Map.entry("lionengine.playtest", Integer.valueOf(3)),
-                                   Map.entry("lionengine.sheet", Integer.valueOf(1)),
+                                   Map.entry("lionengine.sheet", Integer.valueOf(2)),
                                    Map.entry("lionengine.theme", Integer.valueOf(2)),
                                    Map.entry("lionengine.tileset", Integer.valueOf(2)),
                                    Map.entry("lionengine.water", Integer.valueOf(2))),
