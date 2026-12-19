@@ -16,9 +16,6 @@
  */
 package com.b3dgs.lionengine.editor;
 
-import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelObject;
-
 /**
  * A drawing of the game over the view of a level in the editor (ADR-0445): what the objects of a level do, drawn from
  * the game's own types (the path of a moving platform, the reach of a shooter, the area of a generator), given to the
@@ -27,7 +24,8 @@ import com.b3dgs.lionengine.level.LevelObject;
  * <p>
  * The window calls each drawing of the registry, in the order given, every time it paints the view of a level tab,
  * after the engine's frame and the editor's own overlay, while the toggle {@code Game} of the tab is on (on at
- * first). A drawing reads the level and draws with the pen in meters of the level, Y up; it changes nothing and keeps
+ * first). A drawing reads the level, and the files beside it through the key and the resources of the level shown
+ * ({@link LevelShown}, ADR-0449), and draws with the pen in meters of the level, Y up; it changes nothing and keeps
  * nothing of the pen after it returns. A drawing that throws an {@link IllegalArgumentException}, an
  * {@link IllegalStateException}, an {@link IndexOutOfBoundsException}, a
  * {@link com.b3dgs.lionengine.DefinitionException} or a {@link com.b3dgs.lionengine.resources.ResourceException} (a
@@ -43,11 +41,10 @@ public interface LevelDrawing
     /**
      * Draws over the view of a level.
      *
-     * @param level The level as edited, as the view shows it (never {@code null}).
-     * @param selected The object selected by the tools of the tab, one of the objects of the level (the same instance,
-     *            so it may be compared with {@code ==}), {@code null} if no object is selected.
+     * @param shown The level shown: the key of its file, its resources as edited, the level and the selected object
+     *            (never {@code null}).
      * @param pen The pen, in meters of the level, Y up (never {@code null}); valid during the call only.
      * @since 11.0.0
      */
-    void draw(Level level, LevelObject selected, LevelPen pen);
+    void draw(LevelShown shown, LevelPen pen);
 }

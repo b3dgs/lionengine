@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.editor.LevelDrawing;
 import com.b3dgs.lionengine.editor.LevelHooks;
 import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.LevelPen;
+import com.b3dgs.lionengine.editor.LevelShown;
 import com.b3dgs.lionengine.editor.PlayFrom;
 import com.b3dgs.lionengine.editor.PlayStart;
 import com.b3dgs.lionengine.editor.swing.CustomInspector;
@@ -86,9 +87,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * with, declared here again since a package of the examples uses only itself and its ancestors (ADR-0037). A game
  * that wants its own component in the inspector registers the name of an inspector ({@link #INSPECTOR}, for its
  * bindings file) and gives the Swing component of that name to the launcher ({@link #getInspectors()}). A game shows
- * over the view of a level what its objects do, drawn from its own rules ({@link #drawRuns(Level, LevelObject,
- * LevelPen)}, given by {@link LevelHooks#addDrawing(LevelDrawing)}, ADR-0445), and starts a play from a
- * point of a level ({@link #playFrom(PlayStart)}, given by {@link LevelHooks#setPlayFrom(PlayFrom)}, ADR-0446).
+ * over the view of a level what its objects do, drawn from its own rules ({@link #drawRuns(LevelShown, LevelPen)},
+ * given by {@link LevelHooks#addDrawing(LevelDrawing)}, ADR-0445, ADR-0449), and starts a play from a point of a level
+ * ({@link #playFrom(PlayStart)}, given by {@link LevelHooks#setPlayFrom(PlayFrom)}, ADR-0446).
  * </p>
  *
  * <pre>
@@ -209,13 +210,14 @@ public final class BombEditor implements EditorExtension
      * {@link #SELECTED_RUN_COLOR}, the others in {@link #RUN_COLOR}. Given to the registry by
      * {@link LevelHooks#addDrawing(LevelDrawing)}.
      *
-     * @param level The level shown.
-     * @param selected The selected object, {@code null} if none.
+     * @param shown The level shown, with the selected object (its key and its resources unused: the runners are in
+     *            the level).
      * @param pen The pen, in meters of the level, Y up.
      */
-    public static void drawRuns(Level level, LevelObject selected, LevelPen pen)
+    public static void drawRuns(LevelShown shown, LevelPen pen)
     {
-        final List<LevelLayer> layers = level.layers();
+        final LevelObject selected = shown.selected();
+        final List<LevelLayer> layers = shown.level().layers();
         for (int i = 0; i < layers.size(); i++)
         {
             if (layers.get(i) instanceof final ObjectLayer objects)

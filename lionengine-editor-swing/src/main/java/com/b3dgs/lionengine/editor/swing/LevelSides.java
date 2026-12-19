@@ -91,6 +91,8 @@ final class LevelSides
     private boolean placeShown;
     /** The drawings of the game over the view. */
     private final List<LevelDrawing> drawings;
+    /** The key of the level file and its resources as edited, for the drawings of the game. */
+    private final LevelSource source;
 
     /**
      * Creates the sides: the tile palette and the inspector of the level shown.
@@ -117,6 +119,7 @@ final class LevelSides
 
         this.preview = preview;
         drawings = workspace.getRegistry().getLevelHooks().getDrawings();
+        source = LevelSource.of(workspace, file);
         final Predicate<LevelEdit> post = edit -> apply.apply(edit) == null;
         object = new ObjectInspector(workspace.getRegistry(), workspace.getResources(file), post);
         tools = new ObjectTools(preview, dialogs, definitions::getDefinition, post, selected);
@@ -336,6 +339,16 @@ final class LevelSides
     List<LevelDrawing> getDrawings()
     {
         return drawings;
+    }
+
+    /**
+     * Returns the key of the level file and its resources as edited, for the drawings of the game (ADR-0449).
+     *
+     * @return The source of the level.
+     */
+    LevelSource getSource()
+    {
+        return source;
     }
 
     /**

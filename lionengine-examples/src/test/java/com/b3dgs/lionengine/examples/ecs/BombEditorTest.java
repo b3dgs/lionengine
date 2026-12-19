@@ -51,6 +51,7 @@ import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.LevelPen;
+import com.b3dgs.lionengine.editor.LevelShown;
 import com.b3dgs.lionengine.editor.PlayStart;
 import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.editor.Workspace;
@@ -333,7 +334,8 @@ final class BombEditorTest
                                       null,
                                       null);
         final List<String> drawn = new ArrayList<>();
-        registry.getLevelHooks().getDrawings().get(0).draw(level, fast, new LevelPen()
+        final LevelShown shown = new LevelShown(new ResourceKey("level.json"), new Resources(), level, fast);
+        registry.getLevelHooks().getDrawings().get(0).draw(shown, new LevelPen()
         {
             @Override
             public void setColor(int argb)

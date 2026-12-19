@@ -25,7 +25,7 @@ package com.b3dgs.lionengine.editor;
  *
  * <p>
  * The color is {@link #DEFAULT_COLOR} at the start of each drawing. Valid during the call of
- * {@link LevelDrawing#draw(com.b3dgs.lionengine.level.Level, com.b3dgs.lionengine.level.LevelObject, LevelPen)} only.
+ * {@link LevelDrawing#draw(LevelShown, LevelPen)} only.
  * </p>
  *
  * @since 11.0.0

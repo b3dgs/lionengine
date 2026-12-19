@@ -109,7 +109,7 @@ final class LevelOverlay extends LayerUI<ViewPanel>
         objects = new ObjectOverlay(preview, sides.getTools());
         families = new FamiliesOverlay(preview);
         tools = sides.getTools();
-        game = new GameDrawings(preview, sides.getDrawings());
+        game = new GameDrawings(preview, sides.getDrawings(), sides.getSource());
     }
 
     /**
