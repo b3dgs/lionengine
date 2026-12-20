@@ -381,7 +381,7 @@ final class GlLinesTest implements GlStrips
         buffer.readStage(0, stage);
         buffer.resetViewport();
         reset();
-        lines.scroll(stage, WIDTH, HEIGHT, this);
+        lines.scroll(stage, 0, WIDTH, HEIGHT, this);
         final int strips = count;
         final int left = Math.max(viewport.x(), 0);
         final int top = Math.max(viewport.y(), 0);
@@ -483,7 +483,7 @@ final class GlLinesTest implements GlStrips
         commands.readStage(0, stage);
         reset();
 
-        lines.scroll(stage, WIDTH, HEIGHT, this);
+        lines.scroll(stage, 0, WIDTH, HEIGHT, this);
 
         assertEquals(0, count);
         assertFalse(GlLines.isChanging(stage, WIDTH, HEIGHT));
@@ -583,7 +583,7 @@ final class GlLinesTest implements GlStrips
                 commands.read(rank, command);
                 lines.entry(command, 12, 8, WIDTH, HEIGHT, counter);
             }
-            lines.scroll(stage, WIDTH, HEIGHT, counter);
+            lines.scroll(stage, 0, WIDTH, HEIGHT, counter);
         };
         for (int i = 0; i < 200; i++)
         {

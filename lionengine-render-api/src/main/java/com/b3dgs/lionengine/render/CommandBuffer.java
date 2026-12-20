@@ -70,6 +70,15 @@ package com.b3dgs.lionengine.render;
  * </p>
  *
  * <p>
+ * Guard band (ADR-0452): {@link #setGuard(int)} widens the drawing target of the backend by a number of columns
+ * left and right of the logical frame, never presented. A viewport that reaches beyond the logical frame then has its
+ * entries and stages drawn into the band instead of being cut at the edge of the frame, and a line scroll whose
+ * viewport covers the band shifts the real pixels of the band into the frame instead of repeating the edge pixel. The
+ * logical frame, its presentation, its capture and the mapping of the pointer are unchanged. The buffer has no guard
+ * by default.
+ * </p>
+ *
+ * <p>
  * Raster effects (ADR-0245): an entry given a raster by {@link #raster(int, int)} takes, line by line of the logical
  * frame, the colors of a line palette in place of the few colors of its texture (REQ-RASTER-001). A line is a row of
  * pixels of the logical frame, {@code 0} at the top, whatever the viewport.
@@ -151,6 +160,8 @@ public final class CommandBuffer
     private final EntryOrder order = new EntryOrder();
     /** Stages run between the entries of two layers. */
     private final CommandStages stages = new CommandStages();
+    /** Columns of the guard band left and right of the logical frame, {@code 0} for none (ADR-0452). */
+    private int guard;
 
     /**
      * Creates an empty buffer.
@@ -195,7 +206,49 @@ public final class CommandBuffer
     public void resize(int logicalWidth, int logicalHeight)
     {
         viewports.resize(logicalWidth, logicalHeight);
+        guard = Math.min(guard, logicalWidth);
         clear();
+    }
+
+    /**
+     * Sets the guard band of the frame (ADR-0452): the backend draws on a target wider than the logical frame by this
+     * number of columns on its left and on its right, the column {@code x} of the logical frame being the column
+     * {@code x + columns} of the target, and presents only the logical frame. An entry or a stage is clipped to its
+     * viewport kept inside the target instead of inside the logical frame: a viewport from {@code -columns} to
+     * {@code width + columns} draws the band, a line scroll in it reads the band, and the whole-frame viewport of
+     * {@link #resetViewport()} stays the logical frame. The presentation, the output filters, the capture and the
+     * mapping of the pointer see the logical frame only; an effect stage runs its filter on the whole target. The
+     * guard is kept by {@link #clear()}, lowered to the new width by {@link #resize(int, int)}, and read by the backend
+     * at each present; {@code 0}, the default, draws on the logical frame alone, as before.
+     *
+     * @param columns The number of columns of the band on each side, in logical pixels, in {@code [0, width]} of the
+     *            logical frame.
+     * @throws IllegalArgumentException If {@code columns} is negative or larger than the logical frame width; the
+     *             guard is unchanged.
+     * @since 11.0.0
+     */
+    public void setGuard(int columns)
+    {
+        if (columns < 0 || columns > viewports.getFrameWidth())
+        {
+            throw new IllegalArgumentException("Guard outside [0, " + viewports.getFrameWidth()
+                                               + "]: "
+                                               + columns);
+        }
+        guard = columns;
+    }
+
+    /**
+     * Returns the guard band of the frame (ADR-0452): the number of columns the drawing target has left and right of
+     * the logical frame, which {@link #read(int, RenderCommand)} and {@link #readStage(int, RenderStage)} add to the
+     * left edge of each viewport.
+     *
+     * @return The number of columns on each side, {@code 0} for none.
+     * @since 11.0.0
+     */
+    public int getGuard()
+    {
+        return guard;
     }
 
     /**
@@ -573,9 +626,11 @@ public final class CommandBuffer
      * frame its row of the table names, walked from the start with the step of that row. The line {@code r} of the
      * table is the line {@code r} of the logical frame, whatever the viewport, and the pixel {@code x} of its walk is
      * the column {@code x} of the logical frame; its source row is a line of the frame and its positions are columns of
-     * the frame, both kept inside the viewport: the edge pixel is repeated. The table has at least as many lines as the
-     * logical frame. A shift of a line by {@code o} whole pixels to the right is the start {@code -o * LineTable.ONE}
-     * with the step {@link LineTable#ONE}.
+     * the frame, both kept inside the viewport clipped to the drawing target: the edge pixel is repeated. With a guard
+     * ({@link #setGuard(int)}, ADR-0452), a viewport that reaches into the band reads the columns of the band drawn by
+     * the layers below, so that a line shifted to the right shows them at the left edge of the logical frame. The
+     * table has at least as many lines as the logical frame. A shift of a line by {@code o} whole pixels to the right
+     * is the start {@code -o * LineTable.ONE} with the step {@link LineTable#ONE}.
      *
      * <p>
      * The stage runs once the entries of the layers up to {@code layer} are drawn, and the entries of the layers
@@ -612,7 +667,8 @@ public final class CommandBuffer
 
     /**
      * Reads the stage running at a rank into a holder: stages by ascending layer, then in the order added; the order
-     * is computed once after each change, without allocation (ADR-0209).
+     * is computed once after each change, without allocation (ADR-0209). The left edge of its viewport is moved right
+     * by the guard ({@link #getGuard()}, ADR-0452): a column of the drawing target.
      *
      * @param rank The rank in running order, in {@code [0, getStageCount())}.
      * @param target The holder to fill (never {@code null}).
@@ -628,7 +684,7 @@ public final class CommandBuffer
         final int stage = stages.get(rank);
         stages.read(stage, target);
         final int viewport = stages.getViewport(stage);
-        target.viewportX = viewports.getX(viewport);
+        target.viewportX = viewports.getX(viewport, guard);
         target.viewportY = viewports.getY(viewport);
         target.viewportWidth = viewports.getWidth(viewport);
         target.viewportHeight = viewports.getHeight(viewport);
@@ -945,7 +1001,8 @@ public final class CommandBuffer
     /**
      * Reads every value of the entry at a rank of the drawing order into a holder, with one check of the rank: the
      * read path of a render backend, which calls it once per entry instead of one checked getter per value (ADR-0156).
-     * The values are those the getters return for {@link #getEntry(int)} of the same rank.
+     * The values are those the getters return for {@link #getEntry(int)} of the same rank, but the left edge of the
+     * viewport, which is moved right by the guard ({@link #getGuard()}, ADR-0452): a column of the drawing target.
      *
      * @param rank The rank in drawing order, in {@code [0, size())}.
      * @param target The holder to fill (never {@code null}).
@@ -978,7 +1035,7 @@ public final class CommandBuffer
         target.normalMap = normalMaps[entry];
         target.raster = rasters[entry];
         final int viewport = entryViewports[entry];
-        target.readViewport(viewports, viewport);
+        target.readViewport(viewports, viewport, guard);
         lines.read(entry, target);
     }
 

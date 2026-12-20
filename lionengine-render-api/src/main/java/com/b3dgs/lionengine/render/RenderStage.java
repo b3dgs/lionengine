@@ -59,7 +59,7 @@ public final class RenderStage
     int firstLight;
     /** The number of lights of the stage, {@code 0} unless a lighting. */
     int lightCount;
-    /** The left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
+    /** The left edge of the viewport in pixels of the drawing target, {@code 0} for the whole frame without guard. */
     int viewportX;
     /** The top edge of the viewport in logical-frame pixels, {@code 0} for the whole frame. */
     int viewportY;
@@ -213,9 +213,10 @@ public final class RenderStage
     }
 
     /**
-     * Returns the left edge of the viewport the stage writes into.
+     * Returns the left edge of the viewport the stage writes into, in pixels of the drawing target: the column of the
+     * logical frame moved right by the guard of the buffer ({@link CommandBuffer#getGuard()}, ADR-0452).
      *
-     * @return The left edge in logical-frame pixels, {@code 0} for the whole frame.
+     * @return The left edge in pixels of the drawing target, {@code 0} for the whole frame without guard.
      */
     public int getViewportX()
     {

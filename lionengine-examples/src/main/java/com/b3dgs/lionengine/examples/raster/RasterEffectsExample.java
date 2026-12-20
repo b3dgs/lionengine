@@ -23,12 +23,13 @@ import com.b3dgs.lionengine.graphics.LineScroll;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Shows three effects the games of the Amiga drew with their Copper, with the same pixels on every renderer: a color
  * gradient by bands of lines, a palette split at a line that moves, and a horizontal shift per line (REQ-RASTER-001 to
- * REQ-RASTER-004, REQ-DOC-001, ADR-0245, ADR-0249, ADR-0292).
+ * REQ-RASTER-004, REQ-DOC-001, ADR-0245, ADR-0249, ADR-0292, ADR-0452).
  *
  * <p>
  * The scene is a shore of {@value #WIDTH} by {@value #HEIGHT} pixels. A camera travels over a tile map and swings up
@@ -42,7 +43,9 @@ import com.b3dgs.lionengine.resources.Resources;
  * <li>{@link RasterHero} draws the hero with a palette of his own, split at the water line: his pixels under it take
  * his colors under water, exactly at the line;</li>
  * <li>a {@link LineScroll} run after the layer of the hero shifts the lines under the water line as a wave that
- * travels up to the surface, two lines sharing each shift, as the water of those games;</li>
+ * travels up to the surface, two lines sharing each shift, as the water of those games; the map is drawn with a guard
+ * band of {@value #GUARD} columns left and right of the frame (ADR-0452), so that a shifted line brings in the
+ * columns of the map beyond the edge of the frame instead of repeating its edge pixel;</li>
  * <li>the heads-up display is drawn at a layer above: no raster and no line scroll changes it, though it shares
  * colors with the art.</li>
  * </ul>
@@ -73,6 +76,8 @@ public final class RasterEffectsExample
     public static final int WATER_LINE = RasterTiles.FLOOR_LINE - 16;
     /** Steps after which the scene is back at its first frame: a common multiple of every period of the scene. */
     public static final int LOOP = 28_800;
+    /** Columns of the guard band drawn left and right of the frame: the largest shift of a line of the water. */
+    public static final int GUARD = 2;
 
     /** Travel of the camera, in pixels: from the left edge of the map to its right edge. */
     private static final int TRAVEL = RasterTiles.WIDTH - WIDTH;
@@ -91,7 +96,9 @@ public final class RasterEffectsExample
     /** Steps between two hops of the hero. */
     private static final int HOP_PERIOD = 120;
     /** Largest shift of a line of the water, in pixels. */
-    private static final double RIPPLE = 2.0;
+    private static final double RIPPLE = GUARD;
+    /** Viewport of the map and of the line scroll: the frame and its guard band on each side. */
+    private static final Viewport GUARDED = new Viewport(-GUARD, 0, WIDTH + 2 * GUARD, HEIGHT);
     /** Lines of the water that share a shift. */
     private static final int RIPPLE_STRIP = 2;
     /** Lines of one wave of the water. */
@@ -187,9 +194,13 @@ public final class RasterEffectsExample
         final int cameraLine = getCameraLine();
         final int waterLine = getWaterLine();
 
+        // The map is drawn over the frame and its guard band, which the line scroll reads and the screen never shows.
+        commands.setGuard(GUARD);
+        commands.setViewport(GUARDED);
         tiles.resolve(cameraLine, cameraLine + waterLine);
-        tiles.render(commands, getCameraX(), cameraLine);
+        tiles.render(commands, getCameraX() - GUARD, cameraLine, WIDTH + 2 * GUARD);
 
+        commands.resetViewport();
         hero.resolve(waterLine);
         hero.render(commands, HERO_X, getHeroFeet());
 
@@ -197,7 +208,9 @@ public final class RasterEffectsExample
         final int phase = step / RIPPLE_STEPS;
         water.clear();
         water.wave(waterLine, HEIGHT, RIPPLE, RIPPLE_LENGTH, phase, RIPPLE_STRIP);
+        commands.setViewport(GUARDED);
         water.render(commands, RasterHero.LAYER);
+        commands.resetViewport();
 
         // Above the stage: neither shifted nor recolored.
         hud.render(commands);

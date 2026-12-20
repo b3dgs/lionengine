@@ -127,6 +127,16 @@ final class CommandViewports
     }
 
     /**
+     * Returns the width of the logical frame.
+     *
+     * @return The width in logical pixels.
+     */
+    int getFrameWidth()
+    {
+        return values[WIDTH];
+    }
+
+    /**
      * Returns the height of the logical frame.
      *
      * @return The height in logical pixels.
@@ -145,6 +155,18 @@ final class CommandViewports
     int getX(int viewport)
     {
         return values[viewport * FIELDS];
+    }
+
+    /**
+     * Returns the left edge of a viewport moved right by a guard (ADR-0452), kept inside the range of an {@code int}.
+     *
+     * @param viewport The index of the viewport.
+     * @param guard The guard in pixels, not negative.
+     * @return The left edge in pixels of the drawing target.
+     */
+    int getX(int viewport, int guard)
+    {
+        return (int) Math.min((long) values[viewport * FIELDS] + guard, Integer.MAX_VALUE);
     }
 
     /**

@@ -392,6 +392,55 @@ final class CommandBufferTest
     }
 
     /**
+     * The guard band (ADR-0452): none by default, refused when negative or wider than the logical frame, kept by a
+     * clear, lowered to the width by a resize, and added to the left edge of the viewport of a read entry and of a read
+     * stage only, the getters giving the viewport as set.
+     */
+    @Test
+    void testGuard()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        assertEquals(0, buffer.getGuard());
+        assertThrows(IllegalArgumentException.class, () -> buffer.setGuard(-1));
+        assertThrows(IllegalArgumentException.class, () -> buffer.setGuard(WIDTH + 1));
+        assertEquals(0, buffer.getGuard());
+
+        buffer.setGuard(6);
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
+        buffer.setViewport(new Viewport(-6, 2, WIDTH + 12, 4));
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
+        buffer.lineScroll(0, new LineTable(HEIGHT));
+        buffer.setViewport(new Viewport(Integer.MAX_VALUE - 1, 0, 1, 1));
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
+
+        final RenderCommand command = new RenderCommand();
+        buffer.read(0, command);
+        assertEquals(6, command.getViewportX());
+        assertEquals(WIDTH, command.getViewportWidth());
+        buffer.read(1, command);
+        assertEquals(0, command.getViewportX());
+        assertEquals(WIDTH + 12, command.getViewportWidth());
+        assertEquals(2, command.getViewportY());
+        assertEquals(-6, buffer.getViewportX(buffer.getEntry(1)));
+        buffer.read(2, command);
+        assertEquals(Integer.MAX_VALUE, command.getViewportX());
+        final RenderStage stage = new RenderStage();
+        buffer.readStage(0, stage);
+        assertEquals(0, stage.getViewportX());
+        assertEquals(WIDTH + 12, stage.getViewportWidth());
+
+        buffer.clear();
+        assertEquals(6, buffer.getGuard());
+        buffer.setGuard(WIDTH);
+        buffer.resize(WIDTH / 2, HEIGHT);
+        assertEquals(WIDTH / 2, buffer.getGuard());
+        buffer.setGuard(0);
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
+        buffer.read(0, command);
+        assertEquals(0, command.getViewportX());
+    }
+
+    /**
      * A read fills the holder with the values the getters give for the entry of the same rank, the viewport and the
      * whole frame included (ADR-0156).
      */

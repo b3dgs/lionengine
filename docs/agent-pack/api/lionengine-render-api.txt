@@ -16,6 +16,8 @@ final class CommandBuffer
   CommandBuffer(int logicalWidth, int logicalHeight, int capacity)
   void clear()
   void resize(int logicalWidth, int logicalHeight)
+  void setGuard(int columns)
+  int getGuard()
   void setViewport(Viewport viewport)
   void resetViewport()
   CommandBuffer add(int texture, int x, int y, int width, int height)

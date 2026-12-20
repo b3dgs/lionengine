@@ -32,8 +32,11 @@ import com.b3dgs.lionengine.render.RenderStage;
  * With {@code [left, right) x [top, bottom)} the viewport of the stage clipped to the frame and {@code s} the frame
  * before the stage, the pixel {@code (x, y)} becomes {@code s(clamp(floor((start + x * step) / LineTable.ONE), left,
  * right - 1), clamp(row, top, bottom - 1))}, with the row, the start and the step of the line {@code y} of the table:
- * the edge pixel of a line is repeated and nothing is read outside the viewport. The lines of the frame beyond the
- * table, when the commands were made for a lower frame, are left out of the viewport.
+ * the edge pixel of a line is repeated and nothing is read outside the viewport. With a guard band (ADR-0452), the
+ * frame is the image drawn on, wider than the logical frame by the guard on each side, and the walk of a line starts
+ * at the column of the logical frame: the pixel {@code x} of the image reads {@code floor((start + (x - guard) *
+ * step) / LineTable.ONE) + guard}, so that a line shifted by whole pixels is the same as without guard. The lines
+ * of the frame beyond the table, when the commands were made for a lower frame, are left out of the viewport.
  * </p>
  *
  * <p>
@@ -50,6 +53,8 @@ final class AwtLineScroll
     /** Bits of the fraction of a position: {@link LineTable#ONE} is one pixel. */
     private static final int FRACTION_BITS = Integer.numberOfTrailingZeros(LineTable.ONE);
 
+    /** Columns of the guard band on each side of the logical frame, {@code 0} for none (ADR-0452). */
+    private int guard;
     /** Logical frame width in pixels. */
     private final int width;
     /** Logical frame height in pixels. */
@@ -77,6 +82,17 @@ final class AwtLineScroll
     {
         this.width = width;
         this.height = height;
+    }
+
+    /**
+     * Sets the guard band of the frame drawn on (ADR-0452): the column of the image where the column {@code 0} of the
+     * logical frame is, where the walks of the lines start.
+     *
+     * @param columns The columns of the band on each side, {@code 0} for none.
+     */
+    void setGuard(int columns)
+    {
+        guard = columns;
     }
 
     /**
@@ -299,10 +315,10 @@ final class AwtLineScroll
     private void walk(int[] source, int from, int y, int start, int step)
     {
         final int target = y * width + left;
-        long walked = start + (long) left * step;
+        long walked = start + (long) (left - guard) * step;
         for (int i = 0; i < span; i++)
         {
-            final int column = Math.clamp(walked >> FRACTION_BITS, left, left + span - 1);
+            final int column = Math.clamp((walked >> FRACTION_BITS) + guard, left, left + span - 1);
             frame[target + i] = source[from + column - left];
             walked += step;
         }

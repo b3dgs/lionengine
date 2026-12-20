@@ -198,8 +198,8 @@ Proposal written and decided on 2026-12-07 (`OQ-235`, [ADR-0245](../decisions/02
 order: 380
 phase: 5–6
 modules: `graphics`, `render-api`, `render-awt`, `render-opengl`, `test-support`, `tilemap`, `examples`
-requirements: REQ-RASTER-001 to REQ-RASTER-005
+requirements: REQ-RASTER-001 to REQ-RASTER-005, REQ-RASTER-008
 batches: 4
-done: 1 (2026-12-07, ADR-0246), 2 (2026-12-07, ADR-0247), 3 (2026-12-07, ADR-0248), 4 (2026-12-08, ADR-0249)
+done: 1 (2026-12-07, ADR-0246), 2 (2026-12-07, ADR-0247), 3 (2026-12-07, ADR-0248), 4 (2026-12-08, ADR-0249); guard band of the line scroll (2026-12-20, ADR-0452, issue #1402)
 remaining: none
 -->
