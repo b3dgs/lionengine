@@ -87,9 +87,9 @@ final class AwtFrame
     private static final int MAX_COMPOSITES = 8;
 
     /** Image the entries are drawn on: the logical frame and its guard band on each side. */
+    private final BufferedImage canvas;
+    /** Image of the logical frame, presented and captured: {@link #canvas} itself without guard. */
     private final BufferedImage image;
-    /** Image of the logical frame, presented and captured: {@link #image} itself without guard. */
-    private final BufferedImage logical;
     /** Columns of the guard band on each side of the logical frame, {@code 0} for none. */
     private final int guard;
     /** Graphics of the image, kept for the life of the frame. */
@@ -161,9 +161,9 @@ final class AwtFrame
         blend = new AwtBlend(width, height);
         effects = new AwtEffects(filters, width, height);
         loops = new AwtEntryLoops(width, height, blend);
-        image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        logical = guard == 0 ? image : new BufferedImage(logicalWidth, height, BufferedImage.TYPE_INT_RGB);
-        graphics = image.createGraphics();
+        canvas = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        image = guard == 0 ? canvas : new BufferedImage(logicalWidth, height, BufferedImage.TYPE_INT_RGB);
+        graphics = canvas.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                                   RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         graphics.setBackground(Color.BLACK);
@@ -186,7 +186,7 @@ final class AwtFrame
      */
     boolean hasSize(int frameWidth, int frameHeight)
     {
-        return logical.getWidth() == frameWidth && height == frameHeight;
+        return image.getWidth() == frameWidth && height == frameHeight;
     }
 
     /**
@@ -219,10 +219,10 @@ final class AwtFrame
         for (int rank = 0; rank < size; rank++)
         {
             commands.read(rank, command);
-            effects.runBefore(command.getLayer(), image);
+            effects.runBefore(command.getLayer(), canvas);
             final boolean lined = command.getLineTable() != null;
             final BufferedImage texture = lined ? null : textures.getImage(command.getTexture());
-            if (lined && effects.drawLines(command, textures, image))
+            if (lined && effects.drawLines(command, textures, canvas))
             {
                 drawn++;
             }
@@ -240,7 +240,7 @@ final class AwtFrame
                 drawn++;
             }
         }
-        effects.runRest(image);
+        effects.runRest(canvas);
         crop();
     }
 
@@ -251,12 +251,12 @@ final class AwtFrame
     {
         if (guard > 0)
         {
-            final int[] drawn = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
-            final int[] shown = ((DataBufferInt) logical.getRaster().getDataBuffer()).getData();
-            final int logicalWidth = logical.getWidth();
+            final int[] wide = ((DataBufferInt) canvas.getRaster().getDataBuffer()).getData();
+            final int[] shown = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+            final int logicalWidth = image.getWidth();
             for (int y = 0; y < height; y++)
             {
-                System.arraycopy(drawn, y * width + guard, shown, y * logicalWidth, logicalWidth);
+                System.arraycopy(wide, y * width + guard, shown, y * logicalWidth, logicalWidth);
             }
         }
     }
@@ -292,7 +292,7 @@ final class AwtFrame
     private void drawLooped(BufferedImage texture, AwtTextures textures)
     {
         place();
-        if (!loops.draw(command, transform, textures, image))
+        if (!loops.draw(command, transform, textures, canvas))
         {
             drawEntry(texture);
         }
@@ -343,7 +343,7 @@ final class AwtFrame
             drawSource(target, texture);
             if (!normal)
             {
-                blend.end(image, command);
+                blend.end(canvas, command);
             }
         }
     }
@@ -520,6 +520,6 @@ final class AwtFrame
      */
     BufferedImage getImage()
     {
-        return logical;
+        return image;
     }
 }

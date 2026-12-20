@@ -113,7 +113,7 @@ final class SonicArrangerReplayRateTest
         assertEquals(TICKS / 2, edges.length);
         for (int i = 0; i < edges.length; i++)
         {
-            assertEquals((2 * i + 1) * 882, edges[i], 1);
+            assertEquals((float) ((2 * i + 1) * 882), (float) edges[i], 1.0F);
         }
     }
 
@@ -170,7 +170,7 @@ final class SonicArrangerReplayRateTest
         assertEquals(TICKS * 1_764, buffer.getFrames());
         for (int i = 0; i < edges.length; i++)
         {
-            assertEquals((2 * i + 1) * 1_764, edges[i], 1);
+            assertEquals((float) ((2 * i + 1) * 1_764), (float) edges[i], 1.0F);
         }
         assertArrayEquals(Sc68TestMusic.samples(buffer), Sc68TestMusic.samples(streamed));
     }

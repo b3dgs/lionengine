@@ -70,9 +70,10 @@ package com.b3dgs.lionengine.render;
  * </p>
  *
  * <p>
- * Guard band (ADR-0452): {@link #setGuard(int)} widens the drawing target of the backend by a number of columns
- * left and right of the logical frame, never presented. A viewport that reaches beyond the logical frame then has its
- * entries and stages drawn into the band instead of being cut at the edge of the frame, and a line scroll whose
+ * Guard band (ADR-0452): the {@link GuardBand} of {@link #getGuardBand()} widens the drawing target of the backend
+ * by a number of columns left and right of the logical frame, never presented. A viewport that reaches beyond the
+ * logical frame then has its entries and stages drawn into the band instead of being cut at the edge of the frame,
+ * and a line scroll whose
  * viewport covers the band shifts the real pixels of the band into the frame instead of repeating the edge pixel. The
  * logical frame, its presentation, its capture and the mapping of the pointer are unchanged. The buffer has no guard
  * by default.
@@ -112,44 +113,8 @@ public final class CommandBuffer
     /** Error message of a {@code null} holder. */
     private static final String ERROR_TARGET = "Target must not be null";
 
-    /** Texture handles. */
-    private int[] textures;
-    /** Source rectangle left edges. */
-    private int[] sourceX;
-    /** Source rectangle top edges. */
-    private int[] sourceY;
-    /** Source rectangle widths. */
-    private int[] sourceWidth;
-    /** Source rectangle heights. */
-    private int[] sourceHeight;
-    /** Horizontal positions. */
-    private float[] positionX;
-    /** Vertical positions. */
-    private float[] positionY;
-    /** Horizontal scales. */
-    private float[] scaleX;
-    /** Vertical scales. */
-    private float[] scaleY;
-    /** Rotations in degrees. */
-    private float[] rotations;
-    /** Horizontal pivots. */
-    private float[] pivotX;
-    /** Vertical pivots. */
-    private float[] pivotY;
-    /** Tints. */
-    private int[] tints;
-    /** Alphas. */
-    private float[] alphas;
-    /** Layers. */
-    private int[] layers;
-    /** Ordinals of the blend modes. */
-    private byte[] blends;
-    /** Normal-map texture handles, {@link #NO_NORMAL_MAP} for none. */
-    private int[] normalMaps;
-    /** Rasters: the index-map handle in the high half, the line-palette handle in the low half, {@code 0} for none. */
-    private long[] rasters;
-    /** Viewport index of each entry in {@link #viewports}. */
-    private int[] entryViewports;
+    /** Values of the entries, one array per field. */
+    private final CommandEntries entries = new CommandEntries();
     /** Number of entries. */
     private int size;
     /** Viewports: the whole logical frame, those set since the last clear, and the one of the next entries. */
@@ -160,8 +125,8 @@ public final class CommandBuffer
     private final EntryOrder order = new EntryOrder();
     /** Stages run between the entries of two layers. */
     private final CommandStages stages = new CommandStages();
-    /** Columns of the guard band left and right of the logical frame, {@code 0} for none (ADR-0452). */
-    private int guard;
+    /** Guard band left and right of the logical frame (ADR-0452). */
+    private final GuardBand guard;
 
     /**
      * Creates an empty buffer.
@@ -174,8 +139,11 @@ public final class CommandBuffer
     public CommandBuffer(int logicalWidth, int logicalHeight, int capacity)
     {
         viewports = new CommandViewports(logicalWidth, logicalHeight);
+        guard = new GuardBand(viewports);
         CommandChecks.positive(capacity, "Capacity");
-        allocate(capacity);
+        entries.allocate(capacity);
+        lines.allocate(capacity);
+        order.allocate(capacity);
     }
 
     /**
@@ -206,47 +174,20 @@ public final class CommandBuffer
     public void resize(int logicalWidth, int logicalHeight)
     {
         viewports.resize(logicalWidth, logicalHeight);
-        guard = Math.min(guard, logicalWidth);
+        guard.lower(logicalWidth);
         clear();
     }
 
     /**
-     * Sets the guard band of the frame (ADR-0452): the backend draws on a target wider than the logical frame by this
-     * number of columns on its left and on its right, the column {@code x} of the logical frame being the column
-     * {@code x + columns} of the target, and presents only the logical frame. An entry or a stage is clipped to its
-     * viewport kept inside the target instead of inside the logical frame: a viewport from {@code -columns} to
-     * {@code width + columns} draws the band, a line scroll in it reads the band, and the whole-frame viewport of
-     * {@link #resetViewport()} stays the logical frame. The presentation, the output filters, the capture and the
-     * mapping of the pointer see the logical frame only; an effect stage runs its filter on the whole target. The
-     * guard is kept by {@link #clear()}, lowered to the new width by {@link #resize(int, int)}, and read by the backend
-     * at each present; {@code 0}, the default, draws on the logical frame alone, as before.
+     * Returns the guard band of the frame (ADR-0452): the number of columns the backend draws left and right of the
+     * logical frame, none by default, which {@link #read(int, RenderCommand)} and
+     * {@link #readStage(int, RenderStage)} add to the left edge of each viewport. The same instance for the life of
+     * the buffer.
      *
-     * @param columns The number of columns of the band on each side, in logical pixels, in {@code [0, width]} of the
-     *            logical frame.
-     * @throws IllegalArgumentException If {@code columns} is negative or larger than the logical frame width; the
-     *             guard is unchanged.
+     * @return The guard band of the buffer.
      * @since 11.0.0
      */
-    public void setGuard(int columns)
-    {
-        if (columns < 0 || columns > viewports.getFrameWidth())
-        {
-            throw new IllegalArgumentException("Guard outside [0, " + viewports.getFrameWidth()
-                                               + "]: "
-                                               + columns);
-        }
-        guard = columns;
-    }
-
-    /**
-     * Returns the guard band of the frame (ADR-0452): the number of columns the drawing target has left and right of
-     * the logical frame, which {@link #read(int, RenderCommand)} and {@link #readStage(int, RenderStage)} add to the
-     * left edge of each viewport.
-     *
-     * @return The number of columns on each side, {@code 0} for none.
-     * @since 11.0.0
-     */
-    public int getGuard()
+    public GuardBand getGuardBand()
     {
         return guard;
     }
@@ -286,30 +227,32 @@ public final class CommandBuffer
     {
         CommandChecks.positive(width, "Source width");
         CommandChecks.positive(height, "Source height");
-        if (size == textures.length)
+        if (size == entries.textures.length)
         {
-            allocate(size * GROWTH);
+            entries.allocate(size * GROWTH);
+            lines.allocate(size * GROWTH);
+            order.allocate(size * GROWTH);
         }
         final int entry = size;
-        textures[entry] = texture;
-        sourceX[entry] = x;
-        sourceY[entry] = y;
-        sourceWidth[entry] = width;
-        sourceHeight[entry] = height;
-        positionX[entry] = 0.0F;
-        positionY[entry] = 0.0F;
-        scaleX[entry] = 1.0F;
-        scaleY[entry] = 1.0F;
-        rotations[entry] = 0.0F;
-        pivotX[entry] = 0.0F;
-        pivotY[entry] = 0.0F;
-        tints[entry] = NO_TINT;
-        alphas[entry] = 1.0F;
-        layers[entry] = 0;
-        blends[entry] = (byte) BlendMode.NORMAL.ordinal();
-        normalMaps[entry] = NO_NORMAL_MAP;
-        rasters[entry] = NO_RASTER;
-        entryViewports[entry] = viewports.getCurrent();
+        entries.textures[entry] = texture;
+        entries.sourceX[entry] = x;
+        entries.sourceY[entry] = y;
+        entries.sourceWidth[entry] = width;
+        entries.sourceHeight[entry] = height;
+        entries.positionX[entry] = 0.0F;
+        entries.positionY[entry] = 0.0F;
+        entries.scaleX[entry] = 1.0F;
+        entries.scaleY[entry] = 1.0F;
+        entries.rotations[entry] = 0.0F;
+        entries.pivotX[entry] = 0.0F;
+        entries.pivotY[entry] = 0.0F;
+        entries.tints[entry] = NO_TINT;
+        entries.alphas[entry] = 1.0F;
+        entries.layers[entry] = 0;
+        entries.blends[entry] = (byte) BlendMode.NORMAL.ordinal();
+        entries.normalMaps[entry] = NO_NORMAL_MAP;
+        entries.rasters[entry] = NO_RASTER;
+        entries.entryViewports[entry] = viewports.getCurrent();
         lines.reset(entry);
         size++;
         order.invalidate();
@@ -327,8 +270,8 @@ public final class CommandBuffer
     public CommandBuffer position(float x, float y)
     {
         final int entry = CommandChecks.last(size);
-        positionX[entry] = x;
-        positionY[entry] = y;
+        entries.positionX[entry] = x;
+        entries.positionY[entry] = y;
         return this;
     }
 
@@ -343,8 +286,8 @@ public final class CommandBuffer
     public CommandBuffer scale(float x, float y)
     {
         final int entry = CommandChecks.last(size);
-        scaleX[entry] = x;
-        scaleY[entry] = y;
+        entries.scaleX[entry] = x;
+        entries.scaleY[entry] = y;
         return this;
     }
 
@@ -357,7 +300,7 @@ public final class CommandBuffer
      */
     public CommandBuffer rotation(float degrees)
     {
-        rotations[CommandChecks.last(size)] = degrees;
+        entries.rotations[CommandChecks.last(size)] = degrees;
         return this;
     }
 
@@ -373,8 +316,8 @@ public final class CommandBuffer
     public CommandBuffer pivot(float x, float y)
     {
         final int entry = CommandChecks.last(size);
-        pivotX[entry] = x;
-        pivotY[entry] = y;
+        entries.pivotX[entry] = x;
+        entries.pivotY[entry] = y;
         return this;
     }
 
@@ -388,7 +331,7 @@ public final class CommandBuffer
      */
     public CommandBuffer tint(int argb)
     {
-        tints[CommandChecks.last(size)] = argb;
+        entries.tints[CommandChecks.last(size)] = argb;
         return this;
     }
 
@@ -407,7 +350,7 @@ public final class CommandBuffer
         {
             throw new IllegalArgumentException("Alpha outside [0, 1]: " + alpha);
         }
-        alphas[CommandChecks.last(size)] = alpha;
+        entries.alphas[CommandChecks.last(size)] = alpha;
         return this;
     }
 
@@ -420,7 +363,7 @@ public final class CommandBuffer
      */
     public CommandBuffer layer(int layer)
     {
-        layers[CommandChecks.last(size)] = layer;
+        entries.layers[CommandChecks.last(size)] = layer;
         order.invalidate();
         return this;
     }
@@ -439,7 +382,7 @@ public final class CommandBuffer
         {
             throw new IllegalArgumentException("Blend mode must not be null");
         }
-        blends[CommandChecks.last(size)] = (byte) mode.ordinal();
+        entries.blends[CommandChecks.last(size)] = (byte) mode.ordinal();
         return this;
     }
 
@@ -460,7 +403,7 @@ public final class CommandBuffer
      */
     public CommandBuffer normalMap(int texture)
     {
-        normalMaps[CommandChecks.last(size)] = texture;
+        entries.normalMaps[CommandChecks.last(size)] = texture;
         return this;
     }
 
@@ -488,7 +431,7 @@ public final class CommandBuffer
     public CommandBuffer raster(int indexMap, int linePalette)
     {
         final int entry = CommandChecks.last(size);
-        rasters[entry] = ((long) indexMap << Integer.SIZE) | (linePalette & HANDLE_MASK);
+        entries.rasters[entry] = ((long) indexMap << Integer.SIZE) | (linePalette & HANDLE_MASK);
         return this;
     }
 
@@ -627,8 +570,8 @@ public final class CommandBuffer
      * table is the line {@code r} of the logical frame, whatever the viewport, and the pixel {@code x} of its walk is
      * the column {@code x} of the logical frame; its source row is a line of the frame and its positions are columns of
      * the frame, both kept inside the viewport clipped to the drawing target: the edge pixel is repeated. With a guard
-     * ({@link #setGuard(int)}, ADR-0452), a viewport that reaches into the band reads the columns of the band drawn by
-     * the layers below, so that a line shifted to the right shows them at the left edge of the logical frame. The
+     * ({@link #getGuardBand()}, ADR-0452), a viewport that reaches into the band reads the columns of the band drawn
+     * by the layers below, so that a line shifted to the right shows them at the left edge of the logical frame. The
      * table has at least as many lines as the logical frame. A shift of a line by {@code o} whole pixels to the right
      * is the start {@code -o * LineTable.ONE} with the step {@link LineTable#ONE}.
      *
@@ -668,7 +611,7 @@ public final class CommandBuffer
     /**
      * Reads the stage running at a rank into a holder: stages by ascending layer, then in the order added; the order
      * is computed once after each change, without allocation (ADR-0209). The left edge of its viewport is moved right
-     * by the guard ({@link #getGuard()}, ADR-0452): a column of the drawing target.
+     * by the guard ({@link #getGuardBand()}, ADR-0452): a column of the drawing target.
      *
      * @param rank The rank in running order, in {@code [0, getStageCount())}.
      * @param target The holder to fill (never {@code null}).
@@ -684,7 +627,7 @@ public final class CommandBuffer
         final int stage = stages.get(rank);
         stages.read(stage, target);
         final int viewport = stages.getViewport(stage);
-        target.viewportX = viewports.getX(viewport, guard);
+        target.viewportX = viewports.getX(viewport, guard.getColumns());
         target.viewportY = viewports.getY(viewport);
         target.viewportWidth = viewports.getWidth(viewport);
         target.viewportHeight = viewports.getHeight(viewport);
@@ -708,7 +651,7 @@ public final class CommandBuffer
      */
     public int getCapacity()
     {
-        return textures.length;
+        return entries.textures.length;
     }
 
     /**
@@ -722,7 +665,7 @@ public final class CommandBuffer
     public int getEntry(int rank)
     {
         CommandChecks.entry(rank, size);
-        return order.get(layers, size, rank);
+        return order.get(entries.layers, size, rank);
     }
 
     /**
@@ -735,7 +678,7 @@ public final class CommandBuffer
     public int getTexture(int entry)
     {
         CommandChecks.entry(entry, size);
-        return textures[entry];
+        return entries.textures[entry];
     }
 
     /**
@@ -748,7 +691,7 @@ public final class CommandBuffer
     public int getSourceX(int entry)
     {
         CommandChecks.entry(entry, size);
-        return sourceX[entry];
+        return entries.sourceX[entry];
     }
 
     /**
@@ -761,7 +704,7 @@ public final class CommandBuffer
     public int getSourceY(int entry)
     {
         CommandChecks.entry(entry, size);
-        return sourceY[entry];
+        return entries.sourceY[entry];
     }
 
     /**
@@ -774,7 +717,7 @@ public final class CommandBuffer
     public int getSourceWidth(int entry)
     {
         CommandChecks.entry(entry, size);
-        return sourceWidth[entry];
+        return entries.sourceWidth[entry];
     }
 
     /**
@@ -787,7 +730,7 @@ public final class CommandBuffer
     public int getSourceHeight(int entry)
     {
         CommandChecks.entry(entry, size);
-        return sourceHeight[entry];
+        return entries.sourceHeight[entry];
     }
 
     /**
@@ -800,7 +743,7 @@ public final class CommandBuffer
     public float getX(int entry)
     {
         CommandChecks.entry(entry, size);
-        return positionX[entry];
+        return entries.positionX[entry];
     }
 
     /**
@@ -813,7 +756,7 @@ public final class CommandBuffer
     public float getY(int entry)
     {
         CommandChecks.entry(entry, size);
-        return positionY[entry];
+        return entries.positionY[entry];
     }
 
     /**
@@ -826,7 +769,7 @@ public final class CommandBuffer
     public float getScaleX(int entry)
     {
         CommandChecks.entry(entry, size);
-        return scaleX[entry];
+        return entries.scaleX[entry];
     }
 
     /**
@@ -839,7 +782,7 @@ public final class CommandBuffer
     public float getScaleY(int entry)
     {
         CommandChecks.entry(entry, size);
-        return scaleY[entry];
+        return entries.scaleY[entry];
     }
 
     /**
@@ -852,7 +795,7 @@ public final class CommandBuffer
     public float getRotation(int entry)
     {
         CommandChecks.entry(entry, size);
-        return rotations[entry];
+        return entries.rotations[entry];
     }
 
     /**
@@ -865,7 +808,7 @@ public final class CommandBuffer
     public float getPivotX(int entry)
     {
         CommandChecks.entry(entry, size);
-        return pivotX[entry];
+        return entries.pivotX[entry];
     }
 
     /**
@@ -878,7 +821,7 @@ public final class CommandBuffer
     public float getPivotY(int entry)
     {
         CommandChecks.entry(entry, size);
-        return pivotY[entry];
+        return entries.pivotY[entry];
     }
 
     /**
@@ -891,7 +834,7 @@ public final class CommandBuffer
     public int getTint(int entry)
     {
         CommandChecks.entry(entry, size);
-        return tints[entry];
+        return entries.tints[entry];
     }
 
     /**
@@ -904,7 +847,7 @@ public final class CommandBuffer
     public float getAlpha(int entry)
     {
         CommandChecks.entry(entry, size);
-        return alphas[entry];
+        return entries.alphas[entry];
     }
 
     /**
@@ -917,7 +860,7 @@ public final class CommandBuffer
     public int getLayer(int entry)
     {
         CommandChecks.entry(entry, size);
-        return layers[entry];
+        return entries.layers[entry];
     }
 
     /**
@@ -930,7 +873,7 @@ public final class CommandBuffer
     public BlendMode getBlend(int entry)
     {
         CommandChecks.entry(entry, size);
-        return BlendMode.of(blends[entry]);
+        return BlendMode.of(entries.blends[entry]);
     }
 
     /**
@@ -943,7 +886,7 @@ public final class CommandBuffer
     public int getNormalMap(int entry)
     {
         CommandChecks.entry(entry, size);
-        return normalMaps[entry];
+        return entries.normalMaps[entry];
     }
 
     /**
@@ -956,7 +899,7 @@ public final class CommandBuffer
     public int getViewportX(int entry)
     {
         CommandChecks.entry(entry, size);
-        return viewports.getX(entryViewports[entry]);
+        return viewports.getX(entries.entryViewports[entry]);
     }
 
     /**
@@ -969,7 +912,7 @@ public final class CommandBuffer
     public int getViewportY(int entry)
     {
         CommandChecks.entry(entry, size);
-        return viewports.getY(entryViewports[entry]);
+        return viewports.getY(entries.entryViewports[entry]);
     }
 
     /**
@@ -982,7 +925,7 @@ public final class CommandBuffer
     public int getViewportWidth(int entry)
     {
         CommandChecks.entry(entry, size);
-        return viewports.getWidth(entryViewports[entry]);
+        return viewports.getWidth(entries.entryViewports[entry]);
     }
 
     /**
@@ -995,14 +938,14 @@ public final class CommandBuffer
     public int getViewportHeight(int entry)
     {
         CommandChecks.entry(entry, size);
-        return viewports.getHeight(entryViewports[entry]);
+        return viewports.getHeight(entries.entryViewports[entry]);
     }
 
     /**
      * Reads every value of the entry at a rank of the drawing order into a holder, with one check of the rank: the
      * read path of a render backend, which calls it once per entry instead of one checked getter per value (ADR-0156).
      * The values are those the getters return for {@link #getEntry(int)} of the same rank, but the left edge of the
-     * viewport, which is moved right by the guard ({@link #getGuard()}, ADR-0452): a column of the drawing target.
+     * viewport, which is moved right by the guard ({@link #getGuardBand()}, ADR-0452): a column of the drawing target.
      *
      * @param rank The rank in drawing order, in {@code [0, size())}.
      * @param target The holder to fill (never {@code null}).
@@ -1016,56 +959,26 @@ public final class CommandBuffer
             throw new IllegalArgumentException(ERROR_TARGET);
         }
         final int entry = getEntry(rank);
-        target.texture = textures[entry];
-        target.sourceX = sourceX[entry];
-        target.sourceY = sourceY[entry];
-        target.sourceWidth = sourceWidth[entry];
-        target.sourceHeight = sourceHeight[entry];
-        target.x = positionX[entry];
-        target.y = positionY[entry];
-        target.scaleX = scaleX[entry];
-        target.scaleY = scaleY[entry];
-        target.rotation = rotations[entry];
-        target.pivotX = pivotX[entry];
-        target.pivotY = pivotY[entry];
-        target.tint = tints[entry];
-        target.alpha = alphas[entry];
-        target.layer = layers[entry];
-        target.blend = BlendMode.of(blends[entry]);
-        target.normalMap = normalMaps[entry];
-        target.raster = rasters[entry];
-        final int viewport = entryViewports[entry];
-        target.readViewport(viewports, viewport, guard);
+        target.texture = entries.textures[entry];
+        target.sourceX = entries.sourceX[entry];
+        target.sourceY = entries.sourceY[entry];
+        target.sourceWidth = entries.sourceWidth[entry];
+        target.sourceHeight = entries.sourceHeight[entry];
+        target.x = entries.positionX[entry];
+        target.y = entries.positionY[entry];
+        target.scaleX = entries.scaleX[entry];
+        target.scaleY = entries.scaleY[entry];
+        target.rotation = entries.rotations[entry];
+        target.pivotX = entries.pivotX[entry];
+        target.pivotY = entries.pivotY[entry];
+        target.tint = entries.tints[entry];
+        target.alpha = entries.alphas[entry];
+        target.layer = entries.layers[entry];
+        target.blend = BlendMode.of(entries.blends[entry]);
+        target.normalMap = entries.normalMaps[entry];
+        target.raster = entries.rasters[entry];
+        final int viewport = entries.entryViewports[entry];
+        target.readViewport(viewports, viewport, guard.getColumns());
         lines.read(entry, target);
-    }
-
-    /**
-     * Allocates the arrays for a capacity, keeping the entries.
-     *
-     * @param capacity The new capacity.
-     */
-    private void allocate(int capacity)
-    {
-        textures = ArrayGrowth.grow(textures, capacity);
-        sourceX = ArrayGrowth.grow(sourceX, capacity);
-        sourceY = ArrayGrowth.grow(sourceY, capacity);
-        sourceWidth = ArrayGrowth.grow(sourceWidth, capacity);
-        sourceHeight = ArrayGrowth.grow(sourceHeight, capacity);
-        positionX = ArrayGrowth.grow(positionX, capacity);
-        positionY = ArrayGrowth.grow(positionY, capacity);
-        scaleX = ArrayGrowth.grow(scaleX, capacity);
-        scaleY = ArrayGrowth.grow(scaleY, capacity);
-        rotations = ArrayGrowth.grow(rotations, capacity);
-        pivotX = ArrayGrowth.grow(pivotX, capacity);
-        pivotY = ArrayGrowth.grow(pivotY, capacity);
-        tints = ArrayGrowth.grow(tints, capacity);
-        alphas = ArrayGrowth.grow(alphas, capacity);
-        layers = ArrayGrowth.grow(layers, capacity);
-        blends = ArrayGrowth.grow(blends, capacity);
-        normalMaps = ArrayGrowth.grow(normalMaps, capacity);
-        rasters = ArrayGrowth.grow(rasters, capacity);
-        entryViewports = ArrayGrowth.grow(entryViewports, capacity);
-        lines.allocate(capacity);
-        order.allocate(capacity);
     }
 }

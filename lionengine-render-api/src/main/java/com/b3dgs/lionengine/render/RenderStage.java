@@ -214,7 +214,7 @@ public final class RenderStage
 
     /**
      * Returns the left edge of the viewport the stage writes into, in pixels of the drawing target: the column of the
-     * logical frame moved right by the guard of the buffer ({@link CommandBuffer#getGuard()}, ADR-0452).
+     * logical frame moved right by the guard of the buffer ({@link GuardBand#getColumns()}, ADR-0452).
      *
      * @return The left edge in pixels of the drawing target, {@code 0} for the whole frame without guard.
      */

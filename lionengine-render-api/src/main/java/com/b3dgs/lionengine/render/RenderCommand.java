@@ -307,8 +307,8 @@ public final class RenderCommand
 
     /**
      * Returns the left edge of the viewport in pixels of the drawing target, {@code 0} for the whole frame without
-     * guard: the column of the logical frame moved right by the guard of the buffer ({@link CommandBuffer#getGuard()},
-     * ADR-0452), the column {@code 0} of the logical frame being the column {@code getGuard()} of the target.
+     * guard: the column of the logical frame moved right by the guard of the buffer ({@link GuardBand#getColumns()},
+     * ADR-0452), the column {@code 0} of the logical frame being the column {@code getColumns()} of the target.
      *
      * @return The left edge of the viewport in pixels of the drawing target, {@code 0} for the whole frame without
      *         guard.

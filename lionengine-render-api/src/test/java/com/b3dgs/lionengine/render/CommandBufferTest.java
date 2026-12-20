@@ -400,12 +400,13 @@ final class CommandBufferTest
     void testGuard()
     {
         final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
-        assertEquals(0, buffer.getGuard());
-        assertThrows(IllegalArgumentException.class, () -> buffer.setGuard(-1));
-        assertThrows(IllegalArgumentException.class, () -> buffer.setGuard(WIDTH + 1));
-        assertEquals(0, buffer.getGuard());
+        final GuardBand guard = buffer.getGuardBand();
+        assertEquals(0, guard.getColumns());
+        assertThrows(IllegalArgumentException.class, () -> guard.setColumns(-1));
+        assertThrows(IllegalArgumentException.class, () -> guard.setColumns(WIDTH + 1));
+        assertEquals(0, guard.getColumns());
 
-        buffer.setGuard(6);
+        guard.setColumns(6);
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
         buffer.setViewport(new Viewport(-6, 2, WIDTH + 12, 4));
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
@@ -430,11 +431,11 @@ final class CommandBufferTest
         assertEquals(WIDTH + 12, stage.getViewportWidth());
 
         buffer.clear();
-        assertEquals(6, buffer.getGuard());
-        buffer.setGuard(WIDTH);
+        assertEquals(6, buffer.getGuardBand().getColumns());
+        buffer.getGuardBand().setColumns(WIDTH);
         buffer.resize(WIDTH / 2, HEIGHT);
-        assertEquals(WIDTH / 2, buffer.getGuard());
-        buffer.setGuard(0);
+        assertEquals(WIDTH / 2, buffer.getGuardBand().getColumns());
+        buffer.getGuardBand().setColumns(0);
         buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
         buffer.read(0, command);
         assertEquals(0, command.getViewportX());

@@ -233,12 +233,6 @@ public abstract class LineBackendContract
     }
 
     /**
-     * Returns the text of a color, for a message.
-     *
-     * @param color The color.
-     * @return Its hexadecimal text.
-     */
-    /**
      * Returns the color of a pixel of the wide scene of the guard (ADR-0452).
      *
      * @param column The column of the logical frame, in {@code [-GUARD, WIDTH + GUARD)}.
@@ -250,6 +244,12 @@ public abstract class LineBackendContract
         return (column + GUARD) * GUARD_RED << 16 | y * SCENE_GREEN << 8 | SCENE_BLUE;
     }
 
+    /**
+     * Returns the text of a color, for a message.
+     *
+     * @param color The color.
+     * @return Its hexadecimal text.
+     */
     private static String hex(int color)
     {
         return Integer.toHexString(color & RGB);
@@ -1674,7 +1674,7 @@ public abstract class LineBackendContract
         {
             argb[i] = OPAQUE | guardScene(i % wide - GUARD, i / wide);
         }
-        commands.setGuard(GUARD);
+        commands.getGuardBand().setColumns(GUARD);
         commands.setViewport(new Viewport(-GUARD, 0, wide, HEIGHT));
         commands.add(texture(wide, argb), 0, 0, wide, HEIGHT);
     }
@@ -1786,7 +1786,7 @@ public abstract class LineBackendContract
         for (int drawing = 0; drawing < frames.length; drawing++)
         {
             commands.clear();
-            commands.setGuard(guards[drawing]);
+            commands.getGuardBand().setColumns(guards[drawing]);
             background();
             plane(walks(), 3 * IMAGE_WIDTH, WrapMode.REPEAT).position(3.0F, 2.0F);
             commands.setViewport(new Viewport(8, 14, 40, 30, 2.0F));

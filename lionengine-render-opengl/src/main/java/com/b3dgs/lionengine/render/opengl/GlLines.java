@@ -216,8 +216,8 @@ final class GlLines
         final long lines = Math.min(frameHeight, table.getLineCount());
         final int bottom = (int) Math.min((long) stage.getViewportY() + stage.getViewportHeight(), lines);
         origin = guard;
-        low = (long) (left - guard) * ONE;
-        high = (long) (right - guard) * ONE;
+        low = (left - guard) * ONE;
+        high = (right - guard) * ONE;
         shift = guard;
         textureWidth = frameWidth;
         for (int y = top; y < bottom && left < right; y++)

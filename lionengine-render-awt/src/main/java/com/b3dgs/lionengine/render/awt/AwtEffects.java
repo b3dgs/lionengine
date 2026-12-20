@@ -109,7 +109,7 @@ final class AwtEffects
         count = frameCommands.getStageCount();
         next = 0;
         normals.begin(frameCommands, stage);
-        lineScroll.setGuard(frameCommands.getGuard());
+        lineScroll.setGuard(frameCommands.getGuardBand().getColumns());
         if (count > 0)
         {
             frameCommands.readStage(0, stage);
