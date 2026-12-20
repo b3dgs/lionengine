@@ -20,18 +20,30 @@ package com.b3dgs.lionengine.audio.codec.sc68;
  * The 68000 entry code that sc68 calls, written for this module, the Sonic Arranger player following it (ADR-0358).
  *
  * <p>
- * sc68 calls the code at +0 to start a track ({@code d0} = track, from 1), +4 to stop, +8 once per tick. Each entry
- * saves the registers, calls the player through its jump table and restores them; the start calls the init entry of
- * the player (+{@code 0x00}, which relocates the module following the player) then its start entry
- * (+{@code 0x0C}, {@code d0} = subsong from 0); the stop calls its stop entry (+{@code 0x10}); the tick calls its play
- * entry (+{@code 0x18}). The interrupt entries of the player (+{@code 0x04}, +{@code 0x08}) are never called: sc68
- * gives the ticks.
+ * sc68 calls the code at +0 to start a track ({@code d0} = track, from 1), +4 to stop, +8 once per pass of the replay
+ * rate of the track. Each entry saves the registers, calls the player through its jump table and restores them; the
+ * start calls the init entry of the player (+{@code 0x00}, which relocates the module following the player) then its
+ * start entry (+{@code 0x0C}, {@code d0} = subsong from 0); the stop calls its stop entry (+{@code 0x10}); the pass
+ * calls its play entry (+{@code 0x18}) once per tick. The interrupt entries of the player (+{@code 0x04},
+ * +{@code 0x08}) are never called: sc68 gives the passes.
+ * </p>
+ *
+ * <p>
+ * A pass plays a tick through an accumulator, a long word at the end of the code (issue 1401): each pass adds the
+ * increment to it, and when it reaches {@link #THRESHOLD} the pass subtracts the threshold and calls the play entry.
+ * The start sets it to the threshold minus the increment, so the first pass plays the first tick. An increment equal
+ * to the threshold plays a tick at each pass, the replay rate of the track being the rate of the ticks; a smaller one
+ * plays tick {@code k} at pass {@code ceil(k * THRESHOLD / increment)}, a tick every {@code THRESHOLD / increment}
+ * passes on average, which gives a fractional rate of ticks from a higher integer replay rate, each tick late by less
+ * than one pass.
  * </p>
  */
 final class SonicArrangerEntry
 {
     /** Size of the entry code: the player starts at this offset. */
-    static final int SIZE = 64;
+    static final int SIZE = 104;
+    /** The value of the accumulator that plays a tick: 2^30. */
+    static final int THRESHOLD = 1 << 30;
 
     /** Player entry: init. */
     private static final int PLAYER_INIT = 0x00;
@@ -51,6 +63,20 @@ final class SonicArrangerEntry
     private static final int BACK_D0 = 0x2007;
     /** {@code subq.l #1,d0}. */
     private static final int DECREMENT_D0 = 0x5380;
+    /** {@code lea d16(pc),a0}. */
+    private static final int LEA_A0 = 0x41FA;
+    /** {@code move.l #imm,(a0)}. */
+    private static final int MOVE_A0 = 0x20BC;
+    /** {@code addi.l #imm,(a0)}. */
+    private static final int ADD_A0 = 0x0690;
+    /** {@code cmpi.l #imm,(a0)}. */
+    private static final int CMP_A0 = 0x0C90;
+    /** {@code subi.l #imm,(a0)}. */
+    private static final int SUB_A0 = 0x0490;
+    /** {@code bcs.s}: below, unsigned. */
+    private static final int BCS = 0x6500;
+    /** The position of the accumulator. */
+    private static final int ACCUMULATOR = SIZE - Integer.BYTES;
     /** {@code jsr d16(pc)}. */
     private static final int JSR = 0x4EBA;
     /** {@code bra.w}. */
@@ -65,14 +91,16 @@ final class SonicArrangerEntry
     /**
      * Returns the entry code.
      *
+     * @param increment The increment of the accumulator at each pass, from 1 to {@link #THRESHOLD}.
      * @return The {@link #SIZE} bytes of the code, the player to be placed right after.
      */
-    static byte[] code()
+    static byte[] code(int increment)
     {
         final SonicArrangerEntry writer = new SonicArrangerEntry();
         writer.skip(BRANCHES);
         final int init = writer.position();
         writer.words(SAVE);
+        writer.accumulator(MOVE_A0, THRESHOLD - increment);
         writer.word(KEEP_D0);
         writer.call(PLAYER_INIT);
         writer.word(BACK_D0);
@@ -85,7 +113,13 @@ final class SonicArrangerEntry
         writer.words(RESTORE);
         final int play = writer.position();
         writer.words(SAVE);
+        writer.accumulator(ADD_A0, increment);
+        writer.immediate(CMP_A0, THRESHOLD);
+        final int skip = writer.position();
+        writer.word(BCS);
+        writer.immediate(SUB_A0, THRESHOLD);
         writer.call(PLAYER_PLAY);
+        writer.put(skip, BCS | writer.position() - (skip + 2));
         writer.words(RESTORE);
         writer.branch(0, init);
         writer.branch(1, stop);
@@ -148,6 +182,33 @@ final class SonicArrangerEntry
         {
             word(word);
         }
+    }
+
+    /**
+     * Writes the load of the address of the accumulator in {@code a0}, then an instruction on it.
+     *
+     * @param opcode The opcode of the instruction on {@code (a0)}.
+     * @param value The long word immediate of the instruction.
+     */
+    private void accumulator(int opcode, int value)
+    {
+        final int at = next;
+        word(LEA_A0);
+        word(ACCUMULATOR - (at + 2));
+        immediate(opcode, value);
+    }
+
+    /**
+     * Writes an instruction with a long word immediate.
+     *
+     * @param opcode The opcode.
+     * @param value The long word immediate.
+     */
+    private void immediate(int opcode, int value)
+    {
+        word(opcode);
+        word(value >>> Short.SIZE);
+        word(value);
     }
 
     /**

@@ -116,6 +116,28 @@ public final class Sc68TestMusic
      */
     public static byte[] player()
     {
+        return player(false);
+    }
+
+    /**
+     * Returns the stand-in Sonic Arranger player whose play entry switches the volume of the tone between 0 and 64 at
+     * each tick, from 64: the tone is silent during the even ticks, from 0, and heard during the odd ones.
+     *
+     * @return The player, its jump table first.
+     */
+    static byte[] blinkingPlayer()
+    {
+        return player(true);
+    }
+
+    /**
+     * Returns a stand-in Sonic Arranger player.
+     *
+     * @param blinking {@code true} for a play entry switching the volume at each tick, {@code false} for none.
+     * @return The player, its jump table first.
+     */
+    private static byte[] player(boolean blinking)
+    {
         final Code code = new Code();
         // Jump table: init, interrupt install, interrupt remove, start, stop, (unused), play.
         final int rts = 0x1C;
@@ -133,6 +155,15 @@ public final class Sc68TestMusic
         final int stop = code.size();
         // move.w #$0001,$dff096 (DMACON: clear AUD0EN), rts
         code.words(0x33FC, 0x0001, 0x00DF, 0xF096, 0x4E75);
+        if (blinking)
+        {
+            targets[6] = code.size();
+            code.words(0x41FA, 0x000E); // lea state(pc),a0
+            code.words(0x0A50, 0x0040); // eori.w #64,(a0)
+            code.words(0x33D0, 0x00DF, 0xF0A8); // move.w (a0),$dff0a8 (AUD0VOL)
+            code.words(0x4E75); // rts
+            code.words(0x0040); // state: the volume
+        }
         code.bytes(SQUARE);
         targets[4] = stop;
         final byte[] bytes = code.toBytes();

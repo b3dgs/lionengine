@@ -18,11 +18,15 @@ final class Sc68Decoder implements AudioStreamDecoder
   PcmSource open(InputStream input, int track)throws IOException
 final class SonicArrangerDecoder implements AudioStreamDecoder
   static final int MAX_PLAYER_BYTES
+  static final double MIN_REPLAY_RATE
+  static final double MAX_REPLAY_RATE
   SonicArrangerDecoder()
   SonicArrangerDecoder(byte[] player)
   SonicArrangerDecoder(byte[] player, int sampleRate, int maxFrames)
+  SonicArrangerDecoder(byte[] player, int sampleRate, int maxFrames, double replayRate)
   boolean hasPlayer()
   int getSampleRate()
+  double getReplayRate()
   int getMaxFrames()
   PcmBuffer decode(InputStream input)throws IOException
   PcmBuffer decode(InputStream input, int track)throws IOException
