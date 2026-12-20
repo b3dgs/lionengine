@@ -185,22 +185,22 @@ final class SonicArrangerDecoderTest
     }
 
     /**
-     * The entry code is 64 bytes: three branches, then the calls of the player placed right after it.
+     * The entry code is 104 bytes: three branches, then the calls of the player placed right after it.
      */
     @Test
     void testEntry()
     {
-        final byte[] code = SonicArrangerEntry.code();
+        final byte[] code = SonicArrangerEntry.code(SonicArrangerEntry.THRESHOLD);
 
         assertEquals(SonicArrangerEntry.SIZE, code.length);
         assertArrayEquals(new byte[]
         {
-            0x60, 0x00, 0x00, 0x0A, 0x60, 0x00, 0x00, 0x1E, 0x60, 0x00, 0x00, 0x28
+            0x60, 0x00, 0x00, 0x0A, 0x60, 0x00, 0x00, 0x28, 0x60, 0x00, 0x00, 0x32
         }, Arrays.copyOf(code, 12));
-        // jsr to the init entry of the player (offset 64) from offset 18.
+        // jsr to the init entry of the player (offset 104) from offset 28.
         assertArrayEquals(new byte[]
         {
-            0x4E, (byte) 0xBA, 0x00, 0x2C
-        }, Arrays.copyOfRange(code, 18, 22));
+            0x4E, (byte) 0xBA, 0x00, 0x4A
+        }, Arrays.copyOfRange(code, 28, 32));
     }
 }

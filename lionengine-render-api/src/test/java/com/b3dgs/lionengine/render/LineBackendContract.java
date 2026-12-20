@@ -134,6 +134,10 @@ public abstract class LineBackendContract
     private static final int WIDE_WIDTH = 96;
     /** Height of the wide image, in texels. */
     private static final int WIDE_HEIGHT = 4;
+    /** Columns of the guard band of the cases of the guard (ADR-0452). */
+    private static final int GUARD = 4;
+    /** Red step from a column of the wide scene of the guard to the next: no channel overflows over its columns. */
+    private static final int GUARD_RED = 3;
 
     /** Backend of the case. */
     private RenderBackend backend;
@@ -226,6 +230,18 @@ public abstract class LineBackendContract
     private static int scene(int x, int y)
     {
         return x * SCENE_RED << 16 | y * SCENE_GREEN << 8 | SCENE_BLUE;
+    }
+
+    /**
+     * Returns the color of a pixel of the wide scene of the guard (ADR-0452).
+     *
+     * @param column The column of the logical frame, in {@code [-GUARD, WIDTH + GUARD)}.
+     * @param y The row.
+     * @return Its color, without alpha.
+     */
+    private static int guardScene(int column, int y)
+    {
+        return (column + GUARD) * GUARD_RED << 16 | y * SCENE_GREEN << 8 | SCENE_BLUE;
     }
 
     /**
@@ -1644,5 +1660,146 @@ public abstract class LineBackendContract
         final int unlit = frames[0][HEIGHT / 2 * WIDTH + WIDTH / 2 - 3] & RGB;
         assertNotEquals(hex(lit), hex(unlit));
         assertNotEquals(hex(unlit), hex(frames[0][HEIGHT / 2 * WIDTH + WIDTH / 2 + 4]));
+    }
+
+    /**
+     * Adds the wide scene of the guard (ADR-0452): each pixel of the logical frame and of its guard band of its own
+     * color, at layer {@code 0}, in a viewport that covers the band; the next entries take the whole frame again.
+     */
+    private void wideScene()
+    {
+        final int wide = WIDTH + 2 * GUARD;
+        final int[] argb = new int[wide * HEIGHT];
+        for (int i = 0; i < argb.length; i++)
+        {
+            argb[i] = OPAQUE | guardScene(i % wide - GUARD, i / wide);
+        }
+        commands.getGuardBand().setColumns(GUARD);
+        commands.setViewport(new Viewport(-GUARD, 0, wide, HEIGHT));
+        commands.add(texture(wide, argb), 0, 0, wide, HEIGHT);
+    }
+
+    /**
+     * Checks that a pixel shows a pixel of the wide scene of the guard.
+     *
+     * @param frame The frame.
+     * @param x The column of the pixel.
+     * @param y The row of the pixel.
+     * @param column The column of the pixel of the scene, in the logical frame.
+     * @param row The row of the pixel of the scene.
+     */
+    private static void assertGuardScene(int[] frame, int x, int y, long column, int row)
+    {
+        assertEquals(hex(guardScene((int) column, row)), hex(frame[y * WIDTH + x]), () -> place(x, y));
+    }
+
+    /**
+     * With a guard band, a line scroll whose viewport covers the band shifts the columns of the band into the logical
+     * frame instead of repeating its edge pixel, the band itself never presented: a line shifted to the right shows
+     * the columns left of the frame, a line shifted to the left those right of it, and a shift beyond the band repeats
+     * the edge pixel of the band (ADR-0452, REQ-RASTER-002).
+     */
+    @Test
+    void testLineScrollGuard()
+    {
+        start();
+        wideScene();
+        commands.lineScroll(0, offsets());
+        commands.resetViewport();
+
+        final int[] frame = draw();
+
+        for (int i = 0; i < frame.length; i++)
+        {
+            final int x = i % WIDTH;
+            final int y = i / WIDTH;
+            assertGuardScene(frame, x, y, Math.clamp((long) x - offset(y), -GUARD, WIDTH + GUARD - 1), y);
+        }
+        assertGuardScene(frame, 0, 1, -1, 1);
+        assertGuardScene(frame, WIDTH - 1, 2, WIDTH, 2);
+    }
+
+    /**
+     * With a guard band, the walk of a line of a line scroll still starts at the column {@code 0} of the logical
+     * frame: the pixel {@code x} shows the column {@code floor((start + x * step) / ONE)}, kept inside the viewport
+     * that covers the band (ADR-0452, ADR-0256, REQ-RASTER-002).
+     */
+    @Test
+    void testLineScrollGuardSteps()
+    {
+        start();
+        wideScene();
+        final LineTable table = offsets();
+        table.set(0, 0, 0, 2 * ONE);
+        table.set(1, 1, (WIDTH + 1) * ONE, -ONE);
+        table.set(2, 2, -3 * ONE, ONE / 2);
+        commands.lineScroll(0, table);
+        commands.resetViewport();
+
+        final int[] frame = draw();
+
+        for (int x = 0; x < WIDTH; x++)
+        {
+            assertGuardScene(frame, x, 0, Math.min(2L * x, WIDTH + GUARD - 1), 0);
+            assertGuardScene(frame, x, 1, WIDTH + 1L - x, 1);
+            assertGuardScene(frame, x, 2, Math.floorDiv(-3 * ONE + x * (ONE / 2), ONE), 2);
+        }
+    }
+
+    /**
+     * With a guard band, a line scroll whose viewport stays inside the logical frame repeats its edge pixel as
+     * without guard, and an entry of the whole-frame viewport is cut at the edge of the logical frame (ADR-0452,
+     * ADR-0245 decision 11).
+     */
+    @Test
+    void testLineScrollGuardUnused()
+    {
+        start();
+        wideScene();
+        commands.resetViewport();
+        commands.lineScroll(0, offsets());
+
+        final int[] frame = draw();
+
+        for (int i = 0; i < frame.length; i++)
+        {
+            final int x = i % WIDTH;
+            final int y = i / WIDTH;
+            assertGuardScene(frame, x, y, Math.clamp((long) x - offset(y), 0, WIDTH - 1), y);
+        }
+    }
+
+    /**
+     * A guard band changes no pixel of the logical frame drawn by viewports inside it: entries, entries given a line
+     * table, a viewport with a zoom, a line scroll and a lighting give the same frame with and without guard, and the
+     * guard is followed from a frame to the next (ADR-0452).
+     */
+    @Test
+    void testGuardKeepsFrame()
+    {
+        start();
+        final int[][] frames = new int[3][];
+        final int[] guards =
+        {
+            0, GUARD + 3, 0
+        };
+        for (int drawing = 0; drawing < frames.length; drawing++)
+        {
+            commands.clear();
+            commands.getGuardBand().setColumns(guards[drawing]);
+            background();
+            plane(walks(), 3 * IMAGE_WIDTH, WrapMode.REPEAT).position(3.0F, 2.0F);
+            commands.setViewport(new Viewport(8, 14, 40, 30, 2.0F));
+            rectangle(OVERLAY, 2, 3, 5, 4).layer(1);
+            plane(rows(8), 9, WrapMode.CLAMP).position(-1.0F, 6.0F);
+            commands.lineScroll(1, offsets());
+            commands.lighting(1, AMBIENT);
+            commands.light(10.0F, 8.0F, 20.0F, 0xFFFFFF, 1.0F);
+            commands.resetViewport();
+            rectangle(MARK, WIDTH - 3, 0, 6, 2).layer(2);
+            frames[drawing] = draw();
+        }
+        assertFrame(frames[0], frames[1], 0);
+        assertFrame(frames[0], frames[2], 0);
     }
 }

@@ -306,9 +306,12 @@ public final class RenderCommand
     }
 
     /**
-     * Returns the left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame.
+     * Returns the left edge of the viewport in pixels of the drawing target, {@code 0} for the whole frame without
+     * guard: the column of the logical frame moved right by the guard of the buffer ({@link GuardBand#getColumns()},
+     * ADR-0452), the column {@code 0} of the logical frame being the column {@code getColumns()} of the target.
      *
-     * @return The left edge of the viewport in logical-frame pixels, {@code 0} for the whole frame.
+     * @return The left edge of the viewport in pixels of the drawing target, {@code 0} for the whole frame without
+     *         guard.
      */
     public int getViewportX()
     {
@@ -361,14 +364,15 @@ public final class RenderCommand
     }
 
     /**
-     * Copies the viewport of a {@link CommandViewports} slot.
+     * Copies the viewport of a {@link CommandViewports} slot, moved right by the guard of the buffer (ADR-0452).
      *
      * @param viewports The viewports.
      * @param index The viewport index.
+     * @param guard The guard of the buffer in pixels, {@code 0} for none.
      */
-    void readViewport(CommandViewports viewports, int index)
+    void readViewport(CommandViewports viewports, int index, int guard)
     {
-        viewport.x = viewports.getX(index);
+        viewport.x = viewports.getX(index, guard);
         viewport.y = viewports.getY(index);
         viewport.width = viewports.getWidth(index);
         viewport.height = viewports.getHeight(index);

@@ -234,6 +234,30 @@ final class GlChain
     }
 
     /**
+     * Copies the logical frame out of a target drawn with a guard band (ADR-0452) into a target of the logical size:
+     * the target drawn on is drawn over the viewport of the logical target moved left by the guard, at its own size,
+     * so that each pixel reads the texel of its column plus the guard, with nearest-neighbor sampling and without
+     * blending. The logical target stays bound.
+     *
+     * @param gl The binding.
+     * @param drawn The target drawn on, wider than the logical frame by twice the guard.
+     * @param guard The columns of the guard band on each side (positive).
+     * @param logical The target of the logical frame, made for the logical size here.
+     * @param current The generation of the current context.
+     */
+    void crop(Gl gl, GlTarget drawn, int guard, GlTarget logical, int current)
+    {
+        final int logicalWidth = drawn.getWidth() - 2 * guard;
+        presenter.prepare(gl, current);
+        logical.ensure(gl, logicalWidth, drawn.getHeight(), current);
+        logical.bind(gl);
+        gl.glViewport(-guard, 0, drawn.getWidth(), drawn.getHeight());
+        gl.glDisable(GlValues.SCISSOR_TEST);
+        gl.glDisable(GlValues.BLEND);
+        presenter.draw(gl, drawn.getTexture(), GlValues.NEAREST);
+    }
+
+    /**
      * Runs a lighting stage on the logical frame (ADR-0209, REQ-SPRITE-016, REQ-SPRITE-017): the frame inside the
      * viewport of the stage, clipped to the frame, multiplied by its light map ({@link GlLights}), each light by the
      * diffuse factor of the normals when the frame has a normal image. A viewport outside the frame changes

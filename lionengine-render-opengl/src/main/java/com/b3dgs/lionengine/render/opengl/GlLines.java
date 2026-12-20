@@ -194,12 +194,19 @@ final class GlLines
     /**
      * Cuts the lines of a line-scroll stage that change into strips of the frame drawn so far.
      *
+     * <p>
+     * With a guard band (ADR-0452), the frame is the target drawn on, wider than the logical frame by the guard on each
+     * side, and the walk of a line starts at the column {@code guard} of the target, the column {@code 0} of the
+     * logical frame: a line shifted by whole pixels is cut as without guard.
+     * </p>
+     *
      * @param stage The stage.
-     * @param frameWidth The logical frame width in pixels.
-     * @param frameHeight The logical frame height in pixels.
+     * @param guard The columns of the guard band on each side of the logical frame, {@code 0} for none.
+     * @param frameWidth The width of the target drawn on in pixels.
+     * @param frameHeight The height of the target drawn on in pixels.
      * @param receiver The receiver of the strips: their texture is the frame before the stage.
      */
-    void scroll(RenderStage stage, int frameWidth, int frameHeight, GlStrips receiver)
+    void scroll(RenderStage stage, int guard, int frameWidth, int frameHeight, GlStrips receiver)
     {
         strips = receiver;
         final LineTable table = stage.getLineTable();
@@ -208,10 +215,10 @@ final class GlLines
         final int right = (int) Math.min((long) stage.getViewportX() + stage.getViewportWidth(), frameWidth);
         final long lines = Math.min(frameHeight, table.getLineCount());
         final int bottom = (int) Math.min((long) stage.getViewportY() + stage.getViewportHeight(), lines);
-        origin = 0;
-        low = left * ONE;
-        high = right * ONE;
-        shift = 0;
+        origin = guard;
+        low = (left - guard) * ONE;
+        high = (right - guard) * ONE;
+        shift = guard;
         textureWidth = frameWidth;
         for (int y = top; y < bottom && left < right; y++)
         {
@@ -221,7 +228,7 @@ final class GlLines
             step = table.getStep(y);
             if (isChanged(table, y, row))
             {
-                cut(left, right, false);
+                cut((long) left - guard, (long) right - guard, false);
             }
         }
         strips = null;

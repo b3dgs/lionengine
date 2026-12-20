@@ -170,15 +170,16 @@ public final class RasterTiles
      * Adds the render commands of the part of the map a camera shows: one per chunk.
      *
      * @param commands The command buffer of the frame.
-     * @param cameraX The world column shown by the left column of the frame.
+     * @param cameraX The world column shown by the left column of the viewport.
      * @param cameraLine The world line shown by the top line of the frame.
+     * @param width The width of the viewport in pixels: the frame and its guard band (ADR-0452).
      */
-    public void render(CommandBuffer commands, int cameraX, int cameraLine)
+    public void render(CommandBuffer commands, int cameraX, int cameraLine, int width)
     {
         chunks.render(commands,
                       cameraX,
                       HEIGHT - cameraLine - RasterEffectsExample.HEIGHT,
-                      RasterEffectsExample.WIDTH,
+                      width,
                       RasterEffectsExample.HEIGHT);
     }
 

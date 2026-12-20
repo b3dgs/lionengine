@@ -48,6 +48,13 @@ import com.b3dgs.lionengine.audio.PcmSource;
  * entry with the subsong, then its play entry once per tick at the tempo of the subsong.
  * </p>
  *
+ * <p>
+ * A game may give a replay rate instead, fractional, the same for every subsong (issue 1401): the rate at which the
+ * original calls the player, such as a CIA timer of 709,379 / 14,321 = 49.534 Hz. The ticks are then spaced by
+ * {@code 1 / rate} seconds on average, each one late by less than a millisecond, and the pitch is unchanged: the length
+ * of a subsong becomes its ticks divided by the rate.
+ * </p>
+ *
  * <pre>
  * final SonicArrangerDecoder sa = new SonicArrangerDecoder(player); // the player bytes from the game data
  * loader.setDecoder("sa", sa);
@@ -60,8 +67,9 @@ import com.b3dgs.lionengine.audio.PcmSource;
  * rows and speed (see the format notes of ADR-0358), and a looping long sound starts it again (ADR-0069). Frames are
  * 16-bit stereo at the sample rate of the decoder. Refused with an {@link AudioDecodingException}: a file holding no
  * module, a module alone given to a decoder without a player, a subsong the module does not have or without length, a
- * subsong outside its positions or notes or longer than an hour, a file of more than {@link Sc68Decoder#MAX_FILE_BYTES}
- * bytes, and an emulation failure. By {@link #decode(InputStream)} only, a subsong above the frame limit.
+ * subsong outside its positions or notes or longer than an hour (at its replay rate), a file of more than
+ * {@link Sc68Decoder#MAX_FILE_BYTES} bytes, and an emulation failure. By {@link #decode(InputStream)} only, a subsong
+ * above the frame limit.
  * </p>
  *
  * <p>
@@ -74,6 +82,18 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
 {
     /** Largest player accepted: 65,536 bytes (the player of the editor has 6,524). */
     public static final int MAX_PLAYER_BYTES = 65_536;
+    /**
+     * Lowest replay rate given to {@link #SonicArrangerDecoder(byte[], int, int, double)}: 1 Hz.
+     *
+     * @since 11.0.0
+     */
+    public static final double MIN_REPLAY_RATE = 1.0;
+    /**
+     * Highest replay rate given to {@link #SonicArrangerDecoder(byte[], int, int, double)}: 200 Hz.
+     *
+     * @since 11.0.0
+     */
+    public static final double MAX_REPLAY_RATE = 200.0;
 
     /** The opcode of the entries of the jump table of the player ({@code jmp d16(pc)}). */
     private static final int JUMP = 0x4EFA;
@@ -138,6 +158,8 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
     private final int sampleRate;
     /** The frame limit of {@link #decode(InputStream)}. */
     private final int maxFrames;
+    /** The replay rate in Hz, 0 for the tempo of each subsong. */
+    private final double replayRate;
 
     /**
      * Creates a decoder of the modules with their player only, at
@@ -177,6 +199,51 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
      */
     public SonicArrangerDecoder(byte[] player, int sampleRate, int maxFrames)
     {
+        this(player, sampleRate, maxFrames, 0.0, true);
+    }
+
+    /**
+     * Creates a decoder playing every subsong at a replay rate instead of its tempo (issue 1401).
+     *
+     * <p>
+     * The play entry of the player is called {@code replayRate} times per second of the decoded frames on average: an
+     * integer rate calls it at each pass of the emulation, as the tempo does; a fractional rate runs the emulation at
+     * 1,000 passes per second and calls it at the pass due, each tick being late by less than 1 ms. The pitch does not
+     * change. A subsong lasts its ticks divided by the rate.
+     * </p>
+     *
+     * <pre>
+     * new SonicArrangerDecoder(player, sampleRate, maxFrames, 709_379.0 / 14_321.0); // a CIA timer of the original
+     * </pre>
+     *
+     * @param player The player for the modules alone: the player, or a module file with its player (copied, never
+     *            {@code null}); an empty array for none, only the modules with their player being accepted then.
+     * @param sampleRate The sample rate of the decoded frames in Hz, from 8,000 to 96,000.
+     * @param maxFrames The frame limit of {@link #decode(InputStream)} (positive).
+     * @param replayRate The ticks per second, from {@link #MIN_REPLAY_RATE} to {@link #MAX_REPLAY_RATE}.
+     * @throws IllegalArgumentException If the bytes hold no player, or a player larger than {@link #MAX_PLAYER_BYTES},
+     *             the sample rate or the replay rate is out of range or the limit not positive.
+     * @throws UnsatisfiedLinkError If the sc68 natives of the running system are missing.
+     * @since 11.0.0
+     */
+    public SonicArrangerDecoder(byte[] player, int sampleRate, int maxFrames, double replayRate)
+    {
+        this(player, sampleRate, maxFrames, replayRate, false);
+    }
+
+    /**
+     * Creates a decoder.
+     *
+     * @param player The player for the modules alone, an empty array for none.
+     * @param sampleRate The sample rate of the decoded frames in Hz.
+     * @param maxFrames The frame limit of {@link #decode(InputStream)}.
+     * @param replayRate The replay rate in Hz, ignored with {@code tempo}.
+     * @param tempo {@code true} to play each subsong at its tempo.
+     * @throws IllegalArgumentException If a setting is refused.
+     * @throws UnsatisfiedLinkError If the sc68 natives of the running system are missing.
+     */
+    private SonicArrangerDecoder(byte[] player, int sampleRate, int maxFrames, double replayRate, boolean tempo)
+    {
         super();
 
         if (player == null)
@@ -184,10 +251,16 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
             throw new IllegalArgumentException("Player must not be null");
         }
         Sc68Decoding.checkSettings(sampleRate, maxFrames);
+        if (!tempo && !(replayRate >= MIN_REPLAY_RATE && replayRate <= MAX_REPLAY_RATE))
+        {
+            throw new IllegalArgumentException("Replay rate out of [" + MIN_REPLAY_RATE + ", " + MAX_REPLAY_RATE
+                                               + "]: " + replayRate);
+        }
         this.player = player.length == 0 ? player : player(player);
         com.b3dgs.sc68.Sc68.load();
         this.sampleRate = sampleRate;
         this.maxFrames = maxFrames;
+        this.replayRate = tempo ? 0.0 : replayRate;
     }
 
     /**
@@ -208,6 +281,18 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
     public int getSampleRate()
     {
         return sampleRate;
+    }
+
+    /**
+     * Returns the replay rate given to {@link #SonicArrangerDecoder(byte[], int, int, double)}.
+     *
+     * @return The ticks per second, 0 when each subsong plays at its tempo (no {@code Optional} in a shared public API,
+     *         ADR-0037).
+     * @since 11.0.0
+     */
+    public double getReplayRate()
+    {
+        return replayRate;
     }
 
     /**
@@ -307,26 +392,54 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
             throw new AudioDecodingException(SUBSONG_TEXT + subsong + " not in the module, which has "
                                              + subsongs.size());
         }
-        if (subsongs.get(subsong - 1).ticks() == 0)
+        checkLength(subsong, subsongs.get(subsong - 1).ticks());
+        final SonicArrangerPace pace = pace();
+        final byte[] code = own ? Arrays.copyOf(data, offset) : player;
+        final byte[] music = Sc68File.write(NAME, music(pace, code, data, offset), tracks(subsongs, pace));
+        return Sc68Source.open(music, subsong, sampleRate);
+    }
+
+    /**
+     * Returns the pace of the replay rate.
+     *
+     * @return The pace, {@code null} for the tempo of each subsong.
+     */
+    private SonicArrangerPace pace()
+    {
+        return replayRate > 0.0 ? SonicArrangerPace.of(replayRate, sampleRate) : null;
+    }
+
+    /**
+     * Checks the length of a subsong.
+     *
+     * @param subsong The subsong, from 1.
+     * @param ticks Its ticks.
+     * @throws AudioDecodingException If it has no tick, or lasts more than an hour at the replay rate.
+     */
+    private void checkLength(int subsong, int ticks)
+    {
+        if (ticks == 0)
         {
             throw new AudioDecodingException(SUBSONG_TEXT + subsong + " without length (speed or rows 0)");
         }
-        final byte[] code = own ? Arrays.copyOf(data, offset) : player;
-        final byte[] music = Sc68File.write(NAME, music(code, data, offset), tracks(subsongs));
-        return Sc68Source.open(music, subsong, sampleRate);
+        if (replayRate > 0.0 && ticks > SonicArrangerModule.MAX_SECONDS * replayRate)
+        {
+            throw new AudioDecodingException(SUBSONG_TEXT + subsong + " longer than an hour at " + replayRate + " Hz");
+        }
     }
 
     /**
      * Joins the entry code, the player and the module.
      *
+     * @param pace The pace of the replay rate, {@code null} for the tempo of each subsong.
      * @param code The player.
      * @param data The file.
      * @param offset The offset of the module in the file.
      * @return The code and data of the music.
      */
-    private static byte[] music(byte[] code, byte[] data, int offset)
+    private static byte[] music(SonicArrangerPace pace, byte[] code, byte[] data, int offset)
     {
-        final byte[] entry = SonicArrangerEntry.code();
+        final byte[] entry = SonicArrangerEntry.code(pace == null ? SonicArrangerEntry.THRESHOLD : pace.increment());
         final byte[] music = new byte[entry.length + code.length + data.length - offset];
         System.arraycopy(entry, 0, music, 0, entry.length);
         System.arraycopy(code, 0, music, entry.length, code.length);
@@ -338,17 +451,19 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
      * Returns the SC68 tracks of the subsongs.
      *
      * @param subsongs The subsongs.
+     * @param pace The pace of the replay rate, {@code null} for the tempo of each subsong.
      * @return One track per subsong, its number given in {@code d0}.
      */
-    private static List<Sc68File.Track> tracks(List<SonicArrangerModule.Subsong> subsongs)
+    private static List<Sc68File.Track> tracks(List<SonicArrangerModule.Subsong> subsongs, SonicArrangerPace pace)
     {
         final List<Sc68File.Track> tracks = new ArrayList<>(subsongs.size());
         for (final SonicArrangerModule.Subsong song : subsongs)
         {
+            final SonicArrangerPace own = pace == null ? SonicArrangerPace.of(song.tempo()) : pace;
             tracks.add(new Sc68File.Track(LOAD_ADDRESS,
                                           Sc68File.HARDWARE_AMIGA,
-                                          song.tempo(),
-                                          song.ticks(),
+                                          own.rate(),
+                                          own.passes(song.ticks()),
                                           song.number()));
         }
         return tracks;

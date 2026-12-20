@@ -57,7 +57,10 @@ import com.b3dgs.lionengine.resources.Resources;
  * When the logical frame size of the platform was switched since the last present (ADR-0451), the next present sizes
  * its passes for the new size first: the render targets of the frame, the normals and the lights are made again at
  * their next use, the CRT follows the rows of the new frame, and the registered filters and the values of their
- * parameters are kept.
+ * parameters are kept. With a guard band in the buffer ({@link CommandBuffer#getGuardBand()}, ADR-0452), the
+ * entries and the stages are drawn on a render target wider by the guard on each side, whose logical frame is then
+ * copied into a render target of the logical size, the one presented and captured; the targets are sized again when
+ * the guard changes.
  * </p>
  *
  * <p>
@@ -122,6 +125,12 @@ public final class GlRenderBackend implements RenderBackend
     private int logicalWidth;
     /** Logical frame height the passes are sized for. */
     private int logicalHeight;
+    /** Columns of the guard band the passes are sized for, on each side of the logical frame (ADR-0452). */
+    private int guard;
+    /** Target of the logical frame copied out of the frame drawn with a guard band (ADR-0452). */
+    private final GlTarget logical = new GlTarget();
+    /** Target of the logical frame of the last present, presented and captured. */
+    private GlTarget shown;
 
     /**
      * Creates the backend of a platform.
@@ -160,19 +169,27 @@ public final class GlRenderBackend implements RenderBackend
 
     /**
      * Follows a switch of the logical frame size of the platform since the last present (ADR-0451): the passes are
-     * sized again, their targets made again at their next use.
+     * sized again, their targets made again at their next use; and the guard band of the buffer (ADR-0452), the
+     * passes drawing on a target wider by the guard on each side.
+     *
+     * @param columns The columns of the guard band on each side of the logical frame, {@code 0} for none.
      */
-    private void followLogicalSize()
+    private void followLogicalSize(int columns)
     {
         final int width = platform.getLogicalWidth();
         final int height = platform.getLogicalHeight();
-        if (width != logicalWidth || height != logicalHeight)
+        final boolean resized = width != logicalWidth || height != logicalHeight;
+        if (resized || columns != guard)
         {
-            sprites.resize(width, height);
-            stages.resize(width, height);
-            filters.resize(width, height);
+            sprites.resize(width + 2 * columns, height);
+            stages.resize(width + 2 * columns, height);
+            if (resized)
+            {
+                filters.resize(width, height);
+            }
             logicalWidth = width;
             logicalHeight = height;
+            guard = columns;
         }
     }
 
@@ -259,7 +276,7 @@ public final class GlRenderBackend implements RenderBackend
         {
             throw new IllegalArgumentException("Commands must not be null");
         }
-        followLogicalSize();
+        followLogicalSize(commands.getGuardBand().getColumns());
         final int current = context.getGeneration();
         final int surfaceWidth = platform.getSurfaceWidth();
         final int surfaceHeight = platform.getSurfaceHeight();
@@ -269,8 +286,14 @@ public final class GlRenderBackend implements RenderBackend
             final Gl gl = context.getGl();
             chain.begin(current);
             sprites.draw(gl, commands, textures, current, stages);
+            shown = sprites.getFrame();
+            if (guard > 0)
+            {
+                chain.crop(gl, shown, guard, logical, current);
+                shown = logical;
+            }
             chain.present(gl,
-                          sprites.getFrame(),
+                          shown,
                           platform.getPresentationGeometry(),
                           platform.getEffectiveResult().effective().filters(),
                           surfaceWidth,
@@ -310,6 +333,6 @@ public final class GlRenderBackend implements RenderBackend
     @Override
     public void capture(FrameSource source, int[] target)
     {
-        capture.capture(context, sprites.getFrame(), source, target);
+        capture.capture(context, shown == null ? sprites.getFrame() : shown, source, target);
     }
 }

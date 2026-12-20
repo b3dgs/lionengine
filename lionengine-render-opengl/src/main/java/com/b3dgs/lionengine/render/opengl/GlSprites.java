@@ -197,6 +197,8 @@ final class GlSprites implements GlStrips, GlScroller
     private final GlLines lines = new GlLines();
     /** Binding of the frame being drawn, for the strips; {@code null} between two frames. */
     private Gl binding;
+    /** Columns of the guard band of the frame being drawn on each side, {@code 0} for none (ADR-0452). */
+    private int guard;
 
     /**
      * Creates the pass of a logical frame.
@@ -250,6 +252,7 @@ final class GlSprites implements GlStrips, GlScroller
         drawable = false;
         box[BOX_WIDTH] = -1;
         drawCalls = 0;
+        guard = commands.getGuardBand().getColumns();
         stages.begin(commands, textures, current);
         final int size = commands.size();
         for (int rank = 0; rank < size; rank++)
@@ -290,7 +293,7 @@ final class GlSprites implements GlStrips, GlScroller
         bindBuffers(gl);
         GlPresenter.bind(gl, GlValues.TEXTURE0, copy, GlValues.NEAREST);
         quads.strips(width, height, true, CommandBuffer.NO_TINT, 1.0F);
-        lines.scroll(stage, width, height, this);
+        lines.scroll(stage, guard, width, height, this);
         flush(gl);
         drawCalls = calls;
     }

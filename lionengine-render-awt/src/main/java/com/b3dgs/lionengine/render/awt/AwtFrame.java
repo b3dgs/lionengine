@@ -22,6 +22,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -32,8 +33,11 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * (ADR-0026, ADR-0196, ADR-0245, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-RASTER-001).
  *
  * <p>
- * Each frame starts cleared to opaque black. Each entry is clipped to its viewport and offset by it, its position and
- * its scale multiplied by the zoom of the viewport (ADR-0351), then drawn with nearest-neighbor sampling: its pivot at
+ * With a guard band (ADR-0452), the entries are drawn on an image wider than the logical frame by the guard on each
+ * side, whose middle columns are copied after the last stage into the image of the logical frame, the one presented
+ * and captured; without guard the two images are one. Each frame starts cleared to opaque black. Each entry is
+ * clipped to its viewport and offset by it, its position and its scale multiplied by the zoom of the viewport
+ * (ADR-0351), then drawn with nearest-neighbor sampling: its pivot at
  * its position, rotated counter-clockwise on screen, scaled, its colors multiplied by the tint, and its opacity
  * multiplied by the alpha of the tint and by its alpha. A tinted entry first
  * copies its source rectangle on the CPU into a scratch image drawn in its place, each color channel multiplied by the
@@ -82,8 +86,12 @@ final class AwtFrame
     /** Opacities whose composite is kept. */
     private static final int MAX_COMPOSITES = 8;
 
-    /** Image of the logical frame. */
+    /** Image the entries are drawn on: the logical frame and its guard band on each side. */
+    private final BufferedImage canvas;
+    /** Image of the logical frame, presented and captured: {@link #canvas} itself without guard. */
     private final BufferedImage image;
+    /** Columns of the guard band on each side of the logical frame, {@code 0} for none. */
+    private final int guard;
     /** Graphics of the image, kept for the life of the frame. */
     private final Graphics2D graphics;
     /** Entry being drawn, read once from the commands (ADR-0156). */
@@ -92,7 +100,7 @@ final class AwtFrame
     private final AffineTransform transform = new AffineTransform();
     /** Identity transform. */
     private final AffineTransform identity = new AffineTransform();
-    /** Logical frame width in pixels. */
+    /** Width of the image drawn on in pixels: the logical frame width plus twice the guard. */
     private final int width;
     /** Logical frame height in pixels. */
     private final int height;
@@ -134,13 +142,28 @@ final class AwtFrame
      */
     AwtFrame(int width, int height, AwtFilters filters)
     {
-        this.width = width;
+        this(width, height, 0, filters);
+    }
+
+    /**
+     * Creates the logical frame with a guard band (ADR-0452).
+     *
+     * @param logicalWidth The logical frame width in pixels.
+     * @param height The logical frame height in pixels.
+     * @param guard The columns of the guard band on each side, {@code 0} for none.
+     * @param filters The filters of the backend, for the effect stages.
+     */
+    AwtFrame(int logicalWidth, int height, int guard, AwtFilters filters)
+    {
+        width = logicalWidth + 2 * guard;
         this.height = height;
+        this.guard = guard;
         blend = new AwtBlend(width, height);
         effects = new AwtEffects(filters, width, height);
         loops = new AwtEntryLoops(width, height, blend);
-        image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        graphics = image.createGraphics();
+        canvas = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        image = guard == 0 ? canvas : new BufferedImage(logicalWidth, height, BufferedImage.TYPE_INT_RGB);
+        graphics = canvas.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                                   RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         graphics.setBackground(Color.BLACK);
@@ -163,7 +186,18 @@ final class AwtFrame
      */
     boolean hasSize(int frameWidth, int frameHeight)
     {
-        return width == frameWidth && height == frameHeight;
+        return image.getWidth() == frameWidth && height == frameHeight;
+    }
+
+    /**
+     * Tells whether the frame has a guard band (ADR-0452).
+     *
+     * @param columns The columns on each side.
+     * @return {@code true} if the frame has that guard.
+     */
+    boolean hasGuard(int columns)
+    {
+        return guard == columns;
     }
 
     /**
@@ -185,10 +219,10 @@ final class AwtFrame
         for (int rank = 0; rank < size; rank++)
         {
             commands.read(rank, command);
-            effects.runBefore(command.getLayer(), image);
+            effects.runBefore(command.getLayer(), canvas);
             final boolean lined = command.getLineTable() != null;
             final BufferedImage texture = lined ? null : textures.getImage(command.getTexture());
-            if (lined && effects.drawLines(command, textures, image))
+            if (lined && effects.drawLines(command, textures, canvas))
             {
                 drawn++;
             }
@@ -206,7 +240,25 @@ final class AwtFrame
                 drawn++;
             }
         }
-        effects.runRest(image);
+        effects.runRest(canvas);
+        crop();
+    }
+
+    /**
+     * Copies the logical frame out of the image drawn on, when it has a guard band (ADR-0452): one copy per row.
+     */
+    private void crop()
+    {
+        if (guard > 0)
+        {
+            final int[] wide = ((DataBufferInt) canvas.getRaster().getDataBuffer()).getData();
+            final int[] shown = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+            final int logicalWidth = image.getWidth();
+            for (int y = 0; y < height; y++)
+            {
+                System.arraycopy(wide, y * width + guard, shown, y * logicalWidth, logicalWidth);
+            }
+        }
     }
 
     /**
@@ -240,7 +292,7 @@ final class AwtFrame
     private void drawLooped(BufferedImage texture, AwtTextures textures)
     {
         place();
-        if (!loops.draw(command, transform, textures, image))
+        if (!loops.draw(command, transform, textures, canvas))
         {
             drawEntry(texture);
         }
@@ -291,7 +343,7 @@ final class AwtFrame
             drawSource(target, texture);
             if (!normal)
             {
-                blend.end(image, command);
+                blend.end(canvas, command);
             }
         }
     }
@@ -462,7 +514,7 @@ final class AwtFrame
     }
 
     /**
-     * Returns the image of the logical frame.
+     * Returns the image of the logical frame, without its guard band.
      *
      * @return The image, {@link BufferedImage#TYPE_INT_RGB}.
      */

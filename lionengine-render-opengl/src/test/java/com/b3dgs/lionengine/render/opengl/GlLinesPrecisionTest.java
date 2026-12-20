@@ -266,7 +266,7 @@ final class GlLinesPrecisionTest implements GlStrips
                 commands.lineScroll(0, table);
                 commands.readStage(0, stage);
                 Arrays.fill(shown, NONE);
-                lines.scroll(stage, frame, LINES, this);
+                lines.scroll(stage, 0, frame, LINES, this);
                 for (int line = 0; line < LINES; line++)
                 {
                     final boolean same = line < LINES - 1 && table.getStep(line) == ONE
