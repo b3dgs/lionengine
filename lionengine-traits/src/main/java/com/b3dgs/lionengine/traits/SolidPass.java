@@ -374,6 +374,18 @@ final class SolidPass
     }
 
     /**
+     * Returns how far the carrier of a mover lowered it during the step: a mover carried down still lands on the
+     * objects that were under its bottom before the carry.
+     *
+     * @param position The query position of the mover.
+     * @return The distance, in meters, {@code 0} if the mover was not carried or was carried up.
+     */
+    double getLowered(int position)
+    {
+        return Math.max(-getCarriedY(position), 0.0);
+    }
+
+    /**
      * Tells whether a mover was carried during the step.
      *
      * @param position The query position of the mover.
@@ -1196,11 +1208,13 @@ final class SolidPass
      * @param entry The platform object.
      * @param position The query position of the mover.
      * @param bottom The bottom of the mover at its vertical reference, in meters.
-     * @return {@code true} if the object carried the mover, or its previous top is at or under the bottom within
-     *         {@value #TOLERANCE} m.
+     * @return {@code true} if the object carried the mover, or its previous top is at or under the bottom of the mover
+     *         before a carry down ({@link #getLowered(int)} added), within {@value #TOLERANCE} m: a mover carried
+     *         down by one platform still lands on another one it stood on.
      */
     private boolean isUnder(int entry, int position, double bottom)
     {
-        return slots.getCarrier(position) == entry || bottom >= solids.getPrevious(entry).getMaxY() - TOLERANCE;
+        return slots.getCarrier(position) == entry
+               || bottom + getLowered(position) >= solids.getPrevious(entry).getMaxY() - TOLERANCE;
     }
 }

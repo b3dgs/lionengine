@@ -348,6 +348,27 @@ final class SolidCollisionTest
     }
 
     /**
+     * A mover standing across two platforms side by side, the one of the lower ID sinking and the other still, lands on
+     * the still one, whose top stays over its bottom: it walks onto it instead of falling through it, the platform
+     * found from the bottom of the mover before the carry (regression: the carried bottom hid the still platform).
+     */
+    @Test
+    void testRiderOfSinkingPlatformKeepsStillPlatform()
+    {
+        pipeline(null);
+        final long sinking = solid(0.0, 0.25, 1.0, 0.5, CollisionRole.PLATFORM, -0.25);
+        final long still = solid(1.0, 0.25, 1.0, 0.5, CollisionRole.PLATFORM, 0.0);
+        final long mover = mover(0.5, 0.5 + HALF, 1.0, 0.0, true);
+
+        run(60, STEP);
+
+        assertTrue(top(sinking) < top(still));
+        assertTrue(transformables.get(mover).getX() > 1.0 + HALF);
+        assertTrue(jumpables.get(mover).isGrounded());
+        assertEquals(top(still), bottom(mover), TOLERANCE);
+    }
+
+    /**
      * A solid moving down onto a mover pushes it down, its top under the solid, the ceiling contact reported; a
      * platform moving down pushes nothing.
      *

@@ -946,7 +946,9 @@ final class TilePushOut
         final int count = tiles == null ? 0 : find(tiles, false);
         solidPass.findSolids(box, collidable, position, false);
         solidPass.keepAhead(position, true, false);
-        final double under = solidPass.isPushed(position) ? bottom + SolidPass.TOLERANCE : Double.POSITIVE_INFINITY;
+        final double under = solidPass.isPushed(position)
+                ? bottom + solidPass.getLowered(position) + SolidPass.TOLERANCE
+                : Double.POSITIVE_INFINITY;
         final double center = box.getX();
         solidPass.addPlatforms(box, collidable, position, bottom);
         final double solid = Math.max(highest(count, true, under), solidPass.highest(true, under));
