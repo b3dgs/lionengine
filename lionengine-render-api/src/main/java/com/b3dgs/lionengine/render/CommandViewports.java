@@ -55,11 +55,24 @@ final class CommandViewports
      */
     CommandViewports(int width, int height)
     {
+        resize(width, height);
+        zooms[FRAME] = Viewport.NO_ZOOM;
+    }
+
+    /**
+     * Sets the size of the whole logical frame, then removes every other viewport, as {@link #clear()}.
+     *
+     * @param width The logical frame width in pixels (positive).
+     * @param height The logical frame height in pixels (positive).
+     * @throws IllegalArgumentException If a size is not positive; nothing changes then.
+     */
+    void resize(int width, int height)
+    {
         CommandChecks.positive(width, "Logical width");
         CommandChecks.positive(height, "Logical height");
         values[WIDTH] = width;
         values[HEIGHT] = height;
-        zooms[FRAME] = Viewport.NO_ZOOM;
+        clear();
     }
 
     /**

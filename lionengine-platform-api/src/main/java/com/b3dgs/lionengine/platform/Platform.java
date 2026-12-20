@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.render.RenderBackend;
 
 /**
  * The platform object: window or surface, loop thread, lifecycle and focus events, capabilities and display state
- * (ADR-0008, ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0046, ADR-0121, ADR-0146, REQ-FE-001, REQ-RT-008,
+ * (ADR-0008, ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0046, ADR-0121, ADR-0146, ADR-0451, REQ-FE-001, REQ-RT-008,
  * REQ-PLATFORM-002).
  *
  * <p>
@@ -222,14 +222,42 @@ public interface Platform
     PresentationGeometry getPresentationGeometry();
 
     /**
-     * Returns the width of the logical frame, fixed at creation.
+     * Switches the logical frame size, between two scenes, without recreating the platform (ADR-0451,
+     * REQ-DISPLAY-012). Applied at once, on the runtime thread: {@link #getLogicalWidth()}, {@link #getLogicalHeight()}
+     * and the {@link #getPresentationGeometry() presentation geometry} (so the pointer and touch mapping) follow it,
+     * and the render backend presents its next frame at that size, with its output filters and capture. The window, the
+     * display mode, the screen mode and the requested display settings do not change: a {@link ScreenMode#WINDOWED}
+     * request without window size keeps the window of the logical frame size given at creation.
+     *
+     * <p>
+     * A size is accepted when it fits in the larger of the surface and the logical frame given at creation, side by
+     * side; a larger size is refused and the current size is kept, so a game learns from the answer which frame to
+     * draw.
+     * When the size changes, the effective result is posted to the display listeners. Call it between two frames: in
+     * the update step, or in the render callback before the frame is written into its command buffer, which the game
+     * then sizes to the applied size ({@link com.b3dgs.lionengine.render.CommandBuffer#resize(int, int)}), so that no
+     * frame mixes both sizes.
+     * </p>
+     *
+     * @param size The requested logical size (never {@code null}).
+     * @return The logical size applied: {@code size} when accepted, the current size when refused (never
+     *         {@code null}).
+     * @throws IllegalArgumentException If {@code size} is {@code null}.
+     * @since 11.0.0
+     */
+    LogicalSize setLogicalSize(LogicalSize size);
+
+    /**
+     * Returns the width of the logical frame: the size given at creation, or the last one applied by
+     * {@link #setLogicalSize(LogicalSize)}.
      *
      * @return The logical frame width in pixels (positive).
      */
     int getLogicalWidth();
 
     /**
-     * Returns the height of the logical frame, fixed at creation.
+     * Returns the height of the logical frame: the size given at creation, or the last one applied by
+     * {@link #setLogicalSize(LogicalSize)}.
      *
      * @return The logical frame height in pixels (positive).
      */

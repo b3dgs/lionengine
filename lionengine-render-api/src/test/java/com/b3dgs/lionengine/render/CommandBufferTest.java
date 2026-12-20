@@ -361,6 +361,37 @@ final class CommandBufferTest
     }
 
     /**
+     * A resize sets the default viewport and the height the line tables cover, and clears the buffer; a size that is
+     * not positive is refused and changes nothing (ADR-0451, REQ-DISPLAY-012).
+     */
+    @Test
+    void testResize()
+    {
+        final CommandBuffer buffer = new CommandBuffer(WIDTH, HEIGHT, 1);
+        buffer.setViewport(new Viewport(1, 2, 3, 4));
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
+        buffer.lighting(0, 0x102030);
+
+        buffer.resize(WIDTH * 2, HEIGHT * 2);
+
+        assertEquals(0, buffer.size());
+        assertEquals(0, buffer.getStageCount());
+        buffer.add(TEXTURE, 0, 0, SIZE, SIZE);
+        assertEquals(WIDTH * 2, buffer.getViewportWidth(0));
+        assertEquals(HEIGHT * 2, buffer.getViewportHeight(0));
+        final LineTable table = new LineTable(HEIGHT);
+        assertThrows(IllegalArgumentException.class, () -> buffer.lineScroll(0, table));
+        assertThrows(IllegalArgumentException.class, () -> buffer.resize(0, HEIGHT));
+        assertThrows(IllegalArgumentException.class, () -> buffer.resize(WIDTH, 0));
+        assertEquals(1, buffer.size());
+        assertEquals(WIDTH * 2, buffer.getViewportWidth(0));
+
+        buffer.resize(WIDTH, HEIGHT);
+        buffer.lineScroll(0, table);
+        assertEquals(1, buffer.getStageCount());
+    }
+
+    /**
      * A read fills the holder with the values the getters give for the entry of the same rank, the viewport and the
      * whole frame included (ADR-0156).
      */

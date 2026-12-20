@@ -54,6 +54,10 @@ import com.b3dgs.lionengine.resources.Resources;
  * it clears the surface to black and draws the frame into the presentation geometry of the platform, in device pixels,
  * through the effective filter chain. Without a context current on the calling thread, nothing is drawn. A capture
  * reads the logical frame or the back buffer before the platform swaps it ({@link #capture(FrameSource, int[])}).
+ * When the logical frame size of the platform was switched since the last present (ADR-0451), the next present sizes
+ * its passes for the new size first: the render targets of the frame, the normals and the lights are made again at
+ * their next use, the CRT follows the rows of the new frame, and the registered filters and the values of their
+ * parameters are kept.
  * </p>
  *
  * <p>
@@ -114,6 +118,10 @@ public final class GlRenderBackend implements RenderBackend
     private final GlCapture capture = new GlCapture();
     /** Draw calls of the last present. */
     private int drawCalls;
+    /** Logical frame width the passes are sized for, followed at each present (ADR-0451). */
+    private int logicalWidth;
+    /** Logical frame height the passes are sized for. */
+    private int logicalHeight;
 
     /**
      * Creates the backend of a platform.
@@ -146,6 +154,26 @@ public final class GlRenderBackend implements RenderBackend
         filters = new GlFilters(resources, version, platform.getLogicalWidth(), platform.getLogicalHeight());
         chain = new GlChain(filters, version);
         stages = new GlStages(chain, platform.getLogicalWidth(), platform.getLogicalHeight(), version);
+        logicalWidth = platform.getLogicalWidth();
+        logicalHeight = platform.getLogicalHeight();
+    }
+
+    /**
+     * Follows a switch of the logical frame size of the platform since the last present (ADR-0451): the passes are
+     * sized again, their targets made again at their next use.
+     */
+    private void followLogicalSize()
+    {
+        final int width = platform.getLogicalWidth();
+        final int height = platform.getLogicalHeight();
+        if (width != logicalWidth || height != logicalHeight)
+        {
+            sprites.resize(width, height);
+            stages.resize(width, height);
+            filters.resize(width, height);
+            logicalWidth = width;
+            logicalHeight = height;
+        }
     }
 
     @Override
@@ -231,6 +259,7 @@ public final class GlRenderBackend implements RenderBackend
         {
             throw new IllegalArgumentException("Commands must not be null");
         }
+        followLogicalSize();
         final int current = context.getGeneration();
         final int surfaceWidth = platform.getSurfaceWidth();
         final int surfaceHeight = platform.getSurfaceHeight();

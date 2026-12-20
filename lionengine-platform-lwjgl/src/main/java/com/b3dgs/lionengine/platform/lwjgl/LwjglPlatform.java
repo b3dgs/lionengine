@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.LifecycleListener;
+import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.PlatformListeners;
@@ -119,10 +120,6 @@ public final class LwjglPlatform implements Platform
     private final Glfw glfw;
     /** Log sink. */
     private final LogSink logSink;
-    /** Logical frame width in pixels. */
-    private final int logicalWidth;
-    /** Logical frame height in pixels. */
-    private final int logicalHeight;
     /** Display state. */
     private final LwjglDisplay display;
     /** Window and its context. */
@@ -185,27 +182,12 @@ public final class LwjglPlatform implements Platform
         {
             throw new IllegalArgumentException("Invalid LWJGL platform: " + logicalWidth + 'x' + logicalHeight);
         }
-        this.logicalWidth = logicalWidth;
-        this.logicalHeight = logicalHeight;
         this.logSink = logSink;
         this.glfw = glfw;
         this.manual = manual;
         final int[] area = new int[LwjglWindow.AREA_LENGTH];
-        final DisplayMode monitor;
-        final List<DisplayMode> modes;
-        glfw.init();
-        try
-        {
-            monitor = glfw.getVideoMode();
-            modes = glfw.getVideoModes();
-            glfw.getMonitorArea(area);
-        }
-        finally
-        {
-            glfw.terminate();
-        }
-        display = new LwjglDisplay(logicalWidth, logicalHeight, modes, monitor, request);
-        window = new LwjglWindow(glfw, area, monitor);
+        display = LwjglDisplay.create(glfw, area, logicalWidth, logicalHeight, request);
+        window = new LwjglWindow(glfw, area, display.getDesktop());
     }
 
     /**
@@ -644,16 +626,37 @@ public final class LwjglPlatform implements Platform
         return display.getGeometry();
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Applied at once on the runtime thread; the result is posted to the display listeners when the size changes and
+     * the platform is started.
+     * </p>
+     */
+    @Override
+    public LogicalSize setLogicalSize(LogicalSize size)
+    {
+        final int width = display.getLogicalWidth();
+        final int height = display.getLogicalHeight();
+        final LogicalSize applied = display.setLogicalSize(size);
+        if (inbox != null && (applied.width() != width || applied.height() != height))
+        {
+            display.post(inbox);
+        }
+        return applied;
+    }
+
     @Override
     public int getLogicalWidth()
     {
-        return logicalWidth;
+        return display.getLogicalWidth();
     }
 
     @Override
     public int getLogicalHeight()
     {
-        return logicalHeight;
+        return display.getLogicalHeight();
     }
 
     @Override

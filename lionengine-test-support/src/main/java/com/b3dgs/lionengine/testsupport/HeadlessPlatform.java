@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.LifecycleListener;
+import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.PlatformListeners;
@@ -58,7 +59,8 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * listeners in the order they were added, as the test posted them (ADR-0146); a close request stops it unless a close
  * listener vetoes it (listeners are asked in the order they were added, and the first veto ends the request); a focus
  * change posted with {@link #post(PlatformEvent.Kind)} is told to the focus listeners in the order they were added
- * (ADR-0121); a resize changes the surface, never the logical frame. The display mode of its imaginary monitor has the
+ * (ADR-0121); a resize changes the surface, never the logical frame, which {@link #setLogicalSize(LogicalSize)}
+ * switches at once (ADR-0451). The display mode of its imaginary monitor has the
  * logical frame size. Every screen mode is supported and the monitor offers that one display mode, until the test sets
  * fake capabilities with {@link #setScreenModeSupported(ScreenMode, boolean)} and {@link #setDisplayModes(List)}; an
  * unsupported screen mode falls back and a display mode that is not offered is replaced by the nearest one (ADR-0060,
@@ -88,10 +90,6 @@ public final class HeadlessPlatform implements Platform
     private final FakeWorkerPool workerPool = new FakeWorkerPool(WORKERS);
     /** Log sink. */
     private final LogSink logSink;
-    /** Logical frame width in pixels. */
-    private final int logicalWidth;
-    /** Logical frame height in pixels. */
-    private final int logicalHeight;
     /** Close, focus and lifecycle listeners. */
     private final PlatformListeners listeners = new PlatformListeners();
     /** Display state. */
@@ -120,8 +118,6 @@ public final class HeadlessPlatform implements Platform
         {
             throw new IllegalArgumentException("Invalid headless platform: " + logicalWidth + 'x' + logicalHeight);
         }
-        this.logicalWidth = logicalWidth;
-        this.logicalHeight = logicalHeight;
         this.logSink = logSink;
         display = new HeadlessDisplay(logicalWidth, logicalHeight, request);
         for (final PlatformEvent.Kind kind : PlatformEvent.Kind.values())
@@ -477,16 +473,37 @@ public final class HeadlessPlatform implements Platform
         return display.getGeometry();
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Applied at once; the result is posted to the display listeners when the size changes and the platform is
+     * started.
+     * </p>
+     */
+    @Override
+    public LogicalSize setLogicalSize(LogicalSize size)
+    {
+        final int width = display.getLogicalWidth();
+        final int height = display.getLogicalHeight();
+        final LogicalSize applied = display.setLogicalSize(size);
+        if (inbox != null && (applied.width() != width || applied.height() != height))
+        {
+            display.post(inbox);
+        }
+        return applied;
+    }
+
     @Override
     public int getLogicalWidth()
     {
-        return logicalWidth;
+        return display.getLogicalWidth();
     }
 
     @Override
     public int getLogicalHeight()
     {
-        return logicalHeight;
+        return display.getLogicalHeight();
     }
 
     @Override

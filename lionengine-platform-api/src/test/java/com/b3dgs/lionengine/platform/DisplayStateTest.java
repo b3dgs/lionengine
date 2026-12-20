@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * Test {@link DisplayState}: scaling fallback, filter selection and geometry shared by the platforms (ADR-0006,
- * ADR-0046, REQ-DISPLAY-007, REQ-DISPLAY-008, REQ-FILTER-002).
+ * ADR-0046, ADR-0451, REQ-DISPLAY-007, REQ-DISPLAY-008, REQ-DISPLAY-012, REQ-FILTER-002).
  */
 final class DisplayStateTest
 {
@@ -152,6 +152,34 @@ final class DisplayStateTest
         assertEquals("", state.getResult().reason());
         assertEquals(ScalingPolicy.INTEGER, state.getResult().effective().scalingPolicy());
         assertEquals(new PresentationGeometry(0, 0, WIDTH * 2, HEIGHT * 2, 2.0, 2.0), state.getGeometry());
+    }
+
+    /**
+     * A logical size switch is accepted within the larger of the surface and the creation size, refused beyond, and
+     * the window of a request without window size keeps the creation size (ADR-0451, REQ-DISPLAY-012).
+     */
+    @Test
+    void testLogicalSize()
+    {
+        final DisplayState state = new DisplayState(WIDTH, HEIGHT);
+        state.setSurface(WIDTH * 2, HEIGHT * 2);
+        final LogicalSize large = new LogicalSize(WIDTH * 2, HEIGHT * 2);
+
+        assertEquals(large, state.setLogicalSize(large));
+        state.resolve(request(ScalingPolicy.INTEGER), null, "");
+
+        assertEquals(WIDTH * 2, state.getLogicalWidth());
+        assertEquals(HEIGHT * 2, state.getLogicalHeight());
+        assertEquals(new WindowSize(WIDTH, HEIGHT), state.getResult().effective().windowSize());
+        assertEquals(new PresentationGeometry(0, 0, WIDTH * 2, HEIGHT * 2, 1.0, 1.0), state.getGeometry());
+        assertEquals(large, state.setLogicalSize(new LogicalSize(WIDTH * 2 + 1, HEIGHT)));
+        assertEquals(large, state.setLogicalSize(new LogicalSize(WIDTH, HEIGHT * 2 + 1)));
+
+        state.setSurface(0, 0);
+        final LogicalSize initial = new LogicalSize(WIDTH, HEIGHT);
+        assertEquals(initial, state.setLogicalSize(initial));
+        assertEquals(initial, state.setLogicalSize(large));
+        assertThrows(IllegalArgumentException.class, () -> state.setLogicalSize(null));
     }
 
     /**

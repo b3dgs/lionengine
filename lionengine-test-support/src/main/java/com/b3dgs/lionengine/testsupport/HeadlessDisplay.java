@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.EffectiveResult;
+import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowSize;
@@ -99,6 +100,40 @@ final class HeadlessDisplay
     WindowSize getWindowSize()
     {
         return window;
+    }
+
+    /**
+     * Switches the logical frame size, then resolves the current request again (ADR-0451).
+     *
+     * @param size The requested size (never {@code null}).
+     * @return The size applied.
+     * @throws IllegalArgumentException If {@code size} is {@code null}.
+     */
+    LogicalSize setLogicalSize(LogicalSize size)
+    {
+        final LogicalSize applied = state.setLogicalSize(size);
+        apply(state.getResult().requested());
+        return applied;
+    }
+
+    /**
+     * Returns the logical frame width.
+     *
+     * @return The width in pixels.
+     */
+    int getLogicalWidth()
+    {
+        return state.getLogicalWidth();
+    }
+
+    /**
+     * Returns the logical frame height.
+     *
+     * @return The height in pixels.
+     */
+    int getLogicalHeight()
+    {
+        return state.getLogicalHeight();
     }
 
     /**

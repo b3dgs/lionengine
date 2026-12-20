@@ -74,10 +74,12 @@ final class AwtFilters
     private final Map<String, CpuFilter> cpuFilters = new HashMap<>();
     /** Values of the parameters of the CRT and of the registered custom filters, by identifier and kind. */
     private final Map<OutputFilter, FilterValues> values = new HashMap<>();
-    /** Presenter of the standard scaling filters. */
-    private final AwtPresenter presenter;
-    /** Chain run on the CPU when a custom filter or a post filter is present. */
-    private final AwtCpuChain cpu;
+    /** CPU implementation of the standard CRT. */
+    private final AwtCrt crt;
+    /** Presenter of the standard scaling filters, of the current logical frame size. */
+    private AwtPresenter presenter;
+    /** Chain run on the CPU when a custom filter or a post filter is present, of the current logical frame size. */
+    private AwtCpuChain cpu;
 
     /**
      * Creates the filters of a logical frame.
@@ -89,8 +91,23 @@ final class AwtFilters
     {
         presenter = new AwtPresenter(width, height);
         cpu = new AwtCpuChain(presenter, width, height);
-        cpuFilters.put(OutputFilter.CRT.id(), new AwtCrt(height));
+        crt = new AwtCrt(height);
+        cpuFilters.put(OutputFilter.CRT.id(), crt);
         values.put(OutputFilter.CRT, new FilterValues(FilterParameter.standard(OutputFilter.CRT)));
+    }
+
+    /**
+     * Follows a switch of the logical frame size (ADR-0451): the presenter and the CPU chain are made for the new size,
+     * the CRT follows its rows; the registered filters and the values of their parameters are kept.
+     *
+     * @param width The logical frame width in pixels.
+     * @param height The logical frame height in pixels.
+     */
+    void resize(int width, int height)
+    {
+        presenter = new AwtPresenter(width, height);
+        cpu = new AwtCpuChain(presenter, width, height);
+        crt.setFrameHeight(height);
     }
 
     /**

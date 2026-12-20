@@ -16,6 +16,9 @@ record DisplayRequest(ScreenMode screenMode, DisplayMode displayMode, WindowSize
 final class DisplayState
   DisplayState(int logicalWidth, int logicalHeight)
   void setSurface(int width, int height)
+  LogicalSize setLogicalSize(LogicalSize size)
+  int getLogicalWidth()
+  int getLogicalHeight()
   void setWindowBounds(int width, int height)
   void setFixedWindowSize(int width, int height)
   WindowSize selectWindowSize(WindowSize requested)
@@ -42,6 +45,7 @@ interface HardwareKeyboard
   boolean isAttached()
 interface LifecycleListener
   void onForegroundChanged(boolean foreground)
+record LogicalSize(int width, int height)
 interface MulticastLock
   void acquire()
   void release()
@@ -66,6 +70,7 @@ interface Platform
   DisplayRequest apply(DisplayRequest request)
   EffectiveResult getEffectiveResult()
   PresentationGeometry getPresentationGeometry()
+  LogicalSize setLogicalSize(LogicalSize size)
   int getLogicalWidth()
   int getLogicalHeight()
   int getSurfaceWidth()

@@ -166,9 +166,9 @@ final class GlSprites implements GlStrips, GlScroller
     /** Names of the vertex buffer, at {@link #VERTEX_BUFFER}, and of the index buffer, at {@link #INDEX_BUFFER}. */
     private final int[] buffers = new int[BUFFER_COUNT];
     /** Logical frame width in pixels. */
-    private final int width;
+    private int width;
     /** Logical frame height in pixels. */
-    private final int height;
+    private int height;
     /** Source of the vertex shader, with its header. */
     private final String vertex;
     /** Source of the fragment shader, with its header. */
@@ -213,6 +213,20 @@ final class GlSprites implements GlStrips, GlScroller
         raster = new GlRasterProgram(width, height, version);
         vertex = GlShaders.vertexHeader(version) + GlShaders.SPRITE_VERTEX;
         fragment = GlShaders.fragmentHeader(version) + GlShaders.SPRITE_FRAGMENT;
+    }
+
+    /**
+     * Follows a switch of the logical frame size (ADR-0451); the objects of the context sized by it are made again at
+     * their next use.
+     *
+     * @param frameWidth The logical frame width in pixels.
+     * @param frameHeight The logical frame height in pixels.
+     */
+    void resize(int frameWidth, int frameHeight)
+    {
+        width = frameWidth;
+        height = frameHeight;
+        raster.resize(frameWidth, frameHeight);
     }
 
     /**

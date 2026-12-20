@@ -111,7 +111,7 @@ final class AwtCrt implements CpuFilter
     /** Factor of each channel (red, green, blue) in each column of a group of the grille, by column then channel. */
     private final double[] grille = new double[CHANNELS * CHANNELS];
     /** Height of the logical frame, in rows. */
-    private final double frameHeight;
+    private double frameHeight;
     /** Centered x of each column of the target, from {@code -1} (left) to {@code 1}. */
     private double[] columnX = new double[0];
     /** Curvature factor of each column, {@code 1} plus the curvature times the square of its centered x. */
@@ -138,6 +138,16 @@ final class AwtCrt implements CpuFilter
     {
         this.frameHeight = frameHeight;
         setMask(FilterParameter.CRT_MASK.defaultValue());
+    }
+
+    /**
+     * Sets the height of the logical frame, after a switch of the logical frame size (ADR-0451).
+     *
+     * @param height The logical frame height in pixels, whose rows the scanlines follow.
+     */
+    void setFrameHeight(int height)
+    {
+        frameHeight = height;
     }
 
     /**

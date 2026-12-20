@@ -37,6 +37,22 @@ final class CommandChecks
     }
 
     /**
+     * Returns the last entry of a buffer.
+     *
+     * @param size The number of entries.
+     * @return The index of the last entry.
+     * @throws IllegalStateException If no entry was added since the last clear.
+     */
+    static int last(int size)
+    {
+        if (size == 0)
+        {
+            throw new IllegalStateException("No entry added since the last clear");
+        }
+        return size - 1;
+    }
+
+    /**
      * Checks an entry index or a rank.
      *
      * @param index The index.

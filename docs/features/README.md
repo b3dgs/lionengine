@@ -20,7 +20,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 2 | [`sprite-sheet.md`](sprite-sheet.md) | `graphics` | REQ-SHEET-*, REQ-SPRITE-009 |
 | 2 | [`sprite.md`](sprite.md) | `graphics` | REQ-SPRITE-* |
 | 2 | [`animated-sprite.md`](animated-sprite.md) | `graphics` | REQ-ANIM-* |
-| 2 | [`display-modes.md`](display-modes.md) | `platform-api`, `platform-awt`, `render-api` | REQ-DISPLAY-* |
+| 2 | [`display-modes.md`](display-modes.md) | `platform-api`, `platform-awt`, `render-api`, `render-awt`, `render-opengl` | REQ-DISPLAY-* |
 | 2 | [`output-filtering.md`](output-filtering.md) | `render-api`, `render-awt`, `render-opengl` | REQ-FILTER-* |
 | 2 | [`audio-short-and-long-sounds.md`](audio-short-and-long-sounds.md) | `audio-api`, `audio-*` | REQ-AUDIO-* |
 | 3 | [`ecs.md`](ecs.md) | `ecs` | REQ-ECS-*, REQ-WORLD-001 |
@@ -113,7 +113,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 2 | [`sprite-sheet.md`](sprite-sheet.md) | 5 | 1 to 4 (2026-11-25), 5 (2026-11-30, ADR-0105), `graphics-android` (2026-12-01, ADR-0116), `GifDecoder` (2026-12-01, ADR-0120), in-game editor batch 8 (2026-12-11, the live reload of a sheet) | none |
 | 2 | [`sprite.md`](sprite.md) | 7 | 1 to 3 (2026-11-26), 4 (2026-11-26, #931), 5 (2026-11-30, ADR-0111), 6 (2026-12-01, ADR-0136), 7 (2026-12-01, ADR-0142) | none; `REQ-SPRITE-004` parity on OpenGL and Android done with [`android-frontend.md`](android-frontend.md) batch 5 (ADR-0144) |
 | 2 | [`animated-sprite.md`](animated-sprite.md) | 3 | 1 (2026-11-26, #932), 2 (2026-11-26, #933), 3 (2026-11-26, #934) | none |
-| 2 | [`display-modes.md`](display-modes.md) | 5 | 1 (2026-11-26, #938), 2 (2026-11-26, #939), 3 (2026-11-26, #940), 4 (2026-11-26, #941), 5 (2026-11-30, ADR-0102); Java2D pipeline on Windows (2026-12-03, ADR-0165) | none |
+| 2 | [`display-modes.md`](display-modes.md) | 6 | 1 (2026-11-26, #938), 2 (2026-11-26, #939), 3 (2026-11-26, #940), 4 (2026-11-26, #941), 5 (2026-11-30, ADR-0102), 6 (2026-12-20, ADR-0451); Java2D pipeline on Windows (2026-12-03, ADR-0165) | none |
 | 2 | [`output-filtering.md`](output-filtering.md) | 6 | 1 (2026-11-26, #942), 2 (2026-11-26, #943), 3 (2026-11-26, #944), 4 (2026-12-01: the CRT, ADR-0127; `Scale2x` on the GPU, ADR-0144; 2026-12-03: the real `HQ2X` and `HQ3X`, ADR-0169), 5 (2026-12-01, ADR-0131), 6 (2026-12-01, ADR-0135) | none |
 | 2 | [`audio-short-and-long-sounds.md`](audio-short-and-long-sounds.md) | 9 | 1 (2026-11-26, #945), 2 (2026-11-26, #948), 3 (2026-11-26, #949), 4 (2026-11-26, #950), 5 (2026-11-27, #951), 6 (2026-11-27, #952), 7 (2026-11-27, #956), review (2026-11-27, #957, ADR-0072), 8 (2026-11-27, ADR-0073), 9 (2026-12-01, ADR-0126) | none |
 | 3 | [`ecs.md`](ecs.md) | 9 | 1 (2026-11-27, ADR-0074), 2 (2026-11-27, ADR-0075), 3 (2026-11-27, ADR-0076), 4 (2026-11-27, ADR-0077), 5 (2026-11-27, ADR-0078), 6 (2026-11-27, ADR-0079), 7 (2026-12-01, ADR-0134), 8 (2026-12-02, ADR-0157), 9 (2026-12-11, ADR-0335) | none (the Android benchmark, ADR-0145, is run by the owner on the reference device) |

@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * Render backend of the AWT platform (ADR-0006, ADR-0022, ADR-0026, ADR-0033, ADR-0043, ADR-0046, ADR-0047, ADR-0127,
- * ADR-0131, ADR-0199, ADR-0209, REQ-SPRITE-010, REQ-FE-003, REQ-FE-004, REQ-PLATFORM-001, REQ-FILTER-001,
+ * ADR-0131, ADR-0199, ADR-0209, ADR-0451, REQ-SPRITE-010, REQ-FE-003, REQ-FE-004, REQ-PLATFORM-001, REQ-FILTER-001,
  * REQ-FILTER-005, REQ-FILTER-009).
  *
  * <p>
@@ -53,7 +53,10 @@ import com.b3dgs.lionengine.render.TextureStore;
  * buffer runs the {@link com.b3dgs.lionengine.render.CpuFilter} of its filter on the logical frame between the entries
  * of two layers, and is skipped when its filter has none (ADR-0209). Before the window is
  * shown, only the logical frame is drawn. A capture copies the logical frame, or draws it again as presented into
- * an image of the surface size ({@link #capture(FrameSource, int[])}).
+ * an image of the surface size ({@link #capture(FrameSource, int[])}). When the logical frame size of the platform
+ * was switched since the last present ({@link Platform#setLogicalSize(com.b3dgs.lionengine.platform.LogicalSize)}),
+ * the next present makes the image of the logical frame, its blending and stage buffers and the buffers of its filters
+ * for the new size first, keeping the registered filters and the values of their parameters (ADR-0451).
  * </p>
  *
  * <p>
@@ -97,8 +100,8 @@ public final class AwtRenderBackend implements RenderBackend
     private final Canvas canvas;
     /** Textures. */
     private final AwtTextures textures = new AwtTextures();
-    /** Logical frame. */
-    private final AwtFrame frame;
+    /** Logical frame, replaced when the logical frame size of the platform changes (ADR-0451). */
+    private AwtFrame frame;
     /** Output filters and the presentation of the logical frame with the effective chain. */
     private final AwtFilters filters;
     /** Identity transform, to draw in device pixels. */
@@ -133,7 +136,7 @@ public final class AwtRenderBackend implements RenderBackend
         canvas = surface.getCanvas();
         filters = new AwtFilters(platform.getLogicalWidth(), platform.getLogicalHeight());
         frame = new AwtFrame(platform.getLogicalWidth(), platform.getLogicalHeight(), filters);
-        capture = new AwtCapture(canvas, filters, BARS, platform.getLogicalWidth(), platform.getLogicalHeight());
+        capture = new AwtCapture(canvas, filters, BARS);
     }
 
     /**
@@ -247,6 +250,14 @@ public final class AwtRenderBackend implements RenderBackend
         if (commands == null)
         {
             throw new IllegalArgumentException("Commands must not be null");
+        }
+        final int width = platform.getLogicalWidth();
+        final int height = platform.getLogicalHeight();
+        if (!frame.hasSize(width, height))
+        {
+            frame.dispose();
+            filters.resize(width, height);
+            frame = new AwtFrame(width, height, filters);
         }
         frame.draw(commands, textures);
         final PresentationGeometry geometry = platform.getPresentationGeometry();

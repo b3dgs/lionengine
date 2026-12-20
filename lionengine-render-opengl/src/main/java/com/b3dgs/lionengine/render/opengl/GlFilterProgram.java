@@ -49,9 +49,9 @@ final class GlFilterProgram implements GlPassProgram
     /** Location of each parameter uniform, by parameter index. */
     private final int[] parameterLocations;
     /** Logical frame width given to the CRT program, {@code 0} for a custom filter. */
-    private final int frameWidth;
+    private int frameWidth;
     /** Logical frame height given to the CRT program, {@code 0} for a custom filter. */
-    private final int frameHeight;
+    private int frameHeight;
     /** Rules of the {@code HQ2X} or {@code HQ3X} program, {@code null} for another program. */
     private final GlHqxRules rules;
     /** Generation of the context the program was made in, {@code 0} before. */
@@ -169,6 +169,22 @@ final class GlFilterProgram implements GlPassProgram
         this.frameWidth = frameWidth;
         this.frameHeight = frameHeight;
         this.rules = rules;
+    }
+
+    /**
+     * Sets the logical frame size given as {@link GlShaders#FRAME_SIZE}, after a switch of the logical frame size
+     * (ADR-0451); no effect on a program created without one.
+     *
+     * @param width The logical frame width in pixels.
+     * @param height The logical frame height in pixels.
+     */
+    void setFrameSize(int width, int height)
+    {
+        if (frameWidth > 0)
+        {
+            frameWidth = width;
+            frameHeight = height;
+        }
     }
 
     @Override

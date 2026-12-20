@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.Canvas;
 import java.util.Arrays;
 import java.util.List;
 
@@ -32,7 +33,9 @@ import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
+import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.FilterKind;
@@ -130,6 +133,57 @@ final class AwtRenderBackendTest
             final int difference = ((expected >>> shift) & 0xFF) - ((actual >>> shift) & 0xFF);
             assertTrue(Math.abs(difference) <= 1, Integer.toHexString(actual));
         }
+    }
+
+    /**
+     * A switch of the logical frame size of the platform is followed at the next present: the frame, its capture and
+     * the filters take the new size, the parameters of the CRT are kept, and the frame presented last stays the one
+     * captured until then (ADR-0451, REQ-DISPLAY-012).
+     */
+    @Test
+    void testLogicalSizeSwitch()
+    {
+        final DisplayRequest crt = new DisplayRequest(ScreenMode.WINDOWED,
+                                                      null,
+                                                      null,
+                                                      ScalingPolicy.FIT,
+                                                      List.of(OutputFilter.CRT));
+        final HeadlessPlatform platform = new HeadlessPlatform(WIDTH, HEIGHT, crt, AwtRenderFixtures.SINK);
+        final Canvas canvas = new Canvas();
+        platform.setCapability(AwtSurface.class, () -> canvas);
+        final AwtRenderBackend switching = new AwtRenderBackend(platform);
+        platform.attach(switching);
+        switching.setParameter(OutputFilter.CRT, "scanline", 0.5F);
+        final TextureStore store = switching.getTextureStore();
+        final int green = store.create(2, 2, fill(2, 2, GREEN));
+        final CommandBuffer large = new CommandBuffer(WIDTH, HEIGHT, 1);
+        large.add(green, 0, 0, 2, 2).position((float) (WIDTH - 2), (float) (HEIGHT - 2));
+        switching.present(large);
+
+        final LogicalSize half = new LogicalSize(WIDTH / 2, HEIGHT / 2);
+        assertEquals(half, platform.setLogicalSize(half));
+        final int[] before = new int[WIDTH * HEIGHT];
+        switching.capture(FrameSource.LOGICAL, before);
+        assertEquals(GREEN, before[before.length - 1]);
+
+        final CommandBuffer small = new CommandBuffer(half.width(), half.height(), 1);
+        small.add(green, 0, 0, 2, 2).position((float) (half.width() - 2), (float) (half.height() - 2));
+        switching.present(small);
+        final int[] after = new int[half.width() * half.height() + 1];
+        after[after.length - 1] = WHITE;
+        switching.capture(FrameSource.LOGICAL, after);
+        assertEquals(GREEN, after[after.length - 2]);
+        assertEquals(BLACK, after[0]);
+        assertEquals(WHITE, after[after.length - 1]);
+        final int[] surface = new int[WIDTH * HEIGHT];
+        switching.capture(FrameSource.SURFACE, surface);
+        assertEquals(0.5F, switching.getParameter(OutputFilter.CRT, "scanline"), 0.0F);
+
+        assertEquals(new LogicalSize(WIDTH, HEIGHT), platform.setLogicalSize(new LogicalSize(WIDTH, HEIGHT)));
+        switching.present(large);
+        switching.capture(FrameSource.LOGICAL, before);
+        assertEquals(GREEN, before[before.length - 1]);
+        assertEquals(BLACK, before[after.length - 2]);
     }
 
     /**

@@ -107,6 +107,7 @@ Works now: the texts of a game by language with plural forms and placeholders ([
 
 - The game draws at a fixed logical resolution (for example 320 × 180) and the engine scales it to the window: keep the aspect ratio, whole multiples only (crisp pixel art), or stretch.
 - Windowed, borderless full-window and full-screen modes, with resolution and refresh-rate selection where the platform allows it, and the window size in windowed mode; the game reads what was actually applied.
+- A game switches its logical resolution between two scenes in the same window, for example a high resolution menu drawn one to one and a low resolution play scaled by two; the scaling, the output filters, the raster effects, the captures and the pointer follow, and a window too small for the larger frame refuses it so that the game draws for the size applied (available, [ADR-0451](decisions/0451-logical-frame-size-switched-between-scenes.md), `Platform.setLogicalSize`, example `LogicalSizeExample`).
 - Output filters on the final image: none (sharp pixels), smooth, `HQ2X` and `HQ3X` pixel-art upscaling, CRT effect with its settings; custom filters can be added, as shaders (with a vertex stage, settings and the frame count) or on the CPU, and existing CRT shaders of several passes loaded from their files.
 - Drawing is done in layers; several views can share the screen (split screen, minimap).
 - The world can be drawn zoomed in or out, by any factor, while the heads-up display keeps its size.

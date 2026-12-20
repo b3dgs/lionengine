@@ -48,7 +48,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * Contract suite of {@link Platform} (ADR-0018, ADR-0020, ADR-0031, ADR-0040, ADR-0045, ADR-0046, ADR-0121, ADR-0146,
- * REQ-FE-001, REQ-FE-003, REQ-RT-002, REQ-RT-008, REQ-PLATFORM-002, REQ-DISPLAY-007, REQ-IN-005).
+ * ADR-0451, REQ-FE-001, REQ-FE-003, REQ-RT-002, REQ-RT-008, REQ-PLATFORM-002, REQ-DISPLAY-007, REQ-IN-005).
  *
  * <p>
  * Published in the {@code platform-api} test JAR: every platform binds it by extending this class, creating a
@@ -149,7 +149,7 @@ public abstract class PlatformContract
     }
 
     /**
-     * The logical frame keeps its creation size; invalid creation arguments are rejected.
+     * The logical frame starts at its creation size; invalid creation arguments are rejected.
      */
     @Test
     void testLogicalFrame()
@@ -651,6 +651,74 @@ public abstract class PlatformContract
         {
             assertNotEquals(results.get(i - 1), results.get(i));
         }
+    }
+
+    /**
+     * The logical frame switches at once between two scenes: the geometry follows it, the window and the request do
+     * not change, and the display listeners are told (ADR-0451, REQ-DISPLAY-012).
+     */
+    @Test
+    void testLogicalSizeSwitch()
+    {
+        final DeliveringDriver driver = new DeliveringDriver();
+        final Platform platform = start(driver);
+        resize(platform, WIDTH * 2, HEIGHT * 2);
+        frame(platform);
+        final EffectiveResult before = platform.getEffectiveResult();
+        final List<EffectiveResult> results = new ArrayList<>();
+        platform.addDisplayListener(results::add);
+        final LogicalSize menu = new LogicalSize(WIDTH * 2, HEIGHT * 2);
+
+        assertEquals(menu, platform.setLogicalSize(menu));
+
+        assertEquals(WIDTH * 2, platform.getLogicalWidth());
+        assertEquals(HEIGHT * 2, platform.getLogicalHeight());
+        assertEquals(new PresentationGeometry(0, 0, WIDTH * 2, HEIGHT * 2, 1.0, 1.0),
+                     platform.getPresentationGeometry());
+        assertEquals(before.effective().windowSize(), platform.getEffectiveResult().effective().windowSize());
+        assertSame(before.requested(), platform.getEffectiveResult().requested());
+        frame(platform);
+        assertEquals(List.of(platform.getEffectiveResult()), results);
+        assertEquals(WIDTH * 2, platform.getSurfaceWidth());
+
+        final LogicalSize play = new LogicalSize(WIDTH, HEIGHT);
+        assertEquals(play, platform.setLogicalSize(play));
+        assertEquals(new PresentationGeometry(0, 0, WIDTH * 2, HEIGHT * 2, 2.0, 2.0),
+                     platform.getPresentationGeometry());
+        assertEquals(WIDTH, platform.getPresentationGeometry().toLogicalX(WIDTH * 2.0), 0.0);
+        frame(platform);
+        assertEquals(2, results.size());
+
+        assertEquals(play, platform.setLogicalSize(play));
+        frame(platform);
+        assertEquals(2, results.size());
+    }
+
+    /**
+     * A logical size larger than the surface and the creation size is refused, the current one kept; a smaller one is
+     * accepted (ADR-0451, REQ-DISPLAY-012).
+     */
+    @Test
+    void testLogicalSizeRefused()
+    {
+        final DeliveringDriver driver = new DeliveringDriver();
+        final Platform platform = start(driver);
+        resize(platform, WIDTH, HEIGHT);
+        frame(platform);
+        final PresentationGeometry geometry = platform.getPresentationGeometry();
+
+        assertEquals(new LogicalSize(WIDTH, HEIGHT), platform.setLogicalSize(new LogicalSize(WIDTH * 2, HEIGHT * 2)));
+        assertEquals(new LogicalSize(WIDTH, HEIGHT), platform.setLogicalSize(new LogicalSize(WIDTH, HEIGHT + 1)));
+        assertEquals(WIDTH, platform.getLogicalWidth());
+        assertEquals(HEIGHT, platform.getLogicalHeight());
+        assertEquals(geometry, platform.getPresentationGeometry());
+
+        final LogicalSize half = new LogicalSize(WIDTH / 2, HEIGHT / 2);
+        assertEquals(half, platform.setLogicalSize(half));
+        assertEquals(new PresentationGeometry(0, 0, WIDTH, HEIGHT, 2.0, 2.0), platform.getPresentationGeometry());
+        assertEquals(new LogicalSize(WIDTH, HEIGHT), platform.setLogicalSize(new LogicalSize(WIDTH, HEIGHT)));
+        assertThrows(IllegalArgumentException.class, () -> platform.setLogicalSize(null));
+        frame(platform);
     }
 
     /**

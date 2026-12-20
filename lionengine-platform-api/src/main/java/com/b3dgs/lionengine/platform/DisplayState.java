@@ -33,8 +33,8 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * Display state shared by the platform implementations: the surface size, the attached render backend, the supported
  * screen modes, the display modes, the window bounds, the display listeners, and the resolution of a request into its
  * effective result and presentation geometry (ADR-0006, ADR-0046, ADR-0060, ADR-0061, ADR-0102, ADR-0144,
- * REQ-DISPLAY-001, REQ-DISPLAY-002, REQ-DISPLAY-003, REQ-DISPLAY-004, REQ-DISPLAY-007, REQ-DISPLAY-008,
- * REQ-DISPLAY-011, REQ-FILTER-002).
+ * ADR-0451, REQ-DISPLAY-001, REQ-DISPLAY-002, REQ-DISPLAY-003, REQ-DISPLAY-004, REQ-DISPLAY-007, REQ-DISPLAY-008,
+ * REQ-DISPLAY-011, REQ-DISPLAY-012, REQ-FILTER-002).
  *
  * <p>
  * A platform declares the screen modes it supports with {@link #setSupported(java.util.Set)} and the display modes it
@@ -47,7 +47,8 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * on a platform whose windows the game cannot size ({@link #setFixedWindowSize(int, int)}), the scaling fallback
  * ({@code INTEGER} to {@code FIT}, ADR-0006) and the output filters: the effective filters are those the attached
  * backend supports, in the order requested, without {@code NONE}; the others are skipped and explained. The scaling
- * is computed on the current surface size and never changes the logical frame.
+ * is computed on the current surface size and logical frame size, and never changes the logical frame, which only
+ * {@link #setLogicalSize(LogicalSize)} switches (ADR-0451).
  * </p>
  *
  * <p>
@@ -104,10 +105,14 @@ public final class DisplayState
     /** Middle of the reason of a replaced filter, followed by the identifier of the filter used. */
     private static final String REASON_REPLACED = " not implemented by the render backend, ";
 
-    /** Logical frame width in pixels. */
-    private final int logicalWidth;
-    /** Logical frame height in pixels. */
-    private final int logicalHeight;
+    /** Logical frame width given at creation, the window width of a request without window size. */
+    private final int initialWidth;
+    /** Logical frame height given at creation, the window height of a request without window size. */
+    private final int initialHeight;
+    /** Current logical frame width in pixels. */
+    private int logicalWidth;
+    /** Current logical frame height in pixels. */
+    private int logicalHeight;
     /** Surface width in device pixels. */
     private int surfaceWidth;
     /** Surface height in device pixels. */
@@ -153,6 +158,8 @@ public final class DisplayState
         {
             throw new IllegalArgumentException("Invalid logical frame: " + logicalWidth + 'x' + logicalHeight);
         }
+        initialWidth = logicalWidth;
+        initialHeight = logicalHeight;
         this.logicalWidth = logicalWidth;
         this.logicalHeight = logicalHeight;
         surfaceWidth = logicalWidth;
@@ -169,6 +176,55 @@ public final class DisplayState
     {
         surfaceWidth = width;
         surfaceHeight = height;
+    }
+
+    /**
+     * Switches the logical frame size (ADR-0451, REQ-DISPLAY-012): accepted when each side fits in the larger of the
+     * surface and the logical frame given at creation, refused otherwise, the current size being kept. The window size
+     * of a request without one stays the logical frame size given at creation. When the size changes, the platform then
+     * resolves its request again.
+     *
+     * @param size The requested logical size (never {@code null}).
+     * @return The logical size applied: {@code size} when accepted, the current size when refused.
+     * @throws IllegalArgumentException If {@code size} is {@code null}.
+     * @since 11.0.0
+     */
+    public LogicalSize setLogicalSize(LogicalSize size)
+    {
+        if (size == null)
+        {
+            throw new IllegalArgumentException("Logical size must not be null");
+        }
+        final boolean fitsWidth = size.width() <= Math.max(surfaceWidth, initialWidth);
+        if (fitsWidth && size.height() <= Math.max(surfaceHeight, initialHeight))
+        {
+            logicalWidth = size.width();
+            logicalHeight = size.height();
+            return size;
+        }
+        return new LogicalSize(logicalWidth, logicalHeight);
+    }
+
+    /**
+     * Returns the current logical frame width.
+     *
+     * @return The width in pixels (positive).
+     * @since 11.0.0
+     */
+    public int getLogicalWidth()
+    {
+        return logicalWidth;
+    }
+
+    /**
+     * Returns the current logical frame height.
+     *
+     * @return The height in pixels (positive).
+     * @since 11.0.0
+     */
+    public int getLogicalHeight()
+    {
+        return logicalHeight;
     }
 
     /**
@@ -211,8 +267,8 @@ public final class DisplayState
 
     /**
      * Returns the window size applied for a requested one (ADR-0102, ADR-0144): the fixed window size if the platform
-     * set one ({@link #setFixedWindowSize(int, int)}); otherwise the logical frame size if none is requested, or the
-     * requested size with each side reduced to the window bounds.
+     * set one ({@link #setFixedWindowSize(int, int)}); otherwise the logical frame size given at creation if none is
+     * requested (ADR-0451), or the requested size with each side reduced to the window bounds.
      *
      * @param requested The requested window size, {@code null} for the logical frame size.
      * @return The effective window size (never {@code null}).
@@ -226,7 +282,7 @@ public final class DisplayState
         }
         else if (requested == null)
         {
-            selected = new WindowSize(logicalWidth, logicalHeight);
+            selected = new WindowSize(initialWidth, initialHeight);
         }
         else if (requested.width() <= maxWindowWidth && requested.height() <= maxWindowHeight)
         {

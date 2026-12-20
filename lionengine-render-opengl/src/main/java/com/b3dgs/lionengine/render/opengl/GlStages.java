@@ -70,6 +70,17 @@ final class GlStages
     }
 
     /**
+     * Follows a switch of the logical frame size (ADR-0451).
+     *
+     * @param width The logical frame width in pixels.
+     * @param height The logical frame height in pixels.
+     */
+    void resize(int width, int height)
+    {
+        normals.resize(width, height);
+    }
+
+    /**
      * Starts the stages and the normals of a frame.
      *
      * @param commands The render commands of the frame.
