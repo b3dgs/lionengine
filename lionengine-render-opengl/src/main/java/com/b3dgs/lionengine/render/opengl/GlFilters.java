@@ -68,6 +68,9 @@ final class GlFilters
     /** Values of the parameters of the CRT and of the registered custom filters, by identifier and kind. */
     private final Map<OutputFilter, FilterValues> values = new HashMap<>();
 
+    /** Program of the standard CRT, given the logical frame size. */
+    private final GlFilterProgram crtProgram;
+
     /**
      * Creates the filters.
      *
@@ -83,19 +86,26 @@ final class GlFilters
         this.version = version;
         final FilterValues crt = new FilterValues(FilterParameter.standard(OutputFilter.CRT));
         values.put(OutputFilter.CRT, crt);
-        programs.put(OutputFilter.CRT.id(),
-                     GlPassFilter.single(new GlFilterProgram(null,
-                                                             GlShaders.CRT_FRAGMENT,
-                                                             version,
-                                                             crt,
-                                                             frameWidth,
-                                                             frameHeight)));
+        crtProgram = new GlFilterProgram(null, GlShaders.CRT_FRAGMENT, version, crt, frameWidth, frameHeight);
+        programs.put(OutputFilter.CRT.id(), GlPassFilter.single(crtProgram));
         programs.put(OutputFilter.HQ2X.id(),
                      GlPassFilter.scaled(GlFilterProgram.hqx(Hqx.MIN_SCALE, version),
                                          PassScale.source(Hqx.MIN_SCALE)));
         programs.put(OutputFilter.HQ3X.id(),
                      GlPassFilter.scaled(GlFilterProgram.hqx(Hqx.MAX_SCALE, version),
                                          PassScale.source(Hqx.MAX_SCALE)));
+    }
+
+    /**
+     * Follows a switch of the logical frame size (ADR-0451): the CRT follows the rows of the new frame; the registered
+     * filters and the values of their parameters are kept.
+     *
+     * @param frameWidth The logical frame width in pixels.
+     * @param frameHeight The logical frame height in pixels.
+     */
+    void resize(int frameWidth, int frameHeight)
+    {
+        crtProgram.setFrameSize(frameWidth, frameHeight);
     }
 
     /**

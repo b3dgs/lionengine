@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.EffectiveResult;
+import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowSize;
@@ -86,6 +87,35 @@ final class LwjglDisplay
     private DisplayRequest request;
     /** {@code true} once the window realized the last request. */
     private boolean realized;
+
+    /**
+     * Reads the video modes and the work area of the primary monitor with GLFW, initialized for the reading only, then
+     * creates the display state and applies the initial request.
+     *
+     * @param glfw The GLFW functions.
+     * @param area The work area of the primary monitor, written.
+     * @param logicalWidth The logical frame width in pixels.
+     * @param logicalHeight The logical frame height in pixels.
+     * @param request The initial request.
+     * @return The display state.
+     */
+    static LwjglDisplay create(Glfw glfw, int[] area, int logicalWidth, int logicalHeight, DisplayRequest request)
+    {
+        final DisplayMode monitor;
+        final List<DisplayMode> modes;
+        glfw.init();
+        try
+        {
+            monitor = glfw.getVideoMode();
+            modes = glfw.getVideoModes();
+            glfw.getMonitorArea(area);
+        }
+        finally
+        {
+            glfw.terminate();
+        }
+        return new LwjglDisplay(logicalWidth, logicalHeight, modes, monitor, request);
+    }
 
     /**
      * Creates the display state and applies the initial request.
@@ -191,6 +221,50 @@ final class LwjglDisplay
         state.setWindowBounds(width, height);
         resolve();
         return !previous.equals(getWindowSize());
+    }
+
+    /**
+     * Returns the desktop mode: the video mode of the primary monitor when the platform was created.
+     *
+     * @return The desktop mode.
+     */
+    DisplayMode getDesktop()
+    {
+        return desktop;
+    }
+
+    /**
+     * Switches the logical frame size, then resolves the current request again (ADR-0451).
+     *
+     * @param size The requested size (never {@code null}).
+     * @return The size applied.
+     * @throws IllegalArgumentException If {@code size} is {@code null}.
+     */
+    LogicalSize setLogicalSize(LogicalSize size)
+    {
+        final LogicalSize applied = state.setLogicalSize(size);
+        resolve();
+        return applied;
+    }
+
+    /**
+     * Returns the logical frame width.
+     *
+     * @return The width in pixels.
+     */
+    int getLogicalWidth()
+    {
+        return state.getLogicalWidth();
+    }
+
+    /**
+     * Returns the logical frame height.
+     *
+     * @return The height in pixels.
+     */
+    int getLogicalHeight()
+    {
+        return state.getLogicalHeight();
     }
 
     /**

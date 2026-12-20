@@ -187,6 +187,7 @@ final class ViewPlatform implements Platform
   DisplayRequest apply(DisplayRequest request)
   EffectiveResult getEffectiveResult()
   PresentationGeometry getPresentationGeometry()
+  LogicalSize setLogicalSize(LogicalSize size)
   int getLogicalWidth()
   int getLogicalHeight()
   int getSurfaceWidth()

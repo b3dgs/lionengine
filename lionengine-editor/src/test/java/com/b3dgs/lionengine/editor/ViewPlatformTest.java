@@ -38,6 +38,7 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.LifecycleListener;
+import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowSize;
@@ -110,6 +111,21 @@ final class ViewPlatformTest
         assertEquals(HEIGHT, platform.getSurfaceHeight());
         assertEquals(new PresentationGeometry(0, 0, WIDTH, HEIGHT, 1.0, 1.0), platform.getPresentationGeometry());
         assertFalse(platform.getEffectiveResult().degraded());
+    }
+
+    /**
+     * The view keeps the logical frame of the editor: another logical size is refused (ADR-0451).
+     */
+    @Test
+    void testLogicalSize()
+    {
+        final LogicalSize current = new LogicalSize(WIDTH, HEIGHT);
+
+        assertEquals(current, platform.setLogicalSize(new LogicalSize(WIDTH / 2, HEIGHT / 2)));
+        assertEquals(current, platform.setLogicalSize(current));
+        assertEquals(WIDTH, platform.getLogicalWidth());
+        assertEquals(HEIGHT, platform.getLogicalHeight());
+        assertThrows(IllegalArgumentException.class, () -> platform.setLogicalSize(null));
     }
 
     /**

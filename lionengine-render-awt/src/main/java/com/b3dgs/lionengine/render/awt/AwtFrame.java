@@ -147,6 +147,26 @@ final class AwtFrame
     }
 
     /**
+     * Releases the graphics of the image, when the frame is replaced by one of another size (ADR-0451).
+     */
+    void dispose()
+    {
+        graphics.dispose();
+    }
+
+    /**
+     * Tells whether the frame has a size.
+     *
+     * @param frameWidth The width in pixels.
+     * @param frameHeight The height in pixels.
+     * @return {@code true} if the frame has that size.
+     */
+    boolean hasSize(int frameWidth, int frameHeight)
+    {
+        return width == frameWidth && height == frameHeight;
+    }
+
+    /**
      * Draws the entries of a buffer on the cleared frame, by ascending layer, then submission order, and runs its
      * stages between the entries of two layers (ADR-0209). An entry whose texture is not alive draws nothing.
      *

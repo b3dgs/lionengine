@@ -38,6 +38,7 @@ import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.ColorEffect;
@@ -174,6 +175,31 @@ final class GameWiringTest
         frame();
 
         assertEquals(List.of("enter", "render", "update released", "render"), scene.getEvents());
+    }
+
+    /**
+     * The command buffer follows a switch of the logical frame size of the platform at the next render, before the
+     * scene renders into it (ADR-0451, REQ-DISPLAY-012).
+     */
+    @Test
+    void testLogicalSizeSwitch()
+    {
+        final InputState input = new InputState(new BindingsBuilder().bind(JUMP, Key.SPACE).build());
+        final RecordingScene scene = new RecordingScene(wiring, input);
+        wiring.start(scene);
+        frame();
+        final LogicalSize half = new LogicalSize(WIDTH / 2, HEIGHT / 2);
+
+        assertEquals(WIDTH, backend.getLastFrame().get(0).getViewport().width());
+
+        assertEquals(half, platform.setLogicalSize(half));
+        frame();
+
+        assertEquals(1, backend.getLastFrame().size());
+        assertEquals(WIDTH / 2, backend.getLastFrame().get(0).getViewport().width());
+        assertEquals(HEIGHT / 2, backend.getLastFrame().get(0).getViewport().height());
+        frame();
+        assertEquals(WIDTH / 2, backend.getLastFrame().get(0).getViewport().width());
     }
 
     /**

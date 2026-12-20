@@ -43,6 +43,7 @@ import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.platform.LifecycleListener;
+import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.MulticastLock;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformEvent;
@@ -185,10 +186,6 @@ public final class AndroidPlatform implements Platform
     private final Activity activity;
     /** Log sink. */
     private final LogSink logSink;
-    /** Logical frame width in pixels. */
-    private final int logicalWidth;
-    /** Logical frame height in pixels. */
-    private final int logicalHeight;
     /** Display state. */
     private final AndroidDisplay display;
     /** Surface of the activity. */
@@ -254,8 +251,6 @@ public final class AndroidPlatform implements Platform
         }
         checkMainThread();
         this.activity = activity;
-        this.logicalWidth = logicalWidth;
-        this.logicalHeight = logicalHeight;
         this.logSink = logSink;
         view = new AndroidView(activity);
         screen = new AndroidScreen(activity, view);
@@ -862,16 +857,37 @@ public final class AndroidPlatform implements Platform
         return display.getGeometry();
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Applied at once on the runtime thread; the result is posted to the display listeners when the size changes and
+     * the platform is started.
+     * </p>
+     */
+    @Override
+    public LogicalSize setLogicalSize(LogicalSize size)
+    {
+        final int width = display.getLogicalWidth();
+        final int height = display.getLogicalHeight();
+        final LogicalSize applied = display.setLogicalSize(size);
+        if (inbox != null && (applied.width() != width || applied.height() != height))
+        {
+            display.post(inbox);
+        }
+        return applied;
+    }
+
     @Override
     public int getLogicalWidth()
     {
-        return logicalWidth;
+        return display.getLogicalWidth();
     }
 
     @Override
     public int getLogicalHeight()
     {
-        return logicalHeight;
+        return display.getLogicalHeight();
     }
 
     @Override

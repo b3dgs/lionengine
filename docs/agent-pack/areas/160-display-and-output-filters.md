@@ -27,7 +27,16 @@
 - Example: `WindowSizeExample`
 - Since: 11.0.0
 
-`new DisplayRequest(ScreenMode.WINDOWED, null, new WindowSize(width, height), scaling, filters)`, at the platform creation or with `apply`: the size of the window content in device pixels (`null`: the logical frame size), applied at the next frame boundary in `WINDOWED` only and kept by the full-screen modes for the return to a window; the logical frame never changes, the scaling policy fits it to the new surface; a size larger than the screen is reduced to the largest window and reported as `degraded` with the reason; where the system sizes the window (Android), the platform sets it with `DisplayState.setFixedWindowSize`, every request resolves to it and a different size is reported (ADR-0144); tests: `HeadlessPlatform.setWindowBounds` (REQ-DISPLAY-011, ADR-0102)
+`new DisplayRequest(ScreenMode.WINDOWED, null, new WindowSize(width, height), scaling, filters)`, at the platform creation or with `apply`: the size of the window content in device pixels (`null`: the logical frame size), applied at the next frame boundary in `WINDOWED` only and kept by the full-screen modes for the return to a window; a window size never changes the logical frame, the scaling policy fits it to the new surface; a size larger than the screen is reduced to the largest window and reported as `degraded` with the reason; where the system sizes the window (Android), the platform sets it with `DisplayState.setFixedWindowSize`, every request resolves to it and a different size is reported (ADR-0144); tests: `HeadlessPlatform.setWindowBounds` (REQ-DISPLAY-011, ADR-0102)
+
+## Switch the logical frame size between two scenes (a high resolution menu, a low resolution play)
+
+- Module: `platform-api` (desktop: `platform-awt`, `platform-lwjgl`; `platform-android`; tests: `test-support`), `render-api`
+- Types: `LogicalSize`, `Platform`, `CommandBuffer`, `DisplayState`
+- Example: `LogicalSizeExample`
+- Since: 11.0.0
+
+`LogicalSize applied = platform.setLogicalSize(new LogicalSize(640, 480))` between two frames (update step, or render callback before the frame is written), then `commands.resize(applied.width(), applied.height())` (`GameWiring` resizes its own buffer); applied at once: `getLogicalWidth/Height`, the presentation geometry and the pointer mapping follow, the render backend sizes its frame, filters and captures again at the next present, keeping its registered filters and their parameters; the window and the request do not change (a `WINDOWED` request without window size keeps the window of the creation size); a size larger than both the surface and the creation size is refused and the current one returned, so the game draws for the size applied; the display listeners get the result when the size changes; the editor view refuses any switch (REQ-DISPLAY-012, ADR-0451)
 
 ## Request output filters and learn which ones were applied
 

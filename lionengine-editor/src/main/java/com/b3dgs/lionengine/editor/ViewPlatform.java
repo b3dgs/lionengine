@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.LifecycleListener;
+import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PlatformListeners;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
@@ -317,6 +318,24 @@ public final class ViewPlatform implements Platform
     public PresentationGeometry getPresentationGeometry()
     {
         return display.getGeometry();
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * The view keeps the logical frame of the editor, the size of its captures (ADR-0451): any other size is refused
+     * and the current one returned.
+     * </p>
+     */
+    @Override
+    public LogicalSize setLogicalSize(LogicalSize size)
+    {
+        if (size == null)
+        {
+            throw new IllegalArgumentException("Logical size must not be null");
+        }
+        return new LogicalSize(logicalWidth, logicalHeight);
     }
 
     @Override

@@ -58,9 +58,11 @@ final class GlRasterProgram
     /** Values the program holds for {@link #UNIFORMS}, two per uniform. */
     private final float[] values = new float[UNIFORMS.length * 2];
     /** Logical frame width in pixels. */
-    private final int width;
+    private int width;
     /** Logical frame height in pixels. */
-    private final int height;
+    private int height;
+    /** Whether the frame uniform no longer matches the logical frame size, after a switch (ADR-0451). */
+    private boolean frameChanged;
     /** Vertex shader source. */
     private final String vertex;
     /** Fragment shader source. */
@@ -89,6 +91,20 @@ final class GlRasterProgram
         this.height = height;
         vertex = GlShaders.vertexHeader(version) + GlShaders.RASTER_VERTEX;
         fragment = GlShaders.rasterFragmentHeader(version) + GlShaders.RASTER_FRAGMENT;
+    }
+
+    /**
+     * Follows a switch of the logical frame size (ADR-0451); the objects of the context sized by it are made again at
+     * their next use.
+     *
+     * @param frameWidth The logical frame width in pixels.
+     * @param frameHeight The logical frame height in pixels.
+     */
+    void resize(int frameWidth, int frameHeight)
+    {
+        width = frameWidth;
+        height = frameHeight;
+        frameChanged = true;
     }
 
     /**
@@ -121,7 +137,14 @@ final class GlRasterProgram
         else
         {
             gl.glUseProgram(program);
+            if (frameChanged)
+            {
+                gl.glUniform2f(gl.glGetUniformLocation(program, GlShaders.FRAME),
+                               (float) (2.0 / width),
+                               (float) (2.0 / height));
+            }
         }
+        frameChanged = false;
     }
 
     /**

@@ -5,8 +5,8 @@
 - Owner: project owner
 - Roadmap phase: Phase 2 (after the first rendering backend), see `roadmap.md`
 - Affected modules: `platform-api`, `platform-awt`, `platform-lwjgl`, `render-api`, `render-awt`, `render-opengl`, `platform-android`, `test-support`, `examples`
-- Requirements: `REQ-DISPLAY-001` to `REQ-DISPLAY-009`, `REQ-DISPLAY-011`, `REQ-PLATFORM-001`, `REQ-PLATFORM-002`
-- Applicable ADRs: [`ADR-0144`](../decisions/0144-android-screen-modes-display-modes-and-gpu-scale2x.md) (Android), [`ADR-0002`](../decisions/0002-display-modes-resolution-and-output-filtering.md), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0008`](../decisions/0008-awt-desktop-implementer-of-platform-api.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0022`](../decisions/0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md), [`ADR-0025`](../decisions/0025-filter-implementation-shaders-and-display-settings.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md), [`ADR-0049`](../decisions/0049-interface-catalog-and-contract-skeleton.md), [`ADR-0060`](../decisions/0060-screen-mode-capability-fallback-display-listener-awt-modes.md), [`ADR-0061`](../decisions/0061-display-mode-list-nearest-selection-awt-full-screen-only.md), [`ADR-0165`](../decisions/0165-gdi-pipeline-of-java2d-on-windows-for-the-awt-platform.md) (Java2D pipeline on Windows)
+- Requirements: `REQ-DISPLAY-001` to `REQ-DISPLAY-009`, `REQ-DISPLAY-011`, `REQ-DISPLAY-012`, `REQ-PLATFORM-001`, `REQ-PLATFORM-002`
+- Applicable ADRs: [`ADR-0451`](../decisions/0451-logical-frame-size-switched-between-scenes.md) (logical frame switched between scenes), [`ADR-0144`](../decisions/0144-android-screen-modes-display-modes-and-gpu-scale2x.md) (Android), [`ADR-0002`](../decisions/0002-display-modes-resolution-and-output-filtering.md), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0008`](../decisions/0008-awt-desktop-implementer-of-platform-api.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0022`](../decisions/0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md), [`ADR-0025`](../decisions/0025-filter-implementation-shaders-and-display-settings.md), [`ADR-0031`](../decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md), [`ADR-0049`](../decisions/0049-interface-catalog-and-contract-skeleton.md), [`ADR-0060`](../decisions/0060-screen-mode-capability-fallback-display-listener-awt-modes.md), [`ADR-0061`](../decisions/0061-display-mode-list-nearest-selection-awt-full-screen-only.md), [`ADR-0165`](../decisions/0165-gdi-pipeline-of-java2d-on-windows-for-the-awt-platform.md) (Java2D pipeline on Windows)
 - Open questions involved: none (multi-monitor and HiDPI scope of version 11: [`ADR-0043`](../decisions/0043-display-v11-scope-default-monitor-device-pixels.md))
 
 ## Objective
@@ -25,7 +25,7 @@ Output filtering (see [`output-filtering.md`](output-filtering.md)); monitor sel
 - Logical resolution independent of the display mode; scaling policy `FIT` (default), `INTEGER` (opt-in, falls back to `FIT` when the surface is smaller than the logical frame) or `STRETCH`.
 - The platform owns these settings (ADR-0046): its configuration and `DisplayRequest` carry the screen mode, display mode, scaling policy and filter chain, and `EffectiveResult` reports them all. The presentation geometry (the surface rectangle, in device pixels, where the logical frame is presented, and the scale on each axis) is recomputed at the frame boundary of every change and read by render backends and input adapters.
 - Apply returns the accepted request without blocking; the effective result (requested vs effective per field, `degraded` flag, reason) is delivered through the inbox at the frame boundary where it is applied, and stays readable as the current state.
-- A surface resize is a platform event: the logical frame never changes, the scaling is recomputed at the next frame boundary (ADR-0031).
+- A surface resize is a platform event: the logical frame never changes, the scaling is recomputed at the next frame boundary (ADR-0031). The game alone switches the logical frame, between two scenes (ADR-0451).
 - Simulation state is never touched.
 
 ## Envisaged APIs / contracts
@@ -39,8 +39,9 @@ Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.m
 3. Scaling policies and resize handling (`REQ-DISPLAY-004`, `REQ-DISPLAY-007`, `REQ-PLATFORM-002`). The scaling function (`FrameScaling` of `render-api`) and the resize of the headless platform were brought forward by [`platform-and-rendering.md`](platform-and-rendering.md) batch 1 (2026-11-24); this batch keeps the resize handling of `platform-awt`.
 4. Review of the settings and HiDPI constraints (`REQ-DISPLAY-009`).
 5. Window size of the windowed screen mode (`REQ-DISPLAY-011`, [ADR-0102](../decisions/0102-window-size-of-the-windowed-screen-mode.md)), asked by the owner before the first showcase game.
+6. Logical frame size switched between two scenes (`REQ-DISPLAY-012`, [ADR-0451](../decisions/0451-logical-frame-size-switched-between-scenes.md)), the engine change request #1399 of Lionheart Remake.
 
-## State (2026-12-03)
+## State (2026-12-20)
 
 Batch 1 (2026-11-26), screen modes and the display event, with the example `ScreenModeExample` and its API-index row. The details this page leaves open follow ADR-0060 (owner delegation), within this page, ADR-0006 and ADR-0046:
 - Capability query: `Platform.isSupported(ScreenMode)`, fixed while the platform lives, at least one mode supported, `null` refused.
@@ -77,6 +78,12 @@ Batch 5 (2026-11-30), window size of the windowed screen mode, with the example 
 - Headless platform: the surface starts at the window size of a `WINDOWED` initial request; a change is posted as a resize at the frame boundary; `HeadlessPlatform.setWindowBounds(width, height)` sets fake bounds.
 - Tests: `DisplayStateTest` (`testWindowSize`, `testInvalidWindowSize`), `HeadlessPlatformTest.testWindowSize`, `AwtDisplayTest` (`testWindowSize`, `testMaxContent`), platform test `AwtPlatformWindowTest.testWindowSize`, `WindowSizeExampleTest`.
 
+Batch 6 (2026-12-20), logical frame size switched between two scenes, with the example `LogicalSizeExample` and its API-index row. Decisions and details in ADR-0451:
+- Call: `LogicalSize applied = platform.setLogicalSize(new LogicalSize(width, height))`, applied at once on the runtime thread, between two frames; `getLogicalWidth()` and `getLogicalHeight()` give the current size. A size is accepted when each side fits in the larger of the surface and the logical frame given at creation, refused otherwise, the current size returned. The display listeners get the current result when the size changes.
+- What follows: the geometry (scaling, `INTEGER` fallback, pointer and touch mapping) at once; at the next present, the frame of `render-awt` and `render-opengl`, their filter buffers and the rows of the CRT, the registered filters and the values of their parameters kept; a `LOGICAL` capture has the size of the frame presented last. The window, the screen mode, the display mode and the request do not change: a `WINDOWED` request without window size keeps the window of the creation size.
+- Command buffer: `CommandBuffer.resize(width, height)` sets its default viewport and the height of its line tables, and clears it; `GameWiring` resizes its buffer before the render that follows a switch. The view of the editor refuses any switch.
+- Tests: `PlatformContract` (`testLogicalSizeSwitch`, `testLogicalSizeRefused`) on the headless, AWT and LWJGL platforms; `DisplayStateTest.testLogicalSize`; `CommandBufferTest.testResize`; `AwtRenderBackendTest.testLogicalSizeSwitch`; `GlRenderBackendTest.testLogicalSizeSwitch`; `GameWiringTest.testLogicalSizeSwitch`; `ViewPlatformTest.testLogicalSize`; `LogicalSizeExampleTest`.
+
 Java2D pipeline of `platform-awt` on Windows (2026-12-03, [ADR-0165](../decisions/0165-gdi-pipeline-of-java2d-on-windows-for-the-awt-platform.md), `OQ-182`): `AwtPlatform` sets `sun.java2d.d3d=false` when its class initializes, unless the application set a value, so that Java2D presents with its GDI pipeline; with the Direct3D pipeline the window stayed black after `FULL_SCREEN` → `WINDOWED`. The rule is `AwtPlatform.isDirect3dTurnedOff`, tested by `AwtPlatformTest` (`testDirect3dTurnedOff`, and `testDirect3dPropertyApplied`, which the Windows job of the CI also runs). An application that starts AWT before it creates the platform sets the property itself. Checked by the owner on Windows with every showcase game, CRT included; the Direct3D pipeline itself is not tested.
 
 Android platform (2026-12-01, [`android-frontend.md`](android-frontend.md) batch 5, ADR-0144): every screen mode is supported; `WINDOWED` shows the system bars, `FULL_WINDOW` and `FULL_SCREEN` hide them, and the surface stays clear of the display cutout; the system sizes the window, so the window size of `WINDOWED` is the one it gives, through the new `DisplayState.setFixedWindowSize(width, height)`, and a different requested size is reported as `"Window size 640x480 not available, 2274x1080 used"`; the display modes are those of the device (from API 23 the modes of the system, the size in the orientation of the display at the creation; below, the real size at each supported refresh rate); in `FULL_SCREEN` the window asks the system for the selected mode, which may keep another one: the result reports the mode in effect, read again at each change of the display, with `"Display mode ... not applied by the system, ... in effect"` while it differs. The display examples are headless or desktop; `DisplayModesAndroid` shows the full screen at the fastest refresh rate on a device.
@@ -104,8 +111,8 @@ Pixels, Hz, bits; world units unchanged. Own value types with `int` fields only.
 
 ## Acceptance criteria
 
-- [x] Requirements covered (`REQ-DISPLAY-001` to `REQ-DISPLAY-009`, `REQ-DISPLAY-011`; `REQ-PLATFORM-002` partial until a backend can lose its context).
-- [x] API proposed in the pull requests of the batches (#938, #939) and merged under the owner's delegation (ADR-0060, ADR-0061); window size approved by the owner (ADR-0102).
+- [x] Requirements covered (`REQ-DISPLAY-001` to `REQ-DISPLAY-009`, `REQ-DISPLAY-011`, `REQ-DISPLAY-012`; `REQ-PLATFORM-002` partial until a backend can lose its context).
+- [x] API proposed in the pull requests of the batches (#938, #939) and merged under the owner's delegation (ADR-0060, ADR-0061); window size approved by the owner (ADR-0102); logical frame switch shaped by ADR-0451 under the change request #1399.
 - [x] Automated tests added and passing.
 - [x] Complete Javadoc.
 - [x] Headless example (list capabilities, request a mode, print the effective result), API-index entry, traceability updated.
@@ -115,9 +122,9 @@ Pixels, Hz, bits; world units unchanged. Own value types with `int` fields only.
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 110
 phase: 2
-modules: `platform-api`, `platform-awt`, `render-api`
+modules: `platform-api`, `platform-awt`, `render-api`, `render-awt`, `render-opengl`
 requirements: REQ-DISPLAY-*
-batches: 5
-done: 1 (2026-11-26, #938), 2 (2026-11-26, #939), 3 (2026-11-26, #940), 4 (2026-11-26, #941), 5 (2026-11-30, ADR-0102); Java2D pipeline on Windows (2026-12-03, ADR-0165)
+batches: 6
+done: 1 (2026-11-26, #938), 2 (2026-11-26, #939), 3 (2026-11-26, #940), 4 (2026-11-26, #941), 5 (2026-11-30, ADR-0102), 6 (2026-12-20, ADR-0451); Java2D pipeline on Windows (2026-12-03, ADR-0165)
 remaining: none
 -->

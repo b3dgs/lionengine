@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.EffectiveResult;
+import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowSize;
@@ -224,6 +225,40 @@ final class AwtDisplay
     }
 
     /**
+     * Switches the logical frame size, then resolves the current request again (ADR-0451).
+     *
+     * @param size The requested size (never {@code null}).
+     * @return The size applied.
+     * @throws IllegalArgumentException If {@code size} is {@code null}.
+     */
+    LogicalSize setLogicalSize(LogicalSize size)
+    {
+        final LogicalSize applied = state.setLogicalSize(size);
+        resolve();
+        return applied;
+    }
+
+    /**
+     * Returns the logical frame width.
+     *
+     * @return The width in pixels.
+     */
+    int getLogicalWidth()
+    {
+        return state.getLogicalWidth();
+    }
+
+    /**
+     * Returns the logical frame height.
+     *
+     * @return The height in pixels.
+     */
+    int getLogicalHeight()
+    {
+        return state.getLogicalHeight();
+    }
+
+    /**
      * Applies a new surface size and resolves the request again.
      *
      * @param width The surface width in device pixels.
@@ -308,6 +343,17 @@ final class AwtDisplay
     {
         state.setBackend(backend);
         resolve();
+    }
+
+    /**
+     * Returns the refresh rate of the display mode in effect.
+     *
+     * @param unknown The rate returned when the display mode does not report it, in Hz.
+     * @return The refresh rate in Hz.
+     */
+    int getRefreshRate(int unknown)
+    {
+        return current.isRefreshRateKnown() ? current.refreshRate() : unknown;
     }
 
     /**

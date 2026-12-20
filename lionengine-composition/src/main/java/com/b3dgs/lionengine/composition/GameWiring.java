@@ -37,7 +37,8 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * The constructor attaches the render backend to the platform and creates the {@link GameLoop}, its
  * {@link SceneManager} and the {@link CommandBuffer} of the logical frame of the platform. The update callback of the
  * loop advances every input state added with {@link #addInput(InputState)}, in the order they were added, then updates
- * the scene manager; the render callback clears the command buffer, renders the scene manager into it and presents it
+ * the scene manager; the render callback sizes the command buffer to the logical frame of the platform when a scene
+ * switched it (ADR-0451), clears it, renders the scene manager into it and presents it
  * through the backend. An optional {@link LoopHook} set with {@link #setLoopHook(LoopHook)} is called at the start of
  * each step, before the input states advance, and around each render (ADR-0153). The game creates its input
  * adapters, audio backend and loaders with {@link #getInbox()} (step 4), adds its input states, attaches its audio
@@ -76,6 +77,25 @@ public final class GameWiring
         hook.get().beforeStep();
         inputs.advance();
         scenes.update(stepSeconds);
+    }
+
+    /**
+     * Sizes the commands to the logical frame of the platform when a scene switched it (ADR-0451).
+     *
+     * @param commands The command buffer of the frame.
+     * @param platform The platform.
+     * @param size The logical frame width and height the commands have, updated.
+     */
+    private static void follow(CommandBuffer commands, Platform platform, int[] size)
+    {
+        final int width = platform.getLogicalWidth();
+        final int height = platform.getLogicalHeight();
+        if (size[0] != width || size[1] != height)
+        {
+            commands.resize(width, height);
+            size[0] = width;
+            size[1] = height;
+        }
     }
 
     /**
@@ -163,6 +183,10 @@ public final class GameWiring
         final CommandBuffer buffer = new CommandBuffer(platform.getLogicalWidth(),
                                                        platform.getLogicalHeight(),
                                                        commandCapacity);
+        final int[] size =
+        {
+            platform.getLogicalWidth(), platform.getLogicalHeight()
+        };
         final SceneManager manager = scenes;
         final InputStates states = inputs;
         final LoopHookSlot slot = hookSlot;
@@ -170,7 +194,11 @@ public final class GameWiring
                             clock,
                             log,
                             step -> update(slot, states, manager, step),
-                            (alpha, delta) -> render(slot, buffer, manager, backend, alpha, delta));
+                            (alpha, delta) ->
+                            {
+                                follow(buffer, platform, size);
+                                render(slot, buffer, manager, backend, alpha, delta);
+                            });
         platform.attach(backend);
         this.platform = platform;
         commands = buffer;
@@ -299,7 +327,9 @@ public final class GameWiring
      * Returns the command buffer of the frame, cleared before each render and presented after it; the scenes add their
      * commands to it.
      *
-     * @return The command buffer, the size of the logical frame of the platform (never {@code null}).
+     * @return The command buffer, the size of the logical frame of the platform, resized before the render that follows
+     *         a switch of that size ({@link Platform#setLogicalSize(com.b3dgs.lionengine.platform.LogicalSize)},
+     *         ADR-0451) (never {@code null}).
      */
     public CommandBuffer getCommands()
     {

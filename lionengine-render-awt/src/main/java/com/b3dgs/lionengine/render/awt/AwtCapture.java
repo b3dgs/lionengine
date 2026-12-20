@@ -85,10 +85,6 @@ final class AwtCapture
     private final Color bars;
     /** Identity transform, to draw in device pixels. */
     private final AffineTransform identity = new AffineTransform();
-    /** Logical frame width in pixels. */
-    private final int logicalWidth;
-    /** Logical frame height in pixels. */
-    private final int logicalHeight;
     /** Geometry of the last present, {@code null} before the first one. */
     private PresentationGeometry geometry;
     /** Effective chain of the last present. */
@@ -112,16 +108,12 @@ final class AwtCapture
      * @param canvas The canvas of the surface.
      * @param filters The filters of the renderer.
      * @param bars The color of the surface outside the presented frame.
-     * @param logicalWidth The logical frame width in pixels.
-     * @param logicalHeight The logical frame height in pixels.
      */
-    AwtCapture(Canvas canvas, AwtFilters filters, Color bars, int logicalWidth, int logicalHeight)
+    AwtCapture(Canvas canvas, AwtFilters filters, Color bars)
     {
         this.canvas = canvas;
         this.filters = filters;
         this.bars = bars;
-        this.logicalWidth = logicalWidth;
-        this.logicalHeight = logicalHeight;
     }
 
     /**
@@ -161,8 +153,8 @@ final class AwtCapture
             throw new IllegalStateException(ERROR_NOT_PRESENTED);
         }
         final boolean logical = source == FrameSource.LOGICAL;
-        final int width = logical ? logicalWidth : surfaceWidth;
-        final int height = logical ? logicalHeight : surfaceHeight;
+        final int width = logical ? frame.getWidth() : surfaceWidth;
+        final int height = logical ? frame.getHeight() : surfaceHeight;
         final int count = width * height;
         if (target.length < count)
         {

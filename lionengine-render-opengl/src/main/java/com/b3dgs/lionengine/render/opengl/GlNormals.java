@@ -95,9 +95,9 @@ final class GlNormals implements GlStrips
     /** Viewport of the batch: x, y, width, height; width {@code -1} when none. */
     private final int[] box = new int[QUADRUPLE];
     /** Logical frame width in pixels. */
-    private final int width;
+    private int width;
     /** Logical frame height in pixels. */
-    private final int height;
+    private int height;
     /** Source of the vertex shader, with its header. */
     private final String vertex;
     /** Source of the fragment shader, with its header. */
@@ -139,6 +139,19 @@ final class GlNormals implements GlStrips
         this.height = height;
         vertex = GlShaders.vertexHeader(version) + GlShaders.NORMAL_VERTEX;
         fragment = GlShaders.fragmentHeader(version) + GlShaders.NORMAL_FRAGMENT;
+    }
+
+    /**
+     * Follows a switch of the logical frame size (ADR-0451); the objects of the context sized by it are made again at
+     * their next use.
+     *
+     * @param frameWidth The logical frame width in pixels.
+     * @param frameHeight The logical frame height in pixels.
+     */
+    void resize(int frameWidth, int frameHeight)
+    {
+        width = frameWidth;
+        height = frameHeight;
     }
 
     /**

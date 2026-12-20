@@ -96,8 +96,6 @@ public final class CommandBuffer
 
     /** Capacity growth factor. */
     private static final int GROWTH = 2;
-    /** Error message of a setter without entry. */
-    private static final String ERROR_NO_ENTRY = "No entry added since the last clear";
     /** Color channels of a {@code 0xRRGGBB} value. */
     private static final int RGB = 0xFFFFFF;
     /** Name of a line table, for the message of a refusal. */
@@ -183,6 +181,24 @@ public final class CommandBuffer
     }
 
     /**
+     * Sets the logical frame size of the buffer, the size of its default viewport and the height its line tables must
+     * cover, after a switch of the logical frame of the platform between two scenes (ADR-0451, REQ-DISPLAY-012); then
+     * removes every entry, stage and viewport, as {@link #clear()}. The size given at creation, or to the last resize,
+     * is the width and height of the viewport of an entry added without one ({@link #getViewportWidth(int)}). The
+     * capacity is kept, and nothing is allocated.
+     *
+     * @param logicalWidth The logical frame width in pixels (positive).
+     * @param logicalHeight The logical frame height in pixels (positive).
+     * @throws IllegalArgumentException If a size is not positive; nothing changes then.
+     * @since 11.0.0
+     */
+    public void resize(int logicalWidth, int logicalHeight)
+    {
+        viewports.resize(logicalWidth, logicalHeight);
+        clear();
+    }
+
+    /**
      * Sets the viewport of the entries added from now on, and of the stages: the rectangle that clips and offsets them,
      * and the zoom they are drawn at ({@link Viewport}, ADR-0351).
      *
@@ -257,7 +273,7 @@ public final class CommandBuffer
      */
     public CommandBuffer position(float x, float y)
     {
-        final int entry = last();
+        final int entry = CommandChecks.last(size);
         positionX[entry] = x;
         positionY[entry] = y;
         return this;
@@ -273,7 +289,7 @@ public final class CommandBuffer
      */
     public CommandBuffer scale(float x, float y)
     {
-        final int entry = last();
+        final int entry = CommandChecks.last(size);
         scaleX[entry] = x;
         scaleY[entry] = y;
         return this;
@@ -288,7 +304,7 @@ public final class CommandBuffer
      */
     public CommandBuffer rotation(float degrees)
     {
-        rotations[last()] = degrees;
+        rotations[CommandChecks.last(size)] = degrees;
         return this;
     }
 
@@ -303,7 +319,7 @@ public final class CommandBuffer
      */
     public CommandBuffer pivot(float x, float y)
     {
-        final int entry = last();
+        final int entry = CommandChecks.last(size);
         pivotX[entry] = x;
         pivotY[entry] = y;
         return this;
@@ -319,7 +335,7 @@ public final class CommandBuffer
      */
     public CommandBuffer tint(int argb)
     {
-        tints[last()] = argb;
+        tints[CommandChecks.last(size)] = argb;
         return this;
     }
 
@@ -338,7 +354,7 @@ public final class CommandBuffer
         {
             throw new IllegalArgumentException("Alpha outside [0, 1]: " + alpha);
         }
-        alphas[last()] = alpha;
+        alphas[CommandChecks.last(size)] = alpha;
         return this;
     }
 
@@ -351,7 +367,7 @@ public final class CommandBuffer
      */
     public CommandBuffer layer(int layer)
     {
-        layers[last()] = layer;
+        layers[CommandChecks.last(size)] = layer;
         order.invalidate();
         return this;
     }
@@ -370,7 +386,7 @@ public final class CommandBuffer
         {
             throw new IllegalArgumentException("Blend mode must not be null");
         }
-        blends[last()] = (byte) mode.ordinal();
+        blends[CommandChecks.last(size)] = (byte) mode.ordinal();
         return this;
     }
 
@@ -391,7 +407,7 @@ public final class CommandBuffer
      */
     public CommandBuffer normalMap(int texture)
     {
-        normalMaps[last()] = texture;
+        normalMaps[CommandChecks.last(size)] = texture;
         return this;
     }
 
@@ -418,7 +434,7 @@ public final class CommandBuffer
      */
     public CommandBuffer raster(int indexMap, int linePalette)
     {
-        final int entry = last();
+        final int entry = CommandChecks.last(size);
         rasters[entry] = ((long) indexMap << Integer.SIZE) | (linePalette & HANDLE_MASK);
         return this;
     }
@@ -451,7 +467,7 @@ public final class CommandBuffer
         CommandChecks.given(table, NAME_TABLE);
         CommandChecks.given(wrap, "Wrap mode");
         CommandChecks.positive(width, "Line width");
-        lines.set(last(), table, width, wrap);
+        lines.set(CommandChecks.last(size), table, width, wrap);
         return this;
     }
 
@@ -964,21 +980,6 @@ public final class CommandBuffer
         final int viewport = entryViewports[entry];
         target.readViewport(viewports, viewport);
         lines.read(entry, target);
-    }
-
-    /**
-     * Returns the last entry.
-     *
-     * @return The index of the last entry.
-     * @throws IllegalStateException If no entry was added since the last clear.
-     */
-    private int last()
-    {
-        if (size == 0)
-        {
-            throw new IllegalStateException(ERROR_NO_ENTRY);
-        }
-        return size - 1;
     }
 
     /**

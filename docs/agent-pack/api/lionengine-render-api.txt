@@ -15,6 +15,7 @@ final class CommandBuffer
   static final int NO_RASTER
   CommandBuffer(int logicalWidth, int logicalHeight, int capacity)
   void clear()
+  void resize(int logicalWidth, int logicalHeight)
   void setViewport(Viewport viewport)
   void resetViewport()
   CommandBuffer add(int texture, int x, int y, int width, int height)

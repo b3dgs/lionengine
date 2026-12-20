@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.ManualLoopDriver;
+import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.ColorEffect;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -684,6 +685,57 @@ final class GlRenderBackendTest
         }, gl.getUniform(crt.program(), GlShaders.OUTPUT_SIZE), EPSILON);
         assertEquals(0, result.framebuffer());
         assertEquals(scale.program(), result.program());
+    }
+
+    /**
+     * A switch of the logical frame size of the platform is followed at the next present: the sprites are drawn into a
+     * frame of the new size, the frame uniform and the frame size of the CRT follow it, and the presentation scales it
+     * to the same surface (ADR-0451, REQ-DISPLAY-012).
+     */
+    @Test
+    void testLogicalSizeSwitch()
+    {
+        final HeadlessPlatform platform = attach(List.of(OutputFilter.CRT));
+        final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        final int texture = backend.getTextureStore().create(1, 1, new int[1]);
+        commands.add(texture, 0, 0, 1, 1);
+        present(platform, backend);
+        gl.clearDraws();
+
+        final LogicalSize half = new LogicalSize(WIDTH / 2, HEIGHT / 2);
+        assertEquals(half, platform.setLogicalSize(half));
+        final CommandBuffer small = new CommandBuffer(half.width(), half.height(), 1);
+        small.add(texture, 0, 0, 1, 1);
+        backend.present(small);
+
+        final List<FakeGl.Draw> draws = gl.getDraws();
+        assertEquals(4, draws.size());
+        final FakeGl.Draw sprites = draws.get(0);
+        assertArrayEquals(new int[]
+        {
+            0, 0, half.width(), half.height()
+        }, sprites.viewport());
+        assertArrayEquals(new float[]
+        {
+            2.0F / half.width(), 2.0F / half.height()
+        }, gl.getUniform(sprites.program(), GlShaders.FRAME), EPSILON);
+        final FakeGl.Draw crt = draws.get(2);
+        assertArrayEquals(new float[]
+        {
+            half.width(), half.height()
+        }, gl.getUniform(crt.program(), GlShaders.FRAME_SIZE), EPSILON);
+        assertArrayEquals(new int[]
+        {
+            0, 0, WIDTH, HEIGHT
+        }, draws.get(3).viewport());
+
+        assertEquals(new LogicalSize(WIDTH, HEIGHT), platform.setLogicalSize(new LogicalSize(WIDTH, HEIGHT)));
+        gl.clearDraws();
+        backend.present(commands);
+        assertArrayEquals(new int[]
+        {
+            0, 0, WIDTH, HEIGHT
+        }, gl.getDraws().get(0).viewport());
     }
 
     /**

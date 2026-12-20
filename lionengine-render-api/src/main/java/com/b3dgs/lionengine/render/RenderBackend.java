@@ -118,7 +118,10 @@ public interface RenderBackend extends ColorCapability
     /**
      * Presents a frame: draws the entries of the buffer on a cleared logical frame by ascending layer, then submission
      * order, each clipped to its viewport and offset by it, then scales the logical frame to the output surface with
-     * the presentation geometry and the filters of the platform. The buffer is read, never modified.
+     * the presentation geometry and the filters of the platform. The logical frame has the current logical size of the
+     * platform: after a switch of that size between two scenes, the backend sizes its frame, its filters and its
+     * captures again at this present, keeping its registered filters and their parameters (ADR-0451). The buffer is
+     * read, never modified.
      *
      * @param commands The render commands of the frame (never {@code null}).
      * @throws IllegalArgumentException If {@code commands} is {@code null}.
@@ -135,7 +138,8 @@ public interface RenderBackend extends ColorCapability
      * The pixels are written as {@code 0xAARRGGBB} with the alpha always {@code 0xFF} (the frame is opaque), row-major
      * from the top-left corner, the stride equal to the width of the source: the layout of the textures
      * ({@link TextureStore#create(int, int, int[])}), so a capture is given as it is to a texture or to an image. The
-     * width and height are, for {@link FrameSource#LOGICAL}, the logical size of the platform, and for
+     * width and height are, for {@link FrameSource#LOGICAL}, the logical size of the platform at the last present
+     * (a switch of that size since then, ADR-0451, applies from the next present), and for
      * {@link FrameSource#SURFACE}, the surface size of the platform at the last present; the values after the last
      * pixel are left unchanged. A capture changes nothing of the frame, of the filters, of their parameters or of what
      * the next present shows. After the first capture of a source at a size, a capture allocates nothing
