@@ -35,7 +35,8 @@ import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
  * Tests of {@link SonicArrangerDecoder} (ADR-0358): modules with and without their player, the player given alone or
- * taken from a module file, subsongs, tempo, and refused files and arguments.
+ * taken from a module file, subsongs, tempo, the loop going on in the emulation (ADR-0453), and refused files and
+ * arguments.
  */
 final class SonicArrangerDecoderTest
 {
@@ -109,6 +110,48 @@ final class SonicArrangerDecoderTest
         final double ratio = (double) Sc68TestMusic.signChanges(Sc68TestMusic.samples(subsong1))
                              / Sc68TestMusic.signChanges(Sc68TestMusic.samples(subsong2));
         assertEquals(4.0, ratio, 0.1);
+    }
+
+    /**
+     * A source ends after the first play of its subsong, keeps its emulation and goes on with it at the loop
+     * (ADR-0453): the player loops the song by itself, at its restart position, so the frames after the end of 3 ticks
+     * are those of the ticks after it, at the tempo and at a fractional replay rate; the blinking player, silent at the
+     * even ticks, would start silent again after an opening. The source goes on only once ended, once, and not after
+     * its close.
+     *
+     * @throws IOException If reading fails.
+     */
+    @Test
+    void testLoopGoesOn() throws IOException
+    {
+        final byte[] blinking = Sc68TestMusic.blinkingPlayer();
+        final SonicArrangerDecoder[] decoders =
+        {
+            new SonicArrangerDecoder(blinking),
+            new SonicArrangerDecoder(blinking, Sc68TestMusic.RATE, Integer.MAX_VALUE, 709_379.0 / 14_321.0)
+        };
+        final byte[] shortModule = Sc68TestMusic.module(3, 50);
+        final byte[] longModule = Sc68TestMusic.module(9, 50);
+        for (final SonicArrangerDecoder decoder : decoders)
+        {
+            final short[] expected = Sc68TestMusic.samples(decoder.decode(Sc68TestMusic.input(longModule)));
+            final int first = decoder.decode(Sc68TestMusic.input(shortModule)).getFrames();
+            final int total = expected.length / PcmFormat.STEREO;
+            final short[] looped = new short[expected.length];
+            final PcmSource source = decoder.open(Sc68TestMusic.input(shortModule));
+
+            assertFalse(source.continueLoop());
+            assertEquals(first, source.read(looped, 0, total));
+            assertEquals(0, source.read(looped, 0, 1));
+            assertTrue(source.continueLoop());
+            assertFalse(source.continueLoop());
+            assertEquals(total - first, source.read(looped, first * PcmFormat.STEREO, total - first));
+            assertArrayEquals(expected, looped);
+
+            source.close();
+            assertThrows(IllegalStateException.class, source::continueLoop);
+        }
+        assertEquals(3 * 882, decoders[0].decode(Sc68TestMusic.input(shortModule)).getFrames());
     }
 
     /**

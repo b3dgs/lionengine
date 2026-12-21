@@ -142,7 +142,7 @@ Works now: decoding PNG images of every kind but interlaced and animated ones, a
 - Music and ambient sounds streamed with little memory; playlists that chain tracks and can loop.
 - Volume per sound, and per group (music, effects, interface) with fades.
 - WAV everywhere, OGG Vorbis on desktop and Android.
-- Atari ST and Amiga music played as on those machines: SC68 and SNDH files, and Sonic Arranger modules as the games stored them, at their tempo or at the replay rate of the original game, fractional (such as a CIA timer of 49.534 Hz).
+- Atari ST and Amiga music played as on those machines: SC68 and SNDH files, and Sonic Arranger modules as the games stored them, at their tempo or at the replay rate of the original game, fractional (such as a CIA timer of 49.534 Hz). A looping module plays its intro once, then loops where its player loops, at the restart position of its song, as on the Amiga ([ADR-0453](decisions/0453-a-streamed-source-goes-on-at-its-own-loop-start.md), proposed).
 - AdLib music of DOS games and trackers played as on the OPL sound chips: LDS, D00, RAD, HSC, IMF, DRO, KSM, ROL, CMF and the other formats of AdPlug.
 - MIDI music played as the sound cards of DOS games played it, on an emulated OPL3 chip: MIDI, XMI, MUS, HMI, HMP and the other formats of libADLMIDI, with the instruments of a game of the time or of the game's own bank.
 - Sounds placed in the world: panned left or right and quieter with distance from the camera; a pitch per sound (a motor following its speed); a group muffled by a low-pass filter and ducked, as under a pause menu.

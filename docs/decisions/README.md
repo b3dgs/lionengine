@@ -461,7 +461,7 @@ Statements inside accepted ADRs such as "the requirements stay PROPOSED until va
 
 <!-- generated:begin proposed-decisions (do not edit: the sources are docs/decisions/index/NNNN.txt and the Status line of each ADR; run python3 -I scripts/generate-docs.py) -->
 
-None at the moment.
+- [`ADR-0453`](0453-a-streamed-source-goes-on-at-its-own-loop-start.md) — A streamed source goes on at its own loop start: `PcmSource.continueLoop()`, asked by a looping stream buffer when its source ends before it opens the resource again; a Sonic Arranger subsong emulated without end, cut after its first play, goes on where its player loops, at its restart position (PROPOSED, 2026-12-21).
 
 <!-- generated:end proposed-decisions -->
 

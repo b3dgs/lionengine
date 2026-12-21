@@ -141,7 +141,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 5–6 | [`particles.md`](particles.md) | 3 | 1 (2026-12-06, ADR-0211), 2 (2026-12-06, ADR-0214), 3 (2026-12-07, Star Moth and Grim Hollow) | none |
 | 5–6 | [`texture-atlas.md`](texture-atlas.md) | 4 | 1 (2026-12-07, ADR-0228), 2 (2026-12-07, ADR-0237), 3 (2026-12-07, ADR-0241), 4 (2026-12-07, Grim Hollow) | none |
 | 5–6 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | 2 | 1, 2 (2026-12-06, ADR-0213) | none |
-| 5–6 | [`audio-codec-sc68.md`](audio-codec-sc68.md) | 4 | 1 (2026-12-11, ADR-0358), 2 (2026-12-11, ADR-0359), 3 (2026-12-11, Android verification), 4 (2026-12-20, replay rate, issue #1401) | none |
+| 5–6 | [`audio-codec-sc68.md`](audio-codec-sc68.md) | 5 | 1 (2026-12-11, ADR-0358), 2 (2026-12-11, ADR-0359), 3 (2026-12-11, Android verification), 4 (2026-12-20, replay rate, issue #1401), 5 (2026-12-21, loop at the restart position, issue #1405, ADR-0453) | none |
 | 5–6 | [`audio-codec-adplug.md`](audio-codec-adplug.md) | 2 | 1 (2026-12-11, ADR-0368), 2 (2026-12-12, Android verification) | none |
 | 5–6 | [`audio-codec-adlmidi.md`](audio-codec-adlmidi.md) | 2 | 1 (2026-12-12, ADR-0369), 2 (2026-12-12, Android verification) | none |
 | 5–6 | [`debug-overlay.md`](debug-overlay.md) | 2 | 1 (2026-12-06, ADR-0215), 2 (2026-12-07, ADR-0215) | none |

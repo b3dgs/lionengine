@@ -47,9 +47,10 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * double)} ramps it to a target gain over a duration instead (ADR-0071). The group is {@link MixerGroup#MUSIC} by
  * default ({@link #setGroup(String)}), read at the play. A sound that loops ({@link #setLooping(boolean)}, off by
  * default) is played looping from its next play and never ends by itself: a fully decoded sound loops on its voice, a
- * streamed sound opens its resource again when its source ends and goes on decoding in the same chunk, so the loop has
- * no gap and its memory stays the same buffer. A streamed loop opens a new resource stream for each pass, on the
- * backend's thread.
+ * streamed sound goes on at the loop start of its source when the source ends, if its format states one
+ * ({@link PcmSource#continueLoop()}, ADR-0453), else opens its resource again, and goes on decoding in the same chunk,
+ * so the loop has no gap and its memory stays the same buffer. A streamed loop that opens its resource again opens a
+ * new resource stream for each pass, on the backend's thread.
  * </p>
  *
  * <p>

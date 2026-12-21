@@ -68,6 +68,25 @@ public interface PcmSource extends AutoCloseable
     int read(short[] target, int offset, int frames) throws IOException;
 
     /**
+     * Goes on at the loop start of the sound once it has ended, for a new pass of a loop, without opening the sound
+     * again (ADR-0453). A format may state where the loop of a sound starts, after its first frame, such as a module
+     * whose song restarts at a position of its own: the source then keeps what it needs to go on, and the owner of a
+     * looping stream calls this method when {@link #read(short[], int, int)} returned fewer frames than asked, instead
+     * of opening the sound again from its first frame. The default returns {@code false}: the sound has no loop of its
+     * own.
+     *
+     * @return {@code true} if the source goes on: its next reads give the frames of its loop, repeated without end, and
+     *         it never ends again by itself; {@code false} if it has no loop of its own or has not ended, the owner
+     *         then opening the sound again from its first frame.
+     * @throws IllegalStateException If a source holding a resource is closed.
+     * @since 11.0.0
+     */
+    default boolean continueLoop()
+    {
+        return false;
+    }
+
+    /**
      * Frees what the source holds beyond the Java heap; no effect if already closed. Never closes the stream the source
      * reads, and never throws. A source holding a resource throws an {@link IllegalStateException} when it is read
      * after closing; the default does nothing.

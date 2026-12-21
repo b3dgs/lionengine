@@ -39,7 +39,8 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Integration of the decoders with {@code audio-api} on the fake backend: music streamed through the bounded buffer,
- * looping, and fully decoded (ADR-0068, ADR-0069, ADR-0358, REQ-AUDIO-002, REQ-AUDIO-006).
+ * looping, a module looping by its player, and fully decoded (ADR-0068, ADR-0069, ADR-0358, ADR-0453,
+ * REQ-AUDIO-002, REQ-AUDIO-006).
  */
 final class Sc68AudioTest
 {
@@ -47,6 +48,8 @@ final class Sc68AudioTest
     private static final ResourceKey TONE = new ResourceKey("music/tone.sc68");
     /** Key of the Sonic Arranger module alone. */
     private static final ResourceKey MODULE = new ResourceKey("music/level.sa");
+    /** Key of a Sonic Arranger module of 3 ticks. */
+    private static final ResourceKey SHORT_MODULE = new ResourceKey("music/jingle.sa");
     /** Frames of a read of the backend. */
     private static final int PIECE = 512;
 
@@ -72,6 +75,7 @@ final class Sc68AudioTest
         final FakeResourceProvider provider = new FakeResourceProvider(false);
         provider.put(TONE, Sc68TestMusic.tone());
         provider.put(MODULE, Sc68TestMusic.twoSubsongs());
+        provider.put(SHORT_MODULE, Sc68TestMusic.module(3, 50));
         inbox = new InboxSpy();
         backend = new FakeAudioBackend(inbox, 4);
         audio = new Audio(backend);
@@ -141,6 +145,30 @@ final class Sc68AudioTest
         {
             assertArrayEquals(pass, Arrays.copyOfRange(samples, i * pass.length, (i + 1) * pass.length), "pass " + i);
         }
+        inbox.deliverAll();
+        assertTrue(audio.isPlaying(voice));
+        music.release();
+    }
+
+    /**
+     * A Sonic Arranger module looping goes on in the same emulation, where its player loops (ADR-0453): the frames of
+     * three plays of 3 ticks are those of 9 ticks, and the module is opened once.
+     *
+     * @throws IOException If reading fails.
+     */
+    @Test
+    void testLoopingModule() throws IOException
+    {
+        final SonicArrangerDecoder decoder = new SonicArrangerDecoder(Sc68TestMusic.player());
+        final byte[] longModule = Sc68TestMusic.module(9, 50);
+        final short[] expected = Sc68TestMusic.samples(decoder.decode(Sc68TestMusic.input(longModule)));
+        final LongSound music = loader.stream(SHORT_MODULE);
+        music.setLooping(true);
+        final int voice = audio.play(music);
+
+        final short[] samples = read(backend.getStreams().get(0), expected.length / 2);
+
+        assertArrayEquals(expected, samples);
         inbox.deliverAll();
         assertTrue(audio.isPlaying(voice));
         music.release();

@@ -64,7 +64,10 @@ import com.b3dgs.lionengine.audio.PcmSource;
  * One subsong is played once: subsong 1, or the track given to {@link #open(InputStream, int)} and
  * {@link #decode(InputStream, int)}, which {@code LongSoundLoader.stream(key, track)} and {@code decode(key, track)}
  * use (ADR-0359), for example a level music and its jingles in one module; its length is computed from its positions,
- * rows and speed (see the format notes of ADR-0358), and a looping long sound starts it again (ADR-0069). Frames are
+ * rows and speed (see the format notes of ADR-0358). A looping streamed long sound goes on where the player of the
+ * module loops, at the restart position of the subsong, without opening the module again
+ * ({@link com.b3dgs.lionengine.audio.PcmSource#continueLoop()}, ADR-0453); a fully decoded one loops at its first
+ * frame (ADR-0069). The source keeps its emulator after the first play, until it is closed. Frames are
  * 16-bit stereo at the sample rate of the decoder. Refused with an {@link AudioDecodingException}: a file holding no
  * module, a module alone given to a decoder without a player, a subsong the module does not have or without length, a
  * subsong outside its positions or notes or longer than an hour (at its replay rate), a file of more than
@@ -392,11 +395,15 @@ public final class SonicArrangerDecoder implements AudioStreamDecoder
             throw new AudioDecodingException(SUBSONG_TEXT + subsong + " not in the module, which has "
                                              + subsongs.size());
         }
-        checkLength(subsong, subsongs.get(subsong - 1).ticks());
+        final SonicArrangerModule.Subsong song = subsongs.get(subsong - 1);
+        checkLength(subsong, song.ticks());
         final SonicArrangerPace pace = pace();
         final byte[] code = own ? Arrays.copyOf(data, offset) : player;
         final byte[] music = Sc68File.write(NAME, music(pace, code, data, offset), tracks(subsongs, pace));
-        return Sc68Source.open(music, subsong, sampleRate);
+        final SonicArrangerPace songPace = pace == null ? SonicArrangerPace.of(song.tempo()) : pace;
+        final long firstFrames = (long) songPace.passes(song.ticks())
+                                 * SonicArrangerPace.passFrames(songPace.rate(), sampleRate);
+        return Sc68Source.open(music, subsong, sampleRate, firstFrames);
     }
 
     /**
