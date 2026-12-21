@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 /**
  * The game of {@link EditSessionExample}: a loop on a simulated clock, its in-game editor with a reloader of the
  * particle files, and the session of the desktop editor updated once per step, started on a loopback network; also the
- * game of {@link com.b3dgs.lionengine.examples.editor.GameAttachmentExample}.
+ * game of {@link GameAttachmentExample}.
  *
  * @since 11.0.0
  */

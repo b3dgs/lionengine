@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.examples.editor;
+package com.b3dgs.lionengine.examples.edit;
 
 import java.io.File;
 import java.io.IOException;
@@ -33,8 +33,6 @@ import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.session.AttachmentListener;
 import com.b3dgs.lionengine.editor.session.GameAttachment;
-import com.b3dgs.lionengine.examples.edit.LiveEditExample;
-import com.b3dgs.lionengine.examples.edit.SessionGame;
 import com.b3dgs.lionengine.resources.ResourceProvider;
 
 /**
