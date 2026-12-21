@@ -68,6 +68,11 @@ final class Race
     private static final double NEAR = 40.0;
     /** Time between two sounds of a contact with a vehicle. */
     private static final double BUMP_PAUSE = 0.35;
+    /**
+     * Distance kept beyond the length of a contact when two vehicles are parted, in meters, so that the rounding of
+     * their distance never leaves them touching.
+     */
+    private static final double CONTACT_MARGIN = 0.05;
     /** Deceleration of the roadster after the goal, added to its coasting. */
     private static final double GOAL_BRAKING = 12.0;
     /** How hard the roadster steers back to the middle of the road after the goal, per meter. */
@@ -493,32 +498,34 @@ final class Race
         if (Math.abs(before) < Tuning.CONTACT_LENGTH)
         {
             x = traffic.getX(index) + Math.copySign(Tuning.CONTACT_WIDTH, across);
-            speed *= Tuning.SCRAPE_KEEP;
-            bump();
+            bump(Tuning.SCRAPE_KEEP);
         }
         else if (ahead > 0.0)
         {
-            speed = Math.min(speed, traffic.getSpeed(index) * Tuning.BUMP_KEEP);
-            z = traffic.getZ(index) - Tuning.CONTACT_LENGTH;
+            z = traffic.getZ(index) - Tuning.CONTACT_LENGTH - CONTACT_MARGIN;
             turbo = 0.0;
             chain = 0;
             bumpTime = 0.0;
-            bump();
+            bump(Math.min(1.0, traffic.getSpeed(index) * Tuning.BUMP_KEEP / Math.max(speed, CONTACT_MARGIN)));
         }
         else
         {
-            traffic.hold(index, z - Tuning.CONTACT_LENGTH);
+            traffic.hold(index, z - Tuning.CONTACT_LENGTH - CONTACT_MARGIN);
         }
     }
 
     /**
-     * Sounds a contact with a vehicle, unless one just sounded.
+     * Takes the speed a contact with a vehicle costs and sounds it, unless one just did: a vehicle rubbed for a
+     * while costs its share at each sound, not at each step.
+     *
+     * @param keep The part of its speed the roadster keeps.
      */
-    private void bump()
+    private void bump(double keep)
     {
         if (bumpTime <= 0.0)
         {
             bumpTime = BUMP_PAUSE;
+            speed *= keep;
             events |= EVENT_BUMP;
         }
     }

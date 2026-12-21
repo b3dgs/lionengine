@@ -22,8 +22,9 @@ package com.b3dgs.lionengine.showcase.coast;
  *
  * <p>
  * The vehicles are spread along the road at the start of a run from a fixed sequence of numbers and the difficulty,
- * the nearer the denser, never two in one lane closer than the smallest gap. They keep their lane and their speed, so
- * two of one lane never meet. Their state is kept in arrays, nothing is allocated after the creation.
+ * in the order of their distance, never two in one lane closer than the smallest gap. They keep their lane and its
+ * speed, and a vehicle held back by the roadster holds back the one that follows it in its lane, {@value #QUEUE} m
+ * behind: two of one lane never meet. Their state is kept in arrays, nothing is allocated after the creation.
  * </p>
  */
 final class Traffic
@@ -34,6 +35,8 @@ final class Traffic
     static final int LANES = 3;
     /** Most vehicles on the road. */
     static final int CAPACITY = 160;
+    /** Smallest distance between two vehicles of one lane, middle to middle, in meters. */
+    static final double QUEUE = 6.0;
 
     /** First kind of the heavy vehicles, which keep out of the fast lane. */
     private static final int HEAVY = 4;
@@ -60,6 +63,10 @@ final class Traffic
     private final int[] lanes = new int[CAPACITY];
     /** Kinds of the vehicles. */
     private final int[] kinds = new int[CAPACITY];
+    /** Vehicle ahead of each vehicle in its lane, {@code -1} for none. */
+    private final int[] leaders = new int[CAPACITY];
+    /** Last vehicle placed in each lane, {@code -1} for none. */
+    private final int[] last = new int[LANES];
     /** Number of vehicles. */
     private int count;
     /** Last number of the sequence. */
@@ -106,6 +113,10 @@ final class Traffic
     {
         sequence = SEED;
         count = 0;
+        for (int i = 0; i < LANES; i++)
+        {
+            last[i] = -1;
+        }
         double z = from;
         int lane = 1;
         while (z < until && count < CAPACITY)
@@ -117,6 +128,12 @@ final class Traffic
             previous[count] = z;
             lanes[count] = lane;
             kinds[count] = kind;
+            leaders[count] = -1;
+            if (last[lane] >= 0)
+            {
+                leaders[last[lane]] = count;
+            }
+            last[lane] = count;
             count++;
             z += gap * (GAP_MIN + GAP_SPREAD * next(DRAW) / DRAW);
         }
@@ -135,16 +152,18 @@ final class Traffic
     }
 
     /**
-     * Moves the vehicles by one update step.
+     * Moves the vehicles by one update step, the farthest first: each one goes at the speed of its lane, and no
+     * nearer to the vehicle ahead of it in its lane than the smallest distance.
      *
      * @param stepSeconds The step, in seconds.
      */
     void update(double stepSeconds)
     {
-        for (int i = 0; i < count; i++)
+        for (int i = count - 1; i >= 0; i--)
         {
             previous[i] = distances[i];
-            distances[i] += getLaneSpeed(lanes[i]) * stepSeconds;
+            final double moved = distances[i] + getLaneSpeed(lanes[i]) * stepSeconds;
+            distances[i] = leaders[i] < 0 ? moved : Math.min(moved, distances[leaders[i]] - QUEUE);
         }
     }
 

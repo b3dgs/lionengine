@@ -45,7 +45,7 @@ final class Course
     /** Bend of a section, in meters per segment squared, for one unit of its list. */
     private static final double BEND_UNIT = 0.001;
     /** Height a section gains, in meters, for one unit of its list. */
-    private static final double RISE_UNIT = 0.55;
+    private static final double RISE_UNIT = 1.1;
     /** Smooth step: the factor of its square. */
     private static final double SMOOTH_SQUARE = 3.0;
     /** Sections of the seaside: enter, hold, leave, bend, rise. */
