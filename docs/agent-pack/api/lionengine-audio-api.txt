@@ -139,6 +139,7 @@ record PcmFormat(int sampleRate, int channels)
 interface PcmSource extends AutoCloseable
   PcmFormat getFormat()
   int read(short[] target, int offset, int frames)throws IOException
+  default boolean continueLoop()
   default void close()
 interface PcmStream
   PcmFormat getFormat()

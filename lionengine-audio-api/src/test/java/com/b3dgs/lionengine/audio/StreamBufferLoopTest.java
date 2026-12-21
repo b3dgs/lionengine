@@ -37,8 +37,9 @@ import com.sun.management.ThreadMXBean;
 
 /**
  * Tests of the loop of {@link StreamBuffer}: a new pass opened when the source ends, without gap, for sounds longer
- * and shorter than the buffer, the end of an empty sound, the failures of a new pass, and the bounded memory of a
- * long loop (ADR-0068, ADR-0069, REQ-AUDIO-006, REQ-AUDIO-011).
+ * and shorter than the buffer, the end of an empty sound, the failures of a new pass, the bounded memory of a long
+ * loop, and a source going on at a loop start of its own (ADR-0068, ADR-0069, ADR-0453, REQ-AUDIO-006,
+ * REQ-AUDIO-011).
  */
 final class StreamBufferLoopTest
 {
@@ -87,6 +88,72 @@ final class StreamBufferLoopTest
         public void close()
         {
             closed = true;
+        }
+    }
+
+    /**
+     * Source of a sound with a loop start of its own: frames whose samples are their index, from 0 to its end, then
+     * from its loop start to its end without end once it goes on (ADR-0453).
+     */
+    private static final class OwnLoop implements PcmSource
+    {
+        /** The frames of the first play. */
+        private final int end;
+        /** The first frame of the loop. */
+        private final int loopStart;
+        /** The next frame. */
+        private int frame;
+        /** {@code true} once going on at the loop start. */
+        private boolean looping;
+        /** The calls of {@link #continueLoop()} that returned {@code true}. */
+        private int continued;
+
+        /**
+         * Creates the source.
+         *
+         * @param end The frames of the first play.
+         * @param loopStart The first frame of the loop.
+         */
+        OwnLoop(int end, int loopStart)
+        {
+            this.end = end;
+            this.loopStart = loopStart;
+        }
+
+        @Override
+        public PcmFormat getFormat()
+        {
+            return new PcmFormat(RATE, PcmFormat.STEREO);
+        }
+
+        @Override
+        public int read(short[] target, int offset, int frames)
+        {
+            int count = 0;
+            while (count < frames && (frame < end || looping))
+            {
+                if (frame == end)
+                {
+                    frame = loopStart;
+                }
+                target[offset + count * PcmFormat.STEREO] = (short) frame;
+                target[offset + count * PcmFormat.STEREO + 1] = (short) frame;
+                frame++;
+                count++;
+            }
+            return count;
+        }
+
+        @Override
+        public boolean continueLoop()
+        {
+            final boolean goesOn = frame == end && !looping;
+            if (goesOn)
+            {
+                looping = true;
+                continued++;
+            }
+            return goesOn;
         }
     }
 
@@ -189,6 +256,45 @@ final class StreamBufferLoopTest
         assertNull(stream.close());
         assertTrue(files.opened.get(opened - 1).isClosed());
         assertTrue(files.sources.get(opened - 1).closed);
+    }
+
+    /**
+     * A source with a loop start of its own goes on there when it ends, in the same read and without opening the sound
+     * again; a source without one, as the WAV sources, does not.
+     *
+     * @throws IOException If reading fails.
+     */
+    @Test
+    void testLoopAtSourceLoopStart() throws IOException
+    {
+        final OwnLoop source = new OwnLoop(1_500, 1_000);
+        final List<LongSoundLoader.Opened> opened = new ArrayList<>();
+        final StreamBuffer stream = new StreamBuffer(null, source, CHUNKS, CHUNK_FRAMES, () ->
+        {
+            opened.add(null);
+            throw new IOException("Not opened again");
+        });
+        stream.fill();
+        stream.setLooping(true);
+        final short[] target = new short[PIECE * PcmFormat.STEREO];
+        long done = 0L;
+        while (done < 4_000L)
+        {
+            assertEquals(PIECE, stream.read(target, 0, PIECE));
+            for (int i = 0; i < PIECE * PcmFormat.STEREO; i++)
+            {
+                final long frame = done + i / PcmFormat.STEREO;
+                final long expected = frame < 1_500L ? frame : 1_000L + (frame - 1_500L) % 500L;
+                assertEquals(expected, target[i]);
+            }
+            done += PIECE;
+        }
+
+        assertNull(stream.getFailure());
+        assertTrue(opened.isEmpty());
+        assertEquals(1, source.continued);
+        assertNull(stream.close());
+        assertFalse(new WavDecoder().open(new GeneratedWav(RATE, 10L)).continueLoop());
     }
 
     /**

@@ -37,12 +37,13 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * </p>
  *
  * <p>
- * Looping: when the source of a looping buffer ends, the resource is opened again and decoding goes on from its first
- * frame in the same chunk, so the loop has no gap and the stream never ends. The previous source and resource stream
- * are closed then, and a failure to close the stream is dropped, since nothing reads it any more. A pass of no frame
- * ends the stream, so an empty sound never spins. Each pass opens a new resource stream and source: one allocation per
- * pass, never per chunk. A failure to open again, or a new pass of another format, ends the stream as a failure of the
- * source.
+ * Looping: when the source of a looping buffer ends, it goes on at the loop start of its sound if it has one
+ * ({@link PcmSource#continueLoop()}, ADR-0453); else the resource is opened again and decoding goes on from its first
+ * frame, the previous source and resource stream being closed then (a failure to close the stream is dropped, since
+ * nothing reads it any more). Either way decoding goes on in the same chunk, so the loop has no gap and the stream
+ * never ends. A pass of no frame ends the stream, so an empty sound never spins. Each pass opened again opens a new
+ * resource stream and source: one allocation per pass, never per chunk. A failure to open again, or a new pass of
+ * another format, ends the stream as a failure of the source.
  * </p>
  *
  * <p>
@@ -302,12 +303,7 @@ final class StreamBuffer implements PcmStream
      */
     private int readSource(int offset, int asked) throws IOException
     {
-        final PcmSource current = source.get();
-        if (current == null)
-        {
-            throw new IllegalStateException("Stream buffer closed");
-        }
-        final int read = current.read(ring, offset, asked);
+        final int read = current().read(ring, offset, asked);
         if (read < 0 || read > asked)
         {
             throw new AudioDecodingException("Source read " + read + " frames of " + asked + " asked");
@@ -316,7 +312,8 @@ final class StreamBuffer implements PcmStream
     }
 
     /**
-     * Handles the end of the source: opens a new pass when looping and the pass had frames, ends the stream otherwise.
+     * Handles the end of the source: when looping and the pass had frames, lets the source go on at its loop start or
+     * opens a new pass; ends the stream otherwise.
      *
      * @throws IOException If the resource cannot be read.
      * @throws AudioDecodingException If the new pass is invalid, or of another format.
@@ -324,7 +321,12 @@ final class StreamBuffer implements PcmStream
      */
     private void wrap() throws IOException
     {
-        if (looping && passFrames > 0)
+        if (looping && passFrames > 0 && continueSource())
+        {
+            exhausted = false;
+            passFrames = 0L;
+        }
+        else if (looping && passFrames > 0)
         {
             final LongSoundLoader.Opened opened = opener.open();
             final PcmFormat passFormat = opened.source().getFormat();
@@ -352,6 +354,33 @@ final class StreamBuffer implements PcmStream
         {
             sourceEnded = true;
         }
+    }
+
+    /**
+     * Lets the current source go on at the loop start of its sound, if it has one (ADR-0453).
+     *
+     * @return {@code true} if the source goes on, {@code false} to open the resource again.
+     * @throws IllegalStateException If the buffer is closed.
+     */
+    private boolean continueSource()
+    {
+        return current().continueLoop();
+    }
+
+    /**
+     * Returns the source being decoded.
+     *
+     * @return The source.
+     * @throws IllegalStateException If the buffer is closed.
+     */
+    private PcmSource current()
+    {
+        final PcmSource current = source.get();
+        if (current == null)
+        {
+            throw new IllegalStateException("Stream buffer closed");
+        }
+        return current;
     }
 
     /**
