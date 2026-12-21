@@ -136,6 +136,8 @@ final class Assets
     private final SpriteSheet trafficSheet;
     /** Sheet of the heads-up display. */
     private final SpriteSheet hudSheet;
+    /** Particles around the roadster. */
+    private final Effects effects;
 
     /**
      * Loads the images.
@@ -168,6 +170,7 @@ final class Assets
             cache.load(ROAD), cache.load(GLOW), cache.load(BEAM), cache.load(WHITE)
         };
         flash = new ScreenFlash(textures);
+        effects = Effects.create(resources, textures);
     }
 
     /**
@@ -180,6 +183,7 @@ final class Assets
         release(props);
         release(others);
         flash.close();
+        effects.release();
     }
 
     /**
@@ -317,6 +321,16 @@ final class Assets
     ScreenFlash getFlash()
     {
         return flash;
+    }
+
+    /**
+     * Returns the particles around the roadster.
+     *
+     * @return The effects.
+     */
+    Effects getEffects()
+    {
+        return effects;
     }
 
     /**

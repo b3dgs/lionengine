@@ -549,6 +549,17 @@ public final class ShowcaseActivityTest
     }
 
     /**
+     * Copper Coast starts, plays a race and finishes (ADR-0454).
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    public void testCopperCoast() throws InterruptedException
+    {
+        smoke(CopperCoastAndroid.class);
+    }
+
+    /**
      * Touches the frame with the first finger, holds it, then lifts it.
      *
      * @param game The game.
@@ -600,6 +611,7 @@ public final class ShowcaseActivityTest
         worst = Math.max(worst, measure(StarMothAndroid.class, "Star Moth", report));
         worst = Math.max(worst, measure(GrimHollowAndroid.class, "Grim Hollow", report));
         worst = Math.max(worst, measure(BogAndBoneAndroid.class, "Bog and Bone", report));
+        worst = Math.max(worst, measure(CopperCoastAndroid.class, "Copper Coast", report));
         Log.i(TAG, report.toString());
         assertTrue(report.toString(), worst <= BUDGET);
     }

@@ -1,7 +1,7 @@
 {
   "format": "lionengine.sheet",
   "version": 1,
-  "comment": "Placeholder.",
+  "comment": "The traffic seen from behind, in cells of 128 by 128 pixels: two hatchbacks, two coupes, a camper van, a delivery van, a pickup and a box truck.",
   "image": "images/traffic.png",
   "cellWidth": 128,
   "cellHeight": 128

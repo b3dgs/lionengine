@@ -6,7 +6,7 @@
 #     scripts/screenshot-game.sh GAME OUTPUT.png [STEP...]
 #
 # GAME: meadow (Fox Hop), hollow (Grim Hollow), bog (Bog and Bone), nebula (Star Moth), rally (Neon Rally),
-#       reef (Pearl Puff), colonnade (Moonlit Colonnade), or a fully qualified main class.
+#       reef (Pearl Puff), colonnade (Moonlit Colonnade), coast (Copper Coast), or a fully qualified main class.
 # STEP, played in order once the window is up and focused:
 #     wait:SECONDS      wait (decimals allowed)
 #     key:KEY           press and release a key (xdotool key names: Return, Escape, Right, space, a...)
@@ -37,6 +37,7 @@ case "$GAME" in
     rally) MAIN=com.b3dgs.lionengine.showcase.rally.NeonRally ;;
     reef) MAIN=com.b3dgs.lionengine.showcase.reef.PearlPuff ;;
     colonnade) MAIN=com.b3dgs.lionengine.showcase.colonnade.MoonlitColonnade ;;
+    coast) MAIN=com.b3dgs.lionengine.showcase.coast.CopperCoast ;;
     *.*) MAIN=$GAME ;;
     *) echo "Unknown game: $GAME" >&2; exit 2 ;;
 esac

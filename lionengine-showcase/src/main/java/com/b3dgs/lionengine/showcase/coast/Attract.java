@@ -17,10 +17,30 @@
 package com.b3dgs.lionengine.showcase.coast;
 
 /**
- * The road rolling by itself behind the menu (ADR-0454).
+ * The road rolling by itself behind the menu: a drive without a clock or an end, steered by the {@link Pilot}
+ * (ADR-0454).
+ *
+ * <p>
+ * It has its own run, its own backdrop and its own view, so that the menu shows the game itself: the same road, the
+ * same traffic and the same pictures as a run, at a quiet speed. It goes back to the start line at the goal.
+ * </p>
  */
 final class Attract
 {
+    /** Speed of the drive, in meters per second. */
+    private static final double CRUISE = 46.0;
+
+    /** The game. */
+    private final Game game;
+    /** The drive. */
+    private final Race race = new Race();
+    /** The driver. */
+    private final Pilot pilot = new Pilot();
+    /** What lies behind the road. */
+    private final Backdrop backdrop;
+    /** The drawing of the road. */
+    private final RoadView view;
+
     /**
      * Creates the attract mode.
      *
@@ -28,7 +48,10 @@ final class Attract
      */
     Attract(Game game)
     {
-        super();
+        this.game = game;
+        backdrop = new Backdrop(game.getAssets());
+        view = new RoadView(game.getAssets(), game.getCommands(), race, Traffic.CAPACITY);
+        race.startCruise();
     }
 
     /**
@@ -38,7 +61,10 @@ final class Attract
      */
     void update(double stepSeconds)
     {
-        // Filled in by the race batch.
+        pilot.update(race);
+        final boolean brake = pilot.isBrake();
+        race.update(pilot.getSteer(), !brake && race.getSpeed() < CRUISE, brake, false, stepSeconds);
+        backdrop.update(race, stepSeconds);
     }
 
     /**
@@ -48,6 +74,17 @@ final class Attract
      */
     void render(double alpha)
     {
-        // Filled in by the race batch.
+        backdrop.render(game.getCommands(), race.getStage(), alpha);
+        view.render(alpha, true);
+    }
+
+    /**
+     * Returns the drive, for the tests.
+     *
+     * @return The run.
+     */
+    Race getRace()
+    {
+        return race;
     }
 }

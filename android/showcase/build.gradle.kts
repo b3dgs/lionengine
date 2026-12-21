@@ -1,19 +1,20 @@
 /*
- * Android showcase (ADR-0145, ADR-0148, ADR-0184, ADR-0290, REQ-DOC-001): an application whose activities run the
- * showcase games Neon Rally, Pearl Puff, Fox Hop, Star Moth, Grim Hollow and Bog and Bone on an Android device, played
- * by touch, keys or gamepads, with the Android platform (platform-android), the OpenGL ES 2.0 renderer (render-opengl),
- * the asset provider (resources-android), the input (input-android) and the audio backend (audio-android). The game code is the same
- * source as on the desktop: the task sharedShowcase copies the sources of lionengine-showcase, its desktop launchers
- * excepted, into the generated sources of this application, compiled here at the shared level (Java 21), and the task
- * showcaseAssets copies the files of each game, packaged with the classes on the desktop, into the generated assets,
- * one asset folder per game. The application depends on the engine modules installed in the local Maven repository by
- * `mvn -B install`, like a game. Its lint runs with NewApi as an error, through
- * :api-lint:lintDebug; the CI builds its debug APK and runs its device tests on the API 26 emulator.
+ * Android showcase (ADR-0145, ADR-0148, ADR-0184, ADR-0290, ADR-0454, REQ-DOC-001): an application whose activities run
+ * the showcase games Neon Rally, Pearl Puff, Fox Hop, Star Moth, Grim Hollow, Bog and Bone and Copper Coast on an
+ * Android device, played by touch, keys or gamepads, with the Android platform (platform-android), the OpenGL ES 2.0
+ * renderer (render-opengl), the asset provider (resources-android), the input (input-android) and the audio backend
+ * (audio-android). The game code is the same source as on the desktop: the task sharedShowcase copies the sources of
+ * lionengine-showcase, its desktop launchers excepted, into the generated sources of this application, compiled here
+ * at the shared level (Java 21), and the task showcaseAssets copies the files of each game, packaged with the classes
+ * on the desktop, into the generated assets, one asset folder per game. The application depends on the
+ * engine modules installed in the local Maven repository by `mvn -B install`, like a game. Its lint runs with NewApi as
+ * an error, through :api-lint:lintDebug; the CI builds its debug APK and runs its device tests on the API 26 emulator.
  *
- * ADR-0310: the Gradle property `showcase.game` (rally, reef, meadow, nebula, hollow or bog) builds an application of
- * one game instead, for the manual workflow showcase-android.yml: its own application id (the suffix of the game) and
- * label, the launcher activity of that game only (the others are disabled in the manifest) and the asset folders of
- * that game and of the common files only. Without the property the application holds the six games, as above.
+ * ADR-0310: the Gradle property `showcase.game` (rally, reef, meadow, nebula, hollow, bog or coast) builds an
+ * application of one game instead, for the manual workflow showcase-android.yml: its own application id (the suffix of
+ * the game) and label, the launcher activity of that game only (the others are disabled in the manifest) and the asset
+ * folders of that game and of the common files only. Without the property the application holds the seven games, as
+ * above.
  *
  * In-game editor (in-game-editor.md, batch 7, ADR-0335 decision 3): the Gradle property `showcase.develop=true` makes a
  * development build, which sets the meta-data `com.b3dgs.lionengine.showcase.develop` of the manifest to true; Fox Hop
@@ -41,9 +42,10 @@ val showcaseGames = linkedMapOf(
     "nebula" to ShowcaseGame("Star Moth"),
     "hollow" to ShowcaseGame("Grim Hollow"),
     "bog" to ShowcaseGame("Bog and Bone"),
+    "coast" to ShowcaseGame("Copper Coast"),
 )
 
-/** The game of a one-game application, `null` for the application of the six games. */
+/** The game of a one-game application, `null` for the application of the seven games. */
 val singleGame = (findProperty("showcase.game") as String?)?.trim()?.takeIf { it.isNotEmpty() }?.also {
     if (it !in showcaseGames) {
         throw GradleException("Unknown showcase.game '$it', expected one of ${showcaseGames.keys}")
@@ -176,6 +178,7 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/nebula/StarMoth.java",
             "com/b3dgs/lionengine/showcase/hollow/GrimHollow.java",
             "com/b3dgs/lionengine/showcase/bog/BogAndBone.java",
+            "com/b3dgs/lionengine/showcase/coast/CopperCoast.java",
             // ADR-0304: the depth demo has no activity; its shared sources are compiled with the others.
             "com/b3dgs/lionengine/showcase/colonnade/MoonlitColonnade.java",
         ),
@@ -199,8 +202,8 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
 
 val showcaseAssets = tasks.register<ShowcaseAssets>("showcaseAssets") {
     sourceRoot.set(repositoryRoot.resolve("lionengine-showcase/src/main/resources"))
-    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW, NEBULA, HOLLOW and COMMON and of BogAndBoneAndroid.BOG, with
-    // their provenance entries.
+    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW, NEBULA, HOLLOW, COAST and COMMON and of
+    // BogAndBoneAndroid.BOG, with their provenance entries.
     // ADR-0310: a one-game application keeps the folder of its game and the common folder only.
     for (game in showcaseGames.keys) {
         if (singleGame == null || singleGame == game) {
@@ -222,7 +225,7 @@ android {
         versionCode = 1
         versionName = engineVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // ADR-0310: the label of the application and the activities it enables, all six without showcase.game.
+        // ADR-0310: the label of the application and the activities it enables, all seven without showcase.game.
         manifestPlaceholders["showcaseLabel"] = singleGame?.let { showcaseGames.getValue(it).label } ?: "LionEngine showcase"
         for (game in showcaseGames.keys) {
             manifestPlaceholders["${game}Enabled"] = (singleGame == null || singleGame == game).toString()

@@ -17,16 +17,22 @@
 package com.b3dgs.lionengine.showcase.coast;
 
 /**
- * How hard a run is: the time on the clock, the time a checkpoint gives back and how dense the traffic is (ADR-0454).
+ * How hard a run is: the time on the clock, the time a checkpoint gives back, how dense the traffic is, and what a
+ * second left at the goal is worth (ADR-0454).
+ *
+ * <p>
+ * The clocks were set from the drive of the {@link Pilot}, which loses no time and fires no turbo: it reaches the goal
+ * with about 48 seconds left on the easy clock, 30 on the normal one and 12 on the hard one.
+ * </p>
  */
 enum Difficulty
 {
     /** A generous clock and light traffic. */
-    EASY(62.0, 50.0, 150.0),
+    EASY(64.0, 52.0, 150.0, 100),
     /** The clock of the arcade and steady traffic. */
-    NORMAL(52.0, 43.0, 110.0),
+    NORMAL(56.0, 47.0, 110.0, 200),
     /** A tight clock and dense traffic. */
-    HARD(46.0, 38.0, 80.0);
+    HARD(52.0, 42.0, 80.0, 400);
 
     /** Time on the clock at the start, in seconds. */
     private final double startSeconds;
@@ -34,6 +40,8 @@ enum Difficulty
     private final double bonusSeconds;
     /** Mean distance between two vehicles of the traffic, in meters. */
     private final double trafficGap;
+    /** Points of a second left on the clock at the goal. */
+    private final int secondPoints;
 
     /**
      * Creates a difficulty.
@@ -41,12 +49,14 @@ enum Difficulty
      * @param startSeconds The time on the clock at the start, in seconds.
      * @param bonusSeconds The time a checkpoint gives back, in seconds.
      * @param trafficGap The mean distance between two vehicles of the traffic, in meters.
+     * @param secondPoints The points of a second left on the clock at the goal.
      */
-    Difficulty(double startSeconds, double bonusSeconds, double trafficGap)
+    Difficulty(double startSeconds, double bonusSeconds, double trafficGap, int secondPoints)
     {
         this.startSeconds = startSeconds;
         this.bonusSeconds = bonusSeconds;
         this.trafficGap = trafficGap;
+        this.secondPoints = secondPoints;
     }
 
     /**
@@ -77,5 +87,15 @@ enum Difficulty
     double getTrafficGap()
     {
         return trafficGap;
+    }
+
+    /**
+     * Returns the points of a second left on the clock at the goal.
+     *
+     * @return The points.
+     */
+    int getSecondPoints()
+    {
+        return secondPoints;
     }
 }
