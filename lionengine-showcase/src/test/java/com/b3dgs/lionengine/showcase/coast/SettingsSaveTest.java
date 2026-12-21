@@ -339,6 +339,8 @@ final class SettingsSaveTest
         assertEquals(0, saves.getWrites(NAME));
 
         tap(Key.ESCAPE);
+        assertEquals(0, saves.getWrites(NAME));
+        tap(Key.ESCAPE);
         assertTrue(getMenu().isBestShown());
         assertEquals(1, saves.getWrites(NAME));
         stop();

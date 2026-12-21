@@ -153,8 +153,8 @@ final class GamepadGameTest
     }
 
     /**
-     * The first gamepad, plugged in after the start, moves in the menu, starts the race with {@code A} and goes back
-     * with {@code B}; the second one does nothing.
+     * The first gamepad, plugged in after the start, moves in the menu, starts the race with {@code A}, pauses it
+     * with {@code B} and goes back with a second {@code B}; the second one does nothing.
      */
     @Test
     void testMenu()
@@ -170,6 +170,8 @@ final class GamepadGameTest
         tap(first, GamepadButton.DPAD_UP);
 
         tap(first, GamepadButton.A);
+        assertInstanceOf(PlayScene.class, game.getScenes().getActive());
+        tap(first, GamepadButton.B);
         assertInstanceOf(PlayScene.class, game.getScenes().getActive());
         tap(first, GamepadButton.B);
         assertInstanceOf(MenuScene.class, game.getScenes().getActive());

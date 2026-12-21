@@ -225,7 +225,10 @@ final class TouchGameTest
     @Test
     void testMenuTap()
     {
-        assertTrue(renderer.getLastFrame().stream().noneMatch(command -> command.getAlpha() < 0.3F));
+        assertTrue(renderer.getLastFrame()
+                           .stream()
+                           .filter(command -> command.getLayer() == Controls.TOUCH_LAYER)
+                           .noneMatch(command -> command.getAlpha() < 0.3F));
 
         tapAt(MIDDLE_X, PLAY_ROW_Y);
 
@@ -326,12 +329,17 @@ final class TouchGameTest
     }
 
     /**
-     * The back key of Android goes back to the menu from the race, and quits from the main menu: the loop stops.
+     * The back key of Android pauses the race, then goes back to the menu, and quits from the main menu: the loop stops.
      */
     @Test
     void testBack()
     {
         tapAt(MIDDLE_X, PLAY_ROW_Y);
+        game.getInput().press(Key.BACK);
+        frames(1);
+        game.getInput().release(Key.BACK);
+        frames(1);
+        assertInstanceOf(PlayScene.class, game.getScenes().getActive());
         game.getInput().press(Key.BACK);
         frames(1);
         game.getInput().release(Key.BACK);

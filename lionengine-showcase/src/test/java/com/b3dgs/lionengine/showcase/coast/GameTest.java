@@ -55,8 +55,8 @@ final class GameTest
 {
     /** One frame at 60 frames per second, in nanoseconds. */
     private static final long FRAME = 16_666_667L;
-    /** Frames of a drive. */
-    private static final int DRIVE_FRAMES = 120;
+    /** Frames of a drive: the count of the start, then the road. */
+    private static final int DRIVE_FRAMES = 240;
     /** Top of the best score. */
     private static final int BEST_Y = 66;
     /** Top of the heading, under the best score. */
@@ -355,7 +355,7 @@ final class GameTest
     }
 
     /**
-     * Play opens the race, and the way back returns to the menu, its choice on play.
+     * Play opens the race; the way back pauses it, then returns to the menu, its choice on play.
      */
     @Test
     void testPlay()
@@ -365,6 +365,8 @@ final class GameTest
         assertInstanceOf(PlayScene.class, game.getScenes().getActive());
         assertFalse(game.getControls().isTouch());
 
+        tap(Key.ESCAPE);
+        assertInstanceOf(PlayScene.class, game.getScenes().getActive());
         tap(Key.ESCAPE);
 
         assertEquals(MenuEntry.PLAY, menu().getChosen());
@@ -387,7 +389,7 @@ final class GameTest
 
         assertEquals(1200, game.getBest());
         assertEquals(1200, game.getSettings().getBest());
-        tap(Key.ESCAPE);
+        tap(Key.ESCAPE, 2);
         assertTrue(menu().isBestShown());
         assertEquals("BEST1200".length(), drawn(BEST_Y, MenuScene.SAND));
         assertTrue(drawn(HEADING_Y, MenuScene.WHITE) > 0L);
@@ -478,7 +480,7 @@ final class GameTest
             game.getInput().press(Key.UP);
             frames(DRIVE_FRAMES);
             game.getInput().release(Key.UP);
-            tap(Key.ESCAPE);
+            tap(Key.ESCAPE, 2);
             tap(Key.ENTER);
             frames(DRIVE_FRAMES);
         });
