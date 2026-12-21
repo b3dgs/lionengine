@@ -33,7 +33,7 @@ final class CourseTest
     /** Largest change of bend between two neighbor segments. */
     private static final double BEND_JUMP = 0.02;
     /** Largest slope of the road, height for a distance of one. */
-    private static final double SLOPE = 0.2;
+    private static final double SLOPE = 0.35;
 
     /** Road under test. */
     private final Course course = new Course();

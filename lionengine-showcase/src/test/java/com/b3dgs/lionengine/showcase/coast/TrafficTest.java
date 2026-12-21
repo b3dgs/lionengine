@@ -227,6 +227,43 @@ final class TrafficTest
     }
 
     /**
+     * Test that a vehicle stops at the smallest distance behind the one held ahead of it in its lane, the other lanes
+     * free, and that it goes on with it.
+     */
+    @Test
+    void testQueue()
+    {
+        final int follower = 0;
+        int leader = 1;
+        while (traffic.getLane(leader) != traffic.getLane(follower))
+        {
+            leader++;
+        }
+        final double held = traffic.getZ(follower) + Traffic.QUEUE * 3.0;
+        final int other = traffic.getLane(1) == traffic.getLane(follower) ? 2 : 1;
+        final double free = traffic.getZ(other);
+        double nearest = Double.MAX_VALUE;
+        final int steps = 300;
+        for (int i = 0; i < steps; i++)
+        {
+            traffic.hold(leader, held);
+            traffic.update(STEP);
+            nearest = Math.min(nearest, traffic.getZ(leader) - traffic.getZ(follower));
+        }
+
+        assertEquals(Traffic.QUEUE, nearest, DELTA);
+        assertEquals(Traffic.QUEUE, traffic.getZ(leader) - traffic.getZ(follower), DELTA);
+        assertEquals(traffic.getPreviousZ(follower), traffic.getZ(follower), DELTA);
+        assertEquals(free + traffic.getSpeed(other) * STEP * steps, traffic.getZ(other), 1.0e-6);
+
+        final double before = traffic.getZ(follower);
+        traffic.update(STEP);
+
+        assertEquals(before + traffic.getSpeed(follower) * STEP, traffic.getZ(follower), DELTA);
+        assertEquals(Traffic.QUEUE, traffic.getZ(leader) - traffic.getZ(follower), DELTA);
+    }
+
+    /**
      * Test that the same reset gives the same traffic, even after a run.
      */
     @Test

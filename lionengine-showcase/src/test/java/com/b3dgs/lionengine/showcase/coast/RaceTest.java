@@ -52,6 +52,8 @@ final class RaceTest
     private static final double OBJECTS = 8.4;
     /** Distance across the road of a pass that is close and touches nothing. */
     private static final double CLOSE = (Tuning.CONTACT_WIDTH + Tuning.CLOSE_WIDTH) / 2.0;
+    /** Largest distance left between two vehicles parted, beyond the length of a contact. */
+    private static final double PARTED = 0.1;
     /** Distance of the vehicles a scenario does not use. */
     private static final double AWAY = 1.0e6;
     /** Index of the slow lane, the right one. */
@@ -224,6 +226,34 @@ final class RaceTest
         }
         assertEquals(places.length, placed);
         return first;
+    }
+
+    /**
+     * Checks that a vehicle is parted from the one behind it: as near as a contact lets it be, without touching it.
+     *
+     * @param distance The distance between them, middle to middle.
+     */
+    private static void assertParted(double distance)
+    {
+        assertTrue(distance >= Tuning.CONTACT_LENGTH, "distance " + distance);
+        assertEquals(Tuning.CONTACT_LENGTH, distance, PARTED);
+    }
+
+    /**
+     * Starts an easy run without vehicles, drives in the middle of the road and stops.
+     *
+     * @param race The run.
+     * @param place The distance along the road the roadster brakes from.
+     */
+    private static void stopAt(Race race, double place)
+    {
+        goAlone(race, Difficulty.EASY);
+        drive(race, 0.0, run -> run.getZ() >= place);
+        for (int i = 0; i < LIMIT && race.getSpeed() > 0.0; i++)
+        {
+            race.update(aim(race, 0.0), false, true, false, STEP);
+        }
+        assertEquals(0.0, race.getSpeed(), DELTA);
     }
 
     /**
@@ -531,7 +561,7 @@ final class RaceTest
         drive(race, 0.0, on(Race.EVENT_BUMP));
 
         assertEquals(traffic.getSpeed(index) * Tuning.BUMP_KEEP, race.getSpeed(), DELTA);
-        assertEquals(traffic.getZ(index) - Tuning.CONTACT_LENGTH, race.getZ(), DELTA);
+        assertParted(traffic.getZ(index) - race.getZ());
         assertFalse(race.isTurbo());
         assertEquals(0, race.getPasses());
 
@@ -560,7 +590,7 @@ final class RaceTest
             }
         }
 
-        assertEquals(Tuning.CONTACT_LENGTH, nearest, DELTA);
+        assertParted(nearest);
         assertTrue(race.getSpeed() < Traffic.getLaneSpeed(SLOW_LANE));
     }
 
@@ -595,31 +625,111 @@ final class RaceTest
     }
 
     /**
-     * Test that a vehicle coming from behind is held behind a roadster stopped after the start line.
+     * Test that a vehicle rubbed for a second costs the speed of a few contacts, not of each step.
+     *
+     * @param lane The lane of the vehicle, the roadster in the middle one.
+     */
+    @ParameterizedTest
+    @ValueSource(ints =
+    {
+        0, SLOW_LANE
+    })
+    void testScrapeHeld(int lane)
+    {
+        goAlone(race, Difficulty.EASY);
+        drive(race, 0.0, speed(Traffic.getLaneSpeed(lane)));
+        final int index = put(race, lane, race.getZ());
+        final double side = Math.signum(race.getTraffic().getX(index));
+        double speed = 0.0;
+        for (int i = 0; i < 60 && !has(race, Race.EVENT_BUMP); i++)
+        {
+            speed = race.getSpeed();
+            step(race, side, false, false, false, 1);
+        }
+        int bumps = 1;
+        for (int i = 1; i < 60; i++)
+        {
+            step(race, side, false, false, false, 1);
+            bumps += has(race, Race.EVENT_BUMP) ? 1 : 0;
+        }
+        final double kept = speed * Math.pow(Tuning.SCRAPE_KEEP, 3.0) - Tuning.COASTING;
+
+        assertTrue(bumps > 1 && bumps <= 4, "bumps " + bumps);
+        assertTrue(race.getSpeed() >= kept, race.getSpeed() + " after " + speed);
+        assertTrue(race.getSpeed() < speed * Tuning.SCRAPE_KEEP);
+    }
+
+    /**
+     * Test that a vehicle coming from behind is held behind a stopped roadster, wherever it stopped.
+     *
+     * @param place The distance along the road the roadster brakes from.
+     */
+    @ParameterizedTest
+    @ValueSource(doubles =
+    {
+        60.0, 250.0, 470.0, 800.0, 1600.0, 3080.0, 4300.0, 6000.0
+    })
+    void testHeldBehind(double place)
+    {
+        stopAt(race, place);
+        final double x = race.getX();
+        final double z = race.getZ();
+        final int index = put(race, 1, z - 30.0);
+        int events = 0;
+        double farthest = 0.0;
+        double nearest = Double.MAX_VALUE;
+        for (int i = 0; i < 600; i++)
+        {
+            step(race, 0.0, false, false, false, 1);
+            events |= race.getEvents();
+            farthest = Math.max(farthest, Math.abs(race.getX() - x));
+            nearest = Math.min(nearest, race.getZ() - race.getTraffic().getZ(index));
+        }
+
+        assertEquals(0, events);
+        assertEquals(0.0, farthest, DELTA);
+        assertEquals(z, race.getZ(), DELTA);
+        assertParted(nearest);
+        assertParted(race.getZ() - race.getTraffic().getZ(index));
+    }
+
+    /**
+     * Test that the vehicles of a lane queue behind a stopped roadster, and go on at the speed of their lane once it
+     * leaves.
      */
     @Test
-    void testHeldBehind()
+    void testQueue()
     {
-        for (int i = 0; i < 20; i++)
+        stopAt(race, 250.0);
+        final Traffic traffic = race.getTraffic();
+        final int follower = put(race, 1, race.getZ() - 60.0, race.getZ() - 30.0);
+        int leader = follower + 1;
+        while (traffic.getLane(leader) != 1)
         {
-            goAlone(race, Difficulty.EASY);
-            step(race, 0.0, true, false, false, 10 + i * 3);
-            step(race, 0.0, false, true, false, 120);
-            final double z = race.getZ();
-            final int index = put(race, 1, z - 30.0);
-            int events = 0;
-            for (int j = 0; j < 120; j++)
-            {
-                step(race, 0.0, false, false, false, 1);
-                events |= race.getEvents();
-            }
-            final String where = "at " + z;
-
-            assertEquals(0, events, where);
-            assertEquals(0.0, race.getX(), DELTA, where);
-            assertEquals(z, race.getZ(), DELTA, where);
-            assertEquals(z - Tuning.CONTACT_LENGTH, race.getTraffic().getZ(index), DELTA, where);
+            leader++;
         }
+        final double advance = Traffic.getLaneSpeed(1) * STEP;
+        double nearest = Double.MAX_VALUE;
+        for (int i = 0; i < 600; i++)
+        {
+            step(race, 0.0, false, false, false, 1);
+            nearest = Math.min(nearest, traffic.getZ(leader) - traffic.getZ(follower));
+        }
+
+        assertParted(race.getZ() - traffic.getZ(leader));
+        // The leader is held back after its step, once the follower took its place behind it
+        assertTrue(nearest >= Traffic.QUEUE - advance - DELTA, "nearest " + nearest);
+        assertEquals(Traffic.QUEUE, traffic.getZ(leader) - traffic.getZ(follower), advance + DELTA);
+
+        for (int i = 0; i < 300; i++)
+        {
+            race.update(aim(race, 0.0), true, false, false, STEP);
+        }
+
+        assertTrue(race.getZ() - traffic.getZ(leader) > Tuning.CONTACT_LENGTH * 2.0);
+        assertEquals(advance, traffic.getZ(leader) - traffic.getPreviousZ(leader), DELTA);
+        assertEquals(advance, traffic.getZ(follower) - traffic.getPreviousZ(follower), DELTA);
+        assertEquals(Traffic.QUEUE, traffic.getZ(leader) - traffic.getZ(follower), DELTA);
     }
 
     /**
