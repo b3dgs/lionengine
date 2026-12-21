@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.LogLevel;
@@ -25,6 +26,7 @@ import com.b3dgs.lionengine.network.PlayerInfo;
 import com.b3dgs.lionengine.network.UdpTransport;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
+import com.b3dgs.lionengine.showcase.MenuOption;
 
 /**
  * The pages of network play in the menu (ADR-0272, "Network play"; ADR-0288).
@@ -74,20 +76,19 @@ final class Lobby
      * @param back The option that goes back.
      * @return The options.
      */
-    static Option[] network(Option back)
+    static List<MenuOption<Game>> network(MenuOption<Game> back)
     {
-        return new Option[]
-        {
-            Option.action("option.host", g -> g.getMenu().getLobby().host()),
-            Option.action("option.join", g -> g.getMenu().getLobby().search()),
-            Option.text("option.address",
-                        g -> g.getMenu().getLobby().show(ADDRESS),
-                        g -> g.getMenu().getLobby().type(ADDRESS))
-                  .offeredWhen(Lobby::canType),
-            Option.text("option.name", g -> g.getMenu().getLobby().show(NAME), g -> g.getMenu().getLobby().type(NAME))
-                  .offeredWhen(Lobby::canType),
-            back
-        };
+        final MenuOption<Game> address = MenuOption.text("option.address",
+                                                         g -> g.getMenu().getLobby().show(ADDRESS),
+                                                         g -> g.getMenu().getLobby().type(ADDRESS));
+        final MenuOption<Game> name = MenuOption.text("option.name",
+                                                      g -> g.getMenu().getLobby().show(NAME),
+                                                      g -> g.getMenu().getLobby().type(NAME));
+        return List.of(MenuOption.action("option.host", g -> g.getMenu().getLobby().host()),
+                       MenuOption.action("option.join", g -> g.getMenu().getLobby().search()),
+                       address.offeredWhen(Lobby::canType),
+                       name.offeredWhen(Lobby::canType),
+                       back);
     }
 
     /**
@@ -96,18 +97,18 @@ final class Lobby
      * @param back The option that goes back.
      * @return The options.
      */
-    static Option[] join(Option back)
+    static List<MenuOption<Game>> join(MenuOption<Game> back)
     {
-        final Option[] rows = new Option[Search.SHOWN + 1];
+        final List<MenuOption<Game>> rows = new ArrayList<>(Search.SHOWN + 1);
         for (int i = 0; i < Search.SHOWN; i++)
         {
             final int index = i;
-            rows[i] = Option.text("join.game",
-                                  g -> g.getMenu().getLobby().getFound(index),
-                                  g -> g.getMenu().getLobby().joinFound(index))
-                            .offeredWhen(g -> g.getMenu().getLobby().countFound() > index);
+            final MenuOption<Game> found = MenuOption.text("join.game",
+                                                           g -> g.getMenu().getLobby().getFound(index),
+                                                           g -> g.getMenu().getLobby().joinFound(index));
+            rows.add(found.offeredWhen(g -> g.getMenu().getLobby().countFound() > index));
         }
-        rows[Search.SHOWN] = back;
+        rows.add(back);
         return rows;
     }
 
@@ -117,32 +118,28 @@ final class Lobby
      * @param back The option that leaves.
      * @return The options.
      */
-    static Option[] room(Option back)
+    static List<MenuOption<Game>> room(MenuOption<Game> back)
     {
-        return new Option[]
-        {
-            Option.value("option.faction",
-                         g -> g.getMenu().getLobby().getFaction(),
-                         (g, step) -> g.getMenu().getLobby().toggleFaction()),
-            Option.value("option.ready",
-                         g -> g.getMenu().getLobby().getReady(),
-                         (g, step) -> g.getMenu().getLobby().toggleReady()),
-            Option.value("option.map", g -> g.getMenu().getLobby().getMap(), (g, step) -> g.getSession()
-                                                                                         .getHosting()
-                                                                                         .changeMap(step))
-                  .appliesWhen(Lobby::isHost),
-            Option.value("option.fog", g -> g.getMenu().getLobby().getFog(), (g, step) -> g.getSession()
-                                                                                         .getHosting()
-                                                                                         .changeFog(step))
-                  .appliesWhen(Lobby::isHost),
-            Option.action("option.chat", g -> g.getMenu().getLobby().openChat())
-                  .offeredWhen(Lobby::canType)
-                  .appliesWhen(Lobby::isConnected),
-            Option.action("option.start", g -> g.getSession().start())
-                  .offeredWhen(Lobby::isHost)
-                  .appliesWhen(g -> g.getSession() != null && g.getSession().canStart()),
-            back
-        };
+        final MenuOption<Game> map = MenuOption.value("option.map",
+                                                      g -> g.getMenu().getLobby().getMap(),
+                                                      (g, step) -> g.getSession().getHosting().changeMap(step));
+        final MenuOption<Game> fog = MenuOption.value("option.fog",
+                                                      g -> g.getMenu().getLobby().getFog(),
+                                                      (g, step) -> g.getSession().getHosting().changeFog(step));
+        final MenuOption<Game> chat = MenuOption.action("option.chat", g -> g.getMenu().getLobby().openChat());
+        final MenuOption<Game> start = MenuOption.action("option.start", g -> g.getSession().start());
+        return List.of(MenuOption.value("option.faction",
+                                        g -> g.getMenu().getLobby().getFaction(),
+                                        (g, step) -> g.getMenu().getLobby().toggleFaction()),
+                       MenuOption.value("option.ready",
+                                        g -> g.getMenu().getLobby().getReady(),
+                                        (g, step) -> g.getMenu().getLobby().toggleReady()),
+                       map.appliesWhen(Lobby::isHost),
+                       fog.appliesWhen(Lobby::isHost),
+                       chat.offeredWhen(Lobby::canType).appliesWhen(Lobby::isConnected),
+                       start.offeredWhen(Lobby::isHost)
+                            .appliesWhen(g -> g.getSession() != null && g.getSession().canStart()),
+                       back);
     }
 
     /**

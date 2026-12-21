@@ -16,11 +16,14 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.MenuActions;
 import com.b3dgs.lionengine.showcase.MenuLayout;
+import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.MenuUi;
 import com.b3dgs.lionengine.showcase.MenuWidgets;
 import com.b3dgs.lionengine.ui.Page;
@@ -55,11 +58,11 @@ final class Pause implements UiListener
     /** The input of the screen. */
     private final MenuUi pad;
     /** The options of the page. */
-    private final Option[][] rows;
+    private final List<List<MenuOption<Game>>> rows;
     /** The screen, while a match is shown. */
     private UiScreen screen;
     /** The widgets of the page. */
-    private MenuWidgets<Game, Option> pages;
+    private MenuWidgets<Game, MenuOption<Game>> pages;
 
     /**
      * Creates the pause page.
@@ -77,17 +80,10 @@ final class Pause implements UiListener
                                          Controls.CONFIRM,
                                          Controls.BACK,
                                          Controls.CLICK));
-        final Option resume = Option.action("option.resume", g -> g.getPlay().resume());
-        final Option surrender = Option.action("option.surrender", g -> g.getPlay().surrender());
-        rows = new Option[][]
-        {
-            {
-                resume, surrender, Option.action("option.quit", Game::showMenu)
-            },
-            {
-                resume, surrender, Option.action("option.leave", g -> g.getPlay().leave())
-            }
-        };
+        final MenuOption<Game> resume = MenuOption.action("option.resume", g -> g.getPlay().resume());
+        final MenuOption<Game> surrender = MenuOption.action("option.surrender", g -> g.getPlay().surrender());
+        rows = List.of(List.of(resume, surrender, MenuOption.action("option.quit", Game::showMenu)),
+                       List.of(resume, surrender, MenuOption.action("option.leave", g -> g.getPlay().leave())));
     }
 
     /**
@@ -154,7 +150,7 @@ final class Pause implements UiListener
     String getChosen()
     {
         final Page page = screen.getPage();
-        return page == null ? "" : game.getStrings().get(pages.getOption(page.getFocus()).label());
+        return page == null ? "" : pages.getOption(page.getFocus()).getLabel(game);
     }
 
     /**
@@ -179,7 +175,7 @@ final class Pause implements UiListener
     public void onActivated(Widget widget)
     {
         game.getSounds().play(Soundboard.MENU_CHOICE);
-        pages.getOption(widget).action().accept(game);
+        pages.getOption(widget).action().accept(game, game.getMenu());
     }
 
     @Override
