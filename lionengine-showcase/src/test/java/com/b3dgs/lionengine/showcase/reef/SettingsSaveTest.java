@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -153,7 +154,7 @@ final class SettingsSaveTest
      *
      * @param option The option.
      */
-    private void choose(Option option)
+    private void choose(MenuOption<Game> option)
     {
         for (int i = 0; i < MAX_ROWS && getMenu().getSelected() != option; i++)
         {
@@ -167,9 +168,9 @@ final class SettingsSaveTest
      */
     private void openOptions()
     {
-        choose(Option.OPTIONS);
+        choose(Options.OPTIONS);
         tap(Key.ENTER);
-        assertEquals(Page.OPTIONS, getMenu().getPage());
+        assertEquals(MenuScene.OPTIONS, getMenu().getPage());
     }
 
     /**
@@ -228,13 +229,13 @@ final class SettingsSaveTest
     void testOptionsComeBack()
     {
         start();
-        choose(Option.DIFFICULTY);
+        choose(Options.DIFFICULTY);
         tap(Key.RIGHT);
-        choose(Option.LIVES);
+        choose(Options.LIVES);
         tap(Key.RIGHT);
         openOptions();
         assertEquals(1, saves.getWrites(NAME));
-        choose(Option.MUSIC);
+        choose(Options.MUSIC);
         tap(Key.LEFT);
         game.getSettings().getKeys().set(0, Key.ENTER);
         game.getDisplay().cycleResolution(1);
@@ -243,7 +244,7 @@ final class SettingsSaveTest
         assertEquals(1, saves.getWrites(NAME));
 
         tap(Key.ESCAPE);
-        assertEquals(Page.MAIN, getMenu().getPage());
+        assertEquals(MenuScene.MAIN, getMenu().getPage());
         assertEquals(2, saves.getWrites(NAME));
         stop();
         final int warnings = saves.getWarnings();
@@ -288,13 +289,13 @@ final class SettingsSaveTest
     void testNothingDuringPlay()
     {
         start();
-        choose(Option.LIVES);
+        choose(Options.LIVES);
         tap(Key.RIGHT);
         openOptions();
         tap(Key.ESCAPE);
         assertEquals(1, saves.getWrites(NAME));
 
-        choose(Option.PLAY);
+        choose(Options.PLAY);
         tap(Key.ENTER);
         assertInstanceOf(MatchScene.class, game.getScenes().getActive());
         frames(PLAY_FRAMES);
@@ -311,13 +312,13 @@ final class SettingsSaveTest
     void testChangeBeforePlay()
     {
         start();
-        choose(Option.PLAYERS);
+        choose(Options.PLAYERS);
         tap(Key.RIGHT);
-        choose(Option.MAZE);
+        choose(Options.MAZE);
         tap(Key.RIGHT);
         assertEquals(0, saves.getWrites(NAME));
 
-        choose(Option.PLAY);
+        choose(Options.PLAY);
         tap(Key.ENTER);
         assertEquals(1, saves.getWrites(NAME));
         frames(PLAY_FRAMES);

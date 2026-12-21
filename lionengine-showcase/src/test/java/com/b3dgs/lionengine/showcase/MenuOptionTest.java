@@ -93,17 +93,17 @@ final class MenuOptionTest
     void testKey()
     {
         final KeySlots keys = new KeySlots(Key.UP, Key.SPACE);
-        final MenuOption<ShowcaseGame> option = MenuOption.key("Up", keys, 0);
+        final MenuOption<ShowcaseGame> option = MenuOption.key("Up", game -> keys, 0);
 
         assertEquals("Up", option.label());
-        assertSame(keys, option.key().keys());
+        assertSame(keys, option.key().keys().apply(null));
         assertEquals(0, option.key().slot());
         assertEquals(keys.getLabel(0), option.getValue(null));
         assertNull(option.change());
         assertNull(option.action());
         assertTrue(option.isKey());
         assertFalse(option.hasValue());
-        assertEquals(1, MenuOption.<ShowcaseGame>key("Fire", keys, 1).key().slot());
+        assertEquals(1, MenuOption.<ShowcaseGame>key("Fire", game -> keys, 1).key().slot());
     }
 
     /**

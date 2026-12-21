@@ -45,7 +45,7 @@ import java.util.function.Predicate;
  * @since 11.0.0
  */
 public record MenuOption<G extends ShowcaseGame>(String label,
-                                                 Key key,
+                                                 Key<G> key,
                                                  Function<G, String> value,
                                                  ObjIntConsumer<G> change,
                                                  BiConsumer<G, ShowcaseMenu<G>> action,
@@ -114,13 +114,13 @@ public record MenuOption<G extends ShowcaseGame>(String label,
      *
      * @param <G> The type of the game.
      * @param label The key of the text of the label shown.
-     * @param keys The keys of the settings of the game.
+     * @param keys Gives the keys of the settings of the game.
      * @param slot The key slot bound.
      * @return The option.
      */
-    public static <G extends ShowcaseGame> MenuOption<G> key(String label, KeySlots keys, int slot)
+    public static <G extends ShowcaseGame> MenuOption<G> key(String label, Function<G, KeySlots> keys, int slot)
     {
-        return of(label, new Key(keys, slot), game -> keys.getLabel(slot), null, null);
+        return of(label, new Key<>(keys, slot), game -> keys.apply(game).getLabel(slot), null, null);
     }
 
     /**
@@ -152,7 +152,7 @@ public record MenuOption<G extends ShowcaseGame>(String label,
      * @return The option.
      */
     private static <G extends ShowcaseGame> MenuOption<G> of(String label,
-                                                             Key key,
+                                                             Key<G> key,
                                                              Function<G, String> value,
                                                              ObjIntConsumer<G> change,
                                                              BiConsumer<G, ShowcaseMenu<G>> action)
@@ -234,10 +234,15 @@ public record MenuOption<G extends ShowcaseGame>(String label,
         return game.getStrings().get(label);
     }
 
+    /**
+     * Returns the text of the value: the value of an option that has one, the name of the key of a key option.
+     *
+     * @return The text, empty for an option that only acts.
+     */
     @Override
     public String getValue(G game)
     {
-        return value.apply(game);
+        return value == null ? "" : value.apply(game);
     }
 
     @Override
@@ -255,11 +260,12 @@ public record MenuOption<G extends ShowcaseGame>(String label,
     /**
      * The key an option binds.
      *
-     * @param keys The keys of the settings of the game.
+     * @param <G> The type of the game.
+     * @param keys Gives the keys of the settings of the game.
      * @param slot The key slot bound.
      * @since 11.0.0
      */
-    public record Key(KeySlots keys, int slot)
+    public record Key<G>(Function<G, KeySlots> keys, int slot)
     {
         // The slot and where it is kept
     }

@@ -166,9 +166,9 @@ final class GamepadGameTest
         tap(pads.get(0), GamepadButton.DPAD_DOWN);
         assertEquals(played + 1, audio.getPlayed().size());
         tap(pads.get(0), GamepadButton.A);
-        assertEquals(Page.OPTIONS, assertInstanceOf(MenuScene.class, game.getScenes().getActive()).getPage());
+        assertEquals(MenuScene.OPTIONS, assertInstanceOf(MenuScene.class, game.getScenes().getActive()).getPage());
         tap(pads.get(0), GamepadButton.B);
-        assertEquals(Page.MAIN, assertInstanceOf(MenuScene.class, game.getScenes().getActive()).getPage());
+        assertEquals(MenuScene.MAIN, assertInstanceOf(MenuScene.class, game.getScenes().getActive()).getPage());
     }
 
     /**
@@ -262,22 +262,22 @@ final class GamepadGameTest
     @Test
     void testCrtPage()
     {
-        final int without = Page.OPTIONS.getOptions(game).length;
+        final int without = Options.offered(game, MenuScene.OPTIONS).size();
         game.enableCrt();
-        assertEquals(without + 1, Page.OPTIONS.getOptions(game).length);
-        assertFalse(Option.SCANLINE.isActive(game));
+        assertEquals(without + 1, Options.offered(game, MenuScene.OPTIONS).size());
+        assertFalse(Options.SCANLINE.isActive(game));
 
-        Option.CRT_ON.change(game, 1);
+        Options.CRT_ON.change().accept(game, 1);
         frames(2);
-        assertEquals("ON", Option.CRT.getValue(game));
+        assertEquals("ON", Options.CRT.getValue(game));
         assertEquals(List.of(OutputFilter.CRT), platform.getEffectiveResult().effective().filters());
-        assertTrue(Option.SCANLINE.isActive(game));
+        assertTrue(Options.SCANLINE.isActive(game));
 
-        Option.MASK.change(game, 1);
-        assertEquals("10%", Option.MASK.getValue(game));
+        Options.MASK.change().accept(game, 1);
+        assertEquals("10%", Options.MASK.getValue(game));
         assertEquals(0.1F, renderer.getParameter(OutputFilter.CRT, "mask"), 0.0F);
-        Option.VIGNETTE.change(game, -1);
-        assertEquals("10%", Option.VIGNETTE.getValue(game));
+        Options.VIGNETTE.change().accept(game, -1);
+        assertEquals("10%", Options.VIGNETTE.getValue(game));
         assertEquals(0.1F, renderer.getParameter(OutputFilter.CRT, "vignette"), 0.0F);
     }
 
@@ -289,14 +289,14 @@ final class GamepadGameTest
     {
         game.enableCrt();
         final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
-        menu.open(Page.OPTIONS);
-        menu.open(Page.CRT);
-        assertEquals(Page.CRT, menu.getPage());
-        assertEquals(Option.CRT_ON.getLabel(game), menu.getLabel(0));
+        menu.open(MenuScene.OPTIONS);
+        menu.open(MenuScene.CRT);
+        assertEquals(MenuScene.CRT, menu.getPage());
+        assertEquals(Options.CRT_ON.getLabel(game), menu.getLabel(0));
         assertEquals(6, menu.size());
 
         menu.back();
 
-        assertEquals(Page.OPTIONS, menu.getPage());
+        assertEquals(MenuScene.OPTIONS, menu.getPage());
     }
 }

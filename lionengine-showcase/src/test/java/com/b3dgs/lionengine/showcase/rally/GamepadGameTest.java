@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -270,28 +269,28 @@ final class GamepadGameTest
     void testCrt()
     {
         assertFalse(game.getDisplay().hasCrt());
-        assertFalse(MenuOption.CRT.isAvailable(game));
+        assertFalse(Options.CRT.isAvailable(game));
         game.enableCrt();
         assertTrue(game.getDisplay().hasCrt());
-        assertTrue(MenuOption.CRT.isAvailable(game));
-        assertEquals("OFF", MenuOption.CRT.getValue(game));
-        assertFalse(MenuOption.SCANLINES.isActive(game));
+        assertTrue(Options.CRT.isAvailable(game));
+        assertEquals("OFF", Options.CRT.getValue(game));
+        assertFalse(Options.SCANLINES.isActive(game));
 
-        MenuOption.CRT.change(game, 1);
+        Options.CRT.change().accept(game, 1);
         frames(2);
-        assertEquals("ON", MenuOption.CRT.getValue(game));
-        assertTrue(MenuOption.SCANLINES.isActive(game));
+        assertEquals("ON", Options.CRT.getValue(game));
+        assertTrue(Options.SCANLINES.isActive(game));
         assertEquals(List.of(OutputFilter.CRT), platform.getEffectiveResult().effective().filters());
 
-        assertEquals("30%", MenuOption.SCANLINES.getValue(game));
-        MenuOption.SCANLINES.change(game, 1);
-        assertEquals("40%", MenuOption.SCANLINES.getValue(game));
+        assertEquals("30%", Options.SCANLINES.getValue(game));
+        Options.SCANLINES.change().accept(game, 1);
+        assertEquals("40%", Options.SCANLINES.getValue(game));
         assertEquals(0.4F, renderer.getParameter(OutputFilter.CRT, "scanline"), 0.0F);
-        MenuOption.CURVATURE.change(game, -1);
-        assertEquals("2%", MenuOption.CURVATURE.getValue(game));
+        Options.CURVATURE.change().accept(game, -1);
+        assertEquals("2%", Options.CURVATURE.getValue(game));
         assertEquals(0.02F, renderer.getParameter(OutputFilter.CRT, "curvature"), 0.0F);
 
-        MenuOption.CRT.change(game, 1);
+        Options.CRT.change().accept(game, 1);
         frames(2);
         assertTrue(platform.getEffectiveResult().effective().filters().isEmpty());
     }
@@ -304,37 +303,37 @@ final class GamepadGameTest
     void testCrtPage()
     {
         final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
-        menu.open(Page.OPTIONS);
+        menu.open(MenuScene.OPTIONS);
         frames(1);
         final int without = menu.size();
         game.enableCrt();
         frames(1);
 
         assertEquals(without + 1, menu.size());
-        final int crt = Arrays.asList(Page.OPTIONS.getOptions(game)).indexOf(MenuOption.CRT);
-        assertEquals(Arrays.asList(Page.OPTIONS.getOptions(game)).indexOf(MenuOption.RESOLUTION) + 1, crt);
+        final int crt = Options.offered(game, MenuScene.OPTIONS).indexOf(Options.CRT);
+        assertEquals(Options.offered(game, MenuScene.OPTIONS).indexOf(Options.RESOLUTION) + 1, crt);
         assertEquals("CRT", menu.getLabel(crt));
         pads.get(0).connect();
         frames(1);
-        for (int i = 0; i < crt && menu.getSelected() != MenuOption.CRT; i++)
+        for (int i = 0; i < crt && menu.getSelected() != Options.CRT; i++)
         {
             tap(pads.get(0), GamepadButton.DPAD_DOWN);
         }
-        assertEquals(MenuOption.CRT, menu.getSelected());
+        assertEquals(Options.CRT, menu.getSelected());
 
-        MenuOption.CRT.activate(game, menu);
-        assertEquals(Page.CRT, menu.getPage());
+        Options.CRT.action().accept(game, menu);
+        assertEquals(MenuScene.CRT, menu.getPage());
         assertEquals(6, menu.size());
         assertEquals("ENABLED", menu.getLabel(0));
         assertEquals("VIGNETTE", menu.getLabel(4));
         assertFalse(menu.isActive(1));
-        MenuOption.ENABLED.activate(game, menu);
+        Options.ENABLED.change().accept(game, 1);
         frames(1);
         assertTrue(menu.isActive(1));
 
         menu.back();
-        assertEquals(Page.OPTIONS, menu.getPage());
-        assertEquals(MenuOption.CRT, menu.getSelected());
+        assertEquals(MenuScene.OPTIONS, menu.getPage());
+        assertEquals(Options.CRT, menu.getSelected());
     }
 
     /**
@@ -346,7 +345,7 @@ final class GamepadGameTest
     void testMenuListsCrtAfterEnableCrt()
     {
         final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
-        menu.open(Page.OPTIONS);
+        menu.open(MenuScene.OPTIONS);
         frames(1);
         final int without = menu.size();
 
@@ -357,11 +356,11 @@ final class GamepadGameTest
         frames(2);
 
         final MenuScene again = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
-        assertEquals(Page.MAIN, again.getPage());
-        assertEquals(MenuOption.PLAY, again.getSelected());
-        again.open(Page.OPTIONS);
+        assertEquals(MenuScene.MAIN, again.getPage());
+        assertEquals(Options.PLAY, again.getSelected());
+        again.open(MenuScene.OPTIONS);
         frames(1);
         assertEquals(without + 1, again.size());
-        assertEquals(MenuOption.SMOOTHNESS, again.getSelected());
+        assertEquals(Options.SMOOTHNESS, again.getSelected());
     }
 }

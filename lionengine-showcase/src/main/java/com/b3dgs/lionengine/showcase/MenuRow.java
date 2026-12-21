@@ -19,8 +19,7 @@ package com.b3dgs.lionengine.showcase;
 /**
  * A row of a menu as the widgets of its page show it: the text of its label and of its value, read from the game at
  * each frame, and whether the platform offers it and it applies (REQ-UI-001 to REQ-UI-005, ADR-0225). Implemented by
- * the options of the menus of Neon Rally, Pearl Puff, Fox Hop and Grim Hollow; {@link MenuWidgets} makes one widget of
- * each.
+ * {@link MenuOption}, the options of the menus of the games; {@link MenuWidgets} makes one widget of each.
  *
  * @param <G> The type of the game that holds the settings the row shows.
  * @since 11.0.0

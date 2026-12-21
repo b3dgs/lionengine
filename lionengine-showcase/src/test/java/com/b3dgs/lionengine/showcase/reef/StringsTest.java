@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.Language;
+import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -84,14 +85,14 @@ final class StringsTest
         for (final Language language : Language.values())
         {
             strings.setLanguage(language);
-            for (final Option option : Option.values())
+            for (final MenuOption<Game> option : Options.all())
             {
-                assertFalse(option.getLabel(game).isEmpty(), option.name());
+                assertFalse(option.getLabel(game).isEmpty(), option.label());
                 option.getValue(game);
             }
-            for (final Page page : Page.values())
+            for (final String heading : MenuScene.HEADINGS)
             {
-                assertFalse(page.getHeading(game).isEmpty(), page.name());
+                assertFalse(strings.get(heading).isEmpty(), heading);
             }
             for (final Difficulty difficulty : Difficulty.values())
             {
@@ -118,14 +119,14 @@ final class StringsTest
     void testLanguage()
     {
         assertEquals(Language.ENGLISH, game.getStrings().getLanguage());
-        assertEquals("PLAY", Option.PLAY.getLabel(game));
-        Option.LANGUAGE.change(game, 1);
-        assertEquals("FRANÇAIS", Option.LANGUAGE.getValue(game));
-        assertEquals("JOUER", Option.PLAY.getLabel(game));
-        assertEquals("CORAIL", Option.MAZE.getValue(game));
-        assertEquals("POISSON-GLOBE", Option.SIDE.getValue(game));
-        Option.LANGUAGE.change(game, -2);
+        assertEquals("PLAY", Options.PLAY.getLabel(game));
+        Options.LANGUAGE.change().accept(game, 1);
+        assertEquals("FRANÇAIS", Options.LANGUAGE.getValue(game));
+        assertEquals("JOUER", Options.PLAY.getLabel(game));
+        assertEquals("CORAIL", Options.MAZE.getValue(game));
+        assertEquals("POISSON-GLOBE", Options.SIDE.getValue(game));
+        Options.LANGUAGE.change().accept(game, -2);
         assertEquals(Language.ITALIAN, game.getStrings().getLanguage());
-        assertEquals("CORALLO", Option.MAZE.getValue(game));
+        assertEquals("CORALLO", Options.MAZE.getValue(game));
     }
 }

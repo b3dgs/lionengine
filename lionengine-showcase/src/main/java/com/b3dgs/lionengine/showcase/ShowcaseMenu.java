@@ -136,15 +136,16 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
     }
 
     /**
-     * Binds the key pressed at this step, if any, to a key option that waits for it.
+     * Binds the key pressed at this step, if any, to the slot of the key option that waits for it.
      *
      * @param captured The input, capturing.
-     * @param key The key slot of the option.
+     * @param keys The keys of the settings of the game.
+     * @param slot The key slot of the option.
      * @return {@code true} if a key was bound.
      */
-    protected boolean capture(MenuInput captured, MenuOption.Key key)
+    protected boolean capture(MenuInput captured, KeySlots keys, int slot)
     {
-        return captured.capture(key.keys(), key.slot());
+        return captured.capture(keys, slot);
     }
 
     /**
@@ -238,8 +239,8 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
     {
         if (input.isCapturing())
         {
-            final MenuOption<G> selected = getSelected();
-            if (selected != null && selected.key() != null && capture(input, selected.key()))
+            final MenuOption.Key<G> key = getSelected() == null ? null : getSelected().key();
+            if (key != null && capture(input, key.keys().apply(game), key.slot()))
             {
                 onKeyBound();
                 play(Cue.CHOICE);

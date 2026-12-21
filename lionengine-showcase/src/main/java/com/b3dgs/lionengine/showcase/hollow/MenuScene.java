@@ -117,10 +117,9 @@ final class MenuScene extends ShowcaseMenu<Game>
      * Lists the options of every page: the CRT row and its page are offered where the platform has the CRT, the keys
      * row and its page with a keyboard, which the launcher tells after the creation of the game.
      *
-     * @param keys The keys of the hunt.
      * @return The options of each page.
      */
-    private static List<List<MenuOption<Game>>> pages(KeySlots keys)
+    private static List<List<MenuOption<Game>>> pages()
     {
         final MenuOption<Game> back = StandardOptions.back();
         final MenuOption<Game> keysPage = MenuOption.page("option.keys", KEYS);
@@ -159,17 +158,28 @@ final class MenuScene extends ShowcaseMenu<Game>
                                StandardOptions.language(),
                                keysPage.offeredWhen(g -> !g.getControls().isTouch()),
                                back),
-                       List.of(MenuOption.key("option.walk_up", keys, Settings.UP),
-                               MenuOption.key("option.walk_down", keys, Settings.DOWN),
-                               MenuOption.key("option.walk_left", keys, Settings.LEFT),
-                               MenuOption.key("option.walk_right", keys, Settings.RIGHT),
-                               MenuOption.key("option.run", keys, Settings.RUN),
-                               MenuOption.key("option.swing", keys, Settings.SWING),
-                               MenuOption.key("option.bag", keys, Settings.BAG),
-                               MenuOption.key("option.zoom_in", keys, Settings.ZOOM_IN),
-                               MenuOption.key("option.zoom_out", keys, Settings.ZOOM_OUT),
+                       List.of(MenuOption.key("option.walk_up", MenuScene::keys, Settings.UP),
+                               MenuOption.key("option.walk_down", MenuScene::keys, Settings.DOWN),
+                               MenuOption.key("option.walk_left", MenuScene::keys, Settings.LEFT),
+                               MenuOption.key("option.walk_right", MenuScene::keys, Settings.RIGHT),
+                               MenuOption.key("option.run", MenuScene::keys, Settings.RUN),
+                               MenuOption.key("option.swing", MenuScene::keys, Settings.SWING),
+                               MenuOption.key("option.bag", MenuScene::keys, Settings.BAG),
+                               MenuOption.key("option.zoom_in", MenuScene::keys, Settings.ZOOM_IN),
+                               MenuOption.key("option.zoom_out", MenuScene::keys, Settings.ZOOM_OUT),
                                back),
                        StandardOptions.crtPage(back));
+    }
+
+    /**
+     * Returns the keys of the hunt.
+     *
+     * @param game The game.
+     * @return The keys of its settings.
+     */
+    private static KeySlots keys(Game game)
+    {
+        return game.getSettings().getKeys();
     }
 
     /** The help line of the game, with the keys of the hunt. */
@@ -201,7 +211,7 @@ final class MenuScene extends ShowcaseMenu<Game>
                               Controls.CLICK),
               new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, BONE, DIM, EMBER),
               MenuFrame.create(LAYOUT, HEADING_Y, HELP_Y, FRAME_COLOR, FRAME_ALPHA, FRAME_LAYER),
-              pages(game.getSettings().getKeys()),
+              pages(),
               PLAY_ROW);
 
         describe();
@@ -213,7 +223,7 @@ final class MenuScene extends ShowcaseMenu<Game>
     private void describe()
     {
         final Game game = getGame();
-        final KeySlots keys = game.getSettings().getKeys();
+        final KeySlots keys = keys(game);
         for (int slot = 0; slot < Settings.KEY_COUNT; slot++)
         {
             huntKeys[slot] = keys.getLabel(slot);
@@ -246,18 +256,17 @@ final class MenuScene extends ShowcaseMenu<Game>
      * take the wheel besides the keys, the others only keys, as a notch is never held (ADR-0352).
      */
     @Override
-    protected boolean capture(MenuInput input, MenuOption.Key key)
+    protected boolean capture(MenuInput input, KeySlots keys, int slot)
     {
-        final int slot = key.slot();
         final int code = input.getState().getPressedCode();
         final boolean zoomSlot = slot == Settings.ZOOM_IN || slot == Settings.ZOOM_OUT;
         final boolean wheel = zoomSlot && KeySlots.isWheel(code);
         if (wheel)
         {
-            key.keys().set(slot, code);
+            keys.set(slot, code);
             input.stopCapture();
         }
-        return wheel || super.capture(input, key);
+        return wheel || super.capture(input, keys, slot);
     }
 
     @Override

@@ -96,10 +96,9 @@ final class MenuScene extends ShowcaseMenu<Game>
     /**
      * Lists the options of every page: the CRT row and its page are offered where the platform has the CRT.
      *
-     * @param keys The keys of the fox.
      * @return The options of each page.
      */
-    private static List<List<MenuOption<Game>>> pages(KeySlots keys)
+    private static List<List<MenuOption<Game>>> pages()
     {
         final MenuOption<Game> back = StandardOptions.back();
         return List.of(mainPage(),
@@ -130,9 +129,9 @@ final class MenuScene extends ShowcaseMenu<Game>
                                StandardOptions.language(),
                                MenuOption.page("option.keys", KEYS),
                                back),
-                       List.of(MenuOption.key("option.run_left", keys, Settings.LEFT),
-                               MenuOption.key("option.run_right", keys, Settings.RIGHT),
-                               MenuOption.key("option.jump", keys, Settings.JUMP),
+                       List.of(MenuOption.key("option.run_left", MenuScene::keys, Settings.LEFT),
+                               MenuOption.key("option.run_right", MenuScene::keys, Settings.RIGHT),
+                               MenuOption.key("option.jump", MenuScene::keys, Settings.JUMP),
                                back),
                        StandardOptions.crtPage(back));
     }
@@ -166,6 +165,17 @@ final class MenuScene extends ShowcaseMenu<Game>
     }
 
     /**
+     * Returns the keys of the game.
+     *
+     * @param game The game.
+     * @return The keys of its settings.
+     */
+    private static KeySlots keys(Game game)
+    {
+        return game.getSettings().getKeys();
+    }
+
+    /**
      * Creates the menu, on its main page once it is entered.
      *
      * @param game The game.
@@ -183,7 +193,7 @@ final class MenuScene extends ShowcaseMenu<Game>
                               Controls.CLICK),
               new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, CREAM, DIM, GREEN),
               MenuFrame.create(LAYOUT, HEADING_Y, HELP_Y, Hud.BAND_COLOR, PANEL_ALPHA, PANEL_LAYER),
-              pages(game.getSettings().getKeys()),
+              pages(),
               PLAY_ROW);
     }
 

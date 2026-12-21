@@ -112,10 +112,9 @@ final class MenuScene extends ShowcaseMenu<Game>
      * Lists the options of every page: the CRT row and its page are offered where the platform has the CRT, the keys
      * row and its page with a keyboard, which the launcher tells after the creation of the game.
      *
-     * @param keys The keys of a match.
      * @return The options of each page.
      */
-    private static List<List<MenuOption<Game>>> pages(KeySlots keys)
+    private static List<List<MenuOption<Game>>> pages()
     {
         final MenuOption<Game> back = StandardOptions.back();
         final MenuOption<Game> play = MenuOption.action("option.play", g -> g.getPlay().start(false));
@@ -157,16 +156,27 @@ final class MenuScene extends ShowcaseMenu<Game>
                                StandardOptions.crt(CRT),
                                keysPage.offeredWhen(g -> !g.getControls().isTouch()),
                                back),
-                       List.of(MenuOption.key("option.scroll_up", keys, Settings.UP),
-                               MenuOption.key("option.scroll_down", keys, Settings.DOWN),
-                               MenuOption.key("option.scroll_left", keys, Settings.LEFT),
-                               MenuOption.key("option.scroll_right", keys, Settings.RIGHT),
-                               MenuOption.key("option.pause", keys, Settings.PAUSE),
+                       List.of(MenuOption.key("option.scroll_up", MenuScene::keys, Settings.UP),
+                               MenuOption.key("option.scroll_down", MenuScene::keys, Settings.DOWN),
+                               MenuOption.key("option.scroll_left", MenuScene::keys, Settings.LEFT),
+                               MenuOption.key("option.scroll_right", MenuScene::keys, Settings.RIGHT),
+                               MenuOption.key("option.pause", MenuScene::keys, Settings.PAUSE),
                                back),
                        StandardOptions.crtPage(back),
                        Lobby.network(back),
                        Lobby.join(back),
                        Lobby.room(back));
+    }
+
+    /**
+     * Returns the keys of the game.
+     *
+     * @param game The game.
+     * @return The keys of its settings.
+     */
+    private static KeySlots keys(Game game)
+    {
+        return game.getSettings().getKeys();
     }
 
     /** The pages of network play. */
@@ -196,7 +206,7 @@ final class MenuScene extends ShowcaseMenu<Game>
                               Controls.CLICK),
               new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, BONE, DIM, EMBER),
               MenuFrame.create(LAYOUT, HEADING_Y, HELP_Y, FRAME_COLOR, FRAME_ALPHA, FRAME_LAYER),
-              pages(game.getSettings().getKeys()),
+              pages(),
               PLAY_ROW);
 
         lobby = new Lobby(game);
