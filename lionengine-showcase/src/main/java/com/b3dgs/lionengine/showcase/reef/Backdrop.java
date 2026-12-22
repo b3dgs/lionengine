@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.reef;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.Draw;
 
 /**
  * The animated underwater background of every scene: the deep water and its reef, light beams swaying from the
@@ -32,18 +33,6 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  */
 final class Backdrop
 {
-    /** Layer of the background. */
-    static final int BACKGROUND_LAYER = 0;
-    /** Layer of the bubbles. */
-    static final int BUBBLE_LAYER = 1;
-    /** Layer of the beams, above the maze and its actors, under the display. */
-    static final int RAY_LAYER = 8;
-    /** Colors of the jellies, by index, also used by the game. */
-    static final int[] JELLY_COLORS =
-    {
-        0xFFFF5A6E, 0xFFC882FF, 0xFF3CDCD2, 0xFFFFAA3C, 0xFFFF78C8, 0xFF8CFF96
-    };
-
     /** Horizontal positions of the beams. */
     private static final int[] RAYS =
     {
@@ -150,36 +139,30 @@ final class Backdrop
     void render()
     {
         final Image background = assets.getBackground();
-        commands.add(background.getTexture(), 0, 0, background.getWidth(), background.getHeight())
-                .layer(BACKGROUND_LAYER);
+        Draw.image(commands, background).layer(Layers.BACKGROUND);
         final SpriteSheet bubbles = assets.getBubbles();
         for (int i = 0; i < BUBBLES; i++)
         {
             final double speed = (double) SLOWEST + i * SPEEDS % OFFSET;
             final double rise = (time * speed + i * OFFSET) % BUBBLE_TRAVEL;
             final double x = i * SPREAD % Game.WIDTH + Math.sin(time * 2.0 + i) * WOBBLE;
-            final int cell = i % 2;
-            commands.add(bubbles.getImage().getTexture(),
-                         bubbles.getCellX(cell),
-                         bubbles.getCellY(cell),
-                         bubbles.getCellWidth(),
-                         bubbles.getCellHeight())
-                    .position((float) x, (float) ((double) Game.HEIGHT + bubbles.getCellHeight() - rise))
-                    .layer(BUBBLE_LAYER);
+            Draw.cell(commands, bubbles, i % 2)
+                .position((float) x, (float) ((double) Game.HEIGHT + bubbles.getCellHeight() - rise))
+                .layer(Layers.BUBBLES);
         }
         final Image ray = assets.getRay();
         for (int i = 0; i < RAYS.length; i++)
         {
             final double angle = RAY_ANGLE + Math.sin(time * 0.3 + i) * RAY_SWAY;
             final double alpha = RAY_ALPHA + Math.sin(time * 0.7 + i * 1.3) * RAY_PULSE;
-            commands.add(ray.getTexture(), 0, 0, ray.getWidth(), ray.getHeight())
-                    .position((float) RAYS[i], 0.0F)
-                    .pivot((float) (ray.getWidth() / 2.0), 0.0F)
-                    .scale(RAY_WIDTH, 1.0F)
-                    .rotation((float) angle)
-                    .tint(RAY_TINT)
-                    .alpha((float) alpha)
-                    .layer(RAY_LAYER);
+            Draw.image(commands, ray)
+                .position((float) RAYS[i], 0.0F)
+                .pivot((float) (ray.getWidth() / 2.0), 0.0F)
+                .scale(RAY_WIDTH, 1.0F)
+                .rotation((float) angle)
+                .tint(RAY_TINT)
+                .alpha((float) alpha)
+                .layer(Layers.BEAMS);
         }
     }
 
@@ -194,7 +177,7 @@ final class Backdrop
         for (int i = 0; i < PARADE_JELLIES; i++)
         {
             final double x = head + (i + 2) * PARADE_GAP;
-            drawCell(jellies, getFrame(i), x, 1.0F, JELLY_COLORS[i]);
+            drawCell(jellies, getFrame(i), x, 1.0F, Palette.JELLIES[i]);
             drawCell(jellies, EYES * FRAME_COUNT + LOOK_LEFT, x, 1.0F, CommandBuffer.NO_TINT);
         }
     }
@@ -210,13 +193,12 @@ final class Backdrop
      */
     private void drawCell(SpriteSheet sheet, int cell, double x, float mirror, int tint)
     {
-        final int size = sheet.getCellWidth();
-        final double half = size / 2.0;
-        commands.add(sheet.getImage().getTexture(), sheet.getCellX(cell), sheet.getCellY(cell), size, size)
-                .position((float) (x + half), (float) (PARADE_Y + half))
-                .pivot((float) half, (float) half)
-                .scale(mirror, 1.0F)
-                .tint(tint)
-                .layer(Board.ACTOR_LAYER);
+        final double half = sheet.getCellWidth() / 2.0;
+        Draw.cell(commands, sheet, cell)
+            .position((float) (x + half), (float) (PARADE_Y + half))
+            .pivot((float) half, (float) half)
+            .scale(mirror, 1.0F)
+            .tint(tint)
+            .layer(Layers.EATERS);
     }
 }

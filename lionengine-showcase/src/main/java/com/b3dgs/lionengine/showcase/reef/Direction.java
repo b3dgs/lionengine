@@ -39,6 +39,27 @@ enum Direction
         UP, LEFT, DOWN, RIGHT
     };
 
+    /**
+     * Returns the direction a move points to: its dominant axis, the vertical one if they are equal.
+     *
+     * @param dx The horizontal move, not {@code 0} together with the vertical one.
+     * @param dy The vertical move, up when positive.
+     * @return The direction, one of {@link #MOVES}.
+     */
+    static Direction toward(double dx, double dy)
+    {
+        final Direction direction;
+        if (Math.abs(dy) >= Math.abs(dx))
+        {
+            direction = dy > 0.0 ? UP : DOWN;
+        }
+        else
+        {
+            direction = dx < 0.0 ? LEFT : RIGHT;
+        }
+        return direction;
+    }
+
     /** Horizontal step, in tiles. */
     private final int dx;
     /** Vertical step, in tiles. */

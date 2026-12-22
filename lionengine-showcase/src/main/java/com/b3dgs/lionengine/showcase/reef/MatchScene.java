@@ -40,12 +40,16 @@ final class MatchScene implements Scene
     private static final double CENTER_X = Maze.WIDTH / 2.0;
     /** Vertical center of the view: the maze at the bottom of the frame. */
     private static final double CENTER_Y = Game.HEIGHT / 2.0 / (Game.WIDTH / VIEW_WIDTH);
+    /** Shake of the camera when the computer eats a player, in meters. */
+    private static final double SHAKE_AMPLITUDE = 0.35;
+    /** Frequency of the shake, in hertz. */
+    private static final double SHAKE_FREQUENCY = 20.0;
+    /** Duration of the shake and of the flash. */
+    private static final double SHAKE_TIME = 0.45;
+    /** Opacity of the flash at its start. */
+    private static final double FLASH_ALPHA = 0.7;
     /** Color of the flash. */
     private static final int WHITE = 0xFFFFFF;
-    /** Layer of the flash, above everything. */
-    private static final int FLASH_LAYER = 11;
-    /** Layer of the pause button, with the band of the display and under its text (ADR-0145). */
-    private static final int TOUCH_LAYER = 9;
 
     /** The game. */
     private final Game game;
@@ -57,6 +61,8 @@ final class MatchScene implements Scene
     private final Board board;
     /** Display. */
     private final Hud hud;
+    /** Sounds of the round. */
+    private final Sounds sounds;
     /** Render commands of the frame. */
     private final CommandBuffer commands;
     /** Seed of the next game. */
@@ -77,12 +83,13 @@ final class MatchScene implements Scene
         commands = game.getCommands();
         board = new Board(game);
         hud = new Hud(game);
+        sounds = new Sounds(game.getSounds());
     }
 
     @Override
     public void enter()
     {
-        round.start(game.getSettings(), seed);
+        round.start(game.getSettings().toRoundOptions(), seed);
         seed++;
         paused = false;
         game.getAssets().getFlash().clear();
@@ -111,13 +118,11 @@ final class MatchScene implements Scene
             round.setIntent(0, controls.getPressed(0, round.getPlayers() == 1));
             round.setIntent(1, controls.getPressed(1, false));
             round.update(stepSeconds);
-            game.getSounds().play(round.getEvents());
+            sounds.play(round.getEvents());
             if ((round.getEvents() & Round.EVENT_HIT) != 0)
             {
-                camera.shake(Tuning.SHAKE_AMPLITUDE, Tuning.SHAKE_FREQUENCY, Tuning.SHAKE_TIME);
-                game.getAssets()
-                    .getFlash()
-                    .start(WHITE, Tuning.SHAKE_TIME, Tuning.FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
+                camera.shake(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_TIME);
+                game.getAssets().getFlash().start(WHITE, SHAKE_TIME, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
             }
         }
         camera.update(stepSeconds);
@@ -134,10 +139,10 @@ final class MatchScene implements Scene
         final Controls controls = game.getControls();
         if (!controls.getSeats().isConnected(0))
         {
-            controls.getTouch().render(commands, game.getAssets().getWhite(), game.getText(), TOUCH_LAYER);
+            controls.getTouch().render(commands, game.getAssets().getWhite(), game.getText(), Layers.PANEL);
         }
         game.getAssets().getFlash().update(unscaledDeltaSeconds);
-        game.getAssets().getFlash().render(commands, Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
+        game.getAssets().getFlash().render(commands, Game.WIDTH, Game.HEIGHT, Layers.FLASH);
     }
 
     @Override

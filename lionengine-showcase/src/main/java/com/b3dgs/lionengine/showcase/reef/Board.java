@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -42,24 +43,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 final class Board
 {
-    /** Layer of the floor. */
-    static final int FLOOR_LAYER = 2;
-    /** Layer of the walls. */
-    static final int WALL_LAYER = 3;
-    /** Layer of the pearls and the sea stars. */
-    static final int ITEM_LAYER = 4;
-    /** Layer of the jellies. */
-    static final int HUNTER_LAYER = 5;
-    /** Layer of the puffers. */
-    static final int ACTOR_LAYER = 6;
-    /** Layer of the eyes of the jellies. */
-    static final int EYES_LAYER = 7;
     /** Tile of the door. */
     static final int DOOR = 16;
-    /** Color of player 1. */
-    static final int PLAYER1 = MenuScene.GOLD;
-    /** Color of player 2. */
-    static final int PLAYER2 = 0xFF8CFF96;
 
     /** Bit of a wall above. */
     private static final int NORTH = 1;
@@ -83,6 +68,8 @@ final class Board
     private static final int SCARED = 0xFF5A78FF;
     /** Tint of the floor when a level is cleared. */
     private static final int CLEARED = 0xFF70FFF0;
+    /** Last seconds of the power, when the scared jellies blink. */
+    private static final double BLINK_TIME = 1.6;
     /** Blinks per second. */
     private static final double BLINK = 8.0;
     /** Bob of a jelly in the house, in meters. */
@@ -130,7 +117,7 @@ final class Board
         strings = game.getStrings();
         backdrop = game.getBackdrop();
         map = assets.getWalls();
-        map.setLayer(WALL_LAYER);
+        map.setLayer(Layers.WALLS);
         commands = game.getCommands();
     }
 
@@ -150,10 +137,10 @@ final class Board
         final ViewTransform view = camera.getViewTransform(alpha);
         final Image floor = assets.getFloor();
         final boolean blink = round.getState() == RoundState.CLEARED && isBlinking();
-        commands.add(floor.getTexture(), 0, 0, floor.getWidth(), floor.getHeight())
-                .position((float) view.toScreenX(0.0), (float) view.toScreenY(Maze.HEIGHT))
-                .tint(blink ? CLEARED : CommandBuffer.NO_TINT)
-                .layer(FLOOR_LAYER);
+        Draw.image(commands, floor)
+            .position((float) view.toScreenX(0.0), (float) view.toScreenY(Maze.HEIGHT))
+            .tint(blink ? CLEARED : CommandBuffer.NO_TINT)
+            .layer(Layers.FLOOR);
         map.render(commands, camera.getPixelX(alpha), camera.getPixelY(alpha), Game.WIDTH, Game.HEIGHT);
         renderItems(round, view);
         renderHunters(round, view, alpha);
@@ -169,7 +156,7 @@ final class Board
                                 view.toScreenX(popups.getX(i)),
                                 view.toScreenY(popups.getY(i)) - rise,
                                 1,
-                                MenuScene.WHITE);
+                                Palette.WHITE);
             }
         }
     }
@@ -244,8 +231,9 @@ final class Board
             if (pearls[tile] || stars[tile])
             {
                 final int cell = stars[tile] ? STAR_ROW * FRAMES + backdrop.getFrame(0) : backdrop.getFrame(tile);
-                drawCell(items, cell, view.toScreenX(Maze.getCenterX(tile)), view.toScreenY(Maze.getCenterY(tile)));
-                commands.layer(ITEM_LAYER);
+                final double x = view.toScreenX(Maze.getCenterX(tile));
+                final double y = view.toScreenY(Maze.getCenterY(tile));
+                drawCell(items, cell, x, y).layer(Layers.ITEMS);
             }
         }
     }
@@ -273,7 +261,8 @@ final class Board
             final int player = cast.getPlayer(id);
             if (player != Cast.COMPUTER)
             {
-                text.drawCentered(strings.get(LABELS[player]), x, y - LABEL_RISE, 1, player == 0 ? PLAYER1 : PLAYER2);
+                final int color = player == 0 ? Palette.PLAYER1 : Palette.PLAYER2;
+                text.drawCentered(strings.get(LABELS[player]), x, y - LABEL_RISE, 1, color);
             }
         }
     }
@@ -295,20 +284,19 @@ final class Board
         final HunterMode mode = hunter.getMode();
         if (mode == HunterMode.SCARED)
         {
-            final boolean white = round.getPower() < Tuning.BLINK_TIME && isBlinking();
-            drawCell(jellies, SCARED_ROW * FRAMES + frame, x, y);
-            commands.tint(white ? CommandBuffer.NO_TINT : SCARED).layer(HUNTER_LAYER);
+            final boolean white = round.getPower() < BLINK_TIME && isBlinking();
+            drawCell(jellies, SCARED_ROW * FRAMES + frame, x, y).tint(white ? CommandBuffer.NO_TINT : SCARED)
+                                                                .layer(Layers.HUNTERS);
         }
         else
         {
             if (mode != HunterMode.RETURNING)
             {
-                drawCell(jellies, frame, x, y);
-                commands.tint(Backdrop.JELLY_COLORS[hunter.getIndex() % Backdrop.JELLY_COLORS.length])
-                        .layer(HUNTER_LAYER);
+                drawCell(jellies, frame, x, y).tint(Palette.JELLIES[hunter.getIndex() % Palette.JELLIES.length])
+                                              .layer(Layers.HUNTERS);
             }
-            drawCell(jellies, EYES_ROW * FRAMES + look(cast.getWalkers().get(id).getDirection()), x, y);
-            commands.layer(EYES_LAYER);
+            final int look = look(cast.getWalkers().get(id).getDirection());
+            drawCell(jellies, EYES_ROW * FRAMES + look, x, y).layer(Layers.EYES);
         }
     }
 
@@ -328,7 +316,7 @@ final class Board
         {
             final long id = query.getId(i);
             final Transformable position = cast.getTransformables().get(id);
-            final int row = cast.getEaters().get(id).getColors() * PUFF_ROWS;
+            final int row = Math.max(0, cast.getPlayer(id)) * PUFF_ROWS;
             final int cell;
             if (id == round.getCaught())
             {
@@ -362,7 +350,7 @@ final class Board
         {
             commands.rotation(direction == Direction.UP ? UP : -UP);
         }
-        commands.layer(ACTOR_LAYER);
+        commands.layer(Layers.EATERS);
     }
 
     /**
@@ -383,23 +371,18 @@ final class Board
     }
 
     /**
-     * Adds the command of a cell centered on a position; the caller completes it.
+     * Adds the command of a cell centered on a position.
      *
      * @param sheet The sheet.
      * @param cell The cell.
      * @param x The horizontal center, in logical-frame pixels.
      * @param y The vertical center, in logical-frame pixels.
+     * @return The render commands, on the cell added.
      */
-    private void drawCell(SpriteSheet sheet, int cell, double x, double y)
+    private CommandBuffer drawCell(SpriteSheet sheet, int cell, double x, double y)
     {
         final float half = (float) (sheet.getCellWidth() / 2.0);
-        commands.add(sheet.getImage().getTexture(),
-                     sheet.getCellX(cell),
-                     sheet.getCellY(cell),
-                     sheet.getCellWidth(),
-                     sheet.getCellHeight())
-                .position((float) x, (float) y)
-                .pivot(half, half);
+        return Draw.cell(commands, sheet, cell).position((float) x, (float) y).pivot(half, half);
     }
 
     /**

@@ -16,9 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase.reef;
 
-import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 
@@ -33,8 +33,6 @@ import com.b3dgs.lionengine.showcase.GameText;
  */
 final class Hud
 {
-    /** Layer of the bands, under the text. */
-    private static final int BAND_LAYER = 9;
     /** Color of the bands. */
     private static final int BAND = 0xFF061428;
     /** Opacity of the bands. */
@@ -133,24 +131,24 @@ final class Hud
         band(0, TOP);
         if (round.getPlayers() > 0)
         {
-            text.draw(label(P1, round.getScore(0)), MARGIN, TEXT_Y, 2, Board.PLAYER1);
+            text.draw(label(P1, round.getScore(0)), MARGIN, TEXT_Y, 2, Palette.PLAYER1);
         }
         if (round.getPlayers() > 1)
         {
-            text.drawRight(label(P2, round.getScore(1)), (double) Game.WIDTH - MARGIN, TEXT_Y, 2, Board.PLAYER2);
+            text.drawRight(label(P2, round.getScore(1)), (double) Game.WIDTH - MARGIN, TEXT_Y, 2, Palette.PLAYER2);
         }
-        text.drawRight(label(LEVEL, round.getLevel()), LEVEL_X, TEXT_Y, 2, MenuScene.FOAM);
-        text.drawTime(round.getTime(), TIME_X, TEXT_Y, 2, MenuScene.WHITE);
+        text.drawRight(label(LEVEL, round.getLevel()), LEVEL_X, TEXT_Y, 2, Palette.FOAM);
+        text.drawTime(round.getTime(), TIME_X, TEXT_Y, 2, Palette.WHITE);
         final SpriteSheet puffs = assets.getPuffs();
         for (int i = 0; i < round.getLives(); i++)
         {
-            commands.add(puffs.getImage().getTexture(), 0, 0, puffs.getCellWidth(), puffs.getCellHeight())
-                    .position((float) (LIVES_X - puffs.getCellWidth() / 2.0), (float) (LIVES_Y + i * (double) LIFE_GAP))
-                    .layer(BAND_LAYER);
+            Draw.cell(commands, puffs, 0)
+                .position((float) (LIVES_X - puffs.getCellWidth() / 2.0), (float) (LIVES_Y + i * (double) LIFE_GAP))
+                .layer(Layers.PANEL);
         }
         if (paused)
         {
-            message(PAUSED, RESUME, MenuScene.FOAM);
+            message(PAUSED, RESUME, Palette.FOAM);
         }
         else
         {
@@ -168,15 +166,15 @@ final class Hud
         final RoundState state = round.getState();
         if (state == RoundState.READY)
         {
-            message(READY, hint(round), MenuScene.GOLD);
+            message(READY, hint(round), Palette.GOLD);
         }
         else if (state == RoundState.CLEARED)
         {
-            message(round.isReverse() ? CAUGHT : CLEAR, round.getMaze().getKey(), MenuScene.GOLD);
+            message(round.isReverse() ? CAUGHT : CLEAR, round.getMaze().getKey(), Palette.GOLD);
         }
         else if (state == RoundState.OVER)
         {
-            message(round.isReverse() ? ESCAPED : OVER, BACK, MenuScene.CORAL);
+            message(round.isReverse() ? ESCAPED : OVER, BACK, Palette.CORAL);
         }
     }
 
@@ -211,7 +209,7 @@ final class Hud
     {
         band(MESSAGE_Y, MESSAGE_HEIGHT);
         text.drawCentered(strings.get(line), Game.WIDTH / 2.0, LINE_Y, MESSAGE_SCALE, color);
-        text.drawCentered(strings.get(hint), Game.WIDTH / 2.0, HINT_Y, 1, MenuScene.WHITE);
+        text.drawCentered(strings.get(hint), Game.WIDTH / 2.0, HINT_Y, 1, Palette.WHITE);
     }
 
     /**
@@ -222,13 +220,10 @@ final class Hud
      */
     private void band(int y, int height)
     {
-        final Image white = assets.getWhite();
-        commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
-                .position(0.0F, (float) y)
-                .scale((float) ((double) Game.WIDTH / white.getWidth()), (float) ((double) height / white.getHeight()))
-                .tint(BAND)
-                .alpha(BAND_ALPHA)
-                .layer(BAND_LAYER);
+        Draw.bar(commands, assets.getWhite(), 0.0, y, Game.WIDTH, height)
+            .tint(BAND)
+            .alpha(BAND_ALPHA)
+            .layer(Layers.PANEL);
     }
 
     /**

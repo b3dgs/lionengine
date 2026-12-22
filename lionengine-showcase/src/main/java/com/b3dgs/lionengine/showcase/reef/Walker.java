@@ -23,11 +23,12 @@ import com.b3dgs.lionengine.ecs.TraitType;
  *
  * <p>
  * Data: the tile it left ({@link #getTile()}), its direction, the progress toward the next tile in {@code [0, 1)}, the
- * direction it wishes to take next ({@link #getWish()}), its speed in tiles per second, and whether it may cross the
- * door of the house. {@link WalkSystem} moves it: at the center of a tile it turns to its wish if the wished tile can
- * be entered, else goes on if it can, else stops; a wish to go back reverses at once. Who sets the wish: the
- * {@link PilotSystem} for a player, the {@link HunterSystem} and the {@link EaterSystem} for the computer. Reset state:
- * tile {@code 0}, no direction, no wish, no progress, no speed, no door.
+ * direction it wishes to take next ({@link #setWish(Direction)}), its speed in tiles per second, and whether it may
+ * cross the door of the house. The {@link WalkSystem} makes it walk ({@link #walk(Maze, double)}): at the center of a
+ * tile it turns to its wish if the wished tile can be entered, else goes on if it can, else stops; a wish to go back
+ * reverses it without waiting for a center. Who sets the wish: the {@link PilotSystem} for a player, the {@link
+ * HunterSystem} and the {@link EaterSystem} for the computer. Reset state: tile {@code 0}, no direction, no wish, no
+ * progress, no speed, no door.
  * </p>
  */
 final class Walker
@@ -86,6 +87,65 @@ final class Walker
         this.direction = direction;
         wish = Direction.NONE;
         progress = 0.0;
+    }
+
+    /**
+     * Walks a distance: it is spent tile by tile, with a decision at each center crossed, so the walk is the same
+     * whatever the steps.
+     *
+     * @param maze The maze.
+     * @param distance The distance, in tiles.
+     */
+    void walk(Maze maze, double distance)
+    {
+        double left = distance;
+        boolean walking = true;
+        while (walking)
+        {
+            if (progress <= 0.0)
+            {
+                decide(maze);
+            }
+            if (direction != Direction.NONE && wish == direction.opposite())
+            {
+                reverse();
+            }
+            final double remaining = 1.0 - progress;
+            if (direction == Direction.NONE)
+            {
+                progress = 0.0;
+                walking = false;
+            }
+            else if (left < remaining)
+            {
+                progress += left;
+                walking = false;
+            }
+            else
+            {
+                left -= remaining;
+                tile = Maze.step(tile, direction);
+                progress = 0.0;
+            }
+        }
+    }
+
+    /**
+     * Chooses the direction at the center of a tile: the wish if its tile can be entered, else the same direction if
+     * it can, else a stop.
+     *
+     * @param maze The maze.
+     */
+    private void decide(Maze maze)
+    {
+        if (wish != Direction.NONE && maze.canEnter(Maze.step(tile, wish), house))
+        {
+            direction = wish;
+        }
+        else if (!maze.canEnter(Maze.step(tile, direction), house))
+        {
+            direction = Direction.NONE;
+        }
     }
 
     /**
@@ -155,16 +215,6 @@ final class Walker
     }
 
     /**
-     * Sets the tile it left, or where it stands.
-     *
-     * @param tile The tile.
-     */
-    void setTile(int tile)
-    {
-        this.tile = tile;
-    }
-
-    /**
      * Returns the direction.
      *
      * @return The direction, {@link Direction#NONE} when stopped.
@@ -175,27 +225,8 @@ final class Walker
     }
 
     /**
-     * Sets the direction.
-     *
-     * @param direction The direction.
-     */
-    void setDirection(Direction direction)
-    {
-        this.direction = direction;
-    }
-
-    /**
-     * Returns the direction wished at the next center.
-     *
-     * @return The wish, {@link Direction#NONE} if none.
-     */
-    Direction getWish()
-    {
-        return wish;
-    }
-
-    /**
-     * Sets the direction wished at the next center; the opposite of the direction reverses at once.
+     * Sets the direction wished at the next center; the opposite of the direction reverses at the next walk, wherever
+     * it is.
      *
      * @param wish The wish.
      */
@@ -212,16 +243,6 @@ final class Walker
     double getProgress()
     {
         return progress;
-    }
-
-    /**
-     * Sets the progress toward the next tile.
-     *
-     * @param progress The progress, in {@code [0, 1)}.
-     */
-    void setProgress(double progress)
-    {
-        this.progress = progress;
     }
 
     /**

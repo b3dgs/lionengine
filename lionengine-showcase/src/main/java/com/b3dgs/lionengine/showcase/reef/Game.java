@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
+import com.b3dgs.lionengine.showcase.GameSounds;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
 
 /**
@@ -116,7 +117,7 @@ public final class Game extends ShowcaseGame
     /** Images. */
     private final Assets assets;
     /** Sounds. */
-    private final Sounds sounds;
+    private final GameSounds sounds;
     /** Animated background. */
     private final Backdrop backdrop;
 
@@ -133,7 +134,7 @@ public final class Game extends ShowcaseGame
     {
         super(platform, renderer, resources, COMMANDS, clock, log);
         assets = new Assets(resources, renderer.getTextureStore());
-        sounds = new Sounds(resources);
+        sounds = Sounds.create(resources);
         setFont(assets.getFont());
         backdrop = new Backdrop(assets, getCommands());
     }
@@ -160,8 +161,9 @@ public final class Game extends ShowcaseGame
     @Override
     public void attach(AudioBackend backend)
     {
-        sounds.attach(backend, settings);
+        sounds.attach(backend);
         attachAudio(sounds.getAudio());
+        applyVolumes();
     }
 
     @Override
@@ -175,6 +177,14 @@ public final class Game extends ShowcaseGame
     {
         sounds.release();
         assets.release();
+    }
+
+    /**
+     * Applies the volumes of the settings.
+     */
+    void applyVolumes()
+    {
+        sounds.setVolumes(settings.getMusic(), settings.getEffects(), Settings.MAX_VOLUME);
     }
 
     /**
@@ -212,7 +222,7 @@ public final class Game extends ShowcaseGame
      *
      * @return The sounds.
      */
-    Sounds getSounds()
+    GameSounds getSounds()
     {
         return sounds;
     }

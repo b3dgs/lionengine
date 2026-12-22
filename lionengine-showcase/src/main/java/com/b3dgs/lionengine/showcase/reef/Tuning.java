@@ -56,8 +56,6 @@ final class Tuning
     static final double POWER_LOSS = 0.5;
     /** Shortest power duration. */
     static final double MIN_POWER_TIME = 2.5;
-    /** Last seconds of the power, when the scared jellies blink. */
-    static final double BLINK_TIME = 1.6;
     /** Duration of a scatter phase, when the jellies go to their corners. */
     static final double SCATTER_TIME = 6.0;
     /** Duration of a chase phase. */
@@ -92,14 +90,6 @@ final class Tuning
     static final int MAX_LIVES = 5;
     /** Lives by default. */
     static final int DEFAULT_LIVES = 3;
-    /** Shake of the camera when the computer eats a player, in meters. */
-    static final double SHAKE_AMPLITUDE = 0.35;
-    /** Frequency of the shake, in hertz. */
-    static final double SHAKE_FREQUENCY = 20.0;
-    /** Duration of the shake and of the flash. */
-    static final double SHAKE_TIME = 0.45;
-    /** Opacity of the flash at its start. */
-    static final double FLASH_ALPHA = 0.7;
     /** Duration of a score shown where it was won. */
     static final double POPUP_TIME = 1.0;
 

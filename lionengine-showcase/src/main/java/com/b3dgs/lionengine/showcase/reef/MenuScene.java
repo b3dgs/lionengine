@@ -42,14 +42,6 @@ import com.b3dgs.lionengine.showcase.StandardOptions;
  */
 final class MenuScene extends ShowcaseMenu<Game>
 {
-    /** Color of the first part of the title, the gold of the pearls. */
-    static final int GOLD = 0xFFFFD34D;
-    /** Color of the second part of the title and of the markers. */
-    static final int CORAL = 0xFFFF7AB8;
-    /** Color of the chosen option and of the main text. */
-    static final int WHITE = 0xFFFFFFFF;
-    /** Color of the other options and the help. */
-    static final int FOAM = 0xFFB8E8FF;
     /** Options page. */
     static final int OPTIONS = 1;
     /** CRT page, offered with the CRT. */
@@ -98,14 +90,10 @@ final class MenuScene extends ShowcaseMenu<Game>
     private static final int DIM = 0xFF4A6A8A;
     /** Color of the help line while a key is captured. */
     private static final int AQUA = 0xFF5CF2E6;
-    /** Layer of the fills of the options, under their texts on the text layer. */
-    private static final int MENU_LAYER = Assets.TEXT_LAYER - 1;
     /** Color of the frame behind the heading and the options. */
     private static final int FRAME_COLOR = 0xFF0A2A4A;
     /** Opacity of the frame. */
     private static final float FRAME_ALPHA = 0.6F;
-    /** Layer of the frame, over the background and under the fills of the options. */
-    private static final int FRAME_LAYER = Assets.TEXT_LAYER - 2;
 
     /**
      * Lists the options of every page, in their order on screen.
@@ -123,14 +111,14 @@ final class MenuScene extends ShowcaseMenu<Game>
                                                 (g, step) ->
                                                 {
                                                     g.getSettings().cycleMusic(step);
-                                                    g.getSounds().setVolumes(g.getSettings());
+                                                    g.applyVolumes();
                                                 }),
                                MenuOption.value("option.effects",
                                                 g -> Settings.number(g.getSettings().getEffects()),
                                                 (g, step) ->
                                                 {
                                                     g.getSettings().cycleEffects(step);
-                                                    g.getSounds().setVolumes(g.getSettings());
+                                                    g.applyVolumes();
                                                 }),
                                StandardOptions.crtSwitch(CRT),
                                StandardOptions.language(),
@@ -215,8 +203,13 @@ final class MenuScene extends ShowcaseMenu<Game>
                               Controls.CONFIRM,
                               Controls.BACK,
                               Controls.CLICK),
-              new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, FOAM, DIM, CORAL),
-              MenuFrame.create(LAYOUT, HEADING_Y, HELP_Y, FRAME_COLOR, FRAME_ALPHA, FRAME_LAYER),
+              new MenuLook(game.getAssets().getFont(),
+                           game.getAssets().getCache(),
+                           LAYOUT,
+                           Palette.FOAM,
+                           DIM,
+                           Palette.CORAL),
+              MenuFrame.create(LAYOUT, HEADING_Y, HELP_Y, FRAME_COLOR, FRAME_ALPHA, Layers.BEAMS),
               PAGES,
               PLAY_ROW);
     }
@@ -244,16 +237,16 @@ final class MenuScene extends ShowcaseMenu<Game>
         backdrop.renderParade();
         final GameText text = game.getText();
         final double center = Game.WIDTH / 2.0;
-        text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, GOLD, CORAL);
-        text.drawCentered(game.getStrings().get(HEADINGS.get(getPage())), center, HEADING_Y, 1, FOAM);
+        text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, Palette.GOLD, Palette.CORAL);
+        text.drawCentered(game.getStrings().get(HEADINGS.get(getPage())), center, HEADING_Y, 1, Palette.FOAM);
         drawFrame(game.getAssets().getWhite());
-        drawOptions(MENU_LAYER);
+        drawOptions(Layers.PANEL);
         text.drawRight(game.getControls().getSeats().getLabel(game.getStrings()),
                        (double) Game.WIDTH - PADS_MARGIN,
                        PADS_Y,
                        1,
                        DIM);
         final String help = getHelp(getPage() == MAIN ? HELP_MAIN : HELP);
-        text.drawCentered(help, center, HELP_Y, 1, isCapturing() ? AQUA : FOAM);
+        text.drawCentered(help, center, HELP_Y, 1, isCapturing() ? AQUA : Palette.FOAM);
     }
 }
