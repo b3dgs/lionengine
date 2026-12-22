@@ -8,6 +8,7 @@ final class Box
   Box(double x, double y, double width, double height)
   static boolean overlaps(double minA, double maxA, double minB, double maxB)
   void set(double x, double y, double width, double height)
+  void setBounds(double minX, double minY, double maxX, double maxY)
   void set(Box other)
   boolean overlaps(Box other)
   double getX()
@@ -19,6 +20,11 @@ final class Box
   double getMinY()
   double getMaxY()
   String toString()
+final class BoxBuffer
+  BoxBuffer()
+  int query(ShapeQuery query, Box area)
+  Box get(int index)
+  int getCount()
 final class BroadPhase
   static final double DEFAULT_CELL_SIZE
   static final int MAX_ENTRIES

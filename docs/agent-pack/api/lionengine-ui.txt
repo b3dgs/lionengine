@@ -10,9 +10,15 @@ final class Button extends Widget
   Page getTargetPage()
 final class Choice extends Widget
   Choice(String id, CharSequence label, CharSequence... values)
+  Choice(String id, CharSequence label, ChoiceValues values)
   int getCount()
   int getIndex()
   void setIndex(int index)
+interface ChoiceValues
+  int UNCOUNTED
+  int size()
+  void get(int index, StringBuilder builder)
+abstract class CustomWidget extends Widget
 enum Direction
   UP, DOWN, LEFT, RIGHT
 final class Gauge extends Widget
@@ -43,6 +49,8 @@ final class ListBox extends Widget
   int getSelected()
   int getFirstVisible()
   void setSelected(int index)
+  void setScrollBar(boolean shown)
+  boolean hasScrollBar()
 interface ListRows
   int size()
   void get(int index, StringBuilder builder)
@@ -51,17 +59,24 @@ final class Page
   Page(UiScreen screen)
   UiScreen getScreen()
   void add(Widget widget)
+  void clear()
   List<Widget> getWidgets()
   Axis getAxis()
   void setAxis(Axis axis)
   boolean isWrap()
   void setWrap(boolean wrap)
+  void setFrame(int x, int y, int width, int height)
+  void removeFrame()
+  boolean isOverlay()
+  void setOverlay(boolean overlay)
   void link(Widget widget, Direction direction, Widget target)
   void column(int x, int y, int width, int rowHeight, int spacing)
   void row(int x, int y, int columnWidth, int height, int spacing)
+  void layout()
   void grid(int x, int y, int columns, int cellWidth, int cellHeight, int spacing)
   int getColumns()
   Widget getFocus()
+  void setFocus(Widget widget)
   enum Axis
     VERTICAL, HORIZONTAL
 final class Slider extends Widget
@@ -86,6 +101,9 @@ final class Toggle extends Widget
   Toggle(String id, CharSequence label, CharSequence offText, CharSequence onText)
   boolean isOn()
   void setOn(boolean on)
+record UiActions(Action up, Action down, Action left, Action right, Action confirm, Action back, Action click)
+  static UiActions pointer(Action click)
+  void fill(InputState state, UiInput input, boolean hover)
 final class UiInput
   static final int MAX_SHORTCUTS
   UiInput()
@@ -98,13 +116,16 @@ final class UiInput
   boolean isPrimaryPressed()
   boolean isPrimaryHeld()
   boolean isPrimaryReleased()
+  void setScroll(int rows)
+  int getScroll()
   void setHeld(Direction direction, boolean down)
   boolean isHeld(Direction direction)
   void setConfirmPressed(boolean pressed)
   boolean isConfirmPressed()
   void setBackPressed(boolean pressed)
   boolean isBackPressed()
-  void addShortcut(int code)
+  boolean addShortcut(int code)
+  void clear()
   void clearShortcuts()
   int getShortcutCount()
   int getShortcut(int index)
@@ -112,6 +133,7 @@ interface UiListener
   default void onFocused(Widget widget)
   default void onActivated(Widget widget)
   default void onChanged(Widget widget)
+  default void onStepped(Widget widget, int direction)
   default void onBack(Page page)
 final class UiScreen implements AutoCloseable
   static final double DEFAULT_REPEAT_DELAY
@@ -128,6 +150,7 @@ final class UiScreen implements AutoCloseable
   void setTooltipBounds(int x, int y, int width, int height)
   void open(Page page)
   void closePage()
+  void closePages()
   Page getPage()
   boolean update(UiInput input, double seconds)
   void render(CommandBuffer commands, int layer)
@@ -150,6 +173,7 @@ final class UiTheme
   static final int DEFAULT_HINT_COLOR
   static final int DEFAULT_DISABLED_ICON_TINT
   static final int DEFAULT_TOOLTIP_COLOR
+  static final int DEFAULT_FRAME_COLOR
   static final int DEFAULT_GAUGE_BACK_COLOR
   static final int DEFAULT_GAUGE_COLOR
   UiTheme(BitmapFont font)
@@ -174,7 +198,6 @@ final class UiTheme
   UiTheme withSelectionColor(int argb)
   NineSlice getImage(WidgetState state)
   UiTheme withImage(WidgetState state, NineSlice image)
-  UiTheme withoutImage(WidgetState state)
   int getHintColor()
   UiTheme withHintColor(int argb)
   int getDisabledIconTint()
@@ -183,7 +206,10 @@ final class UiTheme
   UiTheme withTooltipColor(int argb)
   NineSlice getTooltipImage()
   UiTheme withTooltipImage(NineSlice image)
-  UiTheme withoutTooltipImage()
+  int getFrameColor()
+  UiTheme withFrameColor(int argb)
+  NineSlice getFrameImage()
+  UiTheme withFrameImage(NineSlice image)
   int getGaugeBackColor()
   int getGaugeColor()
   UiTheme withGaugeColors(int backArgb, int gaugeArgb)
@@ -195,6 +221,8 @@ abstract class Widget
   final int getWidth()
   final int getHeight()
   final void setBounds(int x, int y, int width, int height)
+  final int getGapBefore()
+  final void setGapBefore(int pixels)
   final CharSequence getLabel()
   final void setLabel(CharSequence label)
   final CharSequence getValueText()
@@ -209,5 +237,16 @@ abstract class Widget
   final void setShortcut(int code)
   final boolean isFocusable()
   final Page getPage()
+final class WidgetCanvas
+  UiTheme getTheme()
+  CommandBuffer getCommands()
+  int getLayer()
+  void fill(int x, int y, int width, int height, int argb)
+  void drawText(CharSequence text, int x, int y, TextAlign align, int argb)
+  int getTextTop(int y, int height)
+  int getTextHeight()
+  int getTextWidth(CharSequence text)
+  void drawIcon(Icon icon, int x, int y, int tint)
+  void acquire(Icon icon)
 enum WidgetState
   NORMAL, FOCUSED, PRESSED, DISABLED

@@ -256,6 +256,7 @@ final class Registry<T>
   void register(String id, Schema schema, RegistryFactory<? extends T> factory)
   Schema getSchema(String id)
   List<String> getIds()
+  boolean has(String id)
   T create(String id, Configuration configuration)
 interface RegistryFactory<T>
   T create(Configuration configuration)
@@ -283,6 +284,8 @@ final class Schema
   int getCount()
   Parameter<?> get(int index)
   void close()
+final class Sorts
+  static void sort(long[] values, int count)
 interface StateHandler<S extends Enum<S>, C>
   default void enter(StateTrack<S> track, C context)
   default S update(StateTrack<S> track, C context, double stepSeconds)

@@ -24,6 +24,7 @@ final class GameWiring
   void setLoopHook(LoopHook hook)
   void attachAudio(Audio audio)
   void start(Scene first)
+  void stop()
   void close()
   Inbox getInbox()
   GameLoop getLoop()
@@ -49,6 +50,7 @@ record LevelOffset(double x, double y)
 final class LevelProgress
   static final int NO_ORDER
   LevelProgress(Level level, String entry)
+  LevelProgress(Level level, String entry, LevelOffset offset)
   void update(Box box)
   LevelCheckpoint getReached()
   LevelExit getExit()
@@ -60,6 +62,7 @@ final class LevelProgress
   double getRestartY()
 interface LoopHook
   default void beforeStep()
+  default void afterStep()
   default void beforeRender()
   default void afterRender()
 enum SplitLayout

@@ -35,7 +35,7 @@ Editing anything (the editor's tools do it); drawing the objects' sprites or the
 
 ## Envisaged APIs / contracts
 
-Starting points: `TileCollisionDrawing(map, marks, shapes, font)` with `setFamilies`, `setColors`, `setMarkNames(String[])` and `draw(commands, view, alpha)`; `LevelMarkersDrawing(level, shapes, font)` with the same, in `debug`. `debug` depends on `tilemap` and `level` (decision 1).
+Starting points: `TileCollisionDrawing(map, marks, shapes, font)` with `setFamilies`, `setColors`, `setMarkNames(String[])` and `draw(commands, view, alpha)`; `LevelMarkersDrawing(level, shapes, font)` with the same, or `(level, offsetX, offsetY, shapes, font)` for a level placed elsewhere than the origin (ADR-0467), in `debug`. `debug` depends on `tilemap` and `level` (decision 1).
 
 ## Batches (order)
 
@@ -67,6 +67,8 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 ## State
 
 Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-17 ([ADR-0431](../decisions/0431-debug-drawing-of-the-tile-collision-and-the-level-markers.md)): `TileCollisionDrawing`, `LevelMarkersDrawing`, the example `DebugTilesExample`. Nothing remains.
+
+2026-12-22, review ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)): `LevelMarkersDrawing` takes the offset of a level in the world, two `double` in meters, since `debug` does not depend on `composition`, where `LevelOffset` lives.
 
 ## Acceptance criteria
 

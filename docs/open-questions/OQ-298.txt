@@ -1,0 +1,1 @@
+open: | `OQ-298` | An inventory saved and restored | Open, recommendation in its row | The first game that saves an inventory |

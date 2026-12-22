@@ -33,6 +33,7 @@ final class TraitFactoryRegistry
   TraitFactoryRegistry copy(World target)
   <T> TraitStorage<T> getStorage(TraitType<T> type)
   Schema getSchema(String id)
+  boolean has(String id)
   List<String> getIds()
   World getWorld()
 interface TraitInitializer<T>

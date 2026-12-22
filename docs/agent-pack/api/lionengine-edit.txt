@@ -6,7 +6,6 @@ package com.b3dgs.lionengine.edit
 interface DocumentCheck
   void check(JsonValue root, Resources resources, ResourceKey key)
 final class EditDocument
-  static final String HASH_PREFIX
   static final int DEFAULT_HISTORY_LIMIT
   static EditDocument open(byte[] bytes, ResourceKey key, EditFormat format, Resources resources)
   ResourceKey getKey()
@@ -17,18 +16,16 @@ final class EditDocument
   String getHash()
   JsonObject getRoot()
   byte[] toBytes()
+  Resources over(Resources game)
   OperationGroup apply(OperationGroup group)
   OperationGroup apply(OperationGroup group, boolean merge)
   boolean canUndo()
   OperationGroup undo()
   boolean canRedo()
   OperationGroup redo()
-  int getHistoryLimit()
   void setHistoryLimit(int limit)
 record EditFormat(String name, Schema schema, DocumentCheck check)
-  boolean hasSchema()
 final class FieldPath
-  static String escape(String token)
   static boolean isNumber(Parameter.Type type)
   static BigDecimal round(BigDecimal value, BigDecimal step)
   FieldPath(String prefix, Parameter<?> parameter)
@@ -42,8 +39,8 @@ final class FieldPath
   String getPointer()
   Object getDefault()
   JsonValue read(JsonObject parent)
-  Operation write(JsonObject parent, Object value)
-  OperationGroup change(JsonObject parent, Object value)
+  Operation write(JsonObject parent, JsonValue value)
+  OperationGroup change(JsonObject parent, JsonValue value)
 final class Journal
   static final String FORMAT
   static final int VERSION
@@ -63,6 +60,7 @@ final class Journal
   byte[] toBytes()
   String toText()
   ReplayResult replay(Collection<EditDocument> documents)
+  ReplayResult.Entry replay(EditDocument document, JournalGroup group)
 final class JournalGroup
   JournalGroup(String document, int revision, String base, OperationGroup group)
   String getDocument()
@@ -77,28 +75,43 @@ final class JsonPointer
   List<String> getTokens()
   boolean isRoot()
   String getPath()
+  JsonPointer child(String token)
+  JsonPointer child(int index)
+  JsonValue find(JsonValue root)
   boolean equals(Object object)
   int hashCode()
   String toString()
+final class JsonValues
+  static JsonValue of(long value)
+  static JsonValue of(double value)
+  static JsonValue of(boolean value)
+  static JsonValue of(String value)
+  static boolean same(JsonValue first, JsonValue second)
 final class Operation
   static final String OP
   static final String PATH
   static final String FROM
   static final String VALUE
   static Operation add(String path, JsonValue value)
+  static Operation add(JsonPointer path, JsonValue value)
   static Operation add(String path, long value)
   static Operation add(String path, double value)
   static Operation add(String path, boolean value)
   static Operation add(String path, String value)
   static Operation remove(String path)
+  static Operation remove(JsonPointer path)
   static Operation replace(String path, JsonValue value)
+  static Operation replace(JsonPointer path, JsonValue value)
   static Operation replace(String path, long value)
   static Operation replace(String path, double value)
   static Operation replace(String path, boolean value)
   static Operation replace(String path, String value)
   static Operation move(String from, String path)
+  static Operation move(JsonPointer from, JsonPointer path)
   static Operation copy(String from, String path)
+  static Operation copy(JsonPointer from, JsonPointer path)
   static Operation test(String path, JsonValue value)
+  static Operation test(JsonPointer path, JsonValue value)
   static Operation test(String path, long value)
   static Operation test(String path, double value)
   static Operation test(String path, boolean value)
@@ -128,4 +141,5 @@ final class ReplayResult
   boolean isComplete()
   enum Status
     APPLIED, SKIPPED, REFUSED
-  record Entry(int index, String document, int revision, Status status, String reason)
+  record Entry(int index, String document, int revision, Status status, String reason, RuntimeException refusal)
+    Entry(int index, String document, int revision, Status status, String reason)

@@ -13,3 +13,4 @@
 + REQ-CAM-007 | ADR | ADR-0461
 + REQ-CAM-004 | Tests | `CameraFollowTest` (a point given at each step, ADR-0461)
 + REQ-CAM-007 | Tests | `CameraViewTest` (the conversions of `CameraView` with the shake and, for a pointer, without it), `CameraAllocationTest` (no allocation, ADR-0461)
++ REQ-CAM-002 | ADR | ADR-0194, ADR-0461

@@ -40,7 +40,7 @@ An object layer of `lionengine.level` gains three optional lists, beside its `ob
 
 ### The progress through a level (`composition`)
 
-- **A tracker** (a starting point: `LevelProgress`), built from a level model and the entry the character arrived by: at each step the game gives it the box of its character; it reports:
+- **A tracker** (a starting point: `LevelProgress`), built from a level model and the entry the character arrived by, and from the offset of the level when it is not at the origin (ADR-0467): at each step the game gives it the box of its character; it reports:
   - **a checkpoint reached** when the box overlaps its area and its `order` is greater than the order kept (none kept at the start): that checkpoint is kept; a checkpoint of a lower or equal order crossed later changes nothing, so walking back keeps the farthest;
   - **an exit entered** when the box overlaps its area (the first in the order of the file when two do): the exit, its target level, its entry and its transition; the tracker does nothing else (the game or [`level-streaming.md`](level-streaming.md) performs it).
 - **The restart point** is the `restart` of the kept checkpoint, else the point of the entry the character arrived by. The order kept can be set (a game restoring its save) and read.
@@ -84,6 +84,8 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-17 ([ADR-0428](../decisions/0428-projectiles-entries-checkpoints-and-exits-of-a-level.md)): `Projectile`, `ProjectileSystem`, `ProjectileListener`, `ProjectileEnd` in `traits`; `LevelArea`, `LevelEntry`, `LevelCheckpoint`, `LevelExit`, `Transition` and the `entries`, `checkpoints` and `exits` of an object layer in `level`, their links checked by `LevelReader.load`; `LevelProgress` in `composition`; `lionengine:projectile` and `lionengine:hanger` registered in the editor; the examples `ProjectileExample` and `CheckpointExample`. The details the batch fixed (the system a listener of the collision, a speed not set refused at the fire, the aim by `sqrt` only, the links checked by `load` and not by the read of a document, an exit reported at each update while overlapped) are in its ADR. Remaining outside this page's batch: the edit operations of `edit-live` and the level tab of the editor ([`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md)), the device test of `android/verification`.
 
 2026-12-22, review ([ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md) and [ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `new ProjectileSystem(world[, excluded])`, `Gravity` and `Lifetime` optional. The system is registered to the collision **three times**, `addCollisionListener`, `addSolidContactListener` and `addTileContactListener`: a shot stopped by a solid, platform or pushable object or by a rigid body ends on it (`HIT_OBJECT`), where it could stay against it before. `addProjectileListener` replaces `addListener`, and no object is `World.NO_OBJECT`. `Level.findEntry(name)`, `getCheckpoints()` and `getExits()` give the places of a level.
+
+2026-12-22, review ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)): `new LevelProgress(level, entry, offset)` follows a level placed by `LevelChange`, its restart point in the world.
 
 ## Acceptance criteria
 

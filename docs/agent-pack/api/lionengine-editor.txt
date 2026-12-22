@@ -3,15 +3,20 @@
 
 package com.b3dgs.lionengine.editor
 
-record DataFile(String source, JsonValue root, Resources resources, ResourceKey key)
+record DataFile(String source, JsonValue root, Resources resources, ResourceKey key, File folder)
 interface EditorExtension
   void register(EditorRegistry registry)
+final class EditorImages
+  static ImageCache createCache(Resources resources, TextureStore textures)
+  static ImageCache createCache(Resources resources)
 final class EditorLauncher
   static void main(String[] args)
   static void run(String[] args, EditorExtension... extensions)
   static int launch(String[] args, PrintStream out, PrintStream err, EditorExtension... extensions)
   static int launch(String[] args, InputStream in, PrintStream out, PrintStream err, EditorExtension... extensions)
+  static EditorRegistry createRegistry(EditorExtension... extensions)
 interface EditorPictures
+  boolean isDrawn(String format)
   PixelBuffer draw(EditDocument document, EditorRegistry registry, Resources resources, int width, int height, int steps)
 final class EditorRegistry
   static final int DEFAULT_LOGICAL_WIDTH
@@ -21,14 +26,17 @@ final class EditorRegistry
   void addFormat(String format, FormatReader reader)
   void addFormat(String format, Schema schema, FormatReader reader)
   void addRoot(String folder)
+  void addRoot(Class<?> game)
   List<String> getRoots()
   void addAction(Action action)
+  void addActions(List<Action> declared)
   List<Action> getActions()
   void addTileCount(ResourceKey rules, int tileCount)
   int getTileCount(ResourceKey rules)
   List<String> getFormats()
   FormatReader getReader(String format)
   EditFormat getEditFormat(String format)
+  EditFormat getEditFormat(String format, File folder)
   Schema getSchema(String format)
   void addInspector(Schema schema, String inspector)
   void addInspector(Parameter.Type type, String inspector)
@@ -45,20 +53,7 @@ final class EditorRegistry
   PlaytestGame getPlaytest()
   void addObjectSprite(ResourceKey object, ResourceKey sheet, String animation)
   ObjectSprite getObjectSprite(ResourceKey object)
-  void setLevelProperties(Schema properties)
-  Schema getLevelProperties()
-  void setLevelObjects(Registry<?> kinds)
-  List<String> getLevelObjectIds()
-  Schema getLevelObjectSchema(String id)
-  void addImport(LevelImport entry)
-  List<LevelImport> getImports()
-  void addKindSprite(String id, ResourceKey sheet, String animation)
-  ObjectSprite getKindSprite(String id)
-  void setMarkNames(List<String> names)
-  List<String> getMarkNames()
-  void setStartLevels(List<ResourceKey> keys)
-  List<ResourceKey> getStartLevels()
-  LevelHooks getLevelHooks()
+  LevelData getLevels()
   World getWorld()
   TraitFactoryRegistry getTraits()
 final class EngineExtension implements EditorExtension
@@ -86,13 +81,26 @@ final class LevelBrush implements AutoCloseable
     int tile()
     int orientation()
   record UnseenPair(int tx, int ty, int direction)
-interface LevelDrawing
-  void draw(LevelShown shown, LevelPen pen)
-final class LevelHooks
+final class LevelData
+  void setProperties(Schema properties)
+  Schema getProperties()
+  void setObjects(Registry<?> objects)
+  List<String> getObjectIds()
+  Schema getObjectSchema(String id)
+  void addImport(LevelImport entry)
+  List<LevelImport> getImports()
+  void addSprite(String id, ResourceKey sheet, String animation)
+  ObjectSprite getSprite(String id)
+  void setMarkNames(List<String> names)
+  List<String> getMarkNames()
+  void setStartLevels(List<ResourceKey> keys)
+  List<ResourceKey> getStartLevels()
   void addDrawing(LevelDrawing drawing)
   List<LevelDrawing> getDrawings()
   void setPlayFrom(PlayFrom hook)
   PlayFrom getPlayFrom()
+interface LevelDrawing
+  void draw(LevelShown shown, LevelPen pen)
 record LevelImport(String type, String property, String value, ResourceKey file, String id)
 final class LevelImporter
   static final String TILED
@@ -139,14 +147,25 @@ record PlaytestProbe(String name, PlaytestProbe.Type type, String unit, String d
   static PlaytestProbe event(String name, String description)
 interface PlaytestRun extends AutoCloseable
   void step(ActionFrame input)
-  Object getValue(String probe)
+  void read(PlaytestValues values)
   boolean isEnded()
   void draw()
   void close()
+final class PlaytestValues
+  PlaytestValues(List<PlaytestProbe> probes)
+  void number(String probe, double value)
+  void flag(String probe, boolean value)
+  void text(String probe, String value)
+  double getNumber(String probe)
+  boolean getFlag(String probe)
+  String getText(String probe)
 record Problem(File file, int line, int column, String path, String id, String parameter, String message)
 record ProjectFile(File file, String format, Problem problem)
   boolean hasFormat()
   boolean hasProblem()
+final class SaveConflictException extends IOException
+  SaveConflictException(File file)
+  File getFile()
 final class StageMap
   static final String NOT_REACHED
   static final String NO_EXIT
@@ -194,6 +213,7 @@ final class Workspace
   void save(File file)throws IOException
   int saveAll()throws IOException
   void close(File file)
+  List<File> refresh()
   List<File> checkDisk()throws IOException
   EditDocument reload(File file)throws IOException
   Journal getJournal()
@@ -201,7 +221,7 @@ final class Workspace
   void addListener(WorkspaceListener listener)
   void removeListener(WorkspaceListener listener)
 enum WorkspaceChange
-  PROBLEM, OPENED, CHANGED, SAVED, RELOADED, CONFLICT, CLOSED
+  PROBLEM, OPENED, CHANGED, SAVED, RELOADED, CONFLICT, CLOSED, FILES
 interface WorkspaceListener
   void notifyWorkspaceChanged(WorkspaceChange change, File file)
 
@@ -422,6 +442,9 @@ final class ParticlePreview implements ViewScene
   void update(double stepSeconds)
   void render(CommandBuffer buffer, double alpha)
   void close()
+final class PreviewScenes
+  static boolean has(String format)
+  static ViewScene create(EditDocument document, EditorRegistry registry, Resources resources, TextureStore textures, int width, int height)
 final class SheetPreview implements ViewScene
   static final int MIN_ZOOM
   static final int MAX_ZOOM
@@ -449,8 +472,10 @@ final class SheetPreview implements ViewScene
   void close()
   enum Mode
     SHEET, ANIMATION
-final class ViewPictures implements EditorPictures
+final class ViewPictures implements EditorPictures, EditorExtension
   ViewPictures()
+  void register(EditorRegistry registry)
+  boolean isDrawn(String format)
   PixelBuffer draw(EditDocument document, EditorRegistry registry, Resources resources, int width, int height, int steps)
 interface ViewScene
   void update(double stepSeconds)

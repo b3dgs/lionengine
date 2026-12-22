@@ -51,7 +51,7 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-test-support` | Headless application kit for tests | `lionengine-core`, `lionengine-runtime`, `lionengine-platform-api`, `lionengine-render-api` | test |
 | `lionengine-tilemap` | Tile maps | `lionengine-core`, `lionengine-resources`, `lionengine-graphics`, `lionengine-render-api`, `lionengine-physics` | compile |
 | `lionengine-traits` | Standard traits and systems | `lionengine-ecs`, `lionengine-physics`, `lionengine-core` | compile |
-| `lionengine-ui` | Interface widgets: pages of widgets, focus navigation, page stack, theme, render commands | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-graphics` | compile |
+| `lionengine-ui` | Interface widgets: pages of widgets, focus navigation, page stack, theme, render commands | `lionengine-core`, `lionengine-resources`, `lionengine-input-api`, `lionengine-render-api`, `lionengine-graphics` | compile |
 
 ## Android modules
 

@@ -65,7 +65,7 @@ Later change, 2026-12-12 ([`level-format.md`](level-format.md) batch 5, [ADR-038
 ## Envisaged APIs / contracts
 
 - `platform-api`: `LifecycleListener`; `Platform.addLifecycleListener`, `removeLifecycleListener` (ADR-0146 decision 1; delivered by batch 1).
-- `composition`: the background audio pause listener `BackgroundAudioPause` with `attach(Platform, Audio)` and `detach()` (batch 1, ADR-0147); `View` and the split layouts (batch 2, ADR-0031: `View` lives in `composition`, not in `render-api` or `camera`); the world follow lookup (batch 3); the ready-made scene content and its wiring (batch 4, ADR-0151: `WorldScene`, `WorldSceneBuilder`, `GameWiring`); the loop hook `LoopHook` and `GameWiring.setLoopHook` (batch 5, ADR-0153). Their exact signatures are proposed by each batch under [`../conventions.md`](../conventions.md) and reviewed in its pull request.
+- `composition`: the background audio pause listener `BackgroundAudioPause` with `attach(Platform, Audio)` and `detach()` (batch 1, ADR-0147); `View` and the split layouts (batch 2, ADR-0031: `View` lives in `composition`, not in `render-api` or `camera`); the world follow lookup (batch 3); the ready-made scene content and its wiring (batch 4, ADR-0151: `WorldScene`, `WorldSceneBuilder`, `GameWiring`); the loop hook `LoopHook` and `GameWiring.setLoopHook` (batch 5, ADR-0153; `afterStep` and `GameWiring.stop()` since ADR-0467). Their exact signatures are proposed by each batch under [`../conventions.md`](../conventions.md) and reviewed in its pull request.
 
 ## Batches (order)
 
@@ -88,7 +88,7 @@ Later change, 2026-12-12 ([`level-format.md`](level-format.md) batch 5, [ADR-038
 
 ## Dependencies
 
-`composition` → `runtime`, `ecs`, `traits`, `physics`, `camera`, `graphics`, `tilemap`, `audio-api`, `input-api`, `platform-api`, `render-api` (ADR-0048); unchanged. Nothing depends on `composition` but `examples` and `showcase` (from batch 5, ADR-0153) and the desktop `editor` (ADR-0384). Forbidden: any frontend module, `network`, `multiplayer`.
+`composition` → `runtime`, `ecs`, `traits`, `physics`, `camera`, `graphics`, `tilemap`, `level`, `audio-api`, `input-api`, `platform-api`, `render-api` (ADR-0048). Nothing depends on `composition` but `examples` and `showcase` (from batch 5, ADR-0153) and the desktop `editor` (ADR-0384). Forbidden: any frontend module, `network`, `multiplayer`.
 
 ## Tests
 
@@ -112,6 +112,8 @@ Batch 4 (2026-12-02, ADR-0151): `WorldScene`, a final `Scene` configured by `Wor
 Batch 5 (2026-12-02, [ADR-0153](../decisions/0153-showcase-on-the-game-wiring-and-the-loop-hook.md)): `LoopHook` (`beforeStep`, `beforeRender`, `afterRender`, each doing nothing by default) and `GameWiring.setLoopHook`; the four showcase games on `GameWiring` through `ShowcaseGame`, whose hook measures the frames with `FrameTimes` and runs the input of the game before the input states advance, the order and the measurement of ADR-0145 decision 6 unchanged; each game's `Audio` handed to `GameWiring.attachAudio`; `Showcase.setAudioPaused`, the `setPaused` of the sounds and the `onPause` and `onResume` of `ShowcaseActivity` removed; the launchers no longer attach the backend (the wiring does); `lionengine-showcase` and `android/showcase` depend on `composition`. `WorldScene` is not used by the showcase (no game runs on a `World`); the back key and the quit stay actions of each game. Tests: `GameWiringTest.testLoopHook` (the calls around the input advance, the update and the present, a replaced hook, the `null` refusal, no allocation with a hook); every showcase test unchanged but the four audio pause tests, which post `BACKGROUND` and `FOREGROUND` on the headless platform instead of calling `setAudioPaused`; `ShowcaseActivityTest` unchanged, run on the API 21 emulator by the android CI job. Gaps: none; the page is complete.
 
 2026-12-22, review ([ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md) and [ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `WorldScene` gives its map whole to the collision, slopes and sided cells included, which it left out before, and advances its animated tiles in `update`, so a game that did it itself stops; `WorldSceneBuilder.tileMap(map, collision)` refuses a world without `Movable`; `LevelObjects.build` flushes once, and the listeners of the world see each object at its place.
+
+2026-12-22, review ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)): `LoopHook.afterStep()` runs once the scenes updated, `GameWiring.stop()` asks the loop to stop, and `LevelProgress` takes the `LevelOffset` of a level placed elsewhere than the origin, its areas and its restart point then in the world. Open: `WorldScene` and a level of several maps (`OQ-297`), sub-packages (`OQ-300`).
 
 ## Acceptance criteria
 

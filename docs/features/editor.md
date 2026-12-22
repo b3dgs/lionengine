@@ -102,6 +102,8 @@ Phase E4 page written and validated on 2026-12-12 (every recommended option): [`
 
 Phase E5 page written on 2026-12-12 and validated the same day (every recommended option): [`level-format.md`](level-format.md) (the engine-native level format in the new module `level`, the tileset file of the engine, the building of a level's objects, the Tiled and LDtk importers and the command `import`, the level view and the level tab of the desktop editor, the live reloader of levels and placing objects in the game, Fox Hop's meadow converted; fourteen batches, twenty-seven proposed decisions, among them the answer to `OQ-272`; three engine change requests: a tileset file in `tilemap`, the values of a placed object in `ecs`, the objects of a level built by `composition`). Delivered on 2026-12-13: every batch of the page done, ADR-0379 to ADR-0392 (the last, [ADR-0392](../decisions/0392-fox-hop-level-in-the-game-editor-and-in-the-window.md): Fox Hop's level in its in-game editor and in the window, the recipes of the guide).
 
+2026-12-22, review ([ADR-0469](../decisions/0469-unsaved-work-protected-in-the-workspace-and-the-agent-server.md) and [ADR-0468](../decisions/0468-what-follows-an-edit-is-built-from-the-edited-files.md)): what a person or an agent has not saved is protected (a save that looks at the disk, the tool `reload`, a server that survives an exception of the game), and a launcher holds the data of its game only. What a game builds after an edit reads the edited file.
+
 ## Acceptance criteria
 
 - [x] Decisions accepted and propagated (phase E0).
