@@ -1,0 +1,1 @@
+open: | `OQ-322` | `Projection.setCamera(Camera, alpha, z)`: an example or its removal | Open, recommendation in its row | Before the release of `camera` |

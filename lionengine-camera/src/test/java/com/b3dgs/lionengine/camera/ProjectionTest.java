@@ -29,8 +29,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 /**
  * Test {@link Projection}: the law against values computed by hand, its consequences (convergence to the vanishing
  * point, the scale doubled at half the distance, a constant ratio for the objects of a row), the limits, the defaults,
- * the inverse, the settings and their refusals, the change of frame and determinism (REQ-DEPTH-001, ADR-0250,
- * ADR-0251).
+ * the inverse, the settings and their refusals, the camera taken from a {@link Camera} and determinism (REQ-DEPTH-001,
+ * ADR-0250, ADR-0251).
  */
 final class ProjectionTest
 {
@@ -716,6 +716,188 @@ final class ProjectionTest
     }
 
     /**
+     * The camera of the projection taken from a 2D camera is the center of its view interpolated with alpha and its
+     * zoom, and a point at the reference depth is drawn where the view transform of that camera draws it.
+     *
+     * @param alpha The presentation factor.
+     */
+    @ParameterizedTest
+    @ValueSource(doubles =
+    {
+        0.0, 0.25, 0.5, 1.0
+    })
+    void testCameraOfCamera(double alpha)
+    {
+        final Camera camera = new Camera(WIDTH, HEIGHT, VIEW);
+        camera.setPosition(5.0, 3.0);
+        camera.setZoom(2.0);
+        camera.capture();
+        camera.translate(1.5, -0.5);
+        final Projection projection = create();
+
+        projection.setCamera(camera, alpha, -7.0);
+
+        final CameraView view = camera.getView();
+        assertEquals(view.getLeft(alpha) + view.getWidth(alpha) / 2.0, projection.getCameraX(), TOLERANCE);
+        assertEquals(view.getBottom(alpha) + view.getHeight(alpha) / 2.0, projection.getCameraY(), TOLERANCE);
+        assertEquals(5.0 + 1.5 * alpha, projection.getCameraX(), TOLERANCE);
+        assertEquals(3.0 - 0.5 * alpha, projection.getCameraY(), TOLERANCE);
+        assertEquals(-7.0, projection.getCameraZ());
+        assertEquals(2.0, projection.getZoom());
+        assertReferencePlane(camera, projection, alpha);
+    }
+
+    /**
+     * Asserts that the points of the plane at the reference depth are drawn where the view transform of a camera draws
+     * them.
+     *
+     * @param camera The camera.
+     * @param projection The projection that took its camera from it.
+     * @param alpha The presentation factor.
+     */
+    private static void assertReferencePlane(Camera camera, Projection projection, double alpha)
+    {
+        final ViewTransform transform = camera.getViewTransform(alpha);
+        final double z = projection.getCameraZ() + projection.getReferenceDepth();
+        for (double x = -30.0; x <= 30.0; x += 7.3)
+        {
+            for (double y = -20.0; y <= 20.0; y += 6.1)
+            {
+                assertEquals(transform.toScreenX(x), projection.toScreenX(x, z), TOLERANCE);
+                assertEquals(transform.toScreenY(y), projection.toScreenY(y, z), TOLERANCE);
+            }
+        }
+    }
+
+    /**
+     * The shake of the camera and a zoom in progress are followed, each frame, as its view transform shows them.
+     */
+    @Test
+    void testCameraOfCameraShakeAndZoom()
+    {
+        final Camera camera = new Camera(WIDTH, HEIGHT, VIEW);
+        camera.setPosition(-2.0, 1.0);
+        camera.shake(0.5, 12.0, 2.0);
+        camera.zoomTo(3.0, 1.0);
+        final Projection projection = create();
+        boolean shaken = false;
+
+        for (int step = 0; step < 30; step++)
+        {
+            camera.capture();
+            camera.update(1.0 / 60.0);
+            projection.setCamera(camera, 0.5, 0.0);
+
+            shaken |= Math.abs(projection.getCameraX() - -2.0) > 1.0E-3;
+            assertEquals(camera.getView().getScale(0.5) / 16.0, projection.getZoom());
+            assertReferencePlane(camera, projection, 0.5);
+        }
+
+        assertTrue(shaken);
+        assertTrue(projection.getZoom() > 1.0);
+    }
+
+    /**
+     * With another view width than the camera, the zoom of the projection is the scale of the camera divided by its
+     * own pixels per unit, so that the reference plane still matches the view of the camera.
+     */
+    @Test
+    void testCameraOfCameraOtherViewWidth()
+    {
+        final Camera camera = new Camera(WIDTH, HEIGHT, 10.0);
+        camera.setPosition(4.0, 2.0);
+        final Projection projection = create();
+
+        projection.setCamera(camera, 1.0, 100.0);
+
+        assertEquals(2.0, projection.getZoom());
+        assertEquals(4.0, projection.getCameraX());
+        assertEquals(2.0, projection.getCameraY());
+        assertEquals(100.0, projection.getCameraZ());
+        assertReferencePlane(camera, projection, 1.0);
+    }
+
+    /**
+     * Taking the camera from a 2D camera refuses a missing camera, an alpha outside [0, 1] and a depth that is not
+     * finite, and changes nothing.
+     */
+    @Test
+    void testCameraOfCameraRefused()
+    {
+        final Camera camera = new Camera(WIDTH, HEIGHT, VIEW);
+        camera.setPosition(5.0, 3.0);
+        final Projection projection = create();
+
+        assertThrows(IllegalArgumentException.class, () -> projection.setCamera(null, 0.5, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> projection.setCamera(camera, -0.1, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> projection.setCamera(camera, 1.1, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> projection.setCamera(camera, Double.NaN, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> projection.setCamera(camera, 0.5, Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> projection.setCamera(camera, 0.5, Double.NEGATIVE_INFINITY));
+        assertDefaults(projection);
+    }
+
+    /**
+     * A camera whose scale underflows the zoom of the projection is refused, and changes nothing.
+     */
+    @Test
+    void testCameraOfCameraScaleRefused()
+    {
+        final Camera camera = new Camera(1, 1, 1.0E300);
+        final Projection projection = new Projection(1, 1, 1.0E-300);
+
+        assertThrows(IllegalArgumentException.class, () -> projection.setCamera(camera, 1.0, 5.0));
+        assertEquals(1.0, projection.getZoom());
+        assertEquals(0.0, projection.getCameraX());
+        assertEquals(0.0, projection.getCameraY());
+        assertEquals(0.0, projection.getCameraZ());
+    }
+
+    /**
+     * A camera whose interpolated center is not finite is refused, and changes nothing.
+     */
+    @Test
+    void testCameraOfCameraCenterRefused()
+    {
+        final Camera camera = new Camera(WIDTH, HEIGHT, VIEW);
+        camera.setPosition(Double.MAX_VALUE, Double.MAX_VALUE);
+        camera.capture();
+        camera.setPosition(-Double.MAX_VALUE, -Double.MAX_VALUE);
+        final Projection projection = create();
+
+        assertThrows(IllegalArgumentException.class, () -> projection.setCamera(camera, 0.5, 5.0));
+        assertDefaults(projection);
+    }
+
+    /**
+     * Taking the camera from a 2D camera replaces the zoom set before and leaves the vanishing point, the reference
+     * depth and the limits as they are.
+     */
+    @Test
+    void testCameraOfCameraKeepsOtherSettings()
+    {
+        final Camera camera = new Camera(WIDTH, HEIGHT, VIEW);
+        camera.setPosition(4.0, 2.0);
+        camera.setZoom(2.0);
+        final Projection projection = create();
+        projection.setVanishingPoint(100.0, 40.0);
+        projection.setReferenceDepth(30.0);
+        projection.setRange(2.0, 500.0);
+        projection.setZoom(3.0);
+
+        projection.setCamera(camera, 1.0, -1.0);
+
+        assertEquals(2.0, projection.getZoom());
+        assertEquals(100.0, projection.getVanishingX());
+        assertEquals(40.0, projection.getVanishingY());
+        assertEquals(30.0, projection.getReferenceDepth());
+        assertEquals(2.0, projection.getNear());
+        assertEquals(500.0, projection.getFar());
+        assertEquals(100.0 + (5.0 - 4.0) * 2.0 * 16.0, projection.toScreenX(5.0, 29.0));
+        assertEquals(40.0 - (3.0 - 2.0) * 2.0 * 16.0, projection.toScreenY(3.0, 29.0));
+    }
+
+    /**
      * The same calls give the same bits: two projections driven alike agree on every value, and the values of dyadic
      * settings are exact.
      */
@@ -805,5 +987,28 @@ final class ProjectionTest
         assertThrows(IllegalArgumentException.class, () -> projection.setFrame(320, 180, Double.MIN_VALUE));
         assertEquals(320, projection.getFrameWidth());
         assertEquals(16.0, projection.getPixelsPerUnit());
+    }
+
+    /**
+     * A camera of another frame is refused and changes nothing, until the projection takes that frame.
+     */
+    @Test
+    void testCameraOfAnotherFrame()
+    {
+        final Projection projection = new Projection(320, 180, 20.0);
+        final Camera camera = new Camera(320, 180, 20.0);
+        camera.setPosition(4.0, 5.0);
+        projection.setCamera(camera, 1.0, 0.0);
+        assertEquals(4.0, projection.getCameraX());
+
+        camera.setFrameSize(160, 180);
+        camera.setPosition(6.0, 5.0);
+        assertThrows(IllegalArgumentException.class, () -> projection.setCamera(camera, 1.0, 0.0));
+        assertEquals(4.0, projection.getCameraX());
+
+        projection.setFrame(160, 180, camera.getViewWidth());
+        projection.setCamera(camera, 1.0, 0.0);
+        assertEquals(6.0, projection.getCameraX());
+        assertEquals(80.0, projection.toScreenX(6.0, 20.0));
     }
 }

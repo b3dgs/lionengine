@@ -3,9 +3,9 @@
 - Status: ACCEPTED
 - Date: 2026-12-22
 - Decision makers: owner (the review request of 2026-12-22, which leaves each change to this run: a full review of the engine with the refactors worth their cost, breaking changes allowed before the release) and agent (every decision below), reviewed in the pull request
-- Related requirements: changed: `REQ-DEPTH-001`; kept: `REQ-DEF-002`, `REQ-DEF-003`, `REQ-RES-005`, `REQ-DET-003`, `REQ-PERF-001`, `REQ-STD-001`, `REQ-MP-006`, `REQ-EDIT-005`, `REQ-EDIT-007`, `REQ-EDIT-012`, `REQ-EDIT-013`
+- Related requirements: changed: none; kept: `REQ-DEPTH-001`, `REQ-DEF-002`, `REQ-DEF-003`, `REQ-RES-005`, `REQ-DET-003`, `REQ-PERF-001`, `REQ-STD-001`, `REQ-MP-006`, `REQ-EDIT-005`, `REQ-EDIT-007`, `REQ-EDIT-012`, `REQ-EDIT-013`
 - Open questions resolved: none
-- Supersedes / superseded by: supersedes in part [ADR-0463](0463-storages-read-from-the-world-and-tiles-given-whole.md) decisions 20 (`ListenerArrays` package-private in `traits`, with a copy in `ecs` and in `dynamics`) and 25 (`Track` and `Steering` with a sine and a cosine of their own), [ADR-0468](0468-what-follows-an-edit-is-built-from-the-edited-files.md) decision 9 and its option on `JsonValue.of` (`JsonValues` makes the values), [ADR-0461](0461-images-texts-and-scenery-drawn-through-one-shape.md) decision 15, [ADR-0250](0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md) decision 4, [ADR-0251](0251-two-and-a-half-d-batch-1-projection-signatures-and-details.md) decision 5 and [ADR-0271](0271-owner-answers-on-the-assumptions-of-oq-239-oq-241-and-oq-242.md) decision 1 (the camera of a `Projection` taken from a `Camera` in one call), and [ADR-0403](0403-the-workspace-attached-to-a-running-game.md) decisions 2, 3, 5 and 6 (the names of `AttachmentListener`, the reason of a skipped group); completes [ADR-0463](0463-storages-read-from-the-world-and-tiles-given-whole.md) decision 15 (`setPreviousPosition`), [ADR-0464](0464-audio-api-and-mixer-hardening.md) (`MixedBackend`) and [ADR-0469](0469-unsaved-work-protected-in-the-workspace-and-the-agent-server.md) decision 19 (an event of a playtest)
+- Supersedes / superseded by: supersedes in part [ADR-0463](0463-storages-read-from-the-world-and-tiles-given-whole.md) decisions 20 (`ListenerArrays` package-private in `traits`, with a copy in `ecs` and in `dynamics`) and 25 (`Track` and `Steering` with a sine and a cosine of their own), [ADR-0468](0468-what-follows-an-edit-is-built-from-the-edited-files.md) decision 9 and its option on `JsonValue.of` (`JsonValues` makes the values), and [ADR-0403](0403-the-workspace-attached-to-a-running-game.md) decisions 2, 3, 5 and 6 (the names of `AttachmentListener`, the reason of a skipped group); completes [ADR-0463](0463-storages-read-from-the-world-and-tiles-given-whole.md) decision 15 (`setPreviousPosition`), [ADR-0464](0464-audio-api-and-mixer-hardening.md) (`MixedBackend`) and [ADR-0469](0469-unsaved-work-protected-in-the-workspace-and-the-agent-server.md) decision 19 (an event of a playtest)
 
 ## Context
 
@@ -38,7 +38,7 @@ The migration of a game and the Android build then found two defects of the earl
 ### Refusals and removals
 
 10. **`Transformable.setPreviousPosition` refuses a value that is not finite** with an `IllegalArgumentException`, as `setPosition` does.
-11. **`Projection.setCamera(Camera, double, double)` is removed**: only its tests called it (GFX-22). A game that follows its 2D camera reads `CameraView view = camera.getView()` and calls `projection.setCamera(x, y, z)` with the center of the view, `view.getLeft(alpha) + view.getWidth(alpha) / 2` and `view.getBottom(alpha) + view.getHeight(alpha) / 2`, the shake included, then `projection.setZoom(view.getScale(alpha) / projection.getPixelsPerUnit())`.
+11. **`Projection.setCamera(Camera, double, double)` stays.** The clean-up batch removed it, because only its tests call it (GFX-22), and the lead restored it with its tests before the pull request: the owner kept that call in his answers of [ADR-0250](0250-two-and-a-half-d-depth-a-shared-projection-depth-layers-and-parallax-by-depth.md) (decision 4) and [ADR-0271](0271-owner-answers-on-the-assumptions-of-oq-239-oq-241-and-oq-242.md) (decision 1), and [ADR-0461](0461-images-texts-and-scenery-drawn-through-one-shape.md) leaves to him whether it gets an example or is removed (`OQ-322`).
 
 ### Editor
 
@@ -52,18 +52,18 @@ The migration of a game and the Android build then found two defects of the earl
 ## Options considered
 
 - **Keep `Angles.cos` and the two private versions.** Rejected: three computations of one function, of which the public one did not have the bits it promised.
-- **Keep `Projection.setCamera(Camera, double, double)` with an example.** Rejected: no engine module, example nor showcase game uses it, and two calls replace it.
+- **Remove `Projection.setCamera(Camera, double, double)`**, which no engine module, example nor showcase game uses and two calls replace. Not taken here: the choice is the owner's (`OQ-322`).
 - **Keep the messages of the schema for a wrong header.** Rejected: a wrong version is the most common of these errors, and the maximum of a parameter does not say what to do.
 
 ## Consequences
 
 - **Positive consequences:** a new format declares its header in one line and tells a wrong file as the others; each rule above has one implementation.
-- **Costs / constraints:** a test that compares the message of a wrong format or version changes. A drawing that uses a cosine of `Angles` (the particles, the water) may move in the last bit. A game and an editor built from different revisions no longer attach. A game that followed its 2D camera in depth writes two calls.
+- **Costs / constraints:** a test that compares the message of a wrong format or version changes. A drawing that uses a cosine of `Angles` (the particles, the water) may move in the last bit. A game and an editor built from different revisions no longer attach.
 - **Impact on modules and APIs:** `core`, `resources`, `camera`, `physics`, `traits`, `ecs`, `dynamics`, `graphics`, `tilemap`, `level`, `input-api`, `inventory`, `inventory-ui`, `render-api`, `network`, `multiplayer`, `composition`, `debug`, `edit`, `edit-live`, `edit-session`, `editor`, `editor-swing`, `audio-android` and the examples. Every module that uses a helper of `core` depended on it already. No file format changes.
-- **Impact on tests and documentation (including Android/DEX compatibility):** new: `FormatHeaderTest`, `ListenerArraysTest`, `AnglesTest.testBitsOfTurn`, `JsonValueTest.testOf`, `ResourceKeyTest.testRead`, `SessionProtocolTest.testOtherVersion`, `WorkspaceTest.testReplay`, `PlaytestValuesTest.testEventNotWrittenInFirstState`; the tests of the removed `setCamera` are deleted. The 27 JSON Schemas exported before and after the change (15 formats, 12 traits) are identical. The public members of the review that had no example have one. No JDK API is added.
+- **Impact on tests and documentation (including Android/DEX compatibility):** new: `FormatHeaderTest`, `ListenerArraysTest`, `AnglesTest.testBitsOfTurn`, `JsonValueTest.testOf`, `ResourceKeyTest.testRead`, `SessionProtocolTest.testOtherVersion`, `WorkspaceTest.testReplay`, `PlaytestValuesTest.testEventNotWrittenInFirstState`. The 27 JSON Schemas exported before and after the change (15 formats, 12 traits) are identical. The public members of the review that had no example have one. No JDK API is added.
 
 ## Validation
 
 Decided under the review request of the owner of 2026-12-22 and reviewed in its pull request. This record was written after the owner accepted ADR-0457 to ADR-0469 in the session, so his answer does not name it: it is accepted under the same request, as [ADR-0451](0451-logical-frame-size-switched-between-scenes.md) was, and the report of the review lists it among the decisions to check.
 
-To check by the owner: decision 11. ADR-0461 left to him whether that method gets an example or is removed, and it removes a call that his answers of ADR-0250 (point 4) and ADR-0271 (`OQ-239`) had kept; `REQ-DEPTH-001` no longer asks for it.
+Left to the owner: `OQ-322`, whether `Projection.setCamera(Camera, double, double)` gets a compiled example or is removed (decision 11).
