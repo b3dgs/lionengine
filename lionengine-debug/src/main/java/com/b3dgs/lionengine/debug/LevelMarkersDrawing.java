@@ -54,7 +54,8 @@ import com.b3dgs.lionengine.render.Shapes;
  *
  * <p>
  * The coordinates of the level are meters from its origin, Y up, which the {@link ViewTransform} of a camera turns
- * into pixels of the logical frame; the origin of the level is the origin of the world. The lines and fills are entries
+ * into pixels of the logical frame; the origin of the level is the origin of the world, or the offset given at the
+ * creation for a level placed elsewhere (ADR-0467). The lines and fills are entries
  * of the {@link Shapes} given, with its line width, layer and blend mode, and the names of the font, on the layer of
  * the shapes. The markers are read from the level when the drawing is created (a level is immutable)
  * and their texts built then, so a family off adds no command and reads nothing, every family off makes
@@ -120,6 +121,10 @@ public final class LevelMarkersDrawing
     private final List<String> checkpointLabels = new ArrayList<>();
     /** The labels of the exits. */
     private final List<String> exitLabels = new ArrayList<>();
+    /** The horizontal position of the origin of the level in the world, in meters. */
+    private final double offsetX;
+    /** The vertical position of the origin of the level in the world, in meters. */
+    private final double offsetY;
     /** The shapes that draw. */
     private final Shapes shapes;
     /** The font of the names. */
@@ -142,7 +147,7 @@ public final class LevelMarkersDrawing
     private int namesColor = DEFAULT_NAMES;
 
     /**
-     * Creates the drawing of a level.
+     * Creates the drawing of a level whose origin is the origin of the world.
      *
      * @param level The level (never {@code null}); its object layers are read now.
      * @param shapes The shapes that draw the lines and fills, with their width, layer and blend mode (never
@@ -152,9 +157,31 @@ public final class LevelMarkersDrawing
      */
     public LevelMarkersDrawing(Level level, Shapes shapes, BitmapFont font)
     {
+        this(level, 0.0, 0.0, shapes, font);
+    }
+
+    /**
+     * Creates the drawing of a level placed in the world.
+     *
+     * @param level The level (never {@code null}); its object layers are read now.
+     * @param offsetX The horizontal position of its origin in the world, in meters (finite).
+     * @param offsetY The vertical position of its origin in the world, in meters, Y up (finite).
+     * @param shapes The shapes that draw the lines and fills, with their width, layer and blend mode (never
+     *            {@code null}).
+     * @param font The font of the names, at scale {@code 1} (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null} or an offset not finite.
+     */
+    public LevelMarkersDrawing(Level level, double offsetX, double offsetY, Shapes shapes, BitmapFont font)
+    {
         CollisionBoxes.checkNotNull(level, "Level");
         CollisionBoxes.checkNotNull(shapes, "Shapes");
         CollisionBoxes.checkNotNull(font, "Font");
+        if (!Double.isFinite(offsetX) || !Double.isFinite(offsetY))
+        {
+            throw new IllegalArgumentException("Offset not finite: " + offsetX + ", " + offsetY);
+        }
+        this.offsetX = offsetX;
+        this.offsetY = offsetY;
         this.shapes = shapes;
         this.font = font;
         for (final ObjectLayer layer : level.getObjectLayers())
@@ -295,6 +322,30 @@ public final class LevelMarkersDrawing
     }
 
     /**
+     * Returns the horizontal position of a coordinate of the level on the frame.
+     *
+     * @param view The view.
+     * @param x The coordinate, in meters from the origin of the level.
+     * @return The position, in pixels.
+     */
+    private double screenX(ViewTransform view, double x)
+    {
+        return view.toScreenX(offsetX + x);
+    }
+
+    /**
+     * Returns the vertical position of a coordinate of the level on the frame.
+     *
+     * @param view The view.
+     * @param y The coordinate, in meters from the origin of the level, Y up.
+     * @return The position, in pixels, Y down.
+     */
+    private double screenY(ViewTransform view, double y)
+    {
+        return view.toScreenY(offsetY + y);
+    }
+
+    /**
      * Adds the markers of an object layer.
      *
      * @param layer The layer.
@@ -331,7 +382,7 @@ public final class LevelMarkersDrawing
             {
                 shapes.color(path ? pathsColor : areasColor);
                 drawShape(commands, view, shape);
-                name(commands, shape.name(), view.toScreenX(place(shape, 0)), view.toScreenY(place(shape, 1)));
+                name(commands, shape.name(), screenX(view, place(shape, 0)), screenY(view, place(shape, 1)));
             }
         }
     }
@@ -400,10 +451,10 @@ public final class LevelMarkersDrawing
             if (closed || next != 0)
             {
                 shapes.line(commands,
-                            (float) view.toScreenX(x),
-                            (float) view.toScreenY(y),
-                            (float) view.toScreenX(coordinates.get(next).doubleValue()),
-                            (float) view.toScreenY(coordinates.get(next + 1).doubleValue()));
+                            (float) screenX(view, x),
+                            (float) screenY(view, y),
+                            (float) screenX(view, coordinates.get(next).doubleValue()),
+                            (float) screenY(view, coordinates.get(next + 1).doubleValue()));
             }
             if (!closed)
             {
@@ -424,10 +475,10 @@ public final class LevelMarkersDrawing
      */
     private void outline(CommandBuffer commands, ViewTransform view, double x, double y, double width, double height)
     {
-        final float left = (float) view.toScreenX(x);
-        final float top = (float) view.toScreenY(y + height);
-        shapes.rectangle(commands, left, top, (float) (view.toScreenX(x + width) - left),
-                         (float) (view.toScreenY(y) - top));
+        final float left = (float) screenX(view, x);
+        final float top = (float) screenY(view, y + height);
+        shapes.rectangle(commands, left, top, (float) (screenX(view, x + width) - left),
+                         (float) (screenY(view, y) - top));
     }
 
     /**
@@ -458,8 +509,8 @@ public final class LevelMarkersDrawing
     private void square(CommandBuffer commands, ViewTransform view, double x, double y)
     {
         final double half = (double) POINT / PAIR;
-        final float left = (float) (view.toScreenX(x) - half);
-        final float top = (float) (view.toScreenY(y) - half);
+        final float left = (float) (screenX(view, x) - half);
+        final float top = (float) (screenY(view, y) - half);
         shapes.fillRectangle(commands, left, top, POINT, POINT);
     }
 
@@ -473,8 +524,8 @@ public final class LevelMarkersDrawing
      */
     private void cross(CommandBuffer commands, ViewTransform view, double x, double y)
     {
-        final double screenX = view.toScreenX(x);
-        final double screenY = view.toScreenY(y);
+        final double screenX = screenX(view, x);
+        final double screenY = screenY(view, y);
         final float left = (float) (screenX - CROSS);
         final float right = (float) (screenX + CROSS);
         final float top = (float) (screenY - CROSS);
@@ -498,7 +549,7 @@ public final class LevelMarkersDrawing
             {
                 final LevelEntry entry = levelEntries.get(i);
                 cross(commands, view, entry.x(), entry.y());
-                name(commands, entry.name(), view.toScreenX(entry.x()), view.toScreenY(entry.y()));
+                name(commands, entry.name(), screenX(view, entry.x()), screenY(view, entry.y()));
             }
         }
     }
@@ -522,8 +573,8 @@ public final class LevelMarkersDrawing
                 cross(commands, view, checkpoint.restartX(), checkpoint.restartY());
                 name(commands,
                      checkpointLabels.get(i),
-                     view.toScreenX(area.x()),
-                     view.toScreenY(area.y() + area.height()));
+                     screenX(view, area.x()),
+                     screenY(view, area.y() + area.height()));
             }
         }
     }
@@ -543,7 +594,7 @@ public final class LevelMarkersDrawing
             {
                 final LevelArea area = levelExits.get(i).area();
                 outline(commands, view, area.x(), area.y(), area.width(), area.height());
-                name(commands, exitLabels.get(i), view.toScreenX(area.x()), view.toScreenY(area.y() + area.height()));
+                name(commands, exitLabels.get(i), screenX(view, area.x()), screenY(view, area.y() + area.height()));
             }
         }
     }

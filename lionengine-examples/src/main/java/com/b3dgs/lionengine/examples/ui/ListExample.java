@@ -36,11 +36,11 @@ import com.b3dgs.lionengine.ui.UiScreen;
  * The list has the focus when the page opens, on the first slot. Down held half a second moves the selection three
  * slots (on its press, at 0.4 s and at 0.5 s), and one more press of down passes the last visible row, so that the list
  * scrolls by one row; {@code confirm} loads that slot, the fifth. A frame is drawn then, with the selected row filled
- * in the selection color. A finger then drags the rows up by two rows (30 pixels, one row per 14 pixels moved, the
- * drag starting beyond 4 pixels), which activates nothing, and taps the first visible row, the fourth slot, which
- * selects and loads it, then the third visible row, an empty slot, which the game refuses. Down held two seconds runs
- * to the last slot and stops there; a new press of down leaves the list for the return button, which {@code confirm}
- * activates. {@code back} on the page asks the game to close it.
+ * in the selection color and the scroll bar of the list. A finger then drags the rows up by two rows (30 pixels, one
+ * row per 14 pixels moved, the drag starting beyond 4 pixels), which activates nothing, and taps the first visible row,
+ * the fourth slot, which selects and loads it, then the third visible row, an empty slot, which the game refuses. Down
+ * held two seconds runs to the last slot and stops there; a new press of down leaves the list for the return button,
+ * which {@code confirm} activates. {@code back} on the page asks the game to close it.
  * </p>
  *
  * @since 11.0.0

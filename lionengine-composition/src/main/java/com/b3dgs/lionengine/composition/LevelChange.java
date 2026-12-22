@@ -44,8 +44,8 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * ({@link CollisionSystem#setTiles(com.b3dgs.lionengine.physics.TileShapes)}), and its marks, those of the layer or the
  * marks of its tiles; the objects of the old level still in the world are removed, and the world is flushed again. A
  * refusal of the builder (a value, a file) is raised before the world or the collision is touched: the old level stays
- * whole. The new objects exist before the old ones leave, for the length of the call only; no step of the world runs
- * between.
+ * whole, and the new maps are back at the origin. The new objects exist before the old ones leave, for the length of
+ * the call only; no step of the world runs between.
  * </p>
  *
  * <p>
@@ -57,8 +57,8 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  *
  * <p>
  * <b>Seamless.</b> {@link #seamless(LevelExit, Level, LevelOffset)} gives the offset that puts the entry of the new
- * level on the exit of the old one. The game moves its camera and its character by the same offset in the same step;
- * the engine checks nothing of the ground.
+ * level on the exit of the old one; the {@link LevelProgress} of the new level takes the same offset. The game moves
+ * its camera and its character by the same offset in the same step; the engine checks nothing of the ground.
  * </p>
  *
  * <p>
@@ -215,11 +215,7 @@ public final class LevelChange
         final Level level = next.getLevel();
         final LevelMaps maps = next.getMaps();
         final TileMap map = maps.getMap(ground);
-        final long[] ids = objects.build(level, offset.x(), offset.y());
-        for (final TileMap placed : maps.getMaps())
-        {
-            placed.setPlacement(offset.x(), offset.y(), level.tileSize());
-        }
+        final long[] ids = build(level, maps, offset);
         useMap(map, maps);
         removeAll(oldIds);
         if (old != null)
@@ -254,6 +250,48 @@ public final class LevelChange
     public int getReleasing()
     {
         return releasing.size();
+    }
+
+    /**
+     * Places the maps of the new level at the offset, then builds its objects, so that an object finds its map in place
+     * when it is created.
+     *
+     * @param level The new level.
+     * @param maps The maps of the new level.
+     * @param offset Where the new level is placed.
+     * @return The IDs of the objects, in the order of the level.
+     */
+    private long[] build(Level level, LevelMaps maps, LevelOffset offset)
+    {
+        place(maps, offset, level.tileSize());
+        long[] ids = null;
+        try
+        {
+            ids = objects.build(level, offset.x(), offset.y());
+        }
+        finally
+        {
+            if (ids == null)
+            {
+                place(maps, LevelOffset.ZERO, level.tileSize());
+            }
+        }
+        return ids;
+    }
+
+    /**
+     * Places the maps of a level.
+     *
+     * @param maps The maps.
+     * @param offset Where the origin of the level is.
+     * @param tileSize The size of a tile, in meters.
+     */
+    private static void place(LevelMaps maps, LevelOffset offset, double tileSize)
+    {
+        for (final TileMap map : maps.getMaps())
+        {
+            map.setPlacement(offset.x(), offset.y(), tileSize);
+        }
     }
 
     /**

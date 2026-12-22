@@ -23,12 +23,14 @@ package com.b3dgs.lionengine.ui;
  * <p>
  * Value: {@code min} at creation. {@link Direction#LEFT} and {@link Direction#RIGHT} across the axis of its page change
  * it by one step, clamped to {@code [min, max]} (no wrap); a held direction repeats and stops at an end. By the
- * pointer, a press on the slider sets the value at the pointer, and the value follows the pointer while the primary
- * button stays held and the pointer inside the frame, even off the slider: {@code value = min + round((px - trackX) /
- * trackWidth * (max - min) / step) * step}, rounded half up, then clamped to {@code [min, max]}, {@code px} being the
- * horizontal position of the pointer. {@code confirm} and the release of the pointer do nothing to a slider. Each
- * change tells the listener once ({@link UiListener#onChanged(Widget)}): a move of the pointer that keeps the value
- * tells nothing. The game sets the value with {@link #setValue(int)}, clamped, which tells no listener.
+ * pointer, a press on the track, or right of it, sets the value at the pointer at once, and the value follows the
+ * pointer while the primary button stays held and the pointer inside the frame, even off the slider; a press left of
+ * the track, on the label, by more than half a knob, only gives the slider the focus until its release (ADR-0467). The
+ * value at the pointer is {@code min + round((px - trackX) / trackWidth * (max - min) / step) * step}, rounded half up,
+ * then clamped to {@code [min, max]}, {@code px} being the horizontal position of the pointer. {@code confirm} and the
+ * release of the pointer do nothing to a slider. Each change tells the listener once ({@link
+ * UiListener#onChanged(Widget)}): a move of the pointer that keeps the value tells nothing. The game sets the value
+ * with {@link #setValue(int)}, clamped, which tells no listener.
  * </p>
  *
  * <p>
@@ -68,6 +70,8 @@ public final class Slider extends Widget
     private final StringBuilder number = new StringBuilder(NUMBER_CAPACITY);
     /** The value. */
     private int value;
+    /** {@code true} if the last press of the pointer was on the track: the value then follows the pointer. */
+    private boolean grabbed;
 
     /**
      * Creates an enabled, visible slider of step {@code 1} on {@code min}, at {@code (0, 0)} of size {@code 1} by
@@ -249,9 +253,33 @@ public final class Slider extends Widget
     }
 
     @Override
+    void pressAt(double px, double py)
+    {
+        final UiTheme theme = getPage().getScreen().getTheme();
+        final double half = theme.getKnobWidth() * theme.getScale() / 2.0;
+        grabbed = px >= getTrackX() - half;
+    }
+
+    @Override
     boolean drag(double px, double py, UiTheme theme)
     {
-        return change(getValueAt(px, theme));
+        return grabbed && change(getValueAt(px, theme));
+    }
+
+    @Override
+    void draw(WidgetCanvas canvas, WidgetState state)
+    {
+        final UiTheme theme = canvas.getTheme();
+        final int scale = theme.getScale();
+        final int trackX = getTrackX();
+        final int trackWidth = getTrackWidth(theme);
+        final int trackY = getY() + Math.floorDiv(getHeight() - scale, 2);
+        canvas.fill(trackX, trackY, trackWidth, scale, theme.getTrackColor());
+        final int knobWidth = theme.getKnobWidth() * scale;
+        final int knobX = trackX + getKnobOffset(trackWidth) - Math.floorDiv(knobWidth, 2);
+        final int knobY = canvas.getTextTop(getY(), getHeight());
+        canvas.fill(knobX, knobY, knobWidth, canvas.getTextHeight(), theme.getKnobColor());
+        super.draw(canvas, state);
     }
 
     @Override

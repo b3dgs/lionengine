@@ -22,13 +22,13 @@ import com.b3dgs.lionengine.graphics.Animator;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
-import com.b3dgs.lionengine.showcase.MenuActions;
 import com.b3dgs.lionengine.showcase.MenuFrame;
 import com.b3dgs.lionengine.showcase.MenuLayout;
 import com.b3dgs.lionengine.showcase.MenuLook;
 import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.ShowcaseMenu;
 import com.b3dgs.lionengine.showcase.StandardOptions;
+import com.b3dgs.lionengine.ui.UiActions;
 
 /**
  * The menu: the title over the drifting nebula, the moth beating its wings beside one page of options, the best score
@@ -153,13 +153,13 @@ final class MenuScene extends ShowcaseMenu<Game>
     {
         super(game,
               game.getControls().getInput(),
-              new MenuActions(Controls.UP,
-                              Controls.DOWN,
-                              Controls.LEFT,
-                              Controls.RIGHT,
-                              Controls.CONFIRM,
-                              Controls.BACK,
-                              Controls.CLICK),
+              new UiActions(Controls.UP,
+                            Controls.DOWN,
+                            Controls.LEFT,
+                            Controls.RIGHT,
+                            Controls.CONFIRM,
+                            Controls.BACK,
+                            Controls.CLICK),
               new MenuLook(game.getAssets().getFont(),
                            game.getAssets().getCache(),
                            LAYOUT,

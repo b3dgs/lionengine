@@ -188,7 +188,7 @@ public final class PlatformGameExample
      */
     public void stop()
     {
-        wiring.getLoop().stop();
+        wiring.stop();
     }
 
     /**

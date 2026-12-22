@@ -240,7 +240,8 @@ final class ListBoxTest
 
     /**
      * The defaults of a list: the first row selected and visible, an empty label, the row height given, the visible
-     * rows of its height (none before it is placed), focusable; the text of a row is written by the source into the builder of the list.
+     * rows of its height (none before it is placed), focusable; the text of a row is written by the source into the
+     * builder of the list.
      */
     @Test
     void testDefaults()
@@ -538,5 +539,39 @@ final class ListBoxTest
         gesture(false, LIST_TOP + 1.0, LIST_TOP + 1.0);
 
         assertEquals(List.of(CHANGED, CHANGED), listener.take());
+    }
+
+    /**
+     * The wheel over an enabled list scrolls its rows by the rows of the step, clamped, the selection kept and nothing
+     * told; beside the list, on a disabled one or while a widget is pressed it does nothing (KIT-15, ADR-0467).
+     */
+    @Test
+    void testWheel()
+    {
+        input.setScroll(2);
+        pointer(rowY(0), true, false, false, false);
+        listener.take();
+        assertEquals(2, list.getFirstVisible());
+        assertEquals(0, list.getSelected());
+        input.setScroll(Integer.MAX_VALUE);
+        pointer(rowY(0), true, false, false, false);
+        assertEquals(COUNT - VISIBLE, list.getFirstVisible());
+        input.setScroll(-1);
+        pointer(rowY(0), false, false, false, false);
+        assertEquals(COUNT - VISIBLE - 1, list.getFirstVisible());
+        assertEquals(List.of(), listener.take());
+
+        pointer(1.0, true, false, false, false);
+        list.setEnabled(false);
+        pointer(rowY(0), true, false, false, false);
+        list.setEnabled(true);
+        input.setScroll(0);
+        pointer(rowY(0), true, true, true, false);
+        input.setScroll(-1);
+        pointer(rowY(0), true, false, true, false);
+        assertEquals(COUNT - VISIBLE - 1, list.getFirstVisible());
+        assertEquals(-1, input.getScroll());
+        input.clear();
+        assertEquals(0, input.getScroll());
     }
 }

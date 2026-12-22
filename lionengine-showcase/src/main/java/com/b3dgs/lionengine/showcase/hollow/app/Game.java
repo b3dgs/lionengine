@@ -154,7 +154,7 @@ public final class Game extends ShowcaseGame
     /** The sounds. */
     private final GameSounds sounds;
     /** The names and descriptions of the items, in the language of the player. */
-    private final ItemTexts items;
+    private final ItemStrings items;
     /** The cursor of the game, drawn where the system one is hidden. */
     private final Cursor cursor;
 
@@ -173,7 +173,7 @@ public final class Game extends ShowcaseGame
         assets = new Assets(resources, renderer.getTextureStore());
         particles = new Particles(resources, assets.getSpeck());
         sounds = Sounds.create(resources);
-        items = new ItemTexts(assets.getWares().getCatalog(), getStrings());
+        items = new ItemStrings(getStrings());
         setFont(assets.getFont(), Assets.TEXT_LAYER);
         cursor = Cursor.create(platform);
     }
@@ -312,7 +312,7 @@ public final class Game extends ShowcaseGame
      *
      * @return The texts of the items.
      */
-    ItemTexts getItems()
+    ItemStrings getItems()
     {
         return items;
     }

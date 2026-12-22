@@ -46,8 +46,8 @@ final class ListExampleTest
      * The keys move the selection to the fifth slot, the list scrolling by one row, and load it; the drag of a finger
      * scrolls by two rows and activates nothing; the taps select and load the fourth slot, then select the sixth,
      * empty; the keys run to the last slot, stop there, then leave the list for the return button. The frame has the
-     * focused fill of the list, the selection fill over its fourth visible row, the rows of the slots 2 to 5, the fifth
-     * in the focused color; every image and texture is released.
+     * focused fill of the list, the selection fill over its fourth visible row, its scroll bar, the rows of the slots 2
+     * to 5, the fifth in the focused color; every image and texture is released.
      *
      * @throws IOException If the image cannot be written.
      */
@@ -84,7 +84,7 @@ final class ListExampleTest
 
         final int rows = "SLOT2EMPTY".length() + "SLOT3LEVEL7".length() + "SLOT4LEVEL1".length();
         final int texts = LIST + rows + "SLOT5LEVEL12".length() + "RETURN".length();
-        assertEquals(2 + texts, commands.size());
+        assertEquals(2 + 2 + texts, commands.size());
         assertEquals(LIST, commands.getEntry(0));
         assertEquals(0x40FFFFFF, commands.getTint(LIST));
         assertEquals(58.0F, commands.getY(LIST));

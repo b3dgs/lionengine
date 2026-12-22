@@ -179,7 +179,7 @@ public final class LevelSceneExample
      */
     public void stop()
     {
-        wiring.getLoop().stop();
+        wiring.stop();
     }
 
     /**

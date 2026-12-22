@@ -212,7 +212,7 @@ public abstract class ShowcaseGame implements Showcase
      */
     public final void quit()
     {
-        wiring.getLoop().stop();
+        wiring.stop();
     }
 
     /**

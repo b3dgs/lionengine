@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.ui.Direction;
+import com.b3dgs.lionengine.ui.UiActions;
 import com.b3dgs.lionengine.ui.UiInput;
 
 /**
@@ -56,7 +57,7 @@ final class MenuUiTest
     /** The input of the game. */
     private final MenuInput input = new MenuInput(bindings());
     /** The filling under test. */
-    private final MenuUi pad = new MenuUi(input, new MenuActions(UP, DOWN, LEFT, RIGHT, CONFIRM, BACK, CLICK));
+    private final MenuUi pad = new MenuUi(input, new UiActions(UP, DOWN, LEFT, RIGHT, CONFIRM, BACK, CLICK));
 
     /**
      * Creates the test.
@@ -154,8 +155,8 @@ final class MenuUiTest
     }
 
     /**
-     * A finger that lifts leaves the frame in the step where its button is released: the release still counts as made
-     * over the position it touched, so that a tap activates, while a pointer outside the frame stays outside.
+     * A finger that lifts leaves the frame in the step where its button is released, its position still where it
+     * touched: the input is given as it is, the screen activating the option under it by itself (ADR-0467).
      */
     @Test
     void testFingerLift()
@@ -169,8 +170,8 @@ final class MenuUiTest
         state.release(PointerButton.LEFT);
         final UiInput ui = step();
         assertTrue(ui.isPrimaryReleased());
-        assertTrue(ui.isPointerInside());
-
+        assertFalse(ui.isPointerInside());
+        assertEquals(12.0, ui.getPointerX(), 0.0);
         assertFalse(step().isPointerInside());
     }
 

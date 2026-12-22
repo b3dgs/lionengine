@@ -20,13 +20,13 @@ import java.util.List;
 
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.KeySlots;
-import com.b3dgs.lionengine.showcase.MenuActions;
 import com.b3dgs.lionengine.showcase.MenuFrame;
 import com.b3dgs.lionengine.showcase.MenuLayout;
 import com.b3dgs.lionengine.showcase.MenuLook;
 import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.ShowcaseMenu;
 import com.b3dgs.lionengine.showcase.StandardOptions;
+import com.b3dgs.lionengine.ui.UiActions;
 
 /**
  * The menu: the title over the meadow, a page of options, a help line, and the fox running from a hedgehog along the
@@ -178,13 +178,13 @@ final class MenuScene extends ShowcaseMenu<Game>
     {
         super(game,
               game.getControls().getInput(),
-              new MenuActions(Controls.UP,
-                              Controls.DOWN,
-                              Controls.LEFT,
-                              Controls.RIGHT,
-                              Controls.CONFIRM,
-                              Controls.BACK,
-                              Controls.CLICK),
+              new UiActions(Controls.UP,
+                            Controls.DOWN,
+                            Controls.LEFT,
+                            Controls.RIGHT,
+                            Controls.CONFIRM,
+                            Controls.BACK,
+                            Controls.CLICK),
               new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, CREAM, DIM, Hud.GREEN),
               MenuFrame.create(LAYOUT, HEADING_Y, HELP_Y, Hud.BAND_COLOR, PANEL_ALPHA, PANEL_LAYER),
               pages(),

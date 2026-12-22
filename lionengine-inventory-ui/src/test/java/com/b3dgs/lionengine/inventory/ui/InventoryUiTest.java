@@ -456,6 +456,32 @@ final class InventoryUiTest
     }
 
     /**
+     * A listener that fills the cells an exchange frees, a legal use of it, cannot make the held item disappear: the
+     * exchange is one change of the inventory, reported once it is complete (KIT-10, ADR-0467).
+     */
+    @Test
+    void testExchangeListenerFills()
+    {
+        final Item shield = backpack.getItemAt(3, 0);
+        final Item sword = pick(0, 1);
+        backpack.addListener(new InventoryListener()
+        {
+            @Override
+            public void onItemRemoved(Inventory inventory, Item item, int column, int row)
+            {
+                inventory.place(new Item(ReferencePanel.ARROW, 1), column, row);
+            }
+        });
+
+        assertTrue(press(cellX(3), cellY(1)));
+
+        assertSame(shield, ui.getHeld());
+        assertSame(backpack, sword.getInventory());
+        assertSame(sword, backpack.getItemAt(3, 0));
+        assertNull(shield.getInventory());
+    }
+
+    /**
      * Row "an item held, primary on two items or more": nothing changes. The sword aims at the potions and the scrolls
      * of the column 5.
      */

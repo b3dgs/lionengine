@@ -151,7 +151,7 @@ final class GameWiringTest
         assertSame(scene, wiring.getScenes().getActive());
         assertSame(wiring.getLoop().getInbox(), wiring.getInbox());
 
-        wiring.getLoop().stop();
+        wiring.stop();
         frame();
         wiring.close();
 
@@ -233,8 +233,8 @@ final class GameWiringTest
     }
 
     /**
-     * The loop hook is called before the input states advance and around each render, the frame presented before its
-     * last call; a replaced hook is no longer called (ADR-0153).
+     * The loop hook is called before the input states advance, once the scenes updated and around each render, the
+     * frame presented before its last call; a replaced hook is no longer called (ADR-0153, ADR-0467).
      */
     @Test
     void testLoopHook()
@@ -261,6 +261,7 @@ final class GameWiringTest
                              "after render 1",
                              "before step released",
                              "update pressed",
+                             "after step down",
                              "before render 1",
                              "render",
                              "after render 2",
@@ -479,6 +480,12 @@ final class GameWiringTest
         public void beforeStep()
         {
             events.add(input.isDown(JUMP) ? "before step down" : "before step released");
+        }
+
+        @Override
+        public void afterStep()
+        {
+            events.add(input.isDown(JUMP) ? "after step down" : "after step released");
         }
 
         @Override

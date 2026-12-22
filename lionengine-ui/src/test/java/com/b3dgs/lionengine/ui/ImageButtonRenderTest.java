@@ -310,6 +310,30 @@ final class ImageButtonRenderTest
     }
 
     /**
+     * The images of the icons of a page are acquired when it opens, hidden buttons included, so that no frame reads a
+     * file; an invalid icon leaves the page closed (KIT-22, ADR-0467).
+     */
+    @Test
+    void testAcquiredAtOpening()
+    {
+        final Page page = new Page(screen);
+        final ImageButton build = new ImageButton("build", "");
+        build.setIcon(BUILD);
+        build.setVisible(false);
+        page.add(build);
+        final Page before = screen.getPage();
+        assertFalse(fixture.getCache().has(OTHER, ImageCache.DECODED));
+
+        screen.open(page);
+        assertTrue(fixture.getCache().has(OTHER, ImageCache.DECODED));
+
+        screen.closePage();
+        build.setIcon(new Icon(OTHER, 1, 0, ICON, ICON));
+        assertThrows(IllegalStateException.class, () -> screen.open(page));
+        assertEquals(before, screen.getPage());
+    }
+
+    /**
      * An icon whose rectangle leaves its image is refused when it is drawn, naming its key; a missing image throws the
      * exception of the cache; the icon, the hint and the constructors refuse invalid values.
      */

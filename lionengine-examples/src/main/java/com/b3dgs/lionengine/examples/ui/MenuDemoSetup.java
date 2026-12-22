@@ -22,13 +22,12 @@ import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.GamepadButton;
-import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.ui.Direction;
+import com.b3dgs.lionengine.ui.UiActions;
 import com.b3dgs.lionengine.ui.UiInput;
 
 /**
@@ -57,6 +56,9 @@ final class MenuDemoSetup
     static final Action BACK = new Action(5, "back", ActionKind.DIGITAL);
     /** Primary pointer button: the left mouse button, or a finger. */
     static final Action POINTER = new Action(6, "pointer", ActionKind.DIGITAL);
+
+    /** The actions the menus hear, which fill the {@link UiInput} of each step. */
+    static final UiActions MENU = new UiActions(UP, DOWN, LEFT, RIGHT, CONFIRM, BACK, POINTER);
 
     /** Root of the files of the examples in the class path. */
     private static final String ROOT = "com/b3dgs/lionengine/examples";
@@ -89,29 +91,6 @@ final class MenuDemoSetup
                                     .bind(BACK, GamepadButton.START)
                                     .bind(POINTER, PointerButton.LEFT)
                                     .build();
-    }
-
-    /**
-     * Fills the input of the menus from the actions of a step, after {@link InputState#advance()}: the four directions
-     * held, or pressed in this step so that a tap shorter than a step still moves once, {@code confirm} and
-     * {@code back} pressed in this step, and the pointer {@code 0} with the press, held and release edges of its
-     * primary button.
-     *
-     * @param input The input state of the game, advanced.
-     * @param ui The input of the menus, reused at each step.
-     * @param hover {@code true} for a mouse, whose pointer hovers; {@code false} for a finger, seen only while it
-     *            touches.
-     */
-    static void fill(InputState input, UiInput ui, boolean hover)
-    {
-        ui.setHeld(Direction.UP, input.isDown(UP) || input.wasPressed(UP));
-        ui.setHeld(Direction.DOWN, input.isDown(DOWN) || input.wasPressed(DOWN));
-        ui.setHeld(Direction.LEFT, input.isDown(LEFT) || input.wasPressed(LEFT));
-        ui.setHeld(Direction.RIGHT, input.isDown(RIGHT) || input.wasPressed(RIGHT));
-        ui.setConfirmPressed(input.wasPressed(CONFIRM));
-        ui.setBackPressed(input.wasPressed(BACK));
-        ui.setPointer(input.getPointerX(0), input.getPointerY(0), input.isPointerInside(0), hover);
-        ui.setPrimary(input.wasPressed(POINTER), input.isDown(POINTER), input.wasReleased(POINTER));
     }
 
     /**

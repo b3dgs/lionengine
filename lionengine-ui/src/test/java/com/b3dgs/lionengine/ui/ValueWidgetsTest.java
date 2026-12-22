@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -488,7 +489,7 @@ final class ValueWidgetsTest
 
     /**
      * The slider formula, step 1: the left end of the track gives the minimum, the right end the maximum, the middle
-     * the middle; before the track and after it the value is clamped.
+     * the middle; just before the track and after it the value is clamped.
      *
      * @param hover {@code true} for a mouse, {@code false} for a finger.
      */
@@ -510,7 +511,7 @@ final class ValueWidgetsTest
         assertEquals(25, slider.getValue());
         click(115.0, ROW_S, hover);
         assertEquals(100, slider.getValue());
-        click(5.0, ROW_S, hover);
+        click(TRACK_X - 1.0, ROW_S, hover);
         assertEquals(0, slider.getValue());
         assertSame(slider, page.getFocus());
     }
@@ -622,6 +623,50 @@ final class ValueWidgetsTest
     }
 
     /**
+     * A press left of the track, on the label of the slider, only gives it the focus, whatever the pointer does until
+     * its release (KIT-9, ADR-0467); the track is pressed from half a knob left of its left edge.
+     *
+     * @param hover {@code true} for a mouse, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testSliderPressOnLabel(boolean hover)
+    {
+        slider.setValue(30);
+        pointer(10.0, ROW_S, hover, true, true, false);
+        assertEquals(30, slider.getValue());
+        assertSame(slider, page.getFocus());
+        pointer(TRACK_X + 20.0, ROW_S, hover, false, true, false);
+        pointer(TRACK_X + 20.0, ROW_S, hover, false, false, true);
+        assertEquals(30, slider.getValue());
+        assertFalse(listener.take().contains(CHANGED_S));
+
+        pointer(TRACK_X - UiTheme.DEFAULT_KNOB_WIDTH / 2.0 - 0.25, ROW_S, hover, true, false, true);
+        assertEquals(30, slider.getValue());
+        pointer(TRACK_X - UiTheme.DEFAULT_KNOB_WIDTH / 2.0, ROW_S, hover, true, false, true);
+        assertEquals(0, slider.getValue());
+        assertEquals(List.of(CHANGED_S), listener.take());
+    }
+
+    /**
+     * A finger lifted is flagged outside the frame: the slider takes the position it left (KIT-1, ADR-0467).
+     */
+    @Test
+    void testSliderFingerLifted()
+    {
+        pointer(TRACK_X + 4.0, ROW_S, false, true, true, false);
+        input.setPointer(TRACK_X + 20.0, ROW_S, false, false);
+        input.setPrimary(false, false, true);
+        screen.update(input, STEP);
+
+        assertEquals(50, slider.getValue());
+        assertEquals(List.of(CHANGED_S, CHANGED_S), listener.take());
+    }
+
+    /**
      * Pressing a toggle and dragging over the slider changes no slider: only the captured widget follows the pointer.
      */
     @Test
@@ -651,6 +696,123 @@ final class ValueWidgetsTest
         assertThrows(IllegalArgumentException.class, () -> new Slider("x", "X", 0, 5, 0));
         assertThrows(IllegalArgumentException.class, () -> new Toggle("x", "X", null, "ON"));
         assertThrows(IllegalArgumentException.class, () -> new Toggle("x", "X", "OFF", null));
+    }
+
+    /**
+     * A choice over a source reads its values at each use: the text of the index, the index brought back when values
+     * are removed, an empty text and no step without value (KIT-16, ADR-0467).
+     */
+    @Test
+    void testChoiceSource()
+    {
+        final List<String> names = new ArrayList<>(List.of("LOW", "MEDIUM", "HIGH"));
+        final Choice size = new Choice("size", "SIZE", new ChoiceValues()
+        {
+            @Override
+            public int size()
+            {
+                return names.size();
+            }
+
+            @Override
+            public void get(int index, StringBuilder builder)
+            {
+                builder.append(names.get(index));
+            }
+        });
+        final Page other = openOnly(size);
+
+        assertEquals("LOW", size.getValueText().toString());
+        press(Direction.LEFT);
+        assertEquals(2, size.getIndex());
+        assertEquals("HIGH", size.getValueText().toString());
+        names.set(2, "ULTRA");
+        assertEquals("ULTRA", size.getValueText().toString());
+        names.remove(2);
+        assertEquals("MEDIUM", size.getValueText().toString());
+        assertEquals(1, size.getIndex());
+        size.setIndex(0);
+        assertEquals("LOW", size.getValueText().toString());
+        assertThrows(IllegalArgumentException.class, () -> size.setIndex(2));
+        names.clear();
+        press(Direction.RIGHT);
+        assertEquals("", size.getValueText().toString());
+        assertEquals(0, size.getIndex());
+        assertEquals(List.of("changed:size"), listener.take());
+        assertSame(size, other.getFocus());
+        assertThrows(IllegalArgumentException.class, () -> new Choice("x", "X", (ChoiceValues) null));
+    }
+
+    /**
+     * A choice whose value the game steps itself keeps no index: each step tells its direction, {@code confirm} and the
+     * pointer going to the next value; the text is the one the game gives now (KIT-16, USE-8, ADR-0467).
+     */
+    @Test
+    void testChoiceUncounted()
+    {
+        final int[] value =
+        {
+            5
+        };
+        final Choice volume = new Choice("volume", "VOLUME", new ChoiceValues()
+        {
+            @Override
+            public int size()
+            {
+                return UNCOUNTED;
+            }
+
+            @Override
+            public void get(int index, StringBuilder builder)
+            {
+                assertEquals(0, index);
+                builder.append(value[0]);
+            }
+        });
+        openOnly(volume);
+        screen.setListener(new UiListener()
+        {
+            @Override
+            public void onStepped(Widget widget, int direction)
+            {
+                assertSame(volume, widget);
+                value[0] += direction;
+            }
+
+            @Override
+            public void onChanged(Widget widget)
+            {
+                throw new IllegalStateException("A step is told once: " + widget.getId());
+            }
+        });
+
+        assertEquals("5", volume.getValueText().toString());
+        press(Direction.LEFT);
+        press(Direction.LEFT);
+        assertEquals("3", volume.getValueText().toString());
+        press(Direction.RIGHT);
+        input.setConfirmPressed(true);
+        screen.update(input, STEP);
+        input.setConfirmPressed(false);
+        click(10.0, 5.0, false);
+        assertEquals("6", volume.getValueText().toString());
+        assertEquals(0, volume.getIndex());
+        assertEquals(ChoiceValues.UNCOUNTED, volume.getCount());
+    }
+
+    /**
+     * Opens a page of one widget over the others.
+     *
+     * @param widget The widget.
+     * @return The page.
+     */
+    private Page openOnly(Widget widget)
+    {
+        final Page other = new Page(screen);
+        other.add(widget);
+        other.column(0, 0, WIDTH, ROW, 0);
+        screen.open(other);
+        return other;
     }
 
     /**

@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.showcase.meadow.Actors;
 import com.b3dgs.lionengine.showcase.meadow.Level;
 import com.b3dgs.lionengine.showcase.meadow.LevelKinds;
 import com.b3dgs.lionengine.showcase.meadow.Stage;
+import com.b3dgs.lionengine.ui.UiActions;
 import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiTheme;
 
@@ -66,8 +67,8 @@ final class LiveEditing implements Editing
 {
     /** Layer of the interface: above the flash and the text of the game. */
     static final int LAYER = 20;
-    /** Index of the mouse pointer in the input state. */
-    private static final int POINTER = 0;
+    /** What the interface hears: the pointer only, the keys of the game keep playing the game. */
+    private static final UiActions ACTIONS = UiActions.pointer(Controls.CLICK);
     /** Message of a game with no writable storage. */
     private static final String NO_STORAGE = "No writable storage, the in-game editor is not created";
 
@@ -246,12 +247,7 @@ final class LiveEditing implements Editing
      */
     static void fill(InputState state, UiInput input, LiveFrontEnd frontEnd)
     {
-        final boolean released = state.wasReleased(Controls.CLICK);
-        input.setPointer(state.getPointerX(POINTER),
-                         state.getPointerY(POINTER),
-                         state.isPointerInside(POINTER) || released,
-                         frontEnd == LiveFrontEnd.MOUSE);
-        input.setPrimary(state.wasPressed(Controls.CLICK), state.isDown(Controls.CLICK), released);
+        ACTIONS.fill(state, input, frontEnd == LiveFrontEnd.MOUSE);
     }
 
     @Override

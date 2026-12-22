@@ -19,11 +19,14 @@ package com.b3dgs.lionengine.composition;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +50,7 @@ import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelPreload;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.ObjectLayer;
+import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -117,6 +121,11 @@ final class LevelChangeTest
     private CollisionSystem collision;
     /** The builder of the objects. */
     private LevelObjects builder;
+    /** Called at the creation of each coin. */
+    private Runnable onCoin = () ->
+    {
+        // Nothing by default
+    };
 
     /**
      * Creates the test.
@@ -191,6 +200,7 @@ final class LevelChangeTest
      */
     private long coin(double x, double y)
     {
+        onCoin.run();
         final long id = world.create();
         transformables.add(id).setPosition(x, y);
         return id;
@@ -267,6 +277,58 @@ final class LevelChangeTest
         assertEquals(0, change.getReleasing());
         assertFalse(change.update());
         assertFalse(map.isClosed());
+        second.getMaps().close();
+    }
+
+    /**
+     * The maps are placed at the offset before the objects are built, so that a kind that reads its map while its
+     * object is created finds it there (KIT-24, ADR-0467).
+     */
+    @Test
+    void testMapsPlacedFirst()
+    {
+        final LevelPreload second = preload(SECOND);
+        final TileMap map = second.getMaps().getMap("ground");
+        final List<Double> origins = new ArrayList<>();
+        onCoin = () -> origins.add(Double.valueOf(map.getOriginX()));
+        final LevelChange change = new LevelChange(world, builder, collision, "ground");
+
+        change.change(second, null, null, new LevelOffset(10.0, 2.0));
+
+        assertEquals(List.of(10.0, 10.0, 10.0), origins);
+        second.getMaps().close();
+    }
+
+    /**
+     * A level changed at an offset has its checkpoints, its exits and its restart points there: the character that
+     * enters its areas, in world coordinates, reaches them (KIT-3, ADR-0467).
+     */
+    @Test
+    void testProgressAtOffset()
+    {
+        final String places = ", \"entries\": [{\"name\": \"start\", \"point\": [2.0, 0.5]}],"
+                              + " \"checkpoints\": [{\"name\": \"flag\", \"area\": [2.0, 1.0, 1.0, 2.0],"
+                              + " \"restart\": [2.5, 1.0], \"order\": 1}],"
+                              + " \"exits\": [{\"name\": \"door\", \"area\": [7.0, 1.0, 1.0, 2.0],"
+                              + " \"level\": \"levels/second.json\", \"entry\": \"start\","
+                              + " \"transition\": \"SEAMLESS\"}]";
+        put(SECOND, level(1, places));
+        final LevelOffset offset = new LevelOffset(100.0, -4.0);
+        final LevelPreload second = preload(SECOND);
+        new LevelChange(world, builder, collision, "ground").change(second, null, null, offset);
+        final LevelProgress progress = new LevelProgress(second.getLevel(), "start", offset);
+
+        assertEquals(102.0, progress.getRestartX());
+        assertEquals(-3.5, progress.getRestartY());
+        progress.update(new Box(2.5, 2.0, 0.5, 1.0));
+        assertNull(progress.getReached());
+        progress.update(new Box(102.5, -2.0, 0.5, 1.0));
+        assertEquals(1, progress.getOrder());
+        assertEquals(102.5, progress.getRestartX());
+        assertEquals(-3.0, progress.getRestartY());
+        progress.update(new Box(107.5, -2.0, 0.5, 1.0));
+        assertEquals("door", progress.getExit().name());
+        assertThrows(IllegalArgumentException.class, () -> new LevelProgress(second.getLevel(), "start", null));
         second.getMaps().close();
     }
 

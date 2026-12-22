@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.render.CommandBuffer;
+
 /**
  * A button drawn with an icon and a key hint, the command of a panel (REQ-UI-007, ADR-0272 decision 10, ADR-0276).
  *
@@ -32,9 +35,10 @@ package com.b3dgs.lionengine.ui;
  * not drawn: the label names the command for the game (a tooltip tells the player). The key hint, if not empty, is
  * drawn in the bottom-right corner inside the padding, its right edge at {@code x + width - padding} and its bottom at
  * {@code y + height - padding}, in the hint color of the theme ({@link UiTheme#getHintColor()}), at the scale of the
- * theme, on the layer of the texts. The icon may be changed at any time, the panel changing with the selection: the
- * screen acquires the image of each key the first time it draws it and releases them all at its close, so that nothing
- * is allocated once each icon was shown.
+ * theme, on the layer of the texts. The screen acquires the image of the icon when the page of the button opens, so
+ * that a missing file fails there and no frame reads one (ADR-0467). The icon may be changed at any time, the panel
+ * changing with the selection: the image of a key not seen yet is then acquired the first time it is drawn. The screen
+ * releases them all at its close; nothing is allocated once each image was acquired.
  * </p>
  *
  * @since 11.0.0
@@ -162,5 +166,38 @@ public final class ImageButton extends Widget
     void activate(UiScreen screen)
     {
         screen.activate(this);
+    }
+
+    @Override
+    void prepare(WidgetCanvas canvas)
+    {
+        if (icon != null)
+        {
+            canvas.acquire(icon);
+        }
+    }
+
+    @Override
+    void draw(WidgetCanvas canvas, WidgetState state)
+    {
+        final UiTheme theme = canvas.getTheme();
+        final int scale = theme.getScale();
+        if (icon != null)
+        {
+            int tint = CommandBuffer.NO_TINT;
+            if (state == WidgetState.DISABLED)
+            {
+                tint = theme.getDisabledIconTint();
+            }
+            final int left = getX() + Math.floorDiv(getWidth() - icon.width() * scale, 2);
+            final int top = getY() + Math.floorDiv(getHeight() - icon.height() * scale, 2);
+            canvas.drawIcon(icon, left, top, tint);
+        }
+        if (!isEmpty(hint))
+        {
+            final int right = getX() + getWidth() - theme.getPadding();
+            final int top = getY() + getHeight() - theme.getPadding() - canvas.getTextHeight();
+            canvas.drawText(hint, right, top, TextAlign.RIGHT, theme.getHintColor());
+        }
     }
 }

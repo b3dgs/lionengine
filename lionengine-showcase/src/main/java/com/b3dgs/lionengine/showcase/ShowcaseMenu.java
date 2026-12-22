@@ -21,8 +21,8 @@ import java.util.List;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.runtime.Scene;
-import com.b3dgs.lionengine.ui.Choice;
 import com.b3dgs.lionengine.ui.Page;
+import com.b3dgs.lionengine.ui.UiActions;
 import com.b3dgs.lionengine.ui.UiListener;
 import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.Widget;
@@ -93,7 +93,7 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
      */
     protected ShowcaseMenu(G game,
                            MenuInput input,
-                           MenuActions actions,
+                           UiActions actions,
                            MenuLook look,
                            MenuFrame frame,
                            List<List<MenuOption<G>>> rows,
@@ -283,18 +283,17 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
     }
 
     @Override
-    public final void onChanged(Widget widget)
+    public final void onStepped(Widget widget, int direction)
     {
         play(Cue.MOVE);
         final MenuOption<G> option = pages.getOption(widget);
-        final int step = MenuSteps.take((Choice) widget);
         if (pad.isActivation() && option.action() != null)
         {
             option.action().accept(game, this);
         }
         else
         {
-            option.change().accept(game, pad.isActivation() ? 1 : step);
+            option.change().accept(game, direction);
         }
     }
 

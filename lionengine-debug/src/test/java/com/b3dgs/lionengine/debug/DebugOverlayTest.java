@@ -181,6 +181,47 @@ final class DebugOverlayTest
     }
 
     /**
+     * The lines of the game follow the statistics, in the order of their addition, read at each drawing; the panel and
+     * the graph move down by their height (KIT-19, ADR-0467).
+     */
+    @Test
+    void testGameLines()
+    {
+        try (DebugFixture fixture = new DebugFixture())
+        {
+            final DebugOverlay overlay = new DebugOverlay(fixture.getFont(),
+                                                          fixture.getShapes(),
+                                                          new FrameStats(),
+                                                          null);
+            final int[] state = new int[1];
+            overlay.addLine(target -> target.append("state ").append(state[0]));
+            overlay.addLine(target -> target.append("A LINE WIDER THAN THE GRAPH AND THAN EVERY STATISTICS"));
+            assertThrows(IllegalArgumentException.class, () -> overlay.addLine(null));
+            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+            final RecordingBackend backend = fixture.getBackend();
+
+            overlay.draw(commands, backend);
+            assertEquals("state 0", overlay.getStatLine(4).toString());
+            state[0] = 7;
+            commands.clear();
+            overlay.draw(commands, backend);
+            backend.present(commands);
+
+            assertEquals("state 7", overlay.getStatLine(4).toString());
+            final List<RecordedCommand> frame = backend.getLastFrame();
+            final RecordedCommand panel = frame.get(0);
+            final int lines = 2 * DebugFixture.GLYPH;
+            assertEquals(GRAPH_BOTTOM + DebugOverlay.PADDING - DebugOverlay.DEFAULT_MARGIN + lines,
+                         panel.getScaleY(),
+                         EPSILON);
+            final int textWidth = fixture.getFont().getWidth(overlay.getStatLine(5), 1);
+            assertEquals(textWidth + 2 * DebugOverlay.PADDING, panel.getScaleX(), EPSILON);
+            final RecordedCommand budget = tinted(frame, DebugOverlay.BUDGET_LINE).get(0);
+            assertEquals(GRAPH_BOTTOM - DebugOverlay.GRAPH_HEIGHT / 2 + lines, budget.getY(), EPSILON);
+        }
+    }
+
+    /**
      * The lines of the console follow the graph, an error in red, a warning in yellow, the others in the color of the
      * text; the panel grows with them.
      */
@@ -295,6 +336,7 @@ final class DebugOverlayTest
             final DebugOverlay overlay = new DebugOverlay(fixture.getFont(), fixture.getShapes(), stats, console);
             final long[] bytes = new long[1];
             overlay.setAllocationCounter(() -> bytes[0]);
+            overlay.addLine(target -> target.append("bytes ").append(bytes[0]));
             final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1024);
             final RenderBackend backend = fixture.getBackend();
 

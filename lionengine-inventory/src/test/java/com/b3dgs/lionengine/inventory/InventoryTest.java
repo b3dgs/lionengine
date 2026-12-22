@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -182,6 +183,72 @@ final class InventoryTest
         {
             "SSP.......", "SSAA......", "..AA......", "..AA......"
         }, ReferenceItems.cells(inventory));
+    }
+
+    /**
+     * An exchange places the item held and returns the one item of its cells, in one change told as a removal then an
+     * addition, both once complete; on free cells it is a placement (KIT-10, ADR-0467).
+     */
+    @Test
+    void testExchange()
+    {
+        final Inventory inventory = backpack();
+        final Item shield = placed(inventory, ReferenceItems.ROUND_SHIELD, 1, 3, 0);
+        final Item sword = new Item(ReferenceItems.SHORT_SWORD);
+        final List<String> events = new ArrayList<>();
+        inventory.addListener(new InventoryListener()
+        {
+            @Override
+            public void onItemRemoved(Inventory source, Item item, int column, int row)
+            {
+                events.add("removed " + column + "," + row + " " + (source.getItemAt(4, 0) == sword));
+            }
+
+            @Override
+            public void onItemAdded(Inventory source, Item item)
+            {
+                events.add("added " + item.getColumn() + "," + item.getRow());
+            }
+        });
+
+        assertSame(shield, inventory.exchange(sword, 4, 0));
+        assertFalse(shield.hasInventory());
+        assertSame(sword, inventory.getItemAt(4, 2));
+        assertNull(inventory.getItemAt(3, 0));
+        assertEquals(List.of(sword), inventory.getItems());
+        assertEquals(List.of("removed 3,0 true", "added 4,0"), events);
+
+        events.clear();
+        assertNull(inventory.exchange(shield, 0, 0));
+        assertSame(shield, inventory.getItemAt(1, 1));
+        assertEquals(List.of("added 0,0"), events);
+    }
+
+    /**
+     * A refused exchange returns the item given and changes nothing: two items covered, cells outside the grid, an item
+     * already placed, a spent item, a definition the filter refuses.
+     */
+    @Test
+    void testExchangeRefused()
+    {
+        final Inventory inventory = backpack();
+        final Item shield = placed(inventory, ReferenceItems.ROUND_SHIELD, 1, 0, 0);
+        final Item potion = placed(inventory, ReferenceItems.HEALTH_POTION, 1, 2, 0);
+        final Item armor = new Item(ReferenceItems.LEATHER_ARMOR);
+
+        assertSame(armor, inventory.exchange(armor, 1, 0));
+        assertSame(armor, inventory.exchange(armor, 9, 0));
+        assertSame(armor, inventory.exchange(armor, 0, 2));
+        assertSame(armor, inventory.exchange(armor, -1, 0));
+        assertSame(shield, inventory.exchange(shield, 2, 0));
+        assertFalse(armor.hasInventory());
+        assertEquals(List.of(shield, potion), inventory.getItems());
+        final Item spent = new Item(ReferenceItems.HEALTH_POTION);
+        inventory.merge(spent, potion);
+        assertSame(spent, inventory.exchange(spent, 5, 0));
+        final Inventory picky = new Inventory(4, 4, definition -> false);
+        assertSame(armor, picky.exchange(armor, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> inventory.exchange(null, 0, 0));
     }
 
     /**

@@ -94,6 +94,7 @@ final class SaveSlotsMenu implements UiListener, ListRows
         final Button back = new Button(ListExample.RETURN, "RETURN");
         page.add(back);
         page.setWrap(false);
+        slots.setScrollBar(true);
         title.setBounds(LEFT, TOP, WIDTH, HEIGHT);
         slots.setBounds(LEFT, LIST_TOP, WIDTH, VISIBLE * HEIGHT);
         back.setBounds(LEFT, RETURN_TOP, WIDTH, HEIGHT);

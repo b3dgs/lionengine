@@ -177,7 +177,7 @@ public final class Platformer
      */
     public void stop()
     {
-        wiring.getLoop().stop();
+        wiring.stop();
     }
 
     /**

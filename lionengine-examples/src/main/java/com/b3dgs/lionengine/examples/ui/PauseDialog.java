@@ -17,22 +17,19 @@
 package com.b3dgs.lionengine.examples.ui;
 
 import com.b3dgs.lionengine.ui.Button;
-import com.b3dgs.lionengine.ui.Label;
 import com.b3dgs.lionengine.ui.Page;
 import com.b3dgs.lionengine.ui.UiListener;
 import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.Widget;
 
 /**
- * The pause dialog of {@link MenuDemoScene}: a page of a second screen drawn over the game, opened over an empty page
- * at each pause so that the resume button takes the focus, holding a disabled label without text drawn as the frame of
- * the dialog (the disabled image of its theme), then a resume button and a button back to the title menu; {@code back}
- * closes the page, which resumes too (REQ-UI-003, REQ-UI-006, ADR-0222).
+ * The pause dialog of {@link MenuDemoScene}: the page of a second screen drawn over the game, opened at each pause so
+ * that the resume button takes the focus and closed when the game resumes, with the frame of the dialog
+ * ({@link Page#setFrame(int, int, int, int)}, the frame image of its theme), a resume button and a button back to the
+ * title menu; {@code back} resumes too (REQ-UI-003, REQ-UI-006, ADR-0222, ADR-0467).
  */
 final class PauseDialog implements UiListener
 {
-    /** Id of the frame of the dialog. */
-    static final String FRAME = "dialog";
     /** Id of the resume button. */
     static final String RESUME = "resume";
     /** Id of the button back to the title menu. */
@@ -76,14 +73,11 @@ final class PauseDialog implements UiListener
     static Page createPage(UiScreen screen)
     {
         final Page page = new Page(screen);
-        final Label frame = new Label(FRAME, "");
-        frame.setEnabled(false);
-        page.add(frame);
+        page.setFrame(X, Y, WIDTH, HEIGHT);
         final Button resume = new Button(RESUME, "Resume");
         page.add(resume);
         final Button title = new Button(TITLE_MENU, "Title menu");
         page.add(title);
-        frame.setBounds(X, Y, WIDTH, HEIGHT);
         resume.setBounds(BUTTON_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT);
         title.setBounds(BUTTON_X, BUTTON_Y + BUTTON_HEIGHT + SPACING, BUTTON_WIDTH, BUTTON_HEIGHT);
         return page;
@@ -120,6 +114,12 @@ final class PauseDialog implements UiListener
         {
             choice = 2;
         }
+    }
+
+    @Override
+    public void onBack(Page page)
+    {
+        choice = 1;
     }
 
     /**

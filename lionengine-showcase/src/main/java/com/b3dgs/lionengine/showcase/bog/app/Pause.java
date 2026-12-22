@@ -21,12 +21,12 @@ import java.util.List;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.showcase.GameText;
-import com.b3dgs.lionengine.showcase.MenuActions;
 import com.b3dgs.lionengine.showcase.MenuLayout;
 import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.MenuUi;
 import com.b3dgs.lionengine.showcase.MenuWidgets;
 import com.b3dgs.lionengine.ui.Page;
+import com.b3dgs.lionengine.ui.UiActions;
 import com.b3dgs.lionengine.ui.UiListener;
 import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.Widget;
@@ -73,13 +73,13 @@ final class Pause implements UiListener
     {
         this.game = game;
         pad = new MenuUi(game.getControls().getInput(),
-                         new MenuActions(Controls.UP,
-                                         Controls.DOWN,
-                                         Controls.LEFT,
-                                         Controls.RIGHT,
-                                         Controls.CONFIRM,
-                                         Controls.BACK,
-                                         Controls.CLICK));
+                         new UiActions(Controls.UP,
+                                       Controls.DOWN,
+                                       Controls.LEFT,
+                                       Controls.RIGHT,
+                                       Controls.CONFIRM,
+                                       Controls.BACK,
+                                       Controls.CLICK));
         final MenuOption<Game> resume = MenuOption.action("option.resume", g -> g.getPlay().resume());
         final MenuOption<Game> surrender = MenuOption.action("option.surrender", g -> g.getPlay().surrender());
         rows = List.of(List.of(resume, surrender, MenuOption.action("option.quit", Game::showMenu)),

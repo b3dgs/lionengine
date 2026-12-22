@@ -24,9 +24,10 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * <p>
  * Immutable: a game keeps one icon per command as a constant and gives it to a button when its panel changes, which
- * allocates nothing. The image is acquired by the {@link UiScreen} the first time an icon of that key is drawn and
- * released at {@link UiScreen#close()}; the rectangle is checked against the image then: a rectangle that leaves the
- * image is an {@link IllegalStateException} naming the key, thrown by the drawing.
+ * allocates nothing. The image is acquired by the {@link UiScreen} when the page of its button opens, or at the first
+ * drawing for an icon given to a button of the page shown, and released at {@link UiScreen#close()}; the rectangle is
+ * checked against the image then: a rectangle that leaves the image is an {@link IllegalStateException} naming the key,
+ * thrown by the opening of the page or by the drawing.
  * </p>
  *
  * @param key The key of the image in the resources of the game (never {@code null}).

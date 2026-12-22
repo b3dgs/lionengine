@@ -18,14 +18,16 @@ package com.b3dgs.lionengine.composition;
 
 /**
  * Optional calls of a {@link GameWiring} around the work of each loop iteration, for example to measure the time of a
- * frame or to read input the game derives from its input states (ADR-0153).
+ * frame or to read input the game derives from its input states (ADR-0153, ADR-0467).
  *
  * <p>
  * Called on the runtime thread: {@link #beforeStep()} at the start of each update step, before the input states of
- * the wiring advance and the scenes update; {@link #beforeRender()} at the start of each render, before the command
- * buffer is cleared; {@link #afterRender()} once the render backend has presented the buffer. An iteration without a
- * step calls the two render methods only. Hot path: called every step and every frame, so an implementation allocates
- * nothing. Each method does nothing by default, so a hook implements only the calls it needs.
+ * the wiring advance and the scenes update; {@link #afterStep()} at its end, once the scenes updated, for the work that
+ * follows every scene, such as a queue of loading steps or a check of the keys that quit; {@link #beforeRender()} at
+ * the start of each render, before the command buffer is cleared; {@link #afterRender()} once the render backend has
+ * presented the buffer. An iteration without a step calls the two render methods only. Hot path: called every step and
+ * every frame, so an implementation allocates nothing. Each method does nothing by default, so a hook implements only
+ * the calls it needs.
  * </p>
  *
  * @since 11.0.0
@@ -36,6 +38,15 @@ public interface LoopHook
      * Called at the start of each update step, before the input states advance.
      */
     default void beforeStep()
+    {
+        // Nothing by default.
+    }
+
+    /**
+     * Called at the end of each update step, after the input states advanced and the scenes updated; the input states
+     * still hold this step. Not called for a step whose update throws.
+     */
+    default void afterStep()
     {
         // Nothing by default.
     }

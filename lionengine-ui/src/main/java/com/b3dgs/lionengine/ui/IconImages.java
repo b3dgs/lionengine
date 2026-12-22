@@ -19,24 +19,16 @@ package com.b3dgs.lionengine.ui;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
-import com.b3dgs.lionengine.graphics.TextAlign;
-import com.b3dgs.lionengine.graphics.TextStyle;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * The images of the icons a screen has drawn, acquired from the image cache the first time an icon of their key is
- * drawn and released at the close of the screen, and the drawing of the icon and the key hint of an
- * {@link ImageButton} (REQ-UI-007, ADR-0276).
+ * The images of the icons of a screen, acquired from the image cache when a page opens, or the first time an icon of
+ * their key is drawn for an icon set later, and released at the close of the screen (REQ-UI-007, ADR-0276, ADR-0467).
  *
  * <p>
- * An icon is one entry of the texture of its image: its rectangle in the image, at the place of the image in its
- * texture, positioned in the middle of the button, scaled by the scale of the theme, on the layer of the fills, tinted
- * with the disabled icon tint of the theme for a disabled button and without tint otherwise. The images are found by an
- * indexed search of their keys, so that drawing an icon already acquired allocates nothing.
+ * The images are found by an indexed search of their keys, so that an icon already acquired allocates nothing.
  * </p>
  */
 final class IconImages implements AutoCloseable
@@ -47,8 +39,6 @@ final class IconImages implements AutoCloseable
     private final List<ResourceKey> keys = new ArrayList<>();
     /** The images acquired, at the index of their key. */
     private final List<Image> images = new ArrayList<>();
-    /** The style of the key hints. */
-    private final TextStyle style = new TextStyle().align(TextAlign.RIGHT);
 
     /**
      * Creates the images of a screen, none acquired.
@@ -60,48 +50,6 @@ final class IconImages implements AutoCloseable
         super();
 
         this.cache = cache;
-    }
-
-    /**
-     * Draws the icon of an image button on the layer of the fills, and its key hint on the layer above.
-     *
-     * @param commands The command buffer.
-     * @param button The button.
-     * @param state The state of the button.
-     * @param theme The theme of the screen.
-     * @param layer The layer of the fills.
-     * @throws IllegalStateException If the rectangle of the icon leaves its image, or if the image would exceed the
-     *             limit of the cache.
-     * @throws com.b3dgs.lionengine.resources.ResourceException If the image is missing or cannot be read.
-     */
-    void draw(CommandBuffer commands, ImageButton button, WidgetState state, UiTheme theme, int layer)
-    {
-        final Icon icon = button.getIcon();
-        final int scale = theme.getScale();
-        if (icon != null)
-        {
-            final Image image = acquire(icon);
-            final int left = button.getX() + Math.floorDiv(button.getWidth() - icon.width() * scale, 2);
-            final int top = button.getY() + Math.floorDiv(button.getHeight() - icon.height() * scale, 2);
-            image.draw(commands, icon.x(), icon.y(), icon.width(), icon.height())
-                 .position((float) left, (float) top)
-                 .scale((float) scale, (float) scale)
-                 .layer(layer);
-            if (state == WidgetState.DISABLED)
-            {
-                commands.tint(theme.getDisabledIconTint());
-            }
-        }
-        final CharSequence hint = button.getHint();
-        if (!Widget.isEmpty(hint))
-        {
-            final BitmapFont font = theme.getFont();
-            final int padding = theme.getPadding();
-            final int right = button.getX() + button.getWidth() - padding;
-            final int top = button.getY() + button.getHeight() - padding - font.getLineHeight() * scale;
-            style.scale(scale).tint(theme.getHintColor()).layer(layer + 1);
-            font.draw(commands, hint, right, top, style);
-        }
     }
 
     /**
@@ -126,7 +74,7 @@ final class IconImages implements AutoCloseable
      * @return The image.
      * @throws IllegalStateException If the rectangle leaves the image.
      */
-    private Image acquire(Icon icon)
+    Image acquire(Icon icon)
     {
         final ResourceKey key = icon.key();
         Image image = null;

@@ -584,9 +584,8 @@ public final class InventoryUi
     }
 
     /**
-     * Exchanges the item held with the item of the aimed cells: the other item is removed, the held item placed, and
-     * the other item becomes held. The filter accepted the held definition when the action was chosen, so the
-     * placement cannot be refused: the inventory is never changed for an exchange it would refuse.
+     * Exchanges the item held with the item of the aimed cells, in one change of the inventory: the other item becomes
+     * held, its cell being where a cancel puts it back.
      *
      * @param item The item held.
      * @param inventory The inventory of the aimed cells.
@@ -596,9 +595,10 @@ public final class InventoryUi
     {
         final int column = other.getColumn();
         final int row = other.getRow();
-        inventory.remove(other);
-        inventory.place(item, target.getColumn(), target.getRow());
-        held.hold(other, inventory, column, row);
+        if (inventory.exchange(item, target.getColumn(), target.getRow()) == other)
+        {
+            held.hold(other, inventory, column, row);
+        }
     }
 
     /**

@@ -34,15 +34,16 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * {@code interfaces.md} section 4, REQ-SCENE-001, REQ-RT-001).
  *
  * <p>
- * The constructor attaches the render backend to the platform and creates the {@link GameLoop}, its
- * {@link SceneManager} and the {@link CommandBuffer} of the logical frame of the platform. The update callback of the
- * loop advances every input state added with {@link #addInput(InputState)}, in the order they were added, then updates
- * the scene manager; the render callback sizes the command buffer to the logical frame of the platform when a scene
- * switched it (ADR-0451), clears it, renders the scene manager into it and presents it
- * through the backend. An optional {@link LoopHook} set with {@link #setLoopHook(LoopHook)} is called at the start of
- * each step, before the input states advance, and around each render (ADR-0153). The game creates its input
+ * The constructor attaches the render backend to the platform and creates the {@link GameLoop}, its {@link
+ * SceneManager} and the {@link CommandBuffer} of the logical frame of the platform. The update callback of the loop
+ * advances every input state added with {@link #addInput(InputState)}, in the order they were added, then updates the
+ * scene manager; the render callback sizes the command buffer to the logical frame of the platform when a scene
+ * switched it (ADR-0451), clears it, renders the scene manager into it and presents it through the backend. An optional
+ * {@link LoopHook} set with {@link #setLoopHook(LoopHook)} is called at the start of each step, before the input states
+ * advance, at its end, once the scenes updated, and around each render (ADR-0153, ADR-0467). The game creates its input
  * adapters, audio backend and loaders with {@link #getInbox()} (step 4), adds its input states, attaches its audio
- * system with {@link #attachAudio(Audio)}, then calls {@link #start(Scene)} with its first scene.
+ * system with {@link #attachAudio(Audio)}, then calls {@link #start(Scene)} with its first scene, {@link #stop()} to
+ * quit and {@link #close()} once the loop has stopped.
  * </p>
  *
  * <p>
@@ -65,7 +66,7 @@ public final class GameWiring
     private static final String ERROR_STARTED = "The game is already started";
 
     /**
-     * Runs one step: calls the hook, advances the input states, then updates the scenes.
+     * Runs one step: calls the hook, advances the input states, updates the scenes, then calls the same hook again.
      *
      * @param hook The loop hook slot.
      * @param inputs The input states, in their order.
@@ -74,9 +75,11 @@ public final class GameWiring
      */
     private static void update(LoopHookSlot hook, InputStates inputs, SceneManager scenes, double stepSeconds)
     {
-        hook.get().beforeStep();
+        final LoopHook current = hook.get();
+        current.beforeStep();
         inputs.advance();
         scenes.update(stepSeconds);
+        current.afterStep();
     }
 
     /**
@@ -226,8 +229,9 @@ public final class GameWiring
     }
 
     /**
-     * Sets the loop hook, called at the start of each step, before the input states advance, and before and after each
-     * render, from the next step or render; it replaces the hook set before (ADR-0153). Without a call, no hook runs.
+     * Sets the loop hook, called at the start of each step, before the input states advance, at its end, and before and
+     * after each render, from the next step or render; it replaces the hook set before (ADR-0153). Without a call, no
+     * hook runs.
      *
      * @param hook The loop hook (never {@code null}).
      * @throws IllegalArgumentException If {@code hook} is {@code null}.
@@ -277,6 +281,15 @@ public final class GameWiring
         started = true;
         scenes.switchTo(first);
         platform.start(loop, loop.getInbox());
+    }
+
+    /**
+     * Asks the loop to stop: a menu that quits, a window closed ({@link GameLoop#stop()}). Thread-safe; the game then
+     * calls {@link #close()} once the platform has ended the loop.
+     */
+    public void stop()
+    {
+        loop.stop();
     }
 
     /**

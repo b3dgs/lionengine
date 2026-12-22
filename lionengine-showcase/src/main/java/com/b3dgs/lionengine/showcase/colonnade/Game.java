@@ -106,7 +106,7 @@ public final class Game implements Showcase
      */
     void quit()
     {
-        wiring.getLoop().stop();
+        wiring.stop();
     }
 
     /**

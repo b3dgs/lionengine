@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.debug;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextStyle;
@@ -44,6 +47,7 @@ import com.b3dgs.lionengine.render.Shapes;
  * <li>{@code heap 12.3 MiB  alloc 0 B/frame}: the heap in use ({@link Runtime#totalMemory()} minus
  * {@link Runtime#freeMemory()}, in mebibytes), and the bytes the {@link AllocationCounter} counted since the previous
  * drawing, a whole loop iteration ({@code -} without counter or on the first drawing after it was set or shown);</li>
+ * <li>the lines of the game, in the order of their addition ({@link #addLine(DebugLine)}, ADR-0467);</li>
  * <li>a graph of the frame times of the window, the newest on the right, one bar of one pixel per frame (the last
  * {@value #MAX_BARS} at most), the frame budget at half its height, a bar within the budget in green and above it in
  * red;</li>
@@ -58,7 +62,8 @@ import com.b3dgs.lionengine.render.Shapes;
  * </p>
  *
  * <p>
- * Runtime thread only; drawing allocates nothing (the lines are written into builders made by the constructor).
+ * Runtime thread only; drawing allocates nothing (the lines are written into builders made by the constructor and by
+ * {@link #addLine(DebugLine)}).
  * </p>
  *
  * @since 11.0.0
@@ -91,9 +96,9 @@ public final class DebugOverlay
     public static final int GRAPH_HEIGHT = 24;
     /** Space between the edge of the panel and its content, and between the graph and the text, in pixels. */
     public static final int PADDING = 2;
-    /** Number of lines of statistics above the graph. */
-    public static final int STAT_LINES = 4;
 
+    /** Number of lines of statistics, above the lines of the game. */
+    private static final int STAT_LINES = 4;
     /** Characters of a line of statistics. */
     private static final int STAT_COLUMNS = 64;
     /** Tenths in a unit. */
@@ -136,8 +141,10 @@ public final class DebugOverlay
     private final LogConsole console;
     /** Runtime, for the heap in use. */
     private final Runtime runtime = Runtime.getRuntime();
-    /** Lines of statistics. */
-    private final StringBuilder[] statLines = new StringBuilder[STAT_LINES];
+    /** Texts above the graph: the lines of statistics, then the lines of the game. */
+    private final List<StringBuilder> statLines = new ArrayList<>();
+    /** Lines of the game, in the order of their addition. */
+    private final List<DebugLine> gameLines = new ArrayList<>();
     /** Lines of the console, as many as it keeps. */
     private final StringBuilder[] consoleLines;
     /** Levels of the lines of the console. */
@@ -180,7 +187,7 @@ public final class DebugOverlay
         this.console = console;
         for (int i = 0; i < STAT_LINES; i++)
         {
-            statLines[i] = new StringBuilder(STAT_COLUMNS);
+            statLines.add(new StringBuilder(STAT_COLUMNS));
         }
         final int lines = console == null ? 0 : console.getCapacity();
         consoleLines = new StringBuilder[lines];
@@ -189,6 +196,20 @@ public final class DebugOverlay
         {
             consoleLines[i] = new StringBuilder(console.getColumns());
         }
+    }
+
+    /**
+     * Adds a line of the game, drawn under the statistics and the lines added before, above the graph: the state, the
+     * position or the object count the developer wants to see. The panel grows with it.
+     *
+     * @param line The line, asked for its text at each drawing of a shown overlay (never {@code null}).
+     * @throws IllegalArgumentException If the line is {@code null}.
+     */
+    public void addLine(DebugLine line)
+    {
+        CollisionBoxes.checkNotNull(line, "Line");
+        gameLines.add(line);
+        statLines.add(new StringBuilder(STAT_COLUMNS));
     }
 
     /**
@@ -325,19 +346,21 @@ public final class DebugOverlay
         if (visible)
         {
             writeStats(commands.size(), backend.getDrawCalls());
+            writeGameLines();
+            final int texts = statLines.size();
             final int lines = readConsole();
             final int lineHeight = font.getLineHeight();
             final int bars = Math.min(stats.getCapacity(), MAX_BARS);
             int width = bars;
-            for (int i = 0; i < STAT_LINES; i++)
+            for (int i = 0; i < texts; i++)
             {
-                width = Math.max(width, font.getWidth(statLines[i], 1));
+                width = Math.max(width, font.getWidth(statLines.get(i), 1));
             }
             for (int i = 0; i < lines; i++)
             {
                 width = Math.max(width, font.getWidth(consoleLines[i], 1));
             }
-            final int statsHeight = PADDING + STAT_LINES * lineHeight + PADDING;
+            final int statsHeight = PADDING + texts * lineHeight + PADDING;
             final int height = statsHeight + GRAPH_HEIGHT + PADDING + lines * lineHeight;
             final int panelWidth = width + PADDING + PADDING;
             shapes.layer(layer).blend(BlendMode.NORMAL).width(1.0F).color(BACKGROUND);
@@ -349,14 +372,14 @@ public final class DebugOverlay
     }
 
     /**
-     * Returns a line of statistics written by the last drawing.
+     * Returns a line above the graph written by the last drawing: the statistics, then the lines of the game.
      *
-     * @param index The index of the line, in [0, {@value #STAT_LINES}).
+     * @param index The index of the line, from {@code 0}.
      * @return The line, valid until the next drawing.
      */
     CharSequence getStatLine(int index)
     {
-        return statLines[index];
+        return statLines.get(index);
     }
 
     /**
@@ -367,17 +390,17 @@ public final class DebugOverlay
      */
     private void writeStats(int entries, int drawCalls)
     {
-        final StringBuilder rates = statLines[0];
+        final StringBuilder rates = statLines.get(0);
         rates.setLength(0);
         appendTenths(rates.append("FPS "), stats.getFramesPerSecond());
         appendTenths(rates.append(GAP).append("steps/s "), stats.getStepsPerSecond());
 
-        final StringBuilder times = statLines[1];
+        final StringBuilder times = statLines.get(1);
         times.setLength(0);
         appendTenths(times.append("frame "), stats.getAverageSeconds() * MILLIS).append(MILLISECONDS);
         appendTenths(times.append(GAP).append("max "), stats.getMaxSeconds() * MILLIS).append(MILLISECONDS);
 
-        final StringBuilder calls = statLines[2];
+        final StringBuilder calls = statLines.get(2);
         calls.setLength(0);
         calls.append("entries ").append(entries).append(GAP).append("draw calls ");
         if (drawCalls < 0)
@@ -389,11 +412,25 @@ public final class DebugOverlay
             calls.append(drawCalls);
         }
 
-        final StringBuilder memory = statLines[STAT_LINES - 1];
+        final StringBuilder memory = statLines.get(STAT_LINES - 1);
         memory.setLength(0);
         final long heap = runtime.totalMemory() - runtime.freeMemory();
         appendTenths(memory.append("heap "), (double) heap / BYTES_PER_MIB).append(" MiB").append(GAP).append("alloc ");
         writeAllocation(memory);
+    }
+
+    /**
+     * Asks each line of the game for its text.
+     */
+    private void writeGameLines()
+    {
+        final int count = gameLines.size();
+        for (int i = 0; i < count; i++)
+        {
+            final StringBuilder text = statLines.get(STAT_LINES + i);
+            text.setLength(0);
+            gameLines.get(i).write(text);
+        }
     }
 
     /**
@@ -433,19 +470,13 @@ public final class DebugOverlay
         int lines = 0;
         if (console != null)
         {
-            lines = Math.min(console.getLineCount(), consoleLines.length);
-            for (int i = 0; i < lines; i++)
-            {
-                consoleLines[i].setLength(0);
-                console.appendLine(i, consoleLines[i]);
-                consoleLevels[i] = console.getLevel(i);
-            }
+            lines = console.copy(consoleLines, consoleLevels);
         }
         return lines;
     }
 
     /**
-     * Draws the lines of statistics and of the console.
+     * Draws the lines of statistics, of the game and of the console.
      *
      * @param commands The command buffer.
      * @param lines The lines of the console.
@@ -456,9 +487,10 @@ public final class DebugOverlay
         final int left = x + PADDING;
         int top = y + PADDING;
         style.tint(TEXT).layer(layer);
-        for (int i = 0; i < STAT_LINES; i++)
+        final int texts = statLines.size();
+        for (int i = 0; i < texts; i++)
         {
-            font.draw(commands, statLines[i], left, top, style);
+            font.draw(commands, statLines.get(i), left, top, style);
             top += lineHeight;
         }
         top += PADDING + GRAPH_HEIGHT + PADDING;

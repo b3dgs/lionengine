@@ -21,7 +21,8 @@
  * {@link com.b3dgs.lionengine.ui.Button}, and the value widgets {@link com.b3dgs.lionengine.ui.Toggle},
  * {@link com.b3dgs.lionengine.ui.Choice}, {@link com.b3dgs.lionengine.ui.Slider} and
  * {@link com.b3dgs.lionengine.ui.Stepper}); the game fills one
- * {@link com.b3dgs.lionengine.ui.UiInput} per update from its own actions (the four
+ * {@link com.b3dgs.lionengine.ui.UiInput} per update from its own actions, by itself or with
+ * {@link com.b3dgs.lionengine.ui.UiActions} (the four
  * {@link com.b3dgs.lionengine.ui.Direction}s held, {@code confirm} and {@code back} pressed, the pointer and its
  * primary button), and the screen moves the focus along the axis of the top page, repeats a held direction, activates
  * the focused button or the button pressed and released by the pointer, opens the page of a button and goes back,
@@ -29,10 +30,13 @@
  * {@link com.b3dgs.lionengine.ui.UiListener}. It draws the top page as render commands with the font and colors of a
  * {@link com.b3dgs.lionengine.ui.UiTheme}, by {@link com.b3dgs.lionengine.ui.WidgetState}. Positions and sizes are
  * whole pixels of the logical frame, origin at the top-left, Y downward; times are seconds given to the update. Runtime
- * thread only; updating and drawing allocate nothing. No input device: the game hands the input to the screen.
+ * thread only; updating and drawing allocate nothing. No input device: the game hands the input to the screen, and the
+ * module sees the actions of {@code input-api} only (ADR-0467).
  * Command panels (ADR-0276): an {@link com.b3dgs.lionengine.ui.ImageButton} draws an
  * {@link com.b3dgs.lionengine.ui.Icon} and a key hint, every widget may have a tooltip shown after a hover delay or a
  * long press, and a shortcut code the game puts in the input to activate it; a {@link com.b3dgs.lionengine.ui.Gauge}
- * shows a fraction as a bar, and a page placed in a grid moves its focus in two dimensions (ADR-0281).
+ * shows a fraction as a bar, and a page placed in a grid moves its focus in two dimensions (ADR-0281). A game adds its
+ * own kind of widget by extending {@link com.b3dgs.lionengine.ui.CustomWidget}, drawn on a
+ * {@link com.b3dgs.lionengine.ui.WidgetCanvas} (ADR-0467).
  */
 package com.b3dgs.lionengine.ui;

@@ -154,7 +154,7 @@ final class Hud
     /** The texts of the game, in the language of the player. */
     private final GameStrings strings;
     /** The names of the items, in the language of the player. */
-    private final ItemTexts items;
+    private final ItemStrings items;
     /** The text buffer. */
     private final StringBuilder buffer = new StringBuilder(CAPACITY);
     /** The text of the last notice shown. */

@@ -126,6 +126,51 @@ final class ItemDescriberTest
     }
 
     /**
+     * The texts of a game replace those of the catalog, asked at each description, in the order and the colors of the
+     * default layout; the texts it does not give stay those of the catalog (KIT-11, ADR-0467).
+     */
+    @Test
+    void testTexts()
+    {
+        final ItemCatalog catalog = catalog();
+        final String[] name =
+        {
+            "Epee courte"
+        };
+        final ItemDescriber describer = ItemDescriber.createDefault(catalog, new ItemTexts()
+        {
+            @Override
+            public String getName(ItemDefinition definition)
+            {
+                return name[0];
+            }
+
+            @Override
+            public String getLabel(ItemAttribute attribute)
+            {
+                return "<" + attribute.id() + ">";
+            }
+
+            @Override
+            public String getLine(String label, String value)
+            {
+                return label + " = " + value;
+            }
+        });
+        final Item sword = new Item(catalog.getDefinition("short_sword"));
+        sword.setAttribute(ReferenceItems.LEVEL, 5.0);
+
+        assertEquals(List.of(new DescriptionLine("Epee courte", BLUE),
+                             new DescriptionLine("<level> = 5", WHITE),
+                             new DescriptionLine("<damage> = 7", ORANGE),
+                             new DescriptionLine("A light blade, quick in the hand.", GRAY)),
+                     describer.describe(sword));
+        name[0] = "Kurzschwert";
+        assertEquals("Kurzschwert", describer.describe(sword).get(0).text());
+        assertThrows(IllegalArgumentException.class, () -> ItemDescriber.createDefault(catalog, null));
+    }
+
+    /**
      * A whole number has no decimals, another at most two, rounded half up, with a period.
      *
      * @param value The number.

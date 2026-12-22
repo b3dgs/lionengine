@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.graphics.TextAlign;
+
 /**
  * A widget showing a fraction as a bar: the health of a unit, the progress of a building (REQ-UI-008, ADR-0272
  * decision 10, ADR-0281).
@@ -121,5 +123,26 @@ public final class Gauge extends Widget
     void activate(UiScreen screen)
     {
         // Nothing to activate: a gauge never takes the focus, and its shortcut code does nothing
+    }
+
+    @Override
+    void draw(WidgetCanvas canvas, WidgetState state)
+    {
+        final UiTheme theme = canvas.getTheme();
+        final int padding = theme.getPadding();
+        final int barX = getX() + padding;
+        final int barY = getY() + padding;
+        final int barWidth = getWidth() - 2 * padding;
+        final int barHeight = getHeight() - 2 * padding;
+        canvas.fill(barX, barY, barWidth, barHeight, theme.getGaugeBackColor());
+        int fill = color;
+        if (fill == THEME_COLOR)
+        {
+            fill = theme.getGaugeColor();
+        }
+        canvas.fill(barX, barY, getFillWidth(barWidth), barHeight, fill);
+        final int center = getX() + Math.floorDiv(getWidth(), 2);
+        final int top = canvas.getTextTop(getY(), getHeight());
+        canvas.drawText(getLabel(), center, top, TextAlign.CENTER, theme.getTextColor(state));
     }
 }

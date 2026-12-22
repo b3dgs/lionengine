@@ -606,7 +606,8 @@ final class UiScreenTest
 
     /**
      * A page opened by the game is closed by {@link UiScreen#closePage()} or back, the page under it keeping its focus;
-     * closing the only page is refused.
+     * the only page may be closed too: the screen then reads and draws nothing until a page is opened, the same one
+     * included; closing without page is refused (KIT-5, ADR-0467).
      */
     @Test
     void testOpenAndClosePage()
@@ -626,8 +627,63 @@ final class UiScreenTest
         back();
         assertEquals("b", focusId());
 
+        screen.closePage();
+        assertNull(screen.getPage());
         assertThrows(IllegalStateException.class, screen::closePage);
+        assertFalse(pointer(MIDDLE, ROW_A, true, true, false, true));
+        back();
+        listener.take();
+        screen.open(title);
         assertSame(title, screen.getPage());
+        assertEquals("a", focusId());
+    }
+
+    /**
+     * {@link UiScreen#closePages()} goes back to the first page, each opener getting its focus back; it does nothing on
+     * the first page nor without page.
+     */
+    @Test
+    void testClosePages()
+    {
+        screen.closePages();
+        final Page video = page("mode");
+        final Page options = new Page(screen);
+        options.add(new Button("sound", ""));
+        options.add(new Button("video", "", video));
+        final Page title = new Page(screen);
+        title.add(new Button("play", ""));
+        title.add(new Button("options", "", options));
+        screen.open(title);
+        press(Direction.DOWN);
+        confirm();
+        press(Direction.DOWN);
+        confirm();
+        assertSame(video, screen.getPage());
+
+        screen.closePages();
+        assertSame(title, screen.getPage());
+        assertEquals("options", focusId());
+        screen.closePages();
+        assertSame(title, screen.getPage());
+    }
+
+    /**
+     * A page closed while the pointer holds one of its widgets ends the press, the page cleared or not.
+     */
+    @Test
+    void testCloseWhileCaptured()
+    {
+        final Page page = page("a", "b", "c");
+        screen.open(page);
+        pressAt(ROW_A, false);
+        listener.take();
+        screen.closePage();
+        page.clear();
+
+        assertTrue(dragTo(MIDDLE, ROW_A, false));
+        assertNull(screen.getCaptured());
+        releaseAt(MIDDLE, ROW_A, false);
+        assertEquals(List.of(), listener.take());
     }
 
     /**
@@ -1028,9 +1084,68 @@ final class UiScreenTest
     }
 
     /**
+     * A finger lifted is flagged outside the frame at the step of its release, its position still where it touched:
+     * the release activates the widget captured under it, and a tap within one step too (KIT-1, ADR-0467).
+     *
+     * @param hover {@code true} for a pointer said to hover, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testFingerLifted(boolean hover)
+    {
+        screen.open(page("a", "b", "c"));
+
+        pressAt(ROW_C, hover);
+        listener.take();
+        input.setPointer(MIDDLE, ROW_C, false, hover);
+        input.setPrimary(false, false, true);
+        assertTrue(screen.update(input, STEP));
+        assertNull(screen.getCaptured());
+        assertEquals(List.of(ACTIVATED_C), listener.take());
+
+        input.setPrimary(false, false, false);
+        assertFalse(screen.update(input, STEP));
+        input.setPrimary(true, false, true);
+        assertTrue(screen.update(input, STEP));
+        assertEquals(1, listener.take().stream().filter(ACTIVATED_C::equals).count());
+    }
+
+    /**
+     * A pointer flagged outside the frame activates nothing without a gesture of the screen: a finger lifted that
+     * pressed beside the widgets then slid over one, and a finger lifted off the widget it pressed.
+     *
+     * @param hover {@code true} for a pointer said to hover, {@code false} for a finger.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        true, false
+    })
+    void testFingerLiftedElsewhere(boolean hover)
+    {
+        screen.open(page("a", "b", "c"));
+
+        pressAt(ROW_A, hover);
+        listener.take();
+        input.setPointer(MIDDLE, ROW_B, false, hover);
+        input.setPrimary(false, false, true);
+        assertTrue(screen.update(input, STEP));
+        assertEquals(List.of(), listener.take());
+
+        pointer(OUTSIDE, ROW_B, hover, true, true, false);
+        input.setPointer(MIDDLE, ROW_B, false, hover);
+        input.setPrimary(false, false, true);
+        assertFalse(screen.update(input, STEP));
+        assertEquals(List.of(), listener.take());
+    }
+
+    /**
      * A press on a label, on a disabled button or beside the widgets captures nothing and moves no focus; the flag is
      * {@code true} over the label and the disabled button, which are visible, and {@code false} beside them and with
-     * the pointer outside the frame; a hidden button is not under the pointer.
+     * a press held outside the frame; a hidden button is not under the pointer.
      *
      * @param hover {@code true} for a mouse, {@code false} for a finger.
      */
@@ -1058,7 +1173,7 @@ final class UiScreenTest
         assertTrue(pointer(MIDDLE, ROW_B, hover, true, false, true));
         assertFalse(pointer(OUTSIDE, ROW_C, hover, true, false, true));
         input.setPointer(MIDDLE, ROW_C, false, hover);
-        input.setPrimary(true, false, true);
+        input.setPrimary(true, true, false);
         assertFalse(screen.update(input, STEP));
 
         assertNull(screen.getCaptured());

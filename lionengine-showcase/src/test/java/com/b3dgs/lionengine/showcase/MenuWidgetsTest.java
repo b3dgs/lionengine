@@ -22,6 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +38,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.ui.Choice;
+import com.b3dgs.lionengine.ui.Direction;
+import com.b3dgs.lionengine.ui.UiInput;
+import com.b3dgs.lionengine.ui.UiListener;
 import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.Widget;
 
@@ -277,7 +283,7 @@ final class MenuWidgetsTest
     }
 
     /**
-     * A page opens with the choice on the row asked, the rows before it disabled while it takes its focus.
+     * A page opens with the choice on the row asked, or on the next one that applies.
      */
     @Test
     void testOpen()
@@ -289,6 +295,45 @@ final class MenuWidgetsTest
         assertSame(pages.get(0, 1), screen.getPage().getFocus());
         assertSame(Row.SPEED, pages.getOption(screen.getPage().getFocus()));
         assertTrue(pages.get(0, 0).isEnabled());
+
+        screen.closePage();
+        game.active = false;
+        pages.refresh();
+        pages.open(screen, 0, Row.SPEED);
+        assertSame(Row.KEY, pages.getOption(screen.getPage().getFocus()));
+    }
+
+    /**
+     * The game steps a value itself: each step tells its direction, a confirmation the next one, and the value shown is
+     * the one of the game (ADR-0467).
+     */
+    @Test
+    void testSteps()
+    {
+        final List<Integer> steps = new ArrayList<>();
+        screen.setListener(new UiListener()
+        {
+            @Override
+            public void onStepped(Widget widget, int direction)
+            {
+                assertSame(Row.SPEED, pages.getOption(widget));
+                steps.add(Integer.valueOf(direction));
+                game.speed = "STEP " + steps.size();
+            }
+        });
+        pages.open(screen, 0, Row.SPEED);
+        final UiInput input = new UiInput();
+        input.setHeld(Direction.LEFT, true);
+        screen.update(input, 0.01);
+        input.setHeld(Direction.LEFT, false);
+        input.setHeld(Direction.RIGHT, true);
+        screen.update(input, 0.01);
+        input.setHeld(Direction.RIGHT, false);
+        input.setConfirmPressed(true);
+        screen.update(input, 0.01);
+
+        assertEquals(List.of(-1, 1, 1), steps);
+        assertEquals("STEP 3", pages.get(0, 1).getValueText().toString());
     }
 
     /**

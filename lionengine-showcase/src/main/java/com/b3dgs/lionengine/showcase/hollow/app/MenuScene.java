@@ -23,7 +23,6 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.KeySlots;
-import com.b3dgs.lionengine.showcase.MenuActions;
 import com.b3dgs.lionengine.showcase.MenuFrame;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.MenuLayout;
@@ -31,6 +30,7 @@ import com.b3dgs.lionengine.showcase.MenuLook;
 import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.ShowcaseMenu;
 import com.b3dgs.lionengine.showcase.StandardOptions;
+import com.b3dgs.lionengine.ui.UiActions;
 
 /**
  * The menu, over the picture of the hollow: play, the options and quit, chosen with the arrows, the D-pad of a gamepad
@@ -194,13 +194,13 @@ final class MenuScene extends ShowcaseMenu<Game>
     {
         super(game,
               game.getControls().getInput(),
-              new MenuActions(Controls.UP,
-                              Controls.DOWN,
-                              Controls.LEFT,
-                              Controls.RIGHT,
-                              Controls.CONFIRM,
-                              Controls.BACK,
-                              Controls.CLICK),
+              new UiActions(Controls.UP,
+                            Controls.DOWN,
+                            Controls.LEFT,
+                            Controls.RIGHT,
+                            Controls.CONFIRM,
+                            Controls.BACK,
+                            Controls.CLICK),
               new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, Palette.BONE, DIM,
                            Palette.EMBER),
               MenuFrame.create(LAYOUT, HEADING_Y, HELP_Y, FRAME_COLOR, FRAME_ALPHA, FRAME_LAYER),

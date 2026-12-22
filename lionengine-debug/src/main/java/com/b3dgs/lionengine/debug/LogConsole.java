@@ -35,8 +35,11 @@ import com.b3dgs.lionengine.LogSink;
  *
  * <p>
  * Thread-safe: the methods are synchronized, so the logs of the loading workers (each with its own {@code Log},
- * ADR-0019) may share the console with the runtime thread; the overlay reads it once per frame. Writing and reading
- * allocate nothing: the lines are copied into arrays made by the constructor.
+ * ADR-0019) may share the console with the runtime thread; the overlay copies its lines once per frame, in one call.
+ * The next sink is called after the lock is released (ADR-0467), so a slow sink of a worker never makes the runtime
+ * thread wait: threads that share the console may then call the next sink at the same time, in another order than the
+ * lines kept, and it must accept that. Writing and reading allocate nothing: the lines are copied into arrays made by
+ * the constructor.
  * </p>
  *
  * @since 11.0.0
@@ -124,18 +127,35 @@ public final class LogConsole implements LogSink
      * {@inheritDoc}
      *
      * <p>
-     * Keeps the message as the last line, then gives it to the next sink, if any, unchanged.
+     * Keeps the message as the last line, then gives it to the next sink, if any, unchanged, without holding the lock
+     * of the console.
      * </p>
      *
      * @throws IllegalArgumentException If {@code level} or {@code message} is {@code null}; nothing is kept then.
      */
     @Override
-    public synchronized void write(LogLevel level, CharSequence message, Throwable error)
+    public void write(LogLevel level, CharSequence message, Throwable error)
     {
         if (level == null || message == null)
         {
             throw new IllegalArgumentException("Level and message must not be null");
         }
+        keep(level, message, error);
+        if (next != null)
+        {
+            next.write(level, message, error);
+        }
+    }
+
+    /**
+     * Keeps a message as the last line, the oldest one leaving a full console.
+     *
+     * @param level The level.
+     * @param message The message.
+     * @param error The error, {@code null} if none.
+     */
+    private synchronized void keep(LogLevel level, CharSequence message, Throwable error)
+    {
         writing = (first + count) % lines.length;
         if (count == lines.length)
         {
@@ -158,10 +178,6 @@ public final class LogConsole implements LogSink
                 append(SEPARATOR);
                 append(detail);
             }
-        }
-        if (next != null)
-        {
-            next.write(level, message, error);
         }
     }
 
@@ -242,6 +258,27 @@ public final class LogConsole implements LogSink
         }
         final int slot = slot(index);
         target.append(lines[slot], 0, lengths[slot]);
+    }
+
+    /**
+     * Copies the lines kept, the oldest first, with their levels, in one call: no line arrives between two of them.
+     * Allocates nothing when the capacity of the builders holds the lines.
+     *
+     * @param texts The builders the texts are written into, emptied first, at most as many lines as builders.
+     * @param target The levels of the lines, as many as the builders.
+     * @return The number of lines copied.
+     */
+    synchronized int copy(StringBuilder[] texts, LogLevel[] target)
+    {
+        final int copied = Math.min(count, texts.length);
+        for (int i = 0; i < copied; i++)
+        {
+            final int slot = slot(i);
+            texts[i].setLength(0);
+            texts[i].append(lines[slot], 0, lengths[slot]);
+            target[i] = levels[slot];
+        }
+        return copied;
     }
 
     /**

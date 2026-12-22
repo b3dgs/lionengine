@@ -233,6 +233,23 @@ final class LiveInterfaceTest
     }
 
     /**
+     * A finger lifted is outside the frame at the step of its release: a tap within one step still selects the object
+     * under it, and the interface keeps the pointer of the step (KIT-1, ADR-0467).
+     */
+    @Test
+    void testFingerTap()
+    {
+        fixture.open(LiveFrontEnd.TOUCH);
+        fixture.input.setPointer(fixture.screenX(2.75), fixture.screenY(1.75), false, false);
+        fixture.input.setPrimary(true, false, true);
+
+        assertTrue(fixture.update());
+        assertEquals(EditorFixture.ALL, fixture.editor.getShownFile());
+        fixture.input.setPrimary(false, false, false);
+        assertFalse(fixture.update());
+    }
+
+    /**
      * Closing the editor closes its interface.
      */
     @Test

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.graphics.TextAlign;
+
 /**
  * A scrolling list of rows of a fixed height, read from a {@link ListRows} source of the game, with one selected row
  * (REQ-UI-005, ADR-0198 decision 6, ADR-0216).
@@ -51,7 +53,9 @@ package com.b3dgs.lionengine.ui;
  * {@value #DRAG_DISTANCE} pixels vertically from the press with the button held, the gesture is a drag until the
  * release: the rows follow the pointer by whole rows, the first visible row being the one at the press plus
  * {@code (int) ((pressY - pointerY) / rowHeight)} (one row per row height moved, toward zero), clamped; a drag
- * activates nothing, keeps the selection, which may leave the view until the next move by a key, and tells nothing.
+ * activates nothing, keeps the selection, which may leave the view until the next move by a key, and tells nothing. The
+ * wheel over an enabled list ({@link UiInput#setScroll(int)}) scrolls its rows as a drag does, by the rows of the step,
+ * clamped; it does nothing while a widget is pressed (ADR-0467).
  * </p>
  *
  * <p>
@@ -59,8 +63,11 @@ package com.b3dgs.lionengine.ui;
  * over its rectangle, then, for each visible row, the selection color of the theme over the selected row
  * ({@link UiTheme#getSelectionColor()}) and the text of the row at the padding from the left edge, centered vertically
  * in the row; the selected row in the text color of the state of the list, the others in the normal text color, or the
- * disabled one for a disabled list. The label and the value text of a list are not drawn: the game may keep its own
- * text there. The list owns nothing but its builder; the source stays the game's. Runtime thread only.
+ * disabled one for a disabled list. A scroll bar ({@link #setScrollBar(boolean)}, off by default) shows the place of
+ * the rows shown while the source has more: at the right edge, over the fills, a track of the width of a knob of the
+ * theme times the scale in the track color, and a knob in the knob color, as high as the share of the rows shown and at
+ * least as high as wide. The label and the value text of a list are not drawn: the game may keep its own text there.
+ * The list owns nothing but its builder; the source stays the game's. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
@@ -91,6 +98,8 @@ public final class ListBox extends Widget
     private int pressRow = -1;
     /** The first visible row at the press. */
     private int pressFirst;
+    /** {@code true} if the scroll bar is drawn while rows are out of view. */
+    private boolean scrollBar;
     /** {@code true} once the pointer of the press moved beyond the drag distance. */
     private boolean dragging;
 
@@ -187,6 +196,27 @@ public final class ListBox extends Widget
         sync();
         selected = index;
         follow();
+    }
+
+    /**
+     * Sets whether a scroll bar is drawn while the source has more rows than the list shows (ADR-0467). It shows the
+     * place only: the rows scroll by a drag, the wheel and the keys.
+     *
+     * @param shown {@code true} to draw it, {@code false}, the default, for none.
+     */
+    public void setScrollBar(boolean shown)
+    {
+        scrollBar = shown;
+    }
+
+    /**
+     * Tells whether a scroll bar is drawn while the source has more rows than the list shows.
+     *
+     * @return {@code true} if it is.
+     */
+    public boolean hasScrollBar()
+    {
+        return scrollBar;
     }
 
     /**
@@ -287,6 +317,13 @@ public final class ListBox extends Widget
     }
 
     @Override
+    void scroll(int rowCount)
+    {
+        sync();
+        first = Math.clamp((long) first + rowCount, 0, getMaxFirst(rows.size()));
+    }
+
+    @Override
     void releaseAt(UiScreen screen, double px, double py)
     {
         sync();
@@ -299,6 +336,55 @@ public final class ListBox extends Widget
             }
             screen.activated(this);
         }
+    }
+
+    @Override
+    void draw(WidgetCanvas canvas, WidgetState state)
+    {
+        final UiTheme theme = canvas.getTheme();
+        final int top = getFirstVisible();
+        final int shown = Math.min(getVisibleRows(), rows.size() - top);
+        final int left = getX() + theme.getPadding();
+        WidgetState others = WidgetState.NORMAL;
+        if (state == WidgetState.DISABLED)
+        {
+            others = state;
+        }
+        for (int rank = 0; rank < shown; rank++)
+        {
+            final int index = top + rank;
+            final int rowTop = getY() + rank * rowHeight;
+            int color = theme.getTextColor(others);
+            if (index == selected)
+            {
+                canvas.fill(getX(), rowTop, getWidth(), rowHeight, theme.getSelectionColor());
+                color = theme.getTextColor(state);
+            }
+            canvas.drawText(getRowText(index), left, canvas.getTextTop(rowTop, rowHeight), TextAlign.LEFT, color);
+        }
+        if (scrollBar && getMaxFirst(rows.size()) > 0)
+        {
+            drawScrollBar(canvas, theme);
+        }
+    }
+
+    /**
+     * Draws the scroll bar at the right edge: the track, then the knob at the place of the rows shown.
+     *
+     * @param canvas The canvas.
+     * @param theme The theme.
+     */
+    private void drawScrollBar(WidgetCanvas canvas, UiTheme theme)
+    {
+        final int count = rows.size();
+        final int height = getHeight();
+        final int width = theme.getKnobWidth() * theme.getScale();
+        final int left = getX() + getWidth() - width;
+        final long share = (long) height * getShownRows() / count;
+        final int knob = Math.min(height, Math.max(width, (int) share));
+        final long place = (long) (height - knob) * first / getMaxFirst(count);
+        canvas.fill(left, getY(), width, height, theme.getTrackColor());
+        canvas.fill(left, getY() + (int) place, width, knob, theme.getKnobColor());
     }
 
     /**

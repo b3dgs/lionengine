@@ -24,8 +24,8 @@ import com.b3dgs.lionengine.level.LevelExit;
 import com.b3dgs.lionengine.physics.Box;
 
 /**
- * The progress of a character through the checkpoints and the exits of a level (REQ-EDIT-014, ADR-0428): the farthest
- * checkpoint crossed, where the character comes back after a loss, and the exit it enters.
+ * The progress of a character through the checkpoints and the exits of a level (REQ-EDIT-014, ADR-0428, ADR-0467): the
+ * farthest checkpoint crossed, where the character comes back after a loss, and the exit it enters.
  *
  * <p>
  * Built from a level and the entry the character arrived by, with no checkpoint kept. At each step the game gives it
@@ -49,6 +49,12 @@ import com.b3dgs.lionengine.physics.Box;
  * </p>
  *
  * <p>
+ * A level placed at a {@link LevelOffset} ({@link LevelChange}) is given with it: the areas are read, and the restart
+ * point given, in world coordinates. The checkpoints, the exits and the entry returned stay those of the level, in its
+ * own coordinates.
+ * </p>
+ *
+ * <p>
  * Units: meters, Y up, as the level. Not thread-safe: used on the runtime thread; it allocates nothing per update and
  * owns nothing to close.
  * </p>
@@ -63,6 +69,8 @@ public final class LevelProgress
     /** Half of a size. */
     private static final double HALF = 0.5;
 
+    /** Where the level is placed in the world. */
+    private final LevelOffset offset;
     /** The entry the character arrived by. */
     private final LevelEntry entry;
     /** The checkpoints, in the order of the level. */
@@ -81,7 +89,8 @@ public final class LevelProgress
     private LevelExit exit;
 
     /**
-     * Creates the progress of a character that arrived by an entry of a level, no checkpoint kept.
+     * Creates the progress of a character that arrived by an entry of a level placed at the origin of the world, no
+     * checkpoint kept.
      *
      * @param level The level (never {@code null}).
      * @param entry The name of the entry the character arrived by, an entry of the level.
@@ -89,10 +98,26 @@ public final class LevelProgress
      */
     public LevelProgress(Level level, String entry)
     {
-        if (level == null || entry == null)
+        this(level, entry, LevelOffset.ZERO);
+    }
+
+    /**
+     * Creates the progress of a character that arrived by an entry of a level placed in the world, no checkpoint kept.
+     *
+     * @param level The level (never {@code null}).
+     * @param entry The name of the entry the character arrived by, an entry of the level.
+     * @param offset Where the level is placed, as given to {@link LevelChange#change(
+     *            com.b3dgs.lionengine.level.LevelPreload, long[], com.b3dgs.lionengine.level.LevelMaps, LevelOffset)}
+     *            (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null}, or the level has no entry of the name.
+     */
+    public LevelProgress(Level level, String entry, LevelOffset offset)
+    {
+        if (level == null || entry == null || offset == null)
         {
-            throw new IllegalArgumentException("Level and entry must not be null");
+            throw new IllegalArgumentException("Level, entry and offset must not be null");
         }
+        this.offset = offset;
         this.entry = level.findEntry(entry);
         if (this.entry == null)
         {
@@ -103,30 +128,35 @@ public final class LevelProgress
         checkpointAreas = new Box[checkpoints.length];
         for (int i = 0; i < checkpoints.length; i++)
         {
-            checkpointAreas[i] = toBox(checkpoints[i].area());
+            checkpointAreas[i] = toBox(checkpoints[i].area(), offset);
         }
         exitAreas = new Box[exits.length];
         for (int i = 0; i < exits.length; i++)
         {
-            exitAreas[i] = toBox(exits[i].area());
+            exitAreas[i] = toBox(exits[i].area(), offset);
         }
     }
 
     /**
-     * Returns the box of an area.
+     * Returns the box of an area in the world.
      *
-     * @param area The area.
+     * @param area The area, in the coordinates of the level.
+     * @param offset Where the level is placed.
      * @return The box, centered on the area.
      */
-    private static Box toBox(LevelArea area)
+    private static Box toBox(LevelArea area, LevelOffset offset)
     {
-        return new Box(area.x() + area.width() * HALF, area.y() + area.height() * HALF, area.width(), area.height());
+        return new Box(offset.x() + area.x() + area.width() * HALF,
+                       offset.y() + area.y() + area.height() * HALF,
+                       area.width(),
+                       area.height());
     }
 
     /**
      * Updates the progress with the box of the character: keeps the checkpoint reached, finds the exit entered.
      *
-     * @param box The box of the character, in meters (never {@code null}); finite by the invariants of a box.
+     * @param box The box of the character in the world, in meters (never {@code null}); finite by the invariants of a
+     *     box.
      * @throws IllegalArgumentException If the box is {@code null}.
      */
     public void update(Box box)
@@ -247,22 +277,24 @@ public final class LevelProgress
     }
 
     /**
-     * Returns the horizontal position of the restart point.
+     * Returns the horizontal position of the restart point in the world.
      *
-     * @return The restart point of the checkpoint kept, else the point of the entry, in meters.
+     * @return The restart point of the checkpoint kept, else the point of the entry, in meters, the offset of the level
+     *         added.
      */
     public double getRestartX()
     {
-        return kept == null ? entry.x() : kept.restartX();
+        return offset.x() + (kept == null ? entry.x() : kept.restartX());
     }
 
     /**
-     * Returns the vertical position of the restart point.
+     * Returns the vertical position of the restart point in the world.
      *
-     * @return The restart point of the checkpoint kept, else the point of the entry, in meters, Y up.
+     * @return The restart point of the checkpoint kept, else the point of the entry, in meters, Y up, the offset of the
+     *         level added.
      */
     public double getRestartY()
     {
-        return kept == null ? entry.y() : kept.restartY();
+        return offset.y() + (kept == null ? entry.y() : kept.restartY());
     }
 }

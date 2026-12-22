@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.graphics.TextAlign;
+
 /**
  * A value widget holding a number changed by steps, with a {@code -} part and a {@code +} part at the ends of its
  * control, clamped to the bounds it has (REQ-UI-005, REQ-EDIT-004, ADR-0198 decisions 5, 6 and 7, ADR-0207,
@@ -291,6 +293,72 @@ public final class Stepper extends Widget
         {
             throw new IllegalArgumentException("Stepper control narrower than " + MIN_CONTROL + ": " + getId() + ", "
                                                + newWidth);
+        }
+    }
+
+    @Override
+    void draw(WidgetCanvas canvas, WidgetState state)
+    {
+        final UiTheme theme = canvas.getTheme();
+        final int partWidth = getPartWidth();
+        final int minusX = getControlX();
+        final int plusX = getX() + getWidth() - partWidth;
+        int pressed = NO_PART;
+        if (state == WidgetState.PRESSED)
+        {
+            pressed = pressedPart;
+        }
+        drawPart(canvas, minusX, MINUS, pressed, state);
+        drawPart(canvas, plusX, PLUS, pressed, state);
+        final int top = canvas.getTextTop(getY(), getHeight());
+        final int center = Math.floorDiv(minusX + partWidth + plusX, 2);
+        final int color = theme.getTextColor(state);
+        canvas.drawText(getLabel(), getX() + theme.getPadding(), top, TextAlign.LEFT, color);
+        canvas.drawText(getValueText(), center, top, TextAlign.CENTER, color);
+    }
+
+    /**
+     * Draws a part: its filled rectangle, then its sign, a bar of {@code scale} pixels thick, crossed by a vertical bar
+     * for the {@code +}.
+     *
+     * @param canvas The canvas.
+     * @param left The left edge of the part.
+     * @param part {@link #MINUS} or {@link #PLUS}.
+     * @param pressed The part drawn pressed, {@link #NO_PART} for none.
+     * @param state The state of the stepper.
+     */
+    private void drawPart(WidgetCanvas canvas, int left, int part, int pressed, WidgetState state)
+    {
+        final UiTheme theme = canvas.getTheme();
+        int fill = theme.getTrackColor();
+        int sign = theme.getKnobColor();
+        if (part == pressed)
+        {
+            fill = theme.getKnobColor();
+            sign = theme.getTrackColor();
+        }
+        else if (state == WidgetState.DISABLED)
+        {
+            sign = theme.getTextColor(state);
+        }
+        final int width = getPartWidth();
+        final int height = getHeight();
+        canvas.fill(left, getY(), width, height, fill);
+        final int side = Math.min(width, height);
+        final int thickness = Math.min(theme.getScale(), side);
+        final int length = Math.clamp(side / 2, thickness, side);
+        canvas.fill(left + Math.floorDiv(width - length, 2),
+                    getY() + Math.floorDiv(height - thickness, 2),
+                    length,
+                    thickness,
+                    sign);
+        if (part == PLUS)
+        {
+            canvas.fill(left + Math.floorDiv(width - thickness, 2),
+                        getY() + Math.floorDiv(height - length, 2),
+                        thickness,
+                        length,
+                        sign);
         }
     }
 
