@@ -733,13 +733,13 @@ Run by the lead in a 4-processor cloud container (Linux, JDK 21 and JDK 25, Mave
 
 | Check | Command | Result |
 |---|---|---|
-| Build and tests, JDK 21 | `mvn -B -o verify` | BUILD SUCCESS in 7 min 59 s: 12,893 tests, 0 failures, 0 errors, 174 skipped by their tags or their own conditions. Run on the commit before `Projection.setCamera(Camera, ...)` was restored; `camera` was then built and tested alone, and the Sonar check below builds and tests the whole again on JDK 21 |
-| Build and every test on JDK 25, platform tests included | `xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" mvn -B -o verify -Pplatform-tests` | BUILD SUCCESS in 8 min 34 s: 13,183 tests, 0 failures, 0 errors, 176 skipped |
-| Android: lint against API 26, unit tests of the three Android modules, DEX of debug and release, the three applications | the Gradle tasks of [`docs/android-compatibility.md`](docs/android-compatibility.md), "Android verification job" | passed after three fixes it found (below); the emulator tests were not run here and are left to the CI |
+| Build and every test on JDK 21, platform tests included | `xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" mvn -B -o verify -Pplatform-tests` | BUILD SUCCESS in 10 min 41 s, on the final code: 13,191 tests, 0 failures, 0 errors, 176 skipped by their tags or their own conditions. Without the platform tests (`mvn -B -o verify`, inside the Sonar check): 12,912 tests, 0 failures |
+| The same on JDK 25 | the same command with JDK 25 | BUILD SUCCESS in 8 min 34 s: 13,183 tests, 0 failures, 0 errors, 176 skipped; run before the Sonar fixes, which the full build of the pull request tests on JDK 25 |
+| Android: lint against API 26, unit tests of the three Android modules, DEX of debug and release, the three applications | the Gradle tasks of [`docs/android-compatibility.md`](docs/android-compatibility.md), "Android verification job" | passed after three fixes it found (below), and again on the final code; the emulator tests were not run here and are left to the CI |
 | API index against the compiled classes | `python3 -I scripts/check-api-index.py`, and `--android` | OK: 1,605 names |
 | Documents, modules, provenance, website | `check-docs.py`, `check-modules.py`, `check-provenance.py`, `check-website.py` | OK |
 | Benchmarks with their time budgets | `mvn -B -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics -am verify -Pbenchmark` | BUILD SUCCESS in 3 min 48 s: the 8 benchmarks within their budgets |
-| Sonar, before the push | `python3 -I scripts/check-sonar.py` | first run: the build and its 12,904 tests pass on JDK 21 at the final code, and 141 issues that `main` does not have; fixed by two more batches (below); the result of the last run is in the description of the pull request |
+| Sonar, before the push | `python3 -I scripts/check-sonar.py` | first run: the build and its 12,904 tests pass on JDK 21 at the final code, and 141 issues that `main` does not have; fixed by two more batches (below). Last run, on the final code: 3 issues, kept on purpose (below); coverage of the new code 96.7 %, duplicated new lines 0.3 %, no new bug or vulnerability |
 
 Maven ran offline (`-o`) against the local repository, because Maven Central answered "429 Too Many Requests" to this machine for part of the day; no skip flag was used. Not run: the tests that need a sound device or a physical gamepad, Windows, macOS and the three other architectures (the full build of the pull request runs them), the emulator.
 
