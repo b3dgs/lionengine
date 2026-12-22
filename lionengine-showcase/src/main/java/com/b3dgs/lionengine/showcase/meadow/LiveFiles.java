@@ -39,7 +39,6 @@ import com.b3dgs.lionengine.graphics.ParticleDefinition;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.Water;
 import com.b3dgs.lionengine.graphics.WaterLoader;
-import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -168,23 +167,29 @@ final class LiveFiles implements LiveReloader
      * them at once.
      *
      * @param editor The editor, which holds the documents.
+     * @param level The level of the game, whose objects give the files of the bodies.
      * @param actors The actors of the stage.
      */
-    void bind(LiveEditor editor, Actors actors)
+    void bind(LiveEditor editor, Level level, Actors actors)
     {
         if (actors != bound)
         {
             bound = actors;
             final Physics physics = actors.getPhysics();
             bodies = new ObjectReloader(resources, physics.getRegistry(), actors.getWorld());
-            for (int i = 0; i < physics.getPlacedCount(); i++)
+            final long[] ids = physics.getLevelIds();
+            for (int i = 0; i < ids.length; i++)
             {
-                bodies.add(physics.getPlacedFile(i), physics.getPlacedId(i));
+                final ResourceKey file = level.getObjects().get(i).file();
+                if (file != null)
+                {
+                    bodies.add(file, ids[i]);
+                }
             }
-            for (int i = 0; i < physics.getPlacedCount(); i++)
+            for (int i = 0; i < ids.length; i++)
             {
-                final ResourceKey file = physics.getPlacedFile(i);
-                if (editor.isOpened(file))
+                final ResourceKey file = level.getObjects().get(i).file();
+                if (file != null && editor.isOpened(file))
                 {
                     apply(editor.getDocument(file));
                 }
@@ -247,14 +252,14 @@ final class LiveFiles implements LiveReloader
      * view (the pointer selects the last listed entry that holds it, so every other entry wins over the background, and
      * a press on the sky or on any place without an object opens its page), then the water, as an object whose box
      * goes from its surface to the bottom of the view (a press in the water opens its page, any object listed after it
-     * wins over it), then the living rigid bodies with their boxes, then the monsters of the level with the key of the
-     * level ({@link LiveLevel#expose}), then the three effects at the place of their
-     * emitter, the dust of a run at the feet of the fox and listed last: the pointer selects the last entry that holds
-     * it, so the dust of a run wins over the puff of the landing that put the fox on the ground. The list is cleared
-     * first.
+     * wins over it), then the living rigid bodies with their boxes ({@link LiveLevel#exposeBodies}), then the
+     * monsters of the level with the key of the level ({@link LiveLevel#expose}), then the three effects at the place
+     * of their emitter, the dust of a run at the feet of the fox and listed last: the pointer selects the last entry
+     * that holds it, so the dust of a run wins over the puff of the landing that put the fox on the ground. The list
+     * is cleared first.
      *
      * @param objects The list.
-     * @param level The follower of the level of the game, which lists its monsters.
+     * @param level The follower of the level of the game, which lists its bodies and its monsters.
      * @param actors The actors of the stage.
      * @param particles The particles of the game.
      * @param raster The raster effects, which give the surface of the water.
@@ -285,23 +290,8 @@ final class LiveFiles implements LiveReloader
                           (surface + bottom) / 2.0,
                           Math.abs(right - left),
                           surface - bottom);
-        final Physics physics = actors.getPhysics();
-        for (int i = 0; i < physics.getPlacedCount(); i++)
-        {
-            final long id = physics.getPlacedId(i);
-            final boolean alive = actors.getWorld().isAlive(id);
-            if (alive && physics.getBodies().get(id).getConvexShape() instanceof OrientedBox box)
-            {
-                final Transformable position = actors.getTransformables().get(id);
-                objects.addObject(physics.getPlacedFile(i),
-                                  id,
-                                  position.getX(),
-                                  position.getY(),
-                                  2.0 * box.getHalfWidth(),
-                                  2.0 * box.getHalfHeight());
-            }
-        }
-        level.expose(objects, actors);
+        level.exposeBodies(objects, actors);
+        level.expose(objects, actors, false);
         objects.addEffect(Dust.LANDING_FILE,
                           LANDING,
                           particles.getDust().getLandingEmitter().getX(),

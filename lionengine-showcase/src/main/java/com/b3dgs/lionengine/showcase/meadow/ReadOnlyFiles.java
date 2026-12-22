@@ -24,21 +24,21 @@ import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The files of the game as a provider, read only, placed after the provider of the patches of the player in the
- * resources the meadow of the player is read with ({@link MyMeadow}): the game's resources hold its packaged files or
- * the assets of Android, whose providers the game does not keep.
+ * Resources already open, such as the packaged files of the game or the assets of Android, as a provider that is read
+ * only: placed in other resources before or after more files, as the shipped files under the patches of the player
+ * ({@link MyMeadow}) and the files of a project ({@link ScriptedPlay}).
  */
-final class ShippedFiles implements ResourceProvider
+final class ReadOnlyFiles implements ResourceProvider
 {
-    /** The files of the game. */
+    /** The files. */
     private final Resources files;
 
     /**
      * Creates the provider.
      *
-     * @param files The files of the game.
+     * @param files The files.
      */
-    ShippedFiles(Resources files)
+    ReadOnlyFiles(Resources files)
     {
         this.files = files;
     }
@@ -64,6 +64,6 @@ final class ShippedFiles implements ResourceProvider
     @Override
     public OutputStream openWrite(ResourceKey key)
     {
-        throw new IllegalStateException("The files of the game are read only: " + key.path());
+        throw new IllegalStateException("Read only: " + key.path());
     }
 }

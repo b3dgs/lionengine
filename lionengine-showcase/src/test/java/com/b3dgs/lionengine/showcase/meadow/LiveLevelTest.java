@@ -218,6 +218,16 @@ final class LiveLevelTest
     }
 
     /**
+     * Returns the last monster the level places.
+     *
+     * @return The monster.
+     */
+    private LevelObject lastMonster()
+    {
+        return level().getObjects().stream().filter(object -> object.file() == null).toList().get(MONSTERS - 1);
+    }
+
+    /**
      * Counts the monsters alive in the world of the life.
      *
      * @return The monsters.
@@ -277,16 +287,16 @@ final class LiveLevelTest
 
         assertNotSame(original, level().getModel());
         assertEquals(SEEN_X, x(0), EPSILON);
-        assertEquals(SEEN_X, level().getSpawns().get(0).x(), EPSILON);
+        assertEquals(SEEN_X, level().getObjects().get(0).x(), EPSILON);
         assertEquals(MONSTERS, monsters());
         assertTrue(stage().getActors().getWorld().isAlive(fox));
         assertEquals(fox, stage().getActors().getHero());
         assertEquals(before.length, stage().getActors().getPhysics().getLevelIds().length);
         assertFalse(stage().getActors().getWorld().isAlive(before[0]));
-        assertEquals(BODIES, stage().getActors().getPhysics().getPlacedCount());
-        for (int i = 0; i < stage().getActors().getPhysics().getPlacedCount(); i++)
+        assertEquals(BODIES, level().getObjects().stream().filter(object -> object.file() != null).count());
+        for (final long id : stage().getActors().getPhysics().getLevelIds())
         {
-            assertTrue(stage().getActors().getWorld().isAlive(stage().getActors().getPhysics().getPlacedId(i)));
+            assertTrue(stage().getActors().getWorld().isAlive(id));
         }
 
         stage().start(Tuning.DEFAULT_LIVES, Tuning.DEFAULT_HEALTH);
@@ -334,7 +344,7 @@ final class LiveLevelTest
     void testRemovePlaceAndShape()
     {
         play();
-        final LevelObject bat = LiveLevel.createDefinitions().get(BAT);
+        final LevelObject bat = LevelKinds.createDefinitions().get(BAT);
         final int den = shape(level().getModel(), "den");
         final double denX = level().getDen().x();
 
@@ -349,8 +359,8 @@ final class LiveLevelTest
         assertEquals(MONSTERS, monsters());
         assertEquals(MONSTERS + BODIES, level().getObjects().size());
         assertEquals("bat", bat.name());
-        assertEquals(Kind.BAT, level().getSpawns().get(MONSTERS - 1).kind());
-        assertEquals(SEEN_X, level().getSpawns().get(MONSTERS - 1).x(), EPSILON);
+        assertEquals(Kind.BAT, LevelTest.kind(lastMonster()));
+        assertEquals(SEEN_X, lastMonster().x(), EPSILON);
 
         apply(edits().moveShape(OBJECTS, den, SHIFT, 0.0));
 
@@ -397,7 +407,7 @@ final class LiveLevelTest
         frames(2);
 
         assertSame(original, level().getModel());
-        assertNotEquals(SEEN_X, level().getSpawns().get(0).x(), EPSILON);
+        assertNotEquals(SEEN_X, level().getObjects().get(0).x(), EPSILON);
         game.showMatch();
         frames(2);
         assertEquals(TileMap.EMPTY, level().getMap().get(CELL_X, CELL_Y));

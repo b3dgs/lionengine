@@ -16,9 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
-import com.b3dgs.lionengine.graphics.Image;
-import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 
@@ -29,14 +28,21 @@ import com.b3dgs.lionengine.showcase.GameText;
  */
 final class Hud
 {
+    /** Color of the band, also the one of the panel of the menu. */
+    static final int BAND_COLOR = 0xFF1E3A14;
+    /** Orange of the fox, first part of the titles. */
+    static final int ORANGE = 0xFFFF9A2E;
+    /** Green of the meadow, second part of the titles. */
+    static final int GREEN = 0xFF7CE04A;
+    /** Color of the main texts. */
+    static final int WHITE = 0xFFFFFFFF;
+
     /** Layer of the band. */
     private static final int BAND_LAYER = 10;
     /** Layer of the icons. */
     private static final int ICON_LAYER = 11;
     /** Height of the band, in pixels. */
     private static final int BAND = 24;
-    /** Color of the band. */
-    static final int BAND_COLOR = 0xFF1E3A14;
     /** Opacity of the band. */
     private static final float BAND_ALPHA = 0.55F;
     /** Top of the icons. */
@@ -104,8 +110,6 @@ final class Hud
     private final GameText text;
     /** The texts of the game. */
     private final GameStrings strings;
-    /** The meadow of the player, which tells the changes lost at its last load. */
-    private final MyMeadow meadow;
     /** Score as text, reused. */
     private final StringBuilder buffer = new StringBuilder();
 
@@ -120,7 +124,6 @@ final class Hud
         commands = game.getCommands();
         text = game.getText();
         strings = game.getStrings();
-        meadow = game.getMyMeadow();
     }
 
     /**
@@ -128,15 +131,14 @@ final class Hud
      *
      * @param stage The stage.
      * @param paused {@code true} while paused.
+     * @param lost The changes of the meadow of the player that no longer apply, {@code 0} for none.
      */
-    void render(Stage stage, boolean paused)
+    void render(Stage stage, boolean paused, int lost)
     {
-        final Image white = assets.getWhite();
-        commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
-                .scale((float) ((double) Game.WIDTH / white.getWidth()), (float) ((double) BAND / white.getHeight()))
-                .tint(BAND_COLOR)
-                .alpha(BAND_ALPHA)
-                .layer(BAND_LAYER);
+        Draw.bar(commands, assets.getWhite(), 0.0, 0.0, Game.WIDTH, BAND)
+            .tint(BAND_COLOR)
+            .alpha(BAND_ALPHA)
+            .layer(BAND_LAYER);
         for (int i = 0; i < stage.getMaxHealth(); i++)
         {
             drawIcon(i < stage.getHealth() ? FULL : EMPTY, HEARTS_X + i * HEART_GAP);
@@ -146,11 +148,11 @@ final class Hud
         drawIcon(COIN, COINS_X);
         drawCount(stage.getCoins(), COINS_X);
         drawIcon(CLOCK, TIME_X - HEART_GAP * 2);
-        text.drawTime(stage.getTime(), TIME_X, TEXT_Y, 1, MenuScene.WHITE);
+        text.drawTime(stage.getTime(), TIME_X, TEXT_Y, 1, WHITE);
         buffer.setLength(0);
         buffer.append(strings.get(SCORE)).append(SPACE).append(stage.getScore());
-        text.drawRight(buffer, SCORE_X, TEXT_Y, 1, MenuScene.WHITE);
-        renderMessage(stage, paused);
+        text.drawRight(buffer, SCORE_X, TEXT_Y, 1, WHITE);
+        renderMessage(stage, paused, lost);
     }
 
     /**
@@ -158,8 +160,9 @@ final class Hud
      *
      * @param stage The stage.
      * @param paused {@code true} while paused.
+     * @param lost The changes of the meadow of the player that no longer apply, {@code 0} for none.
      */
-    private void renderMessage(Stage stage, boolean paused)
+    private void renderMessage(Stage stage, boolean paused, int lost)
     {
         final double center = Game.WIDTH / 2.0;
         final StageState state = stage.getState();
@@ -170,17 +173,17 @@ final class Hud
         else if (state == StageState.READY)
         {
             text.drawCentered(strings.get(READY), center, MESSAGE_Y, MESSAGE_SCALE, YELLOW);
-            if (meadow.getLost() > 0)
+            if (lost > 0)
             {
                 buffer.setLength(0);
-                strings.appendPlural(buffer, SKIPPED, meadow.getLost());
-                text.drawCentered(buffer, center, DETAIL_Y, 1, MenuScene.WHITE);
+                strings.appendPlural(buffer, SKIPPED, lost);
+                text.drawCentered(buffer, center, DETAIL_Y, 1, WHITE);
             }
         }
         else if (state == StageState.OVER)
         {
             text.drawCentered(strings.get(OVER), center, MESSAGE_Y, MESSAGE_SCALE, YELLOW);
-            text.drawCentered(strings.get(PRESS_ENTER), center, PROMPT_Y, 1, MenuScene.WHITE);
+            text.drawCentered(strings.get(PRESS_ENTER), center, PROMPT_Y, 1, WHITE);
         }
         else if (state == StageState.CLEARED && stage.getClock() <= 0.0)
         {
@@ -189,13 +192,13 @@ final class Hud
                            center,
                            MESSAGE_Y,
                            MESSAGE_SCALE,
-                           MenuScene.ORANGE,
-                           MenuScene.GREEN);
+                           ORANGE,
+                           GREEN);
             buffer.setLength(0);
             buffer.append(strings.get(SCORE)).append(SPACE);
-            text.drawRight(buffer, center, DETAIL_Y, 1, MenuScene.WHITE);
+            text.drawRight(buffer, center, DETAIL_Y, 1, WHITE);
             text.drawNumber(stage.getScore(), center + text.width(buffer, 1), DETAIL_Y, 1, YELLOW);
-            text.drawCentered(strings.get(PRESS_ENTER), center, PROMPT_Y, 1, MenuScene.WHITE);
+            text.drawCentered(strings.get(PRESS_ENTER), center, PROMPT_Y, 1, WHITE);
         }
     }
 
@@ -207,14 +210,7 @@ final class Hud
      */
     private void drawIcon(int icon, int x)
     {
-        final SpriteSheet icons = assets.getIcons();
-        commands.add(icons.getImage().getTexture(),
-                     icons.getCellX(icon),
-                     icons.getCellY(icon),
-                     icons.getCellWidth(),
-                     icons.getCellHeight())
-                .position((float) x, ICON_Y)
-                .layer(ICON_LAYER);
+        Draw.cell(commands, assets.getIcons(), icon).position((float) x, ICON_Y).layer(ICON_LAYER);
     }
 
     /**
@@ -226,10 +222,10 @@ final class Hud
     private void drawCount(int count, int x)
     {
         final int left = x + assets.getIcons().getCellWidth() + 2;
-        text.draw(TIMES, left, TEXT_Y, 1, MenuScene.WHITE);
+        text.draw(TIMES, left, TEXT_Y, 1, WHITE);
         buffer.setLength(0);
         buffer.append(count);
         final int number = left + text.width(TIMES, 1) + 2;
-        text.draw(buffer, number, TEXT_Y, 1, MenuScene.WHITE);
+        text.draw(buffer, number, TEXT_Y, 1, WHITE);
     }
 }

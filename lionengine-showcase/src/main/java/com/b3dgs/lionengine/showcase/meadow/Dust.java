@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The dust at the feet of the fox (ADR-0311), as the dust of Grim Hollow: small puffs while it runs on the ground, by
- * the distance it covers, and a bigger puff where it lands; none in the air or under the water, whose line at rest is
- * the one of the water file ({@link #setWaterHeight(double)}). Drawn only: the dust never changes the play.
+ * the distance it covers, and a bigger puff where it lands; none in the air or under the water. Drawn only: the
+ * dust never changes the play.
  *
  * <p>
  * Two emitters drawing squares of one white pixel, built from {@code particles/dust.json} and
@@ -82,13 +82,11 @@ final class Dust
     /** The puffs of a run. */
     private final ParticleEmitter run;
     /** The puffs of a landing. */
-    private final ParticleEmitter puffs;
+    private final ParticleEmitter landing;
     /** Fraction of a puff carried to the next step. */
     private double carry;
     /** {@code true} if the fox stood on the ground at the previous step. */
     private boolean wasGrounded = true;
-    /** Height of the surface of the water at rest, in meters from the bottom of the level. */
-    private double waterHeight = Tuning.WATER_HEIGHT;
 
     /**
      * Creates the dust.
@@ -99,18 +97,7 @@ final class Dust
     private Dust(ParticleEmitter run, ParticleEmitter landing)
     {
         this.run = run;
-        this.puffs = landing;
-    }
-
-    /**
-     * Sets the height of the surface of the water at rest, above which the fox kicks up dust: derived from the
-     * {@code line} of the water file ({@link Raster#getWaterHeight()}).
-     *
-     * @param height The height, in meters from the bottom of the level.
-     */
-    void setWaterHeight(double height)
-    {
-        waterHeight = height;
+        this.landing = landing;
     }
 
     /**
@@ -119,7 +106,7 @@ final class Dust
     void reset()
     {
         run.clear();
-        puffs.clear();
+        landing.clear();
         carry = 0.0;
         wasGrounded = true;
     }
@@ -133,14 +120,15 @@ final class Dust
      * @param grounded {@code true} if the fox stands on the ground after the step.
      * @param playing {@code true} while the fox is played, {@code false} in the ready pause, while it leaves the
      *            screen, in its den and while it runs round a loop.
+     * @param water The height of the surface of the water at rest, in meters from the bottom of the level.
      * @param seconds The time of the step, in seconds.
      */
-    void update(Transformable fox, boolean grounded, boolean playing, double seconds)
+    void update(Transformable fox, boolean grounded, boolean playing, double water, double seconds)
     {
         run.update(seconds);
-        puffs.update(seconds);
+        landing.update(seconds);
         final double feet = fox.getY() - fox.getHeight() / 2.0;
-        final boolean dry = feet >= waterHeight;
+        final boolean dry = feet >= water;
         if (playing && grounded && dry)
         {
             kick(fox, feet);
@@ -174,8 +162,8 @@ final class Dust
         }
         else
         {
-            puffs.setPosition(fox.getX(), feet);
-            puffs.burst(LANDING);
+            landing.setPosition(fox.getX(), feet);
+            landing.burst(LANDING);
         }
     }
 
@@ -189,27 +177,7 @@ final class Dust
     void render(CommandBuffer commands, ViewTransform view, double alpha)
     {
         run.render(commands, view.scale(), view.offsetX(), view.offsetY(), alpha);
-        puffs.render(commands, view.scale(), view.offsetX(), view.offsetY(), alpha);
-    }
-
-    /**
-     * Returns the number of puffs of a run alive, for the tests.
-     *
-     * @return The puffs alive.
-     */
-    int getRunCount()
-    {
-        return run.getCount();
-    }
-
-    /**
-     * Returns the number of particles of landings alive, for the tests.
-     *
-     * @return The particles alive.
-     */
-    int getLandingCount()
-    {
-        return puffs.getCount();
+        landing.render(commands, view.scale(), view.offsetX(), view.offsetY(), alpha);
     }
 
     /**
@@ -229,7 +197,7 @@ final class Dust
      */
     ParticleEmitter getLandingEmitter()
     {
-        return puffs;
+        return landing;
     }
 
     /**
@@ -238,6 +206,6 @@ final class Dust
     void release()
     {
         run.close();
-        puffs.close();
+        landing.close();
     }
 }

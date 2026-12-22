@@ -270,12 +270,12 @@ final class MyMeadow
             final PlayerScope scope = new PlayerScope();
             scope.addPlayerLevel(KEY, Level.MEADOW);
             scope.allowLevel(KEY,
-                             LiveLevel.createDefinitions(),
+                             LevelKinds.createDefinitions(),
                              EnumSet.allOf(LevelOperation.class),
                              Game.getLevelObjects());
             scope.close();
             patches = new PlayerPatches(store, game.getResources(), List.of(format), scope);
-            resources = new Resources(patches.getProvider(), new ShippedFiles(game.getResources()));
+            resources = new Resources(patches.getProvider(), new ReadOnlyFiles(game.getResources()));
         }
     }
 }

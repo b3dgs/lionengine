@@ -29,14 +29,18 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.level.LevelObject;
+import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.LevelShape;
+import com.b3dgs.lionengine.level.LevelWriter;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.Slope;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -68,6 +72,8 @@ final class LevelTest
     private static final int PRESS = 30;
     /** Longest play of the bot, in steps: two minutes. */
     private static final int LONGEST = 7200;
+    /** Radius of the track of the loop drawn, the inner edge of its ring, in meters (56 pixels). */
+    private static final double LOOP_RADIUS = 1.75;
     /** Flat tiles of ground before and after the picture of the loop. */
     private static final int LOOP_FLAT = 5;
     /** Degrees of a full turn. */
@@ -111,6 +117,41 @@ final class LevelTest
                                                     null);
     }
 
+    /**
+     * Reads a level from its document as the game does, the values of its objects checked.
+     *
+     * @param level The level written in the document.
+     * @return The level read.
+     */
+    static com.b3dgs.lionengine.level.Level read(com.b3dgs.lionengine.level.Level level)
+    {
+        return LevelReader.read(new JsonReader().read(LevelWriter.write(level), "test"),
+                                null,
+                                Physics.check(Assets.createResources()));
+    }
+
+    /**
+     * Returns the kind of a monster of a level.
+     *
+     * @param monster The monster, as the level places it.
+     * @return The kind its values name.
+     */
+    static Kind kind(LevelObject monster)
+    {
+        return Kind.of(monster.values().get(LevelKinds.KIND).asString());
+    }
+
+    /**
+     * Returns the monsters of a level.
+     *
+     * @param level The level.
+     * @return The monsters, in the order of the level.
+     */
+    private static List<LevelObject> monsters(Level level)
+    {
+        return level.getObjects().stream().filter(object -> Game.MONSTER.equals(object.id())).toList();
+    }
+
     /** The renderer holding the textures of the assets. */
     private final RecordingBackend backend = new RecordingBackend();
     /** The assets. */
@@ -147,9 +188,9 @@ final class LevelTest
         assertEquals(206.5, level.getDen().getCenterX());
         assertEquals(2.0, level.getDen().y());
         final int[] kinds = new int[Kind.values().length];
-        for (final Level.Spawn spawn : level.getSpawns())
+        for (final LevelObject monster : monsters(level))
         {
-            kinds[spawn.kind().ordinal()]++;
+            kinds[kind(monster).ordinal()]++;
         }
         for (final int count : kinds)
         {
@@ -194,11 +235,11 @@ final class LevelTest
                 assertTrue(top(level, x) - top(level, x - 1) <= HIGHEST_STEP, "Step too high at " + x);
             }
         }
-        for (final Level.Spawn spawn : level.getSpawns())
+        for (final LevelObject monster : monsters(level))
         {
-            final int x = (int) Math.floor(spawn.x());
-            final int y = (int) Math.floor(spawn.y());
-            if (spawn.kind().isWalker())
+            final int x = (int) Math.floor(monster.x());
+            final int y = (int) Math.floor(monster.y());
+            if (kind(monster).isWalker())
             {
                 assertTrue(level.isSolid(x, y - 1), "Walker in the air at " + x);
             }
@@ -421,7 +462,7 @@ final class LevelTest
         final Level level = assets.getLevel();
         assertEquals(1, level.getLoops().size());
         final Level.Loop loop = level.getLoops().get(0);
-        assertEquals(Assets.LOOP_RADIUS, loop.radius());
+        assertEquals(LOOP_RADIUS, loop.radius());
         final int floor = (int) loop.y();
         assertEquals(floor, loop.y());
         assertTrue(loop.x() + loop.radius() + LOOP_FLAT < level.getDen().getCenterX());
@@ -444,7 +485,7 @@ final class LevelTest
     /**
      * The picture of the loop holds its back and its front, of {@value Assets#LOOP_WIDTH} by
      * {@value Assets#LOOP_HEIGHT} pixels, together a ring on the circle the fox runs on: empty well inside
-     * {@link Assets#LOOP_RADIUS}, opaque from it to the outer edge of the ring at every angle above the ground.
+     * {@value #LOOP_RADIUS} meters, opaque from it to the outer edge of the ring at every angle above the ground.
      */
     @Test
     void testLoopPicture()
@@ -453,7 +494,7 @@ final class LevelTest
         assertEquals(2, sheet.getCellCount());
         assertEquals(Assets.LOOP_WIDTH, sheet.getCellWidth());
         assertEquals(Assets.LOOP_HEIGHT, sheet.getCellHeight());
-        final double radius = Assets.LOOP_RADIUS * Assets.CELL;
+        final double radius = LOOP_RADIUS * Assets.CELL;
         for (int angle = RING_FIRST; angle <= FULL_TURN - RING_FIRST; angle += RING_STEP)
         {
             assertFalse(isRing(sheet, angle, radius - RING_HOLE), "Hole at " + angle);
@@ -578,7 +619,8 @@ final class LevelTest
     }
 
     /**
-     * A level without a start, with two dens or with an unknown monster kind is refused.
+     * A level without a start or with two dens is refused by the game, and one with an unknown monster kind when its
+     * file is read.
      */
     @Test
     void testRefused()
@@ -598,10 +640,13 @@ final class LevelTest
         final com.b3dgs.lionengine.level.Level twoDens = level(map, List.of(), List.of(start, den, den));
         final com.b3dgs.lionengine.level.Level unknown = level(map, List.of(bird), List.of(start, den));
 
-        assertThrows(IllegalArgumentException.class, () -> new Level(noStart, map));
-        assertThrows(IllegalArgumentException.class, () -> new Level(twoDens, map));
-        assertThrows(IllegalArgumentException.class, () -> new Level(unknown, map));
-        assertEquals(0, new Level(level(map, List.of(), List.of(start, den)), map).getSpawns().size());
+        final com.b3dgs.lionengine.level.Level empty = level(map, List.of(), List.of(start, den));
+        final Resources resources = Assets.createResources();
+
+        assertThrows(IllegalArgumentException.class, () -> new Level(noStart, map, resources));
+        assertThrows(IllegalArgumentException.class, () -> new Level(twoDens, map, resources));
+        assertThrows(DefinitionException.class, () -> read(unknown));
+        assertEquals(0, new Level(read(empty), map, resources).getObjects().size());
     }
 
     /**

@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.List;
 
 import com.b3dgs.lionengine.Log;
@@ -26,7 +24,6 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 
@@ -104,7 +101,7 @@ public final class ScriptedPlay implements AutoCloseable
         {
             throw new IllegalArgumentException("Fox Hop plays " + LEVEL.path() + " only: " + level.path());
         }
-        final Resources files = new Resources(new ProjectFiles(resources),
+        final Resources files = new Resources(new ReadOnlyFiles(resources),
                                               new ClassPathProvider(ScriptedPlay.class.getClassLoader(),
                                                                     PackagedResources.COMMON));
         return new ScriptedPlay(Game.create(platform, renderer, files, () -> 0L, log), renderer);
@@ -280,48 +277,5 @@ public final class ScriptedPlay implements AutoCloseable
     public void close()
     {
         game.close();
-    }
-
-    /**
-     * The files of the project, read only.
-     */
-    private static final class ProjectFiles implements ResourceProvider
-    {
-        /** The resources of the project. */
-        private final Resources resources;
-
-        /**
-         * Creates the provider.
-         *
-         * @param resources The resources of the project.
-         */
-        ProjectFiles(Resources resources)
-        {
-            this.resources = resources;
-        }
-
-        @Override
-        public boolean has(ResourceKey key)
-        {
-            return resources.exists(key);
-        }
-
-        @Override
-        public InputStream open(ResourceKey key)
-        {
-            return resources.open(key);
-        }
-
-        @Override
-        public boolean isWritable()
-        {
-            return false;
-        }
-
-        @Override
-        public OutputStream openWrite(ResourceKey key)
-        {
-            throw new IllegalStateException("A play never writes the files of the project: " + key.path());
-        }
     }
 }

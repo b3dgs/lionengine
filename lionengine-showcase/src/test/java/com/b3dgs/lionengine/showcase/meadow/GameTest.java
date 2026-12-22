@@ -314,7 +314,7 @@ final class GameTest
         final Dust dust = game.getParticles().getDust();
         game.getInput().press(Key.RIGHT);
         frames(SECOND / 2);
-        final int puffs = dust.getRunCount();
+        final int puffs = dust.getRunEmitter().getCount();
         assertTrue(puffs > 0);
         final int monsters = game.getAssets().getMonsters().getImage().getTexture();
         final long drawn = renderer.getLastFrame()
@@ -322,17 +322,17 @@ final class GameTest
                                    .filter(command -> command.getLayer() == View.MONSTER_LAYER
                                                       && command.getTexture() != monsters)
                                    .count();
-        assertEquals(puffs + dust.getLandingCount(), drawn);
+        assertEquals(puffs + dust.getLandingEmitter().getCount(), drawn);
 
         tap(Key.P);
-        final int paused = dust.getRunCount();
+        final int paused = dust.getRunEmitter().getCount();
         frames(SECOND);
-        assertEquals(paused, dust.getRunCount());
+        assertEquals(paused, dust.getRunEmitter().getCount());
 
         game.getInput().release(Key.RIGHT);
         tap(Key.P);
         frames(SECOND);
-        assertEquals(0, dust.getRunCount());
+        assertEquals(0, dust.getRunEmitter().getCount());
     }
 
     /**
