@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.showcase.hollow;
 
 import java.util.Arrays;
-import java.util.List;
 
 import com.b3dgs.lionengine.pathfinding.PathGrid;
 import com.b3dgs.lionengine.physics.Box;
@@ -68,16 +67,12 @@ final class Field implements PathGrid, ShapeQuery
     private final boolean[] passable;
     /** The prop standing in each cell, row by row from the bottom; {@link #NONE} where there is none. */
     private final int[] cells;
-    /** Kind of each prop. */
-    private final PropKind[] kinds;
-    /** Horizontal position of each prop, in meters. */
-    private final double[] xs;
-    /** Vertical position of each prop, in meters. */
-    private final double[] ys;
+    /** The props, in the order of the level. */
+    private final Level.Prop[] props;
     /** Health left of each prop; only a barrel loses it. */
     private final int[] healths;
-    /** The fires, as indices of props. */
-    private final int[] fires;
+    /** The fires, among the props. */
+    private final Level.Prop[] fires;
     /** The circle of the barrel a ray is tested against, reused. */
     private final Circle barrelShape = new Circle();
     /** The contact of a ray with a barrel, reused. */
@@ -93,66 +88,36 @@ final class Field implements PathGrid, ShapeQuery
         things = level.getThings();
         width = level.getWidth();
         height = level.getHeight();
-        passable = new boolean[width * height];
+        passable = level.copyPassable();
         cells = new int[width * height];
         Arrays.fill(cells, NONE);
-        for (int y = 0; y < height; y++)
+        props = level.getProps().toArray(new Level.Prop[0]);
+        fires = level.getProps()
+                     .stream()
+                     .filter(prop -> prop.kind() == PropKind.FIRE)
+                     .toArray(Level.Prop[]::new);
+        healths = new int[props.length];
+        Arrays.fill(healths, Tuning.BARREL_HEALTH);
+        for (int i = 0; i < props.length; i++)
         {
-            for (int x = 0; x < width; x++)
+            if (props[i].kind().isStanding())
             {
-                passable[y * width + x] = level.isPassable(x, y);
-            }
-        }
-        final List<Level.Prop> props = level.getProps();
-        final int count = props.size();
-        kinds = new PropKind[count];
-        xs = new double[count];
-        ys = new double[count];
-        healths = new int[count];
-        for (int i = 0; i < count; i++)
-        {
-            final Level.Prop prop = props.get(i);
-            kinds[i] = prop.kind();
-            xs[i] = prop.x();
-            ys[i] = prop.y();
-            healths[i] = Tuning.BARREL_HEALTH;
-            if (prop.kind().isStanding())
-            {
-                final int cell = (int) Math.floor(prop.y()) * width + (int) Math.floor(prop.x());
+                final int cell = cellOf(props[i]);
                 cells[cell] = i;
                 passable[cell] = false;
             }
         }
-        fires = fires(kinds);
     }
 
     /**
-     * Lists the fires.
+     * Returns the cell of a prop.
      *
-     * @param kinds The kind of each prop.
-     * @return The fires, as indices of props.
+     * @param prop The prop.
+     * @return The index of its cell, row by row from the bottom.
      */
-    private static int[] fires(PropKind[] kinds)
+    private int cellOf(Level.Prop prop)
     {
-        int count = 0;
-        for (final PropKind kind : kinds)
-        {
-            if (kind == PropKind.FIRE)
-            {
-                count++;
-            }
-        }
-        final int[] fires = new int[count];
-        int next = 0;
-        for (int i = 0; i < kinds.length; i++)
-        {
-            if (kinds[i] == PropKind.FIRE)
-            {
-                fires[next] = i;
-                next++;
-            }
-        }
-        return fires;
+        return (int) Math.floor(prop.y()) * width + (int) Math.floor(prop.x());
     }
 
     @Override
@@ -261,7 +226,7 @@ final class Field implements PathGrid, ShapeQuery
     {
         if (at < results.length)
         {
-            results[at].set(xs[index], ys[index] - DROP, getBoxWidth(index), getBoxHeight(index));
+            results[at].set(props[index].x(), props[index].y() - DROP, getBoxWidth(index), getBoxHeight(index));
         }
     }
 
@@ -276,8 +241,8 @@ final class Field implements PathGrid, ShapeQuery
     {
         final double halfWidth = getBoxWidth(index) * HALF;
         final double halfHeight = getBoxHeight(index) * HALF;
-        final double y = ys[index] - DROP;
-        return Box.overlaps(xs[index] - halfWidth, xs[index] + halfWidth, area.getMinX(), area.getMaxX())
+        final double y = props[index].y() - DROP;
+        return Box.overlaps(props[index].x() - halfWidth, props[index].x() + halfWidth, area.getMinX(), area.getMaxX())
                && Box.overlaps(y - halfHeight, y + halfHeight, area.getMinY(), area.getMaxY());
     }
 
@@ -289,7 +254,7 @@ final class Field implements PathGrid, ShapeQuery
      */
     private double getBoxWidth(int index)
     {
-        return kinds[index] == PropKind.BARREL ? BARREL_WIDTH : TRUNK_WIDTH;
+        return props[index].kind() == PropKind.BARREL ? BARREL_WIDTH : TRUNK_WIDTH;
     }
 
     /**
@@ -300,7 +265,7 @@ final class Field implements PathGrid, ShapeQuery
      */
     private double getBoxHeight(int index)
     {
-        return kinds[index] == PropKind.BARREL ? BARREL_HEIGHT : TRUNK_HEIGHT;
+        return props[index].kind() == PropKind.BARREL ? BARREL_HEIGHT : TRUNK_HEIGHT;
     }
 
     /**
@@ -351,13 +316,13 @@ final class Field implements PathGrid, ShapeQuery
     {
         final int index = isInside(column, row) ? cells[row * width + column] : NONE;
         int count = found;
-        if (index != NONE && kinds[index] != PropKind.BARREL)
+        if (index != NONE && props[index].kind() != PropKind.BARREL)
         {
-            final double middle = ys[index] - DROP;
+            final double middle = props[index].y() - DROP;
             final double bottom = Math.max(row, middle - TRUNK_HEIGHT);
             final double top = Math.min(row + 1.0, middle + TRUNK_HEIGHT);
-            final double left = xs[index] - TRUNK_WIDTH;
-            final double right = xs[index] + TRUNK_WIDTH;
+            final double left = props[index].x() - TRUNK_WIDTH;
+            final double right = props[index].x() + TRUNK_WIDTH;
             if (overlaps(left, right, bottom, top, area))
             {
                 writeBox(results, count, left, right, bottom, top);
@@ -473,11 +438,11 @@ final class Field implements PathGrid, ShapeQuery
      */
     private boolean meetsBarrel(int index, double x, double y, double dx, double dy, double reach)
     {
-        if (index == NONE || kinds[index] != PropKind.BARREL)
+        if (index == NONE || props[index].kind() != PropKind.BARREL)
         {
             return false;
         }
-        barrelShape.set(xs[index], ys[index], reach);
+        barrelShape.set(props[index].x(), props[index].y(), reach);
         return Ray.circle(x, y, dx, dy, barrelShape, barrelHit);
     }
 
@@ -501,10 +466,10 @@ final class Field implements PathGrid, ShapeQuery
             for (int cx = Math.max(0, column - span); cx <= Math.min(width - 1, column + span); cx++)
             {
                 final int index = cells[cy * width + cx];
-                final boolean barrel = index != NONE && kinds[index] == PropKind.BARREL;
-                if (barrel && Math.hypot(xs[index] - x, ys[index] - y) <= least)
+                final boolean barrel = index != NONE && props[index].kind() == PropKind.BARREL;
+                if (barrel && Math.hypot(props[index].x() - x, props[index].y() - y) <= least)
                 {
-                    least = Math.hypot(xs[index] - x, ys[index] - y);
+                    least = Math.hypot(props[index].x() - x, props[index].y() - y);
                     nearest = index;
                 }
             }
@@ -521,7 +486,7 @@ final class Field implements PathGrid, ShapeQuery
      */
     boolean strike(int index, int damage)
     {
-        final boolean standing = kinds[index] == PropKind.BARREL && healths[index] > 0;
+        final boolean standing = props[index].kind() == PropKind.BARREL && healths[index] > 0;
         boolean broken = false;
         if (standing)
         {
@@ -529,7 +494,7 @@ final class Field implements PathGrid, ShapeQuery
             broken = healths[index] <= 0;
             if (broken)
             {
-                final int cell = (int) Math.floor(ys[index]) * width + (int) Math.floor(xs[index]);
+                final int cell = cellOf(props[index]);
                 cells[cell] = NONE;
                 passable[cell] = true;
             }
@@ -562,8 +527,7 @@ final class Field implements PathGrid, ShapeQuery
         boolean near = false;
         for (int i = 0; i < fires.length && !near; i++)
         {
-            final int index = fires[i];
-            near = Math.hypot(xs[index] - x, ys[index] - y) <= distance;
+            near = Math.hypot(fires[i].x() - x, fires[i].y() - y) <= distance;
         }
         return near;
     }
@@ -575,7 +539,7 @@ final class Field implements PathGrid, ShapeQuery
      */
     int getCount()
     {
-        return kinds.length;
+        return props.length;
     }
 
     /**
@@ -586,7 +550,7 @@ final class Field implements PathGrid, ShapeQuery
      */
     PropKind getKind(int index)
     {
-        return kinds[index];
+        return props[index].kind();
     }
 
     /**
@@ -597,7 +561,7 @@ final class Field implements PathGrid, ShapeQuery
      */
     double getX(int index)
     {
-        return xs[index];
+        return props[index].x();
     }
 
     /**
@@ -608,7 +572,7 @@ final class Field implements PathGrid, ShapeQuery
      */
     double getY(int index)
     {
-        return ys[index];
+        return props[index].y();
     }
 
     /**

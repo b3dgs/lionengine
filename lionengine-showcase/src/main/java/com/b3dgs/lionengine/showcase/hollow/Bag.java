@@ -401,17 +401,6 @@ final class Bag
     }
 
     /**
-     * Returns the definition of an item.
-     *
-     * @param id Its id.
-     * @return The definition.
-     */
-    ItemDefinition getDefinition(String id)
-    {
-        return catalog.getDefinition(id);
-    }
-
-    /**
      * Returns the backpack.
      *
      * @return The backpack.

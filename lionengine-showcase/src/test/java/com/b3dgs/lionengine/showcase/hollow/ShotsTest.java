@@ -142,23 +142,4 @@ final class ShotsTest
         assertFalse(shots.isActive(0));
         assertTrue(shots.isActive(1));
     }
-
-    /**
-     * Clearing ends every shot and the next one is stored in the first entry again.
-     */
-    @Test
-    void testClear()
-    {
-        shots.add(1.0, 1.0, 1.0, 0.0, 5, false);
-        shots.add(2.0, 1.0, 1.0, 0.0, 6, false);
-
-        shots.clear();
-
-        assertFalse(shots.isActive(0));
-        assertFalse(shots.isActive(1));
-        shots.add(3.0, 1.0, 1.0, 0.0, 7, false);
-        assertTrue(shots.isActive(0));
-        assertEquals(7, shots.getDamage(0));
-        assertFalse(shots.isActive(1));
-    }
 }

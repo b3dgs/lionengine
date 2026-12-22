@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Viewport;
+import com.b3dgs.lionengine.showcase.Draw;
 
 /**
  * Places the sprites of the hollow in the frame: it turns the meters of the world into whole pixels of the map, from
@@ -152,13 +153,9 @@ final class Brush
      */
     CommandBuffer drawCentered(SpriteSheet sheet, int cell, double x, double y)
     {
-        return commands.add(sheet.getImage().getTexture(),
-                            sheet.getCellX(cell),
-                            sheet.getCellY(cell),
-                            sheet.getCellWidth(),
-                            sheet.getCellHeight())
-                       .position(screenX(x), screenY(y))
-                       .pivot((float) (sheet.getCellWidth() * HALF), (float) (sheet.getCellHeight() * HALF));
+        return Draw.cell(commands, sheet, cell)
+                   .position(screenX(x), screenY(y))
+                   .pivot((float) (sheet.getCellWidth() * HALF), (float) (sheet.getCellHeight() * HALF));
     }
 
     /**
@@ -172,12 +169,7 @@ final class Brush
      */
     CommandBuffer drawCorner(SpriteSheet sheet, int cell, double x, double y)
     {
-        return commands.add(sheet.getImage().getTexture(),
-                            sheet.getCellX(cell),
-                            sheet.getCellY(cell),
-                            sheet.getCellWidth(),
-                            sheet.getCellHeight())
-                       .position(screenX(x), screenY(y));
+        return Draw.cell(commands, sheet, cell).position(screenX(x), screenY(y));
     }
 
     /**

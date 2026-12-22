@@ -48,16 +48,6 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  */
 final class Plan
 {
-    /** Ground: grass. */
-    static final int GRASS = 0;
-    /** Ground: dirt. */
-    static final int DIRT = 1;
-    /** Ground: ash. */
-    static final int ASH = 2;
-    /** Ground: planks. */
-    static final int PLANKS = 3;
-    /** Ground: cobblestones. */
-    static final int COBBLE = 4;
     /** No tile in a cell. */
     private static final int NONE = -1;
     /** Middle of a cell, from its corner. */
@@ -80,66 +70,38 @@ final class Plan
     private static final int TREE = -1;
     /** A scattered dead tree, among the tiles. */
     private static final int DEAD_TREE = -2;
-    /** Draws under which a cell of a forest gets a tree, a bush, a stump, a rock, a dead tree. */
-    private static final int[] FOREST_ODDS =
+    /** What a forest scatters. */
+    private static final Chance[] FOREST_CHANCES =
     {
-        200, 250, 270, 290, 300
+        new Chance(200, TREE),
+        new Chance(250, Tiles.BUSH),
+        new Chance(270, Tiles.STUMP),
+        new Chance(290, Tiles.ROCK),
+        new Chance(300, DEAD_TREE)
     };
-    /** Draws under which a cell of a bleak land gets a dead tree, a rock, stones, bones, a stump. */
-    private static final int[] BLEAK_ODDS =
+    /** What a bleak land scatters. */
+    private static final Chance[] BLEAK_CHANCES =
     {
-        50, 70, 90, 110, 120
+        new Chance(50, DEAD_TREE),
+        new Chance(70, Tiles.ROCK),
+        new Chance(90, Tiles.STONES),
+        new Chance(110, Tiles.BONES),
+        new Chance(120, Tiles.STUMP)
     };
-    /** Draws under which a cell of the plain gets a tree, a dead tree, a rock, stones, a bush. */
-    private static final int[] PLAIN_ODDS =
+    /** What the plain scatters. */
+    private static final Chance[] PLAIN_CHANCES =
     {
-        40, 60, 80, 95, 115
+        new Chance(40, TREE),
+        new Chance(60, DEAD_TREE),
+        new Chance(80, Tiles.ROCK),
+        new Chance(95, Tiles.STONES),
+        new Chance(115, Tiles.BUSH)
     };
-    /** What a forest scatters, by draw: a tile, or a tree. */
-    private static final int[] FOREST_THINGS =
-    {
-        TREE, Tiles.BUSH, Tiles.STUMP, Tiles.ROCK, DEAD_TREE
-    };
-    /** What a bleak land scatters, by draw. */
-    private static final int[] BLEAK_THINGS =
-    {
-        DEAD_TREE, Tiles.ROCK, Tiles.STONES, Tiles.BONES, Tiles.STUMP
-    };
-    /** What the plain scatters, by draw. */
-    private static final int[] PLAIN_THINGS =
-    {
-        TREE, DEAD_TREE, Tiles.ROCK, Tiles.STONES, Tiles.BUSH
-    };
-    /** Choices of a grass tile: the plain ones most often, then each one with a detail once (ADR-0313). */
-    private static final int[] GRASSES = mix(new int[]
-    {
-        0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3
-    }, Tiles.GRASS_DETAILS, Tiles.GRASS_DETAIL_COUNT, 1);
     /** Choices of a grass tile of the bleak lands: the dry ones as often as the plain ones. */
-    private static final int[] BLEAK_GRASSES = mix(new int[]
+    private static final int[] BLEAK_GRASSES = Ground.mix(new int[]
     {
         0, 0, 0, 0, 1, 1, 2, 3
     }, Tiles.BLEAK_GRASSES, Tiles.VARIANT_COUNT, 2);
-    /** Choices of an inner dirt tile: the plain one as often as the variants together. */
-    private static final int[] DIRTS = mix(new int[]
-    {
-        Tiles.DIRT, Tiles.DIRT, Tiles.DIRT, Tiles.DIRT
-    }, Tiles.DIRT_VARIANTS, Tiles.VARIANT_COUNT, 1);
-    /** Choices of an inner ash tile. */
-    private static final int[] ASHES = mix(new int[]
-    {
-        Tiles.ASH, Tiles.ASH, Tiles.ASH, Tiles.ASH
-    }, Tiles.ASH_VARIANTS, Tiles.VARIANT_COUNT, 1);
-    /** Choices of a paving tile. */
-    private static final int[] COBBLES = mix(new int[]
-    {
-        Tiles.COBBLE, Tiles.COBBLE
-    }, Tiles.COBBLE_VARIANTS, Tiles.COBBLE_VARIANT_COUNT, 1);
-    /** Choices of a floor tile. */
-    private static final int[] FLOORS =
-    {
-        Tiles.PLANKS, Tiles.PLANKS, Tiles.PLANKS_VARIANT
-    };
     /** Horizontal move to each neighbor: north, east, south, west. */
     private static final int[] SIDE_X =
     {
@@ -149,11 +111,6 @@ final class Plan
     private static final int[] SIDE_Y =
     {
         1, 0, -1, 0
-    };
-    /** The plain tile of each ground, by kind: the tile the auto-tiling shapes, then the variants are drawn for. */
-    private static final int[] PLAIN =
-    {
-        Tiles.GRASS, Tiles.DIRT, Tiles.ASH, Tiles.PLANKS, Tiles.COBBLE
     };
     /** Draws of a place for a monster before giving up. */
     private static final int TRIES = 60;
@@ -173,7 +130,7 @@ final class Plan
     /** {@code true} for each tile that stops the walkers. */
     private final boolean[] solid;
     /** Ground of each cell. */
-    private final int[] kinds;
+    private final Ground[] grounds;
     /** Thing standing in each cell. */
     private final int[] things;
     /** Tile over the walkers in each cell. */
@@ -202,25 +159,6 @@ final class Plan
     private int startY;
 
     /**
-     * Builds a table of choices: plain tiles, then a run of variants.
-     *
-     * @param plain The plain tiles, each as many times as it is to be drawn.
-     * @param first The first variant.
-     * @param count The count of variants.
-     * @param times How many times each variant is in the table.
-     * @return The table.
-     */
-    private static int[] mix(int[] plain, int first, int count, int times)
-    {
-        final int[] choices = Arrays.copyOf(plain, plain.length + count * times);
-        for (int i = 0; i < count * times; i++)
-        {
-            choices[plain.length + i] = first + i % count;
-        }
-        return choices;
-    }
-
-    /**
      * Creates an empty plan: grass everywhere.
      *
      * @param width The width, in tiles.
@@ -239,7 +177,7 @@ final class Plan
             solid[tile] = tileset.getCollision(tile) == TileCollision.SOLID;
         }
         final int cells = width * height;
-        kinds = new int[cells];
+        grounds = new Ground[cells];
         things = new int[cells];
         tops = new int[cells];
         props = new PropKind[cells];
@@ -248,6 +186,7 @@ final class Plan
         mountain = new boolean[cells];
         reserved = new boolean[cells];
         reached = new boolean[cells];
+        Arrays.fill(grounds, Ground.GRASS);
         Arrays.fill(things, NONE);
         Arrays.fill(tops, NONE);
     }
@@ -298,16 +237,16 @@ final class Plan
      * @param top The last row.
      * @param kind The ground.
      */
-    void fill(int left, int bottom, int right, int top, int kind)
+    void fill(int left, int bottom, int right, int top, Ground kind)
     {
         for (int y = bottom; y <= top; y++)
         {
             for (int x = left; x <= right; x++)
             {
-                kinds[y * width + x] = kind;
-                reserved[y * width + x] = true;
+                grounds[y * width + x] = kind;
             }
         }
+        reserve(left, bottom, right, top);
     }
 
     /**
@@ -337,7 +276,7 @@ final class Plan
      * @param radius The radius, in tiles.
      * @param kind The ground.
      */
-    void disc(int centerX, int centerY, int radius, int kind)
+    void disc(int centerX, int centerY, int radius, Ground kind)
     {
         for (int y = centerY - radius; y <= centerY + radius; y++)
         {
@@ -365,13 +304,13 @@ final class Plan
     {
         for (int y = Math.min(fromY, toY); y <= Math.max(fromY, toY) + 1; y++)
         {
-            paint(fromX, y, DIRT);
-            paint(fromX + 1, y, DIRT);
+            paint(fromX, y, Ground.DIRT);
+            paint(fromX + 1, y, Ground.DIRT);
         }
         for (int x = Math.min(fromX, toX); x <= Math.max(fromX, toX) + 1; x++)
         {
-            paint(x, toY, DIRT);
-            paint(x, toY + 1, DIRT);
+            paint(x, toY, Ground.DIRT);
+            paint(x, toY + 1, Ground.DIRT);
         }
     }
 
@@ -382,12 +321,12 @@ final class Plan
      * @param y The row.
      * @param kind The ground.
      */
-    private void paint(int x, int y, int kind)
+    private void paint(int x, int y, Ground kind)
     {
         final int cell = y * width + x;
-        if (kinds[cell] == GRASS)
+        if (grounds[cell] == Ground.GRASS)
         {
-            kinds[cell] = kind;
+            grounds[cell] = kind;
         }
         reserved[cell] = true;
     }
@@ -503,7 +442,7 @@ final class Plan
     private boolean isBare(int cell)
     {
         final boolean empty = things[cell] == NONE && props[cell] == null && !walls[cell];
-        return empty && !reserved[cell] && !mountain[cell] && kinds[cell] == GRASS;
+        return empty && !reserved[cell] && !mountain[cell] && grounds[cell] == Ground.GRASS;
     }
 
     /**
@@ -522,15 +461,15 @@ final class Plan
                 final boolean bare = isBare(cell) && !water[cell];
                 if (bare && value(forests, x, y) > FOREST)
                 {
-                    scatter(cell, FOREST_ODDS, FOREST_THINGS);
+                    scatter(cell, FOREST_CHANCES);
                 }
                 else if (bare && value(bleaks, x, y) > BLEAK)
                 {
-                    scatter(cell, BLEAK_ODDS, BLEAK_THINGS);
+                    scatter(cell, BLEAK_CHANCES);
                 }
                 else if (bare)
                 {
-                    scatter(cell, PLAIN_ODDS, PLAIN_THINGS);
+                    scatter(cell, PLAIN_CHANCES);
                 }
             }
         }
@@ -540,23 +479,19 @@ final class Plan
      * Draws what stands on a bare cell.
      *
      * @param cell The cell.
-     * @param odds The draws under which each thing stands, in a thousand, increasing.
-     * @param choices The things: a tile, or a tree.
+     * @param chances The things that may stand there, by increasing draw.
      */
-    private void scatter(int cell, int[] odds, int[] choices)
+    private void scatter(int cell, Chance[] chances)
     {
         final int draw = random.nextInt(THOUSAND);
-        int choice = NONE;
-        for (int i = odds.length - 1; i >= 0; i--)
+        int choice = 0;
+        while (choice < chances.length && draw >= chances[choice].under())
         {
-            if (draw < odds[i])
-            {
-                choice = i;
-            }
+            choice++;
         }
-        if (choice != NONE)
+        if (choice < chances.length)
         {
-            final int thing = choices[choice];
+            final int thing = chances[choice].thing();
             if (thing >= 0)
             {
                 things[cell] = thing;
@@ -809,44 +744,14 @@ final class Plan
         {
             for (int x = 0; x < width; x++)
             {
-                final int kind = kinds[y * width + x];
-                if (ground.get(x, y) == PLAIN[kind])
+                final Ground kind = grounds[y * width + x];
+                if (ground.get(x, y) == kind.getPlain())
                 {
-                    ground.set(x, y, pick(getChoices(kind, x, y)));
+                    final boolean bleak = kind == Ground.GRASS && isBleak(x, y);
+                    ground.set(x, y, bleak ? BLEAK_GRASSES[random.nextInt(BLEAK_GRASSES.length)] : kind.draw(random));
                 }
             }
         }
-    }
-
-    /**
-     * Returns the choices of a ground tile.
-     *
-     * @param kind The ground.
-     * @param x The column.
-     * @param y The row.
-     * @return The choices, each as many times as it is to be drawn.
-     */
-    private int[] getChoices(int kind, int x, int y)
-    {
-        return switch (kind)
-        {
-            case GRASS -> isBleak(x, y) ? BLEAK_GRASSES : GRASSES;
-            case PLANKS -> FLOORS;
-            case COBBLE -> COBBLES;
-            case DIRT -> DIRTS;
-            default -> ASHES;
-        };
-    }
-
-    /**
-     * Draws a tile from a table of choices.
-     *
-     * @param choices The choices, each as many times as it is to be drawn.
-     * @return The tile.
-     */
-    private int pick(int[] choices)
-    {
-        return choices[random.nextInt(choices.length)];
     }
 
     /**
@@ -879,7 +784,7 @@ final class Plan
             for (int x = 0; x < width; x++)
             {
                 final int cell = y * width + x;
-                maps.get(0).set(x, y, PLAIN[kinds[cell]]);
+                maps.get(0).set(x, y, grounds[cell].getPlain());
                 final boolean mirrored = things[cell] == Tiles.CLIFF_TOP && (x + y) % 2 != 0;
                 set(maps.get(1), x, y, things[cell], mirrored ? TileOrientation.FLIP_HORIZONTAL : TileOrientation.NONE);
                 set(maps.get(2), x, y, tops[cell], TileOrientation.NONE);
@@ -914,5 +819,16 @@ final class Plan
         {
             map.set(x, y, tile, orientation);
         }
+    }
+
+    /**
+     * A thing a land scatters.
+     *
+     * @param under The draw, in a thousand, under which it stands, unless a thing before it in the list does.
+     * @param thing The thing: a tile, or a tree.
+     */
+    private record Chance(int under, int thing)
+    {
+        // Row of a table.
     }
 }

@@ -22,15 +22,15 @@ package com.b3dgs.lionengine.showcase.hollow;
 enum Kind
 {
     /** A skeleton: slow, sturdy, it roams far. */
-    SKELETON("skeleton", 30, 10, 1.9, true, false),
+    SKELETON("skeleton", 30, 10, 1.9, true),
     /** A skeleton in armor: slower, much sturdier, a heavy hand. */
-    KNIGHT("knight", 75, 17, 1.7, true, true),
+    KNIGHT("knight", 75, 17, 1.7, true),
     /** A goblin: quick and frail. */
-    GOBLIN("goblin", 18, 6, 3.1, false, false),
+    GOBLIN("goblin", 18, 6, 3.1, false),
     /** A goblin brute: quick enough, and it hits hard. */
-    BRUTE("brute", 48, 12, 2.7, false, true),
+    BRUTE("brute", 48, 12, 2.7, false),
     /** A troll: few, slow, and far stronger than the others; no blow throws it back (ADR-0188). */
-    TROLL("troll", 240, 34, 1.3, false, false);
+    TROLL("troll", 240, 34, 1.3, false);
 
     /**
      * Returns the kind of a name of the level.
@@ -61,8 +61,6 @@ enum Kind
     private final double speed;
     /** {@code true} for the skeletons. */
     private final boolean bony;
-    /** {@code true} for the stronger of the two of its family, drawn with the color template of its sheet. */
-    private final boolean elite;
 
     /**
      * Creates a kind.
@@ -72,16 +70,14 @@ enum Kind
      * @param damage The damage of its blows.
      * @param speed Its speed, in meters per second.
      * @param bony {@code true} for a skeleton.
-     * @param elite {@code true} for the stronger one of its family.
      */
-    Kind(String label, int health, int damage, double speed, boolean bony, boolean elite)
+    Kind(String label, int health, int damage, double speed, boolean bony)
     {
         this.label = label;
         this.health = health;
         this.damage = damage;
         this.speed = speed;
         this.bony = bony;
-        this.elite = elite;
     }
 
     /**
@@ -211,15 +207,5 @@ enum Kind
     boolean isBony()
     {
         return bony;
-    }
-
-    /**
-     * Tells whether this is the stronger kind of its family.
-     *
-     * @return {@code true} for a knight or a brute.
-     */
-    boolean isElite()
-    {
-        return elite;
     }
 }

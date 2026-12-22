@@ -258,7 +258,7 @@ final class GameTest
     @Test
     void testMenu()
     {
-        assertEquals(MenuEntry.PLAY, menu().getChosen());
+        assertEquals(Options.PLAY, menu().getSelected());
         assertEquals(Game.WIDTH * 2, platform.getSurfaceWidth());
         assertFalse(renderer.getLastFrame().isEmpty());
         assertEquals(1, audio.getStreams().size());
@@ -266,13 +266,13 @@ final class GameTest
 
         tap(Key.DOWN);
 
-        assertEquals(MenuEntry.OPTIONS, menu().getChosen());
+        assertEquals(Options.OPTIONS, menu().getSelected());
         assertEquals(played + 1, audio.getPlayed().size());
 
         tap(Key.UP, 2);
-        assertEquals(MenuEntry.SHIELDS, menu().getChosen());
+        assertEquals(Options.SHIELDS, menu().getSelected());
         tap(Key.UP);
-        assertEquals(MenuEntry.QUIT, menu().getChosen());
+        assertEquals(Options.QUIT, menu().getSelected());
     }
 
     /**
@@ -308,7 +308,7 @@ final class GameTest
         assertTrue(menu.isMain());
         assertTrue(menu.getFrame()[3] >= menu.getMainBounds()[1]);
         assertTrue(menu.getFrame()[1] <= menu.getMainBounds()[0]);
-        assertEquals(MenuEntry.OPTIONS, menu.getChosen());
+        assertEquals(Options.OPTIONS, menu.getSelected());
     }
 
     /**
@@ -367,38 +367,38 @@ final class GameTest
         final int played = audio.getPlayed().size();
         tap(Key.RIGHT);
         assertEquals(played, audio.getPlayed().size());
-        assertEquals("", menu.getValue(MenuEntry.PLAY));
-        assertEquals("PLAY", menu.getLabel(MenuEntry.PLAY));
+        assertEquals("", Options.PLAY.getValue(game));
+        assertEquals("PLAY", Options.PLAY.getLabel(game));
 
         tap(Key.UP);
         tap(Key.RIGHT, 2);
         assertEquals(Tuning.MAX_SHIELDS, game.getSettings().getShields());
-        assertEquals("5", menu.getValue(MenuEntry.SHIELDS));
+        assertEquals("5", Options.SHIELDS.getValue(game));
         tap(Key.ENTER);
         assertEquals(1, game.getSettings().getShields());
         tap(Key.LEFT);
         assertEquals(Tuning.MAX_SHIELDS, game.getSettings().getShields());
 
         tap(Key.DOWN, 2);
-        assertEquals(MenuEntry.OPTIONS, menu.getChosen());
+        assertEquals(Options.OPTIONS, menu.getSelected());
         tap(Key.ENTER);
         assertFalse(menu.isMain());
-        assertEquals(MenuEntry.DISPLAY, menu.getChosen());
+        assertEquals(Options.DISPLAY, menu.getSelected());
         tap(Key.DOWN, 2);
-        assertEquals(MenuEntry.CRT, menu.getChosen());
-        assertEquals("OFF", menu.getValue(MenuEntry.CRT));
+        assertEquals(Options.CRT, menu.getSelected());
+        assertEquals("OFF", Options.CRT.getValue(game));
         tap(Key.RIGHT);
         assertTrue(game.getDisplay().isCrtOn());
-        assertEquals("ON", menu.getValue(MenuEntry.CRT));
+        assertEquals("ON", Options.CRT.getValue(game));
 
         tap(Key.DOWN);
         tap(Key.LEFT);
         assertEquals(5, game.getSettings().getMusic());
-        assertEquals("5", menu.getValue(MenuEntry.MUSIC));
+        assertEquals("5", Options.MUSIC.getValue(game));
         tap(Key.DOWN);
         tap(Key.RIGHT, 3);
         assertEquals(0, game.getSettings().getEffects());
-        assertEquals("0", menu.getValue(MenuEntry.EFFECTS));
+        assertEquals("0", Options.EFFECTS.getValue(game));
     }
 
     /**
@@ -411,22 +411,22 @@ final class GameTest
         final MenuScene menu = menu();
         tap(Key.DOWN);
         tap(Key.ENTER);
-        assertEquals(MenuEntry.DISPLAY, menu.getChosen());
-        assertEquals(game.getDisplay().getScreenLabel(game.getStrings()), menu.getValue(MenuEntry.DISPLAY));
-        assertEquals(game.getDisplay().getResolutionLabel(game.getStrings()), menu.getValue(MenuEntry.RESOLUTION));
+        assertEquals(Options.DISPLAY, menu.getSelected());
+        assertEquals(game.getDisplay().getScreenLabel(game.getStrings()), Options.DISPLAY.getValue(game));
+        assertEquals(game.getDisplay().getResolutionLabel(game.getStrings()), Options.RESOLUTION.getValue(game));
 
         tap(Key.RIGHT);
-        assertFalse(menu.isActive(MenuEntry.RESOLUTION));
+        assertFalse(Options.RESOLUTION.isActive(game));
         tap(Key.DOWN);
-        assertEquals(MenuEntry.CRT, menu.getChosen());
+        assertEquals(Options.CRT, menu.getSelected());
 
         tap(Key.UP);
         tap(Key.RIGHT);
         assertEquals(ScreenMode.FULL_SCREEN, platform.getEffectiveResult().effective().screenMode());
         tap(Key.DOWN);
-        assertEquals(MenuEntry.RESOLUTION, menu.getChosen());
+        assertEquals(Options.RESOLUTION, menu.getSelected());
         tap(Key.RIGHT);
-        assertTrue(menu.isActive(MenuEntry.RESOLUTION));
+        assertTrue(Options.RESOLUTION.isActive(game));
     }
 
     /**
@@ -438,7 +438,7 @@ final class GameTest
         final InputState input = game.getInput();
         input.setPointer(0, Game.WIDTH / 2.0, SHIELDS_ROW_Y, true);
         frames(2);
-        assertEquals(MenuEntry.SHIELDS, menu().getChosen());
+        assertEquals(Options.SHIELDS, menu().getSelected());
 
         tap(PointerButton.LEFT);
 
@@ -459,8 +459,8 @@ final class GameTest
         final MenuScene menu = assertInstanceOf(MenuScene.class, plain.getScenes().getActive());
 
         assertEquals(4, menu.size());
-        assertFalse(menu.isShown(MenuEntry.CRT));
-        assertTrue(menu.isShown(MenuEntry.DISPLAY));
+        assertFalse(Options.CRT.isAvailable(plain));
+        assertTrue(Options.DISPLAY.isAvailable(plain));
         plain.close();
     }
 
@@ -681,7 +681,7 @@ final class GameTest
         frames(1);
         pad.tap(GamepadButton.DPAD_DOWN);
         frames(2);
-        assertEquals(MenuEntry.OPTIONS, menu().getChosen());
+        assertEquals(Options.OPTIONS, menu().getSelected());
         pad.tap(GamepadButton.DPAD_UP);
         frames(2);
         pad.tap(GamepadButton.A);
@@ -706,7 +706,7 @@ final class GameTest
         assertTrue(scene().isPaused());
         pad.tap(GamepadButton.B);
         frames(2);
-        assertEquals(MenuEntry.PLAY, menu().getChosen());
+        assertEquals(Options.PLAY, menu().getSelected());
     }
 
     /**
@@ -735,7 +735,7 @@ final class GameTest
         assertTrue(moth(stage).getX() > x);
 
         tap(Key.ESCAPE);
-        assertEquals(MenuEntry.PLAY, menu().getChosen());
+        assertEquals(Options.PLAY, menu().getSelected());
     }
 
     /**
@@ -933,7 +933,7 @@ final class GameTest
     {
         final int texture = game.getAssets().getWhite().getTexture();
         tap(Key.DOWN, 2);
-        assertEquals(MenuEntry.QUIT, menu().getChosen());
+        assertEquals(Options.QUIT, menu().getSelected());
         game.getInput().press(Key.ENTER);
         frames(1);
         assertThrows(IllegalStateException.class, platform::iterate);

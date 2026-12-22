@@ -21,7 +21,6 @@ import java.util.Collections;
 import java.util.List;
 
 import com.b3dgs.lionengine.graphics.SheetGroup;
-import com.b3dgs.lionengine.pathfinding.PathGrid;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileCollision;
@@ -36,7 +35,7 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  *
  * <p>
  * The layer {@value #GROUND_LAYER} is the ground, drawn first; {@value #THINGS_LAYER} is what stands on it, and its
- * solid tiles stop the walkers (it is the shape query of the collision and the grid of the paths);
+ * solid tiles stop the walkers (the {@link Field} of each hunt reads them);
  * {@value #TOPS_LAYER} is what rises above the walkers, tree tops, wall tops and peaks, drawn over them. The object
  * layer gives the {@code start} of the soldier, each first {@code monster}, each {@code lair} monsters come out of
  * later and each {@code prop} (a tree, a barrel, a fire, ADR-0188), the last three with their {@code kind}. Positions
@@ -67,7 +66,7 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * cliffs are the other half mirrored left to right (REQ-MAP-012).
  * </p>
  */
-final class Level implements PathGrid
+final class Level
 {
     /** The level of the game. */
     static final ResourceKey MAP = new ResourceKey("levels/hollow.tmj");
@@ -263,9 +262,6 @@ final class Level implements PathGrid
         {
             root(prop);
         }
-        ground.setLayer(View.GROUND_LAYER);
-        things.setLayer(View.THING_LAYER);
-        tops.setLayer(View.TOP_LAYER);
     }
 
     /**
@@ -307,20 +303,44 @@ final class Level implements PathGrid
         layers.close();
     }
 
-    @Override
-    public int getWidth()
+    /**
+     * Returns the width of the level.
+     *
+     * @return The width, in tiles.
+     */
+    int getWidth()
     {
         return width;
     }
 
-    @Override
-    public int getHeight()
+    /**
+     * Returns the height of the level.
+     *
+     * @return The height, in tiles.
+     */
+    int getHeight()
     {
         return height;
     }
 
-    @Override
-    public boolean isPassable(int x, int y)
+    /**
+     * Copies the cells a walker can enter when a hunt starts, for the {@link Field} of the hunt, which changes them.
+     *
+     * @return The cells, row by row from the bottom.
+     */
+    boolean[] copyPassable()
+    {
+        return passable.clone();
+    }
+
+    /**
+     * Tells whether a walker can enter a cell of the map.
+     *
+     * @param x The column, inside the map.
+     * @param y The row, from the bottom, inside the map.
+     * @return {@code true} if nothing solid stands in it.
+     */
+    boolean isPassable(int x, int y)
     {
         return passable[y * width + x];
     }

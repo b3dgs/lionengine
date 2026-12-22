@@ -108,12 +108,23 @@ final class BattleTest
      */
     private void fight(int target)
     {
+        fight(target, Tuning.DEFAULT_LOOT);
+    }
+
+    /**
+     * Starts a fight in a world without monsters, with a share of the loot.
+     *
+     * @param target The monsters to slay.
+     * @param loot The share of the loot, in percent.
+     */
+    private void fight(int target, int loot)
+    {
         realm = new Realm(assets.getLevel(), SEED);
         bag = new Bag(assets.getWares().getCatalog());
         effects = new Effects();
         soldier = new Soldier();
         orders = new Orders();
-        battle = new Battle(assets.getLevel(), realm, bag, effects, target);
+        battle = new Battle(assets.getLevel(), realm, bag, effects, target, loot);
         splashes = battle.getSplashes();
         seen = 0;
     }
@@ -337,13 +348,13 @@ final class BattleTest
     @Test
     void testGuardFormula()
     {
-        assertEquals(20, Battle.damage(20, 0, Soldier.OPEN));
-        assertEquals(10, Battle.damage(20, 0, Soldier.GUARDED));
-        assertEquals(0, Battle.damage(20, 0, Soldier.PARRIED));
-        assertEquals(10, Battle.damage(20, 12, Soldier.OPEN));
-        assertEquals(5, Battle.damage(20, 12, Soldier.GUARDED));
-        assertEquals(1, Battle.damage(1, 0, Soldier.GUARDED));
-        assertEquals(1, Battle.damage(1, 12, Soldier.GUARDED));
+        assertEquals(20, Battle.damage(20, 0, Soldier.Block.OPEN));
+        assertEquals(10, Battle.damage(20, 0, Soldier.Block.GUARDED));
+        assertEquals(0, Battle.damage(20, 0, Soldier.Block.PARRIED));
+        assertEquals(10, Battle.damage(20, 12, Soldier.Block.OPEN));
+        assertEquals(5, Battle.damage(20, 12, Soldier.Block.GUARDED));
+        assertEquals(1, Battle.damage(1, 0, Soldier.Block.GUARDED));
+        assertEquals(1, Battle.damage(1, 12, Soldier.Block.GUARDED));
     }
 
     /**
@@ -695,7 +706,8 @@ final class BattleTest
         {
             final Transformable place = realm.getPosition(monsters.getId(i));
             assertTrue(Math.hypot(place.getX() - near.x(), place.getY() - near.y()) > Tuning.RESPAWN_DISTANCE);
-            elites += realm.getMonster(monsters.getId(i)).getKind().isElite() ? 1 : 0;
+            final Kind kind = realm.getMonster(monsters.getId(i)).getKind();
+            elites += kind.getElite() == kind ? 1 : 0;
         }
         assertTrue(elites > 0);
         assertTrue(elites < Tuning.MAX_MONSTERS);
@@ -1020,7 +1032,7 @@ final class BattleTest
         {
             for (int x = 2; x < level.getWidth() - 6 && !done; x++)
             {
-                final boolean lake = !level.getThings().isEmpty(x, y) && Tiles.isWater(level.getThings().get(x, y));
+                final boolean lake = !level.getThings().isEmpty(x, y) && TilesTest.isWater(level.getThings().get(x, y));
                 final boolean shore = field.isFree(x - 1, y) && field.isFree(x - 2, y);
                 if (lake && shore)
                 {
@@ -1063,7 +1075,7 @@ final class BattleTest
             clear &= field.queryWalls(new Box(x, row + 0.5, POINT, POINT), new Box[0]) == 0
                      && field.getBarrel(x, row + 0.5, 0.5) < 0;
             water |= !assets.getLevel().getThings().isEmpty(column, row)
-                     && Tiles.isWater(assets.getLevel().getThings().get(column, row));
+                     && TilesTest.isWater(assets.getLevel().getThings().get(column, row));
         }
         return clear && water;
     }
@@ -1084,7 +1096,7 @@ final class BattleTest
         fire(5.0, 0.0);
         assertEquals(0, seen & Events.SHOOT);
         assertEquals(0, flying());
-        assertEquals(5, bag.getBackpack().count(bag.getDefinition(Bag.ARROW)));
+        assertEquals(5, bag.getBackpack().count(assets.getWares().getCatalog().getDefinition(Bag.ARROW)));
     }
 
     /**
@@ -1184,8 +1196,7 @@ final class BattleTest
      */
     private int breakAll(int rate)
     {
-        fight(20);
-        battle.setLoot(rate);
+        fight(20, rate);
         wield("battle_axe");
         final Field field = realm.getField();
         int barrels = 0;

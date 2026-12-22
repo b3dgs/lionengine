@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.showcase.hollow;
 /**
  * The places where something was struck during the last step, told by the rules to the drawing: blood where a blow
  * lands, bone shards where it strikes a skeleton and splinters where a barrel breaks. The rules stay free of any
- * image; {@link Gore} throws the particles of each splash. A fixed list, emptied at the start of each step, so that
+ * image; the drawing throws the particles of each splash. A fixed list, emptied at the start of each step, so that
  * nothing is allocated.
  */
 final class Splashes

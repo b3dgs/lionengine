@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -156,13 +157,9 @@ final class View
         brush.aim(camera, factor);
         commands.setViewport(brush.getViewport());
         final Level level = stage.getLevel();
-        final int x = brush.getPixelX();
-        final int y = brush.getPixelY();
-        final int width = brush.getWidth();
-        final int height = brush.getHeight();
-        level.getGround().render(commands, x, y, width, height);
-        level.getThings().render(commands, x, y, width, height);
-        level.getTops().render(commands, x, y, width, height);
+        renderTiles(level.getGround(), GROUND_LAYER);
+        renderTiles(level.getThings(), THING_LAYER);
+        renderTiles(level.getTops(), TOP_LAYER);
         final Realm realm = stage.getRealm();
         scenery.renderGround(realm.getField());
         count = 0;
@@ -176,8 +173,20 @@ final class View
         renderStanding(stage);
         renderShots(stage.getShots());
         renderEffects(stage.getEffects());
-        particles.render(commands, brush.getScale(), -x, brush.getTop(), factor);
+        particles.render(commands, brush.getScale(), -brush.getPixelX(), brush.getTop(), factor);
         commands.resetViewport();
+    }
+
+    /**
+     * Draws a tile layer of the level, the part in the frame.
+     *
+     * @param map The tiles.
+     * @param layer The layer they are drawn on.
+     */
+    private void renderTiles(TileMap map, int layer)
+    {
+        map.setLayer(layer);
+        map.render(commands, brush.getPixelX(), brush.getPixelY(), brush.getWidth(), brush.getHeight());
     }
 
     /**
@@ -392,32 +401,13 @@ final class View
             brush.drawCentered(assets.getShadows(), Scenery.SHADOW_SMALL, x, position.getY() - LOOT_SHADOW)
                  .alpha(SHADE)
                  .layer(ACTOR_LAYER);
-            brush.drawCentered(sheet, cellOf(loot.getItem().getDefinition()), x, y).layer(ACTOR_LAYER);
+            brush.drawCentered(sheet, definitions.indexOf(loot.getItem().getDefinition()), x, y).layer(ACTOR_LAYER);
             final double phase = (age + i * GLINT_SHIFT) % GLINT_PERIOD;
             if (phase < glintTime)
             {
                 brush.drawCentered(effects, Brush.frame(glint, phase), x, y).layer(ACTOR_LAYER);
             }
         }
-    }
-
-    /**
-     * Returns the cell of an item in the loot sheet.
-     *
-     * @param definition The definition of the item.
-     * @return Its index in the catalog.
-     */
-    private int cellOf(ItemDefinition definition)
-    {
-        int cell = 0;
-        for (int i = 0; i < definitions.size(); i++)
-        {
-            if (definitions.get(i) == definition)
-            {
-                cell = i;
-            }
-        }
-        return cell;
     }
 
     /**

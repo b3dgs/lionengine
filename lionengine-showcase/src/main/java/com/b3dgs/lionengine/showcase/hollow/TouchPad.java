@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.PinchGesture;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.TouchButtons;
@@ -321,7 +322,7 @@ final class TouchPad
     }
 
     /**
-     * Tells whether a place is on a button shown.
+     * Tells whether a place is on a button shown, or on the middle of the pad, which no strip covers.
      *
      * @param x The horizontal position, in pixels.
      * @param y The vertical position, in pixels.
@@ -329,29 +330,9 @@ final class TouchPad
      */
     private boolean isOnButton(double x, double y)
     {
-        final boolean fixed = contains(x, y, PAD_LEFT, PAD_TOP, PAD, PAD)
-                              || contains(x, y, RUN_LEFT, RUN_TOP, RUN_WIDTH, RUN_HEIGHT)
-                              || contains(x, y, PAUSE_LEFT, PAUSE_TOP, PAUSE_SIDE, PAUSE_SIDE);
-        final boolean shown = contains(x, y, INFO_LEFT, INFO_TOP, INFO_WIDTH, INFO_HEIGHT)
-                              || contains(x, y, SPLIT_LEFT, SPLIT_TOP, SPLIT_WIDTH, SPLIT_HEIGHT);
-        return fixed || infoShown && shown;
-    }
-
-    /**
-     * Tells whether a rectangle contains a place.
-     *
-     * @param x The horizontal position, in pixels.
-     * @param y The vertical position, in pixels.
-     * @param rectX The left edge, in pixels.
-     * @param rectY The top edge, in pixels.
-     * @param width The width, in pixels.
-     * @param height The height, in pixels.
-     * @return {@code true} if inside, edges included.
-     */
-    private static boolean contains(double x, double y, int rectX, int rectY, int width, int height)
-    {
-        final boolean horizontal = x >= rectX && x <= rectX + width;
-        return horizontal && y >= rectY && y <= rectY + height;
+        final boolean column = x >= PAD_LEFT && x <= PAD_LEFT + PAD;
+        final boolean pad = column && y >= PAD_TOP && y <= PAD_TOP + PAD;
+        return pad || buttons.isOnButton(x, y) || infoShown && info.isOnButton(x, y);
     }
 
     /**
@@ -514,16 +495,6 @@ final class TouchPad
      */
     private static void mark(CommandBuffer commands, Image white, int left, int top)
     {
-        final float scaleX = (float) ((double) INFO_WIDTH / white.getWidth());
-        final float scaleY = (float) ((double) INFO_HEIGHT / white.getHeight());
-        commands.add(white.getTexture(),
-                     white.getTextureX(),
-                     white.getTextureY(),
-                     white.getWidth(),
-                     white.getHeight())
-                .position((float) left, (float) top)
-                .scale(scaleX, scaleY)
-                .alpha(MARK)
-                .layer(LAYER);
+        Draw.bar(commands, white, left, top, INFO_WIDTH, INFO_HEIGHT).alpha(MARK).layer(LAYER);
     }
 }

@@ -42,6 +42,7 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
 import com.b3dgs.lionengine.showcase.GameIcon;
+import com.b3dgs.lionengine.showcase.MenuOption;
 
 /**
  * Launches the game through the {@link DesktopLauncher} in a real window, once on each desktop platform: the platform
@@ -302,15 +303,15 @@ final class LaunchTest
     private static boolean select(VirtualGamepad pad, Game running)
     {
         final MenuScene menu = (MenuScene) running.getScenes().getActive();
-        for (int i = 0; i < MAX_STEPS && menu.getSelected() != Option.PLAY; i++)
+        for (int i = 0; i < MAX_STEPS && menu.getSelected() != Options.PLAY; i++)
         {
-            final Option before = menu.getSelected();
+            final MenuOption<Game> before = menu.getSelected();
             pad.press(GamepadButton.DPAD_DOWN);
             await(() -> menu.getSelected() != before);
             pad.release(GamepadButton.DPAD_DOWN);
             LockSupport.parkNanos(RELEASE_NANOS);
         }
-        return menu.getSelected() == Option.PLAY;
+        return menu.getSelected() == Options.PLAY;
     }
 
     /**

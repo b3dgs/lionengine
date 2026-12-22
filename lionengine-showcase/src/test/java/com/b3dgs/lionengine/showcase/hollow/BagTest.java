@@ -416,7 +416,7 @@ final class BagTest
     }
 
     /**
-     * An item is created from the catalog, and a definition is found by its id.
+     * An item is created from the catalog by its id.
      */
     @Test
     void testCreate()
@@ -424,7 +424,7 @@ final class BagTest
         final Item item = bag.create(IRON_SWORD, 1);
 
         assertEquals(IRON_SWORD, item.getDefinition().getId());
-        assertSame(item.getDefinition(), bag.getDefinition(IRON_SWORD));
+        assertSame(item.getDefinition(), assets.getWares().getCatalog().getDefinition(IRON_SWORD));
         assertFalse(item.hasInventory());
     }
 

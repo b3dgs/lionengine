@@ -30,14 +30,6 @@ final class Tuning
 {
     /** Width of the world the frame shows at zoom 1, in meters. */
     static final double VIEW_WIDTH = 20.0;
-    /** Factor of a zoom in, divisor of a zoom out, for each press or notch of the wheel (ADR-0352). */
-    static final double ZOOM_STEP = 1.25;
-    /** Lowest zoom, the widest view: one step out of zoom 1, 25 meters across. */
-    static final double ZOOM_MIN = 1.0 / ZOOM_STEP;
-    /** Highest zoom, the closest view: three steps in from zoom 1, about 2, 10.24 meters across. */
-    static final double ZOOM_MAX = ZOOM_STEP * ZOOM_STEP * ZOOM_STEP;
-    /** Time the camera takes to reach the zoom asked, in seconds. */
-    static final double ZOOM_TIME = 0.15;
     /** Width of the box of a walker, at its feet. */
     static final double BODY_WIDTH = 0.5;
     /** Height of the box of a walker, at its feet. */
@@ -189,14 +181,6 @@ final class Tuning
     static final double READY_TIME = 1.2;
     /** Time after the end of a hunt before a press leaves it. */
     static final double OVER_TIME = 1.5;
-    /** Amplitude of the shake of the camera when the soldier is struck, in meters. */
-    static final double SHAKE_AMPLITUDE = 0.18;
-    /** Frequency of the shake, in hertz. */
-    static final double SHAKE_FREQUENCY = 28.0;
-    /** Duration of the shake. */
-    static final double SHAKE_TIME = 0.25;
-    /** Opacity of the red flash when the soldier is struck. */
-    static final double FLASH_ALPHA = 0.28;
     /** Columns of the backpack. */
     static final int BACKPACK_COLUMNS = 8;
     /** Rows of the backpack. */

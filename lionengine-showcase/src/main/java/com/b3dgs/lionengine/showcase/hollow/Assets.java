@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.hollow;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,58 +60,6 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  */
 final class Assets
 {
-    /** Sound of a swing. */
-    static final ResourceKey SWING = new ResourceKey("sounds/swing.wav");
-    /** Sound of a blow on a monster. */
-    static final ResourceKey HIT = new ResourceKey("sounds/hit.wav");
-    /** Sound of a blow on the soldier. */
-    static final ResourceKey HURT = new ResourceKey("sounds/hurt.wav");
-    /** Sound of a monster slain. */
-    static final ResourceKey SLAIN = new ResourceKey("sounds/slain.wav");
-    /** Sound of an item falling on the ground. */
-    static final ResourceKey DROP = new ResourceKey("sounds/drop.wav");
-    /** Sound of an item picked up. */
-    static final ResourceKey PICKUP = new ResourceKey("sounds/pickup.wav");
-    /** Sound of gold picked up. */
-    static final ResourceKey GOLD = new ResourceKey("sounds/gold.wav");
-    /** Sound of a thing worn or taken off. */
-    static final ResourceKey EQUIP = new ResourceKey("sounds/equip.wav");
-    /** Sound of a flask drunk. */
-    static final ResourceKey DRINK = new ResourceKey("sounds/drink.wav");
-    /** Sound of the backpack opened. */
-    static final ResourceKey OPEN = new ResourceKey("sounds/open.wav");
-    /** Sound of the backpack closed. */
-    static final ResourceKey CLOSE = new ResourceKey("sounds/close.wav");
-    /** Sound of the soldier out of breath. */
-    static final ResourceKey TIRED = new ResourceKey("sounds/tired.wav");
-    /** Sound of an action refused. */
-    static final ResourceKey REFUSE = new ResourceKey("sounds/refuse.wav");
-    /** Sound of a monster seeing the soldier. */
-    static final ResourceKey GROWL = new ResourceKey("sounds/growl.wav");
-    /** Sound of a hunt starting. */
-    static final ResourceKey START = new ResourceKey("sounds/start.wav");
-    /** Sound of the hollow cleansed. */
-    static final ResourceKey VICTORY = new ResourceKey("sounds/victory.wav");
-    /** Sound of the soldier fallen. */
-    static final ResourceKey DEFEAT = new ResourceKey("sounds/defeat.wav");
-    /** Sound of an arrow leaving a bow. */
-    static final ResourceKey SHOOT = new ResourceKey("sounds/shoot.wav");
-    /** Sound of a barrel broken. */
-    static final ResourceKey BREAK = new ResourceKey("sounds/break.wav");
-    /** Sound of the soldier burnt. */
-    static final ResourceKey BURN = new ResourceKey("sounds/burn.wav");
-    /** Sound of the rain. */
-    static final ResourceKey RAIN = new ResourceKey("sounds/rain.wav");
-    /** Sound of the thunder. */
-    static final ResourceKey THUNDER = new ResourceKey("sounds/thunder.wav");
-    /** Sound of the wind. */
-    static final ResourceKey WIND = new ResourceKey("sounds/wind.wav");
-    /** Sound of a fire. */
-    static final ResourceKey FIRE = new ResourceKey("sounds/fire.wav");
-    /** Sound of a menu choice. */
-    static final ResourceKey MENU = new ResourceKey("sounds/menu.wav");
-    /** Music. */
-    static final ResourceKey MUSIC = new ResourceKey("sounds/music.ogg");
     /** Layer of the texts and of the display. */
     static final int TEXT_LAYER = 10;
     /** Maximum page side in pixels to pack all eight views and equipment layers together. */
@@ -230,22 +179,30 @@ final class Assets
 
     /** The sheets. */
     private final SheetGroup sheets;
-    /** The skeleton sheet. */
-    private final SpriteSheet skeletonSheet;
-    /** The goblin sheet. */
-    private final SpriteSheet goblinSheet;
-    /** The troll sheet. */
-    private final SpriteSheet trollSheet;
-    /** The sheets of the scenery: the trees, the barrel, the fire and the shadows. */
-    private final List<SpriteSheet> scenery;
+    /** The sheet of each kind of monster: its cells and its animations. */
+    private final Map<Kind, SpriteSheet> monsterSheets = new EnumMap<>(Kind.class);
+    /** The image of each kind of monster: the one of its sheet, or the one baked with its colors. */
+    private final Map<Kind, Image> monsterImages = new EnumMap<>(Kind.class);
+    /** The tree sheet. */
+    private final SpriteSheet treeSheet;
+    /** The barrel sheet. */
+    private final SpriteSheet propSheet;
+    /** The fire sheet. */
+    private final SpriteSheet fireSheet;
+    /** The shadow sheet. */
+    private final SpriteSheet shadowSheet;
     /** The image of each thing the soldier wears, by item id, laid out as the sheet of its body. */
     private final Map<String, Image> worn = new HashMap<>();
     /** The layers the random hollows are drawn in. */
     private final List<TileMap> wilds;
-    /** The baked images: the knight and the brute. */
-    private final Image[] variants;
-    /** The images that are not sheets: the title, the backdrop, the gauge and the white pixel. */
-    private final Image[] images;
+    /** The title image. */
+    private final Image title;
+    /** The backdrop of the menu. */
+    private final Image backdrop;
+    /** The frame of a gauge. */
+    private final Image gauge;
+    /** The white pixel. */
+    private final Image white;
     /** The soldier sheet. */
     private final SpriteSheet soldierSheet;
     /** The effect sheet. */
@@ -284,13 +241,11 @@ final class Assets
         sheets = new SheetGroup(cache);
         final SheetLoader loader = new SheetLoader(resources);
         soldierSheet = loader.load(sheets, SOLDIER);
-        skeletonSheet = loader.load(sheets, SKELETON);
-        goblinSheet = loader.load(sheets, GOBLIN);
-        trollSheet = loader.load(sheets, TROLL);
-        scenery = List.of(loader.load(sheets, TREES),
-                          loader.load(sheets, PROPS),
-                          loader.load(sheets, FIRES),
-                          loader.load(sheets, SHADOWS));
+        loadMonsters(loader);
+        treeSheet = loader.load(sheets, TREES);
+        propSheet = loader.load(sheets, PROPS);
+        fireSheet = loader.load(sheets, FIRES);
+        shadowSheet = loader.load(sheets, SHADOWS);
         for (final String id : WEARABLE)
         {
             worn.put(id, cache.load(worn(id)));
@@ -299,22 +254,60 @@ final class Assets
         lootSheet = loader.load(sheets, LOOT);
         iconSheet = loader.load(sheets, ICONS);
         cursorSheet = loader.load(sheets, CURSOR);
-        variants = new Image[]
-        {
-            cache.bake(skeletonSheet.getImage(), ColorTransform.NONE.withMapping(skeletonSheet.getTemplate(KNIGHT))),
-            cache.bake(goblinSheet.getImage(), ColorTransform.NONE.withMapping(goblinSheet.getTemplate(BRUTE)))
-        };
         speck = sheets.add(SPECK_ID, WHITE, Particles.SPECK);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
         bitmapFont.setLayer(TEXT_LAYER);
-        images = new Image[]
-        {
-            cache.load(TITLE), cache.load(BACKDROP), cache.load(GAUGE), cache.load(WHITE)
-        };
+        title = cache.load(TITLE);
+        backdrop = cache.load(BACKDROP);
+        gauge = cache.load(GAUGE);
+        white = cache.load(WHITE);
         hollow = Level.load(resources, sheets);
         wilds = Wilds.layers(sheets, hollow.getThings().getTileset());
         wares = Wares.load(resources, cache, bitmapFont);
         flash = new ScreenFlash(textures);
+    }
+
+    /**
+     * Loads the sheets of the monsters and bakes the images of the knight and the brute, drawn with the sheets of the
+     * skeleton and the goblin.
+     *
+     * @param loader The loader of the sheets.
+     */
+    private void loadMonsters(SheetLoader loader)
+    {
+        final SpriteSheet skeleton = loader.load(sheets, SKELETON);
+        final SpriteSheet goblin = loader.load(sheets, GOBLIN);
+        final SpriteSheet troll = loader.load(sheets, TROLL);
+        addMonster(Kind.SKELETON, skeleton, skeleton.getImage());
+        addMonster(Kind.KNIGHT, skeleton, bake(skeleton, KNIGHT));
+        addMonster(Kind.GOBLIN, goblin, goblin.getImage());
+        addMonster(Kind.BRUTE, goblin, bake(goblin, BRUTE));
+        addMonster(Kind.TROLL, troll, troll.getImage());
+    }
+
+    /**
+     * Keeps the sheet and the image of a kind of monster.
+     *
+     * @param kind The kind.
+     * @param sheet Its sheet.
+     * @param image Its image, laid out as its sheet.
+     */
+    private void addMonster(Kind kind, SpriteSheet sheet, Image image)
+    {
+        monsterSheets.put(kind, sheet);
+        monsterImages.put(kind, image);
+    }
+
+    /**
+     * Bakes the image of a sheet with one of its color templates.
+     *
+     * @param sheet The sheet.
+     * @param template The name of the template.
+     * @return The image, which the caller releases.
+     */
+    private Image bake(SpriteSheet sheet, String template)
+    {
+        return cache.bake(sheet.getImage(), ColorTransform.NONE.withMapping(sheet.getTemplate(template)));
     }
 
     /**
@@ -332,15 +325,13 @@ final class Assets
         {
             image.release();
         }
-        for (final Image variant : variants)
-        {
-            variant.release();
-        }
+        monsterImages.get(Kind.KNIGHT).release();
+        monsterImages.get(Kind.BRUTE).release();
         sheets.release();
-        for (final Image image : images)
-        {
-            image.release();
-        }
+        title.release();
+        backdrop.release();
+        gauge.release();
+        white.release();
         flash.close();
         atlas.release();
     }
@@ -383,16 +374,7 @@ final class Assets
      */
     SpriteSheet getMonsterSheet(Kind kind)
     {
-        final SpriteSheet sheet;
-        if (kind == Kind.TROLL)
-        {
-            sheet = trollSheet;
-        }
-        else
-        {
-            sheet = kind.isBony() ? skeletonSheet : goblinSheet;
-        }
-        return sheet;
+        return monsterSheets.get(kind);
     }
 
     /**
@@ -423,7 +405,7 @@ final class Assets
      */
     SpriteSheet getTrees()
     {
-        return scenery.get(0);
+        return treeSheet;
     }
 
     /**
@@ -433,7 +415,7 @@ final class Assets
      */
     SpriteSheet getProps()
     {
-        return scenery.get(1);
+        return propSheet;
     }
 
     /**
@@ -443,7 +425,7 @@ final class Assets
      */
     SpriteSheet getFire()
     {
-        return scenery.get(2);
+        return fireSheet;
     }
 
     /**
@@ -453,7 +435,7 @@ final class Assets
      */
     SpriteSheet getShadows()
     {
-        return scenery.get(scenery.size() - 1);
+        return shadowSheet;
     }
 
     /**
@@ -476,14 +458,7 @@ final class Assets
      */
     Image getMonsterImage(Kind kind)
     {
-        return switch (kind)
-        {
-            case SKELETON -> skeletonSheet.getImage();
-            case KNIGHT -> variants[0];
-            case GOBLIN -> goblinSheet.getImage();
-            case BRUTE -> variants[1];
-            case TROLL -> trollSheet.getImage();
-        };
+        return monsterImages.get(kind);
     }
 
     /**
@@ -533,7 +508,7 @@ final class Assets
      */
     Image getTitle()
     {
-        return images[0];
+        return title;
     }
 
     /**
@@ -543,7 +518,7 @@ final class Assets
      */
     Image getBackdrop()
     {
-        return images[1];
+        return backdrop;
     }
 
     /**
@@ -553,7 +528,7 @@ final class Assets
      */
     Image getGauge()
     {
-        return images[2];
+        return gauge;
     }
 
     /**
@@ -563,7 +538,7 @@ final class Assets
      */
     Image getWhite()
     {
-        return images[images.length - 1];
+        return white;
     }
 
     /**

@@ -54,22 +54,8 @@ final class Weather
     static final double WIND_PERIOD = 2.2;
     /** Fewest drops drawn for the rain to be heard: a quarter of them. */
     static final int HEARD_DROPS = DROPS / 4;
-    /** Weather: a clear sky. */
-    private static final int CLEAR = 0;
-    /** Weather: a storm. */
-    private static final int STORM = 2;
-    /** Count of weathers: clear, rain, storm, wind. */
-    private static final int COUNT = 4;
-    /** Rain of each weather, from {@code 0} to {@code 1}. */
-    private static final double[] RAINS =
-    {
-        0.0, 0.6, 1.0, 0.0
-    };
-    /** Wind of each weather, from {@code 0} to {@code 1}. */
-    private static final double[] WINDS =
-    {
-        0.15, 0.3, 0.7, 1.0
-    };
+    /** The climates, in the order the next one is drawn from. */
+    private static final Climate[] CLIMATES = Climate.values();
     /** Longest first clear sky, in seconds: the weather shows itself early. */
     private static final double FIRST = 8.0;
     /** Change of the rain and of the wind, per second. */
@@ -113,8 +99,8 @@ final class Weather
     private RandomSource random = new RandomSource(0L);
     /** {@code true} while the weather changes; a still weather is clear and silent. */
     private boolean lively;
-    /** The weather. */
-    private int sky;
+    /** The climate. */
+    private Climate climate = Climate.CLEAR;
     /** Time left of the weather, in seconds. */
     private double left;
     /** Rain, from {@code 0} to {@code 1}. */
@@ -152,10 +138,10 @@ final class Weather
     {
         random = new RandomSource(seed);
         lively = changing;
-        sky = CLEAR;
+        climate = Climate.CLEAR;
         left = FIRST * (1.0 + random.nextDouble()) / 2.0;
         rain = 0.0;
-        wind = changing ? WINDS[CLEAR] : 0.0;
+        wind = changing ? climate.wind : 0.0;
         flash = 0.0;
         calm = 0.0;
         echo = 0.0;
@@ -189,12 +175,12 @@ final class Weather
             left -= seconds;
             if (left <= 0.0)
             {
-                sky = (sky + 1 + random.nextInt(COUNT - 1)) % COUNT;
+                climate = CLIMATES[(climate.ordinal() + 1 + random.nextInt(CLIMATES.length - 1)) % CLIMATES.length];
                 left = SHORTEST + random.nextDouble() * (LONGEST - SHORTEST);
                 calm = CALM_LEAST * random.nextDouble();
             }
-            rain = approach(rain, RAINS[sky], EASE * seconds);
-            wind = approach(wind, WINDS[sky], EASE * seconds);
+            rain = approach(rain, climate.rain, EASE * seconds);
+            wind = approach(wind, climate.wind, EASE * seconds);
             events = storm(seconds) | sound(seconds);
             move(seconds);
         }
@@ -232,7 +218,7 @@ final class Weather
                 events = Events.THUNDER;
             }
         }
-        if (sky == STORM)
+        if (climate == Climate.STORM)
         {
             calm -= seconds;
             if (calm <= 0.0)
@@ -414,5 +400,37 @@ final class Weather
     double getTime()
     {
         return time;
+    }
+
+    /**
+     * The climates the weather changes between, each with the rain and the wind it asks.
+     */
+    private enum Climate
+    {
+        /** A clear sky. */
+        CLEAR(0.0, 0.15),
+        /** Rain. */
+        RAINY(0.6, 0.3),
+        /** A storm, with its lightnings. */
+        STORM(1.0, 0.7),
+        /** Wind. */
+        WINDY(0.0, 1.0);
+
+        /** Rain, from {@code 0} to {@code 1}. */
+        private final double rain;
+        /** Wind, from {@code 0} to {@code 1}. */
+        private final double wind;
+
+        /**
+         * Creates a climate.
+         *
+         * @param rain The rain, from {@code 0} to {@code 1}.
+         * @param wind The wind, from {@code 0} to {@code 1}.
+         */
+        Climate(double rain, double wind)
+        {
+            this.rain = rain;
+            this.wind = wind;
+        }
     }
 }

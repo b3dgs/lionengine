@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.Language;
+import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -129,10 +130,10 @@ final class StringsTest
         for (final Language language : Language.values())
         {
             strings.setLanguage(language);
-            for (final MenuEntry entry : MenuEntry.values())
+            for (final MenuOption<Game> entry : Options.all())
             {
-                assertFalse(menu.getLabel(entry).isEmpty(), language + " " + entry);
-                menu.getValue(entry);
+                assertFalse(entry.getLabel(game).isEmpty(), language + " " + entry.label());
+                entry.getValue(game);
             }
             for (final String key : TEXTS)
             {
@@ -149,22 +150,22 @@ final class StringsTest
     void testLanguage()
     {
         assertEquals(Language.ENGLISH, game.getStrings().getLanguage());
-        assertEquals("PLAY", menu().getLabel(MenuEntry.PLAY));
+        assertEquals("PLAY", Options.PLAY.getLabel(game));
         tap(Key.DOWN);
         tap(Key.ENTER);
         assertFalse(menu().isMain());
-        while (menu().getChosen() != MenuEntry.LANGUAGE)
+        while (menu().getSelected() != Options.LANGUAGE)
         {
             tap(Key.DOWN);
         }
         tap(Key.RIGHT);
         assertEquals(Language.FRENCH, game.getStrings().getLanguage());
-        assertEquals("JOUER", menu().getLabel(MenuEntry.PLAY));
-        assertEquals("BOUCLIERS", menu().getLabel(MenuEntry.SHIELDS));
-        assertEquals("OPTIONS", menu().getLabel(MenuEntry.OPTIONS));
+        assertEquals("JOUER", Options.PLAY.getLabel(game));
+        assertEquals("BOUCLIERS", Options.SHIELDS.getLabel(game));
+        assertEquals("OPTIONS", Options.OPTIONS.getLabel(game));
         tap(Key.LEFT);
         tap(Key.LEFT);
         assertEquals(Language.ITALIAN, game.getStrings().getLanguage());
-        assertEquals("SCUDI", menu().getLabel(MenuEntry.SHIELDS));
+        assertEquals("SCUDI", Options.SHIELDS.getLabel(game));
     }
 }

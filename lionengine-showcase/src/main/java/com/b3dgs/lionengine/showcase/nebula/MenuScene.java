@@ -16,34 +16,32 @@
  */
 package com.b3dgs.lionengine.showcase.nebula;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.graphics.Animator;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
-import com.b3dgs.lionengine.runtime.Scene;
+import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.MenuActions;
 import com.b3dgs.lionengine.showcase.MenuFrame;
 import com.b3dgs.lionengine.showcase.MenuLayout;
-import com.b3dgs.lionengine.showcase.MenuUi;
-import com.b3dgs.lionengine.ui.Page;
-import com.b3dgs.lionengine.ui.UiListener;
-import com.b3dgs.lionengine.ui.UiScreen;
-import com.b3dgs.lionengine.ui.Widget;
+import com.b3dgs.lionengine.showcase.MenuLook;
+import com.b3dgs.lionengine.showcase.MenuOption;
+import com.b3dgs.lionengine.showcase.ShowcaseMenu;
+import com.b3dgs.lionengine.showcase.StandardOptions;
 
 /**
  * The menu: the title over the drifting nebula, the moth beating its wings beside one page of options, the best score
- * of the session on the main page and a help line.
+ * of the session on the main page and a help line ({@link ShowcaseMenu}).
  *
  * <p>
  * Main page: the shields of the moth, then, after one empty row, play, the options and quit. Options page: the
  * display and its resolution, the CRT where the platform offers it, the music and effects volumes, the rumble, the
- * language and the way back. They are the widgets of a {@code ui} screen ({@link MenuPage}): the arrows or the pad
- * choose an option and change its value, a held arrow repeats, {@code ENTER} or the button {@code A} activates it,
- * {@code ESCAPE} goes back from the options page or quits from the main page; the pointer chooses the option under it
- * and a click activates it. The resolution is dimmed and skipped in a full window. Display and volume changes apply
+ * language and the way back. The resolution is dimmed and skipped in a full window. Display and volume changes apply
  * at once.
  * </p>
  */
-final class MenuScene implements Scene, UiListener
+final class MenuScene extends ShowcaseMenu<Game>
 {
     /** Gold of the sparks, first part of the title. */
     static final int GOLD = 0xFFFFC854;
@@ -53,7 +51,13 @@ final class MenuScene implements Scene, UiListener
     static final int WHITE = 0xFFFFFFFF;
     /** Color of the other options and the help. */
     static final int LILAC = 0xFFD8C8FF;
+    /** Options page. */
+    static final int OPTIONS = 1;
+    /** The options of each page, in their order on screen. */
+    static final List<List<MenuOption<Game>>> PAGES = pages();
 
+    /** Rank of the play option on the main page, the one chosen when the menu is entered. */
+    private static final int PLAY_ROW = 1;
     /** Heading under the title. */
     private static final String HEADING = "page.main";
     /** Heading under the title on the options page. */
@@ -68,6 +72,8 @@ final class MenuScene implements Scene, UiListener
     private static final String HELP_OPTIONS = "menu.help";
     /** Label of the best score. */
     private static final String BEST = "menu.best";
+    /** Where the options are put. */
+    private static final MenuLayout LAYOUT = new MenuLayout(2, 110, 24, 210, 520);
     /** Scale of the title. */
     private static final int TITLE_SCALE = 6;
     /** Top of the title. */
@@ -98,32 +104,60 @@ final class MenuScene implements Scene, UiListener
     private static final float FRAME_ALPHA = 0.6F;
     /** Layer of the frame, over the background and the moth and under the fills of the options. */
     private static final int FRAME_LAYER = Assets.TEXT_LAYER - 2;
-    /** The frame behind the heading and the options. */
-    private static final MenuFrame FRAME = MenuFrame.create(new MenuLayout(MenuPage.SCALE,
-                                                                           MenuPage.FIRST_Y,
-                                                                           MenuPage.ROW,
-                                                                           MenuPage.LABEL_X,
-                                                                           MenuPage.VALUE_X),
-                                                            HEADING_Y,
-                                                            HELP_Y,
-                                                            FRAME_COLOR,
-                                                            FRAME_ALPHA,
-                                                            FRAME_LAYER);
     /** Capacity of the buffer of the best score. */
     private static final int CAPACITY = 32;
 
-    /** The game. */
-    private final Game game;
-    /** The input of the screen. */
-    private final MenuUi pad;
+    /**
+     * Lists the options of both pages, in their order on screen.
+     *
+     * @return The options of each page.
+     */
+    private static List<List<MenuOption<Game>>> pages()
+    {
+        final MenuOption<Game> play = MenuOption.action("option.play", Game::showMatch);
+        final MenuOption<Game> crt = MenuOption.value("option.crt",
+                                                      g -> g.getDisplay().getCrtLabel(g.getStrings()),
+                                                      (g, step) -> g.getDisplay().toggleCrt());
+        return List.of(List.of(MenuOption.value("option.shields",
+                                                g -> Settings.label(g.getSettings().getShields()),
+                                                (g, step) -> g.getSettings().changeShields(step)),
+                               play.withGap(),
+                               MenuOption.page("option.options", OPTIONS),
+                               MenuOption.action("option.quit", Game::quit)),
+                       List.of(StandardOptions.display(),
+                               StandardOptions.resolution(),
+                               crt.offeredWhen(g -> g.getDisplay().hasCrt()),
+                               MenuOption.value("option.music",
+                                                g -> Settings.label(g.getSettings().getMusic()),
+                                                (g, step) ->
+                                                {
+                                                    g.getSettings().changeMusic(step);
+                                                    g.applyVolumes();
+                                                }),
+                               MenuOption.value("option.effects",
+                                                g -> Settings.label(g.getSettings().getEffects()),
+                                                (g, step) ->
+                                                {
+                                                    g.getSettings().changeEffects(step);
+                                                    g.applyVolumes();
+                                                }),
+                               MenuOption.value("option.rumble",
+                                                g -> g.getStrings().get(g.getSettings().getRumbleKey()),
+                                                (g, step) ->
+                                                {
+                                                    g.getSettings().toggleRumble();
+                                                    g.applyRumble();
+                                                }),
+                               StandardOptions.language(),
+                               StandardOptions.back()));
+    }
+
     /** Wings of the moth. */
     private final Animator wings = new Animator();
     /** Line of the best score. */
     private final StringBuilder bestLine = new StringBuilder(CAPACITY);
-    /** The screen of the options, created when the menu is entered, on the runtime thread, closed with the scene. */
-    private UiScreen screen;
-    /** The widgets of the options. */
-    private MenuPage options;
+    /** The revision of the texts of the line of the best score. */
+    private int revision;
 
     /**
      * Creates the menu.
@@ -132,31 +166,21 @@ final class MenuScene implements Scene, UiListener
      */
     MenuScene(Game game)
     {
-        super();
+        super(game,
+              game.getControls().getInput(),
+              new MenuActions(Controls.UP,
+                              Controls.DOWN,
+                              Controls.LEFT,
+                              Controls.RIGHT,
+                              Controls.CONFIRM,
+                              Controls.BACK,
+                              Controls.CLICK),
+              new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, LILAC, DIM, PINK),
+              MenuFrame.create(LAYOUT, HEADING_Y, HELP_Y, FRAME_COLOR, FRAME_ALPHA, FRAME_LAYER),
+              PAGES,
+              PLAY_ROW);
 
-        this.game = game;
-        pad = new MenuUi(game.getControls().getInput(),
-                         new MenuActions(Controls.UP,
-                                         Controls.DOWN,
-                                         Controls.LEFT,
-                                         Controls.RIGHT,
-                                         Controls.CONFIRM,
-                                         Controls.BACK,
-                                         Controls.CLICK));
         wings.play(game.getAssets().getMoth().getAnimation(Assets.FLY));
-    }
-
-    @Override
-    public void enter()
-    {
-        screen = new UiScreen(MenuUi.theme(game.getAssets().getFont(), MenuPage.SCALE, LILAC, DIM, PINK),
-                              game.getAssets().getCache(),
-                              game.getTextures());
-        options = new MenuPage(game, screen);
-        screen.setListener(this);
-        options.openMain();
-        options.refresh();
-        writeBest();
     }
 
     /**
@@ -164,73 +188,36 @@ final class MenuScene implements Scene, UiListener
      */
     private void writeBest()
     {
+        final GameStrings strings = getGame().getStrings();
         bestLine.setLength(0);
-        game.getStrings().append(bestLine, BEST, String.valueOf(game.getBest()));
+        strings.append(bestLine, BEST, String.valueOf(getGame().getBest()));
+        revision = strings.getRevision();
+    }
+
+    @Override
+    protected void play(Cue cue)
+    {
+        getGame().getSounds().playMenu();
+    }
+
+    @Override
+    public void enter()
+    {
+        super.enter();
+        writeBest();
     }
 
     @Override
     public void update(double stepSeconds)
     {
         wings.update(stepSeconds);
-        options.refresh();
-        pad.update(screen, stepSeconds);
-    }
-
-    @Override
-    public void onFocused(Widget widget)
-    {
-        game.getSounds().playMenu();
-    }
-
-    @Override
-    public void onActivated(Widget widget)
-    {
-        game.getSounds().playMenu();
-        final MenuEntry entry = options.getEntry(widget);
-        if (entry == MenuEntry.PLAY)
-        {
-            game.showMatch();
-        }
-        else if (entry == MenuEntry.OPTIONS)
-        {
-            options.openOptions();
-        }
-        else if (entry == MenuEntry.BACK)
-        {
-            options.back();
-        }
-        else if (entry == MenuEntry.QUIT)
-        {
-            game.quit();
-        }
-    }
-
-    @Override
-    public void onChanged(Widget widget)
-    {
-        game.getSounds().playMenu();
-        if (options.change(widget) == MenuEntry.LANGUAGE)
-        {
-            writeBest();
-        }
-    }
-
-    @Override
-    public void onBack(Page page)
-    {
-        if (options.isMain())
-        {
-            game.quit();
-        }
-        else
-        {
-            options.back();
-        }
+        super.update(stepSeconds);
     }
 
     @Override
     public void render(double alpha, double unscaledDeltaSeconds)
     {
+        final Game game = getGame();
         final Backdrop backdrop = game.getBackdrop();
         backdrop.advance(unscaledDeltaSeconds);
         backdrop.render();
@@ -248,191 +235,55 @@ final class MenuScene implements Scene, UiListener
             .scale(2.0F, 2.0F)
             .layer(MOTH_LAYER);
         final GameText text = game.getText();
+        final GameStrings strings = game.getStrings();
         final double center = Game.WIDTH / 2.0;
         text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, GOLD, PINK);
-        final boolean main = options.isMain();
-        text.drawCentered(game.getStrings().get(main ? HEADING : HEADING_OPTIONS), center, HEADING_Y, 1, WHITE);
-        FRAME.draw(game.getCommands(), game.getAssets().getWhite(), options.getBottom());
-        screen.render(game.getCommands(), MENU_LAYER);
+        final boolean main = isMain();
+        text.drawCentered(strings.get(main ? HEADING : HEADING_OPTIONS), center, HEADING_Y, 1, WHITE);
+        drawFrame(game.getAssets().getWhite());
+        drawOptions(MENU_LAYER);
         if (isBestShown())
         {
+            if (revision != strings.getRevision())
+            {
+                writeBest();
+            }
             text.drawCentered(bestLine, center, BEST_Y, 1, GOLD);
         }
-        text.drawCentered(game.getStrings().get(main ? HELP : HELP_OPTIONS), center, HELP_Y, 1, LILAC);
-    }
-
-    @Override
-    public void exit()
-    {
-        game.saveSettings();
-    }
-
-    @Override
-    public void dispose()
-    {
-        if (screen != null)
-        {
-            screen.close();
-            screen = null;
-        }
+        text.drawCentered(strings.get(main ? HELP : HELP_OPTIONS), center, HELP_Y, 1, LILAC);
     }
 
     /**
-     * Tells whether the best score is drawn: on the main page only, the options page having rows where it stands.
+     * Tells whether the best score is drawn: on the main page, where the short page leaves its line free; the longer
+     * options page reaches it.
      *
-     * @return {@code true} on the main page, {@code false} on the options page.
+     * @return {@code true} on the main page.
      */
     boolean isBestShown()
     {
-        return options.isMain();
+        return isMain();
     }
 
     /**
-     * Returns the option chosen, for the tests.
+     * Tells whether the main page is shown.
      *
-     * @return The option.
-     */
-    MenuEntry getChosen()
-    {
-        return options.getChosen();
-    }
-
-    /**
-     * Returns the number of options shown, for the tests.
-     *
-     * @return The number of options on screen.
-     */
-    int size()
-    {
-        return options.size();
-    }
-
-    /**
-     * Tells whether the main page is shown, for the tests.
-     *
-     * @return {@code true} for the main page, {@code false} for the options page.
+     * @return {@code true} on the main page, {@code false} on the options page.
      */
     boolean isMain()
     {
-        return options.isMain();
+        return getPage() == MAIN;
     }
 
     /**
-     * Tells whether an option is shown on its page, for the tests.
+     * Returns the vertical bounds of the rows shown, for the tests.
      *
-     * @param entry The option.
-     * @return {@code false} for the CRT on a platform without it.
-     */
-    boolean isShown(MenuEntry entry)
-    {
-        return options.get(entry).isVisible();
-    }
-
-    /**
-     * Returns the label of an option, whatever the page, for the tests.
-     *
-     * @param entry The option.
-     * @return The label, in the language of the player.
-     */
-    String getLabel(MenuEntry entry)
-    {
-        return options.get(entry).getLabel().toString();
-    }
-
-    /**
-     * Returns the value of an option, whatever the page, for the tests.
-     *
-     * @param entry The option.
-     * @return The value, empty for an option that only acts.
-     */
-    String getValue(MenuEntry entry)
-    {
-        return options.get(entry).getValueText().toString();
-    }
-
-    /**
-     * Tells whether an option can be chosen, whatever the page, for the tests.
-     *
-     * @param entry The option.
-     * @return {@code true} if it is not dimmed.
-     */
-    boolean isActive(MenuEntry entry)
-    {
-        return options.get(entry).isEnabled();
-    }
-
-    /**
-     * Returns the vertical bounds of the rows of the main page, for the tests.
-     *
-     * @return The top of the first row and the bottom of the last one, in pixels.
+     * @return The top of the first option and the bottom of the last one, in pixels.
      */
     int[] getMainBounds()
     {
         return new int[]
         {
-            options.get(MenuEntry.SHIELDS).getY(),
-            options.get(MenuEntry.QUIT).getY() + options.get(MenuEntry.QUIT).getHeight()
+            getBounds(0)[0], getBounds(size() - 1)[1]
         };
-    }
-
-    /**
-     * Returns the vertical bounds of an option shown, for the tests.
-     *
-     * @param index The rank of the option on screen.
-     * @return The top and the bottom of its widget, in pixels.
-     */
-    int[] getBounds(int index)
-    {
-        final Widget widget = options.get(index);
-        return new int[]
-        {
-            widget.getY(), widget.getY() + widget.getHeight()
-        };
-    }
-
-    /**
-     * Returns the edges of the frame of the page shown, for the tests.
-     *
-     * @return The left, top, right and bottom edges, in pixels.
-     */
-    int[] getFrame()
-    {
-        return new int[]
-        {
-            FRAME.getLeft(), FRAME.getTop(), FRAME.getRight(), FRAME.getBottom(options.getBottom())
-        };
-    }
-
-    /**
-     * Returns the label of an option shown, for the tests.
-     *
-     * @param index The rank of the option on screen.
-     * @return The label, in the language of the player.
-     */
-    String getLabel(int index)
-    {
-        return options.get(index).getLabel().toString();
-    }
-
-    /**
-     * Returns the value of an option shown, for the tests.
-     *
-     * @param index The rank of the option on screen.
-     * @return The value, empty for an option that only acts.
-     */
-    String getValue(int index)
-    {
-        return options.get(index).getValueText().toString();
-    }
-
-    /**
-     * Tells whether an option shown can be chosen, for the tests.
-     *
-     * @param index The rank of the option on screen.
-     * @return {@code true} if it is not dimmed.
-     */
-    boolean isActive(int index)
-    {
-        return options.get(index).isEnabled();
     }
 }
