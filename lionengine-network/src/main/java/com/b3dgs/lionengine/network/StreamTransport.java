@@ -269,7 +269,7 @@ public final class StreamTransport implements Transport
      *
      * @param target The peer.
      * @return The connection, {@code null} if it cannot be opened (refused at once, or too many connections), counted
-     *         as a send failure.
+     *         as a send failure. A connection refused later, when it is finished, is counted when it is removed.
      */
     private StreamConnection connect(NetAddress target)
     {
@@ -396,13 +396,17 @@ public final class StreamTransport implements Transport
     }
 
     /**
-     * Removes a closed connection, keeping its count of oversized datagrams.
+     * Removes a closed connection, keeping its count of oversized datagrams and counting as send failures the
+     * datagrams it queued if it failed before it was established: a system that refuses a peer when the connection is
+     * finished (Windows) counts as one that refuses it at once (Linux).
      *
      * @param index The index of the connection.
      */
     private void remove(int index)
     {
-        oversizedDrops += connections.remove(index).takeOversized();
+        final StreamConnection connection = connections.remove(index);
+        oversizedDrops += connection.takeOversized();
+        sendFailures += connection.takeUnsent();
         if (next > index)
         {
             next--;

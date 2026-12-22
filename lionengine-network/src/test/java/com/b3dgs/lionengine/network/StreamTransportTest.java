@@ -23,7 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
+import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 import java.util.ArrayList;
 import java.util.List;
@@ -411,17 +414,41 @@ final class StreamTransportTest
     }
 
     /**
-     * A datagram to an address the system refuses to reach is counted, never thrown.
+     * A datagram to an address the system refuses to reach is counted, never thrown, whether the system refuses the
+     * connection at once (Linux) or when it is finished (Windows).
      */
     @Test
-    void testSendRefusedAtOnce()
+    void testSendToRefusedAddress()
     {
         final StreamTransport transport = open(UdpTransport.DEFAULT_MAX_PAYLOAD);
 
         transport.send(datagram(VALUE), NetAddress.BROADCAST.withPort(RAW_PORT));
+        awaitConnections(transport, 0);
 
         assertEquals(1, transport.getSendFailures());
-        assertEquals(0, transport.getConnectionCount());
+    }
+
+    /**
+     * The datagrams sent to a port where nothing listens are counted when their connection fails, each once.
+     *
+     * @throws IOException If the port cannot be found.
+     */
+    @Test
+    void testSendToClosedPort() throws IOException
+    {
+        final StreamTransport transport = open(UdpTransport.DEFAULT_MAX_PAYLOAD);
+        final NetAddress nobody;
+        try (ServerSocketChannel listening = ServerSocketChannel.open())
+        {
+            listening.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
+            nobody = NetAddress.parse(LOOPBACK, listening.socket().getLocalPort());
+        }
+
+        transport.send(datagram(VALUE), nobody);
+        transport.send(datagram(VALUE), nobody);
+        awaitConnections(transport, 0);
+
+        assertEquals(2, transport.getSendFailures());
     }
 
     /**

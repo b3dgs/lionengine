@@ -90,6 +90,8 @@ final class StreamConnection
     private NetAddress peer;
     /** {@code true} while the connection opened by this side is not established. */
     private boolean connecting;
+    /** Datagrams queued while the connection is not established: never sent if it fails before it is. */
+    private int unsent;
     /** Bytes of an oversized datagram still to skip. */
     private int skip;
     /** Oversized datagrams skipped since the last {@link #takeOversized()}. */
@@ -188,6 +190,10 @@ final class StreamConnection
         {
             putShort(output, size);
             output.put(datagram.getBuffer(), 0, size);
+            if (connecting)
+            {
+                unsent++;
+            }
             flush();
         }
         return fits;
@@ -204,6 +210,7 @@ final class StreamConnection
             if (connecting && channel.finishConnect())
             {
                 connecting = false;
+                unsent = 0;
             }
             if (!connecting && output.position() > 0)
             {
@@ -261,6 +268,21 @@ final class StreamConnection
         }
         input.compact();
         return loaded;
+    }
+
+    /**
+     * Returns the datagrams queued for a connection that failed before it was established, and forgets them: the
+     * system refused to reach the peer, when the connection was finished and not when it was opened, so that they
+     * were never sent. {@code 0} for a connection that was established, even if it failed later: what it queued then
+     * is lost on the way, as any datagram may be.
+     *
+     * @return The number of datagrams.
+     */
+    int takeUnsent()
+    {
+        final int count = unsent;
+        unsent = 0;
+        return count;
     }
 
     /**
