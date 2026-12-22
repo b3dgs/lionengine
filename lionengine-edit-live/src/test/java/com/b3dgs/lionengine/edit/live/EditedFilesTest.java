@@ -28,10 +28,12 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
+import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
@@ -259,5 +261,30 @@ final class EditedFilesTest
 
         assertEquals(SPEED, traits.speeds.get(removed).value);
         assertEquals(NEW_SPEED, traits.speeds.get(kept).value);
+    }
+
+    /**
+     * An object added for a file whose changed content has no traits, which no object was there to refuse, is refused
+     * with the member missing, as is a change of an object whose file had no traits.
+     */
+    @Test
+    void testWithoutTraits()
+    {
+        final ObjectReloader reloader = new ObjectReloader(shipped, traits.registry, traits.world);
+        final long id = create(shipped);
+        traits.world.flush();
+        reloader.reload(editor.getDocument(LiveTesting.DUST));
+
+        final DefinitionException late = assertThrows(DefinitionException.class,
+                                                      () -> reloader.add(LiveTesting.DUST, id));
+        assertEquals(ObjectDefinition.TRAITS, late.getParameter());
+
+        files.put(LiveTesting.CRATE, LiveTesting.bytes("{}"));
+        final ObjectReloader other = new ObjectReloader(shipped, traits.registry, traits.world);
+        other.add(LiveTesting.CRATE, id);
+        files.put(LiveTesting.CRATE, LiveTesting.bytes(LiveTesting.CRATE_FILE));
+        final EditDocument document = editor.getDocument(LiveTesting.CRATE);
+        final DefinitionException changed = assertThrows(DefinitionException.class, () -> other.reload(document));
+        assertEquals(ObjectDefinition.TRAITS, changed.getParameter());
     }
 }

@@ -16,20 +16,16 @@
  */
 package com.b3dgs.lionengine.edit.live;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.edit.EditDocument;
-import com.b3dgs.lionengine.edit.JsonValues;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -68,17 +64,12 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 public final class ObjectReloader implements LiveReloader
 {
-    /** Initial capacity of the objects of a file. */
-    private static final int INITIAL_CAPACITY = 8;
-
     /** The resources the game builds the objects from. */
     private final Resources resources;
-    /** The trait factories of the world. */
-    private final TraitFactoryRegistry registry;
-    /** The world of the objects. */
-    private final World world;
+    /** Creates the empty list of a file, kept so that a call allocates nothing for a file already seen. */
+    private final Function<ResourceKey, BuiltObjects> factory;
     /** The objects, by the key of their file. */
-    private final Map<ResourceKey, Built> files = new HashMap<>();
+    private final Map<ResourceKey, BuiltObjects> files = new HashMap<>();
 
     /**
      * Creates a reloader with no object.
@@ -95,8 +86,7 @@ public final class ObjectReloader implements LiveReloader
             throw new IllegalArgumentException("Resources, registry and world must not be null");
         }
         this.resources = resources;
-        this.registry = registry;
-        this.world = world;
+        factory = file -> new BuiltObjects(registry, world);
     }
 
     /**
@@ -106,19 +96,19 @@ public final class ObjectReloader implements LiveReloader
      * @param key The key of the file (never {@code null}).
      * @param objectId The ID of the object, as {@link ObjectDefinition#create()} returned it.
      * @throws IllegalArgumentException If {@code key} is {@code null}.
-     * @throws DefinitionException If the file is not a JSON object.
+     * @throws DefinitionException If the file is not a JSON object, or if an object alive cannot get the last change:
+     *             the file or its changed content is not a valid object definition.
      * @throws ResourceException If the file cannot be read.
      */
     public void add(ResourceKey key, long objectId)
     {
         checkKey(key);
-        final Built built = files.computeIfAbsent(key, file -> new Built());
-        if (built.served == null)
+        final BuiltObjects built = getBuilt(key);
+        if (!built.isServed())
         {
-            built.served = resources.readJson(key, new JsonReader()).asObject();
+            built.setServed(resources.readJson(key, new JsonReader()).asObject());
         }
         built.add(objectId);
-        update(built);
     }
 
     /**
@@ -132,7 +122,7 @@ public final class ObjectReloader implements LiveReloader
     public boolean remove(ResourceKey key, long objectId)
     {
         checkKey(key);
-        final Built built = files.get(key);
+        final BuiltObjects built = files.get(key);
         return built != null && built.remove(objectId);
     }
 
@@ -144,8 +134,8 @@ public final class ObjectReloader implements LiveReloader
      */
     public int getCount(ResourceKey key)
     {
-        final Built built = files.get(key);
-        return built == null ? 0 : built.count;
+        final BuiltObjects built = files.get(key);
+        return built == null ? 0 : built.getCount();
     }
 
     /**
@@ -158,79 +148,18 @@ public final class ObjectReloader implements LiveReloader
     @Override
     public void reload(EditDocument document)
     {
-        final Built built = files.computeIfAbsent(document.getKey(), file -> new Built());
-        final JsonObject root = document.getRoot();
-        final ObjectDefinition definition = built.count == 0 ? null : ObjectDefinition.read(root, registry);
-        built.served = null;
-        built.current = root;
-        built.definition = definition;
-        update(built);
+        getBuilt(document.getKey()).change(document.getRoot());
     }
 
     /**
-     * Gives the content of the last change to the living objects of a file that have another one.
+     * Returns the objects of a file.
      *
-     * @param built The objects of the file.
+     * @param key The key of the file.
+     * @return The objects, none for a file not seen yet.
      */
-    private void update(Built built)
+    private BuiltObjects getBuilt(ResourceKey key)
     {
-        JsonObject from = built.current;
-        List<String> changed = List.of();
-        for (int i = 0; built.current != null && i < built.count; i++)
-        {
-            if (built.contents[i] != built.current && world.isAlive(built.ids[i]))
-            {
-                if (built.contents[i] != from)
-                {
-                    from = built.contents[i];
-                    changed = findChanged(from, built.current);
-                }
-                replace(built, i, changed);
-            }
-        }
-    }
-
-    /**
-     * Finds the traits an object gets from a content: those that are new or whose parameters changed.
-     *
-     * @param before The content the object has.
-     * @param after The content to give.
-     * @return The registry ids of the traits, in the order of the file.
-     */
-    private static List<String> findChanged(JsonObject before, JsonObject after)
-    {
-        final JsonObject old = before.get(ObjectDefinition.TRAITS).asObject();
-        final JsonObject traits = after.get(ObjectDefinition.TRAITS).asObject();
-        final List<String> changed = new ArrayList<>();
-        for (int i = 0; i < traits.size(); i++)
-        {
-            final String id = traits.getKey(i);
-            if (!old.has(id) || !JsonValues.same(old.get(id), traits.getValue(i)))
-            {
-                changed.add(id);
-            }
-        }
-        return changed;
-    }
-
-    /**
-     * Replaces the traits of a living object by those of the last change.
-     *
-     * @param built The objects of its file.
-     * @param index The index of the object.
-     * @param changed The registry ids of the traits.
-     */
-    private void replace(Built built, int index, List<String> changed)
-    {
-        if (built.definition == null)
-        {
-            built.definition = ObjectDefinition.read(built.current, registry);
-        }
-        for (int i = 0; i < changed.size(); i++)
-        {
-            built.definition.replaceTrait(built.ids[index], changed.get(i));
-        }
-        built.contents[index] = built.current;
+        return files.computeIfAbsent(key, factory);
     }
 
     /**
@@ -244,76 +173,6 @@ public final class ObjectReloader implements LiveReloader
         if (key == null)
         {
             throw new IllegalArgumentException("Key must not be null");
-        }
-    }
-
-    /**
-     * The objects built from one file, with the content each has.
-     */
-    private static final class Built
-    {
-        /** The IDs of the objects. */
-        private long[] ids = new long[INITIAL_CAPACITY];
-        /** The root of the content each object has. */
-        private JsonObject[] contents = new JsonObject[INITIAL_CAPACITY];
-        /** The number of objects. */
-        private int count;
-        /** The root the resources serve, which an object added is built from, {@code null} until read again. */
-        private JsonObject served;
-        /** The root of the last change, {@code null} before the first one. */
-        private JsonObject current;
-        /** The definition of the last change, {@code null} until an object needs it. */
-        private ObjectDefinition definition;
-
-        /**
-         * Creates an empty list.
-         */
-        Built()
-        {
-            super();
-        }
-
-        /**
-         * Adds an object, built from the content served.
-         *
-         * @param objectId The ID of the object.
-         */
-        void add(long objectId)
-        {
-            if (count == ids.length)
-            {
-                ids = Arrays.copyOf(ids, count * 2);
-                contents = Arrays.copyOf(contents, count * 2);
-            }
-            ids[count] = objectId;
-            contents[count] = served;
-            count++;
-        }
-
-        /**
-         * Removes an object.
-         *
-         * @param objectId The ID of the object.
-         * @return {@code true} if it was in the list.
-         */
-        boolean remove(long objectId)
-        {
-            int index = -1;
-            for (int i = 0; index < 0 && i < count; i++)
-            {
-                if (ids[i] == objectId)
-                {
-                    index = i;
-                }
-            }
-            if (index >= 0)
-            {
-                count--;
-                System.arraycopy(ids, index + 1, ids, index, count - index);
-                System.arraycopy(contents, index + 1, contents, index, count - index);
-                contents[count] = null;
-            }
-            return index >= 0;
         }
     }
 }
