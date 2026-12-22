@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.meadow.app;
+package com.b3dgs.lionengine.showcase.meadow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -26,10 +26,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.ecs.Query;
-import com.b3dgs.lionengine.showcase.meadow.Actors;
-import com.b3dgs.lionengine.showcase.meadow.PropKind;
-import com.b3dgs.lionengine.showcase.meadow.Stage;
-import com.b3dgs.lionengine.showcase.meadow.Tuning;
 import com.b3dgs.lionengine.traits.CollisionRole;
 import com.b3dgs.lionengine.traits.Transformable;
 
@@ -41,14 +37,14 @@ import com.b3dgs.lionengine.traits.Transformable;
 final class PropTest
 {
     /** Step of the game, in seconds. */
-    private static final double STEP = LevelTest.STEP;
+    private static final double STEP = LevelFixture.STEP;
     /** Steps of a second. */
     private static final int SECOND = 60;
     /** Tolerance on a position, in meters. */
     private static final double EPSILON = 1.0e-3;
 
-    /** The assets. */
-    private final Assets assets = LevelTest.load();
+    /** The level, loaded as the game loads it. */
+    private final LevelFixture fixture = new LevelFixture();
     /** The stage. */
     private Stage stage;
 
@@ -66,7 +62,7 @@ final class PropTest
     @BeforeEach
     void start()
     {
-        stage = new Stage(assets.getLevel());
+        stage = new Stage(fixture.getLevel());
         stage.start(Tuning.DEFAULT_LIVES, Tuning.MAX_HEALTH);
         steps((int) (Tuning.READY_TIME * SECOND) + 1, 0, false);
         final Query monsters = stage.getActors().getMonsterQuery();
@@ -78,12 +74,12 @@ final class PropTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the level.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixture.release();
     }
 
     /**
@@ -178,7 +174,7 @@ final class PropTest
         assertEquals(CollisionRole.SOLID, actors.getCollidables().get(prop(PropKind.LIFT)).getRole());
         assertEquals(CollisionRole.PUSHABLE, actors.getCollidables().get(prop(PropKind.CRATE)).getRole());
         assertEquals(Actors.PROP_LAYER, actors.getCollidables().get(prop(PropKind.CRATE)).getLayer());
-        assertEquals(3, assets.getLevel().getPlacements().size());
+        assertEquals(3, fixture.getLevel().getPlacements().size());
         assertNull(PropKind.of("monster"));
         assertEquals(PropKind.LIFT, PropKind.of("lift"));
     }

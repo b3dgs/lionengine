@@ -108,7 +108,7 @@ public final class Monster
     /**
      * Turns back.
      */
-    public void turn()
+    void turn()
     {
         direction = -direction;
     }
@@ -118,7 +118,7 @@ public final class Monster
      *
      * @return The center, in meters.
      */
-    public double getOriginX()
+    double getOriginX()
     {
         return originX;
     }

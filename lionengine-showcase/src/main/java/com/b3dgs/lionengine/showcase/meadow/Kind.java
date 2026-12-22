@@ -39,7 +39,7 @@ public enum Kind
      * @return The kind.
      * @throws IllegalArgumentException If the name is no kind.
      */
-    public static Kind of(String name)
+    static Kind of(String name)
     {
         for (final Kind kind : values())
         {
@@ -73,7 +73,7 @@ public enum Kind
      *
      * @return {@code true} for a walker, {@code false} for a flyer.
      */
-    public boolean isWalker()
+    boolean isWalker()
     {
         return walker;
     }
@@ -83,7 +83,7 @@ public enum Kind
      *
      * @return The speed, in meters per second.
      */
-    public double getSpeed()
+    double getSpeed()
     {
         return speed;
     }

@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.meadow.app;
+package com.b3dgs.lionengine.showcase.meadow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -26,13 +26,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.Slope;
-import com.b3dgs.lionengine.showcase.meadow.Actors;
-import com.b3dgs.lionengine.showcase.meadow.Kind;
-import com.b3dgs.lionengine.showcase.meadow.Level;
-import com.b3dgs.lionengine.showcase.meadow.Monster;
-import com.b3dgs.lionengine.showcase.meadow.Stage;
-import com.b3dgs.lionengine.showcase.meadow.StageState;
-import com.b3dgs.lionengine.showcase.meadow.Tuning;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -72,8 +65,8 @@ final class SlopeWalkTest
     /** Longest walk of one way, in seconds. */
     private static final double LONGEST = 10.0;
 
-    /** The assets. */
-    private final Assets assets = LevelTest.load();
+    /** The level, loaded as the game loads it. */
+    private final LevelFixture fixture = new LevelFixture();
     /** The slopes found under a point. */
     private final Slope[] slopes =
     {
@@ -93,12 +86,12 @@ final class SlopeWalkTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the level.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixture.release();
     }
 
     /**
@@ -112,7 +105,7 @@ final class SlopeWalkTest
     private long start(int rate, Kind kept, double near)
     {
         step = 1.0 / rate;
-        stage = new Stage(assets.getLevel());
+        stage = new Stage(fixture.getLevel());
         stage.start(Tuning.DEFAULT_LIVES, Tuning.DEFAULT_HEALTH);
         while (stage.getState() == StageState.READY)
         {
@@ -170,7 +163,7 @@ final class SlopeWalkTest
     private double floor(double x, double width)
     {
         final Level level = stage.getLevel();
-        final TileMap map = assets.getMap();
+        final TileMap map = fixture.getMap();
         double highest = 0.0;
         for (int column = (int) Math.floor(x - width / 2.0 + EDGE); column <= (int) Math.floor(x + width / 2.0 - EDGE);
              column++)

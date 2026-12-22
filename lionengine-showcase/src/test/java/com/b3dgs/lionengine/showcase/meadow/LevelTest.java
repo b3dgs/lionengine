@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.meadow.app;
+package com.b3dgs.lionengine.showcase.meadow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -34,22 +34,10 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.level.LevelObject;
-import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.LevelShape;
-import com.b3dgs.lionengine.level.LevelWriter;
-import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.showcase.meadow.Actors;
-import com.b3dgs.lionengine.showcase.meadow.Kind;
-import com.b3dgs.lionengine.showcase.meadow.Level;
-import com.b3dgs.lionengine.showcase.meadow.LevelKinds;
-import com.b3dgs.lionengine.showcase.meadow.Physics;
-import com.b3dgs.lionengine.showcase.meadow.Stage;
-import com.b3dgs.lionengine.showcase.meadow.StageState;
-import com.b3dgs.lionengine.showcase.meadow.Tiles;
-import com.b3dgs.lionengine.showcase.meadow.Tuning;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -64,11 +52,11 @@ import com.b3dgs.lionengine.traits.Transformable;
 final class LevelTest
 {
     /** Step of the game, in seconds. */
-    static final double STEP = 1.0 / 60.0;
+    private static final double STEP = LevelFixture.STEP;
     /** Column of the foot of the hill, its 45-degree rise. */
-    static final int HILL = 27;
+    private static final int HILL = LevelFixture.HILL;
     /** Row of the slopes of the hill, over the ground. */
-    static final int HILL_ROW = 2;
+    private static final int HILL_ROW = 2;
     /** Widest pit of the design, in tiles. */
     private static final int WIDEST_PIT = 4;
     /** Highest step up of the design, in tiles. */
@@ -87,68 +75,8 @@ final class LevelTest
     private static final int LOOP_FLAT = 5;
     /** Degrees of a full turn. */
     private static final int FULL_TURN = 360;
-    /** First angle of the ring of the loop above the ground, from its bottom, in degrees. */
-    private static final int RING_FIRST = 30;
-    /** Angle between two checks of the ring of the loop, in degrees. */
-    private static final int RING_STEP = 10;
-    /** Distance inside the circle of the loop that is empty, in pixels. */
-    private static final double RING_HOLE = 3.0;
-    /** Depth of the ring of the loop beyond its circle, in pixels. */
-    private static final int RING_DEPTH = 7;
     /** Margin of the cells under a box, so that a side on a tile edge does not count the next cell, in meters. */
     private static final double EDGE = 1.0E-9;
-
-    /**
-     * Loads the assets of the game, as the game does.
-     *
-     * @return The assets.
-     */
-    static Assets load()
-    {
-        return new Assets(Assets.createResources(), new RecordingBackend().getTextureStore());
-    }
-
-    /**
-     * Creates a level over a map, with one object layer.
-     *
-     * @param map The map, giving the size of the level.
-     * @param objects The objects of its object layer.
-     * @param shapes The shapes of its object layer.
-     * @return The level.
-     */
-    static com.b3dgs.lionengine.level.Level level(TileMap map, List<LevelObject> objects, List<LevelShape> shapes)
-    {
-        return new com.b3dgs.lionengine.level.Level(map.getWidth(),
-                                                    map.getHeight(),
-                                                    1.0,
-                                                    List.of(new ObjectLayer("objects", objects, shapes)),
-                                                    null,
-                                                    null);
-    }
-
-    /**
-     * Reads a level from its document as the game does, the values of its objects checked.
-     *
-     * @param level The level written in the document.
-     * @return The level read.
-     */
-    static com.b3dgs.lionengine.level.Level read(com.b3dgs.lionengine.level.Level level)
-    {
-        return LevelReader.read(new JsonReader().read(LevelWriter.write(level), "test"),
-                                null,
-                                Physics.check(Assets.createResources()));
-    }
-
-    /**
-     * Returns the kind of a monster of a level.
-     *
-     * @param monster The monster, as the level places it.
-     * @return The kind its values name.
-     */
-    static Kind kind(LevelObject monster)
-    {
-        return Kind.of(monster.values().get(LevelKinds.KIND).asString());
-    }
 
     /**
      * Returns the monsters of a level.
@@ -158,13 +86,13 @@ final class LevelTest
      */
     private static List<LevelObject> monsters(Level level)
     {
-        return level.getObjects().stream().filter(object -> Game.MONSTER.equals(object.id())).toList();
+        return level.getObjects().stream().filter(object -> LevelKinds.MONSTER.equals(object.id())).toList();
     }
 
-    /** The renderer holding the textures of the assets. */
+    /** The renderer holding the textures of the level. */
     private final RecordingBackend backend = new RecordingBackend();
-    /** The assets. */
-    private final Assets assets = new Assets(Assets.createResources(), backend.getTextureStore());
+    /** The level, loaded as the game loads it. */
+    private final LevelFixture fixture = new LevelFixture(backend);
 
     /**
      * Creates the test.
@@ -175,12 +103,12 @@ final class LevelTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the level.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixture.release();
     }
 
     /**
@@ -189,7 +117,7 @@ final class LevelTest
     @Test
     void testFile()
     {
-        final Level level = assets.getLevel();
+        final Level level = fixture.getLevel();
         assertEquals(212, level.getWidth());
         assertEquals(15, level.getHeight());
         assertEquals(3.5, level.getStart().x());
@@ -199,7 +127,7 @@ final class LevelTest
         final int[] kinds = new int[Kind.values().length];
         for (final LevelObject monster : monsters(level))
         {
-            kinds[kind(monster).ordinal()]++;
+            kinds[LevelFixture.kind(monster).ordinal()]++;
         }
         for (final int count : kinds)
         {
@@ -232,7 +160,7 @@ final class LevelTest
     @Test
     void testDesign()
     {
-        final Level level = assets.getLevel();
+        final Level level = fixture.getLevel();
         int pit = 0;
         for (int x = 0; x < level.getWidth(); x++)
         {
@@ -248,7 +176,7 @@ final class LevelTest
         {
             final int x = (int) Math.floor(monster.x());
             final int y = (int) Math.floor(monster.y());
-            if (kind(monster).isWalker())
+            if (LevelFixture.kind(monster).isWalker())
             {
                 assertTrue(level.isSolid(x, y - 1), "Walker in the air at " + x);
             }
@@ -279,8 +207,8 @@ final class LevelTest
     @Test
     void testTiles()
     {
-        final Level level = assets.getLevel();
-        final TileMap map = assets.getMap();
+        final Level level = fixture.getLevel();
+        final TileMap map = fixture.getMap();
 
         assertEquals(Tiles.GROUND, map.get(3, 1));
         assertEquals(Tiles.GROUND + 4, map.get(3, 0));
@@ -316,8 +244,8 @@ final class LevelTest
     @Test
     void testHill()
     {
-        final Level level = assets.getLevel();
-        final TileMap map = assets.getMap();
+        final Level level = fixture.getLevel();
+        final TileMap map = fixture.getMap();
         final Tileset tileset = map.getTileset();
         final int[] tiles =
         {
@@ -437,7 +365,7 @@ final class LevelTest
                 122, Tiles.HILL, flipped, Tiles.HILL_FOOT, flipped, 100, 0
             }
         };
-        final TileMap map = assets.getMap();
+        final TileMap map = fixture.getMap();
         final Slope[] slopes =
         {
             new Slope(), new Slope()
@@ -450,7 +378,7 @@ final class LevelTest
             assertEquals(cell[2], map.getOrientation(x, HILL_ROW), place);
             assertEquals(cell[3], map.get(x, HILL_ROW - 1), place);
             assertEquals(cell[4], map.getOrientation(x, HILL_ROW - 1), place);
-            assertTrue(assets.getLevel().isSolid(x, HILL_ROW - 1), place);
+            assertTrue(fixture.getLevel().isSolid(x, HILL_ROW - 1), place);
             assertEquals(1, map.querySlopes(new Box(x + 0.5, HILL_ROW + 0.5, 0.5, 0.5), slopes), place);
             assertEquals(cell[5] / 100.0, slopes[0].getLeft(), place);
             assertEquals(cell[6] / 100.0, slopes[0].getRight(), place);
@@ -468,7 +396,7 @@ final class LevelTest
     @Test
     void testLoop()
     {
-        final Level level = assets.getLevel();
+        final Level level = fixture.getLevel();
         assertEquals(1, level.getLoops().size());
         final Level.Loop loop = level.getLoops().get(0);
         assertEquals(LOOP_RADIUS, loop.radius());
@@ -489,54 +417,6 @@ final class LevelTest
             final double y = loop.y() + loop.radius() - Math.cos(radians) * distance;
             assertFalse(meetsGround(level, x, y), "Angle " + angle);
         }
-    }
-
-    /**
-     * The picture of the loop holds its back and its front, of {@value Assets#LOOP_WIDTH} by
-     * {@value Assets#LOOP_HEIGHT} pixels, together a ring on the circle the fox runs on: empty well inside
-     * {@value #LOOP_RADIUS} meters, opaque from it to the outer edge of the ring at every angle above the ground.
-     */
-    @Test
-    void testLoopPicture()
-    {
-        final SpriteSheet sheet = assets.getLoop();
-        assertEquals(2, sheet.getCellCount());
-        assertEquals(Assets.LOOP_WIDTH, sheet.getCellWidth());
-        assertEquals(Assets.LOOP_HEIGHT, sheet.getCellHeight());
-        final double radius = LOOP_RADIUS * Assets.CELL;
-        for (int angle = RING_FIRST; angle <= FULL_TURN - RING_FIRST; angle += RING_STEP)
-        {
-            assertFalse(isRing(sheet, angle, radius - RING_HOLE), "Hole at " + angle);
-            for (int depth = 0; depth < RING_DEPTH; depth++)
-            {
-                assertTrue(isRing(sheet, angle, radius + depth), "Ring at " + angle + ", " + depth);
-            }
-        }
-    }
-
-    /**
-     * Tells whether the back or the front of the loop is opaque at a point of the picture.
-     *
-     * @param sheet The picture of the loop.
-     * @param angle The angle from the bottom of the ring, counterclockwise, in degrees.
-     * @param distance The distance from the center of the ring, in pixels.
-     * @return {@code true} if one of the two cells is opaque there.
-     */
-    private boolean isRing(SpriteSheet sheet, int angle, double distance)
-    {
-        final int texture = sheet.getImage().getTexture();
-        final int[] pixels = backend.getPixels(texture);
-        final int width = backend.getTextureWidth(texture);
-        final double radians = Math.toRadians(angle);
-        final int x = (int) Math.floor(Assets.LOOP_WIDTH / 2.0 + Math.sin(radians) * distance);
-        final int y = (int) Math.floor(Assets.LOOP_WIDTH / 2.0 + Math.cos(radians) * distance);
-        boolean opaque = false;
-        for (int cell = 0; cell < sheet.getCellCount(); cell++)
-        {
-            final int pixel = pixels[(sheet.getCellY(cell) + y) * width + sheet.getCellX(cell) + x];
-            opaque = opaque || pixel >>> 24 == 0xFF;
-        }
-        return opaque;
     }
 
     /**
@@ -571,8 +451,8 @@ final class LevelTest
     @Test
     void testDrawn()
     {
-        final TileMap map = assets.getMap();
-        final SpriteSheet sheet = assets.getTiles();
+        final TileMap map = fixture.getMap();
+        final SpriteSheet sheet = map.getTileset().getSheet();
         final boolean[] placed = new boolean[sheet.getCellCount()];
         for (int y = 0; y < map.getHeight(); y++)
         {
@@ -634,28 +514,28 @@ final class LevelTest
     @Test
     void testRefused()
     {
-        final TileMap map = assets.getMap();
+        final TileMap map = fixture.getMap();
         final LevelShape start = new LevelShape("start", LevelShape.Kind.POINT, List.of(1.0, 1.0));
         final LevelShape den = new LevelShape("den", LevelShape.Kind.RECTANGLE, List.of(5.0, 1.0, 2.0, 3.0));
         final byte[] values = "{\"kind\": \"bird\"}".getBytes(StandardCharsets.UTF_8);
         final LevelObject bird = new LevelObject(null,
-                                                 Game.MONSTER,
+                                                 LevelKinds.MONSTER,
                                                  null,
                                                  3.0,
                                                  1.0,
                                                  new JsonReader().read(values, "bird").asObject());
 
-        final com.b3dgs.lionengine.level.Level noStart = level(map, List.of(), List.of(den));
-        final com.b3dgs.lionengine.level.Level twoDens = level(map, List.of(), List.of(start, den, den));
-        final com.b3dgs.lionengine.level.Level unknown = level(map, List.of(bird), List.of(start, den));
+        final com.b3dgs.lionengine.level.Level noStart = LevelFixture.level(map, List.of(), List.of(den));
+        final com.b3dgs.lionengine.level.Level twoDens = LevelFixture.level(map, List.of(), List.of(start, den, den));
+        final com.b3dgs.lionengine.level.Level unknown = LevelFixture.level(map, List.of(bird), List.of(start, den));
 
-        final com.b3dgs.lionengine.level.Level empty = level(map, List.of(), List.of(start, den));
-        final Resources resources = Assets.createResources();
+        final com.b3dgs.lionengine.level.Level empty = LevelFixture.level(map, List.of(), List.of(start, den));
+        final Resources resources = LevelFixture.createResources();
 
         assertThrows(IllegalArgumentException.class, () -> new Level(noStart, map, resources));
         assertThrows(IllegalArgumentException.class, () -> new Level(twoDens, map, resources));
-        assertThrows(DefinitionException.class, () -> read(unknown));
-        assertEquals(0, new Level(read(empty), map, resources).getObjects().size());
+        assertThrows(DefinitionException.class, () -> LevelFixture.read(unknown));
+        assertEquals(0, new Level(LevelFixture.read(empty), map, resources).getObjects().size());
     }
 
     /**
@@ -666,7 +546,7 @@ final class LevelTest
     @Test
     void testBlocksReachable()
     {
-        final Level level = assets.getLevel();
+        final Level level = fixture.getLevel();
         final boolean[][] reached = reachable(level);
         int blocks = 0;
         for (int y = 0; y < level.getHeight(); y++)
@@ -777,7 +657,7 @@ final class LevelTest
     @Test
     void testFeasible()
     {
-        final Stage stage = new Stage(assets.getLevel());
+        final Stage stage = new Stage(fixture.getLevel());
         stage.start(1, Tuning.MAX_HEALTH);
         final Actors actors = stage.getActors();
         final Query monsters = actors.getMonsterQuery();

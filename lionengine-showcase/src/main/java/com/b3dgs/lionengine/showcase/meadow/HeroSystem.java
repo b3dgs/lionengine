@@ -32,10 +32,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * runs round a loop, the loop moves it: the keys do not change its speed or the way it faces (ADR-0312). It stays
  * inside the level from left to right.
  * </p>
- *
- * @since 11.0.0
  */
-public final class HeroSystem implements GameSystem
+final class HeroSystem implements GameSystem
 {
     /** Slot of the system. */
     static final int SLOT = 500;
@@ -109,7 +107,7 @@ public final class HeroSystem implements GameSystem
      * @param seconds The time of the step, in seconds.
      * @return The new velocity.
      */
-    public static double run(int move, double velocity, boolean grounded, double seconds)
+    static double run(int move, double velocity, boolean grounded, double seconds)
     {
         final double target = move * Tuning.RUN_SPEED;
         final double rate;

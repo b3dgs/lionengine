@@ -172,7 +172,7 @@ public final class Hero
      *
      * @return The count.
      */
-    public int getChain()
+    int getChain()
     {
         return chain;
     }

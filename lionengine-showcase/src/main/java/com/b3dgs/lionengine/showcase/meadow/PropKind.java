@@ -39,7 +39,7 @@ public enum PropKind
      * @param name The name of its shapes in the level: {@code plank}, {@code lift} or {@code crate}.
      * @return The kind, {@code null} if the name is no kind.
      */
-    public static PropKind of(String name)
+    static PropKind of(String name)
     {
         for (final PropKind kind : values())
         {

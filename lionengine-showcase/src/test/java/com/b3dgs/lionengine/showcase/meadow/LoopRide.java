@@ -14,19 +14,17 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.meadow.app;
+package com.b3dgs.lionengine.showcase.meadow;
 
-import com.b3dgs.lionengine.showcase.meadow.Actors;
 import com.b3dgs.lionengine.traits.TrackRider;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * What the fox did in the loop, step by step, for {@link LoopTest}: its entries on the loop, its falls off it, its
+ * What the fox did in the loop, step by step, for the tests of the loop: its entries on the loop, its falls off it, its
  * exits forward and backward on the floor, whether it was upside down, slipped back while riding or turned, the
- * fastest move of its box in a step, its speed when it left the loop forward and its contact at the next step, and the
- * landing puffs of dust.
+ * fastest move of its box in a step, its speed when it left the loop forward and its contact at the next step.
  */
-final class LoopRide
+public final class LoopRide
 {
     /** Tolerance of a bottom on the floor, in meters. */
     private static final double EPSILON = 1.0E-9;
@@ -34,7 +32,11 @@ final class LoopRide
     private static final double UPSIDE_DOWN_MIN = 170.0;
     /** Largest angle of the fox upside down, in degrees. */
     private static final double UPSIDE_DOWN_MAX = 190.0;
+    /** Time of a run through the loop, in seconds. */
+    private static final double RUN = 4.0;
 
+    /** The stage. */
+    private final Stage stage;
     /** The objects of the stage. */
     private final Actors actors;
     /** The height of the floor of the loop, in meters. */
@@ -63,21 +65,59 @@ final class LoopRide
     private int afterExit;
     /** The fox was on the ground at the step after the first exit forward. */
     private boolean exitGrounded;
-    /** The largest number of landing puffs alive. */
-    private int puffs;
 
     /**
      * Creates the record.
      *
-     * @param actors The objects of the stage.
+     * @param stage The stage, playing.
      * @param floor The height of the floor of the loop, in meters.
      * @param step The time of a step, in seconds.
      */
-    LoopRide(Actors actors, double floor, double step)
+    public LoopRide(Stage stage, double floor, double step)
     {
-        this.actors = actors;
+        super();
+        this.stage = stage;
+        actors = stage.getActors();
         this.floor = floor;
         this.step = step;
+    }
+
+    /**
+     * Runs the fox at the loop: holds right until it rides the loop, then the move given until it leaves the loop,
+     * then nothing.
+     *
+     * @param held The move held while riding: {@code 1} right, {@code 0} none.
+     */
+    void run(int held)
+    {
+        run(held, () ->
+        {
+            // Nothing else follows the stage
+        });
+    }
+
+    /**
+     * Runs the fox at the loop: holds right until it rides the loop, then the move given until it leaves the loop,
+     * then nothing.
+     *
+     * @param held The move held while riding: {@code 1} right, {@code 0} none.
+     * @param after What follows the stage, run after each of its steps.
+     */
+    public void run(int held, Runnable after)
+    {
+        int move = 1;
+        for (int i = 0; i * step < RUN; i++)
+        {
+            final boolean before = actors.getRider().isRiding();
+            final double distance = actors.getRider().getDistance();
+            stage.update(move, false, step);
+            after.run();
+            record(before, distance);
+            if (entries > 0)
+            {
+                move = actors.getRider().isRiding() ? held : 0;
+            }
+        }
     }
 
     /**
@@ -85,9 +125,8 @@ final class LoopRide
      *
      * @param before {@code true} if the fox rode the loop before the step.
      * @param distance The distance along the loop before the step, in meters.
-     * @param landings The landing puffs alive after the step.
      */
-    void step(boolean before, double distance, int landings)
+    private void record(boolean before, double distance)
     {
         final long fox = actors.getHero();
         final TrackRider rider = actors.getRider();
@@ -95,7 +134,6 @@ final class LoopRide
         final double moveX = position.getX() - position.getPreviousX();
         final double moveY = position.getY() - position.getPreviousY();
         fastest = Math.max(fastest, Math.sqrt(moveX * moveX + moveY * moveY) / step);
-        puffs = Math.max(puffs, landings);
         if (forward > 0)
         {
             afterExit++;
@@ -155,7 +193,7 @@ final class LoopRide
      *
      * @return The number of falls off the loop.
      */
-    int getFalls()
+    public int getFalls()
     {
         return falls;
     }
@@ -165,7 +203,7 @@ final class LoopRide
      *
      * @return The number of exits forward on the floor.
      */
-    int getForward()
+    public int getForward()
     {
         return forward;
     }
@@ -238,15 +276,5 @@ final class LoopRide
     boolean isExitGrounded()
     {
         return exitGrounded;
-    }
-
-    /**
-     * Returns the landing puffs.
-     *
-     * @return The largest number of landing puffs of dust alive after a step.
-     */
-    int getPuffs()
-    {
-        return puffs;
     }
 }

@@ -98,7 +98,7 @@ public final class Effects
     /**
      * Removes every effect.
      */
-    public void clear()
+    void clear()
     {
         Arrays.fill(times, 0.0);
     }

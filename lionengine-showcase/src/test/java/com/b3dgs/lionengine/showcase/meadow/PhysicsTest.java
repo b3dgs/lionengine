@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.meadow.app;
+package com.b3dgs.lionengine.showcase.meadow;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -37,13 +37,6 @@ import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.physics.ConvexShape;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.showcase.meadow.Actors;
-import com.b3dgs.lionengine.showcase.meadow.Kind;
-import com.b3dgs.lionengine.showcase.meadow.Level;
-import com.b3dgs.lionengine.showcase.meadow.Physics;
-import com.b3dgs.lionengine.showcase.meadow.Stage;
-import com.b3dgs.lionengine.showcase.meadow.StageState;
-import com.b3dgs.lionengine.showcase.meadow.Tuning;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Transformable;
 
@@ -55,7 +48,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 final class PhysicsTest
 {
     /** Step of the game, in seconds. */
-    private static final double STEP = LevelTest.STEP;
+    private static final double STEP = LevelFixture.STEP;
     /** Bodies of the level: the post, then the crates from the bottom. */
     private static final int BODIES = 4;
     /** Ground of both places, in meters. */
@@ -126,8 +119,8 @@ final class PhysicsTest
     /** Relative tolerance on a mass. */
     private static final double EPSILON = 1.0e-9;
 
-    /** The assets. */
-    private final Assets assets = LevelTest.load();
+    /** The level, loaded as the game loads it. */
+    private final LevelFixture fixture = new LevelFixture();
 
     /**
      * Creates the test.
@@ -138,12 +131,12 @@ final class PhysicsTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the level.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixture.release();
     }
 
     /**
@@ -153,7 +146,7 @@ final class PhysicsTest
      */
     private Stage play()
     {
-        final Stage stage = new Stage(assets.getLevel());
+        final Stage stage = new Stage(fixture.getLevel());
         stage.start(Tuning.DEFAULT_LIVES, Tuning.DEFAULT_HEALTH);
         final Actors actors = stage.getActors();
         final Query monsters = actors.getMonsterQuery();
@@ -218,7 +211,7 @@ final class PhysicsTest
     @Test
     void testBodies()
     {
-        final Level level = assets.getLevel();
+        final Level level = fixture.getLevel();
         final List<ResourceKey> files = level.getObjects()
                                              .stream()
                                              .filter(object -> object.file() != null)
@@ -260,10 +253,10 @@ final class PhysicsTest
         final LevelShape start = new LevelShape("start", LevelShape.Kind.POINT, List.of(1.0, 1.0));
         final LevelShape den = new LevelShape("den", LevelShape.Kind.RECTANGLE, List.of(5.0, 1.0, 2.0, 3.0));
         final LevelObject body = new LevelObject(new ResourceKey("levels/missing.json"), null, null, 3.0, 2.0, null);
-        final TileMap map = assets.getMap();
-        final com.b3dgs.lionengine.level.Level level = LevelTest.level(map, List.of(body), List.of(start, den));
+        final TileMap map = fixture.getMap();
+        final com.b3dgs.lionengine.level.Level level = LevelFixture.level(map, List.of(body), List.of(start, den));
 
-        assertThrows(ResourceException.class, () -> LevelTest.read(level));
+        assertThrows(ResourceException.class, () -> LevelFixture.read(level));
     }
 
     /**

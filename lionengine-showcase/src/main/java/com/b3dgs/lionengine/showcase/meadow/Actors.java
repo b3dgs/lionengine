@@ -59,13 +59,13 @@ import com.b3dgs.lionengine.traits.Transformable;
 public final class Actors implements FollowLookup
 {
     /** Collision layer of the fox. */
-    public static final int HERO_LAYER = 1;
+    static final int HERO_LAYER = 1;
     /** Collision layer of the monsters. */
-    public static final int MONSTER_LAYER = 2;
+    static final int MONSTER_LAYER = 2;
     /** Collision layer of the items. */
     static final int ITEM_LAYER = 4;
     /** Collision layer of the props. */
-    public static final int PROP_LAYER = 8;
+    static final int PROP_LAYER = 8;
     /** Width of the den, in meters. */
     private static final double DEN_WIDTH = 2.0;
     /** Height of the den, in meters. */

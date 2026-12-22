@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 final class ParticlesTest
 {
     /** Step of the game, in seconds. */
-    private static final double STEP = LevelTest.STEP;
+    private static final double STEP = 1.0 / 60.0;
     /** Bottom of the fox on the ground of the start, in meters. */
     private static final double GROUND = 2.0;
     /** Distance of each step of a run of the tests, in meters: a puff every other step. */

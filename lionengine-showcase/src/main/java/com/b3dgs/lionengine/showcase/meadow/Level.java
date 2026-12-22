@@ -116,7 +116,7 @@ public final class Level
      * @throws IllegalArgumentException If the start or the den is missing or given twice, or a shape of the game
      *             neither a point nor a rectangle.
      */
-    public Level(com.b3dgs.lionengine.level.Level level, TileMap map, Resources resources)
+    Level(com.b3dgs.lionengine.level.Level level, TileMap map, Resources resources)
     {
         this.resources = resources;
         this.map = map;
@@ -138,7 +138,7 @@ public final class Level
     /**
      * Puts the cells of the map back as designed, with their orientations.
      */
-    public void restore()
+    void restore()
     {
         for (int y = 0; y < height; y++)
         {
@@ -277,7 +277,7 @@ public final class Level
      * @param y The row from the bottom, any value.
      * @return {@code true} if its tile is {@code solid}, {@code one-way} or {@code slope}.
      */
-    public boolean isGround(int x, int y)
+    boolean isGround(int x, int y)
     {
         return getCollision(x, y) != TileCollision.EMPTY;
     }
@@ -289,7 +289,7 @@ public final class Level
      * @param y The row from the bottom, any value.
      * @return {@code true} if its tile is {@code slope}; {@code false} outside the level.
      */
-    public boolean isSlope(int x, int y)
+    boolean isSlope(int x, int y)
     {
         return getCollision(x, y) == TileCollision.SLOPE;
     }
@@ -314,7 +314,7 @@ public final class Level
      * @param y The row, inside the level.
      * @return {@code true} for a coin.
      */
-    public boolean hasCoin(int x, int y)
+    boolean hasCoin(int x, int y)
     {
         return content.hasCoin(y * width + x);
     }
@@ -326,7 +326,7 @@ public final class Level
      * @param y The row, any value.
      * @return {@code true} for a heart, {@code false} for a coin or outside the level.
      */
-    public boolean isHeart(int x, int y)
+    boolean isHeart(int x, int y)
     {
         return isInside(x, y) && content.hasHeart(y * width + x);
     }
@@ -348,7 +348,7 @@ public final class Level
      *
      * @return The moving planks, the lifts and the crates, in the order of the map; unmodifiable.
      */
-    public List<Placement> getPlacements()
+    List<Placement> getPlacements()
     {
         return content.getPlacements();
     }
@@ -383,7 +383,7 @@ public final class Level
      * @param kinds The object kinds of the level, creating in that world.
      * @return The IDs of the objects created, alive, in the order of {@link #getObjects()}.
      */
-    public long[] build(World world, TraitFactoryRegistry traits, Registry<LevelObjectKind> kinds)
+    long[] build(World world, TraitFactoryRegistry traits, Registry<LevelObjectKind> kinds)
     {
         return build(content.getModel(), world, traits, kinds);
     }
@@ -399,9 +399,9 @@ public final class Level
      * @return The IDs of the objects created, alive, in the order of the objects of {@code other}.
      */
     public long[] build(com.b3dgs.lionengine.level.Level other,
-                 World world,
-                 TraitFactoryRegistry traits,
-                 Registry<LevelObjectKind> kinds)
+                        World world,
+                        TraitFactoryRegistry traits,
+                        Registry<LevelObjectKind> kinds)
     {
         return new LevelObjects(resources, traits, kinds, world).build(other);
     }
@@ -411,7 +411,7 @@ public final class Level
      *
      * @return The point, in tiles.
      */
-    public Area getStart()
+    Area getStart()
     {
         return content.getStart();
     }
@@ -470,7 +470,7 @@ public final class Level
          *
          * @return The center, in meters.
          */
-        public double getCenterX()
+        double getCenterX()
         {
             return x + width / 2.0;
         }

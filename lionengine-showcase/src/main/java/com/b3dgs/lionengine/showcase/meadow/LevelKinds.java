@@ -44,7 +44,7 @@ public final class LevelKinds
     /** Registry id of a monster. */
     public static final String MONSTER = "foxhop:monster";
     /** Value of the kind of a monster. */
-    public static final String KIND = "kind";
+    static final String KIND = "kind";
     /** Key of the label of the kind of a monster, a value a player changes in their meadow (player-editor.md). */
     static final String KIND_LABEL = "level.monster.kind";
     /** The spawner of the editor and of the check of the values, which never creates an object. */

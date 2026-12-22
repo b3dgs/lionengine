@@ -35,19 +35,19 @@ public final class Tuning
     /** Height of the box of the fox. */
     public static final double HERO_HEIGHT = 0.9;
     /** Top running speed. */
-    public static final double RUN_SPEED = 7.5;
+    static final double RUN_SPEED = 7.5;
     /** Acceleration on the ground. */
-    public static final double GROUND_ACCELERATION = 45.0;
+    static final double GROUND_ACCELERATION = 45.0;
     /** Acceleration in the air. */
-    public static final double AIR_ACCELERATION = 28.0;
+    static final double AIR_ACCELERATION = 28.0;
     /** Slowing down on the ground without a key. */
     static final double FRICTION = 55.0;
     /** Vertical speed of a jump: a short press is cut to {@link #JUMP_CUT} of it. */
-    public static final double JUMP_SPEED = 17.0;
+    static final double JUMP_SPEED = 17.0;
     /** Part of the vertical speed kept when the jump key is released while rising. */
     static final double JUMP_CUT = 0.4;
     /** Gravity, pulling down. */
-    public static final double GRAVITY = -42.0;
+    static final double GRAVITY = -42.0;
     /** Fastest fall: 0.3 m per step at 60 steps per second, under half of the smallest box. */
     static final double TERMINAL_SPEED = 18.0;
     /**
@@ -68,7 +68,7 @@ public final class Tuning
     /** Time without control after a hit. */
     static final double KNOCK_TIME = 0.3;
     /** Time without damage after a hit: the fox blinks. */
-    public static final double SAFE_TIME = 1.6;
+    static final double SAFE_TIME = 1.6;
     /** Margin of a stomp: the bottom of the fox may be this far under the top of the monster at the previous step. */
     static final double STOMP_MARGIN = 0.25;
     /** Vertical speed of the fox leaving the level when it loses a life. */
@@ -103,7 +103,7 @@ public final class Tuning
     /** Speed of a bee. */
     static final double BEE_SPEED = 2.5;
     /** Distance of a bee from its spawn, on each side. */
-    public static final double BEE_RANGE = 3.0;
+    static final double BEE_RANGE = 3.0;
     /** Bob of a bee, up and down. */
     static final double BEE_BOB = 0.35;
     /** Frequency of the bob of a bee, in radians per second. */
@@ -111,9 +111,9 @@ public final class Tuning
     /** Speed of a bat. */
     static final double BAT_SPEED = 3.0;
     /** Distance of a bat from its spawn, up and down. */
-    public static final double BAT_RANGE = 2.5;
+    static final double BAT_RANGE = 2.5;
     /** Time a stomped walker stays flat before it is removed. */
-    public static final double SQUASH_TIME = 0.5;
+    static final double SQUASH_TIME = 0.5;
     /** Speed of a defeated flyer, thrown up before it falls. */
     static final double FALL_LIFT = 4.0;
     /** Time a defeated flyer falls before it is removed. */
@@ -140,20 +140,20 @@ public final class Tuning
     /** Largest number of lives. */
     public static final int MAX_LIVES = 9;
     /** Coins for an extra life. */
-    public static final int COINS_PER_LIFE = 40;
+    static final int COINS_PER_LIFE = 40;
 
     /** Points of a coin. */
-    public static final int COIN_POINTS = 10;
+    static final int COIN_POINTS = 10;
     /** Points of the first monster stomped before landing, doubled for each next one. */
-    public static final int STOMP_POINTS = 100;
+    static final int STOMP_POINTS = 100;
     /** Most points of a stomp. */
     static final int MAX_STOMP_POINTS = 800;
     /** Points of a heart. */
     static final int HEART_POINTS = 200;
     /** Points of reaching the den. */
-    public static final int GOAL_POINTS = 1000;
+    static final int GOAL_POINTS = 1000;
     /** Points per health left at the den. */
-    public static final int HEALTH_POINTS = 100;
+    static final int HEALTH_POINTS = 100;
 
     /** Time of the "ready" pause at the start of a life. */
     public static final double READY_TIME = 1.5;

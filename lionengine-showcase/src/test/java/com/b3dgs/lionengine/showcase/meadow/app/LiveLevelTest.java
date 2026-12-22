@@ -43,6 +43,7 @@ import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.showcase.meadow.Kind;
 import com.b3dgs.lionengine.showcase.meadow.Level;
+import com.b3dgs.lionengine.showcase.meadow.LevelFixture;
 import com.b3dgs.lionengine.showcase.meadow.LevelKinds;
 import com.b3dgs.lionengine.showcase.meadow.Stage;
 import com.b3dgs.lionengine.showcase.meadow.Tuning;
@@ -364,7 +365,7 @@ final class LiveLevelTest
         assertEquals(MONSTERS, monsters());
         assertEquals(MONSTERS + BODIES, level().getObjects().size());
         assertEquals("bat", bat.name());
-        assertEquals(Kind.BAT, LevelTest.kind(lastMonster()));
+        assertEquals(Kind.BAT, LevelFixture.kind(lastMonster()));
         assertEquals(SEEN_X, lastMonster().x(), EPSILON);
 
         apply(edits().moveShape(OBJECTS, den, SHIFT, 0.0));

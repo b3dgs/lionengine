@@ -47,45 +47,45 @@ public final class Tiles
     /** Stone. */
     public static final int STONE = 8;
     /** Brick. */
-    public static final int BRICK = 9;
+    static final int BRICK = 9;
     /** Bonus block, not hit yet. */
-    public static final int BONUS = 10;
+    static final int BONUS = 10;
     /** Bonus block once hit. */
-    public static final int USED = 11;
+    static final int USED = 11;
     /** Left end of a plank. */
-    public static final int PLANK_LEFT = 12;
+    static final int PLANK_LEFT = 12;
     /** Middle of a plank. */
     public static final int PLANK = 13;
     /** Right end of a plank. */
-    public static final int PLANK_RIGHT = 14;
+    static final int PLANK_RIGHT = 14;
     /** Solid and drawn empty, while a block bumps. */
-    public static final int HIDDEN = 15;
+    static final int HIDDEN = 15;
     /** A crate, drawn over the level (it is no tile of the map). */
     public static final int CRATE = 22;
     /** Slope of a hill rising 45 degrees to the right: heights {@code 0} and {@code 1}. */
-    public static final int HILL = 24;
+    static final int HILL = 24;
     /** Low half of a slope rising one tile over two to the right: heights {@code 0} and {@code 0.5}. */
-    public static final int HILL_LOW = 25;
+    static final int HILL_LOW = 25;
     /** High half of a slope rising one tile over two to the right: heights {@code 0.5} and {@code 1}. */
-    public static final int HILL_HIGH = 26;
+    static final int HILL_HIGH = 26;
     /** Flat top of a hill: a slope of heights {@code 1} and {@code 1}, drawn as the ground. */
-    public static final int HILL_TOP = 27;
+    static final int HILL_TOP = 27;
     /** Solid earth under the low end of {@link #HILL}: dirt, and the grass of the slope reaching the ground. */
-    public static final int HILL_FOOT = 28;
+    static final int HILL_FOOT = 28;
     /** Solid earth under the low end of {@link #HILL_LOW}: dirt, and the grass of the slope reaching the ground. */
-    public static final int HILL_LOW_FOOT = 29;
+    static final int HILL_LOW_FOOT = 29;
     /** First quarter of a ramp rising one tile over four to the right: heights {@code 0} and {@code 0.25}. */
-    public static final int RAMP_1 = 32;
+    static final int RAMP_1 = 32;
     /** Second quarter of a ramp rising one tile over four to the right: heights {@code 0.25} and {@code 0.5}. */
-    public static final int RAMP_2 = 33;
+    static final int RAMP_2 = 33;
     /** Third quarter of a ramp rising one tile over four to the right: heights {@code 0.5} and {@code 0.75}. */
-    public static final int RAMP_3 = 34;
+    static final int RAMP_3 = 34;
     /** Last quarter of a ramp rising one tile over four to the right: heights {@code 0.75} and {@code 1}. */
-    public static final int RAMP_4 = 35;
+    static final int RAMP_4 = 35;
     /** Solid earth under {@link #RAMP_1}: dirt, and the grass of the ramp reaching the ground. */
-    public static final int RAMP_1_FOOT = 36;
+    static final int RAMP_1_FOOT = 36;
     /** Solid earth under {@link #RAMP_2}: dirt, and the grass of the ramp going below its cell. */
-    public static final int RAMP_2_FOOT = 37;
+    static final int RAMP_2_FOOT = 37;
 
     /**
      * Private constructor.
