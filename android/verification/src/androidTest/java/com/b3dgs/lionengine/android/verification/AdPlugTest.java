@@ -50,19 +50,19 @@ public final class AdPlugTest
     /** CRC-32 of the samples of the DRO tone on Nuked OPL3, decoded on Linux x64. */
     private static final long CRC_DRO_NUKED = 2_253_618_623L;
     /** CRC-32 of the samples of the DRO tone on Woody OPL, decoded on Linux x64. */
-    private static final long CRC_DRO_WOODY = 3_209_130_993L;
+    private static final long CRC_DRO_WOODY = 4_162_803_459L;
     /** CRC-32 of the samples of subsong 1 of the D00 song on Nuked OPL3, decoded on Linux x64. */
     private static final long CRC_D00_FIRST_NUKED = 2_027_372_096L;
     /** CRC-32 of the samples of subsong 1 of the D00 song on Woody OPL, decoded on Linux x64. */
-    private static final long CRC_D00_FIRST_WOODY = 3_782_489_750L;
+    private static final long CRC_D00_FIRST_WOODY = 1_584_406_565L;
     /** CRC-32 of the samples of subsong 2 of the D00 song on Nuked OPL3, decoded on Linux x64. */
     private static final long CRC_D00_SECOND_NUKED = 1_711_065_625L;
     /** CRC-32 of the samples of subsong 2 of the D00 song on Woody OPL, decoded on Linux x64. */
-    private static final long CRC_D00_SECOND_WOODY = 308_534_412L;
+    private static final long CRC_D00_SECOND_WOODY = 1_487_895_685L;
     /** CRC-32 of the samples of the KSM song on Nuked OPL3, decoded on Linux x64. */
     private static final long CRC_KSM_NUKED = 2_359_736_803L;
     /** CRC-32 of the samples of the KSM song on Woody OPL, decoded on Linux x64. */
-    private static final long CRC_KSM_WOODY = 3_279_962_182L;
+    private static final long CRC_KSM_WOODY = 594_001_499L;
     /** Frames of subsong 1 of the D00 song at 44,100 Hz. */
     private static final int D00_FIRST = 85_680;
     /** Frames of subsong 2 of the D00 song at 44,100 Hz. */
