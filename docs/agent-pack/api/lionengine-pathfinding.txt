@@ -14,6 +14,7 @@ final class CostField
   boolean isReached(int x, int y)
   double getCost(int x, int y)
   int getNext(int x, int y)
+  int getNext(int cell)
   int getSourceCount()
   int getMaxSources()
   int getWidth()
@@ -29,7 +30,13 @@ enum GoalReach
 final class GridDistances
   static final int UNREACHABLE
   GridDistances(int width, int height)
-  void compute(PathGrid grid, int targetX, int targetY, boolean wrapX, boolean wrapY, int[] distances)
+  void setWrap(boolean wrapX, boolean wrapY)
+  void compute(PathGrid grid, int targetX, int targetY)
+  int getDistance(int x, int y)
+  int getWidth()
+  int getHeight()
+  boolean isWrapX()
+  boolean isWrapY()
 enum GridMoves
   FOUR, EIGHT
 final class GridPath

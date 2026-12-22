@@ -22,11 +22,11 @@ Levels larger than memory, streamed by chunks while they are played (an infinite
 
 ### The preload (`level`)
 
-- **Start.** A preload (a starting point: `LevelPreload`) is started on the runtime thread with the key of a level, the resources, the schema and the check of its values (as `LevelReader.load` takes them), a worker pool, the inbox of the loop and the sheet group of the game.
+- **Start.** A preload (a starting point: `LevelPreload`) is started on the runtime thread with the `LevelLoader` of the game (its resources, the schema of the properties and the check of the values), the key of a level, a worker pool, the inbox of the loop and the sheet group of the game.
 - **Off the runtime thread.** The level file and its tileset files are read and checked on a worker ([ADR-0040](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md)): reading needs no texture. Then each image of its tilesets not already in the image cache is decoded on a worker (`ImageCache.loadAsync`).
 - **On the runtime thread, a little at a time.** At most one new image enters the cache (its texture created) per step, the next one requested when the previous one is ready, so no step creates two textures; then the tile maps of the level are created, at most one per step, and their chunks (when the game uses chunks) baked over the next steps. A starting point for the spreading: one step per image and per map; the batch measures and may set a budget in bytes per step instead, recorded in its ADR.
 - **State.** The preload is `PENDING`, then `READY` with the level model and its maps, or `FAILED` with the exception of the reading or of a decoding (the `AsyncHandle` states of today); it can be cancelled, releasing what it made. Its progress is the share of the images and maps made.
-- **Errors.** Every error of `LevelReader.load` and of the image decoders, at the same place and with the same message, given by the failed state; nothing enters the world.
+- **Errors.** Every error of `LevelLoader.load` and of the image decoders, at the same place and with the same message, given by the failed state; nothing enters the world.
 
 ### The change of level in one step (`composition`)
 
@@ -70,6 +70,8 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 ## State
 
 Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-17 ([ADR-0443](../decisions/0443-the-next-level-preloaded-and-changed-in-one-step.md)): `LevelPreload` and `LevelRequest` in `level` (the level and its tileset files read on a worker, the images decoded on workers, one texture and one tile map per step); `LevelChange` and `LevelOffset` in `composition`, and `LevelObjects.build(level, offsetX, offsetY)` (the change in one step, the old maps closed one per step, the seamless offset of an exit); the example `LevelStreamingExample`, which prints the longest step: on the JVM every phase is under the 16.7 ms of a step (the values are in the ADR). The details the batch fixed (no chunks made by the preload, the ground layer named once for the collision, the corner of the exit's area, the sheets staying in the group) are in its ADR. Remaining outside this page's batch: the device test of `android/verification`, which records the Android measure.
+
+2026-12-22, review ([ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md) and [ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `LevelPreload.start(loader, key, cache, group, workers, inbox)` takes the `LevelLoader` of the game (`LevelRequest` is removed); the level and its tileset files are each read once, on the worker, and nothing is read on the runtime thread, so a wrong tileset file fails the preload at its reading; `LevelChange` gives the new map to the collision with `setTiles`. A map is still filled in one step.
 
 ## Acceptance criteria
 

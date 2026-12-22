@@ -15,6 +15,10 @@ final class Alternatives
   int getCount()
   String getAlternative(int index)
   List<Parameter<?>> getMembers(int index)
+final class Angles
+  static double sin(double degrees)
+  static double cos(double degrees)
+  static double normalize(double degrees)
 interface AsyncCompletion<R, T>
   T complete(R result)
 interface AsyncHandle<T>

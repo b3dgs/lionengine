@@ -19,3 +19,12 @@
 + REQ-SPRITE-009 | Tests | `PngChunksTest` (the chunk reader of the PNG decoder on its own: signature, length, type, truncations and CRC mismatch refused, a stream of one byte per read; review-follow-ups batch 12)
 + REQ-DOC-001 | Tests | `ZoomedViewExampleTest` (the tiles, the hero and the heads-up display of `ZoomedViewExample` at zoom 1 and after a wheel notch, the pointer to the world, the zoom keys, no allocation at a steady zoom; ADR-0351)
 + REQ-RT-006 | Tests | `CommandBufferTest.testSteadyStateAllocatesNothing` with zoomed viewports and `ZoomedViewExampleTest.testSteadyZoomAllocatesNothing` (frames at a steady zoom, ADR-0351)
++ REQ-SPRITE-010 | ADR | ADR-0460
++ REQ-SPRITE-017 | ADR | ADR-0460
++ REQ-SPRITE-007 | ADR | ADR-0461
++ REQ-SPRITE-012 | ADR | ADR-0461
++ REQ-SPRITE-013 | ADR | ADR-0461
++ REQ-SPRITE-010 | Tests | `RenderBackendContract.testViewportToTheLargestEdge` (every entry and stage clipped alike by each backend), `ViewportTest.testFarEdges`, `CommandBufferTest.testClip` (ADR-0460)
++ REQ-SPRITE-017 | Tests | `LitEntriesTest` (the entries a lighting reads, shared by the backends, ADR-0460)
++ REQ-SPRITE-007 | Tests | `ImageDrawTest` (an image, a rectangle of it and a cell drawn from a packed image, the refusals, no allocation, ADR-0461)
++ REQ-SPRITE-012 | Tests | `ParallaxLayerTest` (the bands of lines given by code and their refusals, ADR-0461)

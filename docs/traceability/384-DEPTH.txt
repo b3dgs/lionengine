@@ -17,3 +17,6 @@
 + REQ-DEPTH-004 | Tests | `DepthObjectsTest` (an ID that names no object leaves at the first update, an object that lived several steps between two frames, attaches from a listener of the world without a listener of the feed), `DepthObjectsAllocationTest.testAttachBeforeTheFlushAndClearNoAllocation` (the feed registers nothing in its world); ADR-0299
 + REQ-DOC-001 | Tests | `GameTest`, `ColonnadeTest`, `WalkTest`, `WaveTest` and `KeysTest` of the showcase package `colonnade` (the depth demo Moonlit Colonnade on the headless platform: a frame drawn in order, the mountains at their distance, the walk going on by itself, the keys, the objects coming back ahead of the walker unseen, the images released) and its window test `LaunchTest` (tags `platform` and `lwjgl`); ADR-0304
 + REQ-RT-006 | Tests | `AllocationTest` of the showcase package `colonnade` (the steps and the frames of a whole length of the walk of the depth demo at its largest speed, every object coming back: nothing allocated in steady state); ADR-0304
++ REQ-DEPTH-001 | ADR | ADR-0461
++ REQ-DEPTH-003 | ADR | ADR-0461
++ REQ-DEPTH-001 | Tests | `ProjectionTest` (a frame that changes, a camera of another frame refused, ADR-0461)

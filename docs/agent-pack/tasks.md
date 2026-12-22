@@ -32,7 +32,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Write a JSON document, such as a save file | `core` | `JsonWriter` | `JsonWriterExample`
 - Log messages | `core` | `Log`, `LogLevel`, `LogSink` | `DefinitionExample`
 - Move a value over time along an easing curve (a slide, a fade, a pulse) | `core` | `Tween`, `Easing` | `TweenExample`
-- Compute a sine or a cosine that is the same on every platform and never allocates | `core` | `EighthTurn` | `RasterEffectsExample` (the swings of its camera, tide and hero)
+- Compute a sine or a cosine that is the same on every platform and never allocates | `core` | `Angles`, `EighthTurn` | `RasterEffectsExample` (the swings of its camera, tide and hero)
 - Wait, repeat or gate an ability in simulated time (a delay, a spawner, a cooldown) | `core` | `Timer` | `TimerExample`
 - Drive the behavior of an object by states (a guard that patrols, chases, attacks and gives up; a character's idle, run and jump) | `core` | `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack` | `StateMachineExample`
 - Show the texts of the game in the player's language, with plural forms and placeholders | `core`, `resources` | `StringTable`, `StringTableBuilder`, `PluralRule`, `PluralCategory`, `StringTableLoader` | `LocalizationExample`
@@ -56,10 +56,10 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Decode JPEG, BMP or WebP images on Android | `graphics-android` (contract in `graphics`) | `BitmapFactoryDecoder`, `ImageDecoder`, `ImageCache.setDecoder` | `DesertRunAndroid`
 - Load images once and share them between scenes, with their textures | `graphics` | `ImageCache`, `Image`, `PixelBuffer` | `ImageCacheExample`
 - Cut an image into a grid of cells and group sheets by id | `graphics` | `SpriteSheet`, `SheetGrid`, `SheetGroup` | `SpriteSheetExample`
-- Pack images into a texture atlas so that sprites of several sheets draw in one batch | `graphics` | `ImageCache.pack`, `ImageAtlas`, `Image.getTextureX`, `Image.getTextureY` | `AtlasExample`
+- Pack images into a texture atlas so that sprites of several sheets draw in one batch | `graphics` | `ImageCache.pack`, `ImageAtlas`, `Image.draw` | `AtlasExample`
 - Draw the frames of a packed or trimmed image: rectangles anywhere in the image with their offsets in a common frame size | `graphics` | `SheetFrame`, `SheetFrames`, `SheetGroup`, `SpriteSheet` | `FrameSheetExample`
 - Load a sprite sheet exported by Aseprite, with its tags as animations | `graphics`, `core` | `AsepriteLoader`, `SheetGroup`, `SpriteSheet`, `Animation`, `DefinitionException` | `AsepriteExample`
-- Load a sprite sheet from its definition file | `graphics`, `core` | `SheetLoader`, `SheetGroup`, `SpriteSheet`, `DefinitionException` | `SheetLoaderExample`
+- Load a sprite sheet from its definition file | `graphics`, `core` | `SheetLoader`, `SheetDefinition`, `SheetGroup`, `SpriteSheet`, `DefinitionException` | `SheetLoaderExample`
 - Draw a sprite: an image or a sheet frame, moved, scaled and rotated about its pivot | `graphics`, `render-api` | `Sprite`, `Image`, `SpriteSheet`, `CommandBuffer` | `SpriteExample`
 - Draw text with a bitmap font: labels, scores and times | `graphics`, `render-api` | `BitmapFont`, `TextAlign`, `SpriteSheet`, `CommandBuffer` | `BitmapFontExample`
 - Read a proportional font from a BMFont text file: letters of their own widths, kerning | `graphics`, `core`, `resources` | `FontLoader`, `BitmapFont`, `SheetGroup`, `DefinitionException` | `ProportionalFontExample`
@@ -68,9 +68,9 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Draw a floor or a ceiling in perspective: each row of an image at its own horizontal scale and speed, without seam at any scroll | `graphics`, `render-api` | `PerspectiveLayer`, `Image`, `CommandBuffer` | `PerspectiveFloorExample`
 - Build a background of parallax layers and planes in perspective from a definition file, and give it new values while it runs | `graphics`, `core`, `render-api` | `BackgroundLoader`, `BackgroundDefinition`, `Background`, `ParallaxLayer`, `PerspectiveLayer`, `Unit` | `BackgroundExample`
 - Draw a water from a definition file: a surface moved by a tide, the rows of the water in a line program, a wave, a tint and a surface line, given new values while it runs | `graphics`, `render-api` | `WaterLoader`, `WaterDefinition`, `Water`, `LineProgram`, `LineScroll`, `CommandBuffer` | `WaterExample`
-- Give a level a theme from a definition file (a sky in bands of colors, the colors of the tiles by level line, tints by group, a background and a water), and fade to another theme by time or as the camera moves, in 8 or 4 bits per component | `graphics`, `render-api` | `ThemeLoader`, `ThemeDefinition`, `Theme`, `ThemeFade`, `LineProgram`, `LinePalette`, `ColorTransform` | `ThemeFadeExample`
+- Give a level a theme from a definition file (a sky in bands of colors, the colors of the tiles by level line, tints by group, a background and a water), and fade to another theme by time or as the camera moves, in 8 or 4 bits per component | `graphics`, `render-api` | `ThemeLoader`, `ThemeDefinition`, `Theme`, `ThemeFade`, `ThemeView`, `LineProgram`, `LinePalette`, `ColorTransform` | `ThemeFadeExample`
 - Generate a theme file from a few key colors (the sky from `skyTop` to `skyHorizon`, each source color of a raster palette moved toward `light` at the top of the level and toward `shade` at the bottom by a `contrast` in [0, 1], optionally at 4 bits per component), the same colors giving the same bytes | `graphics` | `ThemeGenerator` | `ThemeGenerateExample`
-- Flash the screen on a hit, or fade to a color between scenes | `graphics`, `render-api` | `ScreenFlash`, `FlashCurve`, `CommandBuffer`, `TextureStore` | `ScreenFlashExample`
+- Flash the screen on a hit, or fade to a color between scenes | `graphics`, `render-api` | `ScreenFlash`, `Easing`, `CommandBuffer`, `TextureStore` | `ScreenFlashExample`
 - Draw particles: sparks, smoke, dust, rain, fire | `graphics`, `core`, `render-api` | `ParticleEmitter`, `ParticleDefinitionBuilder`, `ParticleDefinition`, `ParticleRange`, `ParticleArea`, `ParticleFrames`, `ParticleLoader` | `ParticleExample`, `ParticleLoaderExample`
 - Share one image between many sprites and users, and draw a modified copy | `graphics` | `Sprite`, `Image`, `ImageCache`, `PixelBuffer` | `SpriteSharingExample`
 - Tint, fade, flash or gray a sprite with a color transform | `graphics`, `render-api` | `ColorTransform`, `ColorMatrix`, `ImageCache`, `Sprite`, `ColorCapability` | `ColorTransformExample`
@@ -109,14 +109,14 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Create and remove objects by ID, and check that an ID still names an object | `ecs` | `World`, `WorldConfig` | `ObjectLifecycleExample`
 - Define a game trait, and add, replace and remove traits of objects at runtime | `ecs` | `TraitType`, `TraitStorage`, `World`, `WorldConfig` | `TraitExample`
 - Query the objects having given traits, and process them each step | `ecs` | `Query`, `World`, `TraitStorage` | `QueryExample`
-- Run systems in order and listen to object and trait changes | `ecs` | `GameSystem`, `World`, `ObjectListener`, `TraitListener` | `SystemExample`
+- Run systems in order and listen to object and trait changes | `ecs` | `GameSystem`, `SlottedSystem`, `World`, `ObjectListener`, `TraitListener` | `SystemExample`
 - Draw reproducible random numbers in the simulation | `ecs` | `World`, `WorldConfig`, `RandomSource` | `RandomSpawnExample`
 - Create objects from an object definition file | `ecs` | `ObjectDefinition`, `TraitFactoryRegistry`, `TraitFactory`, `TraitInitializer` | `ObjectDefinitionExample`
 - Find the parameters, units, ranges and exclusive members of the standard trait ids | `traits`, `ecs`, `core` | `Transformable`, `Movable`, `Gravity`, `Jumpable`, `Collidable`, `Lifetime`, `Depth`, `Steerer`, `TraitFactoryRegistry`, `Schema`, `Alternatives` | `HeroDefinitionExample`
 - Position, size and move objects with the standard traits, and interpolate their drawing | `traits` | `Transformable`, `Movable`, `TransformCaptureSystem`, `MovementSystem` | `MovementExample`
 - Make objects fall under gravity and expire after a lifetime with the standard traits | `traits` | `Gravity`, `GravitySystem`, `Lifetime`, `LifetimeSystem` | `FallExample`
 - Detect overlapping objects and trigger zones, with layers and masks, with the standard traits | `traits`, `physics` | `Collidable`, `CollisionSystem`, `CollisionListener`, `Box`, `BroadPhase` | `CollisionExample`
-- Stand on and bump into solid tiles, and know when an object is grounded, with the standard traits | `traits`, `physics` | `CollisionSystem`, `Jumpable`, `ShapeQuery`, `Box` | `LandingExample`
+- Stand on and bump into solid tiles, and know when an object is grounded, with the standard traits | `traits`, `physics` | `CollisionSystem`, `Jumpable`, `TileShapes`, `ShapeQuery`, `Box` | `LandingExample`
 - Find the members of an object definition file and describe them to a tool | `ecs`, `core` | `ObjectDefinition`, `Schema`, `Parameter<T>` | `ObjectDefinitionExample`
 - Give a living object the trait of a definition read again, between two steps | `ecs` | `ObjectDefinition` | `ObjectDefinitionExample`
 - Give a second world the trait ids of a registry, to create an object apart from the game's world | `ecs` | `TraitFactoryRegistry`, `ObjectDefinition`, `World` | `ObjectDefinitionExample`
@@ -161,19 +161,19 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 - Jump with the standard traits: coyote time, jump buffer and variable height | `traits` | `JumpSystem`, `Jumpable` | `JumpExample`
 - Run the standard traits together in their order, with game systems between them, from the game loop | `traits`, `ecs`, `runtime` | `TransformCaptureSystem`, `JumpSystem`, `GravitySystem`, `MovementSystem`, `CollisionSystem`, `LifetimeSystem`, `CollisionListener`, `World`, `GameLoop` | `PipelineExample`
-- Create a platformer hero, an enemy or a spark from an object definition file with the standard traits | `traits`, `ecs` | `Transformable`, `Movable`, `Gravity`, `Jumpable`, `Collidable`, `Lifetime`, `TraitFactoryRegistry`, `ObjectDefinition` | `HeroDefinitionExample`
+- Create a platformer hero, an enemy or a spark from an object definition file with the standard traits | `traits`, `ecs` | `Transformable`, `Movable`, `Gravity`, `Jumpable`, `Collidable`, `Lifetime`, `StandardTraits`, `TraitFactoryRegistry`, `ObjectDefinition` | `HeroDefinitionExample`
 - Steer an object toward a point, away from one, onto a moving target, at random or along a path found by A* | `traits`, `ecs` | `Steerer`, `Steering`, `Movable`, `Transformable`, `MovementSystem`, `GameSystem`, `RandomSource` | `SteeringExample`
 - Steer a flock: keep apart, align, stay together, and turn away from the walls and the objects ahead | `traits`, `ecs`, `physics` | `Steering`, `TraitReader`, `Query`, `RayCaster`, `ShapeQuery`, `CollisionSystem`, `Collidable` | `FlockExample`
 - Read the neighbours of a large flock from a grid, with the same moves as over the whole flock | `traits`, `ecs` | `NeighbourGrid`, `Steering`, `TraitReader`, `Transformable`, `Movable` | `FlockExample`
 - Run an object through a loop, along walls and ceilings, or on any curve of lines and arcs, falling off when too slow | `physics`, `traits`, `ecs` | `Track`, `TrackRider`, `TrackSystem`, `Transformable`, `Movable`, `Collidable`, `World` | `LoopExample`
-- Write a game-defined trait and system on the model of the standard traits | `ecs`, `traits` | `TraitType`, `TraitStorage`, `TraitReader`, `GameSystem`, `Query`, `World` | `PatrolExample`
+- Write a game-defined trait and system on the model of the standard traits | `ecs`, `traits` | `TraitType`, `TraitStorage`, `TraitReader`, `SlottedSystem`, `Query`, `World` | `PatrolExample`
 - Read the ground under the two feet of a character: the floor found under each foot, its height, its kind and its marks, an edge or a marked floor | `traits` | `GroundProbe`, `GroundContact`, `GroundKind`, `CollisionSystem` | `TileSidesExample`
 - Hang from a rope or a climbing edge marked on the cells: catch it while falling, move along it, climb up, let go or jump; climb down from it to hang | `traits`, `physics`, `tilemap` | `Hanger`, `HangKind`, `HangSystem`, `HangListener`, `HangEvent`, `HangState`, `MarkQuery`, `TileMarks` | `RopeExample`
 - Fire a shot straight or aimed at a point, falling under gravity or not, living a while, ending on the first object of its mask, on a wall or at its life, with the id of its effect | `traits`, `ecs`, `physics` | `Projectile`, `ProjectileSystem`, `ProjectileListener`, `ProjectileEnd`, `CollisionSystem`, `Lifetime`, `Gravity` | `ProjectileExample`
 
 ## Tilemap ([`areas/130-tilemap.md`](areas/130-tilemap.md))
 
-- Load a tile map | `tilemap`, `resources` | `TileMapLoader`, `TiledMapLoader` | `TileMapLoadExample`
+- Load a tile map | `tilemap`, `resources` | `TiledMapLoader`, `TileMap` | `TileMapLoadExample`
 - Create and edit a tile map manually | `tilemap` | `TileMap`, `Tileset` | `TileMapExample`
 - Render the visible part of a tile map | `tilemap`, `render-api` | `TileMap`, `CommandBuffer` | `TileMapRenderExample`
 - Render a tile map with cached chunks: one command per chunk instead of one per tile | `tilemap`, `render-api` | `TileMapChunks`, `TileMap`, `TextureStore`, `CommandBuffer` | `TileMapChunksExample`
@@ -196,11 +196,11 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Load a level drawn in LDtk: its tile layers, flipped and stacked tiles, the collision and slopes of its tileset tags, its entities and their fields | `tilemap` | `LdtkMapLoader`, `LdtkLevel`, `LdtkEntity` | `LdtkLevelExample`
 - Find the members of an auto-tiling rules file | `tilemap`, `core` | `AutoTileRulesLoader`, `Schema` | `TerrainTransitionsExample`
 - Load a tileset file of the engine and share it between maps; write the tileset of a map as a file | `tilemap` | `TilesetLoader`, `TilesetDefinition`, `TilesetWriter`, `Tileset` | `TilesetFileExample`
-- Fill a drawn shape with tiles learnt from maps: every pair of neighbours seen, the same tiles for the same seed, the cells where nothing fits reported; keep blocks of tiles with named sides in a blocks file | `tilemap` | `TileClasses`, `TileAdjacency`, `TileFill`, `TileFillResult`, `TileBlock`, `TileBlocks`, `TileBlocksLoader`, `TileBlocksWriter` | `LearntTilingExample`
+- Fill a drawn shape with tiles learnt from maps: every pair of neighbours seen, the same tiles for the same seed, the cells where nothing fits reported; keep blocks of tiles with named sides in a blocks file | `tilemap`, `level` (the blocks file) | `TileClasses`, `TileAdjacency`, `TileFill`, `TileFillResult`, `TileBlock`, `TileBlocks`, `TileBlocksLoader`, `TileBlocksWriter` | `LearntTilingExample`
 
 ## Tile and object contacts ([`areas/140-tile-and-object-contacts.md`](areas/140-tile-and-object-contacts.md))
 
-- Know which tile stopped an object and on which side: a block hit from below, a wall, a floor | `traits`, `physics` | `CollisionSystem`, `TileContactListener`, `TileSide`, `Box` | `BlockHitExample`
+- Know which tile stopped an object and on which side: a block hit from below, a wall, a floor | `traits`, `physics` | `CollisionSystem`, `TileContactListener`, `MoverSide`, `Box` | `BlockHitExample`
 - Test circles, cast a ray or sweep a box or a circle against boxes and circles, and find the first tile or shape a ray meets (line of sight, aim, thrown ball) | `physics` | `Circle`, `Ray`, `RayHit`, `RayCaster`, `ShapeQuery`, `Box` | `LineOfSightExample`
 - Describe turned boxes and convex polygons, compute their mass and moment of inertia, and find the contact points of any two circles, boxes or polygons (the narrow phase of rigid bodies) | `physics` | `OrientedBox`, `ConvexPolygon`, `ConvexShape`, `MassData`, `ContactManifold`, `Circle` | `BoxStackExample`
 - Give objects a mass, a rotation, friction and bounce: stacks that rest, balls that bounce, crates that slide down a ramp, on solid tiles (rigid bodies) | `dynamics`, `physics`, `traits` | `RigidBody`, `BodyType`, `DynamicsSystem`, `DynamicsSettings`, `OrientedBox`, `ConvexPolygon`, `Circle`, `ShapeQuery`, `TraitFactoryRegistry` | `BoxStackExample`
@@ -209,8 +209,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Let characters of the kinematic collision stand on, ride and push rigid bodies, and let bodies land on and ride solid and platform objects: crates a hero pushes, a pillar that topples under it, a moving platform carrying both (rigid bodies) | `dynamics`, `traits` | `DynamicsSystem`, `CollisionSystem`, `SolidBodies`, `DynamicsSettings`, `RigidBody`, `Collidable`, `CollisionRole` | `PushCratesExample`
 - Give an object a round collision shape and find the nearest object a ray meets (a line of sight, a laser, an aim) with the standard traits | `traits`, `physics` | `Collidable`, `CollisionSystem`, `RayHit`, `BroadPhase` | `RayCastExample`
 - Make a fast object, such as a shot, stop at a thin wall and hit what it crosses between two steps with the standard traits | `traits`, `physics` | `Collidable`, `CollisionSystem` | `BulletExample`
-- Make lifts, moving planks and doors that block, carry and push the characters with the standard traits | `traits`, `physics` | `Collidable`, `CollisionRole`, `CollisionSystem`, `SolidContactListener`, `TileSide` | `MovingPlatformExample`
-- Make crates the characters push and stand on with the standard traits | `traits`, `physics` | `Collidable`, `CollisionRole`, `CollisionSystem`, `SolidContactListener`, `TileSide` | `CrateExample`
+- Make lifts, moving planks and doors that block, carry and push the characters with the standard traits | `traits`, `physics` | `Collidable`, `CollisionRole`, `CollisionSystem`, `SolidContactListener`, `MoverSide` | `MovingPlatformExample`
+- Make crates the characters push and stand on with the standard traits | `traits`, `physics` | `Collidable`, `CollisionRole`, `CollisionSystem`, `SolidContactListener`, `MoverSide` | `CrateExample`
 - Tell a stomp from a hit: the side from which an object met another one | `traits` | `ContactSide`, `CollisionListener` | `StompExample`
 
 ## Camera and composition ([`areas/150-camera-and-composition.md`](areas/150-camera-and-composition.md))
@@ -285,6 +285,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Know whether the player can type: a hardware keyboard attached (Android) | `platform-api` (capability), `platform-android` | `HardwareKeyboard`, `Platform` | `NameEntryExample`
 - Write a platform: share its display state, its worker pool, its listeners, the events it posts and the pacing of its frames | `platform-api` | `AbstractPlatform`, `DisplayState`, `DisplayModePolicy`, `PlatformEvents`, `FramePacer`, `ThreadWorkerPool`, `PlatformListeners`, `PostedPlatformEvent`, `PlatformEventHandler`, `PlatformEvent` | `PlatformSupportExample`
 - Write a render backend: read the entries of a frame in drawing order | `render-api` | `CommandBuffer`, `RenderCommand`, `RenderStage`, `StageKind` | `RenderCommandExample`
+- Write a render backend: register the custom filters and find the entries a lighting reads | `render-api` | `FilterRegistry`, `LitEntries`, `CustomFilter`, `FilterValues`, `RenderBackend` | *(no example: the backends of the engine)*
 - Write a render backend: hold the index maps and line palettes of the rasters and draw the entries that name them | `render-api` (tests: `test-support`) | `TextureStore`, `RasterResources`, `RenderCommand`, `RecordedIndexMap`, `RecordedLinePalette` | *(the example of raster-effects batch 4)*
 - Write a render backend: draw the entries and the stages given a line table | `render-api` (tests: `test-support`) | `LineTable`, `WrapMode`, `RenderCommand`, `RenderStage`, `StageKind`, `RecordedLineTable` | *(the example of perspective-floor batch 4)*
 
@@ -325,9 +326,9 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 - Read a level file of the engine's format into an immutable model: its size, tile layers, object layers with their objects and shapes, properties and references, every mistake refused with its file, line and path | `level` | `LevelReader`, `Level`, `LevelLayer`, `TileLayer`, `ObjectLayer`, `LevelObject`, `LevelShape`, `LevelShape.Kind`, `LevelEmitter`, `LevelReferences`, `ValuesCheck` | `LevelFileExample`
 - Write a level model to a file in the engine's level format, only the members that differ from their default, a model written then read again equal | `level` | `LevelWriter`, `Level`, `TileLayer` | `LevelFileExample`
-- Create the tile maps of a level over its tileset files, each tile checked against its tileset at its row; make a tile layer from a tile map | `level`, `tilemap` | `LevelMaps`, `LevelReader`, `TileLayer`, `TileMap`, `TilesetLoader` | `LevelFileExample`
-- Mark the entries, checkpoints and exits of a level in its file, the exits checked against the entries of the levels they lead to | `level` | `LevelEntry`, `LevelCheckpoint`, `LevelExit`, `LevelArea`, `Transition`, `ObjectLayer`, `LevelReader`, `LevelWriter` | `CheckpointExample`
-- Load the next level while the current one is played: its file and tileset files read and its images decoded on workers, its textures and tile maps made one per step on the runtime thread | `level`, `graphics`, `core` | `LevelPreload`, `LevelRequest`, `LevelMaps`, `ImageCache`, `SheetGroup` | `LevelStreamingExample`
+- Create the tile maps of a level over its tileset files, each tile checked against its tileset at its row; make a tile layer from a tile map | `level`, `tilemap` | `LevelMaps`, `LevelLoader`, `LevelReader`, `TileLayer`, `TileMap`, `TilesetLoader` | `LevelFileExample`
+- Mark the entries, checkpoints and exits of a level in its file, the exits checked against the entries of the levels they lead to | `level` | `LevelEntry`, `LevelCheckpoint`, `LevelExit`, `LevelArea`, `Transition`, `ObjectLayer`, `LevelLoader`, `LevelReader`, `LevelWriter` | `CheckpointExample`
+- Load the next level while the current one is played: its file and tileset files read and its images decoded on workers, its textures and tile maps made one per step on the runtime thread | `level`, `graphics`, `core` | `LevelPreload`, `LevelLoader`, `LevelMaps`, `ImageCache`, `SheetGroup` | `LevelStreamingExample`
 
 ## Editor ([`areas/210-editor.md`](areas/210-editor.md))
 

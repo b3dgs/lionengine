@@ -45,7 +45,7 @@ Pairs seen along a diagonal, or patterns larger than two cells (a pattern of 3 b
 
 ## Envisaged APIs / contracts
 
-Starting points, in `tilemap`: `TileAdjacency` (`learn(map)`, `getCount(...)`), `TileClasses` (the classes of a tileset), `TileFill` (`fill(map, area, mask, classes, adjacency, seed, result)`), `TileFillResult`, `TileBlock`, `TileBlocks` with `TileBlocksLoader` and `TileBlocksWriter` (`FORMAT`, `VERSION`, `getSchema()`). `TileMap` gains no method (the work in helpers, as `TileAutoTiling`).
+Starting points, in `tilemap`: `TileAdjacency` (`learn(map)`, `getCount(...)`), `TileClasses` (the classes of a tileset), `TileFill` (`fill(map, area, mask, classes, adjacency, seed, result)`), `TileFillResult`, `TileBlock`; in `level` (ADR-0462), `TileBlocks` with `TileBlocksLoader` and `TileBlocksWriter` (`FORMAT`, `VERSION`, `getSchema()`). `TileMap` gains no method (the work in helpers, as `TileAutoTiling`).
 
 ## Batches (order)
 
@@ -78,6 +78,8 @@ Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept
 ## State (2026-12-17)
 
 Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 is done ([ADR-0434](../decisions/0434-tiling-learnt-from-maps-and-blocks-of-tiles.md), which records the final names, the details the batch fixed and the measure on the showcase): `TileClasses`, `TileAdjacency`, `TileFill` and `TileFillResult`, `TileBlock`, `TileBlocks`, `TileBlocksLoader` and `TileBlocksWriter` in `tilemap`, the format `lionengine.blocks` registered by `EngineExtension`, and the example `LearntTilingExample`. The fill takes one array of classes per cell of a rectangle, `TileFill.ANY` and `TileFill.KEEP` standing for the mask of the "Envisaged APIs" (ADR-0434 decision 3). Not verified by this batch: the Android device run (no new Java API; `tilemap` is built by the Android verification job).
+
+2026-12-22, review ([ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md)): `TileBlocks`, `TileBlocksLoader` and `TileBlocksWriter` are in the module `level`, beside the one row encoding they share with the level file; `TileBlock` stays in `tilemap`; `TileBlocks.find(name)` gives `null` for an unknown name. The file format is unchanged; a refused cell has the message of the level file.
 
 ## Acceptance criteria
 

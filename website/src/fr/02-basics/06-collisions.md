@@ -1,7 +1,7 @@
 ---
 title: Collisions
 description: Trouver les tuiles solides autour d'un objet, et détecter les objets qui se chevauchent ou entrent dans une zone.
-source: 4547062e1ac0
+source: 8f6e44c4f127
 examples:
   - TileCollisionExample
   - CollisionExample
@@ -44,7 +44,7 @@ La carte est un `ShapeQuery`. C'est la requête que le `CollisionSystem` standar
 
 ## Détecter les objets qui se chevauchent
 
-Les objets ont besoin d'un `Transformable` pour la position et d'un `Collidable` pour la boîte. Le `CollisionSystem` est créé avec leurs stockages et ajouté au monde après le mouvement.
+Les objets ont besoin d'un `Transformable` pour la position et d'un `Collidable` pour la boîte. Le `CollisionSystem` trouve leurs stockages dans le monde : enregistrez donc les traits avant de le créer. Dans le pas, il s'exécute après le mouvement.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/traits/Arena.java#collision-world{java}
 
@@ -54,7 +54,7 @@ Les couches décident qui voit qui. Chaque `Collidable` a une couche et un masqu
 
 ## Réagir aux événements
 
-Le système ne fait que **détecter** : il ne déplace rien. Il vous dit quand deux objets commencent à se chevaucher et quand ils s'arrêtent, par un `CollisionListener`. Faites ce que le jeu demande dans ces deux méthodes.
+Entre ces objets, le système ne fait que **détecter** : il ne déplace rien. Il vous dit quand deux objets commencent à se chevaucher et quand ils s'arrêtent, par un `CollisionListener`. Faites ce que le jeu demande dans ces deux méthodes.
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/traits/CollisionExample.java#collision-listener{java}
 

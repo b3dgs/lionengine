@@ -9,3 +9,5 @@
 + REQ-DEF-002 | Tests | `WaterLoaderTest` (`lionengine.water`: format and version, unknown members, `comment`, each error with its file, line, column, JSON path and field, the document limit of the reader); `WaterTest` (a water built from the default file equal to a copy of the water of Fox Hop's `Raster`, a new definition, refusals, no allocation per frame); `WaterExampleTest` of `examples` (a water read from a file, drawn at two times, then given a raised surface)
 + REQ-DEF-003 | ADR | ADR-0458
 + REQ-DEF-003 | Tests | `RegistryIdsTest` (ADR-0458)
++ REQ-DEF-002 | ADR | ADR-0463
++ REQ-DEF-002 | Tests | `StandardTraitsTest` (the ids and the factories of the standard traits registered in one call, ADR-0463)

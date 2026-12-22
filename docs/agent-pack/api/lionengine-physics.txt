@@ -178,6 +178,10 @@ final class Slope
   String toString()
 interface SlopeQuery
   int query(Box area, Slope[] results)
+interface TileShapes extends ShapeQuery
+  default int queryPlatforms(Box area, Box[] results)
+  default int querySlopes(Box area, Slope[] results)
+  default int querySides(Box area, SidedBox[] results)
 final class TileSides
   static final int NONE
   static final int LEFT

@@ -68,11 +68,11 @@ interface CpuFilter
   default void setParameter(String name, float value)
 interface CustomFilter
   OutputFilter getFilter()
-  ResourceKey getFragmentShader()
+  default ResourceKey getFragmentShader()
   default ResourceKey getVertexShader()
   default List<FilterParameter> getParameters()
   default List<FilterPass> getPasses()
-  CpuFilter getCpuFilter()
+  default CpuFilter getCpuFilter()
 enum FilterKind
   SCALING, POST
 record FilterParameter(String name, float defaultValue, float minimum, float maximum)
@@ -84,9 +84,16 @@ record FilterParameter(String name, float defaultValue, float minimum, float max
   static List<FilterParameter> standard(OutputFilter filter)
   boolean accepts(float value)
 record FilterPass(Format format, ResourceKey shader, ResourceKey vertexShader, PassScale scale, boolean linear, int frameCountModulo, String alias)
+  static FilterPass engine(ResourceKey shader, PassScale scale)
   static List<FilterPass> check(CustomFilter filter)
   enum Format
     ENGINE, LIBRETRO
+final class FilterRegistry
+  FilterRegistry()
+  FilterValues check(CustomFilter filter)
+  void add(CustomFilter filter, FilterValues parameters)
+  boolean isRegistered(OutputFilter filter)
+  FilterValues getValues(OutputFilter filter)
 final class FilterValues
   static final FilterValues NONE
   FilterValues(List<FilterParameter> parameters)
@@ -121,6 +128,11 @@ final class LineTable
   int getSourceRow(int line)
   int getStart(int line)
   int getStep(int line)
+final class LitEntries
+  LitEntries()
+  void read(CommandBuffer commands)
+  boolean isEmpty()
+  boolean contains(RenderCommand entry)
 record OutputFilter(String id, FilterKind kind)
   static final OutputFilter NONE
   static final OutputFilter BILINEAR
@@ -181,6 +193,10 @@ final class RenderCommand
   int getViewportY()
   int getViewportWidth()
   int getViewportHeight()
+  int getClipLeft(int targetWidth)
+  int getClipTop(int targetHeight)
+  int getClipRight(int targetWidth)
+  int getClipBottom(int targetHeight)
   float getViewportZoom()
 final class RenderStage
   RenderStage()
@@ -200,6 +216,10 @@ final class RenderStage
   int getViewportY()
   int getViewportWidth()
   int getViewportHeight()
+  int getClipLeft(int targetWidth)
+  int getClipTop(int targetHeight)
+  int getClipRight(int targetWidth)
+  int getClipBottom(int targetHeight)
   float getViewportZoom()
 enum ScalingPolicy
   FIT, INTEGER, STRETCH

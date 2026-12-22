@@ -64,6 +64,7 @@ Proposal written on 2026-12-06 and decided the same day (`OQ-219`, [ADR-0215](..
 - In-game editor (2026-12-11, [`in-game-editor.md`](in-game-editor.md) batch 6): the development build of Fox Hop (`--debug`) also creates the in-game editor, unless the game runs from a package of ADR-0310 (`FoxHop.isDevelopment`); `F4` opens and closes it beside the overlay of `F3`. The overlay itself is unchanged and still follows `--debug` alone.
 - Circles and rigid bodies (2026-12-12, batch 2 of [`object-editors.md`](object-editors.md), [ADR-0377](../decisions/0377-circles-and-rigid-bodies-in-the-debug-drawing.md)): `CollisionBoxes` outlines the circle of a `Collidable` as a circle; the new `BodyOutlines` outlines the rigid bodies; `debug` depends on `dynamics`; `DebugOverlayExample` shows a ball and a turning plank. The overlay itself and Fox Hop are unchanged (Fox Hop gives its rigid bodies no outline yet: a showcase change, not done here).
 - Nothing remains.
+- 2026-12-22, review ([ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `CollisionBoxes` and `BodyOutlines` draw at the interpolated positions of `Transformable.getX(alpha)` and `getY(alpha)`; nothing changes for a game.
 
 ## Acceptance criteria
 

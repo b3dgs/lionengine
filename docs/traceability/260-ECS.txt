@@ -16,3 +16,8 @@
 + REQ-EDIT-012 | Tests | object-editors batch 1 (2026-12-12), `ecs`: `TraitFactoryRegistryCopyTest` (the same ids in order and the same schemas over another world, the trait types registered once each, an object created from a definition read over the copy living in the other world only, the factories shared, two ids sharing a storage sharing one in the copy, the source registry, its world and its objects unchanged, a `null` world or a world already holding a type refused with nothing registered, a copy of a copy); the completeness suites of the schemas unchanged
 + REQ-EDIT-012 | ADR | ADR-0373
 + REQ-EDIT-012 | Tests | object-editors batch 5 (2026-12-12), `ecs`: `TraitFactoryRegistryCopyTest.testGetStorage` (the storages of a registry by trait type, those of its copy in the other world, an object of the copy read through them, `null` for a type the registry does not fill or an empty registry, a `null` type refused)
++ REQ-ECS-004 | ADR | ADR-0463
++ REQ-ECS-006 | ADR | ADR-0463
++ REQ-ECS-008 | ADR | ADR-0463
++ REQ-ECS-008 | Tests | `WorldStorageTest` (the storage of a type read from the world, a system that gives its slot, ADR-0463)
++ REQ-ECS-006 | Tests | `TraitStagedTest` (the trait added to a pending object read before the flush, ADR-0463)

@@ -161,6 +161,8 @@ Batches 1 to 3 are implemented. Names and details chosen by the batches, within 
 
 2026-12-22, review ([ADR-0459](../decisions/0459-the-display-state-owns-the-request.md)): `AbstractPlatform`, `PlatformEvents` (a resize, a background or a foreground refused by a full inbox posted again) and `FramePacer` for the authors of a platform; `Platform.apply` returns nothing, `getDisplayRequest()` gives the last request, `getLogSink()` is removed; `FrameScaling` is deleted, `PresentationGeometry.of` computing the geometry; the input listeners of the LWJGL and Android platforms can be removed; a failed AWT start closes its window. `HeadlessGame` (`test-support`) is the kit of a headless test of a game. Tests: `PlatformContract` on five bindings, `AbstractPlatformTest`, `PlatformEventsTest`, `FramePacerTest`, `HeadlessGameLoopTest`.
 
+2026-12-22, review ([ADR-0460](../decisions/0460-viewport-clip-computed-once-and-the-shared-filter-registry.md)): a `Viewport` that ends beyond the `int` range is refused, and every backend clips by the bounds `RenderCommand` and `RenderStage` give for the size of the target drawn on; `TextureStore.prepare` refuses a texture larger than the context can hold; `LitEntries` gives the backends the entries a lighting reads.
+
 ## Acceptance criteria
 
 - [x] Requirements covered; complete Javadoc; headless example and a desktop example (a colored rectangle moving at a fixed speed); API-index entries.

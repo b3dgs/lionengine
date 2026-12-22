@@ -120,6 +120,8 @@ Batch 9 (2026-12-05), several tile layers, with the example `TiledLayersExample`
 
 Later change, 2026-12-12 ([`level-format.md`](level-format.md) batch 1, [ADR-0388](../decisions/0388-tileset-file-of-the-engine.md), `REQ-MAP-020`): a tileset file of the engine, `lionengine.tileset`, read by `TilesetLoader` (its sheet put in the group under the key of the file, the id a map is created over, or the sheet already there used) and written by `TilesetWriter`; `TilesetDefinition.apply` gives its collision, slopes, animations and rules to the tileset of each map created over the sheet, `TilesetDefinition.of` gives the definition of the tileset of a map. `Tileset.getAutoTileRulesKey()` keeps the key of the rules file set by the Tiled loader or a tileset file. The Tiled and LDtk loaders are otherwise unchanged.
 
+2026-12-22, review ([ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md) and [ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): a map has at most `TileMap.MAX_CELLS` cells (2^26, confirmed by the owner) and a file is refused at its place before the memory its sizes ask for; `addTileChangedListener` and `removeTileChangedListener` replace `setTileChangedListener`, several per map; `TileMapLoader` and its contract suite are removed, a game declares `TiledMapLoader`; `TiledObject` gains `getInt`, `getDouble` and `getBoolean`; `TileMap` is a `TileShapes`, given whole to a collision with `CollisionSystem.setTiles(map)`, in place of one setter per kind of tile.
+
 ## Lifecycle and concurrency
 
 Changes run in the update phase only (`REQ-LOOP-003`) on the runtime thread; rendering is read-only (`REQ-LOOP-006`).

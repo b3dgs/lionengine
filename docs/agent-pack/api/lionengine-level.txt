@@ -4,6 +4,15 @@
 package com.b3dgs.lionengine.level
 
 record Level(int width, int height, double tileSize, List<LevelLayer> layers, JsonObject properties, LevelReferences references)
+  List<TileLayer> getTileLayers()
+  List<ObjectLayer> getObjectLayers()
+  TileLayer getTileLayer(String name)
+  ObjectLayer getObjectLayer(String name)
+  List<LevelObject> getObjects()
+  List<LevelEntry> getEntries()
+  LevelEntry findEntry(String name)
+  List<LevelCheckpoint> getCheckpoints()
+  List<LevelExit> getExits()
   boolean equals(Object object)
   int hashCode()
 record LevelArea(double x, double y, double width, double height)
@@ -14,18 +23,26 @@ record LevelEntry(String name, double x, double y)
 record LevelExit(String name, LevelArea area, ResourceKey level, String entry, Transition transition)
 sealed interface LevelLayer permits TileLayer, ObjectLayer
   String name()
+final class LevelLoader
+  LevelLoader(Resources resources)
+  LevelLoader(Resources resources, JsonReader reader)
+  LevelLoader withProperties(Schema schema)
+  LevelLoader withCheck(ValuesCheck values)
+  Level load(ResourceKey key)
 final class LevelMaps
   static LevelMaps create(Level level, SheetGroup group, Resources resources)
   List<String> getNames()
   List<TileMap> getMaps()
+  boolean hasMap(String name)
   TileMap getMap(String name)
   TileMarks getMarks(String name)
+  void update(double stepSeconds)
   void close()
 record LevelObject(ResourceKey file, String id, String name, double x, double y, JsonObject values)
   boolean equals(Object object)
   int hashCode()
 final class LevelPreload
-  static LevelPreload start(LevelRequest request, ImageCache cache, SheetGroup group, WorkerPool workers, Inbox inbox)
+  static LevelPreload start(LevelLoader loader, ResourceKey key, ImageCache cache, SheetGroup group, WorkerPool workers, Inbox inbox)
   void update()
   boolean cancel()
   AsyncState getState()
@@ -39,17 +56,36 @@ final class LevelReader
   static Schema getSchema()
   static Level read(JsonValue root, Schema properties, ValuesCheck check)
   static Level read(JsonValue root, Schema properties, ValuesCheck check, TilesetLoader tilesets)
-  static Level load(Resources resources, ResourceKey key, Schema properties, ValuesCheck check)
 record LevelReferences(List<LevelEmitter> particles, List<ResourceKey> backgrounds, ResourceKey music)
   static final LevelReferences NONE
-record LevelRequest(Resources resources, ResourceKey key, Schema properties, ValuesCheck check)
 record LevelShape(String name, LevelShape.Kind kind, List<Double> coordinates)
+  int getPointCount()
+  double getX(int index)
+  double getY(int index)
+  LevelArea getArea()
   enum Kind
     POINT, RECTANGLE, POLYGON, POLYLINE
 final class LevelWriter
   static byte[] write(Level level)
 record ObjectLayer(String name, List<LevelObject> objects, List<LevelShape> shapes, List<LevelEntry> entries, List<LevelCheckpoint> checkpoints, List<LevelExit> exits)implements LevelLayer
   ObjectLayer(String name, List<LevelObject> objects, List<LevelShape> shapes)
+final class TileBlocks
+  TileBlocks(ResourceKey tileset)
+  ResourceKey getTileset()
+  void add(TileBlock block)
+  int size()
+  TileBlock get(int index)
+  TileBlock find(String name)
+final class TileBlocksLoader
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  TileBlocksLoader(Resources resources)
+  TileBlocksLoader(Resources resources, JsonReader reader)
+  TileBlocks load(ResourceKey key)
+final class TileBlocksWriter
+  TileBlocksWriter()
+  byte[] write(TileBlocks blocks)
 final class TileLayer implements LevelLayer
   TileLayer(String name, ResourceKey tileset, int width, int height, int[] tiles, int[] orientations)
   TileLayer(String name, ResourceKey tileset, int width, int height, int[] tiles, int[] orientations, int[] marks)

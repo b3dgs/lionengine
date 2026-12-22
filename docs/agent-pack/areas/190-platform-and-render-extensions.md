@@ -56,6 +56,15 @@ For platform authors, not for games (ADR-0154, ADR-0459): extend `AbstractPlatfo
 
 For backend authors, not for games (ADR-0156): keep one `RenderCommand`; each frame, for `rank` from `0` to `commands.size()`, `commands.read(rank, command)` fills it with the entry (by ascending layer, then the order added) after one check of the rank, then `command.getTexture()`, `getSourceX()` to `getSourceHeight()`, `getX()`, `getY()`, `getScaleX()`, `getScaleY()`, `getRotation()`, `getPivotX()`, `getPivotY()`, `getTint()`, `getAlpha()`, `getLayer()`, `getBlend()` (combine the entry with the frame by its `BlendMode`, ADR-0196) and `getViewportX()` to `getViewportHeight()` (the whole logical frame when no viewport was set); the checked getters of the buffer (`getEntry(rank)`, then `getX(entry)` and the others) give the same values one by one; nothing allocated (REQ-SPRITE-010); the effect stages (ADR-0209): keep one `RenderStage`, for `rank` from `0` to `commands.getStageCount()`, `commands.readStage(rank, stage)` gives its layer, its filter and its viewport, by ascending layer then the order added; run a stage after every entry of a layer up to its own and before the first entry of a higher layer, those left after the last entry, and skip one whose filter is not supported (REQ-FILTER-009); `stage.getKind()` tells an `EFFECT` from a `LIGHTING`, whose `getAmbient()` and lights (`getLightCount()`, `getLightX(i)` to `getLightIntensity(i)`, `getLightHeight(i)`, read from the buffer without a copy) give the light map of ADR-0209 that multiplies the frame inside the viewport (REQ-SPRITE-016); `command.getNormalMap()` (`CommandBuffer.NO_NORMAL_MAP` for none) gives the normal map of an entry, whose normals the backend draws into a normal image read by the lightings, `D = 1` where none is drawn (ADR-0223, REQ-SPRITE-017)
 
+## Write a render backend: register the custom filters and find the entries a lighting reads
+
+- Module: `render-api`
+- Types: `FilterRegistry`, `LitEntries`, `CustomFilter`, `FilterValues`, `RenderBackend`
+- Example: *(no example: the backends of the engine)*
+- Since: 11.0.0
+
+For backend authors, not for games (ADR-0460): keep one `FilterRegistry`; in `register(filter)`, `FilterValues values = registry.check(filter)` refuses an invalid filter with the rules of the contract, then `registry.add(filter, values)` once the implementation of the backend is ready; the backend keeps its implementations and answers `isSupported` from them. Keep one `LitEntries`: `read(commands)` before drawing a frame, `isEmpty()` when no normal is needed, `contains(entry)` for the entries whose normals are drawn. Clip each entry and stage with `getClipLeft(targetWidth)`, `getClipTop(targetHeight)`, `getClipRight(targetWidth)` and `getClipBottom(targetHeight)` of `RenderCommand` and `RenderStage`, the size of the target drawn on; no allocation
+
 ## Write a render backend: hold the index maps and line palettes of the rasters and draw the entries that name them
 
 - Module: `render-api` (tests: `test-support`)

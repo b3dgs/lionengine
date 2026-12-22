@@ -42,7 +42,7 @@
 | Development profile, player profile | The two profiles of the in-game editor of the module `edit-live`: the development profile, in a development build, changes any parameter and places objects, its changes kept as a journal the attached desktop editor may write to the project; the player profile, in a release build, changes only what the game allows (the `player-editable` parameters and the level operations it declares), its changes kept as patches in user storage, never in the game's files (ADR-0335). |
 | Display mode | A combination of width and height in pixels, refresh rate in Hz and color depth in bits supported by a display; `0` means unknown or multiple (ADR-0002, ADR-0022). |
 | Distance joint | A joint of the `dynamics` module (`DistanceJoint`) that keeps two anchors at a length, rigid or as a spring of a frequency in hertz and a damping ratio: a rope, a rod or a spring (ADR-0239). |
-| Distance map | The number of four-neighbour steps from every cell of a grid to a target cell, filled by a breadth-first search of `GridDistances` into an `int[]` of the caller, impassable and unreachable cells marked apart; the way a crowd of monsters walks to the player (ADR-0141). |
+| Distance map | The number of four-neighbour steps from every cell of a grid to a target cell, filled by a breadth-first search of `GridDistances`, which keeps it, impassable and unreachable cells marked apart; the way a crowd of monsters walks to the player (ADR-0141). |
 | Draw call | One drawing order a render backend gives for the entries of a frame (`RenderBackend.getDrawCalls()`): one `glDrawElements` per batch of quads on OpenGL, one per entry on the CPU renderer, `-1` when the backend does not count (ADR-0215). |
 | Easing | A curve from `0` to `1` that shapes a change over time (`Easing`: 11 curves, linear, slow start, slow end, overshoot, bounce), used by tweens, the camera zoom and particles (ADR-0194). |
 | ECS | Entity-Component-System: model that stores entities as sets of components processed by systems; the single object model of the engine (ADR-0021). |
@@ -137,7 +137,7 @@
 | Sound emitter | `SoundEmitter` of `audio-api`: the pan, the pitch and the optional position in meters of a game object that makes sounds; the voices played through it follow its changes, and a positional one takes its pan and a distance factor of its gain from the listener of the `Audio` (ADR-0213). |
 | Short sound | Low-latency sound effect of at most 10 s, cached for heavy reuse; played individually and stopped (ADR-0004, ADR-0033). |
 | Simulation step | Fixed duration, in seconds, by which the simulation advances in one update (default 1/60 s, ADR-0017). |
-| Slot (system) | `int` giving a system's place in the update order, lower first (ADR-0030, ADR-0034). |
+| Slot (system) | `int` giving a system's place in the update order, lower first (ADR-0030, ADR-0034); a `SlottedSystem`, as every standard system, gives its own (ADR-0463). |
 | Snapshot | The absolute values of the replicated objects at one tick, sent by the server to a client, delta-compressed against its baseline (ADR-0038). |
 | Sparse set | Storage giving O(1) add, remove and membership and dense iteration; one per trait type (ADR-0011). |
 | Spent item | An item whose whole count went into other stacks or was taken: count 0, nowhere, refused by every placement (ADR-0172). |
@@ -158,7 +158,7 @@
 | Texture store | `TextureStore` of `render-api`: creates textures from primitive ARGB data shared read-only, prepares and releases them by `int` handle (ADR-0047). |
 | Tick | Number of a simulation step in a network session, counted as an `int` from 0 at session start (ADR-0038). |
 | Tile | Cell or graphic element of a tileset. |
-| Tile contact | A report of the tile push-out that a pass stopped an object against a shape (`TileContactListener.onTileContact`), with the side of the object that met it (`TileSide`: `LEFT`, `RIGHT`, `FLOOR`, `CEILING`) and the shape (ADR-0136). |
+| Tile contact | A report of the tile push-out that a pass stopped an object against a shape (`TileContactListener.onTileContact`), with the side of the object that met it (`MoverSide`: `LEFT`, `RIGHT`, `FLOOR`, `CEILING`) and the shape (ADR-0136). |
 | Tile orientation | One of the eight ways a cell draws its tile (`TileOrientation`): a horizontal, a vertical and a diagonal flip, Tiled's three bits, which also give the rotations by 90, 180 and 270 degrees (ADR-0229, ADR-0231). |
 | Tilemap | Map organized in cells (single layer first, ADR-0009). |
 | Tileset | Sprite sheet whose cells are the tiles of a tile map (`REQ-SHEET-001`). |

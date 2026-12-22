@@ -127,6 +127,8 @@ Batch 9 (2026-12-11), a trait of a definition applied again to a living object, 
 
 Batches 1 to 9 are done. Remaining from this page: the contract tests of trait and system conventions (`ecs` test JAR), which come with `traits`; the factories of the standard trait ids were done by `standard-traits.md` batch 8 (2026-12-01, ADR-0137).
 
+2026-12-22, review ([ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `World.getStorage(type)` and `isRegistered(type)`; `SlottedSystem`, a system that gives its slot, added with `World.addSystem(system)`; `World.register(type, capacity)`; `TraitStorage.getStaged(id)` reads the trait added since the last flush; the errors name the trait, `Jumpable (type 3)`. In the test JAR, `PoolProbe` replaces `CountingType`.
+
 ## Lifecycle and concurrency
 
 A world is created and owned by the game or its scene; no singleton. All calls come from the runtime thread. Structural changes happen only at the flush (`REQ-LOOP-003`); rendering only reads state (`REQ-LOOP-006`).
