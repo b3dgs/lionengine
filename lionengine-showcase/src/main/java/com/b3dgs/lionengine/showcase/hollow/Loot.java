@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.inventory.Item;
 public final class Loot
 {
     /** Type of the trait. */
-    public static final TraitType<Loot> TYPE = new TraitType<>()
+    static final TraitType<Loot> TYPE = new TraitType<>()
     {
         @Override
         public Loot create()
@@ -59,7 +59,7 @@ public final class Loot
     /**
      * Creates an empty trait.
      */
-    public Loot()
+    Loot()
     {
         super();
     }
@@ -70,7 +70,7 @@ public final class Loot
      * @param laid The item, in no inventory and no slot.
      * @param byHand {@code true} if the soldier left it there.
      */
-    public void lay(Item laid, boolean byHand)
+    void lay(Item laid, boolean byHand)
     {
         item = laid;
         left = byHand;
@@ -82,7 +82,7 @@ public final class Loot
      *
      * @param seconds The step, in seconds.
      */
-    public void tick(double seconds)
+    void tick(double seconds)
     {
         age += seconds;
     }
@@ -92,7 +92,7 @@ public final class Loot
      *
      * @param byHand {@code true} to keep it on the ground until the soldier walks away.
      */
-    public void setLeft(boolean byHand)
+    void setLeft(boolean byHand)
     {
         left = byHand;
     }

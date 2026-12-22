@@ -42,7 +42,7 @@ public final class Orders
     /**
      * Creates orders asking nothing.
      */
-    public Orders()
+    Orders()
     {
         super();
     }

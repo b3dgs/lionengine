@@ -39,13 +39,11 @@ import com.b3dgs.lionengine.StateTrack;
  * The context of every call is the {@link MonsterSystem}, which selects the monster before its update and gives the
  * moves: the walk by the steering of the engine, the way to the soldier, the places to wander to.
  * </p>
- *
- * @since 11.0.0
  */
-public final class MindMachine
+final class MindMachine
 {
     /** The minds of the monsters. */
-    public static final StateMachine<Mind, MonsterSystem> MINDS = build();
+    static final StateMachine<Mind, MonsterSystem> MINDS = build();
 
     /** Rest of a monster that found nowhere to walk or lost the soldier, in seconds. */
     private static final double SHORT_REST = 0.3;

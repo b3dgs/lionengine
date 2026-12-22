@@ -18,10 +18,8 @@ package com.b3dgs.lionengine.showcase.hollow;
 
 /**
  * What a monster has in mind.
- *
- * @since 11.0.0
  */
-public enum Mind
+enum Mind
 {
     /** Standing a moment between two walks. */
     REST,

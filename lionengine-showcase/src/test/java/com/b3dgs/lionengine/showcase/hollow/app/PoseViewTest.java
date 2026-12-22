@@ -28,20 +28,21 @@ import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.showcase.hollow.Facing;
 import com.b3dgs.lionengine.showcase.hollow.Kind;
 import com.b3dgs.lionengine.showcase.hollow.Pose;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Tests of the poses of a fighter: the names of their animations, which every character sheet has (REQ-DOC-001,
- * ADR-0183).
+ * Tests of the images of the poses of a fighter: the animations every character sheet has and the layers worn by the
+ * soldier (REQ-DOC-001, ADR-0183).
  */
-final class PoseTest
+final class PoseViewTest
 {
     /** The assets. */
-    private final Assets assets = LevelTest.load();
+    private final Assets assets = new Assets(Assets.createResources(), new RecordingBackend().getTextureStore());
 
     /**
      * Creates the test.
      */
-    PoseTest()
+    PoseViewTest()
     {
         super();
     }
@@ -53,25 +54,6 @@ final class PoseTest
     void release()
     {
         assets.release();
-    }
-
-    /**
-     * A pose drawn for each side is named with its side, the fall is named once for every side.
-     */
-    @Test
-    void testNames()
-    {
-        assertEquals("idle-down", Pose.IDLE.getAnimation(Facing.DOWN));
-        assertEquals("walk-side", Pose.WALK.getAnimation(Facing.RIGHT));
-        assertEquals("walk-left", Pose.WALK.getAnimation(Facing.LEFT));
-        assertEquals("walk-down-left", Pose.WALK.getAnimation(Facing.DOWN_LEFT));
-        assertEquals("attack-up-right", Pose.ATTACK.getAnimation(Facing.UP_RIGHT));
-        assertEquals("attack-up", Pose.ATTACK.getAnimation(Facing.UP));
-        assertEquals("hurt-down", Pose.HURT.getAnimation(Facing.DOWN));
-        for (final Facing facing : Facing.values())
-        {
-            assertEquals("die", Pose.DIE.getAnimation(facing));
-        }
     }
 
     /**

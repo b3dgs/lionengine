@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.inventory.Item;
 public final class Drops
 {
     /** Most items one monster leaves. */
-    public static final int MOST = 3;
+    static final int MOST = 3;
 
     /** Odds are in a hundred. */
     private static final int PERCENT = 100;
@@ -122,7 +122,7 @@ public final class Drops
      * @param rate The share of the loot, in percent: {@code 100} keeps the odds of the tables.
      * @return The count of items written.
      */
-    public static int roll(Kind kind, RandomSource random, Bag bag, Item[] items, int rate)
+    static int roll(Kind kind, RandomSource random, Bag bag, Item[] items, int rate)
     {
         return roll(table(kind), random, bag, items, rate);
     }
@@ -136,7 +136,7 @@ public final class Drops
      * @param rate The share of the loot, in percent: {@code 100} keeps the odds of the table.
      * @return The count of items written.
      */
-    public static int rollBarrel(RandomSource random, Bag bag, Item[] items, int rate)
+    static int rollBarrel(RandomSource random, Bag bag, Item[] items, int rate)
     {
         return roll(BARREL, random, bag, items, rate);
     }

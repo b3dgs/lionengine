@@ -54,6 +54,7 @@ import com.b3dgs.lionengine.showcase.hollow.Battle;
 import com.b3dgs.lionengine.showcase.hollow.Facing;
 import com.b3dgs.lionengine.showcase.hollow.Field;
 import com.b3dgs.lionengine.showcase.hollow.Fighter;
+import com.b3dgs.lionengine.showcase.hollow.Fixtures;
 import com.b3dgs.lionengine.showcase.hollow.Kind;
 import com.b3dgs.lionengine.showcase.hollow.Level;
 import com.b3dgs.lionengine.showcase.hollow.Phase;
@@ -897,18 +898,18 @@ final class GameTest
     void testShimmerPaused()
     {
         final TileMap things = play().getLevel().getThings();
-        final int[] cell = TilesTest.find(things, Tiles.WATER);
+        final int[] cell = Fixtures.find(things, Tiles.WATER);
         tap(Key.P);
         assertTrue(scene().isPaused());
-        final int paused = TilesTest.drawn(things, cell[0], cell[1]);
+        final int paused = Fixtures.drawn(things, cell[0], cell[1]);
 
         frames(SECOND);
-        assertEquals(paused, TilesTest.drawn(things, cell[0], cell[1]));
+        assertEquals(paused, Fixtures.drawn(things, cell[0], cell[1]));
 
         tap(Key.P);
         frames(SECOND / 2);
         assertFalse(scene().isPaused());
-        assertNotEquals(paused, TilesTest.drawn(things, cell[0], cell[1]));
+        assertNotEquals(paused, Fixtures.drawn(things, cell[0], cell[1]));
     }
 
     /**

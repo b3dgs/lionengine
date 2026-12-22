@@ -29,9 +29,9 @@ public final class Splashes
     /** Blood. */
     public static final int BLOOD = 0;
     /** Bone shards. */
-    public static final int BONES = 1;
+    static final int BONES = 1;
     /** Splinters of a broken barrel. */
-    public static final int WOOD = 2;
+    static final int WOOD = 2;
     /** Kinds of splashes. */
     public static final int KINDS = 3;
     /** Most splashes told in one step: the ones above are dropped. */

@@ -86,7 +86,7 @@ public final class Realm implements FollowLookup
      * @param level The level: its solid tiles, the trunks of its trees and its barrels stop the walkers.
      * @param seed The seed of the random source of the world.
      */
-    public Realm(Level level, long seed)
+    Realm(Level level, long seed)
     {
         world = new World(new WorldConfig(WorldConfig.DEFAULT_OBJECT_CAPACITY,
                                           WorldConfig.DEFAULT_TRAIT_CAPACITY,
@@ -187,7 +187,7 @@ public final class Realm implements FollowLookup
      *
      * @param id The monster.
      */
-    public void bury(long id)
+    void bury(long id)
     {
         movables.get(id).setVelocity(0.0, 0.0);
         lifetimes.add(id).setDuration(Tuning.CORPSE_TIME);
@@ -208,7 +208,7 @@ public final class Realm implements FollowLookup
      *
      * @param seconds The step, in seconds.
      */
-    public void update(double seconds)
+    void update(double seconds)
     {
         world.update(seconds);
     }
@@ -272,7 +272,7 @@ public final class Realm implements FollowLookup
      * @param id The walker.
      * @return Its velocity.
      */
-    public Movable getMotion(long id)
+    Movable getMotion(long id)
     {
         return movables.get(id);
     }

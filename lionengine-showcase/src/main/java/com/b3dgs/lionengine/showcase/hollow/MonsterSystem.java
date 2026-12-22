@@ -47,10 +47,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * toward it as the cells are free. The system only marks the blow of a strike ({@link Monster#takeBlow()}); the rules
  * deal it. Runs before the movement; allocates nothing.
  * </p>
- *
- * @since 11.0.0
  */
-public final class MonsterSystem implements GameSystem
+final class MonsterSystem implements GameSystem
 {
     /** Slot of the system, before the movement. */
     static final int SLOT = 1500;
@@ -118,7 +116,7 @@ public final class MonsterSystem implements GameSystem
      *
      * @param realm The objects, and the ground they walk on.
      */
-    public MonsterSystem(Realm realm)
+    MonsterSystem(Realm realm)
     {
         this.realm = realm;
         field = realm.getField();

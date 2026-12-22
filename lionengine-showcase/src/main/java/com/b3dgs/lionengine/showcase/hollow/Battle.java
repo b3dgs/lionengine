@@ -124,7 +124,7 @@ public final class Battle
      * @param target The monsters to slay.
      * @param loot The share of the loot, in percent: {@code 100} keeps the odds of the tables of {@link Drops}.
      */
-    public Battle(Level level, Realm realm, Bag bag, Effects effects, int target, int loot)
+    Battle(Level level, Realm realm, Bag bag, Effects effects, int target, int loot)
     {
         this.level = level;
         this.realm = realm;
@@ -141,7 +141,7 @@ public final class Battle
      *
      * @return The splashes.
      */
-    public Splashes getSplashes()
+    Splashes getSplashes()
     {
         return splashes;
     }
@@ -156,7 +156,7 @@ public final class Battle
      *         {@link Events#VICTORY}, {@link Events#DEFEAT}, {@link Events#SHOOT}, {@link Events#BREAK},
      *         {@link Events#BURN} and {@link Events#FIRE}.
      */
-    public int update(Soldier soldier, double seconds)
+    int update(Soldier soldier, double seconds)
     {
         events = 0;
         if (soldier.takeBlow())
@@ -405,7 +405,7 @@ public final class Battle
      * @return The health taken: {@code blow x 12 / (12 + armor)}, times {@value Tuning#GUARD_KEEP} when guarded, at
      *         least {@code 1}; {@code 0} when parried.
      */
-    public static int damage(int blow, int armor, Soldier.Block block)
+    static int damage(int blow, int armor, Soldier.Block block)
     {
         double kept = Tuning.ARMOR_HALF / (Tuning.ARMOR_HALF + armor);
         if (block == Soldier.Block.GUARDED)
@@ -592,7 +592,7 @@ public final class Battle
      *
      * @return The count.
      */
-    public int getKills()
+    int getKills()
     {
         return kills;
     }
@@ -602,7 +602,7 @@ public final class Battle
      *
      * @return The count.
      */
-    public int getTarget()
+    int getTarget()
     {
         return target;
     }
@@ -612,7 +612,7 @@ public final class Battle
      *
      * @return The count, as of the last step.
      */
-    public int getAlive()
+    int getAlive()
     {
         return alive;
     }
@@ -622,7 +622,7 @@ public final class Battle
      *
      * @return {@code true} once as many monsters were slain as the hunt asked for.
      */
-    public boolean isCleansed()
+    boolean isCleansed()
     {
         return cleansed;
     }
@@ -632,7 +632,7 @@ public final class Battle
      *
      * @return The pool.
      */
-    public Shots getShots()
+    Shots getShots()
     {
         return shots;
     }

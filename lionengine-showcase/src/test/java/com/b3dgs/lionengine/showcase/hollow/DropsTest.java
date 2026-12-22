@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.hollow.app;
+package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -31,10 +31,6 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.inventory.Item;
-import com.b3dgs.lionengine.showcase.hollow.Bag;
-import com.b3dgs.lionengine.showcase.hollow.Drops;
-import com.b3dgs.lionengine.showcase.hollow.Kind;
-import com.b3dgs.lionengine.showcase.hollow.Tuning;
 
 /**
  * Tests of what the slain monsters leave: never more than the most, only the items of the table of the kind, counts
@@ -138,10 +134,10 @@ final class DropsTest
                                                                        Bag.BOLT,
                                                                        Bag.HEALTH_POTION));
 
-    /** The assets, which hold the catalog. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures, which hold the catalog. */
+    private final Fixtures fixtures = new Fixtures();
     /** The bag, which creates the items. */
-    private final Bag bag = new Bag(assets.getWares().getCatalog());
+    private final Bag bag = new Bag(fixtures.getCatalog());
 
     /**
      * Creates the test.
@@ -152,12 +148,12 @@ final class DropsTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**

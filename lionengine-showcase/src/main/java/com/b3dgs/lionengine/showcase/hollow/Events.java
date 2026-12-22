@@ -91,7 +91,7 @@ public final class Events
      * @param dy The vertical distance from the soldier to the place, in meters.
      * @return {@code true} if heard.
      */
-    public static boolean isHeard(double dx, double dy)
+    static boolean isHeard(double dx, double dy)
     {
         return Math.abs(dx) <= Tuning.HEARD_X && Math.abs(dy) <= Tuning.HEARD_Y;
     }

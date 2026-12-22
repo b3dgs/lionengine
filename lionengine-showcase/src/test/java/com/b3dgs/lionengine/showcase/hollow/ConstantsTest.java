@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.hollow.app;
+package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -26,9 +26,6 @@ import java.lang.reflect.InvocationTargetException;
 
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.showcase.hollow.Drops;
-import com.b3dgs.lionengine.showcase.hollow.Events;
-import com.b3dgs.lionengine.showcase.hollow.Tuning;
 
 /**
  * Tests of the classes that only hold constants or functions: the tuning, the event flags and the loot tables cannot
@@ -73,8 +70,6 @@ final class ConstantsTest
         assertInstanceOf(UnsupportedOperationException.class, create(Tuning.class));
         assertInstanceOf(UnsupportedOperationException.class, create(Events.class));
         assertInstanceOf(UnsupportedOperationException.class, create(Drops.class));
-        assertInstanceOf(UnsupportedOperationException.class, create(Palette.class));
-        assertInstanceOf(UnsupportedOperationException.class, create(Sounds.class));
     }
 
     /**
@@ -124,6 +119,6 @@ final class ConstantsTest
         assertTrue(Tuning.GUARD_SLOW < 1.0);
         assertTrue(Tuning.GUARD_KEEP > 0.0 && Tuning.GUARD_KEEP < 1.0);
         assertTrue(Tuning.PARRY_WINDOW > 0.0 && Tuning.PARRY_WINDOW < Tuning.STRIKE_HIT);
-        assertTrue(Tuning.FIRE_HEARD + CAMERA_SLACK <= Tuning.VIEW_WIDTH * Game.HEIGHT / Game.WIDTH / 2.0);
+        assertTrue(Tuning.FIRE_HEARD + CAMERA_SLACK <= Tuning.VIEW_WIDTH * Fixtures.HEIGHT / Fixtures.WIDTH / 2.0);
     }
 }

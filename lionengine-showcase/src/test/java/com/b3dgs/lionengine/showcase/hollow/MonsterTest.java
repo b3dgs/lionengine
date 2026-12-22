@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.hollow.app;
+package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -25,13 +25,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.StateTrack;
-import com.b3dgs.lionengine.showcase.hollow.Kind;
-import com.b3dgs.lionengine.showcase.hollow.Mind;
-import com.b3dgs.lionengine.showcase.hollow.MindMachine;
-import com.b3dgs.lionengine.showcase.hollow.Monster;
-import com.b3dgs.lionengine.showcase.hollow.MonsterSystem;
-import com.b3dgs.lionengine.showcase.hollow.Realm;
-import com.b3dgs.lionengine.showcase.hollow.Tuning;
 
 /**
  * Tests of the trait of a monster: its mind on the state machine of the minds, asked before or after its track
@@ -105,10 +98,10 @@ final class MonsterTest
     @Test
     void testAskStarted()
     {
-        final Assets assets = LevelTest.load();
+        final Fixtures fixtures = new Fixtures();
         try
         {
-            final MonsterSystem system = new MonsterSystem(new Realm(assets.getLevel(), 1L));
+            final MonsterSystem system = new MonsterSystem(new Realm(fixtures.getLevel(), 1L));
             final StateTrack<Mind> track = monster.getTrack();
             MindMachine.MINDS.start(track, system, monster.getInitial());
 
@@ -128,7 +121,7 @@ final class MonsterTest
         }
         finally
         {
-            assets.release();
+            fixtures.close();
         }
     }
 

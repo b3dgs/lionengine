@@ -86,7 +86,7 @@ public final class Fighter
      *
      * @param health Its health.
      */
-    public void spawn(int health)
+    void spawn(int health)
     {
         this.health = health;
         maxHealth = health;
@@ -117,7 +117,7 @@ public final class Fighter
      *
      * @param seconds The step, in seconds.
      */
-    public void tick(double seconds)
+    void tick(double seconds)
     {
         poseTime += seconds;
         stun.update(seconds);
@@ -215,7 +215,7 @@ public final class Fighter
     /**
      * Slays the fighter at once, whatever protects it.
      */
-    public void slay()
+    void slay()
     {
         health = 0;
         stun.stop();
@@ -227,7 +227,7 @@ public final class Fighter
      *
      * @param seconds The time without damage.
      */
-    public void protect(double seconds)
+    void protect(double seconds)
     {
         if (seconds > 0.0)
         {
@@ -284,7 +284,7 @@ public final class Fighter
      *
      * @return {@code true} while it cannot act.
      */
-    public boolean isStunned()
+    boolean isStunned()
     {
         return stun.isRunning();
     }
@@ -324,7 +324,7 @@ public final class Fighter
      *
      * @return The speed, in meters per second, fading to {@code 0} as the throw ends.
      */
-    public double getKnockX()
+    double getKnockX()
     {
         return knockX * stun.getRemaining() / Tuning.STUN_TIME;
     }
@@ -334,7 +334,7 @@ public final class Fighter
      *
      * @return The speed, in meters per second, fading to {@code 0} as the throw ends.
      */
-    public double getKnockY()
+    double getKnockY()
     {
         return knockY * stun.getRemaining() / Tuning.STUN_TIME;
     }

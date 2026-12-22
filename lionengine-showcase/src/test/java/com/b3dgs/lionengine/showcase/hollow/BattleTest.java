@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.hollow.app;
+package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -30,23 +30,6 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.physics.Box;
-import com.b3dgs.lionengine.showcase.hollow.Bag;
-import com.b3dgs.lionengine.showcase.hollow.Battle;
-import com.b3dgs.lionengine.showcase.hollow.Drops;
-import com.b3dgs.lionengine.showcase.hollow.Effects;
-import com.b3dgs.lionengine.showcase.hollow.Events;
-import com.b3dgs.lionengine.showcase.hollow.Field;
-import com.b3dgs.lionengine.showcase.hollow.Fighter;
-import com.b3dgs.lionengine.showcase.hollow.Kind;
-import com.b3dgs.lionengine.showcase.hollow.Level;
-import com.b3dgs.lionengine.showcase.hollow.Mind;
-import com.b3dgs.lionengine.showcase.hollow.Orders;
-import com.b3dgs.lionengine.showcase.hollow.PropKind;
-import com.b3dgs.lionengine.showcase.hollow.Realm;
-import com.b3dgs.lionengine.showcase.hollow.Shots;
-import com.b3dgs.lionengine.showcase.hollow.Soldier;
-import com.b3dgs.lionengine.showcase.hollow.Splashes;
-import com.b3dgs.lionengine.showcase.hollow.Tuning;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -73,8 +56,8 @@ final class BattleTest
     /** Id of the iron helm. */
     private static final String IRON_HELM = "iron_helm";
 
-    /** The assets, which hold the level and the catalog. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures, which hold the level and the catalog. */
+    private final Fixtures fixtures = new Fixtures();
     /** The objects, without the minds of the monsters. */
     private Realm realm;
     /** The bag of the soldier. */
@@ -110,12 +93,12 @@ final class BattleTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**
@@ -136,12 +119,12 @@ final class BattleTest
      */
     private void fight(int target, int loot)
     {
-        realm = new Realm(assets.getLevel(), SEED);
-        bag = new Bag(assets.getWares().getCatalog());
+        realm = new Realm(fixtures.getLevel(), SEED);
+        bag = new Bag(fixtures.getCatalog());
         effects = new Effects();
         soldier = new Soldier();
         orders = new Orders();
-        battle = new Battle(assets.getLevel(), realm, bag, effects, target, loot);
+        battle = new Battle(fixtures.getLevel(), realm, bag, effects, target, loot);
         splashes = battle.getSplashes();
         seen = 0;
     }
@@ -571,7 +554,7 @@ final class BattleTest
             final double distance = Math.hypot(place.getX() - x, place.getY() - y);
             scattered |= distance > 0.3;
             assertTrue(distance < 0.6, "Distance " + distance);
-            assertTrue(assets.getLevel().isFree((int) Math.floor(place.getX()), (int) Math.floor(place.getY())));
+            assertTrue(fixtures.getLevel().isFree((int) Math.floor(place.getX()), (int) Math.floor(place.getY())));
             assertFalse(realm.getLoot(loot.getId(i)).isLeft());
         }
         assertTrue(scattered);
@@ -588,7 +571,7 @@ final class BattleTest
         assertFalse(Events.isHeard(Tuning.HEARD_X + 0.1, 0.0));
         assertFalse(Events.isHeard(0.0, -Tuning.HEARD_Y - 0.1));
         assertTrue(Tuning.HEARD_X > Tuning.VIEW_WIDTH / 2.0);
-        assertTrue(Tuning.HEARD_Y > Tuning.VIEW_WIDTH * Game.HEIGHT / Game.WIDTH / 2.0);
+        assertTrue(Tuning.HEARD_Y > Tuning.VIEW_WIDTH * Fixtures.HEIGHT / Fixtures.WIDTH / 2.0);
     }
 
     /**
@@ -627,7 +610,7 @@ final class BattleTest
         final Query loot = realm.getLootQuery();
         final double x = 23.8;
         final double y = 40.5;
-        assertFalse(assets.getLevel().isFree(24, 40));
+        assertFalse(fixtures.getLevel().isFree(24, 40));
         for (int i = 0; i < 30; i++)
         {
             realm.getMonster(add(Kind.KNIGHT, x, y)).die(true);
@@ -640,7 +623,7 @@ final class BattleTest
         {
             final Transformable place = realm.getPosition(loot.getId(i));
             onBody |= Math.hypot(place.getX() - x, place.getY() - y) < DELTA;
-            assertTrue(assets.getLevel().isFree((int) Math.floor(place.getX()), (int) Math.floor(place.getY())));
+            assertTrue(fixtures.getLevel().isFree((int) Math.floor(place.getX()), (int) Math.floor(place.getY())));
         }
         assertTrue(onBody);
     }
@@ -690,7 +673,7 @@ final class BattleTest
             final long id = monsters.getId(i);
             final Transformable place = realm.getPosition(id);
             boolean lair = false;
-            for (final Level.Place candidate : assets.getLevel().getLairs())
+            for (final Level.Place candidate : fixtures.getLevel().getLairs())
             {
                 lair |= Math.hypot(place.getX() - candidate.x(), place.getY() - candidate.y()) < DELTA
                         && (candidate.kind() == realm.getMonster(id).getKind()
@@ -709,7 +692,7 @@ final class BattleTest
     void testRefillMost()
     {
         fight(Tuning.MAX_FOES);
-        final Level level = assets.getLevel();
+        final Level level = fixtures.getLevel();
         final Level.Place near = level.getLairs().get(0);
         position().setPosition(near.x(), near.y());
         final Query monsters = realm.getMonsterQuery();
@@ -999,7 +982,7 @@ final class BattleTest
     {
         wield("short_bow");
         load(Bag.ARROW, 5);
-        assertFalse(assets.getLevel().isFree(24, 40));
+        assertFalse(fixtures.getLevel().isFree(24, 40));
         put(23.2, 40.5);
 
         fire(5.0, 0.0);
@@ -1042,7 +1025,7 @@ final class BattleTest
     {
         wield("short_bow");
         load(Bag.ARROW, 5);
-        final Level level = assets.getLevel();
+        final Level level = fixtures.getLevel();
         final Field field = realm.getField();
         boolean done = false;
         for (int y = 0; y < level.getHeight() && !done; y++)
@@ -1091,8 +1074,8 @@ final class BattleTest
             final int column = (int) Math.floor(x);
             clear &= field.queryWalls(new Box(x, row + 0.5, POINT, POINT), new Box[0]) == 0
                      && field.getBarrel(x, row + 0.5, 0.5) < 0;
-            water |= !assets.getLevel().getThings().isEmpty(column, row)
-                     && TilesTest.isWater(assets.getLevel().getThings().get(column, row));
+            water |= !fixtures.getLevel().getThings().isEmpty(column, row)
+                     && TilesTest.isWater(fixtures.getLevel().getThings().get(column, row));
         }
         return clear && water;
     }
@@ -1113,7 +1096,7 @@ final class BattleTest
         fire(5.0, 0.0);
         assertEquals(0, seen & Events.SHOOT);
         assertEquals(0, flying());
-        assertEquals(5, bag.getBackpack().count(assets.getWares().getCatalog().getDefinition(Bag.ARROW)));
+        assertEquals(5, bag.getBackpack().count(fixtures.getCatalog().getDefinition(Bag.ARROW)));
     }
 
     /**
@@ -1233,7 +1216,7 @@ final class BattleTest
         for (int i = 0; i < loot.getCount(); i++)
         {
             final Transformable place = realm.getPosition(loot.getId(i));
-            assertTrue(assets.getLevel().isFree((int) Math.floor(place.getX()), (int) Math.floor(place.getY())));
+            assertTrue(fixtures.getLevel().isFree((int) Math.floor(place.getX()), (int) Math.floor(place.getY())));
         }
         return loot.getCount();
     }
@@ -1367,17 +1350,17 @@ final class BattleTest
         assertEquals(Tuning.MAX_HEALTH, realm.getFighter(realm.getSoldier()).getHealth());
 
         int far = -1;
-        for (int y = 0; y < assets.getLevel().getHeight() && far < 0; y++)
+        for (int y = 0; y < fixtures.getLevel().getHeight() && far < 0; y++)
         {
-            for (int x = 0; x < assets.getLevel().getWidth() && far < 0; x++)
+            for (int x = 0; x < fixtures.getLevel().getWidth() && far < 0; x++)
             {
-                far = assets.getLevel().isFree(x, y) && !field.isFireNear(x + 0.5, y + 0.5, Tuning.FIRE_HEARD)
-                      ? y * assets.getLevel().getWidth() + x
+                far = fixtures.getLevel().isFree(x, y) && !field.isFireNear(x + 0.5, y + 0.5, Tuning.FIRE_HEARD)
+                      ? y * fixtures.getLevel().getWidth() + x
                       : -1;
             }
         }
         assertTrue(far >= 0);
-        put(far % assets.getLevel().getWidth() + 0.5, far / assets.getLevel().getWidth() + 0.5);
+        put(far % fixtures.getLevel().getWidth() + 0.5, far / fixtures.getLevel().getWidth() + 0.5);
         seen = 0;
         steps(SECOND * 3);
         assertEquals(0, seen & (Events.FIRE | Events.BURN));

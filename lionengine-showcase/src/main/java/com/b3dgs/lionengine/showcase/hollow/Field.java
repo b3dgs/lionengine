@@ -85,7 +85,7 @@ public final class Field implements PathGrid, ShapeQuery
      *
      * @param level The level.
      */
-    public Field(Level level)
+    Field(Level level)
     {
         things = level.getThings();
         width = level.getWidth();
@@ -147,7 +147,7 @@ public final class Field implements PathGrid, ShapeQuery
      * @param y The row, any value.
      * @return {@code true} if the cell is in the map and open.
      */
-    public boolean isFree(int x, int y)
+    boolean isFree(int x, int y)
     {
         final boolean inside = x >= 0 && x < width && y >= 0 && y < height;
         return inside && passable[y * width + x];
@@ -282,7 +282,7 @@ public final class Field implements PathGrid, ShapeQuery
      * @param results The boxes receiving the shapes, row by row from the bottom.
      * @return The number of shapes overlapping the area, possibly greater than {@code results.length}.
      */
-    public int queryWalls(Box area, Box[] results)
+    int queryWalls(Box area, Box[] results)
     {
         final int firstX = (int) Math.floor(area.getMinX());
         final int lastX = (int) Math.floor(area.getMaxX());
@@ -404,7 +404,7 @@ public final class Field implements PathGrid, ShapeQuery
      * @return The barrel, as a prop, the first one met (on a tie, the first one row by row from the bottom); a negative
      *         value if the ray meets none.
      */
-    public int castBarrel(double x, double y, double dx, double dy, double reach, RayHit hit)
+    int castBarrel(double x, double y, double dx, double dy, double reach, RayHit hit)
     {
         final int firstX = Math.max(0, (int) Math.floor(Math.min(x, x + dx) - reach));
         final int lastX = Math.min(width - 1, (int) Math.floor(Math.max(x, x + dx) + reach));
@@ -456,7 +456,7 @@ public final class Field implements PathGrid, ShapeQuery
      * @param reach The farthest a barrel may be, in meters.
      * @return The barrel, as a prop; a negative value if none is that near.
      */
-    public int getBarrel(double x, double y, double reach)
+    int getBarrel(double x, double y, double reach)
     {
         final int span = (int) Math.ceil(reach);
         final int column = (int) Math.floor(x);
@@ -511,7 +511,7 @@ public final class Field implements PathGrid, ShapeQuery
      * @param y The vertical position, in meters.
      * @return {@code true} if who stands there burns.
      */
-    public boolean burns(double x, double y)
+    boolean burns(double x, double y)
     {
         return isFireNear(x, y, Tuning.FIRE_RADIUS);
     }
@@ -524,7 +524,7 @@ public final class Field implements PathGrid, ShapeQuery
      * @param distance The farthest the fire may be, in meters.
      * @return {@code true} if a fire is that near.
      */
-    public boolean isFireNear(double x, double y, double distance)
+    boolean isFireNear(double x, double y, double distance)
     {
         boolean near = false;
         for (int i = 0; i < fires.length && !near; i++)

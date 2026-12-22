@@ -19,10 +19,8 @@ package com.b3dgs.lionengine.showcase.hollow;
 /**
  * What the soldier fights with: the values of the weapon in its hand and whether it wears a shield, read from the bag
  * at each step. Bare hands and no shield by default.
- *
- * @since 11.0.0
  */
-public final class Arm
+final class Arm
 {
     /** Damage of a blow or of a shot. */
     private int damage = Tuning.FIST_DAMAGE;
@@ -42,7 +40,7 @@ public final class Arm
     /**
      * Creates bare hands.
      */
-    public Arm()
+    Arm()
     {
         super();
     }
@@ -54,7 +52,7 @@ public final class Arm
      * @param cost The endurance a swing costs.
      * @param seconds The duration of a swing.
      */
-    public void setMelee(int blow, int cost, double seconds)
+    void setMelee(int blow, int cost, double seconds)
     {
         damage = blow;
         effort = cost;
@@ -73,7 +71,7 @@ public final class Arm
      * @param rest The rest after a shot, in seconds.
      * @param ready {@code true} if the bag holds what it shoots.
      */
-    public void setRanged(int shot, int cost, double seconds, double rest, boolean ready)
+    void setRanged(int shot, int cost, double seconds, double rest, boolean ready)
     {
         damage = shot;
         effort = cost;
@@ -88,7 +86,7 @@ public final class Arm
      *
      * @param worn {@code true} if a shield is worn, which can then be raised.
      */
-    public void setShield(boolean worn)
+    void setShield(boolean worn)
     {
         shield = worn;
     }
@@ -98,7 +96,7 @@ public final class Arm
      *
      * @return {@code true} if a shield can be raised.
      */
-    public boolean hasShield()
+    boolean hasShield()
     {
         return shield;
     }
@@ -108,7 +106,7 @@ public final class Arm
      *
      * @return The damage, before anything weakens it.
      */
-    public int getDamage()
+    int getDamage()
     {
         return damage;
     }
@@ -118,7 +116,7 @@ public final class Arm
      *
      * @return The cost.
      */
-    public int getEffort()
+    int getEffort()
     {
         return effort;
     }
@@ -128,7 +126,7 @@ public final class Arm
      *
      * @return The duration, in seconds.
      */
-    public double getSwing()
+    double getSwing()
     {
         return swing;
     }
@@ -138,7 +136,7 @@ public final class Arm
      *
      * @return The rest, in seconds; {@code 0} for a weapon that does not shoot.
      */
-    public double getReload()
+    double getReload()
     {
         return reload;
     }
@@ -148,7 +146,7 @@ public final class Arm
      *
      * @return {@code true} for a bow or a crossbow.
      */
-    public boolean isRanged()
+    boolean isRanged()
     {
         return ranged;
     }
@@ -158,7 +156,7 @@ public final class Arm
      *
      * @return {@code false} for a bow or a crossbow without anything to shoot.
      */
-    public boolean isReady()
+    boolean isReady()
     {
         return !ranged || loaded;
     }

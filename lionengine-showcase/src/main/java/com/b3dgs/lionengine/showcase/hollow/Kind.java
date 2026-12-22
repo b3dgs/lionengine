@@ -87,7 +87,7 @@ public enum Kind
      *
      * @return The knight for the skeletons, the brute for the goblins.
      */
-    public Kind getElite()
+    Kind getElite()
     {
         final Kind stronger;
         if (this == TROLL)
@@ -136,7 +136,7 @@ public enum Kind
      *
      * @return The duration, in seconds.
      */
-    public double getStrikeTime()
+    double getStrikeTime()
     {
         return isHeavy() ? Tuning.HEAVY_TIME : Tuning.STRIKE_TIME;
     }
@@ -156,7 +156,7 @@ public enum Kind
      *
      * @return The rest, in seconds.
      */
-    public double getRecover()
+    double getRecover()
     {
         return isHeavy() ? Tuning.HEAVY_RECOVER : Tuning.RECOVER_TIME;
     }
@@ -176,7 +176,7 @@ public enum Kind
      *
      * @return The health of a monster of this kind when it appears.
      */
-    public int getHealth()
+    int getHealth()
     {
         return health;
     }
@@ -186,7 +186,7 @@ public enum Kind
      *
      * @return The damage of a blow, before the armor.
      */
-    public int getDamage()
+    int getDamage()
     {
         return damage;
     }
@@ -206,7 +206,7 @@ public enum Kind
      *
      * @return {@code true} for a skeleton or a knight, {@code false} for a goblin or a brute.
      */
-    public boolean isBony()
+    boolean isBony()
     {
         return bony;
     }

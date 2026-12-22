@@ -50,7 +50,7 @@ public enum Facing
      * @param y The vertical part of the direction, positive up.
      * @return The nearest of eight directions, or right for a zero vector.
      */
-    public static Facing of(double x, double y)
+    static Facing of(double x, double y)
     {
         final Facing facing;
         if (Math.abs(y) <= Math.abs(x) * LIMIT)

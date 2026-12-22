@@ -89,7 +89,7 @@ public final class Soldier
     /**
      * Creates a rested soldier.
      */
-    public Soldier()
+    Soldier()
     {
         super();
     }
@@ -97,7 +97,7 @@ public final class Soldier
     /**
      * Rests the soldier for a new hunt.
      */
-    public void reset()
+    void reset()
     {
         endurance = Tuning.MAX_ENDURANCE;
         exhausted = false;
@@ -128,7 +128,7 @@ public final class Soldier
      * @return The events: {@link Events#SWING}, {@link Events#TIRED}, {@link Events#REFUSE} for a bow or a crossbow
      *         without ammunition.
      */
-    public int update(Realm realm, Arm arm, Orders orders, double seconds)
+    int update(Realm realm, Arm arm, Orders orders, double seconds)
     {
         final long id = realm.getSoldier();
         final Fighter fighter = realm.getFighter(id);
@@ -161,7 +161,7 @@ public final class Soldier
      * @param realm The objects.
      * @param seconds The step, in seconds.
      */
-    public void stand(Realm realm, double seconds)
+    void stand(Realm realm, double seconds)
     {
         final long id = realm.getSoldier();
         final Fighter fighter = realm.getFighter(id);
@@ -407,7 +407,7 @@ public final class Soldier
      *
      * @return {@code true} if the blow of a swing landed, which is then forgotten.
      */
-    public boolean takeBlow()
+    boolean takeBlow()
     {
         final boolean struck = blow;
         blow = false;
@@ -423,7 +423,7 @@ public final class Soldier
      *         comes from its front at most {@value Tuning#PARRY_WINDOW} s after the raise, {@link Block#GUARDED}
      *         otherwise; a blow from the place of the soldier comes from the front.
      */
-    public Block block(double fromX, double fromY)
+    Block block(double fromX, double fromY)
     {
         Block result = Block.OPEN;
         final double length = Math.hypot(fromX, fromY);
@@ -541,17 +541,15 @@ public final class Soldier
      *
      * @return The part, the aim being of length one.
      */
-    public double getAimY()
+    double getAimY()
     {
         return aimY;
     }
 
     /**
      * What the shield does to a blow.
-     *
-     * @since 11.0.0
      */
-    public enum Block
+    enum Block
     {
         /** Nothing: the shield is lowered, or the blow comes from behind it. */
         OPEN,

@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.hollow.app;
+package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -23,15 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.showcase.hollow.Arm;
-import com.b3dgs.lionengine.showcase.hollow.Events;
-import com.b3dgs.lionengine.showcase.hollow.Facing;
-import com.b3dgs.lionengine.showcase.hollow.Fighter;
-import com.b3dgs.lionengine.showcase.hollow.Orders;
-import com.b3dgs.lionengine.showcase.hollow.Pose;
-import com.b3dgs.lionengine.showcase.hollow.Realm;
-import com.b3dgs.lionengine.showcase.hollow.Soldier;
-import com.b3dgs.lionengine.showcase.hollow.Tuning;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.Transformable;
 
@@ -54,10 +45,10 @@ final class SoldierTest
     /** Seed of the world. */
     private static final long SEED = 1L;
 
-    /** The assets, which hold the level. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures, which hold the level. */
+    private final Fixtures fixtures = new Fixtures();
     /** The objects. */
-    private final Realm realm = new Realm(assets.getLevel(), SEED);
+    private final Realm realm = new Realm(fixtures.getLevel(), SEED);
     /** The weapon worn. */
     private final Arm arm = new Arm();
     /** The body of the soldier. */
@@ -80,12 +71,12 @@ final class SoldierTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**

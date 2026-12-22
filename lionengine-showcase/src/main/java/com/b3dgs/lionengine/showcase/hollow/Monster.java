@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.ecs.TraitType;
 public final class Monster
 {
     /** Type of the trait. */
-    public static final TraitType<Monster> TYPE = new TraitType<>()
+    static final TraitType<Monster> TYPE = new TraitType<>()
     {
         @Override
         public Monster create()
@@ -75,7 +75,7 @@ public final class Monster
     /**
      * Creates a resting skeleton.
      */
-    public Monster()
+    Monster()
     {
         super();
     }
@@ -86,7 +86,7 @@ public final class Monster
      * @param appeared Its kind.
      * @param rest The time it rests before its first walk, in seconds.
      */
-    public void spawn(Kind appeared, double rest)
+    void spawn(Kind appeared, double rest)
     {
         track.clear();
         kind = appeared;
@@ -106,7 +106,7 @@ public final class Monster
      * @param next The mind.
      * @throws IllegalStateException If the mind does not follow the current one.
      */
-    public void ask(Mind next)
+    void ask(Mind next)
     {
         if (track.isStarted())
         {
@@ -124,7 +124,7 @@ public final class Monster
      *
      * @param seconds The time, in seconds from the entry of the mind.
      */
-    public void setDuration(double seconds)
+    void setDuration(double seconds)
     {
         duration = seconds;
     }
@@ -135,7 +135,7 @@ public final class Monster
      * @param x The horizontal coordinate, in meters.
      * @param y The vertical coordinate, in meters.
      */
-    public void aim(double x, double y)
+    void aim(double x, double y)
     {
         targetX = x;
         targetY = y;
@@ -144,7 +144,7 @@ public final class Monster
     /**
      * Readies the blow of a new strike.
      */
-    public void ready()
+    void ready()
     {
         dealt = false;
     }
@@ -154,7 +154,7 @@ public final class Monster
      *
      * @param landed {@code true} if the soldier is in reach, {@code false} if the blow misses.
      */
-    public void deal(boolean landed)
+    void deal(boolean landed)
     {
         if (!dealt)
         {
@@ -168,7 +168,7 @@ public final class Monster
      *
      * @return {@code true} if a blow landed, which is then forgotten.
      */
-    public boolean takeBlow()
+    boolean takeBlow()
     {
         final boolean landed = blow;
         blow = false;
@@ -181,7 +181,7 @@ public final class Monster
      *
      * @param loot {@code true} if it drops something.
      */
-    public void die(boolean loot)
+    void die(boolean loot)
     {
         ask(Mind.DEAD);
         blow = false;
@@ -194,7 +194,7 @@ public final class Monster
      * @param seconds The step, in seconds.
      * @return {@code true} in the step it reaches the ground, once.
      */
-    public boolean fall(double seconds)
+    boolean fall(double seconds)
     {
         boolean landed = false;
         if (drop >= 0.0)
@@ -224,7 +224,7 @@ public final class Monster
      *
      * @return The track, started by the minds at their first update of the monster.
      */
-    public StateTrack<Mind> getTrack()
+    StateTrack<Mind> getTrack()
     {
         return track;
     }
@@ -234,7 +234,7 @@ public final class Monster
      *
      * @return The mind.
      */
-    public Mind getInitial()
+    Mind getInitial()
     {
         return initial;
     }
@@ -244,7 +244,7 @@ public final class Monster
      *
      * @return The mind.
      */
-    public Mind getMind()
+    Mind getMind()
     {
         final Mind mind;
         if (!track.isStarted())
@@ -267,7 +267,7 @@ public final class Monster
      *
      * @return The time, in seconds.
      */
-    public double getDuration()
+    double getDuration()
     {
         return duration;
     }
@@ -277,7 +277,7 @@ public final class Monster
      *
      * @return The coordinate, in meters.
      */
-    public double getTargetX()
+    double getTargetX()
     {
         return targetX;
     }
@@ -287,7 +287,7 @@ public final class Monster
      *
      * @return The coordinate, in meters.
      */
-    public double getTargetY()
+    double getTargetY()
     {
         return targetY;
     }

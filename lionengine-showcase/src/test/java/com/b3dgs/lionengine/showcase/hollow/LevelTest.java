@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.hollow.app;
+package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -34,10 +34,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.showcase.hollow.Level;
-import com.b3dgs.lionengine.showcase.hollow.Phase;
-import com.b3dgs.lionengine.showcase.hollow.Stage;
-import com.b3dgs.lionengine.showcase.hollow.Tuning;
+import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
@@ -71,18 +68,8 @@ final class LevelTest
     /** Type of an object of the level. */
     private static final String MONSTER = "monster";
 
-    /**
-     * Loads the assets of the game, as the game does, on a recording renderer.
-     *
-     * @return The assets.
-     */
-    static Assets load()
-    {
-        return new Assets(Assets.createResources(), new RecordingBackend().getTextureStore());
-    }
-
-    /** The assets. */
-    private final Assets assets = load();
+    /** The fixtures. */
+    private final Fixtures fixtures = new Fixtures();
 
     /**
      * Creates the test.
@@ -93,12 +80,12 @@ final class LevelTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**
@@ -182,7 +169,7 @@ final class LevelTest
      */
     private static Level rebuild(List<TiledObject> objects, List<String> names)
     {
-        final Resources resources = Assets.createResources();
+        final Resources resources = PackagedResources.create(Level.class);
         final SheetGroup group = new SheetGroup(new ImageCache(resources, new RecordingBackend().getTextureStore()));
         try
         {
@@ -206,7 +193,7 @@ final class LevelTest
     @Test
     void testFile()
     {
-        final Level level = assets.getLevel();
+        final Level level = fixtures.getLevel();
 
         assertEquals(WIDTH, level.getWidth());
         assertEquals(HEIGHT, level.getHeight());
@@ -227,7 +214,7 @@ final class LevelTest
     @Test
     void testPlaces()
     {
-        final Level level = assets.getLevel();
+        final Level level = fixtures.getLevel();
         final List<Level.Place> places = new ArrayList<>(level.getMonsters());
         places.addAll(level.getLairs());
 
@@ -264,7 +251,7 @@ final class LevelTest
     @Test
     void testCells()
     {
-        final Level level = assets.getLevel();
+        final Level level = fixtures.getLevel();
         int solid = 0;
 
         for (int y = 0; y < level.getHeight(); y++)
@@ -293,7 +280,7 @@ final class LevelTest
     @Test
     void testReachable()
     {
-        final Level level = assets.getLevel();
+        final Level level = fixtures.getLevel();
         final boolean[] seen = reach(level);
 
         for (final Level.Place place : level.getMonsters())
@@ -349,7 +336,7 @@ final class LevelTest
     {
         final TiledObject start = new TiledObject("", START, 1.0, 1.0, 0.0, 0.0, Map.of());
         final Level bare = rebuild(List.of(start), List.of(Level.GROUND_LAYER, Level.THINGS_LAYER, Level.TOPS_LAYER));
-        final Stage stage = new Stage(bare, assets.getWares().getCatalog(), 1L);
+        final Stage stage = new Stage(bare, fixtures.getCatalog(), 1L);
         final int steps = (int) Math.ceil((Tuning.READY_TIME + Tuning.RESPAWN_TIME * 3.0) / STEP);
 
         for (int i = 0; i < steps; i++)

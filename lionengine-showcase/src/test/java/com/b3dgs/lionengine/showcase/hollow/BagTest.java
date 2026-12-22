@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.hollow.app;
+package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -28,9 +28,6 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.inventory.Inventory;
 import com.b3dgs.lionengine.inventory.Item;
-import com.b3dgs.lionengine.showcase.hollow.Arm;
-import com.b3dgs.lionengine.showcase.hollow.Bag;
-import com.b3dgs.lionengine.showcase.hollow.Tuning;
 
 /**
  * Tests of what the soldier carries: the start of a hunt, where an item picked up goes, wearing and taking off, the
@@ -69,10 +66,10 @@ final class BagTest
     /** Cells of the backpack. */
     private static final int CELLS = Tuning.BACKPACK_COLUMNS * Tuning.BACKPACK_ROWS;
 
-    /** The assets, which hold the catalog. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures, which hold the catalog. */
+    private final Fixtures fixtures = new Fixtures();
     /** The bag. */
-    private final Bag bag = new Bag(assets.getWares().getCatalog());
+    private final Bag bag = new Bag(fixtures.getCatalog());
     /** The backpack. */
     private final Inventory backpack = bag.getBackpack();
 
@@ -85,12 +82,12 @@ final class BagTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**
@@ -427,7 +424,7 @@ final class BagTest
         final Item item = bag.create(IRON_SWORD, 1);
 
         assertEquals(IRON_SWORD, item.getDefinition().getId());
-        assertSame(item.getDefinition(), assets.getWares().getCatalog().getDefinition(IRON_SWORD));
+        assertSame(item.getDefinition(), fixtures.getCatalog().getDefinition(IRON_SWORD));
         assertFalse(item.hasInventory());
     }
 

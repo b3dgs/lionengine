@@ -176,7 +176,7 @@ public final class Shots
      * @param index The shot.
      * @return The damage.
      */
-    public int getDamage(int index)
+    int getDamage(int index)
     {
         return damages[index];
     }

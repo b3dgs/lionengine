@@ -45,10 +45,8 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  * borders of the dirt and of the ash on the grass and the banks of the water ({@link TileMap#autoTile()}, ADR-0318,
  * ADR-0320), and the cells left plain draw their variants (ADR-0313).
  * </p>
- *
- * @since 11.0.0
  */
-public final class Plan
+final class Plan
 {
     /** No tile in a cell. */
     private static final int NONE = -1;
@@ -121,7 +119,7 @@ public final class Plan
     /** How uneven the edge of a lake is, as a part of its size. */
     private static final double UNEVEN = 0.3;
     /** The layers of a level: the ground, the things and the tops. */
-    public static final int LAYERS = 3;
+    static final int LAYERS = 3;
 
     /** Width, in tiles. */
     private final int width;

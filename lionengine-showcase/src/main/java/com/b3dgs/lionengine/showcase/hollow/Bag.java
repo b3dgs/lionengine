@@ -59,9 +59,9 @@ public final class Bag
     /** Slot and category of the helms. */
     public static final String HEAD = "head";
     /** Category of the flasks. */
-    public static final String POTION = "potion";
+    static final String POTION = "potion";
     /** Attribute of the damage of a weapon. */
-    public static final String DAMAGE = "damage";
+    static final String DAMAGE = "damage";
     /** Attribute of the endurance a swing of a weapon costs. */
     static final String EFFORT = "effort";
     /** Attribute of the duration of a swing of a weapon, in seconds. */
@@ -69,21 +69,21 @@ public final class Bag
     /** Attribute of the rest of a bow or a crossbow after a shot, in seconds. */
     static final String RELOAD = "reload";
     /** Attribute of the name of the ammunition of a bow or a crossbow. */
-    public static final String AMMO = "ammo";
+    static final String AMMO = "ammo";
     /** Attribute of the health a flask gives back. */
-    public static final String HEAL = "heal";
+    static final String HEAL = "heal";
     /** Attribute of the endurance a flask gives back. */
-    public static final String VIGOR = "vigor";
+    static final String VIGOR = "vigor";
     /** Id of the gold. */
-    public static final String GOLD = "gold";
+    static final String GOLD = "gold";
     /** Id of the sword the soldier starts with. */
     public static final String RUSTY_SWORD = "rusty_sword";
     /** Id of the flask that heals. */
-    public static final String HEALTH_POTION = "health_potion";
+    static final String HEALTH_POTION = "health_potion";
     /** Id of the arrows, the ammunition of the bows. */
     public static final String ARROW = "arrow";
     /** Id of the bolts, the ammunition of the crossbows. */
-    public static final String BOLT = "bolt";
+    static final String BOLT = "bolt";
 
     /** The slots, each accepting the category of its name. */
     private static final String[] SLOTS =
@@ -99,7 +99,7 @@ public final class Bag
      * @param none The value without item or without the attribute.
      * @return The value, rounded.
      */
-    public static int number(Item item, String attribute, int none)
+    static int number(Item item, String attribute, int none)
     {
         final int value;
         if (item != null && item.hasAttribute(attribute) && item.isNumber(attribute))
@@ -119,7 +119,7 @@ public final class Bag
      * @param category The category of an item.
      * @return {@code true} for a weapon, a shield, an armor or a helm.
      */
-    public static boolean isWorn(String category)
+    static boolean isWorn(String category)
     {
         boolean worn = false;
         for (final String slot : SLOTS)
@@ -151,7 +151,7 @@ public final class Bag
      *
      * @param catalog The catalog of the items.
      */
-    public Bag(ItemCatalog catalog)
+    Bag(ItemCatalog catalog)
     {
         this.catalog = catalog;
         arrows = catalog.getDefinition(ARROW);
@@ -212,7 +212,7 @@ public final class Bag
      * @return {@code true} if it is worn, {@code false} if nothing changed: it cannot be worn, or what it replaces
      *         found no room.
      */
-    public boolean wear(Item item)
+    boolean wear(Item item)
     {
         final String slot = item.getDefinition().getCategory();
         final boolean worn = isWorn(slot) && item.getInventory() == backpack;
@@ -239,7 +239,7 @@ public final class Bag
      * @param item The item, in a slot.
      * @return {@code true} if it is in the backpack, {@code false} if it found no room and stays worn.
      */
-    public boolean takeOff(Item item)
+    boolean takeOff(Item item)
     {
         final String slot = item.getSlot();
         boolean done = false;
@@ -260,7 +260,7 @@ public final class Bag
      *
      * @param item The stack, in the backpack or at the belt.
      */
-    public static void spend(Item item)
+    static void spend(Item item)
     {
         final Inventory inventory = item.getInventory();
         if (item.getCount() > 1)
@@ -289,7 +289,7 @@ public final class Bag
      * @return The weapon as the fight reads it, the same object at each call: the bare hands when no weapon is worn,
      *         a bow or a crossbow ready only while the backpack holds its ammunition, and whether a shield is worn.
      */
-    public Arm getArm()
+    Arm getArm()
     {
         final Item weapon = equipment.getItem(WEAPON);
         final int damage = getDamage();
@@ -344,7 +344,7 @@ public final class Bag
      *
      * @return {@code true} if the backpack held one, which is taken.
      */
-    public boolean takeAmmo()
+    boolean takeAmmo()
     {
         final ItemDefinition ammo = getAmmo();
         return ammo != null && backpack.take(ammo, 1);
@@ -355,7 +355,7 @@ public final class Bag
      *
      * @return {@code true} for a crossbow.
      */
-    public boolean isBolt()
+    boolean isBolt()
     {
         return getAmmo() == bolts;
     }
@@ -365,7 +365,7 @@ public final class Bag
      *
      * @return The effort of the weapon worn, or of the bare hands.
      */
-    public int getEffort()
+    int getEffort()
     {
         return number(equipment.getItem(WEAPON), EFFORT, Tuning.FIST_EFFORT);
     }
@@ -375,7 +375,7 @@ public final class Bag
      *
      * @return The sum of the armor of the shield, the armor and the helm worn.
      */
-    public int getArmor()
+    int getArmor()
     {
         return number(equipment.getItem(SHIELD), ARMOR, 0) + number(equipment.getItem(ARMOR), ARMOR, 0)
                + number(equipment.getItem(HEAD), ARMOR, 0);

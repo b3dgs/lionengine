@@ -50,11 +50,11 @@ import com.b3dgs.lionengine.traits.Transformable;
 public final class Stage
 {
     /** Key of the notice of a full bag. */
-    public static final String NO_ROOM = "notice.no_room";
+    static final String NO_ROOM = "notice.no_room";
     /** Key of the notice of an item picked up: its name is {@code {0}}. */
-    public static final String GAINED = "notice.gained";
+    static final String GAINED = "notice.gained";
     /** Key of the notice of a weapon with nothing to shoot: the name of the ammunition is {@code {0}}. */
-    public static final String NO_AMMO = "notice.no_ammo";
+    static final String NO_AMMO = "notice.no_ammo";
     /** Time a notice stays, in seconds. */
     private static final double NOTICE_TIME = 1.6;
     /** Shortest toss that has a direction, in meters. */
@@ -482,7 +482,7 @@ public final class Stage
      *
      * @return The count, as of the last step.
      */
-    public int getAlive()
+    int getAlive()
     {
         return battle.getAlive();
     }

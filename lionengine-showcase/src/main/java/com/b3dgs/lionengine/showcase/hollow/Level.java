@@ -71,13 +71,13 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
 public final class Level
 {
     /** The level of the game. */
-    public static final ResourceKey MAP = new ResourceKey("levels/hollow.tmj");
+    static final ResourceKey MAP = new ResourceKey("levels/hollow.tmj");
     /** Name of the layer of the ground. */
-    public static final String GROUND_LAYER = "ground";
+    static final String GROUND_LAYER = "ground";
     /** Name of the layer of what stands on the ground. */
-    public static final String THINGS_LAYER = "things";
+    static final String THINGS_LAYER = "things";
     /** Name of the layer of what rises above the walkers. */
-    public static final String TOPS_LAYER = "tops";
+    static final String TOPS_LAYER = "tops";
 
     /** Type of a prop. */
     static final String TYPE_PROP = "prop";
@@ -241,7 +241,7 @@ public final class Level
      * @throws IllegalArgumentException If a layer is missing, the map has not one start, a kind is unknown, or a
      *             prop stands outside the map.
      */
-    public Level(TiledLayers layers)
+    Level(TiledLayers layers)
     {
         this.layers = layers;
         ground = layers.getMap(GROUND_LAYER);
@@ -292,7 +292,7 @@ public final class Level
      *
      * @param seconds The step, in seconds, zero or positive.
      */
-    public void update(double seconds)
+    void update(double seconds)
     {
         layers.update(seconds);
     }
@@ -342,7 +342,7 @@ public final class Level
      * @param y The row, from the bottom, inside the map.
      * @return {@code true} if nothing solid stands in it.
      */
-    public boolean isPassable(int x, int y)
+    boolean isPassable(int x, int y)
     {
         return passable[y * width + x];
     }
@@ -426,7 +426,7 @@ public final class Level
      * @return The trees, the barrels and the fires, from the farthest to the nearest, each row from the left;
      *         unmodifiable.
      */
-    public List<Prop> getProps()
+    List<Prop> getProps()
     {
         return props;
     }
@@ -448,7 +448,7 @@ public final class Level
      *
      * @return Their places and the kinds that come out of them, not to be changed.
      */
-    public List<Place> getLairs()
+    List<Place> getLairs()
     {
         return lairs;
     }
@@ -459,9 +459,8 @@ public final class Level
      * @param kind The kind.
      * @param x The horizontal coordinate, in meters.
      * @param y The vertical coordinate, in meters.
-     * @since 11.0.0
      */
-    public record Place(Kind kind, double x, double y)
+    record Place(Kind kind, double x, double y)
     {
         // Value type of the level.
     }
@@ -497,9 +496,8 @@ public final class Level
      * @param kind The kind.
      * @param x The horizontal coordinate of the middle of its cell, in meters.
      * @param y The vertical coordinate of the middle of its cell, in meters.
-     * @since 11.0.0
      */
-    public record Prop(PropKind kind, double x, double y)
+    record Prop(PropKind kind, double x, double y)
     {
         // Value type of the level.
     }

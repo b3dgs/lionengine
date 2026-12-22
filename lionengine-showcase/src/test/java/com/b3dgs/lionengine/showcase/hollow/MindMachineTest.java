@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.hollow.app;
+package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -28,14 +28,6 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.StateTrack;
 import com.b3dgs.lionengine.ecs.Query;
-import com.b3dgs.lionengine.showcase.hollow.Events;
-import com.b3dgs.lionengine.showcase.hollow.Kind;
-import com.b3dgs.lionengine.showcase.hollow.Mind;
-import com.b3dgs.lionengine.showcase.hollow.MindMachine;
-import com.b3dgs.lionengine.showcase.hollow.Monster;
-import com.b3dgs.lionengine.showcase.hollow.Phase;
-import com.b3dgs.lionengine.showcase.hollow.Stage;
-import com.b3dgs.lionengine.showcase.hollow.Tuning;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -56,8 +48,8 @@ final class MindMachineTest
     /** Monsters to slay, more than a test slays. */
     private static final int FOES = 20;
 
-    /** The assets, which hold the level and the catalog. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures, which hold the level and the catalog. */
+    private final Fixtures fixtures = new Fixtures();
     /** The stage. */
     private Stage stage;
     /** The monster followed. */
@@ -81,7 +73,7 @@ final class MindMachineTest
     @BeforeEach
     void start()
     {
-        stage = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED);
+        stage = new Stage(fixtures.getLevel(), fixtures.getCatalog(), SEED);
         stage.start(FOES);
         stage.update(STEP);
         final Query query = stage.getRealm().getMonsterQuery();
@@ -99,12 +91,12 @@ final class MindMachineTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**

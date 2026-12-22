@@ -49,7 +49,7 @@ public final class Wilds
     /** Width of a random level, in tiles. */
     public static final int WIDTH = 80;
     /** Height of a random level, in tiles. */
-    public static final int HEIGHT = 60;
+    static final int HEIGHT = 60;
     /** Plans drawn before giving up. */
     static final int ATTEMPTS = 16;
     /** Least part of the map a path must lead to, in percent. */

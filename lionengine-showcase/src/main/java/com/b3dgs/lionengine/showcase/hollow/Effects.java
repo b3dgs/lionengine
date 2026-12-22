@@ -26,9 +26,9 @@ package com.b3dgs.lionengine.showcase.hollow;
 public final class Effects
 {
     /** The trail of a swing, turned toward its aim. */
-    public static final int SLASH = 0;
+    static final int SLASH = 0;
     /** Flames on who burns. */
-    public static final int BURN = 1;
+    static final int BURN = 1;
     /** Size of the pool. */
     public static final int COUNT = 24;
 
@@ -56,7 +56,7 @@ public final class Effects
     /**
      * Creates the pool, empty.
      */
-    public Effects()
+    Effects()
     {
         super();
     }

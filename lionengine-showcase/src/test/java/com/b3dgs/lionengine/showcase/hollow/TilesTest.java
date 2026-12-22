@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.hollow.app;
+package com.b3dgs.lionengine.showcase.hollow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -34,10 +34,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
-import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.showcase.hollow.Level;
-import com.b3dgs.lionengine.showcase.hollow.Tiles;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
@@ -110,84 +107,6 @@ final class TilesTest
     }
 
     /**
-     * Returns the first cell of a tile in a map, row by row from the bottom.
-     *
-     * @param map The map.
-     * @param tile The tile.
-     * @return The column and the row, {@code null} if no cell holds the tile.
-     */
-    static int[] find(TileMap map, int tile)
-    {
-        for (int y = 0; y < map.getHeight(); y++)
-        {
-            for (int x = 0; x < map.getWidth(); x++)
-            {
-                if (!map.isEmpty(x, y) && map.get(x, y) == tile)
-                {
-                    return new int[]
-                    {
-                        x, y
-                    };
-                }
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Renders the view of one cell of a map and returns the index of the entry of that cell: drawn at the top-left
-     * corner of the view when upright, at its center when oriented.
-     *
-     * @param commands The command buffer, empty.
-     * @param map The map.
-     * @param x The column.
-     * @param y The row.
-     * @return The entry of the cell, {@code -1} if none.
-     */
-    static int render(CommandBuffer commands, TileMap map, int x, int y)
-    {
-        final int size = map.getTileWidth();
-        map.render(commands, x * size, y * size, size, size);
-        final float half = size / 2.0F;
-        for (int entry = 0; entry < commands.size(); entry++)
-        {
-            final float left = commands.getX(entry);
-            final float top = commands.getY(entry);
-            final boolean corner = Float.compare(left, 0.0F) == 0 && Float.compare(top, 0.0F) == 0;
-            final boolean center = Float.compare(left, half) == 0 && Float.compare(top, half) == 0;
-            if (corner || center)
-            {
-                return entry;
-            }
-        }
-        return -1;
-    }
-
-    /**
-     * Returns the tile drawn by a cell of a map: the frame its animation reached, for an animated tile.
-     *
-     * @param map The map.
-     * @param x The column.
-     * @param y The row.
-     * @return The tile whose cell of the sheet is the source of the entry of the cell, {@code -1} if none.
-     */
-    static int drawn(TileMap map, int x, int y)
-    {
-        final CommandBuffer commands = new CommandBuffer(Game.WIDTH, Game.HEIGHT, Game.WIDTH);
-        final int entry = render(commands, map, x, y);
-        final SpriteSheet sheet = map.getTileset().getSheet();
-        for (int tile = 0; entry >= 0 && tile < sheet.getCellCount(); tile++)
-        {
-            final boolean column = sheet.getCellX(tile) == commands.getSourceX(entry);
-            if (column && sheet.getCellY(tile) == commands.getSourceY(entry))
-            {
-                return tile;
-            }
-        }
-        return -1;
-    }
-
-    /**
      * Checks the crests of the cliffs of a map: each upright or mirrored left to right, both kinds present, two
      * crests side by side never alike, the mirrored one drawn turned about its center with the scale {@code (-1, 1)}
      * from the cell of the upright tile.
@@ -228,15 +147,15 @@ final class TilesTest
         assertTrue(mirrored > 0);
         assertTrue(upright > 0);
 
-        final CommandBuffer commands = new CommandBuffer(Game.WIDTH, Game.HEIGHT, Game.WIDTH);
-        final int entry = render(commands, things, flipped[0], flipped[1]);
+        final CommandBuffer commands = new CommandBuffer(Fixtures.WIDTH, Fixtures.HEIGHT, Fixtures.WIDTH);
+        final int entry = Fixtures.render(commands, things, flipped[0], flipped[1]);
         assertEquals(-1.0F, commands.getScaleX(entry));
         assertEquals(1.0F, commands.getScaleY(entry));
         assertEquals(0.0F, commands.getRotation(entry));
-        assertEquals(Tiles.CLIFF_TOP, drawn(things, flipped[0], flipped[1]));
+        assertEquals(Tiles.CLIFF_TOP, Fixtures.drawn(things, flipped[0], flipped[1]));
     }
-    /** The assets. */
-    private final Assets assets = LevelTest.load();
+    /** The fixtures. */
+    private final Fixtures fixtures = new Fixtures();
 
     /**
      * Creates the test.
@@ -247,12 +166,12 @@ final class TilesTest
     }
 
     /**
-     * Releases the assets.
+     * Releases the fixtures.
      */
     @AfterEach
     void release()
     {
-        assets.release();
+        fixtures.close();
     }
 
     /**
@@ -284,7 +203,7 @@ final class TilesTest
     @Test
     void testUpright()
     {
-        final TileMap things = assets.getLevel().getThings();
+        final TileMap things = fixtures.getLevel().getThings();
         final Tileset tileset = things.getTileset();
 
         for (int i = 0; i < LOWS.length; i++)
@@ -294,8 +213,8 @@ final class TilesTest
             assertTrue(upright < tileset.getTileCount());
             assertNotEquals(TileCollision.SOLID, tileset.getCollision(upright));
             assertNull(tileset.getAnimation(upright));
-            assertNull(find(things, upright));
-            assertNull(find(assets.getLevel().getGround(), upright));
+            assertNull(Fixtures.find(things, upright));
+            assertNull(Fixtures.find(fixtures.getLevel().getGround(), upright));
         }
         assertTrue(Tiles.getUpright(Tiles.GRASS) < 0);
         assertTrue(Tiles.getUpright(Tiles.WALL) < 0);
@@ -312,7 +231,7 @@ final class TilesTest
     @Test
     void testGroundVariants()
     {
-        final TileMap ground = assets.getLevel().getGround();
+        final TileMap ground = fixtures.getLevel().getGround();
         final int[] variants =
         {
             Tiles.GRASS, Tiles.DIRT, Tiles.ASH, Tiles.COBBLE, Tiles.PLANKS, Tiles.PLANKS_VARIANT,
@@ -320,17 +239,17 @@ final class TilesTest
         };
         for (final int tile : variants)
         {
-            assertNotNull(find(ground, tile), "Tile " + tile);
+            assertNotNull(Fixtures.find(ground, tile), "Tile " + tile);
         }
         for (int i = 0; i < Tiles.VARIANT_COUNT; i++)
         {
-            assertNotNull(find(ground, Tiles.BLEAK_GRASSES + i));
-            assertNotNull(find(ground, Tiles.DIRT_VARIANTS + i));
-            assertNotNull(find(ground, Tiles.ASH_VARIANTS + i));
+            assertNotNull(Fixtures.find(ground, Tiles.BLEAK_GRASSES + i));
+            assertNotNull(Fixtures.find(ground, Tiles.DIRT_VARIANTS + i));
+            assertNotNull(Fixtures.find(ground, Tiles.ASH_VARIANTS + i));
         }
         for (int i = 0; i < Tiles.GRASS_DETAIL_COUNT; i++)
         {
-            assertNotNull(find(ground, Tiles.GRASS_DETAILS + i));
+            assertNotNull(Fixtures.find(ground, Tiles.GRASS_DETAILS + i));
         }
     }
 
@@ -340,7 +259,7 @@ final class TilesTest
     @Test
     void testCollisions()
     {
-        final Tileset tileset = assets.getLevel().getThings().getTileset();
+        final Tileset tileset = fixtures.getLevel().getThings().getTileset();
 
         for (int tile = 0; tile < tileset.getTileCount(); tile++)
         {
@@ -362,7 +281,7 @@ final class TilesTest
     @Test
     void testShimmer()
     {
-        final TileMap things = assets.getLevel().getThings();
+        final TileMap things = fixtures.getLevel().getThings();
         final Tileset tileset = things.getTileset();
 
         assertEquals(TILE_COUNT, tileset.getTileCount());
@@ -386,7 +305,7 @@ final class TilesTest
                 assertNull(shimmer, "Tile " + tile);
             }
         }
-        assertNull(find(things, Tiles.CLIFF_TOP + 1));
+        assertNull(Fixtures.find(things, Tiles.CLIFF_TOP + 1));
         assertEquals(TileCollision.EMPTY, tileset.getCollision(Tiles.CLIFF_TOP + 1));
     }
 
@@ -397,25 +316,25 @@ final class TilesTest
     @Test
     void testShimmerSteps()
     {
-        final Level level = assets.getLevel();
+        final Level level = fixtures.getLevel();
         final TileMap things = level.getThings();
-        final int[] still = find(things, Tiles.WATER);
-        final int[] bank = find(things, Tiles.WATER + NORTH);
+        final int[] still = Fixtures.find(things, Tiles.WATER);
+        final int[] bank = Fixtures.find(things, Tiles.WATER + NORTH);
 
         for (int frame = 0; frame <= SHIMMER_FRAMES; frame++)
         {
             final int shown = frame % SHIMMER_FRAMES;
-            assertEquals(shimmerTile(0, shown), drawn(things, still[0], still[1]), "Frame " + frame);
+            assertEquals(shimmerTile(0, shown), Fixtures.drawn(things, still[0], still[1]), "Frame " + frame);
             final int north = shimmerTile(NORTH, (NORTH + shown) % SHIMMER_FRAMES);
-            assertEquals(north, drawn(things, bank[0], bank[1]));
+            assertEquals(north, Fixtures.drawn(things, bank[0], bank[1]));
             assertEquals(Tiles.WATER, things.get(still[0], still[1]));
             for (int step = 0; step < THIRD; step++)
             {
                 level.update(STEP);
             }
-            final int before = drawn(things, still[0], still[1]);
+            final int before = Fixtures.drawn(things, still[0], still[1]);
             level.update(0.0);
-            assertEquals(before, drawn(things, still[0], still[1]));
+            assertEquals(before, Fixtures.drawn(things, still[0], still[1]));
         }
     }
 
@@ -426,7 +345,7 @@ final class TilesTest
     @Test
     void testMirroredCrests()
     {
-        assertCrests(assets.getLevel().getThings());
+        assertCrests(fixtures.getLevel().getThings());
     }
 
     /**
