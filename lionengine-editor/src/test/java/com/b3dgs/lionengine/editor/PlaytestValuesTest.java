@@ -84,6 +84,23 @@ final class PlaytestValuesTest
     }
 
     /**
+     * Test an event the run never writes in its first state: it did not happen, and the first state is complete
+     * without it.
+     */
+    @Test
+    void testEventNotWrittenInFirstState()
+    {
+        values.number(X, 2);
+        values.text(STATE, "PLAYING");
+        values.flag(GROUNDED, true);
+
+        values.checkWritten();
+
+        assertFalse(values.getFlag(JUMP));
+        assertEquals(Boolean.FALSE, values.copy().get(JUMP));
+    }
+
+    /**
      * Test the errors that name a probe: not written, not declared, of another type, {@code null}.
      */
     @Test

@@ -46,11 +46,11 @@ public final class PlaytestValues
 
     /** The probes declared, by name. */
     private final Map<String, PlaytestProbe> probes = new HashMap<>();
-    /** The values by name, in the order of the probes, {@code null} until written. */
+    /** The values by name, in the order of the probes, {@code null} until written; an event starts {@code false}. */
     private final Map<String, Object> values = new LinkedHashMap<>();
 
     /**
-     * Creates the values of probes, none written yet.
+     * Creates the values of probes, none written yet: an event did not happen until written, from the first state on.
      *
      * @param probes The probes the game declares ({@link PlaytestGame#getProbes()}, never {@code null}).
      * @throws IllegalArgumentException If the probes or one of them is {@code null}, or two have the same name.
@@ -69,7 +69,7 @@ public final class PlaytestValues
             {
                 throw new IllegalArgumentException("Probe null or declared twice: " + probe);
             }
-            values.put(probe.name(), null);
+            values.put(probe.name(), probe.event() ? Boolean.FALSE : null);
         }
     }
 
