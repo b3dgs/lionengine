@@ -79,14 +79,14 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 
 | Game | Class | What it is |
 |---|---|---|
-| Fox Hop | `meadow.FoxHop` | a platform game in a meadow |
-| Neon Rally | `rally.NeonRally` | a two-paddle ball game |
-| Pearl Puff | `reef.PearlPuff` | a maze chase in a coral reef |
-| Star Moth | `nebula.StarMoth` | a shooter in a nebula |
-| Grim Hollow | `hollow.GrimHollow` | a hack and slash with an inventory, bows and a random map |
-| Bog and Bone | `bog.BogAndBone` | a real-time strategy game, goblins against skeletons, against the computer (three levels) or over the network |
+| Fox Hop | `meadow.app.FoxHop` | a platform game in a meadow |
+| Neon Rally | `rally.app.NeonRally` | a two-paddle ball game |
+| Pearl Puff | `reef.app.PearlPuff` | a maze chase in a coral reef |
+| Star Moth | `nebula.app.StarMoth` | a shooter in a nebula |
+| Grim Hollow | `hollow.app.GrimHollow` | a hack and slash with an inventory, bows and a random map |
+| Bog and Bone | `bog.app.BogAndBone` | a real-time strategy game, goblins against skeletons, against the computer (three levels) or over the network |
 | Moonlit Colonnade | `colonnade.MoonlitColonnade` | a depth demo: an endless night walk between columns (arrows steer, escape quits) |
-| Copper Coast | `coast.CopperCoast` | a road racer on a coast road |
+| Copper Coast | `coast.app.CopperCoast` | a road racer on a coast road |
 
 <details>
 <summary>More ways to play: OpenGL, debug overlay, Android, no Java at all</summary>

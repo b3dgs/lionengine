@@ -13,7 +13,9 @@ def keep_test(module, relative, plan, source):
         path = relative.removeprefix(package)
         if "games" not in plan or path == relative or "/" not in path:
             return True
-        game, name = path.split("/", 1)
+        # A game keeps its rules in its package and its application in the sub-package `app` (ADR-0456): the tests
+        # every plan keeps are told by their file name, whatever their folder under the game.
+        game, name = path.split("/", 1)[0], path.rsplit("/", 1)[1]
         return game == "common" or game in plan["games"] or name in {"LaunchTest.java", "StringsTest.java"} or (
             game == "nebula" and name == "GameTest.java")
     return "modules" not in plan or module in plan["modules"]
