@@ -24,8 +24,8 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.TileLayer;
+import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
  * The groups of the cells of a level document (ADR-0382): the cells of a tile layer set, a {@code replace} of each row
@@ -98,11 +98,11 @@ final class TileEdits
      * @param label The label of the group.
      * @return The group: the size and the rows of each tile layer, each tested then replaced when it changes.
      * @throws IllegalArgumentException If a dimension is below {@code 1}, or a layer would have more than
-     *             {@link Integer#MAX_VALUE} cells.
+     *             {@link TileMap#MAX_CELLS} cells.
      */
     static OperationGroup resize(JsonObject root, Level level, int width, int height, String label)
     {
-        if (width < 1 || height < 1 || (long) width * height > Integer.MAX_VALUE)
+        if (width < 1 || height < 1 || (long) width * height > TileMap.MAX_CELLS)
         {
             throw new IllegalArgumentException("Invalid size of a level: " + width + " x " + height);
         }
@@ -111,16 +111,12 @@ final class TileEdits
         size(builder, HEIGHT, level.height(), height);
         if (width != level.width() || height != level.height())
         {
-            final List<LevelLayer> layers = level.layers();
-            final int count = layers.size();
-            for (int i = 0; i < count; i++)
+            for (final TileLayer tiles : level.getTileLayers())
             {
-                if (layers.get(i) instanceof final TileLayer tiles)
-                {
-                    final TileLayer resized = resized(tiles, width, height);
-                    builder.replace(rows(i), LevelJson.writtenRows(resized));
-                    resizeMarks(builder, i, resized);
-                }
+                final int layer = level.layers().indexOf(tiles);
+                final TileLayer resized = resized(tiles, width, height);
+                builder.replace(rows(layer), LevelJson.writtenRows(resized));
+                resizeMarks(builder, layer, resized);
             }
         }
         return builder.build(label);

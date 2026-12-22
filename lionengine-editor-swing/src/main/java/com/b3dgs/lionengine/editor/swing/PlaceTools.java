@@ -27,7 +27,6 @@ import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
 import com.b3dgs.lionengine.level.LevelEntry;
 import com.b3dgs.lionengine.level.LevelExit;
-import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.Transition;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -57,13 +56,9 @@ final class PlaceTools
     private static int count(Level level, LevelTool kind)
     {
         int count = 0;
-        final List<LevelLayer> layers = level.layers();
-        for (int i = 0; i < layers.size(); i++)
+        for (final ObjectLayer objects : level.getObjectLayers())
         {
-            if (layers.get(i) instanceof final ObjectLayer objects)
-            {
-                count = count(objects, kind, count);
-            }
+            count = count(objects, kind, count);
         }
         return count;
     }
@@ -112,20 +107,12 @@ final class PlaceTools
      */
     private static String firstEntry(Level level)
     {
-        final List<LevelLayer> layers = level.layers();
-        String found = null;
-        for (int i = 0; found == null && i < layers.size(); i++)
-        {
-            if (layers.get(i) instanceof final ObjectLayer objects && !objects.entries().isEmpty())
-            {
-                found = objects.entries().get(0).name();
-            }
-        }
-        if (found == null)
+        final List<LevelEntry> entries = level.getEntries();
+        if (entries.isEmpty())
         {
             throw new IllegalArgumentException(ERROR_NO_ENTRY);
         }
-        return found;
+        return entries.get(0).name();
     }
 
     /** The view of the level. */

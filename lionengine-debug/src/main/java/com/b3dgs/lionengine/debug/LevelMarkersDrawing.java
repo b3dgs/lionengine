@@ -27,7 +27,6 @@ import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
 import com.b3dgs.lionengine.level.LevelEntry;
 import com.b3dgs.lionengine.level.LevelExit;
-import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -156,13 +155,9 @@ public final class LevelMarkersDrawing
         CollisionBoxes.checkNotNull(font, "Font");
         this.shapes = shapes;
         this.font = font;
-        final List<LevelLayer> layers = level.layers();
-        for (int i = 0; i < layers.size(); i++)
+        for (final ObjectLayer layer : level.getObjectLayers())
         {
-            if (layers.get(i) instanceof final ObjectLayer layer)
-            {
-                add(layer);
-            }
+            add(layer);
         }
     }
 
@@ -372,7 +367,7 @@ public final class LevelMarkersDrawing
         switch (shape.kind())
         {
             case POINT:
-                square(commands, view, coordinates.get(0).doubleValue(), coordinates.get(1).doubleValue());
+                square(commands, view, shape.getX(0), shape.getY(0));
                 break;
             case RECTANGLE:
                 outline(commands, view, coordinates);

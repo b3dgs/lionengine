@@ -27,9 +27,6 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.live.LevelEdits;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.PlayerPatches;
-import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelReader;
-import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.Resources;
@@ -110,20 +107,8 @@ public final class PlayerEditExample
                                                       shipped,
                                                       List.of(PlayerScopeExample.FORMAT),
                                                       PlayerScopeExample.createScope());
-        lines.add("after restart, crate at " + firstCrateX(new Resources(again.getProvider(), files)));
+        lines.add("after restart, crate at " + LevelEditExample.firstCrateX(new Resources(again.getProvider(), files)));
         return lines;
-    }
-
-    /**
-     * Loads the yard with the level reader and returns the position of its first crate.
-     *
-     * @param game The resources of the game.
-     * @return The horizontal position of the first crate, in meters.
-     */
-    private static double firstCrateX(Resources game)
-    {
-        final Level level = LevelReader.load(game, LevelEditExample.LEVEL, null, null);
-        return ((ObjectLayer) level.layers().get(THINGS)).objects().get(0).x();
     }
 
     /**

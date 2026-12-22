@@ -87,7 +87,7 @@ final class LevelSprites
      */
     LevelSprites next(Level level)
     {
-        final List<LevelObject> objects = LevelParts.objects(level);
+        final List<LevelObject> objects = level.getObjects();
         final LevelSprites next = new LevelSprites(registry, cache, resources);
         final int count = objects.size();
         next.byObject = new SheetContent[count];

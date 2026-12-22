@@ -50,17 +50,18 @@ import com.b3dgs.lionengine.resources.Resources;
  * <p>
  * Refused with a {@link DefinitionException}: another major version, a project of several worlds ({@code worlds} not
  * empty), an unknown level, an unknown layer type, tiles in a layer without tileset, an unknown tileset uid, a tileset
- * without image ({@code relPath}) or of LDtk's embedded atlas ({@code embedAtlas}), a tileset whose
- * {@code tileGridSize} differs from the {@code __gridSize} of its layer, two tilesets of one image with different
- * grids, a tile position that is not two integers, a multiple of the grid, inside the layer, a tile {@code t} outside
- * the tileset, flips {@code f} with other bits than the two flips, a tile of a tag outside the tileset, a tile tagged
- * with two of solid, one-way and slope, a slope tile without valid heights; an entity whose position or pivot is not
- * two numbers, whose pivot is outside {@code [0, 1]}, whose size is negative; a field of an unknown type, of a value of
- * the wrong JSON kind, a point without its cell, a reference without its {@code entityIid}, a tile that is not one cell
- * of the grid of its tileset. Ignored: an {@code IntGrid} layer without tileset (its values), the level fields and its
- * background, the layer fields (visibility, opacity, offsets, parallax), the alpha {@code a} and the source
- * {@code src} of a tile, the tags, the tile and the color of an entity, the tilesets no layer uses, and every field
- * this list does not name, so that files of newer LDtk 1.x versions still load.
+ * without image ({@code relPath}), of more than {@link TileMap#MAX_TILES} tiles or of LDtk's embedded atlas ({@code
+ * embedAtlas}), a tileset whose {@code tileGridSize} differs from the {@code __gridSize} of its layer, two tilesets of
+ * one image with different grids, a layer whose maps have more than {@link TileMap#MAX_CELLS} cells together, a tile
+ * position that is not two integers, a multiple of the grid, inside the layer, a tile {@code t} outside the tileset,
+ * flips {@code f} with other bits than the two flips, a tile of a tag outside the tileset, a tile tagged with two of
+ * solid, one-way and slope, a slope tile without valid heights; an entity whose position or pivot is not two numbers,
+ * whose pivot is outside {@code [0, 1]}, whose size is negative; a field of an unknown type, of a value of the wrong
+ * JSON kind, a point without its cell, a reference without its {@code entityIid}, a tile that is not one cell of the
+ * grid of its tileset. Ignored: an {@code IntGrid} layer without tileset (its values), the level fields and its
+ * background, the layer fields (visibility, opacity, offsets, parallax), the alpha {@code a} and the source {@code src}
+ * of a tile, the tags, the tile and the color of an entity, the tilesets no layer uses, and every field this list does
+ * not name, so that files of newer LDtk 1.x versions still load.
  * </p>
  *
  * <p>
@@ -83,13 +84,13 @@ import com.b3dgs.lionengine.resources.Resources;
  * file; {@code ..} is allowed while the path stays inside the root of the resources. The grid of its sheet has square
  * cells of {@code tileGridSize} pixels, {@code __cWid} columns, {@code __cHei} rows, {@code padding} as margin and
  * {@code spacing}. The sheet id is the key of the image: the sheet enters the group once, and a sheet already there
- * under that id is shared after a check of its cell size and cell count (ADR-0088). Each map has its own
- * {@link Tileset}, with the collision of the enum tags of its tileset ({@code tagsSourceEnumUid}, {@code enumTags}):
- * the tiles of a value {@code solid} are {@link TileCollision#SOLID}, those of {@code one-way} or {@code one_way}
- * {@link TileCollision#ONE_WAY}, those of {@code slope} {@link TileCollision#SLOPE}, case ignored; other values are
- * ignored. The heights of a slope tile are in the {@code customData} of its tileset: the {@code data} of the entry of
- * its {@code tileId} is the JSON object {@code {"slope-left": 0, "slope-right": 1}}, two numbers in {@code [-1, 2]},
- * named as the properties of a Tiled slope (ADR-0240).
+ * under that id is shared after a check that it is a grid of its cell size and of enough cells (ADR-0088). Each map has
+ * its own {@link Tileset}, with the collision of the enum tags of its tileset ({@code tagsSourceEnumUid}, {@code
+ * enumTags}): the tiles of a value {@code solid} are {@link TileCollision#SOLID}, those of {@code one-way} or {@code
+ * one_way} {@link TileCollision#ONE_WAY}, those of {@code slope} {@link TileCollision#SLOPE}, case ignored; other
+ * values are ignored. The heights of a slope tile are in the {@code customData} of its tileset: the {@code data} of the
+ * entry of its {@code tileId} is the JSON object {@code {"slope-left": 0, "slope-right": 1}}, two numbers in {@code
+ * [-1, 2]}, named as the properties of a Tiled slope (ADR-0240).
  * </p>
  *
  * <p>
@@ -175,40 +176,26 @@ public final class LdtkMapLoader
         final JsonArray instances = found.getArray(LAYERS);
         final List<LdtkLayer> layers = LdtkLayer.read(instances, project);
         final List<LdtkEntity> objects = LdtkEntities.read(instances, project);
-        final List<LdtkTileset> tilesets = distinct(layers);
-        check(group, tilesets);
-        for (final LdtkTileset tileset : tilesets)
+        final List<TilesetSheet> sheets = distinct(layers);
+        for (final TilesetSheet sheet : sheets)
         {
-            tileset.addTo(group);
+            sheet.check(group, resources);
+        }
+        for (final TilesetSheet sheet : sheets)
+        {
+            sheet.addTo(group);
         }
         return build(group, layers, objects);
     }
 
     /**
-     * Checks every tileset against the group before any sheet enters it: its image exists, and a sheet of its key
-     * already in the group fits its grid.
-     *
-     * @param group The sheet group.
-     * @param tilesets The tilesets, one per image.
-     * @throws DefinitionException If a sheet of the group does not fit its tileset.
-     * @throws com.b3dgs.lionengine.resources.ResourceException If an image is missing or cannot be read.
-     */
-    private void check(SheetGroup group, List<LdtkTileset> tilesets)
-    {
-        for (final LdtkTileset tileset : tilesets)
-        {
-            tileset.check(group, resources);
-        }
-    }
-
-    /**
-     * Returns the tilesets of the layers, one per image, checking that the tilesets of one image have the same grid.
+     * Returns the sheets of the layers, one per image, checking that the tilesets of one image have the same grid.
      *
      * @param layers The layers.
-     * @return The tilesets, one per image, in the order of their first layer.
+     * @return The sheets, one per image, in the order of their first layer.
      * @throws DefinitionException If two tilesets of one image have different grids.
      */
-    private static List<LdtkTileset> distinct(List<LdtkLayer> layers)
+    private static List<TilesetSheet> distinct(List<LdtkLayer> layers)
     {
         final Map<ResourceKey, LdtkTileset> tilesets = new LinkedHashMap<>();
         for (final LdtkLayer layer : layers)
@@ -220,7 +207,12 @@ public final class LdtkMapLoader
                 first.checkSameGrid(tileset);
             }
         }
-        return new ArrayList<>(tilesets.values());
+        final List<TilesetSheet> sheets = new ArrayList<>();
+        for (final LdtkTileset tileset : tilesets.values())
+        {
+            sheets.add(tileset.getSheet());
+        }
+        return sheets;
     }
 
     /**
@@ -237,15 +229,15 @@ public final class LdtkMapLoader
         final List<TileMap> maps = new ArrayList<>();
         for (final LdtkLayer layer : layers)
         {
-            final LdtkTileset tileset = layer.getTileset();
+            final TilesetSheet sheet = layer.getTileset().getSheet();
             final List<int[]> stacks = layer.getCells();
             final int count = stacks.size();
             for (int i = 0; i < count; i++)
             {
                 final int[] cells = stacks.get(i);
-                final TileMap map = new TileMap(group, tileset.getId(), layer.getWidth(), layer.getHeight());
+                final TileMap map = new TileMap(group, sheet.id(), layer.getWidth(), layer.getHeight());
                 System.arraycopy(cells, 0, map.getCells(), 0, cells.length);
-                tileset.setCollisions(map.getTileset());
+                sheet.definition().applyTiles(map.getTileset());
                 names.add(layer.getName(i));
                 maps.add(map);
             }
@@ -284,7 +276,6 @@ public final class LdtkMapLoader
      */
     private JsonObject read(ResourceKey key)
     {
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        return reader.read(bytes, key.path()).asObject();
+        return resources.readJson(key, reader).asObject();
     }
 }

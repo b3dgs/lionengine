@@ -24,8 +24,10 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.ValuesCheck;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Gravity;
@@ -79,13 +81,15 @@ final class LevelEditWorld
     }
 
     /**
-     * Returns the check of the values of the objects of a level, for its reader.
+     * Loads a level, the values of its objects checked.
      *
-     * @return The check.
+     * @param resources The resources of the game.
+     * @param key The key of the level file.
+     * @return The level.
      */
-    ValuesCheck getCheck()
+    Level load(Resources resources, ResourceKey key)
     {
-        return check;
+        return new LevelLoader(resources).withCheck(check).load(key);
     }
 
     /**

@@ -46,7 +46,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Tests {@link LevelPreload} and {@link LevelRequest}: the states of a preload (pending, ready, failed on a refused
+ * Tests {@link LevelPreload}: the states of a preload (pending, ready, failed on a refused
  * level, on a missing image and on a broken image, cancelled), its progress, at most one new image in the cache per
  * step, the sheets the group holds already, and the same errors as the reading at once (REQ-SCENE-009, ADR-0443).
  */
@@ -124,7 +124,7 @@ final class LevelPreloadTest
      */
     private LevelPreload start()
     {
-        return LevelPreload.start(new LevelRequest(resources, LEVEL, null, null), cache, group, workers, inbox);
+        return LevelPreload.start(new LevelLoader(resources), LEVEL, cache, group, workers, inbox);
     }
 
     /**
@@ -199,6 +199,32 @@ final class LevelPreloadTest
     }
 
     /**
+     * Nothing is read on the thread of the caller after the start: the level and each of its tileset files are read
+     * once, on a worker, and the images too (ADR-0462).
+     */
+    @Test
+    void testReadsOnWorkers()
+    {
+        final LevelPreload preload = start();
+        assertEquals(0, provider.getOpened());
+
+        workers.runAll();
+        assertEquals(3, provider.getOpened());
+
+        for (int i = 0; i < 10; i++)
+        {
+            workers.runAll();
+            inbox.deliverAll();
+            final int before = provider.getOpened();
+            preload.update();
+            assertEquals(before, provider.getOpened(), "Read in step " + i);
+        }
+        assertEquals(AsyncState.READY, preload.getState());
+        assertEquals(5, provider.getOpened());
+        preload.getMaps().close();
+    }
+
+    /**
      * The sheets the group holds already make no request to the cache: only the reading of the level goes to a worker.
      */
     @Test
@@ -228,8 +254,8 @@ final class LevelPreloadTest
     {
         provider.put(LEVEL, "{\"format\": \"lionengine.level\", \"version\": 1, \"width\": 0}"
                                 .getBytes(StandardCharsets.UTF_8));
-        final DefinitionException expected = assertThrows(DefinitionException.class,
-                                                          () -> LevelReader.load(resources, LEVEL, null, null));
+        final LevelLoader loader = new LevelLoader(resources);
+        final DefinitionException expected = assertThrows(DefinitionException.class, () -> loader.load(LEVEL));
         final LevelPreload preload = start();
 
         steps(preload);
@@ -372,14 +398,19 @@ final class LevelPreloadTest
     @Test
     void testArguments()
     {
-        final LevelRequest request = new LevelRequest(resources, LEVEL, null, null);
+        final LevelLoader loader = new LevelLoader(resources);
 
-        assertThrows(IllegalArgumentException.class, () -> new LevelRequest(null, LEVEL, null, null));
-        assertThrows(IllegalArgumentException.class, () -> new LevelRequest(resources, null, null, null));
-        assertThrows(IllegalArgumentException.class, () -> LevelPreload.start(null, cache, group, workers, inbox));
-        assertThrows(IllegalArgumentException.class, () -> LevelPreload.start(request, null, group, workers, inbox));
-        assertThrows(IllegalArgumentException.class, () -> LevelPreload.start(request, cache, null, workers, inbox));
-        assertThrows(IllegalArgumentException.class, () -> LevelPreload.start(request, cache, group, null, inbox));
-        assertThrows(IllegalArgumentException.class, () -> LevelPreload.start(request, cache, group, workers, null));
+        assertThrows(IllegalArgumentException.class,
+                     () -> LevelPreload.start(null, LEVEL, cache, group, workers, inbox));
+        assertThrows(IllegalArgumentException.class,
+                     () -> LevelPreload.start(loader, null, cache, group, workers, inbox));
+        assertThrows(IllegalArgumentException.class,
+                     () -> LevelPreload.start(loader, LEVEL, null, group, workers, inbox));
+        assertThrows(IllegalArgumentException.class,
+                     () -> LevelPreload.start(loader, LEVEL, cache, null, workers, inbox));
+        assertThrows(IllegalArgumentException.class,
+                     () -> LevelPreload.start(loader, LEVEL, cache, group, null, inbox));
+        assertThrows(IllegalArgumentException.class,
+                     () -> LevelPreload.start(loader, LEVEL, cache, group, workers, null));
     }
 }

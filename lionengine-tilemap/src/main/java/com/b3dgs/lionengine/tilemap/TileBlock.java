@@ -422,7 +422,7 @@ public final class TileBlock
      *             is not a tile of the tileset of the map, or a diagonal flip is put on a map whose tiles are not
      *             square; nothing is changed.
      * @throws IndexOutOfBoundsException If the rectangle of the block is not inside the map; nothing is changed.
-     * @throws IllegalStateException If the map is closed, or if called from its tile-changed listener; nothing is
+     * @throws IllegalStateException If the map is closed, or if called from a tile-changed listener; nothing is
      *             changed.
      * @since 11.0.0
      */

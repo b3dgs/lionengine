@@ -14,16 +14,17 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.tilemap;
+package com.b3dgs.lionengine.level;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.tilemap.TileBlock;
 
 /**
  * The blocks of a blocks file: a list of named blocks over one tileset, the palette of the blocks of a level designer
- * (REQ-MAP-025, owner decision 2 A, ADR-0434).
+ * (REQ-MAP-025, owner decision 2 A, ADR-0434, ADR-0462).
  *
  * <p>
  * The names of the blocks are unique; the blocks keep the order they were added in, the order of the file
@@ -81,7 +82,7 @@ public final class TileBlocks
         {
             throw new IllegalArgumentException("Block is null");
         }
-        if (get(block.getName()) != null)
+        if (find(block.getName()) != null)
         {
             throw new IllegalArgumentException("Block name given twice: " + block.getName());
         }
@@ -113,13 +114,13 @@ public final class TileBlocks
     }
 
     /**
-     * Returns a block by its name.
+     * Finds a block by its name.
      *
      * @param name The name.
      * @return The block, {@code null} if no block has the name.
      * @since 11.0.0
      */
-    public TileBlock get(String name)
+    public TileBlock find(String name)
     {
         TileBlock found = null;
         for (int i = 0; i < blocks.size() && found == null; i++)

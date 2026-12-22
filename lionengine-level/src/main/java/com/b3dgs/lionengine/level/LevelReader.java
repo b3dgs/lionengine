@@ -23,7 +23,6 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
@@ -87,7 +86,7 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * checkpoints of the level; and its {@code exits}, each a {@code name}, an {@code area}, the resource key of a target
  * {@code level} (possibly the level itself), the name of an {@code entry} of the target and a {@code transition},
  * {@code CUT}, {@code FADE} (the default) or {@code SEAMLESS} ({@link Transition}). A level read by
- * {@link #load(Resources, ResourceKey, Schema, ValuesCheck)} checks the links of its exits; a level read from its
+ * {@link LevelLoader#load(ResourceKey)} checks the links of its exits; a level read from its
  * document alone does not.
  * </p>
  *
@@ -113,24 +112,26 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * <b>Limits.</b> The format has no limit of its own; those of the engine apply. The {@link JsonReader} of {@code core}
  * reads a document of at most {@value JsonReader#DEFAULT_MAX_DOCUMENT_SIZE} bytes (16 MiB), a text of at most
  * {@value JsonReader#DEFAULT_MAX_STRING_LENGTH} characters (1 MiB, the longest row) and a depth of at most
- * {@value JsonReader#DEFAULT_MAX_DEPTH}; a tile layer has at most {@link Integer#MAX_VALUE} cells, the product of the
+ * {@value JsonReader#DEFAULT_MAX_DEPTH}; a tile layer has at most {@link TileMap#MAX_CELLS} cells, the product of the
  * width and the height, refused at {@code height}; a tile index is below {@link TileMap#MAX_TILES}, refused at its row.
  * At about 2.5 bytes a cell, a document holds some 6.7 million cells. A level past a limit is refused with the limit
  * named.
  * </p>
  *
  * <p>
- * <b>Tilesets</b> (ADR-0381). Read with a {@link TilesetLoader}, as {@link #load(Resources, ResourceKey, Schema,
- * ValuesCheck)} reads it, the level reads the tileset file of each tile layer, once per key and without its image, and
- * refuses at its row a tile outside its tileset or a tile flipped on its diagonal ({@code d}) while the tiles are not
- * square, and at the {@code tileset} of its layer a tileset whose cells have another size in pixels than those of the
- * tilesets of the layers before it: the tilesets of a level have one cell size. A tileset file that is missing or not
- * valid raises the error of its loader, located in that file. Read without one, the tiles are checked when the tile
- * maps of the level are created ({@link LevelMaps}).
+ * <b>Tilesets</b> (ADR-0381). Read with a {@link TilesetLoader}, as {@link LevelLoader#load(ResourceKey)} reads it, the
+ * level reads the tileset file of each tile layer, once per key and without its image, and refuses at its row a tile
+ * outside its tileset or a tile flipped on its diagonal ({@code d}) while the tiles are not square, and at the {@code
+ * tileset} of its layer a tileset whose cells have another size in pixels than those of the tilesets of the layers
+ * before it: the tilesets of a level have one cell size. A tileset file that is missing or not valid raises the error
+ * of its loader, located in that file. Read without one, the tiles are checked when the tile maps of the level are
+ * created ({@link LevelMaps}).
  * </p>
  *
  * <p>
- * Stateless: any thread may read a level, a loading worker included (ADR-0019); the model read is immutable.
+ * This class reads a level from its document, for a tool that holds one (an editor, a check): a game loads the file
+ * with a {@link LevelLoader} (ADR-0462). Stateless: any thread may read a level, a loading worker included (ADR-0019);
+ * the model read is immutable.
  * </p>
  *
  * @since 11.0.0
@@ -201,66 +202,31 @@ public final class LevelReader
     public static Level read(JsonValue root, Schema properties, ValuesCheck check, TilesetLoader tilesets)
     {
         LevelChecks.checkNotNull(root, "Root");
-        return read(root, properties, check, tilesets, null);
-    }
-
-    /**
-     * Loads a level file with the tileset files of its tile layers, as
-     * {@link #read(JsonValue, Schema, ValuesCheck, TilesetLoader)} reads them, and the links of its exits checked:
-     * the target level of each exit is read from the same resources for its entries only, once per key, and must have
-     * the entry of the exit; an exit to the level itself is checked against its own entries. Each file is read with
-     * the default limits of the {@link JsonReader} of {@code core}. To read a level alone, without the other files,
-     * read its document with {@link #read(JsonValue, Schema, ValuesCheck, TilesetLoader)}.
-     *
-     * @param resources The resources the level is read from (never {@code null}).
-     * @param key The resource key of the level file (never {@code null}).
-     * @param properties The schema of the level properties of the game, {@code null} for none.
-     * @param check The check of the values of the objects, {@code null} to keep the values as they are.
-     * @return The level.
-     * @throws IllegalArgumentException If {@code resources} or {@code key} is {@code null}.
-     * @throws ResourceException If the file or a tileset file is missing ({@code MISSING}) or cannot be read
-     *             ({@code INACCESSIBLE}), or the check cannot read a definition.
-     * @throws DefinitionException If the file is not valid JSON or past a limit, the level is not valid, a tile is
-     *             refused by its tileset or a tileset file is not valid; a target level of an exit cannot be read
-     *             (missing, not valid), located at the {@code level} of the exit, its cause the error of the target, or
-     *             has no entry of the name, located at the {@code entry} of the exit; or the check refuses values.
-     * @since 11.0.0
-     */
-    public static Level load(Resources resources, ResourceKey key, Schema properties, ValuesCheck check)
-    {
-        LevelChecks.checkNotNull(resources, "Resources");
-        LevelChecks.checkNotNull(key, "Key");
-        final JsonReader reader = new JsonReader();
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        return read(reader.read(bytes, key.path()),
-                    properties,
-                    check,
-                    new TilesetLoader(resources, reader),
-                    new LevelLinks(resources, key, reader));
-    }
-
-    /**
-     * Reads a level from the root of its document.
-     *
-     * @param root The root value of the level file.
-     * @param properties The schema of the level properties of the game, {@code null} for none.
-     * @param check The check of the values of the objects, {@code null} for none.
-     * @param tilesets The loader of the tileset files, {@code null} to leave the tiles unchecked.
-     * @param links The check of the links of the exits, {@code null} to leave them unchecked.
-     * @return The level.
-     */
-    private static Level read(JsonValue root,
-                              Schema properties,
-                              ValuesCheck check,
-                              TilesetLoader tilesets,
-                              LevelLinks links)
-    {
         LevelTilesets read = null;
         if (tilesets != null)
         {
             read = new LevelTilesets(tilesets);
         }
-        return LevelFile.read(new Configuration(root.asObject()), properties, check, read, links);
+        return read(root, properties, check, read, null);
+    }
+
+    /**
+     * Reads a level from the root of its document, for {@link LevelLoader} and the public reads.
+     *
+     * @param root The root value of the level file.
+     * @param properties The schema of the level properties of the game, {@code null} for none.
+     * @param check The check of the values of the objects, {@code null} for none.
+     * @param tilesets The tilesets of the level, {@code null} to leave the tiles unchecked.
+     * @param links The check of the links of the exits, {@code null} to leave them unchecked.
+     * @return The level.
+     */
+    static Level read(JsonValue root,
+                      Schema properties,
+                      ValuesCheck check,
+                      LevelTilesets tilesets,
+                      LevelLinks links)
+    {
+        return LevelFile.read(new Configuration(root.asObject()), properties, check, tilesets, links);
     }
 
     /**

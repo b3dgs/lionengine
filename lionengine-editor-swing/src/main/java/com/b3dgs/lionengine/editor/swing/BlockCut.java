@@ -32,12 +32,12 @@ import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.live.LevelEdits;
 import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.level.TileBlocks;
+import com.b3dgs.lionengine.level.TileBlocksWriter;
 import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.tilemap.TileBlock;
-import com.b3dgs.lionengine.tilemap.TileBlocks;
-import com.b3dgs.lionengine.tilemap.TileBlocksWriter;
 import com.b3dgs.lionengine.tilemap.TileClasses;
 
 /**

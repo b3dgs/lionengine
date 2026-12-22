@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.tilemap;
+package com.b3dgs.lionengine.level;
 
 import java.util.List;
 
@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.SchemaContract;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
  * Binds the completeness suite of the schemas to the blocks file ({@link TileBlocksSchema}, REQ-MAP-025, REQ-EDIT-002,
@@ -43,7 +44,7 @@ final class TileBlocksSchemaContractTest extends SchemaContract
         super();
 
         final FakeResourceProvider provider = new FakeResourceProvider(false);
-        provider.put(new ResourceKey(RESOURCE_KEY), TiledJson.utf8(TilesetLoaderTest.MINIMAL));
+        provider.put(new ResourceKey(RESOURCE_KEY), LevelTilesetsTest.tileset(16, 16, 8));
         tilesets = new TilesetLoader(new Resources(provider));
     }
 

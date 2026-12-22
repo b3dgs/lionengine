@@ -441,7 +441,7 @@ final class TileMapCollisionTest
     void testQueryFromListener()
     {
         final int[] found = new int[1];
-        map.setTileChangedListener((tx, ty, oldTile, newTile) -> found[0] = query(tx + 0.5, ty + 0.5, 0.5, 0.5));
+        map.addTileChangedListener((tx, ty, oldTile, newTile) -> found[0] = query(tx + 0.5, ty + 0.5, 0.5, 0.5));
 
         map.clear(0, 0);
         assertEquals(0, found[0]);

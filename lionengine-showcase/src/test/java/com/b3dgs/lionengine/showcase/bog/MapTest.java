@@ -263,7 +263,7 @@ final class MapTest
             {
                 final TileMap map = layers.getMap(Level.NAMES.get(layer));
                 map.getTileset().setAutoTileRules(loaded.getMap(layer).getTileset().getAutoTileRules());
-                map.setTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
+                map.addTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
                 map.autoTile();
                 for (int y = 0; y < Level.SIZE; y++)
                 {

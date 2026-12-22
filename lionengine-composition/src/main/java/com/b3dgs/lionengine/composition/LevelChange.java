@@ -18,17 +18,14 @@ package com.b3dgs.lionengine.composition;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.List;
 
 import com.b3dgs.lionengine.AsyncState;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelEntry;
 import com.b3dgs.lionengine.level.LevelExit;
-import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelPreload;
-import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileMarks;
 import com.b3dgs.lionengine.traits.CollisionSystem;
@@ -124,39 +121,12 @@ public final class LevelChange
      */
     private static LevelEntry findEntry(Level level, String name)
     {
-        final List<LevelLayer> layers = level.layers();
-        for (int i = 0; i < layers.size(); i++)
+        final LevelEntry entry = level.findEntry(name);
+        if (entry == null)
         {
-            if (layers.get(i) instanceof final ObjectLayer layer)
-            {
-                final LevelEntry entry = findEntry(layer, name);
-                if (entry != null)
-                {
-                    return entry;
-                }
-            }
+            throw new IllegalArgumentException("No entry in the level: " + name);
         }
-        throw new IllegalArgumentException("No entry in the level: " + name);
-    }
-
-    /**
-     * Finds an entry of an object layer.
-     *
-     * @param layer The layer.
-     * @param name The name of the entry.
-     * @return The entry, {@code null} if the layer has none of that name.
-     */
-    private static LevelEntry findEntry(ObjectLayer layer, String name)
-    {
-        LevelEntry found = null;
-        for (final LevelEntry entry : layer.entries())
-        {
-            if (found == null && entry.name().equals(name))
-            {
-                found = entry;
-            }
-        }
-        return found;
+        return entry;
     }
 
     /** The world of the objects. */
@@ -293,11 +263,7 @@ public final class LevelChange
      */
     private void useMap(TileMap map, LevelMaps maps)
     {
-        TileMarks marks = maps.getMarks(ground);
-        if (marks == null)
-        {
-            marks = new TileMarks(map);
-        }
+        final TileMarks marks = maps.getMarks(ground);
         collision.setShapeQuery(map);
         collision.setPlatformQuery(map::queryPlatforms);
         collision.setSlopeQuery(map::querySlopes);

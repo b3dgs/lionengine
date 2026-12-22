@@ -23,6 +23,8 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LevelReloader;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
+import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
@@ -107,6 +109,18 @@ public final class LevelEditExample
     public static Resources resources()
     {
         return Files.resources();
+    }
+
+    /**
+     * Loads the yard with the loader of the levels and returns the position of its first crate.
+     *
+     * @param game The resources of the game.
+     * @return The horizontal position of the first crate, in meters.
+     */
+    static double firstCrateX(Resources game)
+    {
+        final Level level = new LevelLoader(game).load(LEVEL);
+        return level.getObjects().get(0).x();
     }
 
     /**

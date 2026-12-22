@@ -47,10 +47,11 @@ import com.b3dgs.lionengine.resources.Resources;
  * tilesets used by the layers, a tileset without an image (an image collection), the hexagonal rotation flag of a tile
  * (bit {@code 28}), its diagonal flip flag on a map whose tiles are not square, a flip flag on an empty cell,
  * {@code zstd} and any other compression or encoding, a global tile id outside the tileset whose range holds it or
- * below every range, a number of cells other than {@code width * height}, invalid base64 or compressed data. Ignored:
- * object, image and group layers, with the layers inside a group, the properties of the map, the properties of the
- * tileset but {@code autotile} and {@code autotile.wangset}, the properties of the tiles but {@code collision} and the
- * slope heights of a slope tile, the wang sets that are not read, and every field this list does not name, so that
+ * below every range, more than {@link TileMap#MAX_CELLS} cells or {@link TileMap#MAX_TILES} tiles, a number of cells
+ * other than {@code width * height}, checked before the cells are allocated, invalid base64 or compressed data.
+ * Ignored: object, image and group layers, with the layers inside a group, the properties of the map, the properties of
+ * the tileset but {@code autotile} and {@code autotile.wangset}, the properties of the tiles but {@code collision} and
+ * the slope heights of a slope tile, the wang sets that are not read, and every field this list does not name, so that
  * files of newer Tiled versions still load.
  * </p>
  *
@@ -139,7 +140,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * tileset relative to the folder of the file that holds the tileset ({@code .tsj} or map); {@code ..} is allowed while
  * the path stays inside the root of the resources. The sheet id of a tileset is the key of its {@code .tsj} file, or
  * the key of the map for an embedded tileset (ADR-0032). When the group already holds a sheet under that id, it is
- * used as is, after a check of its cell size and cell count, so that several maps share one tileset.
+ * used as is, after a check that it is a grid of its cell size and of enough cells, so that several maps share one
+ * tileset.
  * </p>
  *
  * <p>
@@ -156,7 +158,7 @@ import com.b3dgs.lionengine.resources.Resources;
  *
  * @since 11.0.0
  */
-public final class TiledMapLoader implements TileMapLoader
+public final class TiledMapLoader
 {
     /** Field of the external tileset file. */
     private static final String SOURCE = "source";
@@ -224,7 +226,20 @@ public final class TiledMapLoader implements TileMapLoader
         group.size();
     }
 
-    @Override
+    /**
+     * Loads the tile map of a map of one tile layer, without its objects.
+     *
+     * @param group The sheet group receiving the tileset sheet (never {@code null}); the caller keeps its own handle.
+     * @param key The resource key of the map, a {@code .tmj} file (never {@code null}).
+     * @return The new map, open, holding its own handle on the group; the caller closes it.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the group is released or used on another thread than its owner, or the image
+     *             would exceed the limit of the cache.
+     * @throws DefinitionException If the map, its tileset or its rules file is not valid.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the map, its tileset or its image is missing or
+     *             cannot be read.
+     * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If the tileset image cannot be decoded.
+     */
     public TileMap load(SheetGroup group, ResourceKey key)
     {
         checkArguments(group, key);
@@ -316,7 +331,7 @@ public final class TiledMapLoader implements TileMapLoader
      * @param group The sheet group.
      * @param key The key of the map.
      * @param map The read map.
-     * @return The tilesets, their rules, the tile layers and the tilesets they use.
+     * @return The sheets of the tilesets, the tile layers and the sheets they use.
      * @throws DefinitionException If a tileset or a layer is not valid, the layers use two embedded tilesets, or a
      *             sheet of the group differs from its tileset.
      * @throws com.b3dgs.lionengine.resources.ResourceException If a tileset, its rules file or the image of a used
@@ -326,27 +341,18 @@ public final class TiledMapLoader implements TileMapLoader
     {
         final List<TiledTileset> tilesets = readTilesets(key, map);
         final TiledRanges ranges = TiledRanges.of(map.getTilesets(), tilesets);
-        final List<TiledLayer> layers = new ArrayList<>();
-        for (final Configuration layer : map.getTileLayers())
-        {
-            layers.add(TiledLayer.decode(layer,
-                                         map.getWidth(),
-                                         map.getHeight(),
-                                         ranges,
-                                         map.getTileWidth() == map.getTileHeight()));
-        }
-        final List<AutoTileRules> rules = new ArrayList<>();
+        final List<TiledLayer> layers = TiledLayer.read(map, ranges);
+        final List<TilesetSheet> sheets = new ArrayList<>();
         for (final TiledTileset tileset : tilesets)
         {
-            final ResourceKey rulesKey = tileset.getRulesKey();
-            rules.add(rulesKey == null ? tileset.getWangRules() : rulesLoader.load(rulesKey, tileset.getTileCount()));
+            sheets.add(tileset.createSheet(rulesLoader));
         }
-        final List<TiledTileset> used = used(key, map, tilesets, layers, ranges);
-        for (final TiledTileset tileset : used)
+        final List<TilesetSheet> used = used(key, map, sheets, layers, ranges);
+        for (final TilesetSheet sheet : used)
         {
-            tileset.check(group, resources);
+            sheet.check(group, resources);
         }
-        return new Prepared(tilesets, rules, layers, used);
+        return new Prepared(sheets, layers, used);
     }
 
     /**
@@ -387,26 +393,26 @@ public final class TiledMapLoader implements TileMapLoader
      *
      * @param key The key of the map.
      * @param map The read map, for the location of the error.
-     * @param tilesets The tilesets, in the order of the file.
+     * @param sheets The sheets of the tilesets, in the order of the file.
      * @param layers The tile layers.
      * @param ranges The ranges of the tilesets, for the message.
-     * @return The tilesets used, in the order of their first layer.
+     * @return The sheets used, in the order of their first layer.
      * @throws DefinitionException If the layers use two embedded tilesets.
      */
-    private static List<TiledTileset> used(ResourceKey key,
+    private static List<TilesetSheet> used(ResourceKey key,
                                            TiledMap map,
-                                           List<TiledTileset> tilesets,
+                                           List<TilesetSheet> sheets,
                                            List<TiledLayer> layers,
                                            TiledRanges ranges)
     {
-        final boolean[] seen = new boolean[tilesets.size()];
-        final List<TiledTileset> used = new ArrayList<>();
+        final boolean[] seen = new boolean[sheets.size()];
+        final List<TilesetSheet> used = new ArrayList<>();
         int embedded = -1;
         for (final TiledLayer layer : layers)
         {
             final int index = layer.getTileset();
-            final TiledTileset tileset = tilesets.get(index);
-            if (!seen[index] && key.equals(tileset.getId()))
+            final TilesetSheet sheet = sheets.get(index);
+            if (!seen[index] && key.equals(sheet.id()))
             {
                 if (embedded >= 0)
                 {
@@ -423,7 +429,7 @@ public final class TiledMapLoader implements TileMapLoader
             if (!seen[index])
             {
                 seen[index] = true;
-                used.add(tileset);
+                used.add(sheet);
             }
         }
         return used;
@@ -434,27 +440,24 @@ public final class TiledMapLoader implements TileMapLoader
      * its tileset.
      *
      * @param group The sheet group.
-     * @param prepared The tilesets, their rules, the tile layers and the tilesets they use.
+     * @param prepared The sheets of the tilesets, the tile layers and the sheets they use.
      * @param map The read map.
      * @return The tile maps, in the order of the layers, at least one.
      */
     private static List<TileMap> build(SheetGroup group, Prepared prepared, TiledMap map)
     {
-        for (final TiledTileset tileset : prepared.used())
+        for (final TilesetSheet sheet : prepared.used())
         {
-            tileset.addTo(group);
+            sheet.addTo(group);
         }
         final List<TileMap> maps = new ArrayList<>();
         for (final TiledLayer layer : prepared.layers())
         {
-            final int index = layer.getTileset();
-            final TiledTileset tileset = prepared.tilesets().get(index);
+            final TilesetSheet sheet = prepared.sheets().get(layer.getTileset());
             final int[] cells = layer.getCells();
-            final TileMap result = new TileMap(group, tileset.getId(), map.getWidth(), map.getHeight());
+            final TileMap result = new TileMap(group, sheet.id(), map.getWidth(), map.getHeight());
             System.arraycopy(cells, 0, result.getCells(), 0, cells.length);
-            result.getTileset().setAutoTileRules(prepared.rules().get(index), tileset.getRulesKey());
-            tileset.setCollisions(result.getTileset());
-            tileset.setAnimations(result.getTileset());
+            sheet.definition().applyTiles(result.getTileset());
             maps.add(result);
         }
         return maps;
@@ -490,22 +493,17 @@ public final class TiledMapLoader implements TileMapLoader
      */
     private Configuration read(ResourceKey key)
     {
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        return new Configuration(reader.read(bytes, key.path()).asObject());
+        return new Configuration(resources.readJson(key, reader).asObject());
     }
 
     /**
      * A map read and checked, before anything enters a group.
      *
-     * @param tilesets The tilesets, in the order of the file.
-     * @param rules The auto-tiling rules of each tileset, in the same order.
+     * @param sheets The sheets of the tilesets, with the properties of their tiles, in the order of the file.
      * @param layers The tile layers, their cells decoded, in the order of the file.
-     * @param used The tilesets used by the layers, each once, in the order of their first layer.
+     * @param used The sheets used by the layers, each once, in the order of their first layer.
      */
-    private record Prepared(List<TiledTileset> tilesets,
-                            List<AutoTileRules> rules,
-                            List<TiledLayer> layers,
-                            List<TiledTileset> used)
+    private record Prepared(List<TilesetSheet> sheets, List<TiledLayer> layers, List<TilesetSheet> used)
     {
         // Value type of the loader.
     }

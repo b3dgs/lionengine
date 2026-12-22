@@ -48,8 +48,8 @@ import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelObject;
-import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.TileLayer;
@@ -143,10 +143,7 @@ final class LevelImporterTest
      */
     private static Level read(Path root, String name)
     {
-        return LevelReader.load(new Resources(new FileProvider(root.toFile())),
-                                new ResourceKey(OUT + "/" + name),
-                                null,
-                                null);
+        return new LevelLoader(new Resources(new FileProvider(root.toFile()))).load(new ResourceKey(OUT + "/" + name));
     }
 
     /**

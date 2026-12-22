@@ -63,7 +63,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * ({@link TileMap#queryPlatforms(com.b3dgs.lionengine.physics.Box, com.b3dgs.lionengine.physics.Box[])}) the cells
  * whose tile is {@link TileCollision#ONE_WAY}, so a change of a cell changes its collision at once, and a change of the
  * property of a tile ({@link #setCollision(int, TileCollision)}) changes every cell holding that tile from the next
- * query on, with no notification (the tile-changed listener reports cells). The Tiled loader sets the property from
+ * query on, with no notification (the tile-changed listeners report cells). The Tiled loader sets the property from
  * the tile property {@code collision} (ADR-0032, ADR-0090, ADR-0132).
  * </p>
  *
@@ -106,7 +106,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * at its first frame when it is set, and only {@link TileMap#update(double)} advances it, by the step of game time the
  * game gives: {@link com.b3dgs.lionengine.graphics.AnimationLoop#ONCE} stays on its last frame, the other loop modes go
  * on, as an {@link com.b3dgs.lionengine.graphics.Animator} plays them. The animation changes the drawing only:
- * {@link TileMap#get(int, int)}, the collision, the auto-tiling and the tile-changed listener see the tile placed in
+ * {@link TileMap#get(int, int)}, the collision, the auto-tiling and the tile-changed listeners see the tile placed in
  * the cell, and a frame change is not a change of the map. The Tiled loader sets the animations of the
  * {@code animation} arrays of the tileset.
  * </p>
@@ -617,6 +617,17 @@ public final class Tileset
     AutoTileRules getRules()
     {
         return autoTileRules;
+    }
+
+    /**
+     * Checks that the handle on the group can be released on this thread, before anything of the map is closed.
+     *
+     * @throws IllegalStateException If called on another thread than the owner of the image cache.
+     */
+    void checkReleasable()
+    {
+        // The size is not needed: the call checks the handle and the thread.
+        group.size();
     }
 
     /**

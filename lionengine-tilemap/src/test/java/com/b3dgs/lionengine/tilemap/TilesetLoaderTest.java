@@ -366,6 +366,43 @@ final class TilesetLoaderTest
     }
 
     /**
+     * The sheet of a definition read before is made without reading a file again; a sheet that differs is refused at
+     * the place of the file the definition was read from, or by its key for the definition of a map (ADR-0462).
+     */
+    @Test
+    void testLoadDefinition()
+    {
+        final TilesetDefinition definition = read(MINIMAL);
+        final int opened = provider.getOpened();
+
+        loader.load(group, KEY, definition);
+
+        assertEquals(opened + 1, provider.getOpened());
+        assertEquals(IMAGE, group.get(KEY).getImage().getKey());
+        loader.load(group, KEY, definition);
+        assertEquals(opened + 1, provider.getOpened());
+
+        final ResourceKey other = new ResourceKey("tiles/other.json");
+        group.add(other, IMAGE, new SheetGrid(32, 16, 2, 2, 0, 0));
+        final DefinitionException located = assertThrows(DefinitionException.class,
+                                                         () -> loader.load(group, other, definition));
+        assertEquals(KEY.path(), located.getSource());
+        assertEquals("$.columns", located.getPath());
+
+        final TileMap map = new TileMap(group, KEY, 1, 1);
+        final TilesetDefinition own = TilesetDefinition.of(map.getTileset());
+        assertEquals(definition, own);
+        final DefinitionException named = assertThrows(DefinitionException.class,
+                                                       () -> loader.load(group, other, own));
+        assertEquals(other.path(), named.getSource());
+        assertEquals(DefinitionException.UNKNOWN, named.getLine());
+        map.close();
+        assertThrows(IllegalArgumentException.class, () -> loader.load(null, KEY, definition));
+        assertThrows(IllegalArgumentException.class, () -> loader.load(group, null, definition));
+        assertThrows(IllegalArgumentException.class, () -> loader.load(group, KEY, null));
+    }
+
+    /**
      * A missing image is the resource exception of its key, and a grid that does not fit in the image an error at the
      * image; nothing enters the group.
      */

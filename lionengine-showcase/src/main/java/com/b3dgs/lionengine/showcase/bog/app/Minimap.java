@@ -115,13 +115,13 @@ final class Minimap
     void open(Level level, Veil fog, TextureStore textures)
     {
         close();
-        overview = TileMapOverview.create(textures,
-                                          List.of(level.getMap(Level.GROUND_LAYER),
+        overview = TileMapOverview.create(List.of(level.getMap(Level.GROUND_LAYER),
                                                   level.getMap(Level.WATER_LAYER),
                                                   level.getMap(Level.MOUNTAINS_LAYER),
                                                   level.getMap(Level.FOREST_LAYER),
                                                   fog.getVeil(),
-                                                  fog.getShroud()));
+                                                  fog.getShroud()),
+                                          textures);
         steps = 0;
         dragging = false;
         time = 0.0;

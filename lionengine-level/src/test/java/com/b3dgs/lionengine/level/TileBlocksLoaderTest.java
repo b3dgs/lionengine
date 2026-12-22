@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.tilemap;
+package com.b3dgs.lionengine.level;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -37,6 +37,9 @@ import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.tilemap.TileBlock;
+import com.b3dgs.lionengine.tilemap.TileClasses;
+import com.b3dgs.lionengine.tilemap.TileOrientation;
 
 /**
  * Tests of the blocks file ({@link TileBlocksLoader}, {@link TileBlocksWriter}): a written file is read back the same,
@@ -45,12 +48,12 @@ import com.b3dgs.lionengine.resources.Resources;
 final class TileBlocksLoaderTest
 {
     /** Key of the blocks file. */
-    private static final ResourceKey BLOCKS = new ResourceKey("tiles/blocks.json");
+    private static final ResourceKey BLOCKS = new ResourceKey("levels/blocks.json");
     /** Key of a tileset of cells of 16 by 8 pixels. */
-    private static final ResourceKey FLAT = new ResourceKey("tiles/flat.json");
+    private static final ResourceKey FLAT = new ResourceKey("levels/flat.json");
     /** The header of a file over the square tileset. */
     private static final String HEADER = "{\"format\": \"lionengine.blocks\", \"version\": 1,"
-                                         + " \"tileset\": \"tiles/meadow.json\", \"blocks\": [";
+                                         + " \"tileset\": \"levels/tiles.json\", \"blocks\": [";
     /** The end of a file. */
     private static final String END = "]}";
 
@@ -74,9 +77,20 @@ final class TileBlocksLoaderTest
     void prepare()
     {
         provider = new FakeResourceProvider(false);
-        provider.put(TilesetLoaderTest.KEY, TiledJson.utf8(TilesetLoaderTest.MINIMAL));
-        provider.put(FLAT, TiledJson.utf8(TilesetLoaderTest.MINIMAL.replace("\"cellHeight\": 16", "\"cellHeight\": 8")));
+        provider.put(LevelTilesetsTest.TILESET, LevelTilesetsTest.tileset(16, 16, 8));
+        provider.put(FLAT, LevelTilesetsTest.tileset(16, 8, 8));
         loader = new TileBlocksLoader(new Resources(provider));
+    }
+
+    /**
+     * Returns UTF-8 bytes.
+     *
+     * @param text The text.
+     * @return The bytes.
+     */
+    private static byte[] utf8(String text)
+    {
+        return text.getBytes(StandardCharsets.UTF_8);
     }
 
     /**
@@ -87,7 +101,7 @@ final class TileBlocksLoaderTest
      */
     private TileBlocks load(String blocks)
     {
-        provider.put(BLOCKS, TiledJson.utf8(HEADER + blocks + END));
+        provider.put(BLOCKS, utf8(HEADER + blocks + END));
         return loader.load(BLOCKS);
     }
 
@@ -109,7 +123,7 @@ final class TileBlocksLoaderTest
     @Test
     void testRoundTrip()
     {
-        final TileBlocks blocks = new TileBlocks(TilesetLoaderTest.KEY);
+        final TileBlocks blocks = new TileBlocks(LevelTilesetsTest.TILESET);
         blocks.add(new TileBlock("hut", 3, 2, new int[]
         {
             0, 8, TileClasses.EMPTY_VALUE, TileClasses.valueOf(2, TileOrientation.FLIP_HORIZONTAL), 7 * 8 + 7, 3 * 8
@@ -127,10 +141,10 @@ final class TileBlocksLoaderTest
 
         final TileBlocks read = loader.load(BLOCKS);
 
-        assertEquals(TilesetLoaderTest.KEY, read.getTileset());
+        assertEquals(LevelTilesetsTest.TILESET, read.getTileset());
         assertEquals(2, read.size());
         assertEquals(blocks.get(0), read.get(0));
-        assertEquals(blocks.get(1), read.get("post"));
+        assertEquals(blocks.get(1), read.find("post"));
         assertArrayEquals(bytes, writer.write(read));
         final String text = new String(bytes, StandardCharsets.UTF_8);
         assertTrue(text.contains("\"0 1 .\""), text);
@@ -144,14 +158,14 @@ final class TileBlocksLoaderTest
     @Test
     void testEmpty()
     {
-        final TileBlocks blocks = new TileBlocks(TilesetLoaderTest.KEY);
+        final TileBlocks blocks = new TileBlocks(LevelTilesetsTest.TILESET);
         final byte[] bytes = new TileBlocksWriter().write(blocks);
         provider.put(BLOCKS, bytes);
 
         final TileBlocks read = loader.load(BLOCKS);
 
         assertEquals(0, read.size());
-        assertNull(read.get("hut"));
+        assertNull(read.find("hut"));
         assertFalse(new String(bytes, StandardCharsets.UTF_8).contains("\"blocks\":"));
         assertEquals(0, load("").size());
     }
@@ -176,7 +190,7 @@ final class TileBlocksLoaderTest
         assertEquals(0xa, a.getMarks(0, 1));
         assertEquals("sky", a.getSide(TileSides.TOP));
         assertNull(a.getSide(TileSides.LEFT));
-        assertSame(blocks.get(1), blocks.get("b"));
+        assertSame(blocks.get(1), blocks.find("b"));
     }
 
     /**
@@ -185,7 +199,7 @@ final class TileBlocksLoaderTest
     @Test
     void testRefusals()
     {
-        assertRefused("{\"name\": \"a\", \"rows\": [\"8\"]}", "At tx 0");
+        assertRefused("{\"name\": \"a\", \"rows\": [\"8\"]}", "at tx 0 outside the tileset levels/tiles.json");
         assertRefused("{\"name\": \"a\", \"rows\": [\"0 1\", \"0\"]}", "Row of 1 cells, expected 2");
         assertRefused("{\"name\": \"a\", \"rows\": [\"0\"]}, {\"name\": \"a\", \"rows\": [\"1\"]}",
                       "Block name given twice: a");
@@ -204,30 +218,52 @@ final class TileBlocksLoaderTest
     }
 
     /**
+     * The rows are counted before the cells are allocated: a long first row over many short ones is refused at the
+     * first short row (ADR-0462).
+     */
+    @Test
+    void testLongFirstRow()
+    {
+        final int side = 65_536;
+        final String rows = "\"" + ". ".repeat(side - 1) + ".\"" + ", \".\"".repeat(side - 1);
+
+        final DefinitionException exception = assertThrows(DefinitionException.class,
+                                                           () -> load("{\"name\": \"a\", \"rows\": [" + rows + "]}"));
+
+        assertTrue(exception.getMessage().startsWith("Row of 1 cells, expected 65536 (the width of the block)"),
+                   exception.getMessage());
+        assertEquals("$.blocks[0].rows[1]", exception.getPath());
+    }
+
+    /**
      * The header, the tileset key and the tileset are checked.
      */
     @Test
     void testTileset()
     {
-        provider.put(BLOCKS, TiledJson.utf8(HEADER.replace("meadow", "flat") + "{\"name\": \"a\", \"rows\": [\"0 1d\"]}"
-                                            + END));
+        provider.put(BLOCKS,
+                     utf8(HEADER.replace("levels/tiles", "levels/flat")
+                          + "{\"name\": \"a\", \"rows\": [\"0 1d\"]}"
+                          + END));
         final DefinitionException diagonal = assertThrows(DefinitionException.class, () -> loader.load(BLOCKS));
-        assertTrue(diagonal.getMessage().contains("At tx 1"), diagonal.getMessage());
-        provider.put(BLOCKS, TiledJson.utf8(HEADER.replace("meadow", "flat") + "{\"name\": \"a\", \"rows\": [\"0 1h\"]}"
-                                            + END));
+        assertTrue(diagonal.getMessage().contains("at tx 1"), diagonal.getMessage());
+        provider.put(BLOCKS,
+                     utf8(HEADER.replace("levels/tiles", "levels/flat")
+                          + "{\"name\": \"a\", \"rows\": [\"0 1h\"]}"
+                          + END));
         assertEquals(1, loader.load(BLOCKS).size());
 
-        provider.put(BLOCKS, TiledJson.utf8(HEADER.replace("meadow", "missing") + END));
+        provider.put(BLOCKS, utf8(HEADER.replace("levels/tiles", "levels/missing") + END));
         assertThrows(ResourceException.class, () -> loader.load(BLOCKS));
-        provider.put(BLOCKS, TiledJson.utf8(HEADER.replace("tiles/meadow.json", "../meadow.json") + END));
+        provider.put(BLOCKS, utf8(HEADER.replace("levels/tiles.json", "../tiles.json") + END));
         assertThrows(DefinitionException.class, () -> loader.load(BLOCKS));
-        provider.put(BLOCKS, TiledJson.utf8(HEADER.replace("1,", "2,") + END));
+        provider.put(BLOCKS, utf8(HEADER.replace("1,", "2,") + END));
         assertThrows(DefinitionException.class, () -> loader.load(BLOCKS));
-        provider.put(BLOCKS, TiledJson.utf8(HEADER.replace("blocks\",", "tileset\",") + END));
+        provider.put(BLOCKS, utf8(HEADER.replace("blocks\",", "tileset\",") + END));
         assertThrows(DefinitionException.class, () -> loader.load(BLOCKS));
-        provider.put(BLOCKS, TiledJson.utf8(HEADER + END.replace("]", "], \"extra\": 1")));
+        provider.put(BLOCKS, utf8(HEADER + END.replace("]", "], \"extra\": 1")));
         assertThrows(DefinitionException.class, () -> loader.load(BLOCKS));
-        final ResourceKey none = new ResourceKey("tiles/none.json");
+        final ResourceKey none = new ResourceKey("levels/none.json");
         assertThrows(ResourceException.class, () -> loader.load(none));
     }
 
@@ -256,7 +292,7 @@ final class TileBlocksLoaderTest
      */
     private ResourceKey save()
     {
-        provider.put(BLOCKS, TiledJson.utf8(HEADER + "{\"name\": \"a\", \"rows\": [\"0\"]}" + END));
+        provider.put(BLOCKS, utf8(HEADER + "{\"name\": \"a\", \"rows\": [\"0\"]}" + END));
         return BLOCKS;
     }
 }

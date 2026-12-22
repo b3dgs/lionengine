@@ -62,10 +62,6 @@ public final class CostField
     /** The next cell of a goal cell or of a cell not reached. */
     public static final int NONE = -1;
 
-    /** Separator of two values in a message. */
-    private static final String SEPARATOR = GridPathFinder.SEPARATOR;
-    /** Separator of the two sizes in a message. */
-    private static final String BY = GridPathFinder.BY;
     /** End of the message of a count under one. */
     private static final String AT_LEAST_ONE = ", expected at least 1";
 
@@ -112,10 +108,7 @@ public final class CostField
     {
         super();
 
-        if (width <= 0 || height <= 0 || (long) width * height > Integer.MAX_VALUE)
-        {
-            throw new IllegalArgumentException("Invalid grid size: " + width + BY + height);
-        }
+        GridCells.checkSize(width, height);
         if (moves == null)
         {
             throw new IllegalArgumentException("Moves must not be null");
@@ -127,7 +120,7 @@ public final class CostField
         this.width = width;
         this.height = height;
         this.moves = moves;
-        directions = moves == GridMoves.EIGHT ? GridPathFinder.STEP_X.length : GridPathFinder.STRAIGHT;
+        directions = moves == GridMoves.EIGHT ? GridCells.STEP_X.length : GridCells.STRAIGHT;
         sources = new GoalArea[maxSources];
         goal = new GoalBounds(width, height, moves);
         final int size = width * height;
@@ -188,7 +181,7 @@ public final class CostField
      */
     public void compute(CostGrid grid)
     {
-        checkGrid(grid);
+        GridCells.checkGrid(grid, width, height);
         begin();
         for (int i = 0; i < sourceCount; i++)
         {
@@ -216,7 +209,7 @@ public final class CostField
      */
     public int computeNearest(CostGrid grid, GoalArea area, int limit, int[] cells)
     {
-        checkGrid(grid);
+        GridCells.checkGrid(grid, width, height);
         GridPathFinder.checkArea(area, width, height);
         if (limit < 1)
         {
@@ -237,11 +230,11 @@ public final class CostField
      * @param x The column, in {@code [0, width)}.
      * @param y The row, in {@code [0, height)}.
      * @return {@code true} if the cell has a finite cost.
-     * @throws IllegalArgumentException If the cell is out of the grid.
+     * @throws IndexOutOfBoundsException If the cell is out of the grid.
      */
     public boolean isReached(int x, int y)
     {
-        return isReached(index(x, y));
+        return isReached(GridCells.index(x, y, width, height));
     }
 
     /**
@@ -250,11 +243,11 @@ public final class CostField
      * @param x The column, in {@code [0, width)}.
      * @param y The row, in {@code [0, height)}.
      * @return The cost, {@code 0} on a goal cell, {@link Double#POSITIVE_INFINITY} if the cell was not reached.
-     * @throws IllegalArgumentException If the cell is out of the grid.
+     * @throws IndexOutOfBoundsException If the cell is out of the grid.
      */
     public double getCost(int x, int y)
     {
-        final int cell = index(x, y);
+        final int cell = GridCells.index(x, y, width, height);
         final double result;
         if (isReached(cell))
         {
@@ -273,11 +266,28 @@ public final class CostField
      * @param x The column, in {@code [0, width)}.
      * @param y The row, in {@code [0, height)}.
      * @return The next cell, as {@code y * width + x}, {@link #NONE} on a goal cell or a cell not reached.
-     * @throws IllegalArgumentException If the cell is out of the grid.
+     * @throws IndexOutOfBoundsException If the cell is out of the grid.
      */
     public int getNext(int x, int y)
     {
-        final int cell = index(x, y);
+        return getNext(GridCells.index(x, y, width, height));
+    }
+
+    /**
+     * Returns the next cell of a cell given by its index, as {@link #getNext(int, int)} returns it: a path is followed
+     * by giving each result back until {@link #NONE}.
+     *
+     * @param cell The cell, as {@code y * width + x}, in {@code [0, width * height)}.
+     * @return The next cell, as {@code y * width + x}, {@link #NONE} on a goal cell or a cell not reached.
+     * @throws IndexOutOfBoundsException If the cell is out of the grid ({@link #NONE} included).
+     * @since 11.0.0
+     */
+    public int getNext(int cell)
+    {
+        if (cell < 0 || cell >= nexts.length)
+        {
+            throw new IndexOutOfBoundsException("Cell is out of the grid: " + cell);
+        }
         final int result;
         if (isReached(cell))
         {
@@ -371,43 +381,6 @@ public final class CostField
     }
 
     /**
-     * Checks the grid.
-     *
-     * @param grid The grid.
-     * @throws IllegalArgumentException If the grid is {@code null} or has another size.
-     */
-    private void checkGrid(CostGrid grid)
-    {
-        if (grid == null)
-        {
-            throw new IllegalArgumentException("Grid must not be null");
-        }
-        if (grid.getWidth() != width || grid.getHeight() != height)
-        {
-            throw new IllegalArgumentException("Grid is " + grid.getWidth() + BY + grid.getHeight() + ", expected "
-                                               + width + BY + height);
-        }
-    }
-
-    /**
-     * Returns the index of a cell.
-     *
-     * @param x The column.
-     * @param y The row.
-     * @return The index, {@code y * width + x}.
-     * @throws IllegalArgumentException If the cell is out of the grid.
-     */
-    private int index(int x, int y)
-    {
-        final boolean inside = x >= 0 && x < width && y >= 0 && y < height;
-        if (!inside)
-        {
-            throw new IllegalArgumentException("Cell is out of the grid: " + x + SEPARATOR + y);
-        }
-        return y * width + x;
-    }
-
-    /**
      * Tells whether a cell was closed by the last computation.
      *
      * @param cell The cell.
@@ -446,11 +419,11 @@ public final class CostField
         final int lastY = area.y() + area.height() - 1 + grow;
         for (int j = area.y() - grow; j <= lastY; j++)
         {
-            final int y = GridPathFinder.wrapped(j, height, wrapY);
-            for (int i = area.x() - grow; y != GridPathFinder.NONE && i <= lastX; i++)
+            final int y = GridCells.wrapped(j, height, wrapY);
+            for (int i = area.x() - grow; y != GridCells.NONE && i <= lastX; i++)
             {
-                final int x = GridPathFinder.wrapped(i, width, wrapX);
-                if (x != GridPathFinder.NONE && goal.isGoal(x, y))
+                final int x = GridCells.wrapped(i, width, wrapX);
+                if (x != GridCells.NONE && goal.isGoal(x, y))
                 {
                     addGoal(grid, x, y);
                 }
@@ -519,10 +492,10 @@ public final class CostField
         final double diagonal = costs[cell] + weight * GridPathFinder.DIAGONAL;
         for (int i = 0; i < directions; i++)
         {
-            final int nextX = GridPathFinder.wrapped(x + GridPathFinder.STEP_X[i], width, wrapX);
-            final int nextY = GridPathFinder.wrapped(y + GridPathFinder.STEP_Y[i], height, wrapY);
-            final boolean isStraight = i < GridPathFinder.STRAIGHT;
-            final boolean onGrid = nextX != GridPathFinder.NONE && nextY != GridPathFinder.NONE;
+            final int nextX = GridCells.wrapped(x + GridCells.STEP_X[i], width, wrapX);
+            final int nextY = GridCells.wrapped(y + GridCells.STEP_Y[i], height, wrapY);
+            final boolean isStraight = i < GridCells.STRAIGHT;
+            final boolean onGrid = nextX != GridCells.NONE && nextY != GridCells.NONE;
             if (onGrid && (isStraight || GridPathFinder.isOpenCorner(grid, x, y, nextX, nextY)))
             {
                 relax(grid, cell, nextX, nextY, isStraight ? straight : diagonal);

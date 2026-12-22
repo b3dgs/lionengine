@@ -42,10 +42,10 @@ import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelExit;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelPreload;
 import com.b3dgs.lionengine.level.LevelReader;
-import com.b3dgs.lionengine.level.LevelRequest;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -60,8 +60,8 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Tests {@link LevelChange} and {@link LevelOffset}: the change to a preloaded level in one step (the objects of the
- * old level removed, those of the new one built at the offset, the maps placed, the queries of the collision set, the IDs
- * returned), a refusal leaving the old level whole, the release of the old maps one per step, and the offset of a
+ * old level removed, those of the new one built at the offset, the maps placed, the queries of the collision set, the
+ * IDs returned), a refusal leaving the old level whole, the release of the old maps one per step, and the offset of a
  * seamless exit (REQ-SCENE-009, ADR-0443).
  */
 final class LevelChangeTest
@@ -204,7 +204,8 @@ final class LevelChangeTest
      */
     private LevelPreload preload(ResourceKey key)
     {
-        final LevelPreload preload = LevelPreload.start(new LevelRequest(resources, key, null, null),
+        final LevelPreload preload = LevelPreload.start(new LevelLoader(resources),
+                                                        key,
                                                         cache,
                                                         group,
                                                         workers,
@@ -338,7 +339,8 @@ final class LevelChangeTest
     void testRefusals()
     {
         final LevelChange change = new LevelChange(world, builder, collision, "ground");
-        final LevelPreload pending = LevelPreload.start(new LevelRequest(resources, FIRST, null, null),
+        final LevelPreload pending = LevelPreload.start(new LevelLoader(resources),
+                                                        FIRST,
                                                         cache,
                                                         group,
                                                         workers,
@@ -372,8 +374,8 @@ final class LevelChangeTest
                               + " \"transition\": \"SEAMLESS\"}]";
         put(FIRST, level(1, places));
         put(SECOND, level(1, places));
-        final Level first = LevelReader.load(resources, FIRST, null, null);
-        final Level second = LevelReader.load(resources, SECOND, null, null);
+        final Level first = new LevelLoader(resources).load(FIRST);
+        final Level second = new LevelLoader(resources).load(SECOND);
         final LevelExit exit = ((ObjectLayer) first.layers().get(1)).exits().get(0);
 
         final LevelOffset offset = LevelChange.seamless(exit, second);

@@ -35,8 +35,7 @@ import com.b3dgs.lionengine.tilemap.TileOrientation;
  * space, {@code .} for an empty cell, else the tile index followed by the letters of its orientation, {@code d},
  * {@code h} and {@code v} in that order ({@code 5h} mirrored, {@code 7dv} turned by {@link TileOrientation#ROTATE_90}).
  * Whether a tile is inside its tileset is not checked here: the tileset file is read with the level
- * ({@link LevelReader#load(com.b3dgs.lionengine.resources.Resources, ResourceKey, com.b3dgs.lionengine.Schema,
- * ValuesCheck)}) and by the tile maps of a level ({@link LevelMaps}).
+ * ({@link LevelLoader#load(ResourceKey)}) and by the tile maps of a level ({@link LevelMaps}).
  * </p>
  *
  * <p>
@@ -125,11 +124,11 @@ public final class TileLayer implements LevelLayer
      * @param height The number of rows.
      * @return The number of cells.
      * @throws IllegalArgumentException If a dimension is below {@code 1}, or the layer has more than
-     *             {@link Integer#MAX_VALUE} cells.
+     *             {@link TileMap#MAX_CELLS} cells.
      */
     private static int count(int width, int height)
     {
-        if (width < 1 || height < 1 || (long) width * height > Integer.MAX_VALUE)
+        if (width < 1 || height < 1 || (long) width * height > TileMap.MAX_CELLS)
         {
             throw new IllegalArgumentException("Invalid size of a tile layer: " + width + " x " + height);
         }
@@ -161,7 +160,7 @@ public final class TileLayer implements LevelLayer
      * @param orientations The orientation of each cell, at the same index, one of {@link TileOrientation},
      *            {@link TileOrientation#NONE} for an empty cell; copied; {@code null} for none.
      * @throws IllegalArgumentException If an argument is {@code null} (but {@code orientations}), the name is empty, a
-     *             dimension is below {@code 1}, the layer has more than {@link Integer#MAX_VALUE} cells, an array is
+     *             dimension is below {@code 1}, the layer has more than {@link TileMap#MAX_CELLS} cells, an array is
      *             not of {@code width * height} elements, or a tile or an orientation is invalid.
      */
     public TileLayer(String name, ResourceKey tileset, int width, int height, int[] tiles, int[] orientations)
@@ -183,7 +182,7 @@ public final class TileLayer implements LevelLayer
      * @param marks The own marks of each cell, at the same index, a mask of 32 marks, {@code 0} for none; copied;
      *            {@code null} for none.
      * @throws IllegalArgumentException If an argument is {@code null} (but {@code orientations} and {@code marks}), the
-     *             name is empty, a dimension is below {@code 1}, the layer has more than {@link Integer#MAX_VALUE}
+     *             name is empty, a dimension is below {@code 1}, the layer has more than {@link TileMap#MAX_CELLS}
      *             cells, an array is not of {@code width * height} elements, or a tile or an orientation is invalid.
      * @since 11.0.0
      */

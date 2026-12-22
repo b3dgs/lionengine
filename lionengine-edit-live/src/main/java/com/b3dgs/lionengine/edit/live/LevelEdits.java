@@ -602,7 +602,7 @@ public final class LevelEdits
     public OperationGroup addEntry(int layer, LevelEntry entry)
     {
         layer(layer, ObjectLayer.class);
-        PlaceEdits.checkEntry(level, checkNotNull(entry).name(), -1, -1);
+        PlaceEdits.checkEntry(level, checkNotNull(entry).name(), null);
         return PlaceEdits.add(root, layer, PlaceEdits.ENTRIES, LevelJson.writtenEntries(entry), ADD_ENTRY);
     }
 
@@ -620,7 +620,7 @@ public final class LevelEdits
     {
         final List<LevelEntry> entries = layer(layer, ObjectLayer.class).entries();
         checkIndex(index, entries.size(), layer);
-        PlaceEdits.checkEntry(level, checkNotNull(entry).name(), layer, index);
+        PlaceEdits.checkEntry(level, checkNotNull(entry).name(), entries.get(index));
         final boolean same = entries.get(index).equals(entry);
         return PlaceEdits.set(root,
                               layer,
@@ -658,7 +658,7 @@ public final class LevelEdits
     public OperationGroup addCheckpoint(int layer, LevelCheckpoint checkpoint)
     {
         layer(layer, ObjectLayer.class);
-        PlaceEdits.checkOrder(level, checkNotNull(checkpoint).order(), -1, -1);
+        PlaceEdits.checkOrder(level, checkNotNull(checkpoint).order(), null);
         return PlaceEdits.add(root,
                               layer,
                               PlaceEdits.CHECKPOINTS,
@@ -680,7 +680,7 @@ public final class LevelEdits
     {
         final List<LevelCheckpoint> checkpoints = layer(layer, ObjectLayer.class).checkpoints();
         checkIndex(index, checkpoints.size(), layer);
-        PlaceEdits.checkOrder(level, checkNotNull(checkpoint).order(), layer, index);
+        PlaceEdits.checkOrder(level, checkNotNull(checkpoint).order(), checkpoints.get(index));
         final boolean same = checkpoints.get(index).equals(checkpoint);
         return PlaceEdits.set(root,
                               layer,

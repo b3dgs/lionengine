@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
+import java.util.Collections;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,12 +31,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
+import com.b3dgs.lionengine.graphics.SheetFrame;
+import com.b3dgs.lionengine.graphics.SheetFrames;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
@@ -138,6 +142,20 @@ final class TiledMapLoaderTest
         assertEquals(0, cache.size());
         assertEquals(0, provider.getUnclosed());
         return exception;
+    }
+
+    /**
+     * Returns a map with another size, of the map and of its layer.
+     *
+     * @param json The map, of 3 by 2 tiles.
+     * @param width The width in tiles.
+     * @param height The height in tiles.
+     * @return The map of that size, its data unchanged.
+     */
+    private static String sized(String json, int width, int height)
+    {
+        return json.replace("\"width\": 3,", "\"width\": " + width + ',')
+                   .replace("\"height\": 2,", "\"height\": " + height + ',');
     }
 
     /**
@@ -381,6 +399,25 @@ final class TiledMapLoaderTest
         assertTrue(exception.getMessage().startsWith("Tileset differs from the sheet of the group: maps/level.tmj"),
                    exception.getMessage());
         other.release();
+    }
+
+    /**
+     * A frame sheet in the group under the tileset id, its cells of the size and the number of the tiles, is refused
+     * with a located error: a tileset is a grid. Nothing else enters the group.
+     */
+    @Test
+    void testFrameSheetInGroup()
+    {
+        final SheetFrame frame = new SheetFrame(0, 0, TILE, TILE);
+        group.add(MAP, IMAGE, new SheetFrames(TILE, TILE, Collections.nCopies(6, frame)));
+        provider.put(MAP, TiledJson.utf8(TiledJson.map()));
+
+        final DefinitionException exception = assertThrows(DefinitionException.class, () -> loader.load(group, MAP));
+
+        assertTrue(exception.getMessage().startsWith("Tileset differs from the sheet of the group: maps/level.tmj"),
+                   exception.getMessage());
+        assertEquals("$.tilesets[0].tilecount", exception.getPath());
+        assertEquals(1, group.size());
     }
 
     /**
@@ -745,13 +782,60 @@ final class TiledMapLoaderTest
     }
 
     /**
-     * A map of more than {@link Integer#MAX_VALUE} cells is refused before any allocation.
+     * A map of more than {@link TileMap#MAX_CELLS} cells is refused before any allocation.
+     *
+     * @param width The width in tiles.
+     * @param height The height in tiles.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "65536, 65536", "8192, 8193", "1, 67108865"
+    })
+    void testTooManyCells(int width, int height)
+    {
+        assertRefused(sized(TiledJson.map(), width, height), "Too many cells: " + width + 'x' + height);
+    }
+
+    /**
+     * A tileset of more than {@link TileMap#MAX_TILES} tiles is refused before any allocation.
      */
     @Test
-    void testTooManyCells()
+    void testTooManyTiles()
     {
-        assertRefused(TiledJson.mapWith("\"width\": 3,\n  \"height\": 2,", "\"width\": 65536,\n  \"height\": 65536,"),
-                      "Too many cells: 65536x65536");
+        final String json = TiledJson.mapWith("\"tilecount\": 6", "\"tilecount\": 268435457");
+
+        final DefinitionException exception = assertRefused(json, "Too many tiles: 268435457");
+
+        assertEquals("$.tilesets[0].tilecount", exception.getPath());
+    }
+
+    /**
+     * The number of cells of the data is compared with the size of the map before the cells are allocated: a small file
+     * with a wrong size of {@link TileMap#MAX_CELLS} cells is refused without the memory of its cells.
+     *
+     * @param data The data fields.
+     * @param message The start of the message.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value =
+    {
+        "\"data\": [1, 2, 0, 0, 3, 6]|Wrong number of cells: 6, expected 67108864",
+        "\"encoding\": \"base64\", \"data\": \"AQAAAA==\"|Layer data shorter than 67108864 cells",
+        "\"encoding\": \"base64\", \"compression\": \"zlib\", \"data\": \"eJxjZGBgAAAACAAC\"|Layer data shorter than 6"
+    })
+    void testWrongSizeAllocatesNoCells(String data, String message)
+    {
+        final int side = 8192;
+        final String json = sized(TiledJson.withData(data), side, side);
+
+        assertRefused(json, message);
+
+        final long tolerance = 1L << 20;
+        final long allocated = AllocationMeasure.steadyState(() -> assertThrows(DefinitionException.class,
+                                                                                () -> loader.load(group, MAP)),
+                                                             tolerance);
+        assertTrue(allocated < tolerance, String.valueOf(allocated));
     }
 
     /**
@@ -1197,8 +1281,8 @@ final class TiledMapLoaderTest
     }
 
     /**
-     * A slope height missing, of another type than {@code float} or {@code int}, not a number or outside {@code [-1, 2]}
-     * is refused at its place in the file, before the sheet enters the group (REQ-MAP-014, ADR-0240).
+     * A slope height missing, of another type than {@code float} or {@code int}, not a number or outside {@code [-1,
+     * 2]} is refused at its place in the file, before the sheet enters the group (REQ-MAP-014, ADR-0240).
      *
      * @param heights The properties after the collision {@code slope} of the tile {@code 1}, the only entry of
      *            {@code tiles}.

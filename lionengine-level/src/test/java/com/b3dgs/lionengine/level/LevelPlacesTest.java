@@ -375,8 +375,8 @@ final class LevelPlacesTest
     {
         final Resources resources = resources(FULL, OTHER);
 
-        final Level meadow = LevelReader.load(resources, MEADOW, null, null);
-        final Level cave = LevelReader.load(resources, CAVE, null, null);
+        final Level meadow = new LevelLoader(resources).load(MEADOW);
+        final Level cave = new LevelLoader(resources).load(CAVE);
 
         assertEquals(LevelReader.read(json(FULL), null, null), meadow);
         assertEquals(1, ((ObjectLayer) cave.layers().get(0)).exits().size());
@@ -393,8 +393,9 @@ final class LevelPlacesTest
     {
         final Resources resources = resources(ONE_EXIT.formatted(START), null);
 
+        final LevelLoader errorLoader = new LevelLoader(resources);
         final DefinitionException error = assertThrows(DefinitionException.class,
-                                                       () -> LevelReader.load(resources, MEADOW, null, null));
+                                                       () -> errorLoader.load(MEADOW));
 
         assertEquals(SOURCE, error.getSource(), error.getMessage());
         assertEquals(EXIT_LINE, error.getLine(), error.getMessage());
@@ -413,16 +414,18 @@ final class LevelPlacesTest
     {
         final Resources resources = resources(ONE_EXIT.formatted("top"), OTHER);
 
+        final LevelLoader errorLoader = new LevelLoader(resources);
         final DefinitionException error = assertThrows(DefinitionException.class,
-                                                       () -> LevelReader.load(resources, MEADOW, null, null));
+                                                       () -> errorLoader.load(MEADOW));
 
         assertEquals(EXIT_LINE, error.getLine(), error.getMessage());
         assertEquals("$.layers[0].exits[0].entry", error.getPath(), error.getMessage());
         assertTrue(error.getMessage().startsWith(LevelLinks.ERROR_ENTRY + "top"), error.getMessage());
 
         final Resources broken = resources(ONE_EXIT.formatted(START), "{\"format\": \"lionengine.object\"}");
+        final LevelLoader wrongLoader = new LevelLoader(broken);
         final DefinitionException wrong = assertThrows(DefinitionException.class,
-                                                       () -> LevelReader.load(broken, MEADOW, null, null));
+                                                       () -> wrongLoader.load(MEADOW));
         assertEquals("$.layers[0].exits[0].level", wrong.getPath(), wrong.getMessage());
         assertInstanceOf(DefinitionException.class, wrong.getCause(), wrong.getMessage());
     }
@@ -436,12 +439,13 @@ final class LevelPlacesTest
         final String self = layer(", \"entries\": [{\"name\": \"s\", \"point\": [0, 0]}], \"exits\": [{\"name\": \"x\", "
                                   + "\"area\": [0, 0, 1, 1], \"level\": \"" + SOURCE + "\", \"entry\": \"%s\"}]");
 
-        final Level level = LevelReader.load(resources(self.formatted("s"), null), MEADOW, null, null);
+        final Level level = new LevelLoader(resources(self.formatted("s"), null)).load(MEADOW);
         assertEquals(MEADOW, ((ObjectLayer) level.layers().get(0)).exits().get(0).level());
 
         final Resources wrong = resources(self.formatted("t"), null);
+        final LevelLoader errorLoader = new LevelLoader(wrong);
         final DefinitionException error = assertThrows(DefinitionException.class,
-                                                       () -> LevelReader.load(wrong, MEADOW, null, null));
+                                                       () -> errorLoader.load(MEADOW));
         assertEquals("$.layers[0].exits[0].entry", error.getPath(), error.getMessage());
     }
 

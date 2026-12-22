@@ -20,8 +20,8 @@ import com.b3dgs.lionengine.composition.LevelChange;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelMaps;
-import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 
@@ -68,7 +68,7 @@ final class StreamingGame
         group = new SheetGroup(cache);
         objects = new LevelSceneObjects(world, resources);
         change = new LevelChange(world.getWorld(), objects.getBuilder(), world.getCollision(), GROUND);
-        level = LevelReader.load(resources, LevelStreamingExample.FIRST, null, objects.getCheck());
+        level = new LevelLoader(resources).withCheck(objects.getCheck()).load(LevelStreamingExample.FIRST);
         maps = LevelMaps.create(level, group, resources);
         ids = objects.build(level);
         world.getCollision().setShapeQuery(maps.getMap(GROUND));

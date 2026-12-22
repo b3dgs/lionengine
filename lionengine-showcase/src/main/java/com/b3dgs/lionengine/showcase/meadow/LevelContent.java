@@ -21,7 +21,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.ObjectLayer;
@@ -69,20 +68,15 @@ final class LevelContent
     LevelContent(com.b3dgs.lionengine.level.Level level)
     {
         model = level;
-        final List<LevelObject> read = new ArrayList<>();
         final Map<String, List<Level.Area>> areas = new HashMap<>();
-        for (final LevelLayer layer : level.layers())
+        for (final ObjectLayer layer : level.getObjectLayers())
         {
-            if (layer instanceof final ObjectLayer objectLayer)
+            for (final LevelShape shape : layer.shapes())
             {
-                read.addAll(objectLayer.objects());
-                for (final LevelShape shape : objectLayer.shapes())
-                {
-                    areas.computeIfAbsent(shape.name(), name -> new ArrayList<>()).add(Level.Area.of(shape));
-                }
+                areas.computeIfAbsent(shape.name(), name -> new ArrayList<>()).add(Level.Area.of(shape));
             }
         }
-        objects = List.copyOf(read);
+        objects = List.copyOf(level.getObjects());
         start = single(areas, TYPE_START);
         den = single(areas, TYPE_DEN);
         placements = readProps(areas);

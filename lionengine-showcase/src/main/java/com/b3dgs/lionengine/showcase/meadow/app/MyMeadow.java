@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.edit.ReplayResult;
 import com.b3dgs.lionengine.edit.live.LevelOperation;
 import com.b3dgs.lionengine.edit.live.PlayerPatches;
 import com.b3dgs.lionengine.edit.live.PlayerScope;
-import com.b3dgs.lionengine.level.LevelReader;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
@@ -199,7 +199,7 @@ final class MyMeadow
         else
         {
             open();
-            level.follow(LevelReader.load(resources, KEY, null, Physics.check(game.getResources())));
+            level.follow(new LevelLoader(resources).withCheck(Physics.check(game.getResources())).load(KEY));
             final ReplayResult report = patches.getReport(KEY);
             lost = report == null ? 0 : report.getEntries().size() - report.getApplied();
         }

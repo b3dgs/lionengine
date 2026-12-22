@@ -24,7 +24,6 @@ import java.util.Map;
 import com.b3dgs.lionengine.edit.live.LevelEdits;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -102,14 +101,10 @@ public final class LevelBrush implements AutoCloseable
         final LevelMaps maps = create(level);
         try
         {
-            final List<LevelLayer> layers = level.layers();
-            for (int i = 0; i < layers.size(); i++)
+            for (final TileLayer tiles : level.getTileLayers())
             {
-                if (layers.get(i) instanceof final TileLayer tiles)
-                {
-                    final TileMap map = maps.getMap(tiles.name());
-                    getOrCreate(tiles.tileset(), map).learn(map);
-                }
+                final TileMap map = maps.getMap(tiles.name());
+                getOrCreate(tiles.tileset(), map).learn(map);
             }
         }
         finally

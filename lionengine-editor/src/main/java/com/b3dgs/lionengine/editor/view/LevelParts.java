@@ -31,27 +31,6 @@ import com.b3dgs.lionengine.level.ObjectLayer;
 final class LevelParts
 {
     /**
-     * Lists the objects of a level.
-     *
-     * @param level The level.
-     * @return The objects of its object layers, from its bottom layer, each layer in its order; a new list.
-     */
-    static List<LevelObject> objects(Level level)
-    {
-        final List<LevelObject> objects = new ArrayList<>();
-        final List<LevelLayer> layers = level.layers();
-        final int count = layers.size();
-        for (int i = 0; i < count; i++)
-        {
-            if (layers.get(i) instanceof final ObjectLayer layer)
-            {
-                objects.addAll(layer.objects());
-            }
-        }
-        return objects;
-    }
-
-    /**
      * Returns the level of the objects of files of a level: what the view builds, an object of a registry id never
      * being created in the view.
      *
@@ -60,15 +39,10 @@ final class LevelParts
      */
     static Level files(Level level)
     {
-        final List<LevelLayer> layers = level.layers();
-        final int count = layers.size();
-        final List<LevelLayer> kept = new ArrayList<>(count);
-        for (int i = 0; i < count; i++)
+        final List<LevelLayer> kept = new ArrayList<>();
+        for (final ObjectLayer layer : level.getObjectLayers())
         {
-            if (layers.get(i) instanceof final ObjectLayer layer)
-            {
-                kept.add(new ObjectLayer(layer.name(), files(layer.objects()), List.of()));
-            }
+            kept.add(new ObjectLayer(layer.name(), files(layer.objects()), List.of()));
         }
         return new Level(level.width(), level.height(), level.tileSize(), kept, null, null);
     }

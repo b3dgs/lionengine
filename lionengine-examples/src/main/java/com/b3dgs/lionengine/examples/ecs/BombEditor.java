@@ -43,9 +43,7 @@ import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelObject;
-import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -225,13 +223,9 @@ public final class BombEditor implements EditorExtension
     public static void drawRuns(LevelShown shown, LevelPen pen)
     {
         final LevelObject selected = shown.selected();
-        final List<LevelLayer> layers = shown.level().layers();
-        for (int i = 0; i < layers.size(); i++)
+        for (final ObjectLayer objects : shown.level().getObjectLayers())
         {
-            if (layers.get(i) instanceof final ObjectLayer objects)
-            {
-                drawRuns(objects, selected, pen);
-            }
+            drawRuns(objects, selected, pen);
         }
     }
 
@@ -271,7 +265,7 @@ public final class BombEditor implements EditorExtension
      */
     public static Level playFrom(PlayStart start)
     {
-        final Level level = LevelReader.load(start.resources(), start.level(), getLevelProperties(), null);
+        final Level level = BombLevels.load(start.resources(), start.level());
         final boolean insideX = start.x() >= 0.0 && start.x() < level.width() * level.tileSize();
         if (!insideX || start.y() < 0.0 || start.y() >= level.height() * level.tileSize())
         {

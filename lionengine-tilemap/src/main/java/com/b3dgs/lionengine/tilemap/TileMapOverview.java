@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.render.TextureStore;
  *
  * <p>
  * <b>Content.</b> The overview is built over one or more {@link TileMap} of the same size in cells, the layers of a
- * level, the bottom one first ({@link #create(TextureStore, List, List)}). Each map gives one color per tile of its
+ * level, the bottom one first ({@link #create(List, TextureStore, List)}). Each map gives one color per tile of its
  * tileset, packed {@code 0xAARRGGBB} with straight alpha: the colors the game gives, or the mean colors of the tiles
  * ({@link #getMeanColors(TileMap)}), each channel the alpha-weighted mean of the texels of the tile in its cell of the
  * sheet, the alpha the mean alpha, computed once when the overview is built. An empty cell is transparent; the
@@ -49,13 +49,13 @@ import com.b3dgs.lionengine.render.TextureStore;
  *
  * <p>
  * <b>Changes.</b> Every change of a cell of one of its maps ({@link TileMap#set(int, int, int)}, the auto-tiling, a
- * destruction, a change of the orientation alone included) marks the cell, through an internal hook of the map beside
- * the one of its chunks; the {@link TileChangedListener} of the map stays the game's. {@link #update()}, called by the
+ * destruction, a change of the orientation alone included) marks the cell: the overview is a
+ * {@link TileChangedListener} of its maps, called before those of the game. {@link #update()}, called by the
  * game when it wants (a strategy game four times a second), composes the marked cells again, and when a pixel
  * changed gives the frontend a new texture: two pixel arrays used in turn, the new texture created from one, then the
  * previous texture, created from the other, released ({@link TextureStore#create(int, int, int[])} shares its array
  * read-only until the release, ADR-0047; a texture is not updated in place, ADR-0245). Nothing is done when no pixel
- * changed. A map has at most one overview.
+ * changed. A map may have several overviews (ADR-0462).
  * </p>
  *
  * <p>
@@ -65,7 +65,7 @@ import com.b3dgs.lionengine.render.TextureStore;
  * </p>
  *
  * <p>
- * <b>Cost.</b> Composed whole once by {@link #create(TextureStore, List, List)}, which creates the first texture; then
+ * <b>Cost.</b> Composed whole once by {@link #create(List, TextureStore, List)}, which creates the first texture; then
  * only the marked cells, so the cost of an update grows with the cells changed since the previous one. No allocation
  * in {@link #update()}, {@link #render(CommandBuffer, int, int, int)} and the point calls. Memory: 13 bytes per cell
  * (the two pixel arrays, the list of marked cells and their flags) beside the texture of the frontend.
@@ -73,7 +73,7 @@ import com.b3dgs.lionengine.render.TextureStore;
  *
  * <p>
  * <b>Lifecycle.</b> Built, updated, drawn and closed on the runtime thread, with its maps and the texture store
- * (ADR-0018). {@link #close()} releases its texture and unhooks it from its maps, which may then get another overview.
+ * (ADR-0018). {@link #close()} releases its texture and stops listening to its maps.
  * Closing a map does not close the overview: its next {@link #update()} or
  * {@link #render(CommandBuffer, int, int, int)} throws an {@link IllegalStateException}, and the game closes it. A
  * closed overview refuses every call but {@link #close()} and {@link #isClosed()}.
@@ -128,11 +128,13 @@ public final class TileMapOverview
     private int[] spare;
     /** The current texture. */
     private int texture;
+    /** The listener of the changed cells, called by the maps. */
+    private final TileChangedListener listener = (tx, ty, oldTile, newTile) -> mark(tx, ty);
     /** Whether the overview is closed. */
     private boolean closed;
 
     /**
-     * Creates the overview, composed whole into its first texture, not hooked yet.
+     * Creates the overview, composed whole into its first texture, not listening to its maps yet.
      *
      * @param textures The texture store, checked.
      * @param maps The maps, checked.
@@ -161,18 +163,18 @@ public final class TileMapOverview
 
     /**
      * Creates the overview of the layers of a level with the mean colors of their tiles
-     * ({@link #getMeanColors(TileMap)}), and hooks it onto its maps: like
-     * {@link #create(TextureStore, List, List)}.
+     * ({@link #getMeanColors(TileMap)}), which listens to its maps: like
+     * {@link #create(List, TextureStore, List)}.
      *
+     * @param maps The maps, the bottom one first: at least one, open, of the same size in cells, each given
+     *            once; read, not kept.
      * @param textures The texture store of the render backend that draws the overview (never {@code null}).
-     * @param maps The maps, the bottom one first: at least one, open, of the same size in cells, each without an
-     *            overview and given once; read, not kept.
      * @return The overview, composed and holding its first texture.
      * @throws IllegalArgumentException If an argument or a map is {@code null}, no map is given, the maps differ in
-     *             size, a map is given twice or already has an overview; nothing is built.
+     *             size, or a map is given twice; nothing is built.
      * @throws IllegalStateException If a map is closed, or the image of a tileset is released; nothing is built.
      */
-    public static TileMapOverview create(TextureStore textures, List<TileMap> maps)
+    public static TileMapOverview create(List<TileMap> maps, TextureStore textures)
     {
         checkMaps(maps);
         final List<int[]> means = new ArrayList<>(maps.size());
@@ -180,28 +182,28 @@ public final class TileMapOverview
         {
             means.add(getMeanColors(maps.get(i)));
         }
-        return create(textures, maps, means);
+        return create(maps, textures, means);
     }
 
     /**
-     * Creates the overview of the layers of a level with the colors the game gives, and hooks it onto its maps, so
+     * Creates the overview of the layers of a level with the colors the game gives, which listens to its maps, so
      * that every later change of their cells marks the cell for the next {@link #update()}. The image is composed
      * whole and its first texture created: the overview can be drawn at once.
      *
+     * @param maps The maps, the bottom one first: at least one, open, of the same size in cells, each given
+     *            once; read, not kept.
      * @param textures The texture store of the render backend that draws the overview (never {@code null}).
-     * @param maps The maps, the bottom one first: at least one, open, of the same size in cells, each without an
-     *            overview and given once; read, not kept.
      * @param colors The colors of the tiles of each map, in the order of the maps: an array per map, packed
      *            {@code 0xAARRGGBB} with straight alpha, at least as long as its tileset
      *            ({@link Tileset#getTileCount()}; the values beyond it ignored), copied at the call;
      *            {@link #getMeanColors(TileMap)} gives the default ones.
      * @return The overview, composed and holding its first texture.
      * @throws IllegalArgumentException If an argument, a map or an array is {@code null}, no map is given, the numbers
-     *             of maps and of arrays differ, the maps differ in size, a map is given twice or already has an
-     *             overview, or an array is shorter than its tileset; nothing is built.
+     *             of maps and of arrays differ, the maps differ in size, a map is given twice, or an array is shorter
+     *             than its tileset; nothing is built.
      * @throws IllegalStateException If a map is closed; nothing is built.
      */
-    public static TileMapOverview create(TextureStore textures, List<TileMap> maps, List<int[]> colors)
+    public static TileMapOverview create(List<TileMap> maps, TextureStore textures, List<int[]> colors)
     {
         if (textures == null)
         {
@@ -220,7 +222,7 @@ public final class TileMapOverview
             copies[i] = copyColors(layers[i], colors.get(i), i);
         }
         final TileMapOverview overview = new TileMapOverview(textures, layers, copies);
-        overview.hook();
+        overview.listen();
         return overview;
     }
 
@@ -229,7 +231,7 @@ public final class TileMapOverview
      * the mean of the texels of the tile in its cell of the sheet weighted by their alpha, the alpha the mean alpha,
      * each rounded to the nearest value, a half up; a tile whose texels are all transparent is {@code 0x00000000}. The
      * orientation and the animation of the cells play no part. A game copies them and changes the colors of a few
-     * tiles before {@link #create(TextureStore, List, List)}.
+     * tiles before {@link #create(List, TextureStore, List)}.
      *
      * @param map The map (never {@code null}), open.
      * @return A new array of one color per tile of its tileset ({@link Tileset#getTileCount()}), packed
@@ -540,8 +542,7 @@ public final class TileMapOverview
     }
 
     /**
-     * Closes the overview: releases its texture and unhooks it from its maps, open or closed, which may then get
-     * another overview. Idempotent.
+     * Closes the overview: releases its texture and stops listening to its maps, open or closed. Idempotent.
      */
     public void close()
     {
@@ -549,19 +550,25 @@ public final class TileMapOverview
         {
             closed = true;
             textures.release(texture);
-            unhook(maps.length);
+            for (final TileMap map : maps)
+            {
+                if (!map.isClosed())
+                {
+                    map.getListeners().remove(listener);
+                }
+            }
             current = null;
             spare = null;
         }
     }
 
     /**
-     * Marks a changed cell, called by a map.
+     * Marks a changed cell.
      *
      * @param tx The horizontal tile coordinate, inside the maps.
      * @param ty The vertical tile coordinate, inside the maps.
      */
-    void mark(int tx, int ty)
+    private void mark(int tx, int ty)
     {
         final int index = ty * width + tx;
         if (!marked[index])
@@ -573,43 +580,13 @@ public final class TileMapOverview
     }
 
     /**
-     * Hooks the overview onto its maps; when a map already has an overview, unhooks the maps hooked so far and
-     * releases the texture.
-     *
-     * @throws IllegalArgumentException If a map already has an overview.
+     * Listens to the changes of the maps, which are open.
      */
-    private void hook()
+    private void listen()
     {
-        int hooked = 0;
-        try
+        for (final TileMap map : maps)
         {
-            for (final TileMap map : maps)
-            {
-                map.setOverview(this);
-                hooked++;
-            }
-        }
-        finally
-        {
-            if (hooked < maps.length)
-            {
-                closed = true;
-                textures.release(texture);
-                unhook(hooked);
-            }
-        }
-    }
-
-    /**
-     * Unhooks the overview from its first maps.
-     *
-     * @param count The number of maps to unhook, from the first one.
-     */
-    private void unhook(int count)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            maps[i].setOverview(null);
+            map.getListeners().addFirst(listener);
         }
     }
 

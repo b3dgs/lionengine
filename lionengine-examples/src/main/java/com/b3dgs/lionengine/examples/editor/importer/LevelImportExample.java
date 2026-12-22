@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.editor.ImportReport;
 import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.LevelImporter;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -81,10 +82,8 @@ public final class LevelImportExample
                                                          null,
                                                          TileMap.DEFAULT_TILE_SIZE,
                                                          folder.toFile());
-        final Level level = LevelReader.load(new Resources(new FileProvider(root)),
-                                             new ResourceKey(FOLDER + "/" + report.level().getName()),
-                                             null,
-                                             null);
+        final Resources game = new Resources(new FileProvider(root));
+        final Level level = new LevelLoader(game).load(new ResourceKey(FOLDER + "/" + report.level().getName()));
         return new Result(report, level);
     }
 

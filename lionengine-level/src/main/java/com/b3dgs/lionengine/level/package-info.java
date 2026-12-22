@@ -15,10 +15,28 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * The level format of the engine, {@code lionengine.level} (ADR-0333, ADR-0380, REQ-EDIT-008): the model of a level,
- * a plain immutable record of its size, its tile layers and object layers, its shapes, its properties and the keys of
- * the resources it names; its reader, which checks the whole file and reports each error with the file, the line, the
- * column and the JSON path; and its writer, which writes a model in the one layout of the {@code JsonWriter} of
- * {@code core}. Headless: a level holds no image, no tile map and no object; a game creates them from the model.
+ * The level format of the engine, {@code lionengine.level} (ADR-0333, ADR-0380, REQ-EDIT-008), and what a game makes of
+ * a level: the model, its files and its tile maps.
+ *
+ * <p>
+ * The model is a {@link com.b3dgs.lionengine.level.Level}: a plain immutable record of its size, its tile layers and
+ * object layers, with their objects, shapes, entries, checkpoints and exits (REQ-EDIT-014), its properties and the keys
+ * of the resources it names. It holds no image, no tile map and no object. {@link
+ * com.b3dgs.lionengine.level.LevelReader} checks the whole file and reports each error with the file, the line, the
+ * column and the JSON path; {@link com.b3dgs.lionengine.level.LevelWriter} writes a model in the one layout of the
+ * {@code JsonWriter} of {@code core}.
+ * </p>
+ *
+ * <p>
+ * {@link com.b3dgs.lionengine.level.LevelMaps} creates the tile maps of a level over its tileset files, at once, and
+ * {@link com.b3dgs.lionengine.level.LevelPreload} a little at a time while another level is played, the files read on a
+ * loading worker (REQ-SCENE-009). The objects of the model are created by {@code composition}.
+ * </p>
+ *
+ * <p>
+ * The package also holds the blocks file, {@code lionengine.blocks} (REQ-MAP-025, ADR-0434, ADR-0462): the named {@link
+ * com.b3dgs.lionengine.level.TileBlocks} of a level designer, whose rows are written in the encoding of the rows of a
+ * tile layer. Headless.
+ * </p>
  */
 package com.b3dgs.lionengine.level;

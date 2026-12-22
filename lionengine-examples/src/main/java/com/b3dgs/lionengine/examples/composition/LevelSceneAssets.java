@@ -21,8 +21,8 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ParallaxLayer;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelMaps;
-import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.ValuesCheck;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -68,7 +68,7 @@ final class LevelSceneAssets
 
         images = new ImageCache(resources, textures);
         sheets = new SheetGroup(images);
-        level = LevelReader.load(resources, LevelSceneExample.LEVEL, null, check);
+        level = new LevelLoader(resources).withCheck(check).load(LevelSceneExample.LEVEL);
         maps = LevelMaps.create(level, sheets, resources);
         sky = images.load(HillsFiles.SKY);
         runner = images.load(HillsFiles.HERO);

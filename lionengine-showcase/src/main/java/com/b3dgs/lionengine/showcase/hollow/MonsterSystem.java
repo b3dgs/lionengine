@@ -78,8 +78,6 @@ final class MonsterSystem implements GameSystem
     private final Field field;
     /** The search of the distances to the soldier. */
     private final GridDistances search;
-    /** The distance of each cell to the soldier, in moves. */
-    private final int[] distances;
     /** The steering of the walks. */
     private final Steering steering = new Steering();
     /** The positions of the monsters still alive: those not buried. */
@@ -121,7 +119,6 @@ final class MonsterSystem implements GameSystem
         this.realm = realm;
         field = realm.getField();
         search = new GridDistances(field.getWidth(), field.getHeight());
-        distances = new int[field.getWidth() * field.getHeight()];
         herd = realm.createLivingReader();
     }
 
@@ -367,7 +364,7 @@ final class MonsterSystem implements GameSystem
         final boolean moved = x != preyColumn || y != preyRow;
         if (moved && field.isFree(x, y))
         {
-            search.compute(field, x, y, false, false, distances);
+            search.compute(field, x, y);
             preyColumn = x;
             preyRow = y;
         }
@@ -389,9 +386,9 @@ final class MonsterSystem implements GameSystem
             final int nx = x + NEIGHBOR_X[move];
             final int ny = y + NEIGHBOR_Y[move];
             final boolean open = move < STRAIGHT || field.isFree(nx, y) && field.isFree(x, ny);
-            if (open && field.isFree(nx, ny) && distances[ny * field.getWidth() + nx] < least)
+            if (open && field.isFree(nx, ny) && search.getDistance(nx, ny) < least)
             {
-                least = distances[ny * field.getWidth() + nx];
+                least = search.getDistance(nx, ny);
                 best = move;
             }
         }

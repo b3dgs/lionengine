@@ -14,13 +14,14 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.tilemap;
+package com.b3dgs.lionengine.level;
 
 import java.util.List;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.tilemap.TileBlock;
 
 /**
  * The parameters of a blocks file, declared once: names, types, ranges and requirements, read by
@@ -40,13 +41,13 @@ final class TileBlocksSchema
     /** The parameters of the names of the sides of a block. */
     static final Schema SIDES = new Schema();
     /** The name of the left side. */
-    static final Parameter<String> LEFT = side(TilesetDefinition.LEFT);
+    static final Parameter<String> LEFT = side("left");
     /** The name of the right side. */
-    static final Parameter<String> RIGHT = side(TilesetDefinition.RIGHT);
+    static final Parameter<String> RIGHT = side("right");
     /** The name of the top side. */
-    static final Parameter<String> TOP = side(TilesetDefinition.TOP);
+    static final Parameter<String> TOP = side("top");
     /** The name of the bottom side. */
-    static final Parameter<String> BOTTOM = side(TilesetDefinition.BOTTOM);
+    static final Parameter<String> BOTTOM = side("bottom");
 
     /** The parameters of a block. */
     static final Schema BLOCK = new Schema();

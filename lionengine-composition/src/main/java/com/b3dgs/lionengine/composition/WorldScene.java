@@ -43,8 +43,9 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * Step ({@link #update(double)}, after the input states advanced, {@link GameWiring}): each camera captures its
  * position ({@link Camera#capture()}), the world updates (its systems in their slots, then the flush), the step hook
  * runs, each camera updates with the step (its follow target sampled there), then each background layer advances
- * ({@link ParallaxLayer#advance(double)}). The step hook therefore sees the world after the flush and may change the
- * follow target before the cameras sample it.
+ * ({@link ParallaxLayer#advance(double)}) and the animated tiles of the tile map ({@link TileMap#update(double)},
+ * REQ-MAP-013), which the game does not advance itself. The step hook therefore sees the world after the flush and may
+ * change the follow target before the cameras sample it.
  * </p>
  *
  * <p>
@@ -232,7 +233,7 @@ public final class WorldScene implements Scene
 
     /**
      * Runs one step: the cameras capture, the world updates, the step hook runs, the cameras update, the background
-     * advances.
+     * and the animated tiles of the tile map advance.
      *
      * @param stepSeconds The constant step duration in seconds.
      */
@@ -253,6 +254,10 @@ public final class WorldScene implements Scene
         for (final ParallaxLayer layer : background)
         {
             layer.advance(stepSeconds);
+        }
+        if (map != null)
+        {
+            map.update(stepSeconds);
         }
     }
 

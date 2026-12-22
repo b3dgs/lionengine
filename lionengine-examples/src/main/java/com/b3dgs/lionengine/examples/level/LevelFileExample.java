@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.Unit;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelReader;
@@ -183,10 +184,10 @@ public final class LevelFileExample
      */
     public static Result run(Resources resources, ImageCache cache)
     {
-        final Level level = LevelReader.load(resources, LEVEL, PROPERTIES, CHECK);
+        final Level level = new LevelLoader(resources).withProperties(PROPERTIES).withCheck(CHECK).load(LEVEL);
         final Drawn drawn = Drawn.of(level, resources, cache);
-        final TileLayer ground = (TileLayer) level.layers().get(0);
-        final ObjectLayer things = (ObjectLayer) level.layers().get(1);
+        final TileLayer ground = level.getTileLayer(GROUND);
+        final ObjectLayer things = level.getObjectLayer("things");
         final int timeLimit = TIME_LIMIT.readInt(new Configuration(level.properties()));
 
         final byte[] file = resources.readBytes(LEVEL, JsonReader.DEFAULT_MAX_DOCUMENT_SIZE);

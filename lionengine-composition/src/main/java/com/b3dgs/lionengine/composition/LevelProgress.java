@@ -16,16 +16,11 @@
  */
 package com.b3dgs.lionengine.composition;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
 import com.b3dgs.lionengine.level.LevelEntry;
 import com.b3dgs.lionengine.level.LevelExit;
-import com.b3dgs.lionengine.level.LevelLayer;
-import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.physics.Box;
 
 /**
@@ -98,22 +93,13 @@ public final class LevelProgress
         {
             throw new IllegalArgumentException("Level and entry must not be null");
         }
-        final List<LevelEntry> entries = new ArrayList<>();
-        final List<LevelCheckpoint> foundCheckpoints = new ArrayList<>();
-        final List<LevelExit> foundExits = new ArrayList<>();
-        final List<LevelLayer> layers = level.layers();
-        for (int i = 0; i < layers.size(); i++)
+        this.entry = level.findEntry(entry);
+        if (this.entry == null)
         {
-            if (layers.get(i) instanceof final ObjectLayer objects)
-            {
-                entries.addAll(objects.entries());
-                foundCheckpoints.addAll(objects.checkpoints());
-                foundExits.addAll(objects.exits());
-            }
+            throw new IllegalArgumentException("Level has no entry " + entry);
         }
-        this.entry = findEntry(entries, entry);
-        checkpoints = foundCheckpoints.toArray(new LevelCheckpoint[0]);
-        exits = foundExits.toArray(new LevelExit[0]);
+        checkpoints = level.getCheckpoints().toArray(new LevelCheckpoint[0]);
+        exits = level.getExits().toArray(new LevelExit[0]);
         checkpointAreas = new Box[checkpoints.length];
         for (int i = 0; i < checkpoints.length; i++)
         {
@@ -124,31 +110,6 @@ public final class LevelProgress
         {
             exitAreas[i] = toBox(exits[i].area());
         }
-    }
-
-    /**
-     * Finds an entry by its name.
-     *
-     * @param entries The entries of the level.
-     * @param name The name.
-     * @return The entry.
-     * @throws IllegalArgumentException If no entry has the name.
-     */
-    private static LevelEntry findEntry(List<LevelEntry> entries, String name)
-    {
-        LevelEntry found = null;
-        for (int i = 0; i < entries.size() && found == null; i++)
-        {
-            if (entries.get(i).name().equals(name))
-            {
-                found = entries.get(i);
-            }
-        }
-        if (found == null)
-        {
-            throw new IllegalArgumentException("Level has no entry " + name);
-        }
-        return found;
     }
 
     /**

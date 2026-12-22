@@ -105,8 +105,7 @@ final class LevelLinks
     {
         try
         {
-            final byte[] bytes = resources.readBytes(target, reader.getMaxDocumentSize());
-            final Configuration file = new Configuration(reader.read(bytes, target.path()).asObject());
+            final Configuration file = new Configuration(resources.readJson(target, reader).asObject());
             LevelSchema.KIND.read(file);
             LevelSchema.FILE_VERSION.readInt(file);
             final Set<String> names = new HashSet<>();

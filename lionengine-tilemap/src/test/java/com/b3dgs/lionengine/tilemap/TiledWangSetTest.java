@@ -254,7 +254,7 @@ final class TiledWangSetTest
         final TileMap map = load(json.replace(TiledJson.DATA, "\"data\": [6, 3, 1, 1, 5, 1]"));
         final AutoTileRules rules = map.getTileset().getAutoTileRules();
         final StringBuilder log = new StringBuilder();
-        map.setTileChangedListener((tx, ty, oldTile, newTile) -> log.append(tx)
+        map.addTileChangedListener((tx, ty, oldTile, newTile) -> log.append(tx)
                                                                     .append(',')
                                                                     .append(ty)
                                                                     .append(',')

@@ -51,9 +51,9 @@ import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelEmitter;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelObject;
-import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
@@ -138,7 +138,8 @@ final class LevelGame
     LevelGame(Path folder, TextureStore textures)
     {
         final Resources resources = new Resources(new FileProvider(folder.toFile()));
-        level = LevelReader.load(resources, new ResourceKey(LevelPreviewExample.LEVEL), properties(), null);
+        level = new LevelLoader(resources).withProperties(properties())
+                                          .load(new ResourceKey(LevelPreviewExample.LEVEL));
         camera = new Camera(width, height, width / LevelPreviewExample.PIXELS_PER_METER);
         camera.setPosition(level.width() * level.tileSize() / 2.0, level.height() * level.tileSize() / 2.0);
         camera.capture();

@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.composition.LevelProgress;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelExit;
-import com.b3dgs.lionengine.level.LevelReader;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -48,13 +48,13 @@ import com.b3dgs.lionengine.resources.Resources;
  * </pre>
  *
  * <p>
- * {@link LevelReader#load} checks the links of the exits: the cave is read for its entries and has {@code from-road};
- * the two levels link to each other without a loop. A character of 0.5 m by 1 m arrives by the entry {@code start} and
- * walks right by steps of {@value #STEP} m to {@value #FORWARD_X} m; a {@link LevelProgress} given its box at each step
- * reports the checkpoints reached, {@code post} then {@code bridge}. It walks back to {@value #BACK_X} m: crossing
- * {@code post} again keeps {@code bridge}, the farthest, so after a loss it comes back at {@code bridge}. It walks
- * right again into the exit: the tracker reports it, and the game, not the tracker, performs it: here it loads the cave
- * and tracks the character from the entry the exit names.
+ * {@link LevelLoader#load(com.b3dgs.lionengine.resources.ResourceKey)} checks the links of the exits: the cave is read
+ * for its entries and has {@code from-road}; the two levels link to each other without a loop. A character of 0.5 m by
+ * 1 m arrives by the entry {@code start} and walks right by steps of {@value #STEP} m to {@value #FORWARD_X} m; a
+ * {@link LevelProgress} given its box at each step reports the checkpoints reached, {@code post} then {@code bridge}.
+ * It walks back to {@value #BACK_X} m: crossing {@code post} again keeps {@code bridge}, the farthest, so after a loss
+ * it comes back at {@code bridge}. It walks right again into the exit: the tracker reports it, and the game, not the
+ * tracker, performs it: here it loads the cave and tracks the character from the entry the exit names.
  * </p>
  *
  * @since 11.0.0
@@ -141,7 +141,7 @@ public final class CheckpointExample
      */
     public static Result run(Resources resources, Log log)
     {
-        final Level road = LevelReader.load(resources, ROAD, null, null);
+        final Level road = new LevelLoader(resources).load(ROAD);
         final LevelProgress progress = new LevelProgress(road, "start");
         final Box box = new Box();
         final List<String> reached = new ArrayList<>();
@@ -154,7 +154,7 @@ public final class CheckpointExample
         final int order = progress.getOrder();
         final LevelExit exit = walk(progress, box, BACK_X, end, reached);
 
-        final Level cave = LevelReader.load(resources, exit.level(), null, null);
+        final Level cave = new LevelLoader(resources).load(exit.level());
         final LevelProgress arrived = new LevelProgress(cave, exit.entry());
         log.log(LogLevel.INFO, "Checkpoints reached: " + String.join(", ", reached));
         log.log(LogLevel.INFO, "Restart after walking back:", restartX);

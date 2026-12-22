@@ -104,7 +104,7 @@ final class TileMapAutoTileBenchmarkTest
         }
         map.getTileset().setAutoTileRules(BlobTiles.createRules());
         final long[] notified = new long[1];
-        map.setTileChangedListener((tx, ty, oldTile, newTile) -> notified[0]++);
+        map.addTileChangedListener((tx, ty, oldTile, newTile) -> notified[0]++);
         final int[] random = map.getCells().clone();
 
         final double fromRandom = median(map, random);
@@ -166,7 +166,7 @@ final class TileMapAutoTileBenchmarkTest
         }
         map.getTileset().setAutoTileRules(TerrainTiles.createRules(true, false));
         final long[] notified = new long[1];
-        map.setTileChangedListener((tx, ty, oldTile, newTile) -> notified[0]++);
+        map.addTileChangedListener((tx, ty, oldTile, newTile) -> notified[0]++);
         final int[] random = map.getCells().clone();
 
         final double fromRandom = median(map, random);

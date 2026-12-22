@@ -14,12 +14,14 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.tilemap;
+package com.b3dgs.lionengine.level;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.physics.TileSides;
+import com.b3dgs.lionengine.tilemap.TileBlock;
+import com.b3dgs.lionengine.tilemap.TileClasses;
 
 /**
  * Writes a blocks file of the engine ({@value TileBlocksLoader#FORMAT}, version {@value TileBlocksLoader#VERSION}),
@@ -64,7 +66,7 @@ public final class TileBlocksWriter
      */
     public byte[] write(TileBlocks blocks)
     {
-        TiledMapLoader.checkNotNull(blocks, "Blocks");
+        LevelChecks.checkNotNull(blocks, "Blocks");
         writer.reset();
         writer.beginObject();
         writer.name(Configuration.FORMAT).value(TileBlocksLoader.FORMAT);
@@ -129,11 +131,22 @@ public final class TileBlocksWriter
         {
             for (int bx = 0; bx < width; bx++)
             {
-                row[bx] = marks ? block.getMarks(bx, by) : block.getValue(bx, by);
+                row[bx] = marks ? block.getMarks(bx, by) : pack(block.getValue(bx, by));
             }
-            writer.value(TileBlockRows.encode(row, 0, width, marks));
+            writer.value(marks ? MarkRows.encode(row, 0, width) : TileRows.encode(row, 0, width));
         }
         writer.endArray();
+    }
+
+    /**
+     * Returns the packed cell of a value of a block.
+     *
+     * @param value The value, a tile and its orientation ({@link TileClasses}).
+     * @return The packed cell.
+     */
+    private static int pack(int value)
+    {
+        return TileRows.pack(TileClasses.tileOf(value), TileClasses.orientationOf(value));
     }
 
     /**

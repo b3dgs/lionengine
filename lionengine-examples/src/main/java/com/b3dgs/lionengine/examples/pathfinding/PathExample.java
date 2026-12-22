@@ -69,8 +69,14 @@ public final class PathExample
      */
     public static int[] run()
     {
+        final GridDistances search = new GridDistances(WIDTH, HEIGHT);
+        search.setWrap(true, false);
+        search.compute(new TextMaze(), TARGET_X, TARGET_Y);
         final int[] distances = new int[WIDTH * HEIGHT];
-        new GridDistances(WIDTH, HEIGHT).compute(new TextMaze(), TARGET_X, TARGET_Y, true, false, distances);
+        for (int i = 0; i < distances.length; i++)
+        {
+            distances[i] = search.getDistance(i % WIDTH, i / WIDTH);
+        }
         return distances;
     }
 

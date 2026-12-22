@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The check of the links of the exits of a level file, as {@code LevelReader.load} checks them (REQ-EDIT-015,
+ * The check of the links of the exits of a level file, as {@code LevelLoader.load} checks them (REQ-EDIT-015,
  * ADR-0436): the target level of each exit is read from the resources of the file, for its entries only, once per key,
  * and must have the entry of the exit; an exit to the level itself is checked against its own entries. A target that
  * cannot be read is an error located at the {@code level} of the exit, an entry the target lacks an error located at
@@ -72,17 +72,9 @@ final class ExitLinks
     static Set<String> entries(Level level)
     {
         final Set<String> names = new HashSet<>();
-        final List<LevelLayer> layers = level.layers();
-        for (int i = 0; i < layers.size(); i++)
+        for (final LevelEntry entry : level.getEntries())
         {
-            if (layers.get(i) instanceof final ObjectLayer objects)
-            {
-                final List<LevelEntry> entries = objects.entries();
-                for (int j = 0; j < entries.size(); j++)
-                {
-                    names.add(entries.get(j).name());
-                }
-            }
+            names.add(entry.name());
         }
         return names;
     }

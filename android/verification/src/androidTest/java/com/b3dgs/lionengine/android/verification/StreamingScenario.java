@@ -44,10 +44,9 @@ import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelExit;
 import com.b3dgs.lionengine.level.LevelLayer;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelPreload;
-import com.b3dgs.lionengine.level.LevelReader;
-import com.b3dgs.lionengine.level.LevelRequest;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.ValuesCheck;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -260,7 +259,7 @@ final class StreamingScenario
         cache = new ImageCache(resources, textures);
         group = new SheetGroup(cache);
         change = new LevelChange(world, builder, collision, GROUND);
-        level = LevelReader.load(resources, FIRST, null, check);
+        level = new LevelLoader(resources).withCheck(check).load(FIRST);
         maps = LevelMaps.create(level, group, resources);
         ids = builder.build(level);
         collision.setShapeQuery(maps.getMap(GROUND));
@@ -573,7 +572,8 @@ final class StreamingScenario
             frame++;
             if (frame == START_FRAME)
             {
-                preload = LevelPreload.start(new LevelRequest(resources, SECOND, null, check),
+                preload = LevelPreload.start(new LevelLoader(resources).withCheck(check),
+                                             SECOND,
                                              cache,
                                              group,
                                              workers,

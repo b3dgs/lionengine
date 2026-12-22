@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.level;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -35,6 +36,12 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * levels, as read: the game reads them through its parameters ({@code new Configuration(level.properties())}); read
  * from a level file, they are its JSON object, located in the file. Two levels are equal when their properties have the
  * same content.
+ * </p>
+ *
+ * <p>
+ * A game finds what it needs by the lookups ({@link #getTileLayer(String)}, {@link #findEntry(String)},
+ * {@link #getCheckpoints()}, {@link #getExits()}) rather than by walking the layers; each makes a new list, so a game
+ * keeps the result instead of asking for it at each step (ADR-0462).
  * </p>
  *
  * <p>
@@ -70,13 +77,13 @@ public record Level(int width,
      * @param properties The values of the level properties, kept as given; {@code null} for none, an empty object.
      * @param references The resources the level names; {@code null} for none, {@link LevelReferences#NONE}.
      * @throws IllegalArgumentException If a dimension is below {@code 1}, a layer would have more than
-     *             {@link Integer#MAX_VALUE} cells, the tile size is not positive and finite, the layers or one of them
+     *             {@link TileMap#MAX_CELLS} cells, the tile size is not positive and finite, the layers or one of them
      *             is {@code null}, two layers have the same name, a tile layer is not of the size of the level, two
      *             entries have the same name or two checkpoints the same order (REQ-EDIT-014).
      */
     public Level
     {
-        if (width < 1 || height < 1 || (long) width * height > Integer.MAX_VALUE)
+        if (width < 1 || height < 1 || (long) width * height > TileMap.MAX_CELLS)
         {
             throw new IllegalArgumentException("Invalid size of a level: " + width + " x " + height);
         }
@@ -95,6 +102,183 @@ public record Level(int width,
         {
             references = LevelReferences.NONE;
         }
+    }
+
+    /**
+     * Returns the tile layers.
+     *
+     * @return The tile layers, in drawing order from the bottom; a new list.
+     * @since 11.0.0
+     */
+    public List<TileLayer> getTileLayers()
+    {
+        final List<TileLayer> found = new ArrayList<>();
+        for (int i = 0; i < layers.size(); i++)
+        {
+            if (layers.get(i) instanceof final TileLayer tiles)
+            {
+                found.add(tiles);
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Returns the object layers.
+     *
+     * @return The object layers, in the order of the layers; a new list.
+     * @since 11.0.0
+     */
+    public List<ObjectLayer> getObjectLayers()
+    {
+        final List<ObjectLayer> found = new ArrayList<>();
+        for (int i = 0; i < layers.size(); i++)
+        {
+            if (layers.get(i) instanceof final ObjectLayer objects)
+            {
+                found.add(objects);
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Returns the tile layer of a name.
+     *
+     * @param name The name.
+     * @return The tile layer.
+     * @throws IllegalArgumentException If the level has no tile layer of that name (an object layer included).
+     * @since 11.0.0
+     */
+    public TileLayer getTileLayer(String name)
+    {
+        if (findLayer(name) instanceof final TileLayer tiles)
+        {
+            return tiles;
+        }
+        throw new IllegalArgumentException("No tile layer: " + name);
+    }
+
+    /**
+     * Returns the object layer of a name.
+     *
+     * @param name The name.
+     * @return The object layer.
+     * @throws IllegalArgumentException If the level has no object layer of that name (a tile layer included).
+     * @since 11.0.0
+     */
+    public ObjectLayer getObjectLayer(String name)
+    {
+        if (findLayer(name) instanceof final ObjectLayer objects)
+        {
+            return objects;
+        }
+        throw new IllegalArgumentException("No object layer: " + name);
+    }
+
+    /**
+     * Finds the layer of a name.
+     *
+     * @param name The name.
+     * @return The layer, {@code null} if the level has none of that name.
+     */
+    private LevelLayer findLayer(String name)
+    {
+        LevelLayer found = null;
+        for (int i = 0; i < layers.size() && found == null; i++)
+        {
+            if (layers.get(i).name().equals(name))
+            {
+                found = layers.get(i);
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Returns the objects of every object layer: the order the objects of a level are created in.
+     *
+     * @return The objects, layer after layer, each in the order of the file; a new list.
+     * @since 11.0.0
+     */
+    public List<LevelObject> getObjects()
+    {
+        final List<LevelObject> found = new ArrayList<>();
+        for (final ObjectLayer layer : getObjectLayers())
+        {
+            found.addAll(layer.objects());
+        }
+        return found;
+    }
+
+    /**
+     * Returns the entries of every object layer.
+     *
+     * @return The entries, of unique names, layer after layer, each in the order of the file; a new list.
+     * @since 11.0.0
+     */
+    public List<LevelEntry> getEntries()
+    {
+        final List<LevelEntry> found = new ArrayList<>();
+        for (final ObjectLayer layer : getObjectLayers())
+        {
+            found.addAll(layer.entries());
+        }
+        return found;
+    }
+
+    /**
+     * Finds the entry of a name, the one an exit or a new game names.
+     *
+     * @param name The name.
+     * @return The entry, {@code null} if the level has none of that name.
+     * @since 11.0.0
+     */
+    public LevelEntry findEntry(String name)
+    {
+        LevelEntry found = null;
+        final List<LevelEntry> entries = getEntries();
+        for (int i = 0; i < entries.size() && found == null; i++)
+        {
+            if (entries.get(i).name().equals(name))
+            {
+                found = entries.get(i);
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Returns the checkpoints of every object layer, by their order.
+     *
+     * @return The checkpoints, of unique orders, from the smallest order; a new list.
+     * @since 11.0.0
+     */
+    public List<LevelCheckpoint> getCheckpoints()
+    {
+        final List<LevelCheckpoint> found = new ArrayList<>();
+        for (final ObjectLayer layer : getObjectLayers())
+        {
+            found.addAll(layer.checkpoints());
+        }
+        found.sort((a, b) -> Integer.compare(a.order(), b.order()));
+        return found;
+    }
+
+    /**
+     * Returns the exits of every object layer.
+     *
+     * @return The exits, layer after layer, each in the order of the file; a new list.
+     * @since 11.0.0
+     */
+    public List<LevelExit> getExits()
+    {
+        final List<LevelExit> found = new ArrayList<>();
+        for (final ObjectLayer layer : getObjectLayers())
+        {
+            found.addAll(layer.exits());
+        }
+        return found;
     }
 
     /**

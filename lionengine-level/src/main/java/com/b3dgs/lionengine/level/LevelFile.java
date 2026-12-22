@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
  * The reading of the root of a level file: its header, its size, its layers, its properties and its references, each
@@ -71,11 +72,11 @@ final class LevelFile
         LevelSchema.FILE_VERSION.readInt(file);
         final int width = LevelSchema.WIDTH.readInt(file);
         final int height = LevelSchema.HEIGHT.readInt(file);
-        if ((long) width * height > Integer.MAX_VALUE)
+        if ((long) width * height > TileMap.MAX_CELLS)
         {
             throw file.createError(LevelSchema.HEIGHT.getName(),
                                    ERROR_CELLS + width + " x " + height + " cells, above the limit of "
-                                                                 + Integer.MAX_VALUE + " cells of a tile layer");
+                                                                 + TileMap.MAX_CELLS + " cells of a tile layer");
         }
         final double tileSize = LevelSchema.TILE_SIZE.readDouble(file);
         final LevelPlaces places = new LevelPlaces();

@@ -18,8 +18,11 @@ package com.b3dgs.lionengine.pathfinding;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.lang.ref.WeakReference;
 
 import org.junit.jupiter.api.Test;
 
@@ -474,14 +477,14 @@ final class GridPathFinderTest
         final GridPath path = find(new CostTextGrid("..."), GridMoves.FOUR, 0, 0, 2, 0);
 
         assertEquals(3, path.getCapacity());
-        assertThrows(IllegalArgumentException.class, () -> path.getX(3));
-        assertThrows(IllegalArgumentException.class, () -> path.getY(-1));
+        assertThrows(IndexOutOfBoundsException.class, () -> path.getX(3));
+        assertThrows(IndexOutOfBoundsException.class, () -> path.getY(-1));
 
         path.clear();
 
         assertEquals(0, path.getLength());
         assertEquals(0.0, path.getCost(), 0.0);
-        assertThrows(IllegalArgumentException.class, () -> path.getX(0));
+        assertThrows(IndexOutOfBoundsException.class, () -> path.getX(0));
     }
 
     /**
@@ -663,5 +666,53 @@ final class GridPathFinderTest
         {
             return costs[y * width + x];
         }
+    }
+
+    /**
+     * A search that ended, in one call or in several, keeps neither its grid nor its path: the
+     * finder does not hold the map of a closed scene.
+     */
+    @Test
+    void testEndedSearchKeepsNothing()
+    {
+        final GridPathFinder finder = new GridPathFinder(3, 1, GridMoves.FOUR);
+
+        assertCollected(endedSearch(finder, GridPathFinder.UNLIMITED));
+        assertCollected(endedSearch(finder, 1));
+        assertFalse(finder.isSearching());
+    }
+
+    /**
+     * Runs a search to its end on a grid of its own.
+     *
+     * @param finder The search.
+     * @param budget The budget of each call.
+     * @return A weak reference to the grid.
+     */
+    private static WeakReference<CostGrid> endedSearch(GridPathFinder finder, int budget)
+    {
+        final CostGrid grid = new CostTextGrid("...");
+        final GridPath path = new GridPath(3);
+        SearchResult result = finder.search(grid, 0, 0, new GoalArea(2, 0, 1, 1, GoalReach.INSIDE), budget, path);
+        while (result == SearchResult.IN_PROGRESS)
+        {
+            result = finder.resume();
+        }
+        assertEquals(SearchResult.FOUND, result);
+        return new WeakReference<>(grid);
+    }
+
+    /**
+     * Checks that an object is garbage collected.
+     *
+     * @param reference The reference to the object.
+     */
+    private static void assertCollected(WeakReference<?> reference)
+    {
+        for (int i = 0; i < 50 && reference.get() != null; i++)
+        {
+            System.gc();
+        }
+        assertNull(reference.get());
     }
 }

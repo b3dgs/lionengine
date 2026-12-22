@@ -114,7 +114,7 @@ final class TileMapAutoTileTest
     private TileMap createMap(int width, int height)
     {
         final TileMap created = new TileMap(group, TILES, width, height);
-        created.setTileChangedListener(this::onChange);
+        created.addTileChangedListener(this::onChange);
         return created;
     }
 
@@ -637,7 +637,7 @@ final class TileMapAutoTileTest
     void testRefusedFromListenerAndClosed()
     {
         final int[] refused = new int[1];
-        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        map.addTileChangedListener((tx, ty, oldTile, newTile) ->
         {
             assertThrows(IllegalStateException.class, () -> map.autoTile());
             assertThrows(IllegalStateException.class, () -> map.autoTile(0, 0, 1, 1));
@@ -668,20 +668,21 @@ final class TileMapAutoTileTest
             map.set(tx, 0, 5);
         }
         final IllegalStateException failure = new IllegalStateException("listener");
-        map.setTileChangedListener((tx, ty, oldTile, newTile) ->
+        final TileChangedListener failing = (tx, ty, oldTile, newTile) ->
         {
             if (tx == 1)
             {
                 throw failure;
             }
-        });
+        };
+        map.addTileChangedListener(failing);
 
         assertSame(failure, assertThrows(IllegalStateException.class, () -> map.autoTile()));
 
         assertEquals(1, map.get(0, 0));
         assertEquals(1, map.get(1, 0));
         assertEquals(5, map.get(2, 0));
-        map.setTileChangedListener(null);
+        map.removeTileChangedListener(failing);
         map.autoTile();
         assertEquals(1, map.get(2, 0));
     }

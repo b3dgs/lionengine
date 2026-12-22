@@ -26,7 +26,6 @@ import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -122,23 +121,20 @@ final class LevelMode
      */
     static int[] locate(Level level, long index)
     {
-        final List<LevelLayer> layers = level.layers();
+        final List<ObjectLayer> layers = level.getObjectLayers();
         long rest = index;
         int[] found = null;
         for (int i = 0; found == null && rest >= 0 && i < layers.size(); i++)
         {
-            if (layers.get(i) instanceof final ObjectLayer layer)
+            final int count = layers.get(i).objects().size();
+            if (rest < count)
             {
-                final int count = layer.objects().size();
-                if (rest < count)
+                found = new int[]
                 {
-                    found = new int[]
-                    {
-                        i, (int) rest
-                    };
-                }
-                rest -= count;
+                    level.layers().indexOf(layers.get(i)), (int) rest
+                };
             }
+            rest -= count;
         }
         return found;
     }
@@ -459,11 +455,10 @@ final class LevelMode
         {
             try
             {
-                final Level level = getEdits().getLevel();
-                final int[] place = locate(level, index);
-                if (place != null)
+                final List<LevelObject> objects = getEdits().getLevel().getObjects();
+                if (index >= 0 && index < objects.size())
                 {
-                    label = describe(((ObjectLayer) level.layers().get(place[0])).objects().get(place[1]));
+                    label = describe(objects.get((int) index));
                 }
             }
             catch (final DefinitionException exception)
@@ -614,7 +609,7 @@ final class LevelMode
     private OperationGroup move(LevelEdits level, long index, double dx, double dy)
     {
         final int[] place = find(level, index);
-        final LevelObject object = ((ObjectLayer) level.getLevel().layers().get(place[0])).objects().get(place[1]);
+        final LevelObject object = level.getLevel().getObjects().get((int) index);
         return level.moveObject(place[0], place[1], object.x() + dx, object.y() + dy);
     }
 
@@ -642,20 +637,12 @@ final class LevelMode
      */
     private OperationGroup place(LevelEdits level, LevelObject definition)
     {
-        final List<LevelLayer> layers = level.getLevel().layers();
-        int last = -1;
-        for (int i = 0; i < layers.size(); i++)
-        {
-            if (layers.get(i) instanceof ObjectLayer)
-            {
-                last = i;
-            }
-        }
-        if (last < 0)
+        final List<ObjectLayer> layers = level.getLevel().getObjectLayers();
+        if (layers.isEmpty())
         {
             throw new IllegalArgumentException("No object layer in the level: " + key.path());
         }
-        return level.addObject(last,
+        return level.addObject(level.getLevel().layers().indexOf(layers.get(layers.size() - 1)),
                                new LevelObject(definition.file(),
                                                definition.id(),
                                                definition.name(),

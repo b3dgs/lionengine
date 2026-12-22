@@ -241,12 +241,12 @@ public final class LdtkLevelExample
             final LdtkEntity door = level.getObjects("Door").get(0);
             final LdtkEntity chest = level.getObjects("Chest").get(0);
             return new Entities(level.getObjects("Start").get(0),
-                               Double.parseDouble(bat.getField("speed", "1.0")),
+                               bat.getDouble("speed", 1.0),
                                bat.arrays().get("path"),
-                               level.getObject(door.getField("lever", "")).identifier(),
-                               Boolean.parseBoolean(door.getField("locked", "false")),
-                               chest.getField("loot", "None"),
-                               Integer.parseInt(chest.getField("icon", "-1")));
+                               level.getObject(door.getProperty("lever", "")).identifier(),
+                               door.getBoolean("locked", false),
+                               chest.getProperty("loot", "None"),
+                               chest.getInt("icon", -1));
         }
     }
 }

@@ -96,7 +96,7 @@ final class TilesetReader
         }
         final ResourceKey image = readKey(root, TilesetSchema.IMAGE.getName(), TilesetSchema.IMAGE.read(root));
         root.checkAllRead();
-        return new TilesetDefinition(image, grid, tiles, rulesKey, rules);
+        return new TilesetDefinition(image, grid, tiles, rulesKey, rules, root);
     }
 
     /**

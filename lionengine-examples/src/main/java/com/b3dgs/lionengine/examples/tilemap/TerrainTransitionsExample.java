@@ -106,7 +106,7 @@ public final class TerrainTransitionsExample
 
         // Update phase: the listener counts the changes of each call.
         final int[] changes = new int[1];
-        map.setTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
+        map.addTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
         map.autoTile();
         final int tiled = changes[0];
         changes[0] = 0;

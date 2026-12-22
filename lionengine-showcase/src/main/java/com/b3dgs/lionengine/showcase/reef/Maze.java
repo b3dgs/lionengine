@@ -251,11 +251,9 @@ public final class Maze
     /** Tiles of the house, the nearest to its center first. */
     private final int[] rooms;
     /** Distance of each tile to the exit, through the door. */
-    private final int[] toExit = new int[SIZE];
+    private final GridDistances toExit = new GridDistances(WIDTH, HEIGHT);
     /** Distance of each tile to the center of the house, through the door. */
-    private final int[] toHome = new int[SIZE];
-    /** Breadth-first search of the distances. */
-    private final GridDistances search = new GridDistances(WIDTH, HEIGHT);
+    private final GridDistances toHome = new GridDistances(WIDTH, HEIGHT);
 
     /**
      * Reads a layout.
@@ -363,7 +361,7 @@ public final class Maze
         {
             for (int tile = 0; tile < SIZE; tile++)
             {
-                if (cells[tile] == ROOM && toHome[tile] == distance)
+                if (cells[tile] == ROOM && toHome.getDistance(getX(tile), getY(tile)) == distance)
                 {
                     tiles[count] = tile;
                     count++;
@@ -379,9 +377,10 @@ public final class Maze
      * @param target The target.
      * @param out The distances, {@link #FAR} where the target cannot be reached.
      */
-    private void distances(int target, int[] out)
+    private void distances(int target, GridDistances out)
     {
-        search.compute(new HouseGrid(), getX(target), getY(target), true, false, out);
+        out.setWrap(true, false);
+        out.compute(new HouseGrid(), getX(target), getY(target));
     }
 
     /**
@@ -534,7 +533,7 @@ public final class Maze
      */
     int getDistanceToExit(int tile)
     {
-        return toExit[tile];
+        return toExit.getDistance(getX(tile), getY(tile));
     }
 
     /**
@@ -545,7 +544,7 @@ public final class Maze
      */
     int getDistanceToHome(int tile)
     {
-        return toHome[tile];
+        return toHome.getDistance(getX(tile), getY(tile));
     }
 
     /**

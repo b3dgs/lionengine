@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.level;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,10 +30,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.graphics.Animation;
+import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -363,13 +366,15 @@ final class LevelMapsTest
 
     /**
      * The own marks of the cells of a map, written to a layer, give the marks of the map created from it; a layer
-     * without marks gives none (REQ-MAP-023, ADR-0424).
+     * without marks gives marks without any own mark (REQ-MAP-023, ADR-0424, ADR-0462).
      */
     @Test
     void testMarks()
     {
         final LevelMaps maps = LevelMaps.create(full(), group, resources);
-        assertNull(maps.getMarks("ground"));
+        assertEquals(0, maps.getMarks("ground").getOwn(0, 0));
+        assertTrue(maps.hasMap("ground"));
+        assertFalse(maps.hasMap("things"));
         assertThrows(IllegalArgumentException.class, () -> maps.getMarks("things"));
         final TileMarks marks = new TileMarks(maps.getMap("ground"));
         marks.set(0, 0, 1);
@@ -395,6 +400,57 @@ final class LevelMapsTest
         maps.close();
         again.close();
         assertThrows(IllegalStateException.class, () -> TileLayer.ofMarks("ground", LevelTilesetsTest.TILESET, read));
+    }
+
+    /**
+     * A layer whose tiles have marks and whose cells have none of their own has marks too, those of its tiles, the
+     * same at each call; every layer has its marks (REQ-MAP-023, ADR-0424, ADR-0462).
+     */
+    @Test
+    void testMarksOfTiles()
+    {
+        provider.put(LevelTilesetsTest.TILESET,
+                     ("{\"format\": \"lionengine.tileset\", \"version\": 1, \"image\": \"levels/tiles.png\", "
+                      + "\"cellWidth\": 16, \"cellHeight\": 16, \"columns\": 8, \"rows\": 1, "
+                      + "\"tiles\": [{\"tile\": 1, \"marks\": [3]}]}").getBytes(StandardCharsets.UTF_8));
+        final TileLayer layer = new TileLayer("ground", LevelTilesetsTest.TILESET, 2, 1, new int[] {0, 1}, null);
+        assertFalse(layer.hasMarks());
+
+        final LevelMaps maps = LevelMaps.create(new Level(2, 1, 1.0, List.of(layer), null, null), group, resources);
+        final TileMarks marks = maps.getMarks("ground");
+
+        assertEquals(0, marks.get(0, 0));
+        assertEquals(1 << 3, marks.get(1, 0));
+        assertEquals(0, marks.getOwn(1, 0));
+        assertSame(marks, maps.getMarks("ground"));
+        maps.close();
+    }
+
+    /**
+     * The step advances the animated tiles of every map, each on its own clock; a step that is not valid or a closed
+     * map is refused (REQ-MAP-013, ADR-0462).
+     */
+    @Test
+    void testUpdate()
+    {
+        final LevelMaps maps = LevelMaps.create(full(), group, resources);
+        final TileMap map = maps.getMap("ground");
+        map.getTileset().setAnimation(0, new Animation(new int[] {1, 2}, 0.5, AnimationLoop.LOOP));
+        map.set(0, 0, 0);
+        final CommandBuffer commands = new CommandBuffer(CELL, CELL, 1);
+        map.setRenderMargin(0);
+
+        maps.update(0.25);
+        map.render(commands, 0, 0, CELL, CELL);
+        assertEquals(CELL, commands.getSourceX(0));
+        maps.update(0.25);
+        commands.clear();
+        map.render(commands, 0, 0, CELL, CELL);
+        assertEquals(2 * CELL, commands.getSourceX(0));
+
+        assertThrows(IllegalArgumentException.class, () -> maps.update(-1.0));
+        maps.close();
+        assertThrows(IllegalStateException.class, () -> maps.update(0.25));
     }
 
     /**

@@ -141,7 +141,7 @@ public final class GoHomeExample
     private static double[] points(CostField field)
     {
         int length = 1;
-        for (int cell = field.getNext(START_X, START_Y); cell != CostField.NONE; cell = next(field, cell))
+        for (int cell = field.getNext(START_X, START_Y); cell != CostField.NONE; cell = field.getNext(cell))
         {
             length++;
         }
@@ -151,21 +151,9 @@ public final class GoHomeExample
         {
             points[i * 2] = GroupMoveExample.toMeters(cell % WIDTH);
             points[i * 2 + 1] = GroupMoveExample.toMeters(cell / WIDTH);
-            cell = next(field, cell);
+            cell = field.getNext(cell);
         }
         return points;
-    }
-
-    /**
-     * Returns the next cell of a cell of the field.
-     *
-     * @param field The field.
-     * @param cell The cell, as {@code y * WIDTH + x}.
-     * @return The next cell, {@link CostField#NONE} on a goal cell.
-     */
-    private static int next(CostField field, int cell)
-    {
-        return field.getNext(cell % WIDTH, cell / WIDTH);
     }
 
     /**

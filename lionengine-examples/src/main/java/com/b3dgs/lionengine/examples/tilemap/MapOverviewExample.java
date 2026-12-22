@@ -182,8 +182,8 @@ public final class MapOverviewExample
     {
         final int[] forestColors = TileMapOverview.getMeanColors(forest);
         forestColors[TREE] = TREE_COLOR;
-        return TileMapOverview.create(textures,
-                                      List.of(ground, water, forest),
+        return TileMapOverview.create(List.of(ground, water, forest),
+                                      textures,
                                       List.of(TileMapOverview.getMeanColors(ground),
                                               TileMapOverview.getMeanColors(water),
                                               forestColors));

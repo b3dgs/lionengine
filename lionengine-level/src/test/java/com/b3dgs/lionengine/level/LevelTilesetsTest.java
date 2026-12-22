@@ -258,11 +258,9 @@ final class LevelTilesetsTest
         provider.put(TILESET, tileset(16, 16, 6));
         final Resources resources = new Resources(provider);
 
+        final LevelLoader levels = new LevelLoader(resources).withProperties(LevelReaderPropertiesTest.TIME);
         final DefinitionException error = assertThrows(DefinitionException.class,
-                                                       () -> LevelReader.load(resources,
-                                                                              key,
-                                                                              LevelReaderPropertiesTest.TIME,
-                                                                              null));
+                                                       () -> levels.load(key));
 
         assertEquals("$.layers[0].rows[2]", error.getPath());
         assertEquals(0, provider.getUnclosed());

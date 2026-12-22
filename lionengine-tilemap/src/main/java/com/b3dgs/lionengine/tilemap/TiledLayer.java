@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.tilemap;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.InflaterInputStream;
 
@@ -90,6 +92,10 @@ final class TiledLayer
     private static final int BYTE_MASK = 0xFF;
     /** Size of the read buffer in bytes, a multiple of {@link #GID_BYTES}. */
     private static final int BUFFER_SIZE = 4096;
+    /** The most bytes a byte of deflate data, zlib or gzip, gives: 258 bytes for 2 bits. */
+    private static final long MAX_RATIO = 1032L;
+    /** Start of the message of data too short. */
+    private static final String ERROR_SHORT = "Layer data shorter than ";
     /** Message part of a cell. */
     private static final String AT_CELL = " at cell ";
     /** Message part of a number of cells. */
@@ -111,20 +117,22 @@ final class TiledLayer
     private final int[] cells;
 
     /**
-     * Reads and decodes a tile layer.
+     * Reads and decodes the tile layers of a map.
      *
-     * @param configuration The layer object.
-     * @param width The width of the map in tiles.
-     * @param height The height of the map in tiles, {@code width * height} at most {@link Integer#MAX_VALUE}.
-     * @param ranges The ranges of global tile ids of the tilesets of the map, each of at most
-     *            {@link TileMap#MAX_TILES} tiles.
-     * @param square {@code true} if the tiles of the map are square, so that the diagonal flag is accepted.
-     * @return The layer, its cells decoded.
-     * @throws DefinitionException If the layer is not valid, or its cells use two tilesets.
+     * @param map The map.
+     * @param ranges The ranges of global tile ids of its tilesets.
+     * @return The layers, in the order of the file.
+     * @throws DefinitionException If a layer is not valid, or its cells use two tilesets.
      */
-    static TiledLayer decode(Configuration configuration, int width, int height, TiledRanges ranges, boolean square)
+    static List<TiledLayer> read(TiledMap map, TiledRanges ranges)
     {
-        return new TiledLayer(configuration, width, height, ranges, square);
+        final boolean square = map.getTileWidth() == map.getTileHeight();
+        final List<TiledLayer> layers = new ArrayList<>();
+        for (final Configuration layer : map.getTileLayers())
+        {
+            layers.add(new TiledLayer(layer, map.getWidth(), map.getHeight(), ranges, square));
+        }
+        return layers;
     }
 
     /**
@@ -132,7 +140,7 @@ final class TiledLayer
      *
      * @param configuration The layer object.
      * @param width The width of the map in tiles.
-     * @param height The height of the map in tiles, {@code width * height} at most {@link Integer#MAX_VALUE}.
+     * @param height The height of the map in tiles, {@code width * height} at most {@link TileMap#MAX_CELLS}.
      * @param ranges The ranges of global tile ids of the tilesets of the map, each of at most
      *            {@link TileMap#MAX_TILES} tiles.
      * @param square {@code true} if the tiles of the map are square, so that the diagonal flag is accepted.
@@ -151,14 +159,21 @@ final class TiledLayer
         checkSize(HEIGHT_FIELD, height);
         final String encoding = configuration.getString(ENCODING, CSV);
         final String compression = configuration.getString(COMPRESSION, NONE);
-        cells = new int[width * height];
+        final int count = width * height;
         if (CSV.equals(encoding))
         {
             if (!NONE.equals(compression))
             {
                 throw configuration.createError(COMPRESSION, "Compression needs the base64 encoding: " + compression);
             }
-            readArray(configuration.getArray(DATA));
+            final JsonArray data = configuration.getArray(DATA);
+            if (data.size() != count)
+            {
+                throw configuration.createError(DATA,
+                                                "Wrong number of cells: " + data.size() + ", expected " + count);
+            }
+            cells = new int[count];
+            readArray(data);
         }
         else if (BASE64.equals(encoding))
         {
@@ -166,7 +181,10 @@ final class TiledLayer
             {
                 throw configuration.createError(COMPRESSION, "Unsupported compression: " + compression);
             }
-            readBase64(compression);
+            final byte[] bytes = readBase64();
+            checkLength(bytes.length, compression, count);
+            cells = new int[count];
+            readBytes(bytes, compression);
         }
         else
         {
@@ -215,16 +233,11 @@ final class TiledLayer
     /**
      * Reads the cells of a JSON array.
      *
-     * @param data The array of global tile ids.
-     * @throws DefinitionException If the number of values or a value is not valid.
+     * @param data The array of global tile ids, one per cell.
+     * @throws DefinitionException If a value is not valid.
      */
     private void readArray(JsonArray data)
     {
-        if (data.size() != cells.length)
-        {
-            throw configuration.createError(DATA,
-                                            "Wrong number of cells: " + data.size() + ", expected " + cells.length);
-        }
         for (int i = 0; i < cells.length; i++)
         {
             final JsonValue value = data.get(i);
@@ -233,22 +246,50 @@ final class TiledLayer
     }
 
     /**
-     * Reads the cells of base64 data, compressed or not.
+     * Reads the bytes of base64 data.
      *
-     * @param compression The compression: none, zlib or gzip.
-     * @throws DefinitionException If the base64 text, the compressed data or a value is not valid.
+     * @return The bytes, compressed or not.
+     * @throws DefinitionException If the data is not a base64 text.
      */
-    private void readBase64(String compression)
+    private byte[] readBase64()
     {
-        final byte[] bytes;
         try
         {
-            bytes = Base64Decoder.decode(configuration.getString(DATA));
+            return Base64Decoder.decode(configuration.getString(DATA));
         }
         catch (final IllegalArgumentException exception)
         {
             throw error("Invalid base64 data: " + exception.getMessage(), exception);
         }
+    }
+
+    /**
+     * Checks that bytes can hold the cells before the cells are allocated: a compressed byte gives at most
+     * {@value #MAX_RATIO} bytes. The exact number is checked while the cells are read.
+     *
+     * @param length The number of bytes decoded from base64.
+     * @param compression The compression: none, zlib or gzip.
+     * @param count The number of cells expected.
+     * @throws DefinitionException If the bytes are too few for the cells.
+     */
+    private void checkLength(int length, String compression, int count)
+    {
+        final long ratio = NONE.equals(compression) ? 1L : MAX_RATIO;
+        if (length * ratio < (long) count * GID_BYTES)
+        {
+            throw configuration.createError(DATA, ERROR_SHORT + count + CELLS_MESSAGE);
+        }
+    }
+
+    /**
+     * Reads the cells of bytes, compressed or not.
+     *
+     * @param bytes The bytes decoded from base64.
+     * @param compression The compression: none, zlib or gzip.
+     * @throws DefinitionException If the compressed data or a value is not valid.
+     */
+    private void readBytes(byte[] bytes, String compression)
+    {
         try (InputStream input = open(compression, bytes))
         {
             readStream(input);
@@ -302,7 +343,7 @@ final class TiledLayer
             final int length = (int) Math.min(buffer.length, (long) (cells.length - index) * GID_BYTES);
             if (!readFully(input, buffer, length))
             {
-                throw configuration.createError(DATA, "Layer data shorter than " + cells.length + CELLS_MESSAGE);
+                throw configuration.createError(DATA, ERROR_SHORT + cells.length + CELLS_MESSAGE);
             }
             for (int i = 0; i < length; i += GID_BYTES)
             {

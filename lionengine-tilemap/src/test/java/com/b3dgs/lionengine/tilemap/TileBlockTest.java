@@ -32,10 +32,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.physics.TileSides;
-import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * Tests of {@link TileBlock} and {@link TileBlocks}: a block cut from a map with its marks, put into another and read
+ * Tests of {@link TileBlock}: a block cut from a map with its marks, put into another and read
  * back, its named sides and the blocks that meet, the refusals (REQ-MAP-025, owner decision 2 A, ADR-0434).
  */
 final class TileBlockTest
@@ -101,7 +100,7 @@ final class TileBlockTest
         final TileMarks targetMarks = new TileMarks(target);
         targetMarks.set(2, 1, MARK << 1);
         final List<String> changes = new ArrayList<>();
-        target.setTileChangedListener((tx, ty, oldTile, newTile) -> changes.add(tx + "," + ty));
+        target.addTileChangedListener((tx, ty, oldTile, newTile) -> changes.add(tx + "," + ty));
         block.put(target, targetMarks, 1, 0);
 
         assertEquals("3 3 3 3\n3 2 5h .\n3 1 1 0\n", LearntTiles.text(target));
@@ -252,36 +251,5 @@ final class TileBlockTest
         assertThrows(IndexOutOfBoundsException.class, () -> wide.put(map, null, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> outside.put(map, null, 0, 0));
         assertEquals("0 0\n0 0\n", LearntTiles.text(map));
-    }
-
-    /**
-     * The blocks keep their order and refuse a {@code null} block, a name given twice and a {@code null} tileset.
-     */
-    @Test
-    void testBlocks()
-    {
-        final ResourceKey key = new ResourceKey("tiles/learnt.json");
-        final TileBlocks blocks = new TileBlocks(key);
-        final TileBlock first = new TileBlock("first", 1, 1, new int[]
-        {
-            0
-        }, null);
-        final TileBlock second = new TileBlock("second", 1, 1, new int[]
-        {
-            1
-        }, null);
-        blocks.add(first);
-        blocks.add(second);
-
-        assertSame(key, blocks.getTileset());
-        assertEquals(2, blocks.size());
-        assertSame(first, blocks.get(0));
-        assertSame(second, blocks.get("second"));
-        assertNull(blocks.get("third"));
-        assertThrows(IllegalArgumentException.class, () -> blocks.add(first));
-        assertThrows(IllegalArgumentException.class, () -> blocks.add(null));
-        assertThrows(IllegalArgumentException.class, () -> new TileBlocks(null));
-        assertThrows(IndexOutOfBoundsException.class, () -> blocks.get(2));
-        assertEquals(2, blocks.size());
     }
 }

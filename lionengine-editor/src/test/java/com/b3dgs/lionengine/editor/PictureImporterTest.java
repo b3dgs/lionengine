@@ -37,7 +37,7 @@ import org.junit.jupiter.api.io.TempDir;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngEncoder;
 import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelReader;
+import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -243,10 +243,8 @@ final class PictureImporterTest
         assertEquals(WIDTH, report.width());
         assertEquals(HEIGHT, report.height());
         assertFalse(report.hasNotFound());
-        final Level level = LevelReader.load(new Resources(new FileProvider(folder.toFile())),
-                                             new ResourceKey("yard.json"),
-                                             null,
-                                             null);
+        final LevelLoader loader = new LevelLoader(new Resources(new FileProvider(folder.toFile())));
+        final Level level = loader.load(new ResourceKey("yard.json"));
         assertEquals(2.0, level.tileSize());
         final TileLayer layer = (TileLayer) level.layers().get(0);
         assertEquals("yard", layer.name());
@@ -297,10 +295,8 @@ final class PictureImporterTest
 
         assertEquals(List.of(new PictureReport.Cell(0, 1, 0, 0)), report.notFound());
         assertTrue(report.hasNotFound());
-        final TileLayer layer = (TileLayer) LevelReader.load(new Resources(new FileProvider(folder.toFile())),
-                                                             new ResourceKey("yard.json"),
-                                                             null,
-                                                             null)
+        final LevelLoader loader = new LevelLoader(new Resources(new FileProvider(folder.toFile())));
+        final TileLayer layer = (TileLayer) loader.load(new ResourceKey("yard.json"))
                                                        .layers()
                                                        .get(0);
         assertEquals(TileMap.EMPTY, layer.getTile(0, 1));

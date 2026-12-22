@@ -162,7 +162,7 @@ final class TileFillTest
         final int[] types = classesOf(map, HOLE_X, HOLE_Y, HOLE_WIDTH, HOLE_HEIGHT);
         erase(map);
         final List<int[]> changes = new ArrayList<>();
-        map.setTileChangedListener((tx, ty, oldTile, newTile) -> changes.add(new int[]
+        map.addTileChangedListener((tx, ty, oldTile, newTile) -> changes.add(new int[]
         {
             tx, ty
         }));
@@ -187,7 +187,7 @@ final class TileFillTest
         final int[] all = new int[1];
         Arrays.fill(all, TileFill.ANY);
         final List<RuntimeException> refused = new ArrayList<>();
-        other.setTileChangedListener((tx, ty, oldTile, newTile) -> refused.add(assertThrows(IllegalStateException.class,
+        other.addTileChangedListener((tx, ty, oldTile, newTile) -> refused.add(assertThrows(IllegalStateException.class,
                                                                                             () -> fill.fill(other,
                                                                                                             0,
                                                                                                             5,

@@ -28,12 +28,13 @@ import com.b3dgs.lionengine.JsonArray;
  *
  * <p>
  * Fields read: {@code orientation} ({@code orthogonal} only), {@code infinite} ({@code false} by default, {@code true}
- * refused), {@code width} and {@code height} in tiles and {@code tilewidth} and {@code tileheight} in pixels
- * (positive), {@code layers} (exactly one {@code tilelayer} at the top level, or one and more for
- * {@link TiledMapLoader#loadLayers} (ADR-0182); the {@code objectgroup} layers at the top level kept for
- * {@link TiledObjects}, read by {@link TiledMapLoader#loadLevel} and {@link TiledMapLoader#loadLayers} only (ADR-0136);
- * {@code imagelayer} and {@code group} layers ignored with their content; any other type refused) and
- * {@code tilesets} (one or more, in the order of the file, ADR-0291). Other fields, properties included, are ignored.
+ * refused), {@code width} and {@code height} in tiles (positive, at most {@link TileMap#MAX_CELLS} cells) and
+ * {@code tilewidth} and {@code tileheight} in pixels (positive), {@code layers} (exactly one {@code tilelayer} at the
+ * top level, or one and more for {@link TiledMapLoader#loadLayers} (ADR-0182); the {@code objectgroup} layers at the
+ * top level kept for {@link TiledObjects}, read by {@link TiledMapLoader#loadLevel} and {@link
+ * TiledMapLoader#loadLayers} only (ADR-0136); {@code imagelayer} and {@code group} layers ignored with their content;
+ * any other type refused) and {@code tilesets} (one or more, in the order of the file, ADR-0291). Other fields,
+ * properties included, are ignored.
  * </p>
  */
 final class TiledMap
@@ -52,14 +53,12 @@ final class TiledMap
     private static final String ORTHOGONAL = "orthogonal";
     /** Type of a tile layer. */
     private static final String TILE_LAYER = "tilelayer";
-    /** Type of an object layer, ignored. */
+    /** Type of an object layer, kept for {@link TiledObjects}. */
     private static final String OBJECT_LAYER = "objectgroup";
     /** Type of an image layer, ignored. */
     private static final String IMAGE_LAYER = "imagelayer";
     /** Type of a group layer, ignored with its content. */
     private static final String GROUP_LAYER = "group";
-    /** Largest number of cells of a map. */
-    private static final long MAX_CELLS = Integer.MAX_VALUE;
 
     /** The width in tiles. */
     private final int width;
@@ -109,10 +108,7 @@ final class TiledMap
         }
         width = TiledTileset.readPositive(root, TiledLayer.WIDTH_FIELD);
         height = TiledTileset.readPositive(root, TiledLayer.HEIGHT_FIELD);
-        if ((long) width * height > MAX_CELLS)
-        {
-            throw root.createError(TiledLayer.WIDTH_FIELD, "Too many cells: " + width + 'x' + height);
-        }
+        TileCells.checkMapSize(root, TiledLayer.WIDTH_FIELD, width, height, 1);
         tileWidth = TiledTileset.readPositive(root, TiledTileset.TILE_WIDTH);
         tileHeight = TiledTileset.readPositive(root, TiledTileset.TILE_HEIGHT);
         readLayers(root, several);

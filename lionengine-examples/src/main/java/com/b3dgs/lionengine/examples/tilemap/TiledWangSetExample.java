@@ -112,7 +112,7 @@ public final class TiledWangSetExample
 
         // Update phase: the listener counts the changes of each step.
         final int[] changes = new int[1];
-        map.setTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
+        map.addTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
         map.autoTile();
         final int tiled = changes[0];
         final int waves = count(map, WAVES);

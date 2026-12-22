@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.level;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -230,5 +231,91 @@ final class LevelModelTest
         backgrounds.clear();
         assertEquals(List.of(KEY), references.backgrounds());
         assertEquals(LevelReferences.NONE, new LevelReferences(List.of(), List.of(), null));
+    }
+
+    /**
+     * The lookups of a level find its layers by kind and by name, its objects, entries and exits layer after layer, an
+     * entry by its name and the checkpoints by their order (ADR-0462).
+     */
+    @Test
+    void testLookups()
+    {
+        final ResourceKey tileset = new ResourceKey("tiles.json");
+        final TileLayer ground = new TileLayer("ground", tileset, 1, 1, new int[] {0}, null);
+        final TileLayer front = new TileLayer("front", tileset, 1, 1, new int[] {1}, null);
+        final LevelArea area = new LevelArea(0.0, 0.0, 1.0, 1.0);
+        final LevelObject crate = new LevelObject(null, "game:crate", null, 0.5, 0.0, null);
+        final LevelObject coin = new LevelObject(null, "game:coin", null, 0.5, 0.0, null);
+        final LevelEntry start = new LevelEntry("start", 0.0, 0.0);
+        final LevelEntry door = new LevelEntry("door", 1.0, 0.0);
+        final LevelCheckpoint late = new LevelCheckpoint("late", area, 0.0, 0.0, 7);
+        final LevelCheckpoint early = new LevelCheckpoint("early", area, 0.0, 0.0, 2);
+        final LevelExit exit = new LevelExit("exit", area, new ResourceKey("next.json"), "start", Transition.CUT);
+        final ObjectLayer things = new ObjectLayer("things",
+                                                   List.of(crate),
+                                                   List.of(),
+                                                   List.of(start),
+                                                   List.of(late),
+                                                   List.of());
+        final ObjectLayer more = new ObjectLayer("more",
+                                                 List.of(coin),
+                                                 List.of(),
+                                                 List.of(door),
+                                                 List.of(early),
+                                                 List.of(exit));
+        final Level level = new Level(1, 1, 1.0, List.of(ground, things, front, more), null, null);
+
+        assertEquals(List.of(ground, front), level.getTileLayers());
+        assertEquals(List.of(things, more), level.getObjectLayers());
+        assertSame(front, level.getTileLayer("front"));
+        assertSame(more, level.getObjectLayer("more"));
+        assertEquals(List.of(crate, coin), level.getObjects());
+        assertEquals(List.of(start, door), level.getEntries());
+        assertSame(door, level.findEntry("door"));
+        assertNull(level.findEntry("window"));
+        assertEquals(List.of(early, late), level.getCheckpoints());
+        assertEquals(List.of(exit), level.getExits());
+        assertThrows(IllegalArgumentException.class, () -> level.getTileLayer("things"));
+        assertThrows(IllegalArgumentException.class, () -> level.getTileLayer(null));
+        assertThrows(IllegalArgumentException.class, () -> level.getObjectLayer("ground"));
+        assertThrows(IllegalArgumentException.class, () -> level.getObjectLayer("none"));
+    }
+
+    /**
+     * A level and a tile layer of more than {@link com.b3dgs.lionengine.tilemap.TileMap#MAX_CELLS} cells are refused.
+     */
+    @Test
+    void testTooManyCells()
+    {
+        final ResourceKey tileset = new ResourceKey("tiles.json");
+        final List<LevelLayer> none = List.of();
+        final int[] one = {0};
+
+        assertThrows(IllegalArgumentException.class, () -> new Level(8192, 8193, 1.0, none, null, null));
+        assertThrows(IllegalArgumentException.class, () -> new TileLayer("ground", tileset, 8193, 8192, one, null));
+        assertEquals(8192, new Level(8192, 8192, 1.0, none, null, null).width());
+    }
+
+    /**
+     * The points of a shape are read by their index and a rectangle as an area; a rectangle has one point, and the
+     * other kinds no area (ADR-0462).
+     */
+    @Test
+    void testShapePoints()
+    {
+        final LevelShape path = new LevelShape("path", LevelShape.Kind.POLYLINE, List.of(0.0, 1.0, 2.0, 3.0, 4.0, 5.0));
+        final LevelShape pit = new LevelShape("pit", LevelShape.Kind.RECTANGLE, List.of(1.0, 2.0, 3.0, 4.0));
+
+        assertEquals(3, path.getPointCount());
+        assertEquals(4.0, path.getX(2));
+        assertEquals(5.0, path.getY(2));
+        assertEquals(1, pit.getPointCount());
+        assertEquals(1.0, pit.getX(0));
+        assertEquals(2.0, pit.getY(0));
+        assertEquals(new LevelArea(1.0, 2.0, 3.0, 4.0), pit.getArea());
+        assertThrows(IndexOutOfBoundsException.class, () -> path.getX(3));
+        assertThrows(IndexOutOfBoundsException.class, () -> path.getY(-1));
+        assertThrows(IndexOutOfBoundsException.class, () -> pit.getX(1));
+        assertThrows(IllegalStateException.class, path::getArea);
     }
 }

@@ -78,4 +78,59 @@ public record TiledObject(String name,
     {
         return properties.getOrDefault(key, defaultValue);
     }
+
+    /**
+     * Returns a custom property read as an integer.
+     *
+     * @param key The name of the property.
+     * @param defaultValue The value without it.
+     * @return The integer, or the default value.
+     * @throws com.b3dgs.lionengine.DefinitionException If the value is not an integer of an {@code int}; the message
+     *             names the object, the property and the value.
+     * @since 11.0.0
+     */
+    public int getInt(String key, int defaultValue)
+    {
+        return ObjectValues.getInt(properties, describe(), key, defaultValue);
+    }
+
+    /**
+     * Returns a custom property read as a number.
+     *
+     * @param key The name of the property.
+     * @param defaultValue The value without it.
+     * @return The number, or the default value.
+     * @throws com.b3dgs.lionengine.DefinitionException If the value is not a number; the message names the object, the
+     *             property and the value.
+     * @since 11.0.0
+     */
+    public double getDouble(String key, double defaultValue)
+    {
+        return ObjectValues.getDouble(properties, describe(), key, defaultValue);
+    }
+
+    /**
+     * Returns a custom property read as a boolean.
+     *
+     * @param key The name of the property.
+     * @param defaultValue The value without it.
+     * @return The boolean, or the default value.
+     * @throws com.b3dgs.lionengine.DefinitionException If the value is neither {@code true} nor {@code false}; the
+     *             message names the object, the property and the value.
+     * @since 11.0.0
+     */
+    public boolean getBoolean(String key, boolean defaultValue)
+    {
+        return ObjectValues.getBoolean(properties, describe(), key, defaultValue);
+    }
+
+    /**
+     * Describes the object for a message.
+     *
+     * @return Its name in quotes, its type and its position in tiles.
+     */
+    private String describe()
+    {
+        return "object \"" + name + "\" of type \"" + type + "\" at " + x + ", " + y;
+    }
 }

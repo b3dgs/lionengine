@@ -76,27 +76,6 @@ final class LevelTiles
     }
 
     /**
-     * Lists the tile layers of a level.
-     *
-     * @param level The level.
-     * @return Its tile layers, from the bottom.
-     */
-    private static List<TileLayer> tileLayers(Level level)
-    {
-        final List<LevelLayer> layers = level.layers();
-        final int count = layers.size();
-        final List<TileLayer> tiles = new ArrayList<>(count);
-        for (int i = 0; i < count; i++)
-        {
-            if (layers.get(i) instanceof final TileLayer layer)
-            {
-                tiles.add(layer);
-            }
-        }
-        return tiles;
-    }
-
-    /**
      * Lists the names and the tilesets of the tile layers of a level, which name and fill its maps.
      *
      * @param level The level.
@@ -104,7 +83,7 @@ final class LevelTiles
      */
     private static List<String> layout(Level level)
     {
-        final List<TileLayer> tiles = tileLayers(level);
+        final List<TileLayer> tiles = level.getTileLayers();
         final int count = tiles.size();
         final List<String> layout = new ArrayList<>(count * 2);
         for (int i = 0; i < count; i++)
@@ -193,8 +172,8 @@ final class LevelTiles
     void follow(Level next)
     {
         final List<TileMap> all = maps.getMaps();
-        final List<TileLayer> before = tileLayers(level);
-        final List<TileLayer> after = tileLayers(next);
+        final List<TileLayer> before = level.getTileLayers();
+        final List<TileLayer> after = next.getTileLayers();
         final int count = after.size();
         for (int k = 0; k < count; k++)
         {

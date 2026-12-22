@@ -28,7 +28,6 @@ import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelObject;
-import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.RenderCallback;
@@ -84,7 +83,7 @@ final class LevelEditGame implements UpdateCallback, RenderCallback, LevelGame, 
     {
         world = new LevelEditWorld(resources);
         format = world.createFormat();
-        final Level level = LevelReader.load(resources, LevelEditExample.LEVEL, null, world.getCheck());
+        final Level level = world.load(resources, LevelEditExample.LEVEL);
         sheets = new SheetGroup(new ImageCache(resources, textures));
         maps = LevelMaps.create(level, sheets, resources);
         ids = world.build(level);

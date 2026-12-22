@@ -46,6 +46,8 @@ import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.graphics.Animation;
+import com.b3dgs.lionengine.graphics.AnimationLoop;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ParallaxLayer;
@@ -494,6 +496,26 @@ final class WorldSceneTest
     }
 
     /**
+     * A step advances the animated tiles of the tile map, shown by the next frame (REQ-MAP-013, ADR-0462).
+     */
+    @Test
+    void testAnimatedTiles()
+    {
+        map.getTileset().setAnimation(0, new Animation(new int[] {0, 1}, STEP, AnimationLoop.LOOP));
+        final WorldScene scene = WorldScene.builder(commands, world, views).tileMap(map).build();
+        scene.enter();
+        commands.clear();
+        scene.render(0.0, 0.0);
+        assertEquals(0, commands.getSourceX(0));
+
+        scene.update(STEP);
+        commands.clear();
+        scene.render(0.0, 0.0);
+        assertEquals(TILE, commands.getSourceX(0));
+        scene.exit();
+    }
+
+    /**
      * A map given without collision replaces the hand-over given before; each build is a new scene.
      */
     @Test
@@ -533,8 +555,8 @@ final class WorldSceneTest
 
     /**
      * A step and a frame of a scene with every part allocate nothing beyond the view transforms of the cameras. The
-     * baseline keeps its transforms, as the scene does: a transform that stays in the method is replaced by scalars once
-     * the code is compiled, which would make the baseline depend on the compiler.
+     * baseline keeps its transforms, as the scene does: a transform that stays in the method is replaced by scalars
+     * once the code is compiled, which would make the baseline depend on the compiler.
      */
     @Test
     void testNoAllocation()

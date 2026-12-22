@@ -26,9 +26,8 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelLayer;
+import com.b3dgs.lionengine.level.LevelEntry;
 import com.b3dgs.lionengine.level.LevelReader;
-import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -78,16 +77,9 @@ final class LevelLinks
      */
     private static void addEntries(List<String> names, Level level)
     {
-        final List<LevelLayer> layers = level.layers();
-        for (int i = 0; i < layers.size(); i++)
+        for (final LevelEntry entry : level.getEntries())
         {
-            if (layers.get(i) instanceof final ObjectLayer objects)
-            {
-                for (int j = 0; j < objects.entries().size(); j++)
-                {
-                    names.add(objects.entries().get(j).name());
-                }
-            }
+            names.add(entry.name());
         }
     }
 

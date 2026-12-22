@@ -17,9 +17,7 @@
 package com.b3dgs.lionengine.level;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import com.b3dgs.lionengine.AsyncHandle;
 import com.b3dgs.lionengine.AsyncLoading;
@@ -32,30 +30,29 @@ import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileMarks;
-import com.b3dgs.lionengine.tilemap.TilesetDefinition;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
  * The next level loaded while the current one is played (REQ-SCENE-009, ADR-0443): the level file and its tileset
- * files are read and checked on a loading worker, each tileset image not yet in the image cache is decoded on a
- * worker, then the textures and the tile maps are made on the runtime thread a little at a time, so that no step of the
- * game is longer than the others.
+ * files are read and checked on a loading worker, each file once, each tileset image not yet in the image cache is
+ * decoded on a worker, then the textures and the tile maps are made on the runtime thread a little at a time, one map
+ * per step at most. Nothing is read on the runtime thread (ADR-0462).
  *
  * <p>
- * <b>Steps.</b> {@link #start(LevelRequest, ImageCache, SheetGroup, WorkerPool, Inbox)} submits the reading. The game
- * calls {@link #update()} once per step, after the inbox is delivered. Each call does at most one of: take the plan of
- * the worker; make the sheet of one tileset (a tileset whose image is not cached yet asks the cache for it with
- * {@link ImageCache#loadAsync(ResourceKey, WorkerPool, Inbox)}, and its texture is created when the loop delivers it,
- * one image per step: the next image is asked for only once the previous one is in the cache); make one tile map. A
- * level with {@code n} tilesets and {@code m} tile layers is ready after {@code 1 + 2n + m} steps at most when the
- * workers are quicker than the loop ({@code 1 + n + m} when the images are cached), more when they are slower. The
- * tile maps are not chunked: a game that draws chunks attaches them to the maps it takes (ADR-0443).
+ * <b>Steps.</b> {@link #start(LevelLoader, ResourceKey, ImageCache, SheetGroup, WorkerPool, Inbox)} submits the
+ * reading. The game calls {@link #update()} once per step, after the inbox is delivered. Each call does at most one of:
+ * take the plan of the worker; make the sheet of one tileset (a tileset whose image is not cached yet asks the cache
+ * for it with {@link ImageCache#loadAsync(ResourceKey, WorkerPool, Inbox)}, and its texture is created when the loop
+ * delivers it, one image per step: the next image is asked for only once the previous one is in the cache); make one
+ * tile map. A level with {@code n} tilesets and {@code m} tile layers is ready after {@code 1 + 2n + m} steps at most
+ * when the workers are quicker than the loop ({@code 1 + n + m} when the images are cached), more when they are slower.
+ * The tile maps are not chunked: a game that draws chunks attaches them to the maps it takes (ADR-0443).
  * </p>
  *
  * <p>
  * <b>State.</b> {@link AsyncState#PENDING} until the last map is made, then {@link AsyncState#READY} with
  * {@link #getLevel()} and {@link #getMaps()}, or {@link AsyncState#FAILED} with the exception of the reading
- * ({@link LevelReader#load}: a {@code ResourceException} or a {@code DefinitionException}), of a
+ * ({@link LevelLoader#load(ResourceKey)}: a {@code ResourceException} or a {@code DefinitionException}), of a
  * decoding ({@link com.b3dgs.lionengine.graphics.ImageDecodingException}) or of the creation of a map, at the same
  * place and with the same message as when they are done at once. A failed or cancelled preload keeps nothing: the maps
  * it made are closed. A tileset sheet it added to the group stays there, as a failed {@link LevelMaps#create} leaves
@@ -81,7 +78,8 @@ public final class LevelPreload
     /**
      * Starts the preload of a level.
      *
-     * @param request The level to read, with the rules to read it (never {@code null}).
+     * @param loader The loader of the levels of the game (never {@code null}); its check is called on a loading worker.
+     * @param key The resource key of the level file (never {@code null}).
      * @param cache The image cache of the game, which decodes the images of the tilesets (never {@code null}).
      * @param group The sheet group of the game over {@code cache}, receiving the sheet of each tileset not in it yet
      *            (never {@code null}); each map acquires its own handle on it.
@@ -92,22 +90,24 @@ public final class LevelPreload
      * @throws IllegalStateException If the pool is closed.
      * @since 11.0.0
      */
-    public static LevelPreload start(LevelRequest request,
+    public static LevelPreload start(LevelLoader loader,
+                                     ResourceKey key,
                                      ImageCache cache,
                                      SheetGroup group,
                                      WorkerPool workers,
                                      Inbox inbox)
     {
-        LevelChecks.checkNotNull(request, "Request");
+        LevelChecks.checkNotNull(loader, "Loader");
+        LevelChecks.checkNotNull(key, "Key");
         LevelChecks.checkNotNull(cache, "Cache");
         LevelChecks.checkNotNull(group, "Group");
         LevelChecks.checkNotNull(workers, "Workers");
         LevelChecks.checkNotNull(inbox, "Inbox");
         final AsyncHandle<LevelPlan> reading = AsyncLoading.submit(workers,
                                                                    inbox,
-                                                                   () -> LevelPlan.read(request),
+                                                                   () -> LevelPlan.read(loader, key),
                                                                    plan -> plan);
-        return new LevelPreload(request, cache, group, workers, inbox, reading);
+        return new LevelPreload(loader.createTilesetLoader(), cache, group, workers, inbox, reading);
     }
 
     /** The image cache. */
@@ -120,15 +120,13 @@ public final class LevelPreload
     private final Inbox inbox;
     /** The reading of the plan, on a worker. */
     private final AsyncHandle<LevelPlan> reading;
-    /** The tileset definitions made, by key. */
-    private final Map<ResourceKey, TilesetDefinition> definitions = new HashMap<>();
     /** The names of the maps made. */
     private final List<String> names = new ArrayList<>();
     /** The maps made. */
     private final List<TileMap> maps = new ArrayList<>();
     /** The marks of the maps made. */
     private final List<TileMarks> marks = new ArrayList<>();
-    /** The loader of the tileset files, on the runtime thread. */
+    /** The loader making the sheets of the definitions read, on the runtime thread. */
     private final TilesetLoader loader;
     /** The tile layers of the level. */
     private List<TileLayer> layers = List.of();
@@ -148,14 +146,14 @@ public final class LevelPreload
     /**
      * Creates the preload.
      *
-     * @param request The request.
+     * @param loader The loader making the sheets of the definitions read.
      * @param cache The image cache.
      * @param group The sheet group.
      * @param workers The worker pool.
      * @param inbox The inbox of the loop.
      * @param reading The reading of the plan, submitted.
      */
-    private LevelPreload(LevelRequest request,
+    private LevelPreload(TilesetLoader loader,
                          ImageCache cache,
                          SheetGroup group,
                          WorkerPool workers,
@@ -169,7 +167,7 @@ public final class LevelPreload
         this.workers = workers;
         this.inbox = inbox;
         this.reading = reading;
-        loader = new TilesetLoader(request.resources());
+        this.loader = loader;
     }
 
     /**
@@ -343,7 +341,7 @@ public final class LevelPreload
         if (done == AsyncState.READY)
         {
             plan = reading.get();
-            layers = LevelMaps.tileLayers(plan.level());
+            layers = plan.level().getTileLayers();
         }
         else if (done != AsyncState.PENDING)
         {
@@ -360,7 +358,7 @@ public final class LevelPreload
         final ResourceKey key = plan.keys().get(tileset);
         if (image == null && !group.has(key))
         {
-            image = cache.loadAsync(plan.images().get(tileset), workers, inbox);
+            image = cache.loadAsync(plan.tilesets().get(tileset).getImage(), workers, inbox);
         }
         if (image == null)
         {
@@ -386,13 +384,14 @@ public final class LevelPreload
     }
 
     /**
-     * Adds the sheet of a tileset to the group, the image being cached or the sheet in the group.
+     * Adds the sheet of the next tileset to the group, the image being cached or the sheet in the group: nothing is
+     * read.
      *
      * @param key The key of the tileset file.
      */
     private void addSheet(ResourceKey key)
     {
-        definitions.put(key, loader.load(group, key));
+        loader.load(group, key, plan.tilesets().get(tileset));
         tileset++;
     }
 
@@ -402,7 +401,7 @@ public final class LevelPreload
     private void makeMap()
     {
         final TileLayer layer = layers.get(maps.size());
-        final TileMap map = LevelMaps.createMap(plan.level(), layer, group, definitions.get(layer.tileset()));
+        final TileMap map = LevelMaps.createMap(plan.level(), layer, group, plan.getTileset(layer.tileset()));
         maps.add(map);
         names.add(layer.name());
         marks.add(LevelMaps.createMarks(layer, map));

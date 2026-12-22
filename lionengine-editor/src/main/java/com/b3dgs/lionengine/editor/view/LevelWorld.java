@@ -115,7 +115,7 @@ final class LevelWorld
     long[] build(Level level)
     {
         final long[] built = builder.build(LevelParts.files(level));
-        final List<LevelObject> objects = LevelParts.objects(level);
+        final List<LevelObject> objects = level.getObjects();
         final int count = objects.size();
         final long[] all = new long[count];
         int k = 0;

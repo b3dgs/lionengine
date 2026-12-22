@@ -605,10 +605,12 @@ final class CostFieldTest
         assertThrows(IllegalArgumentException.class, () -> field.computeNearest(grid, area, 0, cells));
         assertThrows(IllegalArgumentException.class, () -> field.computeNearest(grid, area, 3, cells));
         assertThrows(IllegalArgumentException.class, () -> field.computeNearest(grid, area, 1, null));
-        assertThrows(IllegalArgumentException.class, () -> field.getCost(-1, 0));
-        assertThrows(IllegalArgumentException.class, () -> field.getNext(3, 0));
-        assertThrows(IllegalArgumentException.class, () -> field.isReached(0, -1));
-        assertThrows(IllegalArgumentException.class, () -> field.isReached(0, 2));
+        assertThrows(IndexOutOfBoundsException.class, () -> field.getCost(-1, 0));
+        assertThrows(IndexOutOfBoundsException.class, () -> field.getNext(3, 0));
+        assertThrows(IndexOutOfBoundsException.class, () -> field.getNext(CostField.NONE));
+        assertThrows(IndexOutOfBoundsException.class, () -> field.getNext(field.getWidth() * field.getHeight()));
+        assertThrows(IndexOutOfBoundsException.class, () -> field.isReached(0, -1));
+        assertThrows(IndexOutOfBoundsException.class, () -> field.isReached(0, 2));
     }
 
     /**

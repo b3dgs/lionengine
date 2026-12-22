@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.composition;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,10 +29,8 @@ import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelReader;
-import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.ValuesCheck;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -90,8 +87,8 @@ public final class LevelObjects
     static final String ERROR_TRANSFORMABLE = "The trait registry registers no id of the Transformable trait";
 
     /**
-     * Returns the check of the values of the objects of a level, to give to its reader
-     * ({@link LevelReader#load(Resources, ResourceKey, com.b3dgs.lionengine.Schema, ValuesCheck)}), over the
+     * Returns the check of the values of the objects of a level, to give to its loader
+     * ({@link com.b3dgs.lionengine.level.LevelLoader#withCheck(ValuesCheck)}), over the
      * registries the game builds its objects with (decision 9 of the level format).
      *
      * <p>
@@ -132,27 +129,6 @@ public final class LevelObjects
         {
             throw new IllegalArgumentException("Resources, trait factories and object kinds must not be null");
         }
-    }
-
-    /**
-     * Lists the objects of a level, in the order of the level.
-     *
-     * @param level The level.
-     * @return The objects of its object layers, from its bottom layer.
-     */
-    private static List<LevelObject> collect(Level level)
-    {
-        final List<LevelObject> objects = new ArrayList<>();
-        final List<LevelLayer> layers = level.layers();
-        final int count = layers.size();
-        for (int i = 0; i < count; i++)
-        {
-            if (layers.get(i) instanceof final ObjectLayer layer)
-            {
-                objects.addAll(layer.objects());
-            }
-        }
-        return objects;
     }
 
     /** The resources of the object files. */
@@ -253,7 +229,7 @@ public final class LevelObjects
         {
             throw new IllegalArgumentException("Offset not finite: " + offsetX + ", " + offsetY);
         }
-        final List<LevelObject> objects = collect(level);
+        final List<LevelObject> objects = level.getObjects();
         final int count = objects.size();
         final ObjectDefinition[] definitions = new ObjectDefinition[count];
         final LevelObjectKind[] made = new LevelObjectKind[count];

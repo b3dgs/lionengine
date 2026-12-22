@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.tilemap;
+package com.b3dgs.lionengine.level;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
@@ -23,23 +23,26 @@ import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.tilemap.TileBlock;
+import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
  * Reads a blocks file of the engine, {@code "format": "lionengine.blocks"}, {@code "version": 1}: a list of named
- * blocks of tiles over one tileset (REQ-MAP-025, REQ-DEF-001, REQ-DEF-002, owner decision 2 A, ADR-0032, ADR-0434).
+ * blocks of tiles over one tileset (REQ-MAP-025, REQ-DEF-001, REQ-DEF-002, owner decision 2 A, ADR-0032, ADR-0434,
+ * ADR-0462).
  *
  * <p>
  * Members: {@code format} and {@code version} (ADR-0032); {@code tileset}, the resource key of the
  * {@code lionengine.tileset} file of the tiles (required, read without its image); {@code blocks}, a list of blocks
  * (optional, empty by default), each {@code name} ({@code 1} to {@value TileBlock#MAX_NAME} characters, unique in the
  * file, required), {@code rows} (required, at least one, from the bottom row, in the encoding of the rows of a tile
- * layer of the level file: the cells separated by one space, {@code .} for an empty cell, else the tile index followed
- * by the letters {@code d}, {@code h} and {@code v} of its flips, every row of the number of cells of the first),
- * {@code marks} (optional, one row per row of {@code rows}, of the same cells: {@code .} for a cell without own mark,
- * else the mask of its marks in lower-case hexadecimal, at most 8 digits, the first one not {@code 0}) and
- * {@code sides} (optional), an object of the optional names of its sides {@code left}, {@code right}, {@code top} and
- * {@code bottom}, {@code 1} to {@value TileBlock#MAX_NAME} characters each; {@code comment}, at any level. Any other
- * member is an error.
+ * layer of the level file ({@link LevelReader}): the cells separated by one space, {@code .} for an empty cell, else
+ * the tile index followed by the letters {@code d}, {@code h} and {@code v} of its flips, every row of the number of
+ * cells of the first), {@code marks} (optional, one row per row of {@code rows}, of the same cells: {@code .} for a
+ * cell without own mark, else the mask of its marks in lower-case hexadecimal, at most 8 digits, the first one not
+ * {@code 0}) and {@code sides} (optional), an object of the optional names of its sides {@code left}, {@code right},
+ * {@code top} and {@code bottom}, {@code 1} to {@value TileBlock#MAX_NAME} characters each; {@code comment}, at any
+ * level. Any other member is an error.
  * </p>
  *
  * <p>
@@ -108,8 +111,8 @@ public final class TileBlocksLoader
     {
         super();
 
-        TiledMapLoader.checkNotNull(resources, "Resources");
-        TiledMapLoader.checkNotNull(reader, "Reader");
+        LevelChecks.checkNotNull(resources, "Resources");
+        LevelChecks.checkNotNull(reader, "Reader");
         this.resources = resources;
         this.reader = reader;
         tilesets = new TilesetLoader(resources, reader);
@@ -127,8 +130,7 @@ public final class TileBlocksLoader
      */
     public TileBlocks load(ResourceKey key)
     {
-        TiledMapLoader.checkNotNull(key, "Key");
-        final byte[] bytes = resources.readBytes(key, reader.getMaxDocumentSize());
-        return TileBlocksReader.read(new Configuration(reader.read(bytes, key.path()).asObject()), tilesets);
+        LevelChecks.checkNotNull(key, "Key");
+        return TileBlocksReader.read(new Configuration(resources.readJson(key, reader).asObject()), tilesets);
     }
 }

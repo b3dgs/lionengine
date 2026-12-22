@@ -82,7 +82,7 @@ public final class LevelReloader implements LiveReloader
     private final World world;
     /** The game. */
     private final LevelGame game;
-    /** The tiles the maps hold, by layer, row after row from the bottom; {@code null} for an object layer. */
+    /** The tiles the maps hold, by tile layer, row after row from the bottom. */
     private final int[][] tiles;
     /** The orientations the maps hold, as {@link #tiles}. */
     private final int[][] orientations;
@@ -120,19 +120,17 @@ public final class LevelReloader implements LiveReloader
         this.game = game;
         this.level = level;
         this.objects = objects.clone();
-        final List<LevelLayer> layers = level.layers();
+        final List<TileLayer> layers = level.getTileLayers();
         tiles = new int[layers.size()][];
         orientations = new int[layers.size()][];
         marks = new int[layers.size()][];
         for (int i = 0; i < layers.size(); i++)
         {
-            if (layers.get(i) instanceof final TileLayer layer)
-            {
-                tiles[i] = new int[layer.width() * layer.height()];
-                orientations[i] = new int[tiles[i].length];
-                copy(layer, tiles[i], orientations[i]);
-                marks[i] = copyMarks(layer);
-            }
+            final TileLayer layer = layers.get(i);
+            tiles[i] = new int[layer.width() * layer.height()];
+            orientations[i] = new int[tiles[i].length];
+            copy(layer, tiles[i], orientations[i]);
+            marks[i] = copyMarks(layer);
         }
     }
 
@@ -202,32 +200,31 @@ public final class LevelReloader implements LiveReloader
         followed = followed && before.size() == after.size();
         for (int i = 0; followed && i < after.size(); i++)
         {
-            followed = isSameLayer(before.get(i), after.get(i));
+            followed = before.get(i).name().equals(after.get(i).name());
         }
-        return followed;
+        return followed && isSameTiles(level.getTileLayers(), next.getTileLayers());
     }
 
     /**
-     * Tells whether two layers have the same name, kind, tileset and presence of marks.
+     * Tells whether the tile layers of two levels whose layers have the same names are the same: the same layers, each
+     * of the same tileset and presence of marks.
      *
-     * @param before The layer shown.
-     * @param after The new layer.
+     * @param before The tile layers shown.
+     * @param after The new tile layers.
      * @return {@code true} if the same.
      */
-    private static boolean isSameLayer(LevelLayer before, LevelLayer after)
+    private static boolean isSameTiles(List<TileLayer> before, List<TileLayer> after)
     {
-        final boolean same;
-        if (before instanceof final TileLayer tilesBefore)
+        boolean same = before.size() == after.size();
+        for (int i = 0; same && i < after.size(); i++)
         {
-            same = after instanceof final TileLayer tilesAfter
-                   && tilesBefore.tileset().equals(tilesAfter.tileset())
-                   && tilesBefore.hasMarks() == tilesAfter.hasMarks();
+            final TileLayer shown = before.get(i);
+            final TileLayer layer = after.get(i);
+            same = shown.name().equals(layer.name())
+                   && shown.tileset().equals(layer.tileset())
+                   && shown.hasMarks() == layer.hasMarks();
         }
-        else
-        {
-            same = after instanceof ObjectLayer;
-        }
-        return same && before.name().equals(after.name());
+        return same;
     }
 
     /**
@@ -238,14 +235,11 @@ public final class LevelReloader implements LiveReloader
      */
     private void setCells(Level next)
     {
-        final List<LevelLayer> layers = next.layers();
+        final List<TileLayer> layers = next.getTileLayers();
         for (int i = 0; i < layers.size(); i++)
         {
-            if (tiles[i] != null)
-            {
-                setCells((TileLayer) layers.get(i), tiles[i], orientations[i]);
-                setMarks((TileLayer) layers.get(i), marks[i]);
-            }
+            setCells(layers.get(i), tiles[i], orientations[i]);
+            setMarks(layers.get(i), marks[i]);
         }
     }
 
@@ -326,15 +320,12 @@ public final class LevelReloader implements LiveReloader
      */
     private boolean sameObjects(Level next)
     {
-        final List<LevelLayer> before = level.layers();
-        final List<LevelLayer> after = next.layers();
+        final List<ObjectLayer> before = level.getObjectLayers();
+        final List<ObjectLayer> after = next.getObjectLayers();
         boolean same = true;
         for (int i = 0; same && i < after.size(); i++)
         {
-            if (after.get(i) instanceof final ObjectLayer layer)
-            {
-                same = layer.objects().equals(((ObjectLayer) before.get(i)).objects());
-            }
+            same = after.get(i).objects().equals(before.get(i).objects());
         }
         return same;
     }

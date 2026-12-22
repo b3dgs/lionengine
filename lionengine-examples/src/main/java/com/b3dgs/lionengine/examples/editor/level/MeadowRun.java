@@ -16,12 +16,10 @@
  */
 package com.b3dgs.lionengine.examples.editor.level;
 
-import java.util.List;
-
 import com.b3dgs.lionengine.editor.PlaytestRun;
 import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.level.Level;
-import com.b3dgs.lionengine.level.LevelLayer;
+import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.TileLayer;
@@ -58,14 +56,6 @@ final class MeadowRun implements PlaytestRun
     static final String FELL = "FELL";
     /** The state of a runner at the exit. */
     static final String EXITED = "EXITED";
-    /** The index of the left of a rectangle. */
-    private static final int LEFT = 0;
-    /** The index of the bottom of a rectangle. */
-    private static final int BOTTOM = 1;
-    /** The index of the width of a rectangle. */
-    private static final int SIDE = 2;
-    /** The index of the height of a rectangle. */
-    private static final int TALL = 3;
     /** Half of a tile, to the middle of a cell. */
     private static final double HALF = 0.5;
     /** Below the level by this many meters, the runner fell. */
@@ -85,8 +75,8 @@ final class MeadowRun implements PlaytestRun
     private final Level level;
     /** The backend the frames are drawn on. */
     private final RenderBackend backend;
-    /** The exit rectangle: x, y, width, height. */
-    private final double[] exit;
+    /** The area of the exit. */
+    private final LevelArea exit;
     /** The white pixel drawn scaled and tinted. */
     private final int pixel;
     /** The commands of a frame. */
@@ -118,17 +108,10 @@ final class MeadowRun implements PlaytestRun
         step = 1.0 / rate;
         this.level = level;
         this.backend = backend;
-        final List<Double> start = find(START).coordinates();
-        x = start.get(0).doubleValue();
-        y = start.get(1).doubleValue();
-        final List<Double> rectangle = find(EXIT).coordinates();
-        exit = new double[]
-        {
-            rectangle.get(LEFT).doubleValue(),
-            rectangle.get(BOTTOM).doubleValue(),
-            rectangle.get(SIDE).doubleValue(),
-            rectangle.get(TALL).doubleValue()
-        };
+        final LevelShape start = find(START);
+        x = start.getX(0);
+        y = start.getY(0);
+        exit = find(EXIT).getArea();
         pixel = backend.getTextureStore().create(1, 1, new int[]
         {
             0xFFFFFFFF
@@ -147,16 +130,13 @@ final class MeadowRun implements PlaytestRun
      */
     private LevelShape find(String name)
     {
-        for (final LevelLayer layer : level.layers())
+        for (final ObjectLayer objects : level.getObjectLayers())
         {
-            if (layer instanceof final ObjectLayer objects)
+            for (final LevelShape shape : objects.shapes())
             {
-                for (final LevelShape shape : objects.shapes())
+                if (shape.name().equals(name))
                 {
-                    if (shape.name().equals(name))
-                    {
-                        return shape;
-                    }
+                    return shape;
                 }
             }
         }
@@ -177,9 +157,9 @@ final class MeadowRun implements PlaytestRun
         boolean solid = false;
         if (tx >= 0 && ty >= 0 && tx < level.width() && ty < level.height())
         {
-            for (final LevelLayer layer : level.layers())
+            for (final TileLayer tiles : level.getTileLayers())
             {
-                solid |= layer instanceof final TileLayer tiles && tiles.getTile(tx, ty) != TileMap.EMPTY;
+                solid |= tiles.getTile(tx, ty) != TileMap.EMPTY;
             }
         }
         return solid;
@@ -257,7 +237,7 @@ final class MeadowRun implements PlaytestRun
         {
             state = FELL;
         }
-        else if (isIn(x, exit[LEFT], exit[SIDE]) && isIn(y, exit[BOTTOM], exit[TALL]))
+        else if (isIn(x, exit.x(), exit.width()) && isIn(y, exit.y(), exit.height()))
         {
             state = EXITED;
         }
@@ -311,7 +291,7 @@ final class MeadowRun implements PlaytestRun
                 }
             }
         }
-        rectangle(exit[LEFT], exit[BOTTOM], exit[SIDE], exit[TALL], GREEN);
+        rectangle(exit.x(), exit.y(), exit.width(), exit.height(), GREEN);
         rectangle(x - WIDTH / 2.0, y, WIDTH, HEIGHT, RED);
         backend.present(commands);
     }

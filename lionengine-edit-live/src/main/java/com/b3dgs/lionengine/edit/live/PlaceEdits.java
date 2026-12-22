@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.edit.live;
 
-import java.util.List;
-
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
@@ -26,8 +24,6 @@ import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
 import com.b3dgs.lionengine.level.LevelEntry;
-import com.b3dgs.lionengine.level.LevelLayer;
-import com.b3dgs.lionengine.level.ObjectLayer;
 
 /**
  * The groups of the entries, the checkpoints and the exits of an object layer (REQ-EDIT-015, ADR-0436): an element
@@ -149,38 +145,15 @@ final class PlaceEdits
      *
      * @param level The level.
      * @param name The name.
-     * @param layer The index of the layer of the entry replaced, {@code -1} for none.
-     * @param index The index of the entry replaced in its layer, {@code -1} for none.
+     * @param replaced The entry the name is for, {@code null} for a new one.
      * @throws IllegalArgumentException If another entry has the name.
      */
-    static void checkEntry(Level level, String name, int layer, int index)
+    static void checkEntry(Level level, String name, LevelEntry replaced)
     {
-        final List<LevelLayer> layers = level.layers();
-        for (int i = 0; i < layers.size(); i++)
+        final LevelEntry found = level.findEntry(name);
+        if (found != null && (replaced == null || !name.equals(replaced.name())))
         {
-            if (layers.get(i) instanceof final ObjectLayer objects)
-            {
-                checkEntry(objects.entries(), name, i == layer ? index : -1);
-            }
-        }
-    }
-
-    /**
-     * Checks that no other entry of an object layer has a name.
-     *
-     * @param entries The entries of the layer.
-     * @param name The name.
-     * @param skipped The index of the entry replaced, {@code -1} for none.
-     * @throws IllegalArgumentException If another entry has the name.
-     */
-    private static void checkEntry(List<LevelEntry> entries, String name, int skipped)
-    {
-        for (int j = 0; j < entries.size(); j++)
-        {
-            if (j != skipped && entries.get(j).name().equals(name))
-            {
-                throw new IllegalArgumentException(ERROR_ENTRY + name);
-            }
+            throw new IllegalArgumentException(ERROR_ENTRY + name);
         }
     }
 
@@ -189,35 +162,14 @@ final class PlaceEdits
      *
      * @param level The level.
      * @param order The order.
-     * @param layer The index of the layer of the checkpoint replaced, {@code -1} for none.
-     * @param index The index of the checkpoint replaced in its layer, {@code -1} for none.
+     * @param replaced The checkpoint the order is for, {@code null} for a new one.
      * @throws IllegalArgumentException If another checkpoint has the order.
      */
-    static void checkOrder(Level level, int order, int layer, int index)
+    static void checkOrder(Level level, int order, LevelCheckpoint replaced)
     {
-        final List<LevelLayer> layers = level.layers();
-        for (int i = 0; i < layers.size(); i++)
+        for (final LevelCheckpoint checkpoint : level.getCheckpoints())
         {
-            if (layers.get(i) instanceof final ObjectLayer objects)
-            {
-                checkOrder(objects.checkpoints(), order, i == layer ? index : -1);
-            }
-        }
-    }
-
-    /**
-     * Checks that no other checkpoint of an object layer has an order.
-     *
-     * @param checkpoints The checkpoints of the layer.
-     * @param order The order.
-     * @param skipped The index of the checkpoint replaced, {@code -1} for none.
-     * @throws IllegalArgumentException If another checkpoint has the order.
-     */
-    private static void checkOrder(List<LevelCheckpoint> checkpoints, int order, int skipped)
-    {
-        for (int j = 0; j < checkpoints.size(); j++)
-        {
-            if (j != skipped && checkpoints.get(j).order() == order)
+            if (checkpoint.order() == order && (replaced == null || replaced.order() != order))
             {
                 throw new IllegalArgumentException(ERROR_ORDER + order);
             }
