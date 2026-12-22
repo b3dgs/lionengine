@@ -181,7 +181,7 @@ public final class InputTest
         assertEquals("KEY_MINUS", InputCodes.getName(Key.MINUS));
         assertEquals("KEY_NUMPAD_SUBTRACT", InputCodes.getName(Key.NUMPAD_SUBTRACT));
         assertEquals("POINTER_WHEEL_DOWN", InputCodes.getName(PointerButton.WHEEL_DOWN));
-        assertFalse(InputCodes.isCode(0x014A));
+        assertFalse(InputCodes.isCode(0x0173));
         assertFalse(InputCodes.isName("key_space"));
         assertThrows(IllegalArgumentException.class, () -> InputCodes.getCode("SPACE"));
         assertThrows(IllegalArgumentException.class, () -> InputCodes.getName(0));

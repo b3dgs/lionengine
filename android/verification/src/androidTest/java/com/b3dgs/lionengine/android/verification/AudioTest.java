@@ -276,6 +276,7 @@ public final class AudioTest
         final CountingBackend backend = new CountingBackend();
         final Audio audio = new Audio(backend, 2, VoicePolicy.STEAL);
         final LongSound music = loader.stream(first);
+        loader.setStreamBuffer(LongSoundLoader.DEFAULT_CHUNKS, LongSoundLoader.DEFAULT_CHUNK_FRAMES);
         final Playlist playlist = new Playlist(audio, music, loader.stream(second));
 
         playlist.play();
