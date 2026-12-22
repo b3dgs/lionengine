@@ -130,8 +130,7 @@ final class SheetReloaderTest
         final EditFormat format = new EditFormat(SheetLoader.FORMAT,
                                                  SheetLoader.getSchema(),
                                                  (root, res, key) -> check(res, key, backend));
-        editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                inbox,
+        editor = new LiveEditor(inbox,
                                 resources,
                                 List.of(format),
                                 new SaveStore(new FakeResourceProvider(true)),

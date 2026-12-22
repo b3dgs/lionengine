@@ -21,7 +21,7 @@ package com.b3dgs.lionengine.edit.live;
  * ADR-0349).
  *
  * <p>
- * The loop keeps running its fixed steps; the game asks {@link #stepsWorld()} once per step. Paused: never; after
+ * The loop keeps running its fixed steps; the game asks {@link #beginStep()} once per step. Paused: never; after
  * {@link #step()}: once, then paused again; slowed by 2 or 4: every second or fourth step; otherwise always. Runtime
  * thread only; no allocation.
  * </p>
@@ -34,6 +34,17 @@ final class Simulation
     static final int HALF = 2;
     /** Slowdown of a quarter of the speed. */
     static final int QUARTER = 4;
+
+    /**
+     * Tells whether a value is a slowdown: the one check of what the game, the interface and a session set.
+     *
+     * @param value The value.
+     * @return {@code true} for {@link #NORMAL}, {@link #HALF} and {@link #QUARTER}.
+     */
+    static boolean isSlowdown(int value)
+    {
+        return value == NORMAL || value == HALF || value == QUARTER;
+    }
 
     /** {@code true} while paused. */
     private boolean paused;
@@ -98,7 +109,7 @@ final class Simulation
      */
     void setSlowdown(int value)
     {
-        if (value != NORMAL && value != HALF && value != QUARTER)
+        if (!isSlowdown(value))
         {
             throw new IllegalArgumentException("Slowdown must be 1, 2 or 4: " + value);
         }
@@ -117,11 +128,12 @@ final class Simulation
     }
 
     /**
-     * Tells whether the world steps at this step of the loop; called once per step.
+     * Begins a step of the loop: tells whether the world steps in it, uses up a requested step and counts the step for
+     * the slowdown. Called once per step.
      *
      * @return {@code true} if the game steps its world now.
      */
-    boolean stepsWorld()
+    boolean beginStep()
     {
         final boolean steps;
         if (paused)

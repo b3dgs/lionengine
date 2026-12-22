@@ -199,7 +199,7 @@ final class PointerGame implements UpdateCallback, RenderCallback
             pausedSpeed = crate.getMaxSpeed();
         }
         editor.update(input, view, seconds);
-        if (editor.stepsWorld())
+        if (editor.beginStep())
         {
             crate.flush();
         }

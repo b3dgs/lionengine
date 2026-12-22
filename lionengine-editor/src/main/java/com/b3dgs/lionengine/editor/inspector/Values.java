@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
-import com.b3dgs.lionengine.edit.FieldPath;
+import com.b3dgs.lionengine.edit.JsonPointer;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 
 /**
@@ -476,7 +476,7 @@ final class Values
     private boolean writeMember(Parameter<?> member, String pointer)
     {
         writer.name(member.getName());
-        return write(member, pointer + SLASH + FieldPath.escape(member.getName()), null);
+        return write(member, JsonPointer.parse(pointer).child(member.getName()).getText(), null);
     }
 
     /**

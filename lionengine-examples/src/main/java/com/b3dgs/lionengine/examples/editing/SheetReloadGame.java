@@ -160,7 +160,7 @@ final class SheetReloadGame implements UpdateCallback, RenderCallback, AutoClose
     {
         steps++;
         final int before = hero.getSprite().getFrame();
-        if (editor.stepsWorld())
+        if (editor.beginStep())
         {
             hero.update(seconds);
         }

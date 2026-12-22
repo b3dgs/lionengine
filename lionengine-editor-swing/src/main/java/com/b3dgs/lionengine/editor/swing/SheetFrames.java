@@ -23,7 +23,6 @@ import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditDocument;
-import com.b3dgs.lionengine.edit.FieldPath;
 import com.b3dgs.lionengine.edit.JsonPointer;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
@@ -110,7 +109,7 @@ final class SheetFrames
      */
     private static String getPointer(String animation)
     {
-        return SLASH + ANIMATIONS + SLASH + FieldPath.escape(animation) + SLASH;
+        return JsonPointer.ROOT.child(ANIMATIONS).child(animation).getText() + SLASH;
     }
 
     /**

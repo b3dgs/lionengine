@@ -23,8 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -35,13 +33,11 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
-import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
-import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -83,8 +79,7 @@ final class ReloaderTest
     /** The test traits. */
     private final LiveTesting.Traits traits = new LiveTesting.Traits();
     /** The editor. */
-    private final LiveEditor editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                                     inbox,
+    private final LiveEditor editor = new LiveEditor(inbox,
                                                      resources,
                                                      List.of(LiveTesting.PARTICLES,
                                                              LiveTesting.objects(traits.registry)),
@@ -270,51 +265,5 @@ final class ReloaderTest
         assertThrows(IllegalArgumentException.class, () -> new ObjectReloader(null, traits.registry, traits.world));
         assertThrows(IllegalArgumentException.class, () -> new ObjectReloader(resources, null, traits.world));
         assertThrows(IllegalArgumentException.class, () -> new ObjectReloader(resources, traits.registry, null));
-    }
-
-    /**
-     * Two values are the same by content, whatever the order of the members and their places in their files.
-     */
-    @Test
-    void testSameValues()
-    {
-        assertTrue(JsonValues.same(json("{\"a\": [1, 2.5, \"x\", true, null], \"b\": {}}"),
-                                   json("{\"b\": {},\n \"a\": [1, 2.5, \"x\", true, null]}")));
-        assertFalse(JsonValues.same(json("{\"a\": 1}"), json("{\"a\": 1.0}")));
-        assertFalse(JsonValues.same(json("{\"a\": 1}"), json("{\"b\": 1}")));
-        assertFalse(JsonValues.same(json("{\"a\": 1}"), json("{\"a\": 1, \"b\": 2}")));
-        assertFalse(JsonValues.same(json("[1, 2]"), json("[2, 1]")));
-        assertFalse(JsonValues.same(json("[1]"), json("[1, 1]")));
-        assertFalse(JsonValues.same(json("\"x\""), json("\"y\"")));
-        assertFalse(JsonValues.same(json("1.5"), json("2.5")));
-        assertFalse(JsonValues.same(json("true"), json("false")));
-        assertTrue(JsonValues.same(json("null"), json("null")));
-    }
-
-    /**
-     * The resources of a reloader serve the document under its key, the other files from the game, and write nothing.
-     *
-     * @throws IOException If a stream fails.
-     */
-    @Test
-    void testDocumentProvider() throws IOException
-    {
-        final EditDocument document = editor.getDocument(LiveTesting.DUST);
-        final DocumentProvider provider = new DocumentProvider(document.getKey(), document.toBytes(), resources);
-        final ResourceKey missing = new ResourceKey("missing.json");
-
-        assertTrue(provider.has(LiveTesting.DUST));
-        assertTrue(provider.has(LiveTesting.CRATE));
-        assertFalse(provider.has(missing));
-        assertFalse(provider.isWritable());
-        try (InputStream stream = provider.open(LiveTesting.CRATE))
-        {
-            assertEquals(LiveTesting.CRATE_FILE.length(), stream.readAllBytes().length);
-        }
-        try (InputStream stream = provider.open(LiveTesting.DUST))
-        {
-            assertEquals(document.toBytes().length, stream.readAllBytes().length);
-        }
-        assertThrows(IllegalStateException.class, () -> provider.openWrite(LiveTesting.DUST));
     }
 }

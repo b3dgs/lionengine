@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.edit;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -680,6 +681,73 @@ final class JournalTest
         assertEquals(ReplayResult.Status.APPLIED, result.getEntries().get(1).status());
         assertEquals(1, result.getRefused());
         assertEquals(1, result.getApplied());
+    }
+
+    /**
+     * One group made elsewhere follows the replay rule on its document; applied, it enters the journal as the document
+     * recorded it, with its tests, so that it applies again on another base (ADR-0468).
+     */
+    @Test
+    void testReplayOne()
+    {
+        final EditDocument document = open(BASE);
+        final String base = document.getHash();
+        final Journal journal = new Journal();
+
+        final ReplayResult.Entry applied = journal.replay(document,
+                                                          new JournalGroup("data/doc.json",
+                                                                           9,
+                                                                           base,
+                                                                           EditTesting.group(REPLACE_A)));
+
+        assertEquals(new ReplayResult.Entry(0, "data/doc.json", 9, ReplayResult.Status.APPLIED, ""), applied);
+        assertEquals(1, journal.size());
+        assertEquals(base, journal.get(0).getBase());
+        assertEquals(0, journal.get(0).getRevision());
+        assertEquals(Operation.Kind.TEST, journal.get(0).getGroup().get(0).getKind());
+        assertTrue(journal.replay(List.of(open(CHANGED))).isComplete());
+
+        final ReplayResult.Entry skipped = journal.replay(document,
+                                                          new JournalGroup("data/doc.json",
+                                                                           0,
+                                                                           base,
+                                                                           EditTesting.group(REPLACE_A)));
+        final ReplayResult.Entry other = journal.replay(document,
+                                                        new JournalGroup("data/other.json",
+                                                                         0,
+                                                                         document.getHash(),
+                                                                         EditTesting.group(REPLACE_A)));
+        assertEquals(ReplayResult.Status.SKIPPED, skipped.status());
+        assertNull(skipped.refusal());
+        assertEquals(1, skipped.index());
+        assertEquals(ReplayResult.Status.REFUSED, other.status());
+        assertEquals("no document opened for the key", other.reason());
+        assertEquals(1, journal.size());
+        assertEquals(1, document.getRevision());
+        assertThrows(IllegalArgumentException.class, () -> journal.replay(null, journal.get(0)));
+        assertThrows(IllegalArgumentException.class, () -> journal.replay(document, null));
+    }
+
+    /**
+     * A group the document refuses is reported with what it threw, and does not enter the journal.
+     */
+    @Test
+    void testReplayOneRefused()
+    {
+        final EditDocument document = open(BASE);
+        final Journal journal = new Journal();
+        final JournalGroup group = new JournalGroup("data/doc.json",
+                                                    0,
+                                                    document.getHash(),
+                                                    EditTesting.group("[{'op': 'remove', 'path': '/none'}]"));
+
+        final ReplayResult.Entry refused = journal.replay(document, group);
+
+        assertEquals(ReplayResult.Status.REFUSED, refused.status());
+        assertInstanceOf(DefinitionException.class, refused.refusal());
+        assertEquals(refused.refusal().getMessage(), refused.reason());
+        assertEquals(0, journal.size());
+        assertEquals(0, document.getRevision());
     }
 
     /**

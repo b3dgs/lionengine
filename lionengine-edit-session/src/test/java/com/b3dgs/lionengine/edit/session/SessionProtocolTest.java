@@ -129,7 +129,6 @@ final class SessionProtocolTest
     {
         final SessionHello hello = new SessionHello("a:b",
                                                     2,
-                                                    "DEVELOPMENT",
                                                     List.of("x"),
                                                     List.of(new SessionDocument("k.json", "x", "h0", "h1", 1)),
                                                     true,
@@ -140,11 +139,13 @@ final class SessionProtocolTest
         final byte[] array = SessionFixture.bytes("[]");
         final byte[] groups = Groups.toBytes(List.of());
         assertThrows(DefinitionException.class, () -> SessionHello.read(format));
-        assertThrows(DefinitionException.class, () -> SessionHello.read(empty));
+        final DefinitionException missing = assertThrows(DefinitionException.class, () -> SessionHello.read(empty));
+        assertEquals("session hello", missing.getSource());
+        assertEquals(1, missing.getLine());
         assertThrows(DefinitionException.class, () -> SessionHello.read(array));
         assertThrows(DefinitionException.class, () -> Groups.read(groups));
         assertThrows(IllegalArgumentException.class,
-                     () -> new SessionHello(null, 1, "P", List.of(), List.of(), false, 1));
+                     () -> new SessionHello(null, 1, List.of(), List.of(), false, 1));
         assertThrows(IllegalArgumentException.class, () -> new SessionDocument("k", "f", "b", "h", -1));
         assertThrows(IllegalArgumentException.class, () -> new SessionDocument(null, "f", "b", "h", 0));
         assertThrows(IllegalArgumentException.class, () -> new SessionConfig("", 1, "N"));

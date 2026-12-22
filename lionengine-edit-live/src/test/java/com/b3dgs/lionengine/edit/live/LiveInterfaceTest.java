@@ -108,8 +108,8 @@ final class LiveInterfaceTest
         assertTrue(fixture.editor.isPaused());
         assertEquals(ControlsBar.RESUME_TEXT, pause.getLabel().toString());
         bar(STEP);
-        assertTrue(fixture.editor.stepsWorld());
-        assertFalse(fixture.editor.stepsWorld());
+        assertTrue(fixture.editor.beginStep());
+        assertFalse(fixture.editor.beginStep());
         bar(HALF);
         assertEquals(LiveEditor.HALF, fixture.editor.getSlowdown());
         bar(QUARTER);

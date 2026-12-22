@@ -92,8 +92,7 @@ final class LiveEditorTest
      */
     private LiveEditor create(Inbox inbox)
     {
-        return new LiveEditor(EditProfile.DEVELOPMENT,
-                              inbox,
+        return new LiveEditor(inbox,
                               resources,
                               List.of(LiveTesting.PARTICLES),
                               new SaveStore(storage),
@@ -291,7 +290,7 @@ final class LiveEditorTest
     }
 
     /**
-     * The arguments are checked; the player profile needs the constructor of a player.
+     * The arguments are checked.
      */
     @Test
     void testArguments()
@@ -300,14 +299,14 @@ final class LiveEditorTest
         final SaveStore store = new SaveStore(storage);
         final List<EditFormat> formats = List.of(LiveTesting.PARTICLES);
         final List<EditFormat> twice = List.of(LiveTesting.PARTICLES, LiveTesting.PARTICLES);
+        assertThrows(IllegalArgumentException.class, () -> new LiveEditor(null, resources, formats, store, log));
+        assertThrows(IllegalArgumentException.class, () -> new LiveEditor(inbox, null, formats, store, log));
+        assertThrows(IllegalArgumentException.class, () -> new LiveEditor(inbox, resources, null, store, log));
+        assertThrows(IllegalArgumentException.class, () -> new LiveEditor(inbox, resources, formats, store, null));
         assertThrows(IllegalArgumentException.class,
-                     () -> new LiveEditor(EditProfile.PLAYER, inbox, resources, formats, store, log));
+                     () -> new LiveEditor(inbox, resources, formats, null, log));
         assertThrows(IllegalArgumentException.class,
-                     () -> new LiveEditor(null, inbox, resources, formats, store, log));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new LiveEditor(EditProfile.DEVELOPMENT, inbox, resources, formats, null, log));
-        assertThrows(IllegalArgumentException.class,
-                     () -> new LiveEditor(EditProfile.DEVELOPMENT, inbox, resources, twice, store, log));
+                     () -> new LiveEditor(inbox, resources, twice, store, log));
         final OperationGroup group = LiveTesting.rate(1L);
         assertThrows(IllegalArgumentException.class, () -> editor.post(null, group));
         assertThrows(IllegalArgumentException.class, () -> editor.post(LiveTesting.DUST, null));

@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.examples.editing;
 import java.util.List;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.session.GameSession;
 import com.b3dgs.lionengine.edit.session.SessionProtocol;
@@ -68,8 +67,7 @@ public final class SessionGame implements AutoCloseable
         {
             // Nothing drawn.
         });
-        editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                loop.getInbox(),
+        editor = new LiveEditor(loop.getInbox(),
                                 LiveEditExample.resources(),
                                 List.of(LiveEditExample.PARTICLES),
                                 new SaveStore(storage),

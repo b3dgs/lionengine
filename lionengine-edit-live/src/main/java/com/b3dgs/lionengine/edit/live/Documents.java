@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.JournalGroup;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.edit.ReplayResult;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -40,8 +41,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * The documents of an editor: each opened the first time it is needed, from the bytes of the game's resources, in the
  * edit format whose name is the {@code format} member of the file, and kept until they are dropped (ADR-0349 decision
  * 4); and the journal of the run, through which every change of the editor is applied. For a player, the documents are
- * opened through the patches of the player and every change follows its {@link PlayerEdits} (ADR-0411). Runtime
- * thread only.
+ * opened through the patches of the player and every change follows its {@link PlayerEdits} (ADR-0411). The content of
+ * the documents, as edited, is published for the loaders of the game ({@link EditedDocuments}). Runtime thread only.
  */
 final class Documents
 {
@@ -59,12 +60,17 @@ final class Documents
         }
     }
 
-    /** The resources of the game. */
+    /** Prefix of the refusal of a remote group skipped by the replay rule. */
+    static final String NOT_APPLIED = "Group not applied: ";
+
+    /** The resources of the game, {@code null} for a player, whose patches read the files. */
     private final Resources resources;
     /** The edit formats, by name. */
     private final Map<String, EditFormat> formats = new HashMap<>();
     /** The documents opened, by key. */
     private final Map<ResourceKey, EditDocument> opened = new HashMap<>();
+    /** The documents opened, as edited, for the loaders of the game. */
+    private final EditedDocuments edited = new EditedDocuments();
     /** The reader of the format of a file. */
     private final JsonReader reader = new JsonReader();
     /** The journal of the run. */
@@ -76,23 +82,42 @@ final class Documents
      * Creates the documents of the resources of a game.
      *
      * @param resources The resources of the game.
+     * @param formats The edit formats, one per name; copied.
+     * @throws IllegalArgumentException If an argument or a format is {@code null}, or a format is named twice.
      */
-    Documents(Resources resources)
+    Documents(Resources resources, List<EditFormat> formats)
     {
-        this(resources, null, null);
+        if (resources == null || formats == null)
+        {
+            throw new IllegalArgumentException("Resources and formats must not be null");
+        }
+        this.resources = resources;
+        player = null;
+        for (int i = 0; i < formats.size(); i++)
+        {
+            final EditFormat format = formats.get(i);
+            if (format == null || this.formats.put(format.name(), format) != null)
+            {
+                throw new IllegalArgumentException("A format is null or named twice");
+            }
+        }
     }
 
     /**
-     * Creates the documents of the resources of a game, of a player when patches are given.
+     * Creates the documents of a player, opened through their patches.
      *
-     * @param resources The resources of the game.
-     * @param patches The patches of the player, {@code null} for the development profile.
-     * @param strings The strings of the game, {@code null} for the development profile.
+     * @param patches The patches of the player, which read the files and know their formats.
+     * @param strings The strings of the game.
+     * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    Documents(Resources resources, PlayerPatches patches, StringTable strings)
+    Documents(PlayerPatches patches, StringTable strings)
     {
-        this.resources = resources;
-        player = patches == null ? null : new PlayerEdits(patches, strings);
+        if (patches == null || strings == null)
+        {
+            throw new IllegalArgumentException("Patches and strings must not be null");
+        }
+        resources = null;
+        player = new PlayerEdits(patches, strings);
     }
 
     /**
@@ -141,6 +166,7 @@ final class Documents
             player.check(document, group);
         }
         journal.apply(document, group, merge);
+        edited.publish(document);
         if (player != null)
         {
             player.changed(document, getLast(), null);
@@ -165,6 +191,7 @@ final class Documents
         {
             journal.redo(document);
         }
+        edited.publish(document);
         if (player != null)
         {
             player.changed(document, getLast(), Boolean.valueOf(undo));
@@ -172,27 +199,41 @@ final class Documents
     }
 
     /**
-     * Applies a group made outside the game by the replay rule of the journal, and journals it.
+     * Applies a group made outside the game by the replay rule of the journal, and journals it as the document records
+     * it.
      *
      * @param document The document.
      * @param group The group.
-     * @param reloaded {@code true} if the game follows the format of the document, else the group is refused.
-     * @return The refusal, {@code null} if applied.
+     * @return The refusal, {@code null} if applied: what the document or the check of its format threw, or an
+     *         {@link IllegalStateException} for a group the rule skips.
      */
-    RuntimeException applyRemote(EditDocument document, JournalGroup group, boolean reloaded)
+    RuntimeException applyRemote(EditDocument document, JournalGroup group)
     {
-        if (!reloaded)
+        final ReplayResult.Entry entry = journal.replay(document, group);
+        RuntimeException refusal = null;
+        if (entry.status() == ReplayResult.Status.APPLIED)
         {
-            return new IllegalStateException(RemoteGroups.NOT_EDITED + document.getFormat());
+            edited.publish(document);
         }
-        final int revision = document.getRevision();
-        final String base = document.getHash();
-        final RuntimeException refusal = RemoteGroups.apply(document, group);
-        if (refusal == null)
+        else if (entry.refusal() == null)
         {
-            journal.add(new JournalGroup(group.getDocument(), revision, base, group.getGroup()));
+            refusal = new IllegalStateException(NOT_APPLIED + entry.reason());
+        }
+        else
+        {
+            refusal = entry.refusal();
         }
         return refusal;
+    }
+
+    /**
+     * Returns the documents opened, as edited.
+     *
+     * @return The provider of their files.
+     */
+    EditedDocuments getEdited()
+    {
+        return edited;
     }
 
     /**
@@ -236,20 +277,6 @@ final class Documents
     }
 
     /**
-     * Adds an edit format.
-     *
-     * @param format The format.
-     * @throws IllegalArgumentException If it is {@code null} or its name is already given.
-     */
-    void addFormat(EditFormat format)
-    {
-        if (format == null || formats.put(format.name(), format) != null)
-        {
-            throw new IllegalArgumentException("A format is null or named twice");
-        }
-    }
-
-    /**
      * Returns the document of a file, opened the first time.
      *
      * @param key The key of the file.
@@ -269,7 +296,7 @@ final class Documents
         if (document == null)
         {
             // Not computeIfAbsent: opening reads the resources, which may keep a document of a player (put).
-            document = open(key);
+            document = read(key, key);
             put(key, document);
         }
         return document;
@@ -284,6 +311,7 @@ final class Documents
     void put(ResourceKey key, EditDocument document)
     {
         opened.put(key, document);
+        edited.publish(document);
     }
 
     /**
@@ -313,24 +341,11 @@ final class Documents
     void clear()
     {
         opened.clear();
+        edited.clear();
         if (player != null)
         {
             player.clear();
         }
-    }
-
-    /**
-     * Opens the document of a file in the edit format named by its {@code format} member.
-     *
-     * @param key The key of the file.
-     * @return The document.
-     * @throws DefinitionException If the file is not a JSON object, its format has no edit format, or the edit format
-     *             refuses it.
-     * @throws ResourceException If the file cannot be read.
-     */
-    private EditDocument open(ResourceKey key)
-    {
-        return read(key, key);
     }
 
     /**

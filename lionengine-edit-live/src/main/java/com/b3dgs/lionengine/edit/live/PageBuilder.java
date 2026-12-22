@@ -28,6 +28,8 @@ import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.edit.FieldPath;
+import com.b3dgs.lionengine.edit.JsonPointer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.ui.Button;
 import com.b3dgs.lionengine.ui.Label;
@@ -104,7 +106,7 @@ final class PageBuilder
      */
     private static boolean isScalar(Parameter.Type type)
     {
-        return MemberPath.isNumber(type) || type == Parameter.Type.BOOLEAN || type == Parameter.Type.CHOICE;
+        return FieldPath.isNumber(type) || type == Parameter.Type.BOOLEAN || type == Parameter.Type.CHOICE;
     }
 
     /**
@@ -138,7 +140,7 @@ final class PageBuilder
      * @param parent The object of the file or of the trait, {@code null} if absent.
      * @return The text of the {@value #NAME} member of the element, or {@code list.index}.
      */
-    static String labelOf(MemberPath list, int index, JsonObject parent)
+    static String labelOf(FieldPath list, int index, JsonObject parent)
     {
         final Schema schema = list.getParameter().getElement().getSchema();
         String label = null;
@@ -161,7 +163,7 @@ final class PageBuilder
      * @param parent The object of the file or of the trait, {@code null} if absent.
      * @return The number of elements, {@code 0} if the list is not written as an array.
      */
-    static int countOf(MemberPath list, JsonObject parent)
+    static int countOf(FieldPath list, JsonObject parent)
     {
         final JsonValue value = list.read(parent);
         return value != null && value.getKind() == JsonValue.Kind.ARRAY ? value.asArray().size() : 0;
@@ -173,7 +175,7 @@ final class PageBuilder
      * @param rows The rows.
      * @param path The value.
      */
-    static void expand(List<MemberPath> rows, MemberPath path)
+    static void expand(List<FieldPath> rows, FieldPath path)
     {
         final Parameter<?> parameter = path.getParameter();
         final Parameter.Type type = parameter.getType();
@@ -185,7 +187,7 @@ final class PageBuilder
                 expand(rows, path.member(schema.get(i)));
             }
         }
-        else if (type == Parameter.Type.RANGE && MemberPath.isNumber(parameter.getElement().getType()))
+        else if (type == Parameter.Type.RANGE && FieldPath.isNumber(parameter.getElement().getType()))
         {
             rows.add(path.item(0));
             rows.add(path.item(1));
@@ -254,10 +256,10 @@ final class PageBuilder
     {
         final Page page = new Page(screen);
         final FilePage file = new FilePage(key, page);
-        page.add(new Label(key.path(), editor.getDocumentSet().getPlayer() == null ? key.path() : ""));
+        page.add(new Label(key.path(), editor.getChanges().getPlayer() == null ? key.path() : ""));
         final List<Widget> rows = new ArrayList<>();
         final JsonObject root = document.getRoot();
-        if (editor.getDocumentSet().getPlayer() != null)
+        if (editor.getChanges().getPlayer() != null)
         {
             addPlayerParameters(file, rows, document.getSchema());
         }
@@ -312,14 +314,14 @@ final class PageBuilder
      * @param parent The object of the file or of the trait in the document, {@code null} if absent.
      * @return The page.
      */
-    private Page buildElement(FilePage file, MemberPath element, String id, String trait, JsonObject parent)
+    private Page buildElement(FilePage file, FieldPath element, String id, String trait, JsonObject parent)
     {
         final Page page = new Page(screen);
         final Button back = new Button(id + BACK_ID, BACK);
         page.add(back);
         file.addBack(back);
         final Schema schema = element.getParameter().getSchema();
-        final List<MemberPath> paths = new ArrayList<>();
+        final List<FieldPath> paths = new ArrayList<>();
         for (int i = 0; i < schema.getCount(); i++)
         {
             final Parameter<?> member = schema.get(i);
@@ -347,15 +349,15 @@ final class PageBuilder
     {
         final String path = file.getKey().path();
         final String id = trait == null ? path : path + TRAIT_SEPARATOR + trait;
-        final String prefix = trait == null ? ""
-                                            : SLASH + ObjectDefinition.TRAITS + SLASH + MemberPath.escape(trait);
-        final List<MemberPath> paths = new ArrayList<>();
+        final JsonPointer place = trait == null ? JsonPointer.ROOT
+                                                 : JsonPointer.ROOT.child(ObjectDefinition.TRAITS).child(trait);
+        final List<FieldPath> paths = new ArrayList<>();
         for (int i = 0; schema != null && i < schema.getCount(); i++)
         {
             final Parameter<?> parameter = schema.get(i);
             if (isShown(parameter, trait))
             {
-                expand(paths, new MemberPath(prefix, parameter));
+                expand(paths, new FieldPath(place.getText(), parameter));
             }
         }
         addRows(file, rows, paths, id, trait, parent);
@@ -371,16 +373,16 @@ final class PageBuilder
      */
     private void addPlayerParameters(FilePage file, List<Widget> rows, Schema schema)
     {
-        final List<MemberPath> paths = new ArrayList<>();
+        final List<FieldPath> paths = new ArrayList<>();
         final List<String> labels = new ArrayList<>();
         for (int i = 0; schema != null && i < schema.getCount(); i++)
         {
-            expandPlayer(paths, labels, new MemberPath("", schema.get(i)));
+            expandPlayer(paths, labels, new FieldPath("", schema.get(i)));
         }
         final String id = file.getKey().path();
         for (int i = 0; i < paths.size(); i++)
         {
-            final MemberPath member = paths.get(i);
+            final FieldPath member = paths.get(i);
             if (!isGroupList(member.getParameter()))
             {
                 final ParameterWidget widget = new ParameterWidget(id + SLASH + member.getName(),
@@ -402,12 +404,12 @@ final class PageBuilder
      * @param labels The labels of the rows, filled.
      * @param path The place of the parameter.
      */
-    private void expandPlayer(List<MemberPath> rows, List<String> labels, MemberPath path)
+    private void expandPlayer(List<FieldPath> rows, List<String> labels, FieldPath path)
     {
         final Parameter<?> parameter = path.getParameter();
         if (parameter.isPlayerEditable())
         {
-            final String label = editor.getDocumentSet().getPlayer().getStrings().get(parameter.getLabelKey());
+            final String label = editor.getChanges().getPlayer().getStrings().get(parameter.getLabelKey());
             final int from = rows.size();
             expand(rows, path);
             final String name = path.getName();
@@ -439,14 +441,14 @@ final class PageBuilder
      */
     private void addRows(FilePage file,
                          List<Widget> rows,
-                         List<MemberPath> paths,
+                         List<FieldPath> paths,
                          String id,
                          String trait,
                          JsonObject parent)
     {
         for (int i = 0; i < paths.size(); i++)
         {
-            final MemberPath member = paths.get(i);
+            final FieldPath member = paths.get(i);
             final String widgetId = id + SLASH + member.getName();
             if (isGroupList(member.getParameter()))
             {

@@ -28,7 +28,6 @@ import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.JournalGroup;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
-import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.network.DisconnectReason;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
@@ -124,8 +123,7 @@ final class SessionFixture implements AutoCloseable
     {
         files.put(DUST, bytes("{\"format\": \"test.dust\", \"version\": 1, \"rate\": 8}"));
         files.put(CRATE, bytes("{\"format\": \"test.crate\", \"version\": 1, \"rate\": 1}"));
-        editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                inbox,
+        editor = new LiveEditor(inbox,
                                 new Resources(files),
                                 List.of(format(FORMAT), format(OTHER)),
                                 new SaveStore(new FakeResourceProvider(true)),
@@ -244,52 +242,52 @@ final class SessionFixture implements AutoCloseable
         }
 
         @Override
-        public void hello(SessionHello received)
+        public void onHello(SessionHello received)
         {
             hello = received;
             lines.add("hello " + received.gameId());
         }
 
         @Override
-        public void journal(Journal received)
+        public void onJournal(Journal received)
         {
             journal = received;
             lines.add("journal " + received.size());
         }
 
         @Override
-        public void group(JournalGroup group)
+        public void onGroup(JournalGroup group)
         {
             groups.add(group);
             lines.add("group " + group.getDocument());
         }
 
         @Override
-        public void applied(int number, String key, int revision, String hash)
+        public void onApplied(int number, String key, int revision, String hash)
         {
             lines.add("applied " + number + " " + key + " " + revision);
         }
 
         @Override
-        public void refused(int number, String key, String message)
+        public void onRefused(int number, String key, String message)
         {
             lines.add("refused " + number + " " + key + ": " + message);
         }
 
         @Override
-        public void state(boolean paused, int slowdown)
+        public void onState(boolean paused, int slowdown)
         {
             lines.add("state " + paused + " " + slowdown);
         }
 
         @Override
-        public void invalid(String message)
+        public void onInvalid(String message)
         {
             lines.add("invalid " + message);
         }
 
         @Override
-        public void ended(RejectReason rejection, DisconnectReason reason, String text)
+        public void onEnded(RejectReason rejection, DisconnectReason reason, String text)
         {
             lines.add("ended " + rejection + " " + reason + " " + text);
         }

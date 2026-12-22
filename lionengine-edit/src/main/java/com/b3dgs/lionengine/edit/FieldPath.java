@@ -46,15 +46,15 @@ import com.b3dgs.lionengine.Parameter;
  * </p>
  *
  * <p>
- * {@link #read(JsonObject)} gives the value written in the document, a range written as one number giving it for
- * both items. {@link #write(JsonObject, Object)} gives the operation of a new value: a {@code replace} of its pointer
- * when the value is written; otherwise, at the first level not written, an {@code add} of that member holding the
- * levels below (a group with the one member, a range or a list of fixed count of the new item and the other items
- * at their defaults, an element of a list of groups missing at the end of its list with the one member); a range
- * written as one number is replaced by the array of its two items, the other item keeping that
- * number. {@link #change(JsonObject, Object)} gives the group of that one operation, labeled by the name of the
- * field. A real is written as given: an inspector rounds it first to the decimals of its step
- * ({@link #round(BigDecimal, BigDecimal)}).
+ * {@link #read(JsonObject)} gives the value written in the document, a range written as one number giving it for both
+ * items. {@link #write(JsonObject, JsonValue)} gives the operation of a new value, of any kind: a {@code replace} of
+ * its pointer when the value is written; otherwise, at the first level not written, an {@code add} of that member
+ * holding the levels below (a group with the one member, a range or a list of fixed count of the new item and the
+ * other items at their defaults, an element of a list of groups missing at the end of its list with the one member); a
+ * range written as one number is replaced by the array of its two items, the other item keeping that number.
+ * {@link #change(JsonObject, JsonValue)} gives the group of that one operation, labeled by the name of the field. A
+ * real is written as given: an inspector rounds it first to the decimals of its step ({@link #round(BigDecimal,
+ * BigDecimal)}).
  * </p>
  *
  * <p>
@@ -68,8 +68,6 @@ public final class FieldPath
 {
     /** Separator of the levels of the name. */
     private static final char DOT = '.';
-    /** Separator of the tokens of a pointer. */
-    private static final String SLASH = "/";
     /** Names of the items of a range. */
     private static final String[] RANGE_ITEMS =
     {
@@ -81,18 +79,6 @@ public final class FieldPath
     private static final String ERROR_INDEX = "Invalid index: ";
     /** Error of a level that is not of the expected type. */
     private static final String ERROR_TYPE = "Not a ";
-
-    /**
-     * Escapes a token of a JSON pointer (RFC 6901).
-     *
-     * @param token The token (never {@code null}).
-     * @return The token with {@code ~} written {@code ~0} and {@code /} written {@code ~1}.
-     * @since 11.0.0
-     */
-    public static String escape(String token)
-    {
-        return token.replace("~", "~0").replace(SLASH, "~1");
-    }
 
     /**
      * Tells whether a type is a number.
@@ -175,112 +161,46 @@ public final class FieldPath
     }
 
     /**
-     * Writes a value read from a document or a default.
+     * Returns the default of an item as a JSON value.
      *
-     * @param writer The writer.
-     * @param value A number or a boolean or a text, as a {@link JsonValue} or a boxed value.
+     * @param value The default: a number, a boolean, or any other value written as its text.
+     * @return The value.
      */
-    private static void writeValue(JsonWriter writer, Object value)
+    private static JsonValue toJson(Object value)
     {
-        if (value instanceof final JsonValue json)
+        final JsonValue json;
+        if (value instanceof Double || value instanceof Float)
         {
-            if (json.getKind() == JsonValue.Kind.LONG)
-            {
-                writer.value(json.asLong());
-            }
-            else
-            {
-                writer.value(json.asDouble());
-            }
-        }
-        else if (value instanceof Double || value instanceof Float)
-        {
-            writer.value(((Number) value).doubleValue());
+            json = JsonValues.of(((Number) value).doubleValue());
         }
         else if (value instanceof final Number number)
         {
-            writer.value(number.longValue());
+            json = JsonValues.of(number.longValue());
         }
         else if (value instanceof final Boolean bool)
         {
-            writer.value(bool.booleanValue());
+            json = JsonValues.of(bool.booleanValue());
         }
         else
         {
-            writer.value(String.valueOf(value));
+            json = JsonValues.of(String.valueOf(value));
         }
+        return json;
     }
 
     /**
-     * Returns the operation of a value at a pointer.
+     * Returns the pointers of a path of one level.
      *
-     * @param add {@code true} for an {@code add}, {@code false} for a {@code replace}.
-     * @param pointer The pointer.
-     * @param value A {@link JsonValue}, a {@link Long}, a {@link Double}, a {@link Boolean} or a {@link String}.
-     * @return The operation.
+     * @param prefix The pointer of the object holding the member.
+     * @param parameter The parameter of the member.
+     * @return The pointer of the member.
      */
-    private static Operation operation(boolean add, String pointer, Object value)
+    private static JsonPointer[] start(String prefix, Parameter<?> parameter)
     {
-        return switch (value)
+        return new JsonPointer[]
         {
-            case final JsonValue json -> add ? Operation.add(pointer, json) : Operation.replace(pointer, json);
-            case final Double real -> operation(add, pointer, real.doubleValue());
-            case final Long integer -> operation(add, pointer, integer.longValue());
-            case final Boolean bool -> operation(add, pointer, bool.booleanValue());
-            case null, default -> operation(add, pointer, (String) value);
+            JsonPointer.parse(prefix).child(parameter.getName())
         };
-    }
-
-    /**
-     * Returns the operation of a real.
-     *
-     * @param add {@code true} for an {@code add}, {@code false} for a {@code replace}.
-     * @param pointer The pointer.
-     * @param value The value.
-     * @return The operation.
-     */
-    private static Operation operation(boolean add, String pointer, double value)
-    {
-        return add ? Operation.add(pointer, value) : Operation.replace(pointer, value);
-    }
-
-    /**
-     * Returns the operation of an integer.
-     *
-     * @param add {@code true} for an {@code add}, {@code false} for a {@code replace}.
-     * @param pointer The pointer.
-     * @param value The value.
-     * @return The operation.
-     */
-    private static Operation operation(boolean add, String pointer, long value)
-    {
-        return add ? Operation.add(pointer, value) : Operation.replace(pointer, value);
-    }
-
-    /**
-     * Returns the operation of a boolean.
-     *
-     * @param add {@code true} for an {@code add}, {@code false} for a {@code replace}.
-     * @param pointer The pointer.
-     * @param value The value.
-     * @return The operation.
-     */
-    private static Operation operation(boolean add, String pointer, boolean value)
-    {
-        return add ? Operation.add(pointer, value) : Operation.replace(pointer, value);
-    }
-
-    /**
-     * Returns the operation of a text.
-     *
-     * @param add {@code true} for an {@code add}, {@code false} for a {@code replace}.
-     * @param pointer The pointer.
-     * @param value The value.
-     * @return The operation.
-     */
-    private static Operation operation(boolean add, String pointer, String value)
-    {
-        return add ? Operation.add(pointer, value) : Operation.replace(pointer, value);
     }
 
     /** The parameter of the value of each level: a member, or the element of a range or a list. */
@@ -288,7 +208,7 @@ public final class FieldPath
     /** The token of each level: a member name, or an index. */
     private final String[] tokens;
     /** The pointer of the value of each level. */
-    private final String[] pointers;
+    private final JsonPointer[] pointers;
     /** The default of the value of each level, {@code null} if none. */
     private final Object[] defaults;
     /** The name of the row. */
@@ -300,6 +220,7 @@ public final class FieldPath
      * @param prefix The pointer of the object, escaped ({@code ""} for the root of the file,
      *            {@code /traits/lionengine:movable} for a trait; never {@code null}).
      * @param parameter The parameter of the member (never {@code null}).
+     * @throws IllegalArgumentException If the prefix is {@code null} or not a valid pointer.
      * @since 11.0.0
      */
     public FieldPath(String prefix, Parameter<?> parameter)
@@ -310,10 +231,7 @@ public final class FieldPath
         }, new String[]
         {
             parameter.getName()
-        }, new String[]
-        {
-            prefix + SLASH + escape(parameter.getName())
-        }, new Object[]
+        }, start(prefix, parameter), new Object[]
         {
             parameter.getDefault()
         }, parameter.getName());
@@ -328,7 +246,11 @@ public final class FieldPath
      * @param defaults The defaults of the levels.
      * @param name The name of the row.
      */
-    private FieldPath(Parameter<?>[] parameters, String[] tokens, String[] pointers, Object[] defaults, String name)
+    private FieldPath(Parameter<?>[] parameters,
+                      String[] tokens,
+                      JsonPointer[] pointers,
+                      Object[] defaults,
+                      String name)
     {
         this.parameters = parameters;
         this.tokens = tokens;
@@ -463,7 +385,7 @@ public final class FieldPath
      */
     public String getPointer()
     {
-        return pointers[pointers.length - 1];
+        return pointers[pointers.length - 1].getText();
     }
 
     /**
@@ -498,14 +420,19 @@ public final class FieldPath
      * Returns the operation that writes a new value.
      *
      * @param parent The object of the file or of the trait, {@code null} if absent.
-     * @param value The value: a {@link Long}, a {@link Double}, a {@link Boolean} or a {@link String}; any other
-     *            value is written as its text.
+     * @param value The value, of any kind (never {@code null}; the JSON literal {@code null} is a value):
+     *            {@link JsonValues} makes one from a number, a boolean or a text.
      * @return The operation: a {@code replace} of the pointer when the value is written, otherwise the {@code add}
      *         of the first level not written (or the {@code replace} of the range or the list of fixed count above).
+     * @throws IllegalArgumentException If {@code value} is {@code null}.
      * @since 11.0.0
      */
-    public Operation write(JsonObject parent, Object value)
+    public Operation write(JsonObject parent, JsonValue value)
     {
+        if (value == null)
+        {
+            throw new IllegalArgumentException("Value must not be null");
+        }
         JsonValue node = parent;
         Operation operation = null;
         for (int level = 0; level < tokens.length && operation == null; level++)
@@ -516,21 +443,22 @@ public final class FieldPath
         }
         if (operation == null)
         {
-            operation = operation(false, getPointer(), value);
+            operation = Operation.replace(pointers[pointers.length - 1], value);
         }
         return operation;
     }
 
     /**
-     * Returns the group of a change of the value: the one operation of {@link #write(JsonObject, Object)}, labeled by
-     * the name of the field (ADR-0354 decision 10).
+     * Returns the group of a change of the value: the one operation of {@link #write(JsonObject, JsonValue)}, labeled
+     * by the name of the field (ADR-0354 decision 10).
      *
      * @param parent The object of the file or of the trait, {@code null} if absent.
-     * @param value The value: a {@link Long}, a {@link Double}, a {@link Boolean} or a {@link String}.
+     * @param value The value, of any kind (never {@code null}).
      * @return The group.
+     * @throws IllegalArgumentException If {@code value} is {@code null}.
      * @since 11.0.0
      */
-    public OperationGroup change(JsonObject parent, Object value)
+    public OperationGroup change(JsonObject parent, JsonValue value)
     {
         return new OperationGroup(List.of(write(parent, value)), name);
     }
@@ -562,18 +490,18 @@ public final class FieldPath
      *         the {@code add} of a missing member or element of a list of groups, {@code null} if the level is
      *         written.
      */
-    private Operation missing(JsonValue node, JsonValue next, int level, Object value)
+    private Operation missing(JsonValue node, JsonValue next, int level, JsonValue value)
     {
         final boolean item = level > 0 && isWhole(parameters[level - 1]);
         Operation operation = null;
         if (item && (next == null || next == node))
         {
             final JsonValue scalar = isNumber(node) ? node : null;
-            operation = operation(false, pointers[level - 1], build(level - 1, scalar, value));
+            operation = Operation.replace(pointers[level - 1], build(level - 1, scalar, value));
         }
         else if (next == null)
         {
-            operation = operation(true, pointers[level], build(level, null, value));
+            operation = Operation.add(pointers[level], build(level, null, value));
         }
         return operation;
     }
@@ -594,8 +522,8 @@ public final class FieldPath
         nextParameters[count - 1] = parameter;
         final String[] nextTokens = Arrays.copyOf(tokens, count);
         nextTokens[count - 1] = token;
-        final String[] nextPointers = Arrays.copyOf(pointers, count);
-        nextPointers[count - 1] = getPointer() + SLASH + escape(token);
+        final JsonPointer[] nextPointers = Arrays.copyOf(pointers, count);
+        nextPointers[count - 1] = pointers[pointers.length - 1].child(token);
         final Object[] nextDefaults = Arrays.copyOf(defaults, count);
         nextDefaults[count - 1] = fallback;
         final String nextName = name.isEmpty() ? label : name + DOT + label;
@@ -638,11 +566,11 @@ public final class FieldPath
      * @param level The level.
      * @param current The value written at the level, {@code null} if none: the number of a range written as one.
      * @param value The new value.
-     * @return The value: the new value itself at the last level, a {@link JsonValue} above.
+     * @return The value: the new value itself at the last level.
      */
-    private Object build(int level, JsonValue current, Object value)
+    private JsonValue build(int level, JsonValue current, JsonValue value)
     {
-        final Object built;
+        final JsonValue built;
         if (level == tokens.length - 1)
         {
             built = value;
@@ -664,11 +592,11 @@ public final class FieldPath
      * @param current The number of a range written as one, {@code null} otherwise.
      * @param value The new value.
      */
-    private void writeLevel(JsonWriter writer, int level, JsonValue current, Object value)
+    private void writeLevel(JsonWriter writer, int level, JsonValue current, JsonValue value)
     {
         if (level == tokens.length - 1)
         {
-            writeValue(writer, value);
+            writer.value(value);
         }
         else if (isObject(parameters[level].getType()))
         {
@@ -689,7 +617,7 @@ public final class FieldPath
                 }
                 else
                 {
-                    writeValue(writer, other(level, i, current, value));
+                    writer.value(other(level, i, current, value));
                 }
             }
             writer.endArray();
@@ -705,13 +633,14 @@ public final class FieldPath
      * @param value The new value, for a range without default.
      * @return The number written as one, else the item of the default, else the new value.
      */
-    private Object other(int level, int index, JsonValue current, Object value)
+    private JsonValue other(int level, int index, JsonValue current, JsonValue value)
     {
-        Object other = current;
+        JsonValue other = current;
         if (other == null)
         {
-            other = item(defaults[level], index);
+            final Object fallback = item(defaults[level], index);
+            other = fallback == null ? value : toJson(fallback);
         }
-        return other == null ? value : other;
+        return other;
     }
 }

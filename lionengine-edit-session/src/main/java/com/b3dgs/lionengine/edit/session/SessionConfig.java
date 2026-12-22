@@ -22,7 +22,7 @@ package com.b3dgs.lionengine.edit.session;
  * @param gameId The id of the game, {@code namespace:name} (never {@code null}, not empty).
  * @param gameVersion The version of the game, not negative.
  * @param name The name of the game, which the session and the search of the editor show: a valid player name of
- *            {@code network} (letters, digits, spaces and a few signs, at most 32 characters).
+ *            {@code network}, as the name of a {@link com.b3dgs.lionengine.network.ServerConfig}.
  * @since 11.0.0
  */
 public record SessionConfig(String gameId, int gameVersion, String name)
@@ -30,7 +30,7 @@ public record SessionConfig(String gameId, int gameVersion, String name)
     /**
      * Checks the values.
      *
-     * @throws IllegalArgumentException If a value is {@code null}, empty or negative.
+     * @throws IllegalArgumentException If a value is {@code null}, empty or negative, or the name is not valid.
      */
     public SessionConfig
     {
@@ -39,5 +39,7 @@ public record SessionConfig(String gameId, int gameVersion, String name)
         {
             throw new IllegalArgumentException("Invalid session configuration: " + gameId + ", " + name);
         }
+        // The rules of a server name are those of network, which checks them here rather than once the session starts.
+        SessionProtocol.serverConfig(name);
     }
 }

@@ -20,7 +20,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LevelReloader;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.level.Level;
@@ -138,8 +137,7 @@ public final class LevelEditExample
         try (LevelEditGame game = new LevelEditGame(resources, textures))
         {
             final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, game.getClock(), log, game, game);
-            final LiveEditor editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                                     loop.getInbox(),
+            final LiveEditor editor = new LiveEditor(loop.getInbox(),
                                                      resources,
                                                      List.of(game.getFormat()),
                                                      new SaveStore(storage),

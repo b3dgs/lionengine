@@ -16,10 +16,7 @@
  */
 package com.b3dgs.lionengine.edit.live;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -61,7 +58,7 @@ public final class WaterReloader implements LiveReloader
     /** The resources of the game. */
     private final Resources resources;
     /** The waters, by the key of their file. */
-    private final Map<ResourceKey, List<Water>> waters = new HashMap<>();
+    private final ReloadTargets<Water> waters = new ReloadTargets<>("Water");
 
     /**
      * Creates a reloader with no water.
@@ -88,18 +85,7 @@ public final class WaterReloader implements LiveReloader
      */
     public void add(ResourceKey key, Water water)
     {
-        checkArguments(key, water);
-        List<Water> list = waters.get(key);
-        if (list == null)
-        {
-            list = new ArrayList<>();
-            waters.put(key, list);
-        }
-        if (indexOf(list, water) >= 0)
-        {
-            throw new IllegalArgumentException("Water already added for " + key);
-        }
-        list.add(water);
+        waters.add(key, water);
     }
 
     /**
@@ -112,14 +98,7 @@ public final class WaterReloader implements LiveReloader
      */
     public boolean remove(ResourceKey key, Water water)
     {
-        checkArguments(key, water);
-        final List<Water> list = waters.get(key);
-        final int index = list == null ? -1 : indexOf(list, water);
-        if (index >= 0)
-        {
-            list.remove(index);
-        }
-        return index >= 0;
+        return waters.remove(key, water);
     }
 
     /**
@@ -130,8 +109,7 @@ public final class WaterReloader implements LiveReloader
      */
     public int getCount(ResourceKey key)
     {
-        final List<Water> list = waters.get(key);
-        return list == null ? 0 : list.size();
+        return waters.count(key);
     }
 
     /**
@@ -147,9 +125,9 @@ public final class WaterReloader implements LiveReloader
     public void reload(EditDocument document)
     {
         final List<Water> list = waters.get(document.getKey());
-        if (list != null && !list.isEmpty())
+        if (!list.isEmpty())
         {
-            final WaterLoader loader = new WaterLoader(DocumentProvider.serve(document, resources));
+            final WaterLoader loader = new WaterLoader(document.over(resources));
             final WaterDefinition definition = loader.load(document.getKey());
             int open = 0;
             for (int i = 0; i < list.size(); i++)
@@ -164,41 +142,6 @@ public final class WaterReloader implements LiveReloader
             {
                 throw new IllegalArgumentException("Closed water skipped for " + document.getKey());
             }
-        }
-    }
-
-    /**
-     * Finds a water in a list, by identity.
-     *
-     * @param list The list.
-     * @param water The water.
-     * @return Its index, {@code -1} if absent.
-     */
-    private static int indexOf(List<Water> list, Water water)
-    {
-        int index = -1;
-        for (int i = 0; index < 0 && i < list.size(); i++)
-        {
-            if (list.get(i) == water)
-            {
-                index = i;
-            }
-        }
-        return index;
-    }
-
-    /**
-     * Checks a key and a water.
-     *
-     * @param key The key.
-     * @param water The water.
-     * @throws IllegalArgumentException If one is {@code null}.
-     */
-    private static void checkArguments(ResourceKey key, Water water)
-    {
-        if (key == null || water == null)
-        {
-            throw new IllegalArgumentException("Key and water must not be null");
         }
     }
 }

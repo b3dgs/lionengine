@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.lionengine.edit.FieldPath;
 
 /**
  * Tests of the rule of the rows of {@link PageBuilder}: the rows of a group, a range and a list of fixed count, edited
@@ -46,12 +47,12 @@ final class PageBuilderTest
      * @param schema The schema.
      * @return The rows, in order.
      */
-    private static List<MemberPath> rows(Schema schema)
+    private static List<FieldPath> rows(Schema schema)
     {
-        final List<MemberPath> rows = new ArrayList<>();
+        final List<FieldPath> rows = new ArrayList<>();
         for (int i = 0; i < schema.getCount(); i++)
         {
-            PageBuilder.expand(rows, new MemberPath("", schema.get(i)));
+            PageBuilder.expand(rows, new FieldPath("", schema.get(i)));
         }
         return rows;
     }
@@ -62,7 +63,7 @@ final class PageBuilderTest
      * @param row The row.
      * @return {@code true} if editable.
      */
-    private static boolean editable(MemberPath row)
+    private static boolean editable(FieldPath row)
     {
         return new ParameterWidget(row.getName(), row, null).isEditable();
     }
@@ -90,7 +91,7 @@ final class PageBuilderTest
         schema.real("frames").list().description("Frames.").optional();
         schema.text("names").list().minCount(2).maxCount(2).description("Names.").optional();
 
-        final List<MemberPath> rows = rows(schema);
+        final List<FieldPath> rows = rows(schema);
 
         final String[] editable =
         {
@@ -108,7 +109,7 @@ final class PageBuilderTest
         }
         for (int i = 0; i < readOnly.length; i++)
         {
-            final MemberPath row = rows.get(editable.length + i);
+            final FieldPath row = rows.get(editable.length + i);
             assertEquals(readOnly[i], row.getName());
             assertFalse(editable(row), readOnly[i]);
         }
@@ -128,8 +129,8 @@ final class PageBuilderTest
         final Parameter<?> reals = schema.real("reals").list().description("Reals.").optional();
         schema.close();
         final JsonObject root = new JsonReader().read(LiveTesting.bytes(GroupLists.FILE), "test").asObject();
-        final MemberPath layers = new MemberPath("", GroupLists.LAYERS);
-        final MemberPath tiles = new MemberPath("", GroupLists.TILES);
+        final FieldPath layers = new FieldPath("", GroupLists.LAYERS);
+        final FieldPath tiles = new FieldPath("", GroupLists.TILES);
 
         assertTrue(PageBuilder.isGroupList(GroupLists.LAYERS));
         assertTrue(PageBuilder.isGroupList(GroupLists.TILES));

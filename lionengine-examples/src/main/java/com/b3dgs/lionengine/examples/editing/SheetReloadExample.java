@@ -20,7 +20,6 @@ import java.util.List;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditFormat;
-import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.SheetReloader;
 import com.b3dgs.lionengine.graphics.AnimatedSprite;
@@ -110,8 +109,7 @@ public final class SheetReloadExample
         final EditFormat format = new EditFormat(SheetLoader.FORMAT,
                                                  SheetLoader.getSchema(),
                                                  (root, res, key) -> Sheets.check(res, key, textures));
-        final LiveEditor editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                                 loop.getInbox(),
+        final LiveEditor editor = new LiveEditor(loop.getInbox(),
                                                  resources,
                                                  List.of(format),
                                                  new SaveStore(storage),

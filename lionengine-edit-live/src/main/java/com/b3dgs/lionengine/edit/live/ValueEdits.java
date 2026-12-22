@@ -42,7 +42,7 @@ final class ValueEdits
      * Returns the group that sets a value.
      *
      * @param root The root of the document.
-     * @param object The pointer of the placed object, escaped.
+     * @param object The pointer of the placed object.
      * @param path The pointer of the value in the values of the object.
      * @param value The value.
      * @param label The label of the group.
@@ -51,22 +51,18 @@ final class ValueEdits
      * @throws IllegalArgumentException If the path is not a valid pointer below the values, or a value on the way is
      *             neither an object nor a list, or an element on the way is missing.
      */
-    static OperationGroup set(JsonObject root, String object, String path, JsonValue value, String label)
+    static OperationGroup set(JsonObject root, JsonPointer object, String path, JsonValue value, String label)
     {
         final List<String> tokens = tokens(path);
         final GroupBuilder builder = new GroupBuilder(root);
-        String pointer = object;
+        JsonPointer pointer = object;
         JsonValue node = builder.find(object);
         final int count = tokens.size();
         for (int i = 0; i < count; i++)
         {
-            final String next = GroupBuilder.below(pointer, tokens.get(i));
+            final JsonPointer next = pointer.child(tokens.get(i));
             final boolean last = i == count - 1;
-            JsonValue child = null;
-            if (node != null)
-            {
-                child = GroupBuilder.child(node, tokens.get(i));
-            }
+            final JsonValue child = builder.find(next);
             if (child == null)
             {
                 add(builder, node, pointer, next, last ? value : LevelJson.EMPTY);
@@ -89,7 +85,7 @@ final class ValueEdits
      * Returns the group that resets a value.
      *
      * @param root The root of the document.
-     * @param object The pointer of the placed object, escaped.
+     * @param object The pointer of the placed object.
      * @param path The pointer of the value in the values of the object, a member of an object.
      * @param label The label of the group.
      * @return The group: the test then the {@code remove} of the member, or of the outermost enclosing object of the
@@ -97,19 +93,19 @@ final class ValueEdits
      * @throws IllegalArgumentException If the path is not a valid pointer below the values, the value is not written,
      *             or it is an element of a list.
      */
-    static OperationGroup reset(JsonObject root, String object, String path, String label)
+    static OperationGroup reset(JsonObject root, JsonPointer object, String path, String label)
     {
         final List<String> tokens = tokens(path);
         final GroupBuilder builder = new GroupBuilder(root);
         final int count = tokens.size();
         final JsonValue[] nodes = new JsonValue[count + 1];
-        final String[] pointers = new String[count + 1];
+        final JsonPointer[] pointers = new JsonPointer[count + 1];
         nodes[0] = builder.find(object);
         pointers[0] = object;
         for (int i = 1; i <= count && nodes[i - 1] != null; i++)
         {
-            nodes[i] = GroupBuilder.child(nodes[i - 1], tokens.get(i - 1));
-            pointers[i] = GroupBuilder.below(pointers[i - 1], tokens.get(i - 1));
+            pointers[i] = pointers[i - 1].child(tokens.get(i - 1));
+            nodes[i] = builder.find(pointers[i]);
         }
         if (nodes[count] == null)
         {
@@ -162,7 +158,11 @@ final class ValueEdits
      * @param value The value of the member.
      * @throws IllegalArgumentException If the parent is written and is not an object.
      */
-    private static void add(GroupBuilder builder, JsonValue parent, String pointer, String next, JsonValue value)
+    private static void add(GroupBuilder builder,
+                            JsonValue parent,
+                            JsonPointer pointer,
+                            JsonPointer next,
+                            JsonValue value)
     {
         if (parent != null)
         {

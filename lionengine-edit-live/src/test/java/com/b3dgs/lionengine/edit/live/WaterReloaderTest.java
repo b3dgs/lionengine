@@ -113,8 +113,7 @@ final class WaterReloaderTest
         final EditFormat format = new EditFormat(WaterLoader.FORMAT,
                                                  WaterLoader.getSchema(),
                                                  (root, res, key) -> new WaterLoader(res).load(key));
-        editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                inbox,
+        editor = new LiveEditor(inbox,
                                 resources,
                                 List.of(format),
                                 new SaveStore(new FakeResourceProvider(true)),

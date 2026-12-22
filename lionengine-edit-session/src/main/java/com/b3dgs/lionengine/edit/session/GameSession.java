@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.JournalGroup;
+import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.LiveListener;
 import com.b3dgs.lionengine.network.Authenticator;
@@ -52,7 +53,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * pairing code of {@value SessionProtocol#CODE_LENGTH} digits from {@link SecureRandom}, shows it in the notice line of
  * the in-game editor ({@code Attach: <code> (port <port>)}) and logs it at the level {@code INFO}. An editor joins with
  * that code, compared in constant time; a wrong one is refused with {@value SessionProtocol#WRONG_CODE}, and after
- * {@value SessionProtocol#MAX_WRONG_CODES} wrong codes the game draws and shows a new one. One editor at a time:
+ * five wrong codes the game draws and shows a new one. One editor at a time:
  * another one is refused as the server is full. The notice shows {@code Attached: <editor>} while an editor is
  * attached.
  * </p>
@@ -119,8 +120,6 @@ public final class GameSession implements AutoCloseable
     private int wrongCodes;
     /** The id of the attached editor, {@link #NONE} if none. */
     private int player = NONE;
-    /** The name of the attached editor, empty if none. */
-    private String editorName = "";
     /** The port shown. */
     private int port;
     /** The pause last sent. */
@@ -133,17 +132,22 @@ public final class GameSession implements AutoCloseable
     /**
      * Creates a session, stopped.
      *
-     * @param editor The in-game editor of the game (never {@code null}).
+     * @param editor The in-game editor of the game, of the development profile (never {@code null}): the one of a
+     *            player takes no remote group.
      * @param config What the game tells of itself (never {@code null}).
      * @param time The time of the network, the clock of the game (never {@code null}).
      * @param log The log of the code and of the attachments (never {@code null}).
-     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalArgumentException If an argument is {@code null}, or the editor is of the player profile.
      */
     public GameSession(LiveEditor editor, SessionConfig config, NetworkTime time, Log log)
     {
         if (editor == null || config == null || time == null || log == null)
         {
             throw new IllegalArgumentException("Editor, configuration, time and log must not be null");
+        }
+        if (editor.getProfile() == EditProfile.PLAYER)
+        {
+            throw new IllegalArgumentException("The editor of a player takes no remote group");
         }
         this.editor = editor;
         this.config = config;
@@ -155,9 +159,11 @@ public final class GameSession implements AutoCloseable
      * Starts the session on transports: draws a code and shows it. Runtime thread.
      *
      * @param transports The transports the game opened, the first one giving the port shown (never {@code null}, not
-     *            empty); closed by {@link #stop()}.
-     * @throws IllegalArgumentException If the list is {@code null} or empty.
-     * @throws IllegalStateException If started, closed, or the in-game editor is closed.
+     *            empty); closed by {@link #stop()}, and at once when they cannot serve the session.
+     * @throws IllegalArgumentException If the list is {@code null} or empty, or {@code network} refuses a transport
+     *             ({@code null} or already used); the transports are then closed.
+     * @throws IllegalStateException If started, closed, or the in-game editor is closed; the transports are then left
+     *             to the caller.
      */
     public void start(List<Transport> transports)
     {
@@ -169,11 +175,7 @@ public final class GameSession implements AutoCloseable
         {
             throw new IllegalStateException("Session started or closed");
         }
-        server = new NetworkServer(SessionProtocol.serverConfig(config.name()), transports.get(0), time);
-        for (int i = 1; i < transports.size(); i++)
-        {
-            server.addTransport(transports.get(i));
-        }
+        server = createServer(transports);
         server.setAuthenticator(codes);
         server.addPlayerListener(players);
         server.addMessageListener(SessionMessages.PART, (id, part) -> receive(part));
@@ -182,6 +184,49 @@ public final class GameSession implements AutoCloseable
         editor.addListener(editorEvents);
         port = transports.get(0).getLocalAddress().getPort();
         drawCode();
+    }
+
+    /**
+     * Creates the server on the transports, all closed if one is refused.
+     *
+     * @param transports The transports, at least one.
+     * @return The server.
+     */
+    private NetworkServer createServer(List<Transport> transports)
+    {
+        boolean ready = false;
+        try
+        {
+            final NetworkServer created = new NetworkServer(SessionProtocol.serverConfig(config.name()),
+                                                            transports.get(0),
+                                                            time);
+            for (int i = 1; i < transports.size(); i++)
+            {
+                created.addTransport(transports.get(i));
+            }
+            ready = true;
+            return created;
+        }
+        finally
+        {
+            for (int i = 0; !ready && i < transports.size(); i++)
+            {
+                close(transports.get(i));
+            }
+        }
+    }
+
+    /**
+     * Closes a transport.
+     *
+     * @param transport The transport, {@code null} to do nothing.
+     */
+    private static void close(Transport transport)
+    {
+        if (transport != null)
+        {
+            transport.close();
+        }
     }
 
     /**
@@ -212,16 +257,6 @@ public final class GameSession implements AutoCloseable
     public boolean isAttached()
     {
         return player != NONE;
-    }
-
-    /**
-     * Returns the name of the attached editor.
-     *
-     * @return The name, empty if none.
-     */
-    public String getEditorName()
-    {
-        return editorName;
     }
 
     /**
@@ -303,7 +338,6 @@ public final class GameSession implements AutoCloseable
     private void detach()
     {
         player = NONE;
-        editorName = "";
         sender.clear();
         receiver.clear();
     }
@@ -414,7 +448,7 @@ public final class GameSession implements AutoCloseable
      */
     private void slowdown(int slowdown)
     {
-        if (slowdown == LiveEditor.NORMAL || slowdown == LiveEditor.HALF || slowdown == LiveEditor.QUARTER)
+        if (LiveEditor.isSlowdown(slowdown))
         {
             editor.setSlowdown(slowdown);
         }
@@ -469,7 +503,7 @@ public final class GameSession implements AutoCloseable
         }
 
         @Override
-        public void applied(EditDocument document, JournalGroup group, boolean remote)
+        public void onApplied(EditDocument document, JournalGroup group, boolean remote)
         {
             if (remote)
             {
@@ -478,10 +512,10 @@ public final class GameSession implements AutoCloseable
                 {
                     server.send(player,
                                 SessionMessages.APPLIED,
-                                new SessionMessages.Applied(number,
-                                                            group.getDocument(),
-                                                            document.getRevision(),
-                                                            document.getHash()));
+                                SessionMessages.createApplied(number,
+                                                              group.getDocument(),
+                                                              document.getRevision(),
+                                                              document.getHash()));
                 }
             }
             else if (player != NONE)
@@ -491,7 +525,7 @@ public final class GameSession implements AutoCloseable
         }
 
         @Override
-        public void refused(ResourceKey key, JournalGroup group, RuntimeException refusal)
+        public void onRefused(ResourceKey key, JournalGroup group, RuntimeException refusal)
         {
             final int number = takePosted();
             if (number != 0)
@@ -518,9 +552,8 @@ public final class GameSession implements AutoCloseable
         public void onPlayerJoined(PlayerInfo info)
         {
             player = info.getId();
-            editorName = info.getName();
-            editor.setNotice(NOTICE_ATTACHED + editorName);
-            log.log(LogLevel.INFO, PREFIX + "Attached:", editorName);
+            editor.setNotice(NOTICE_ATTACHED + info.getName());
+            log.log(LogLevel.INFO, PREFIX + "Attached:", info.getName());
             sendHello();
         }
 

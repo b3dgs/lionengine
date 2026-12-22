@@ -243,7 +243,7 @@ final class LevelEditGame implements UpdateCallback, RenderCallback, LevelGame, 
     public void update(double seconds)
     {
         steps++;
-        if (editor.stepsWorld())
+        if (editor.beginStep())
         {
             world.getWorld().update(seconds);
         }

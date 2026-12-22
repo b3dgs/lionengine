@@ -76,14 +76,12 @@ final class GameSessionTest
         assertTrue(fixture.session.isStarted());
         assertTrue(fixture.session.isAttached());
         assertTrue(fixture.link.isAttached());
-        assertEquals(SessionFixture.EDITOR, fixture.session.getEditorName());
         assertEquals(GameSession.NOTICE_ATTACHED + SessionFixture.EDITOR, fixture.editor.getNotice());
         assertEquals(List.of("hello test:game", "journal 0"), fixture.events.lines);
 
         final SessionHello hello = fixture.link.getHello();
         assertEquals(SessionFixture.CONFIG.gameId(), hello.gameId());
         assertEquals(SessionFixture.CONFIG.gameVersion(), hello.gameVersion());
-        assertEquals("DEVELOPMENT", hello.profile());
         assertEquals(List.of(SessionFixture.FORMAT), hello.formats());
         assertFalse(hello.paused());
         assertEquals(LiveEditor.NORMAL, hello.slowdown());
@@ -277,7 +275,7 @@ final class GameSessionTest
         fixture.link.step();
         fixture.pump(10, fixture.link);
         assertEquals(LiveEditor.HALF, fixture.editor.getSlowdown());
-        assertTrue(fixture.editor.stepsWorld());
+        assertTrue(fixture.editor.beginStep());
         fixture.link.resume();
         fixture.pump(10, fixture.link);
         assertFalse(fixture.editor.isPaused());

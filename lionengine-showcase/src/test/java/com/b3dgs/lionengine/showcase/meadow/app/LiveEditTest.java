@@ -332,7 +332,7 @@ final class LiveEditTest
      */
     private Journal expected()
     {
-        final EditFormat format = new LiveFiles(game.getResources(), saves.getLog()).getFormats().get(0);
+        final EditFormat format = new LiveFiles(game.getResources()).getFormats().get(0);
         final byte[] bytes = game.getResources().readBytes(Dust.RUN_FILE, FILE_LIMIT);
         final EditDocument document = EditDocument.open(bytes, Dust.RUN_FILE, format, game.getResources());
         final Journal journal = new Journal();
@@ -737,8 +737,8 @@ final class LiveEditTest
     }
 
     /**
-     * While the interface pauses the world a change is seen at once, and the crates of the next life are built with
-     * the document as the editor holds it.
+     * While the interface pauses the world a change is seen at once, and the crates of the next life are built from the
+     * file as edited, before any step of it, then follow the next changes.
      */
     @Test
     void testNextLife()
@@ -750,10 +750,13 @@ final class LiveEditTest
         assertEquals(CRATES, crates(NEW_HALF));
 
         stage().start(Tuning.DEFAULT_LIVES, Tuning.DEFAULT_HEALTH);
-        assertEquals(0, crates(NEW_HALF));
-        frames(2);
-
         assertEquals(CRATES, crates(NEW_HALF));
+        frames(2);
+        assertEquals(CRATES, crates(NEW_HALF));
+
+        assertTrue(editor().postUndo(CRATE));
+        frames(2);
+        assertEquals(CRATES, crates(CRATE_HALF));
     }
 
     /**

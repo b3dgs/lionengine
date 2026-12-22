@@ -140,21 +140,21 @@ public final class EditSessionExample
         }
 
         @Override
-        public void hello(SessionHello received)
+        public void onHello(SessionHello received)
         {
             hello = received;
             events.add("hello " + received.gameId() + SPACE + received.formats());
         }
 
         @Override
-        public void applied(int number, String key, int revision, String hash)
+        public void onApplied(int number, String key, int revision, String hash)
         {
             events.add("applied " + number + SPACE + key + " revision " + revision);
             done = true;
         }
 
         @Override
-        public void refused(int number, String key, String message)
+        public void onRefused(int number, String key, String message)
         {
             events.add("refused " + number + SPACE + key + ": " + message);
             done = true;

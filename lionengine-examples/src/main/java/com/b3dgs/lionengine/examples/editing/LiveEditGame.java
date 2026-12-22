@@ -139,7 +139,7 @@ final class LiveEditGame implements UpdateCallback, RenderCallback, AutoCloseabl
     public void update(double seconds)
     {
         steps++;
-        if (editor.stepsWorld())
+        if (editor.beginStep())
         {
             emitter.update(seconds);
         }

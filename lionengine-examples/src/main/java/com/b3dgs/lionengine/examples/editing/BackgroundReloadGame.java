@@ -182,7 +182,7 @@ final class BackgroundReloadGame implements UpdateCallback, RenderCallback, Auto
     {
         steps++;
         final BackgroundDefinition before = background.getDefinition();
-        if (editor.stepsWorld())
+        if (editor.beginStep())
         {
             background.update(seconds);
             scroll += BackgroundReloadExample.SCROLL_SPEED * seconds;

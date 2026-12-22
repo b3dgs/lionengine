@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.FieldPath;
+import com.b3dgs.lionengine.edit.JsonPointer;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.editor.EditorRegistry;
@@ -494,7 +495,7 @@ public final class InspectorModel
         {
             throw new IllegalArgumentException(ERROR_KEY + key);
         }
-        final String to = map.getPointer() + SLASH + FieldPath.escape(key);
+        final String to = JsonPointer.parse(map.getPointer()).child(key).getText();
         return post(map.getName(), List.of(Operation.move(entry.getPointer(), to)));
     }
 

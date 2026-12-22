@@ -23,7 +23,6 @@ import java.util.List;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
-import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.live.ParticleReloader;
 import com.b3dgs.lionengine.graphics.ImageCache;
@@ -44,15 +43,16 @@ import com.b3dgs.lionengine.traits.Movable;
  *
  * <p>
  * The game runs a fixed-step loop, headless here on a clock moved by one step per frame. In a development build it
- * creates a {@link LiveEditor} with the inbox of its loop, its resources, the edit format of the particle files and
- * the save store of its writable storage, and registers a {@link ParticleReloader} told which emitter it built from
+ * creates a {@link LiveEditor} with the inbox of its loop, its resources, the edit format of the particle files and the
+ * save store of its writable storage, and registers a {@link ParticleReloader} told which emitter it built from
  * {@link #DUST}. At step {@value #CHANGE_STEP} the editor posts a group that changes the rate of the file from
  * {@value #OLD_RATE} to {@value #NEW_RATE}, as a widget of its interface would: the group is not applied during that
  * step, but at the start of the next iteration, before step {@value #CHANGE_STEP} + 1, where the document is changed
  * and checked by the particle reader, then the reloader gives the new definition to the emitter, which emits at the new
- * rate from that step. The game steps its emitter only when {@link LiveEditor#stepsWorld()} says so. Closing the
- * editor writes the journal of the run to the storage ({@link LiveEditor#JOURNAL}), which the command {@code apply} of
- * the editor writes to the project files; the game's files are never written.
+ * rate from that step. A definition the game loads later reads the changed file through
+ * {@link LiveEditor#getProvider()}. The game steps its emitter only when {@link LiveEditor#beginStep()} says so.
+ * Closing the editor writes the journal of the run to the storage ({@link LiveEditor#JOURNAL}), which the command
+ * {@code apply} of the editor writes to the project files; the game's files are never written.
  * </p>
  *
  * <p>
@@ -154,8 +154,7 @@ public final class LiveEditExample
         final Resources resources = resources();
         final LiveEditGame game = new LiveEditGame(resources, textures);
         final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, game.getClock(), log, game, game);
-        final LiveEditor editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                                 loop.getInbox(),
+        final LiveEditor editor = new LiveEditor(loop.getInbox(),
                                                  resources,
                                                  List.of(PARTICLES),
                                                  new SaveStore(storage),
@@ -169,10 +168,13 @@ public final class LiveEditExample
             loop.iterate();
         }
         final EditDocument document = editor.getDocument(DUST);
+        // An emitter created now reads the file as edited, although the game writes nothing in its files.
+        final double lateRate = Files.loadRate(editor.getProvider());
         editor.close();
         game.close();
         return new Result(game.getChangedAt(),
                           game.getRate(),
+                          lateRate,
                           new String(document.toBytes(), StandardCharsets.UTF_8));
     }
 
@@ -196,10 +198,11 @@ public final class LiveEditExample
      *
      * @param changedAt The first step at which the emitter had the new rate, {@code 0} if none.
      * @param rate The rate of the emitter at the end, in particles per second.
+     * @param lateRate The rate of a definition loaded at the end, through the files as edited, in particles per second.
      * @param document The particle file as the editor holds it, in its canonical form.
      * @since 11.0.0
      */
-    public record Result(int changedAt, double rate, String document)
+    public record Result(int changedAt, double rate, double lateRate, String document)
     {
         // Value type of the example.
     }
@@ -231,10 +234,31 @@ public final class LiveEditExample
          */
         static Resources resources()
         {
+            return new Resources(provider());
+        }
+
+        /**
+         * Loads the particle file as edited and returns its rate.
+         *
+         * @param edited The provider of the files as edited.
+         * @return The rate, in particles per second.
+         */
+        static double loadRate(ResourceProvider edited)
+        {
+            return new ParticleLoader(new Resources(edited, provider())).load(DUST).getRate();
+        }
+
+        /**
+         * Returns the provider of the files of the game.
+         *
+         * @return The provider, of the particle file only.
+         */
+        static ResourceProvider provider()
+        {
             final StreamProvider provider = new StreamProvider();
             final byte[] bytes = DUST_FILE.getBytes(StandardCharsets.UTF_8);
             provider.register(DUST, () -> new ByteArrayInputStream(bytes));
-            return new Resources(provider);
+            return provider;
         }
 
         /**

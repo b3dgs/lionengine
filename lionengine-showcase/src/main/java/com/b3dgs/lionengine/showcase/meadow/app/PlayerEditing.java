@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.showcase.meadow.app;
 
-import java.util.List;
-
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewTransform;
@@ -87,12 +85,7 @@ final class PlayerEditing implements Editing
         {
             // The editor of a player edits no definition file: nothing follows the bodies built again.
         });
-        editor = new LiveEditor(game.getInbox(),
-                                meadow.getResources(),
-                                List.of(meadow.getFormat()),
-                                meadow.getPatches(),
-                                game.getStrings().getTable(),
-                                log);
+        editor = new LiveEditor(game.getInbox(), meadow.getPatches(), game.getStrings().getTable(), log);
         level.register(editor);
         level.bind(stage.getActors());
         opened = false;
@@ -124,7 +117,7 @@ final class PlayerEditing implements Editing
             {
                 game.showMenu();
             }
-            steps = editor.stepsWorld();
+            steps = editor.beginStep();
         }
         return steps;
     }

@@ -32,7 +32,6 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
-import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.session.GameSession;
 import com.b3dgs.lionengine.edit.session.SessionConfig;
@@ -163,8 +162,7 @@ final class AttachmentFixture implements AutoCloseable
                 throw new DefinitionException("Drag too high", "drag", "drag");
             }
         });
-        editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                inbox,
+        editor = new LiveEditor(inbox,
                                 new Resources(new FileProvider(game.toFile())),
                                 List.of(strict),
                                 new SaveStore(new FileStorageProvider(temp.resolve("save").toFile())),

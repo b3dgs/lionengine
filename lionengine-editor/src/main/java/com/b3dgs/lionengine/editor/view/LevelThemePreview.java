@@ -62,7 +62,7 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * again from the document and the files it names; a theme that cannot be built (a refused definition, a missing palette
  * image, a second theme of other source colors) leaves the view as it was and is kept as the refusal
  * ({@link #getRefusal()}) until a reload succeeds; the document keeps the change. The files the theme names are read
- * from the resources of the file, the document of the theme itself as it is now ({@link DocumentResources}).
+ * from the resources of the file, the document of the theme itself as it is now ({@link EditDocument#over}).
  * </p>
  *
  * <p>
@@ -491,7 +491,7 @@ public final class LevelThemePreview implements ViewScene
      */
     private LevelThemeSet create(EditDocument source, ResourceKey next)
     {
-        final LevelThemeSet set = LevelThemeSet.build(DocumentResources.over(resources, source),
+        final LevelThemeSet set = LevelThemeSet.build(source.over(resources),
                                                       key,
                                                       next,
                                                       cache,

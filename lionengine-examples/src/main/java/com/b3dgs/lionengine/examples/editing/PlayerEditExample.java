@@ -39,12 +39,11 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * <p>
  * The game of {@link PlayerScopeExample} lets its players place and move the crates of its yard. It creates its
  * {@link PlayerPatches} over its {@link SaveStore}, loads its data through {@link PlayerPatches#getProvider()} first,
- * and creates the editor of the player with
- * {@link LiveEditor#LiveEditor(Inbox, Resources, List, PlayerPatches, StringTable, Log)}, given the strings of its
- * interface. The player moves the first crate, applied at the next step (the game reloads its level from the document
- * of the editor), then tries to paint a cell, refused by the
- * scope; closing the editor writes the change into the patch of the level, never into the files of the game. When the
- * game starts again, new patches over the same storage give the yard with the crate moved.
+ * and creates the editor of the player with {@link LiveEditor#LiveEditor(Inbox, PlayerPatches, StringTable, Log)},
+ * given the strings of its interface. The player moves the first crate, applied at the next step (the game reloads its
+ * level from the document of the editor), then tries to paint a cell, refused by the scope; closing the editor writes
+ * the change into the patch of the level, never into the files of the game. When the game starts again, new patches
+ * over the same storage give the yard with the crate moved.
  * </p>
  *
  * @since 11.0.0
@@ -84,13 +83,7 @@ public final class PlayerEditExample
                                                         shipped,
                                                         List.of(PlayerScopeExample.FORMAT),
                                                         PlayerScopeExample.createScope());
-        final Resources game = new Resources(patches.getProvider(), files);
-        final LiveEditor editor = new LiveEditor(inbox,
-                                                 game,
-                                                 List.of(PlayerScopeExample.FORMAT),
-                                                 patches,
-                                                 PlayerScopeExample.strings(),
-                                                 log);
+        final LiveEditor editor = new LiveEditor(inbox, patches, PlayerScopeExample.strings(), log);
         final EditDocument level = editor.getDocument(LevelEditExample.LEVEL);
         editor.post(LevelEditExample.LEVEL,
                     new LevelEdits(level.getRoot()).moveObject(THINGS, 0, MOVED_X, LevelEditExample.CRATE_Y));

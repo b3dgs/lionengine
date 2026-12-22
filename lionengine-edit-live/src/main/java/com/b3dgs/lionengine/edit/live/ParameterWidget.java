@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.edit.FieldPath;
+import com.b3dgs.lionengine.edit.JsonValues;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.ui.Choice;
 import com.b3dgs.lionengine.ui.Label;
@@ -47,7 +48,7 @@ import com.b3dgs.lionengine.ui.Widget;
  * </p>
  *
  * <p>
- * The value is a member of the object of the file or of a trait, or a member or an item below one ({@link MemberPath}:
+ * The value is a member of the object of the file or of a trait, or a member or an item below one ({@link FieldPath}:
  * {@code speed.min}, the parameter being then the member of the group or the element of the range or the list). It is
  * read through its path ({@link #refresh(JsonObject)}, at each new revision of the document) and written by one group
  * of one operation per change ({@link #change(JsonObject)}), the rule of a field of {@code edit} ({@link FieldPath},
@@ -180,7 +181,7 @@ final class ParameterWidget
     {
         final Parameter.Type type = parameter.getType();
         final int kind;
-        if (MemberPath.isNumber(type))
+        if (FieldPath.isNumber(type))
         {
             final BigDecimal min = decimal(parameter.getMin());
             final BigDecimal max = decimal(parameter.getMax());
@@ -238,7 +239,7 @@ final class ParameterWidget
     /** The parameter of the value. */
     private final Parameter<?> parameter;
     /** The place of the value in the document. */
-    private final MemberPath path;
+    private final FieldPath path;
     /** The registry id of the trait of the parameter, {@code null} for a parameter of the file. */
     private final String trait;
     /** The kind of the widget. */
@@ -257,7 +258,7 @@ final class ParameterWidget
      * @param path The place of the value: a member, or a member or an item below a member.
      * @param trait The registry id of its trait, {@code null} for a value of the file.
      */
-    ParameterWidget(String id, MemberPath path, String trait)
+    ParameterWidget(String id, FieldPath path, String trait)
     {
         this(id, path, trait, path.getName());
     }
@@ -270,7 +271,7 @@ final class ParameterWidget
      * @param trait The registry id of its trait, {@code null} for a value of the file.
      * @param label The label of the widget, such as a text of the strings of the game for a player.
      */
-    ParameterWidget(String id, MemberPath path, String trait, String label)
+    ParameterWidget(String id, FieldPath path, String trait, String label)
     {
         this.path = path;
         this.trait = trait;
@@ -362,7 +363,7 @@ final class ParameterWidget
 
     /**
      * Returns the group of the value the widget shows after a change, and writes the value text of a real: the group
-     * of {@link FieldPath#change(JsonObject, Object)}, one operation labeled by the name of the row.
+     * of {@link FieldPath#change(JsonObject, JsonValue)}, one operation labeled by the name of the row.
      *
      * @param parent The object of the file or of the trait, {@code null} if absent.
      * @return The group.
@@ -370,16 +371,16 @@ final class ParameterWidget
      */
     OperationGroup change(JsonObject parent)
     {
-        final Object value = switch (kind)
+        final JsonValue value = switch (kind)
         {
-            case SLIDER -> Long.valueOf(((Slider) widget).getValue());
+            case SLIDER -> JsonValues.of((long) ((Slider) widget).getValue());
             case REAL_SLIDER -> real(min.add(step.multiply(BigDecimal.valueOf(((Slider) widget).getValue()))));
             case STEPPER -> changeStepper();
-            case TOGGLE -> Boolean.valueOf(((Toggle) widget).isOn());
-            case CHOICE -> parameter.getChoices().get(((Choice) widget).getIndex());
+            case TOGGLE -> JsonValues.of(((Toggle) widget).isOn());
+            case CHOICE -> JsonValues.of(parameter.getChoices().get(((Choice) widget).getIndex()));
             default -> throw new IllegalStateException("Not editable: " + getName());
         };
-        return path.getField().change(parent, value);
+        return path.change(parent, value);
     }
 
     /**
@@ -515,14 +516,14 @@ final class ParameterWidget
     /**
      * Returns the value of a changed stepper, rounded to the decimals of its step and shown.
      *
-     * @return The value, a {@link Double} for a real, a {@link Long} otherwise.
+     * @return The value, a real or an integer as the parameter declares.
      */
-    private Object changeStepper()
+    private JsonValue changeStepper()
     {
         final Stepper stepper = (Stepper) widget;
         final BigDecimal value = FieldPath.round(BigDecimal.valueOf(stepper.getValue()), step);
         stepper.setValue(value.doubleValue());
-        final Object changed;
+        final JsonValue changed;
         if (parameter.getType() == Parameter.Type.REAL)
         {
             changed = real(value);
@@ -530,7 +531,7 @@ final class ParameterWidget
         else
         {
             widget.setValueText(text(value));
-            changed = Long.valueOf(value.longValue());
+            changed = JsonValues.of(value.longValue());
         }
         return changed;
     }
@@ -541,9 +542,9 @@ final class ParameterWidget
      * @param value The value.
      * @return The real.
      */
-    private Double real(BigDecimal value)
+    private JsonValue real(BigDecimal value)
     {
         widget.setValueText(text(value));
-        return Double.valueOf(value.doubleValue());
+        return JsonValues.of(value.doubleValue());
     }
 }

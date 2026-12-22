@@ -25,6 +25,14 @@ import com.b3dgs.lionengine.network.RejectReason;
  * What an {@link EditorLink} tells the editor of the game it is attached to (ADR-0402). Every method does nothing by
  * default; all are called during {@link EditorLink#update()}, on the thread of the editor that updates the link.
  *
+ * <p>
+ * <b>Order.</b> The groups of the game come in the order it applied them ({@link #onJournal}, {@link #onGroup}).
+ * Nothing orders its answers with them, nor two answers: an answer carries the number of its group, one refused before
+ * it is tried is answered at once, and the groups travel in parts, a few at a time, which an answer or a state does not
+ * wait for. {@link #onApplied(int, String, int, String)} may so give a revision and a hash that follow groups not told
+ * yet: compare them once the groups up to that revision came.
+ * </p>
+ *
  * @since 11.0.0
  */
 public interface LinkListener
@@ -34,7 +42,7 @@ public interface LinkListener
      *
      * @param hello The game, its formats, its documents and the state of its simulation (never {@code null}).
      */
-    default void hello(SessionHello hello)
+    default void onHello(SessionHello hello)
     {
         // Nothing by default.
     }
@@ -45,7 +53,7 @@ public interface LinkListener
      * @param journal Every group applied in the game since its in-game editor was created, in order (never
      *            {@code null}).
      */
-    default void journal(Journal journal)
+    default void onJournal(Journal journal)
     {
         // Nothing by default.
     }
@@ -55,7 +63,7 @@ public interface LinkListener
      *
      * @param group The group, with the revision and hash of the game's document before it (never {@code null}).
      */
-    default void group(JournalGroup group)
+    default void onGroup(JournalGroup group)
     {
         // Nothing by default.
     }
@@ -68,7 +76,7 @@ public interface LinkListener
      * @param revision The revision of the game's document after it.
      * @param hash The hash of the game's document after it.
      */
-    default void applied(int number, String key, int revision, String hash)
+    default void onApplied(int number, String key, int revision, String hash)
     {
         // Nothing by default.
     }
@@ -80,7 +88,7 @@ public interface LinkListener
      * @param key The key of its document, empty if its text could not be read.
      * @param message Why: the check of its format, the replay rule, a format with no reloader.
      */
-    default void refused(int number, String key, String message)
+    default void onRefused(int number, String key, String message)
     {
         // Nothing by default.
     }
@@ -91,7 +99,7 @@ public interface LinkListener
      * @param paused {@code true} if the world is paused.
      * @param slowdown The slowdown of the world: 1, 2 or 4.
      */
-    default void state(boolean paused, int slowdown)
+    default void onState(boolean paused, int slowdown)
     {
         // Nothing by default.
     }
@@ -101,7 +109,7 @@ public interface LinkListener
      *
      * @param message Why (never {@code null}).
      */
-    default void invalid(String message)
+    default void onInvalid(String message)
     {
         // Nothing by default.
     }
@@ -116,7 +124,7 @@ public interface LinkListener
      *            {@link DisconnectReason#TIMEOUT}), {@code null} for a refusal.
      * @param text The text of the refusal ({@value SessionProtocol#WRONG_CODE}), empty if none.
      */
-    default void ended(RejectReason rejection, DisconnectReason reason, String text)
+    default void onEnded(RejectReason rejection, DisconnectReason reason, String text)
     {
         // Nothing by default.
     }

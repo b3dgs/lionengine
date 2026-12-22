@@ -48,17 +48,6 @@ final class PlaceEdits
     private static final String NAME = "name";
 
     /**
-     * Returns the pointer of a layer.
-     *
-     * @param layer The index of the layer.
-     * @return The pointer.
-     */
-    private static String layerPointer(int layer)
-    {
-        return GroupBuilder.below(GroupBuilder.below("", LevelJson.LAYERS), Integer.toString(layer));
-    }
-
-    /**
      * Returns the group adding an element at the end of a list of a layer.
      *
      * @param root The root of the document.
@@ -72,17 +61,16 @@ final class PlaceEdits
     static OperationGroup add(JsonObject root, int layer, String member, JsonArray written, String label)
     {
         final GroupBuilder builder = new GroupBuilder(root);
-        final String pointer = layerPointer(layer);
-        final String list = GroupBuilder.below(pointer, member);
+        final JsonPointer list = GroupBuilder.layer(layer, member);
         if (builder.find(list) == null)
         {
-            builder.test(pointer);
+            builder.test(GroupBuilder.layer(layer));
             builder.add(list, written);
         }
         else
         {
-            builder.test(GroupBuilder.below(pointer, NAME));
-            builder.add(GroupBuilder.below(list, JsonPointer.END), written.get(0));
+            builder.test(GroupBuilder.layer(layer, NAME));
+            builder.add(list.child(JsonPointer.END), written.get(0));
         }
         return builder.build(label);
     }
@@ -101,8 +89,7 @@ final class PlaceEdits
     static OperationGroup set(JsonObject root, int layer, String member, int index, JsonValue element, String label)
     {
         final GroupBuilder builder = new GroupBuilder(root);
-        final String pointer = GroupBuilder.below(GroupBuilder.below(layerPointer(layer), member),
-                                                  Integer.toString(index));
+        final JsonPointer pointer = GroupBuilder.layer(layer, member).child(index);
         if (element == null)
         {
             builder.test(pointer);
@@ -128,14 +115,14 @@ final class PlaceEdits
     static OperationGroup remove(JsonObject root, int layer, String member, int index, int count, String label)
     {
         final GroupBuilder builder = new GroupBuilder(root);
-        final String list = GroupBuilder.below(layerPointer(layer), member);
+        final JsonPointer list = GroupBuilder.layer(layer, member);
         if (count == 1)
         {
             builder.remove(list);
         }
         else
         {
-            builder.remove(GroupBuilder.below(list, Integer.toString(index)));
+            builder.remove(list.child(index));
         }
         return builder.build(label);
     }

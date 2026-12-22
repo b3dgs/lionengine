@@ -165,8 +165,7 @@ final class BackgroundReloaderTest
         final EditFormat format = new EditFormat(BackgroundLoader.FORMAT,
                                                  BackgroundLoader.getSchema(),
                                                  (root, res, key) -> new BackgroundLoader(res).load(key));
-        editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                inbox,
+        editor = new LiveEditor(inbox,
                                 resources,
                                 List.of(format),
                                 new SaveStore(new FakeResourceProvider(true)),

@@ -26,11 +26,12 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * <p>
  * Registered with {@link LiveEditor#addListener(LiveListener)}, it is called on the runtime thread at the start of a
- * turn, after the reloaders of the changed document: {@link #applied(EditDocument, JournalGroup, boolean)} for each
+ * turn, after the reloaders of the changed document: {@link #onApplied(EditDocument, JournalGroup, boolean)} for each
  * group applied, an undo and a redo included, whether it came from the game's interface or from
- * {@link LiveEditor#postRemote(JournalGroup)}; {@link #refused(ResourceKey, JournalGroup, RuntimeException)} for a
+ * {@link LiveEditor#postRemote(JournalGroup)}; {@link #onRefused(ResourceKey, JournalGroup, RuntimeException)} for a
  * remote group the editor did not apply. A local change the editor refuses is told to nobody (it is reported by the
- * editor itself, {@link LiveEditor#getLastRefusal()}).
+ * editor itself, {@link LiveEditor#getLastRefusal()}). A listener that throws changes nothing of this: the group stays
+ * applied, or refused, the other listeners are told, then the exception goes to the loop (ADR-0468).
  * </p>
  *
  * @since 11.0.0
@@ -47,17 +48,18 @@ public interface LiveListener
      *            it came from the game (its interface, {@link LiveEditor#post(ResourceKey,
      *            com.b3dgs.lionengine.edit.OperationGroup)}, an undo or a redo).
      */
-    void applied(EditDocument document, JournalGroup group, boolean remote);
+    void onApplied(EditDocument document, JournalGroup group, boolean remote);
 
     /**
      * A group posted with {@link LiveEditor#postRemote(JournalGroup)} was not applied, and changed nothing.
      *
      * @param key The key of its document (never {@code null}).
      * @param group The group as posted (never {@code null}).
-     * @param refusal Why: a {@link com.b3dgs.lionengine.DefinitionException} of the check of its format, a
+     * @param refusal Why: the {@link com.b3dgs.lionengine.DefinitionException} of the check of its format or of an
+     *            operation, with its place in the file, a
      *            {@link com.b3dgs.lionengine.resources.ResourceException} of its file, or an
      *            {@link IllegalStateException} for a format the game follows with no reloader or a group skipped by
      *            the replay rule of the journal (never {@code null}).
      */
-    void refused(ResourceKey key, JournalGroup group, RuntimeException refusal);
+    void onRefused(ResourceKey key, JournalGroup group, RuntimeException refusal);
 }

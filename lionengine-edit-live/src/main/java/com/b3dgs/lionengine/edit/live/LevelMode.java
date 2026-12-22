@@ -198,7 +198,7 @@ final class LevelMode
         this.picker = picker;
         this.screen = screen;
         key = objects.getLevel();
-        player = editor.getDocumentSet().getPlayer();
+        player = editor.getChanges().getPlayer();
         if (player == null)
         {
             definitions = objects.getDefinitions();

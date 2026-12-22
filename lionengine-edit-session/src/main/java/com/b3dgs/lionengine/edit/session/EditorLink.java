@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.JournalGroup;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
+import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.ConnectionListener;
 import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.DisconnectReason;
@@ -37,14 +38,16 @@ import com.b3dgs.lionengine.network.Transport;
  * {@link #connect(SessionWay, NetAddress, String, String)} opens a transport of the way and joins; the game answers
  * with its {@link SessionHello} and the journal of its run, then each group its in-game editor applies. A group the
  * editor applies to a document of the game is sent with {@link #send(JournalGroup)}, which numbers it; the game answers
- * {@link LinkListener#applied} or {@link LinkListener#refused} with that number. {@link #pause()}, {@link #resume()},
- * {@link #step()} and {@link #setSlowdown(int)} control the world of the game, which answers with its state.
+ * {@link LinkListener#onApplied} or {@link LinkListener#onRefused} with that number. {@link #pause()},
+ * {@link #resume()}, {@link #step()} and {@link #setSlowdown(int)} control the world of the game, which answers with
+ * its state.
  * </p>
  *
  * <p>
  * <b>Thread.</b> One thread, the editor's: {@link #update()} regularly (every few milliseconds) polls the transport,
  * calls the listener and sends what is due; nothing blocks and no thread is started. {@link #close()} leaves the
- * session; a closed link connects again with a new transport.
+ * session; a closed link connects again with a new transport. The link holds one transport at most: it closes the one
+ * of a connection refused or ended, and the one of a connection whose values are invalid (ADR-0468).
  * </p>
  *
  * @since 11.0.0
@@ -102,52 +105,112 @@ public final class EditorLink implements AutoCloseable
             throw new IllegalArgumentException("Way must not be null");
         }
         checkIdle();
-        connect(way.openEditor(), game, code, editorName);
+        final ClientConfig config = SessionProtocol.clientConfig(game, editorName, code);
+        join(way.openEditor(), config);
     }
 
     /**
      * Connects to a game through a transport.
      *
-     * @param transport The transport, open; closed with the link (never {@code null}).
+     * @param transport The transport, open (never {@code null}); the link's from this call, unless it is already
+     *            connecting or connected: closed if a value is invalid, when the game refuses the editor, when the
+     *            session ends and with the link.
      * @param game The address of the game's session (never {@code null}).
      * @param code The pairing code the game shows (never {@code null}).
      * @param editorName The name of the editor the game shows, a valid player name of {@code network}.
      * @throws IllegalArgumentException If a value is invalid.
-     * @throws IllegalStateException If connecting or connected.
+     * @throws IllegalStateException If connecting or connected; the transport is then left to the caller.
      */
     public void connect(Transport transport, NetAddress game, String code, String editorName)
     {
+        if (transport == null)
+        {
+            throw new IllegalArgumentException("Transport must not be null");
+        }
         checkIdle();
-        final NetworkClient created = new NetworkClient(SessionProtocol.clientConfig(game, editorName, code),
-                                                        transport,
-                                                        time);
+        ClientConfig config = null;
+        try
+        {
+            config = SessionProtocol.clientConfig(game, editorName, code);
+        }
+        finally
+        {
+            if (config == null)
+            {
+                transport.close();
+            }
+        }
+        join(transport, config);
+    }
+
+    /**
+     * Connects a new client, the client of the link once it sent its request.
+     *
+     * @param transport The transport, open; closed if the client cannot be created or cannot connect.
+     * @param config The configuration of the client.
+     */
+    private void join(Transport transport, ClientConfig config)
+    {
+        boolean joining = false;
+        try
+        {
+            final NetworkClient created = createClient(transport, config);
+            created.connect();
+            client = created;
+            hello = null;
+            joining = true;
+        }
+        finally
+        {
+            if (!joining)
+            {
+                transport.close();
+            }
+        }
+    }
+
+    /**
+     * Creates a client that tells the listener of the link what the game sends.
+     *
+     * @param transport The transport, open.
+     * @param config The configuration of the client.
+     * @return The client, not connected.
+     */
+    private NetworkClient createClient(Transport transport, ClientConfig config)
+    {
+        final NetworkClient created = new NetworkClient(config, transport, time);
         created.addConnectionListener(new Connection());
         created.addMessageListener(SessionMessages.PART, (id, part) -> receive(part));
         created.addMessageListener(SessionMessages.RECEIVED, (id, transfer) -> sender.received());
         created.addMessageListener(SessionMessages.APPLIED,
-                                   (id, applied) -> listener.applied(applied.number(),
+                                   (id, applied) -> listener.onApplied(applied.number(),
                                                                      applied.key(),
                                                                      applied.revision(),
                                                                      applied.hash()));
         created.addMessageListener(SessionMessages.REFUSED,
-                                   (id, refused) -> listener.refused(refused.number(),
+                                   (id, refused) -> listener.onRefused(refused.number(),
                                                                      refused.key(),
                                                                      refused.message()));
         created.addMessageListener(SessionMessages.STATE,
-                                   (id, state) -> listener.state(state.paused(), state.slowdown()));
-        client = created;
-        hello = null;
-        created.connect();
+                                   (id, state) -> listener.onState(state.paused(), state.slowdown()));
+        return created;
     }
 
     /**
-     * Polls the transport, calls the listener, sends what is due. Nothing happens when not connected.
+     * Polls the transport, calls the listener, sends what is due; closes the transport of a session refused or ended.
+     * Nothing happens when not connected.
      */
     public void update()
     {
-        if (client != null && client.getState() != ConnectionState.DISCONNECTED)
+        // The listener told of the end may connect again: the client that ended is closed, not the one that follows it.
+        final NetworkClient current = client;
+        if (current != null && current.getState() != ConnectionState.DISCONNECTED)
         {
-            client.update();
+            current.update();
+            if (current.getState() == ConnectionState.DISCONNECTED)
+            {
+                current.close();
+            }
         }
         if (isConnected())
         {
@@ -161,8 +224,7 @@ public final class EditorLink implements AutoCloseable
      * @param group The group: the key of the document, its revision and hash before the group, the operations (never
      *            {@code null}).
      * @return The number of the group, from 1, which the answer of the game carries.
-     * @throws IllegalArgumentException If {@code null}, or its text is over {@value SessionProtocol#MAX_TEXT_SIZE}
-     *             bytes.
+     * @throws IllegalArgumentException If {@code null}, or its text is over 16 MiB, the longest text of the session.
      * @throws IllegalStateException If the game is not attached.
      */
     public int send(JournalGroup group)
@@ -219,7 +281,7 @@ public final class EditorLink implements AutoCloseable
      */
     public void setSlowdown(int slowdown)
     {
-        if (slowdown != LiveEditor.NORMAL && slowdown != LiveEditor.HALF && slowdown != LiveEditor.QUARTER)
+        if (!LiveEditor.isSlowdown(slowdown))
         {
             throw new IllegalArgumentException("Invalid slowdown: " + slowdown);
         }
@@ -342,7 +404,7 @@ public final class EditorLink implements AutoCloseable
         client.send(SessionMessages.RECEIVED, Integer.valueOf(part.transfer()));
         if (!receiver.receive(part, this::text))
         {
-            listener.invalid("Part out of order: transfer " + part.transfer() + ", part " + part.index());
+            listener.onInvalid("Part out of order: transfer " + part.transfer() + ", part " + part.index());
         }
     }
 
@@ -362,15 +424,15 @@ public final class EditorLink implements AutoCloseable
                 case Part.HELLO ->
                 {
                     hello = SessionHello.read(text);
-                    listener.hello(hello);
+                    listener.onHello(hello);
                 }
-                case Part.JOURNAL -> listener.journal(Journal.read(text, Groups.SOURCE_JOURNAL));
-                default -> listener.group(Groups.read(text));
+                case Part.JOURNAL -> listener.onJournal(Journal.read(text, Groups.SOURCE_JOURNAL));
+                default -> listener.onGroup(Groups.read(text));
             }
         }
         catch (final DefinitionException | IllegalArgumentException exception)
         {
-            listener.invalid(Groups.reason(exception));
+            listener.onInvalid(Groups.reason(exception));
         }
     }
 
@@ -391,14 +453,14 @@ public final class EditorLink implements AutoCloseable
         public void onRejected(RejectReason reason, String text)
         {
             clear();
-            listener.ended(reason, null, text);
+            listener.onEnded(reason, null, text);
         }
 
         @Override
         public void onDisconnected(DisconnectReason reason, String text)
         {
             clear();
-            listener.ended(null, reason, text);
+            listener.onEnded(null, reason, text);
         }
 
         /**

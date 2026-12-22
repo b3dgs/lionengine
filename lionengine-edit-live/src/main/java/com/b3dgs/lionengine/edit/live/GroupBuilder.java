@@ -18,11 +18,11 @@ package com.b3dgs.lionengine.edit.live;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.JsonPointer;
+import com.b3dgs.lionengine.edit.JsonValues;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 
@@ -41,62 +41,32 @@ import com.b3dgs.lionengine.edit.OperationGroup;
  */
 final class GroupBuilder
 {
-    /** An index of an element: {@code 0} or digits without leading zero, nine at most. */
-    private static final Pattern INDEX = Pattern.compile("0|[1-9]\\d{0,8}");
+    /** The pointer of the layers. */
+    static final JsonPointer LAYERS = JsonPointer.ROOT.child(LevelJson.LAYERS);
     /** Error start: a value the root does not hold. */
     private static final String ERROR_ABSENT = "No value at ";
 
     /**
-     * Returns the pointer of a member or an element below a pointer.
+     * Returns the pointer of a layer.
      *
-     * @param pointer The pointer of the parent, escaped.
-     * @param token The member name or the index, not escaped.
-     * @return The pointer of the child.
+     * @param index The index of the layer.
+     * @return The pointer.
      */
-    static String below(String pointer, String token)
+    static JsonPointer layer(int index)
     {
-        return pointer + '/' + MemberPath.escape(token);
+        return LAYERS.child(index);
     }
 
     /**
-     * Returns the value of a member or an element. Allocates nothing for a member.
+     * Returns the pointer of a member of a layer.
      *
-     * @param node The parent value (never {@code null}).
-     * @param token The member name, or the index of an element.
-     * @return The value, {@code null} if absent or if the parent is neither an object nor an array.
+     * @param index The index of the layer.
+     * @param member The member.
+     * @return The pointer.
      */
-    static JsonValue child(JsonValue node, String token)
+    static JsonPointer layer(int index, String member)
     {
-        JsonValue child = null;
-        if (node.getKind() == JsonValue.Kind.OBJECT)
-        {
-            child = node.asObject().get(token);
-        }
-        else if (node.getKind() == JsonValue.Kind.ARRAY)
-        {
-            final int index = index(token);
-            if (index >= 0 && index < node.asArray().size())
-            {
-                child = node.asArray().get(index);
-            }
-        }
-        return child;
-    }
-
-    /**
-     * Returns the index of an element named by a token.
-     *
-     * @param token The token.
-     * @return The index, {@code -1} if the token is not an index without leading zero.
-     */
-    private static int index(String token)
-    {
-        int index = -1;
-        if (INDEX.matcher(token).matches())
-        {
-            index = Integer.parseInt(token);
-        }
-        return index;
+        return layer(index).child(member);
     }
 
     /** The root the gesture was made on. */
@@ -117,28 +87,21 @@ final class GroupBuilder
     /**
      * Returns the value of the root at a pointer.
      *
-     * @param pointer The pointer, escaped.
+     * @param pointer The pointer.
      * @return The value, {@code null} if absent.
      */
-    JsonValue find(String pointer)
+    JsonValue find(JsonPointer pointer)
     {
-        final List<String> tokens = JsonPointer.parse(pointer).getTokens();
-        JsonValue node = root;
-        final int count = tokens.size();
-        for (int i = 0; i < count && node != null; i++)
-        {
-            node = child(node, tokens.get(i));
-        }
-        return node;
+        return pointer.find(root);
     }
 
     /**
      * Adds the test of the value the root holds at a pointer.
      *
-     * @param pointer The pointer, escaped.
+     * @param pointer The pointer.
      * @throws IllegalArgumentException If the root holds no value there.
      */
-    void test(String pointer)
+    void test(JsonPointer pointer)
     {
         final JsonValue value = find(pointer);
         if (value == null)
@@ -151,11 +114,11 @@ final class GroupBuilder
     /**
      * Adds the test of the old value, then its {@code replace}.
      *
-     * @param pointer The pointer of the value, escaped.
+     * @param pointer The pointer of the value.
      * @param value The new value.
      * @throws IllegalArgumentException If the root holds no value there.
      */
-    void replace(String pointer, JsonValue value)
+    void replace(JsonPointer pointer, JsonValue value)
     {
         test(pointer);
         operations.add(Operation.replace(pointer, value));
@@ -164,49 +127,46 @@ final class GroupBuilder
     /**
      * Adds the test of the old value, then its {@code replace} by a real.
      *
-     * @param pointer The pointer of the value, escaped.
+     * @param pointer The pointer of the value.
      * @param value The new value.
      * @throws IllegalArgumentException If the root holds no value there.
      */
-    void replace(String pointer, double value)
+    void replace(JsonPointer pointer, double value)
     {
-        test(pointer);
-        operations.add(Operation.replace(pointer, value));
+        replace(pointer, JsonValues.of(value));
     }
 
     /**
      * Adds the test of the old value, then its {@code replace} by an integer.
      *
-     * @param pointer The pointer of the value, escaped.
+     * @param pointer The pointer of the value.
      * @param value The new value.
      * @throws IllegalArgumentException If the root holds no value there.
      */
-    void replace(String pointer, long value)
+    void replace(JsonPointer pointer, long value)
     {
-        test(pointer);
-        operations.add(Operation.replace(pointer, value));
+        replace(pointer, JsonValues.of(value));
     }
 
     /**
      * Adds the test of the old value, then its {@code replace} by a text.
      *
-     * @param pointer The pointer of the value, escaped.
+     * @param pointer The pointer of the value.
      * @param value The new value.
      * @throws IllegalArgumentException If the root holds no value there.
      */
-    void replace(String pointer, String value)
+    void replace(JsonPointer pointer, String value)
     {
-        test(pointer);
-        operations.add(Operation.replace(pointer, value));
+        replace(pointer, JsonValues.of(value));
     }
 
     /**
      * Adds the test of the old value, then its {@code remove}.
      *
-     * @param pointer The pointer of the value, escaped.
+     * @param pointer The pointer of the value.
      * @throws IllegalArgumentException If the root holds no value there.
      */
-    void remove(String pointer)
+    void remove(JsonPointer pointer)
     {
         test(pointer);
         operations.add(Operation.remove(pointer));
@@ -215,11 +175,11 @@ final class GroupBuilder
     /**
      * Adds the test of the value moved, then its {@code move}.
      *
-     * @param from The pointer of the value moved, escaped.
-     * @param path The pointer it is moved to, escaped.
+     * @param from The pointer of the value moved.
+     * @param path The pointer it is moved to.
      * @throws IllegalArgumentException If the root holds no value at {@code from}.
      */
-    void move(String from, String path)
+    void move(JsonPointer from, JsonPointer path)
     {
         test(from);
         operations.add(Operation.move(from, path));
@@ -228,10 +188,10 @@ final class GroupBuilder
     /**
      * Adds an {@code add}, after the test the caller added.
      *
-     * @param pointer The pointer of the new member or element, escaped.
+     * @param pointer The pointer of the new member or element.
      * @param value The value.
      */
-    void add(String pointer, JsonValue value)
+    void add(JsonPointer pointer, JsonValue value)
     {
         operations.add(Operation.add(pointer, value));
     }

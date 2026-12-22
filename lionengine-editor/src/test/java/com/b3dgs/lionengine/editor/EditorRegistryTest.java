@@ -278,7 +278,7 @@ final class EditorRegistryTest
 
         assertEquals(Journal.FORMAT, journal.name());
         assertSame(Journal.getSchema(), journal.schema());
-        assertFalse(strings.hasSchema());
+        assertNull(strings.schema());
         assertNull(registry.getEditFormat("game.unknown"));
         assertEquals(0, EditDocument.open(bytes, key, journal, new Resources(new FileProvider(new File(".")))).getRevision());
         final Resources resources = new Resources(new FileProvider(new File(".")));

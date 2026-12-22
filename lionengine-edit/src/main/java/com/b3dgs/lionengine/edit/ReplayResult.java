@@ -146,9 +146,30 @@ public final class ReplayResult
      * @param status What became of the group.
      * @param reason Why the group was skipped or refused, such as {@code the base differs and a test failed at /drag}
      *            or the message of the refusal of the check; empty when applied.
+     * @param refusal What the document or the check of its format threw, with its location in the file, for a group
+     *            {@link Status#REFUSED} by them: a {@link com.b3dgs.lionengine.DefinitionException} or a
+     *            {@link com.b3dgs.lionengine.resources.ResourceException}; {@code null} otherwise.
      * @since 11.0.0
      */
-    public record Entry(int index, String document, int revision, Status status, String reason)
+    public record Entry(int index,
+                        String document,
+                        int revision,
+                        Status status,
+                        String reason,
+                        RuntimeException refusal)
     {
+        /**
+         * Creates the report of a group that no exception refused.
+         *
+         * @param index The index of the group in the journal, from {@code 0}.
+         * @param document The resource key of the document the group names.
+         * @param revision The revision the journal records.
+         * @param status What became of the group.
+         * @param reason Why the group was skipped or refused; empty when applied.
+         */
+        public Entry(int index, String document, int revision, Status status, String reason)
+        {
+            this(index, document, revision, status, reason, null);
+        }
     }
 }

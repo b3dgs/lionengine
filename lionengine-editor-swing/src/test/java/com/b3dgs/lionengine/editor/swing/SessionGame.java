@@ -28,7 +28,6 @@ import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxEvent;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.edit.EditFormat;
-import com.b3dgs.lionengine.edit.live.EditProfile;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 import com.b3dgs.lionengine.edit.session.GameSession;
 import com.b3dgs.lionengine.edit.session.SessionConfig;
@@ -86,8 +85,7 @@ final class SessionGame implements AutoCloseable
                 throw new DefinitionException("Drag too high", "drag", "drag");
             }
         });
-        editor = new LiveEditor(EditProfile.DEVELOPMENT,
-                                inbox,
+        editor = new LiveEditor(inbox,
                                 new Resources(new FileProvider(folder.toFile())),
                                 List.of(strict),
                                 new SaveStore(new FileStorageProvider(folder.resolve("save").toFile())),

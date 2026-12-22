@@ -85,6 +85,20 @@ final class SessionMessages
     }
 
     /**
+     * Creates the answer of a group applied, its texts cut to their limits.
+     *
+     * @param number The number of the group of the editor.
+     * @param key The key of its document.
+     * @param revision The revision of the game's document after it.
+     * @param hash The hash of the game's document after it.
+     * @return The message.
+     */
+    static Applied createApplied(int number, String key, int revision, String hash)
+    {
+        return new Applied(number, cut(key, MAX_KEY), revision, cut(hash, MAX_HASH));
+    }
+
+    /**
      * Creates the refusal of a group, its texts cut to their limits.
      *
      * @param number The number of the group of the editor.

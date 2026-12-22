@@ -91,7 +91,7 @@ public final class Level
     }
 
     /** The resources of the definition files of the bodies. */
-    private final Resources resources;
+    private Resources resources;
     /** The map. */
     private final TileMap map;
     /** Width, in tiles. */
@@ -154,6 +154,17 @@ public final class Level
                 }
             }
         }
+    }
+
+    /**
+     * Sets the resources the definition files of the bodies are read from at the next build: the files as edited while
+     * the in-game editor is open, those of the game after it.
+     *
+     * @param resources The resources.
+     */
+    public void setResources(Resources resources)
+    {
+        this.resources = resources;
     }
 
     /**

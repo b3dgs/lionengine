@@ -20,6 +20,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.edit.JsonPointer;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.level.TileLayer;
 
@@ -80,9 +81,8 @@ final class MarkEdits
                                                cells(layer, false),
                                                values);
         final GroupBuilder builder = new GroupBuilder(root);
-        final String layerPointer = GroupBuilder.below(GroupBuilder.below("", LevelJson.LAYERS),
-                                                       Integer.toString(index));
-        final String member = GroupBuilder.below(layerPointer, LevelJson.MARKS);
+        final JsonPointer name = GroupBuilder.layer(index, NAME);
+        final JsonPointer member = GroupBuilder.layer(index, LevelJson.MARKS);
         final JsonArray written = LevelJson.writtenMarks(marked);
         if (layer.hasMarks() && written != null)
         {
@@ -90,7 +90,7 @@ final class MarkEdits
         }
         else if (written != null)
         {
-            builder.test(GroupBuilder.below(layerPointer, NAME));
+            builder.test(name);
             builder.add(member, written);
         }
         else if (layer.hasMarks())
@@ -99,7 +99,7 @@ final class MarkEdits
         }
         else
         {
-            builder.test(GroupBuilder.below(layerPointer, NAME));
+            builder.test(name);
         }
         return builder.build(label);
     }
@@ -112,13 +112,13 @@ final class MarkEdits
      * @param written The new rows, from the bottom.
      * @param touched The rows the gesture touched.
      */
-    private static void setRows(GroupBuilder builder, String member, JsonArray written, boolean[] touched)
+    private static void setRows(GroupBuilder builder, JsonPointer member, JsonArray written, boolean[] touched)
     {
         for (int ty = 0; ty < touched.length; ty++)
         {
             if (touched[ty])
             {
-                final String pointer = GroupBuilder.below(member, Integer.toString(ty));
+                final JsonPointer pointer = member.child(ty);
                 final String text = written.get(ty).asString();
                 if (text.equals(builder.find(pointer).asString()))
                 {

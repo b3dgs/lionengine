@@ -16,10 +16,7 @@
  */
 package com.b3dgs.lionengine.edit.live;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -63,7 +60,7 @@ public final class BackgroundReloader implements LiveReloader
     /** The resources of the game. */
     private final Resources resources;
     /** The backgrounds, by the key of their file. */
-    private final Map<ResourceKey, List<Background>> backgrounds = new HashMap<>();
+    private final ReloadTargets<Background> backgrounds = new ReloadTargets<>("Background");
 
     /**
      * Creates a reloader with no background.
@@ -90,18 +87,7 @@ public final class BackgroundReloader implements LiveReloader
      */
     public void add(ResourceKey key, Background background)
     {
-        checkArguments(key, background);
-        List<Background> list = backgrounds.get(key);
-        if (list == null)
-        {
-            list = new ArrayList<>();
-            backgrounds.put(key, list);
-        }
-        if (indexOf(list, background) >= 0)
-        {
-            throw new IllegalArgumentException("Background already added for " + key);
-        }
-        list.add(background);
+        backgrounds.add(key, background);
     }
 
     /**
@@ -114,14 +100,7 @@ public final class BackgroundReloader implements LiveReloader
      */
     public boolean remove(ResourceKey key, Background background)
     {
-        checkArguments(key, background);
-        final List<Background> list = backgrounds.get(key);
-        final int index = list == null ? -1 : indexOf(list, background);
-        if (index >= 0)
-        {
-            list.remove(index);
-        }
-        return index >= 0;
+        return backgrounds.remove(key, background);
     }
 
     /**
@@ -132,8 +111,7 @@ public final class BackgroundReloader implements LiveReloader
      */
     public int getCount(ResourceKey key)
     {
-        final List<Background> list = backgrounds.get(key);
-        return list == null ? 0 : list.size();
+        return backgrounds.count(key);
     }
 
     /**
@@ -150,9 +128,9 @@ public final class BackgroundReloader implements LiveReloader
     public void reload(EditDocument document)
     {
         final List<Background> list = backgrounds.get(document.getKey());
-        if (list != null && !list.isEmpty())
+        if (!list.isEmpty())
         {
-            final BackgroundLoader loader = new BackgroundLoader(DocumentProvider.serve(document, resources));
+            final BackgroundLoader loader = new BackgroundLoader(document.over(resources));
             final BackgroundDefinition definition = loader.load(document.getKey());
             final int open = checkAll(list, definition);
             for (int i = 0; i < list.size(); i++)
@@ -190,40 +168,5 @@ public final class BackgroundReloader implements LiveReloader
             }
         }
         return open;
-    }
-
-    /**
-     * Finds a background in a list, by identity.
-     *
-     * @param list The list.
-     * @param background The background.
-     * @return Its index, {@code -1} if absent.
-     */
-    private static int indexOf(List<Background> list, Background background)
-    {
-        int index = -1;
-        for (int i = 0; index < 0 && i < list.size(); i++)
-        {
-            if (list.get(i) == background)
-            {
-                index = i;
-            }
-        }
-        return index;
-    }
-
-    /**
-     * Checks a key and a background.
-     *
-     * @param key The key.
-     * @param background The background.
-     * @throws IllegalArgumentException If one is {@code null}.
-     */
-    private static void checkArguments(ResourceKey key, Background background)
-    {
-        if (key == null || background == null)
-        {
-            throw new IllegalArgumentException("Key and background must not be null");
-        }
     }
 }

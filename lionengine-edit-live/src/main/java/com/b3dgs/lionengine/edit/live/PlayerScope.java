@@ -301,7 +301,6 @@ public final class PlayerScope
      */
     private static void checkFile(EditDocument document, OperationGroup group)
     {
-        final GroupBuilder current = new GroupBuilder(document.getRoot());
         for (int i = 0; i < group.size(); i++)
         {
             final Operation operation = group.get(i);
@@ -314,7 +313,7 @@ public final class PlayerScope
                                                               tokens,
                                                               0,
                                                               operation,
-                                                              current.find(operation.getPath().getText()));
+                                                              operation.getPath().find(document.getRoot()));
                 if (!allowed)
                 {
                     throw ScopeRules.refuse(operation);

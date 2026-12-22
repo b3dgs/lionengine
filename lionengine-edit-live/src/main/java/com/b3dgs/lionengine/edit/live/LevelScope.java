@@ -65,8 +65,6 @@ final class LevelScope
     private static final int OBJECT_TOKENS = 4;
     /** The index of the object token in a pointer to an object. */
     private static final int OBJECT_INDEX = 3;
-    /** The most digits of an index token. */
-    private static final int MAX_DIGITS = 10;
 
     /**
      * Returns a member of an object as a text.
@@ -95,29 +93,13 @@ final class LevelScope
      */
     private static JsonObject element(JsonArray array, String token)
     {
-        final int index = index(token);
+        final JsonValue value = JsonPointer.ROOT.child(token).find(array);
         JsonObject found = null;
-        if (index >= 0 && index < array.size() && array.get(index).getKind() == JsonValue.Kind.OBJECT)
+        if (value != null && value.getKind() == JsonValue.Kind.OBJECT)
         {
-            found = array.get(index).asObject();
+            found = value.asObject();
         }
         return found;
-    }
-
-    /**
-     * Reads an index token.
-     *
-     * @param token The token.
-     * @return The index, {@code -1} if the token is not a decimal index.
-     */
-    private static int index(String token)
-    {
-        int index = -1;
-        if (!token.isEmpty() && token.length() < MAX_DIGITS && token.chars().allMatch(Character::isDigit))
-        {
-            index = Integer.parseInt(token);
-        }
-        return index;
     }
 
     /** The definitions the operations apply to. */
@@ -282,7 +264,7 @@ final class LevelScope
      */
     private boolean isPlaced(JsonArray objects, String token, JsonValue value)
     {
-        final boolean appended = JsonPointer.END.equals(token) || index(token) == objects.size();
+        final boolean appended = JsonPointer.END.equals(token) || Integer.toString(objects.size()).equals(token);
         final boolean object = value.getKind() == JsonValue.Kind.OBJECT;
         final boolean placed = operations.contains(LevelOperation.PLACE) && appended && object;
         return placed && isListed(value.asObject()) && placedValues(value.asObject());
@@ -372,23 +354,12 @@ final class LevelScope
      */
     private static JsonValue find(JsonObject object, List<String> tokens)
     {
-        JsonValue value = object;
-        for (int i = OBJECT_TOKENS; i < tokens.size() && value != null; i++)
+        JsonPointer pointer = JsonPointer.ROOT;
+        for (int i = OBJECT_TOKENS; i < tokens.size(); i++)
         {
-            if (value.getKind() == JsonValue.Kind.OBJECT)
-            {
-                value = value.asObject().get(tokens.get(i));
-            }
-            else if (value.getKind() == JsonValue.Kind.ARRAY)
-            {
-                value = element(value.asArray(), tokens.get(i));
-            }
-            else
-            {
-                value = null;
-            }
+            pointer = pointer.child(tokens.get(i));
         }
-        return value;
+        return pointer.find(object);
     }
 
     /**
