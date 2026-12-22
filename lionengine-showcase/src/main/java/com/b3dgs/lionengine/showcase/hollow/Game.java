@@ -25,7 +25,6 @@ import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
@@ -68,64 +67,6 @@ public final class Game extends ShowcaseGame
     private static final String NAME = "hollow";
     /** Capacity of the command buffer: three tile layers, the monsters, the loot, the panels and the texts. */
     private static final int COMMANDS = 4096;
-    /** The events with a sound, by decreasing priority. */
-    private static final int[] EVENTS =
-    {
-        Events.DEFEAT,
-        Events.VICTORY,
-        Events.HURT,
-        Events.PARRY,
-        Events.BURN,
-        Events.START,
-        Events.SLAIN,
-        Events.BREAK,
-        Events.TIRED,
-        Events.DRINK,
-        Events.EQUIP,
-        Events.GOLD,
-        Events.PICKUP,
-        Events.REFUSE,
-        Events.OPEN,
-        Events.CLOSE,
-        Events.DROP,
-        Events.HIT,
-        Events.GROWL,
-        Events.SHOOT,
-        Events.SWING,
-        Events.THUNDER,
-        Events.FIRE,
-        Events.RAIN,
-        Events.WIND
-    };
-    /** The sound of each event of {@link #EVENTS}. */
-    private static final ResourceKey[] EFFECTS =
-    {
-        Assets.DEFEAT,
-        Assets.VICTORY,
-        Assets.HURT,
-        Assets.HIT,
-        Assets.BURN,
-        Assets.START,
-        Assets.SLAIN,
-        Assets.BREAK,
-        Assets.TIRED,
-        Assets.DRINK,
-        Assets.EQUIP,
-        Assets.GOLD,
-        Assets.PICKUP,
-        Assets.REFUSE,
-        Assets.OPEN,
-        Assets.CLOSE,
-        Assets.DROP,
-        Assets.HIT,
-        Assets.GROWL,
-        Assets.SHOOT,
-        Assets.SWING,
-        Assets.THUNDER,
-        Assets.FIRE,
-        Assets.RAIN,
-        Assets.WIND
-    };
 
     /**
      * Returns the actions the game declares, those of its default bindings: the editor launcher of the game gives them
@@ -230,8 +171,8 @@ public final class Game extends ShowcaseGame
     {
         super(platform, renderer, resources, COMMANDS, clock, log);
         assets = new Assets(resources, renderer.getTextureStore());
-        particles = Particles.create(resources, assets.getSpeck());
-        sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
+        particles = new Particles(resources, assets.getSpeck());
+        sounds = Sounds.create(resources);
         items = new ItemTexts(assets.getWares().getCatalog(), getStrings());
         setFont(assets.getFont());
         cursor = Cursor.create(platform);

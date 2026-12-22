@@ -415,7 +415,7 @@ final class FieldTest
                 if (!level.getThings().isEmpty(x, y))
                 {
                     final int tile = level.getThings().get(x, y);
-                    if (Tiles.isWater(tile))
+                    if (TilesTest.isWater(tile))
                     {
                         water++;
                         assertFalse(stops(x + 0.5, y + 0.5));

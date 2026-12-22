@@ -21,6 +21,7 @@ import java.util.List;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
+import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -47,11 +48,11 @@ import com.b3dgs.lionengine.traits.Transformable;
 final class Stage
 {
     /** Key of the notice of a full bag. */
-    private static final String NO_ROOM = "notice.no_room";
+    static final String NO_ROOM = "notice.no_room";
     /** Key of the notice of an item picked up: its name is {@code {0}}. */
-    private static final String GAINED = "notice.gained";
+    static final String GAINED = "notice.gained";
     /** Key of the notice of a weapon with nothing to shoot: the name of the ammunition is {@code {0}}. */
-    private static final String NO_AMMO = "notice.no_ammo";
+    static final String NO_AMMO = "notice.no_ammo";
     /** Time a notice stays, in seconds. */
     private static final double NOTICE_TIME = 1.6;
     /** Shortest toss that has a direction, in meters. */
@@ -65,8 +66,6 @@ final class Stage
     private double clock;
     /** The catalog of the items. */
     private final ItemCatalog catalog;
-    /** The names of the items, and the texts of the notices. */
-    private final ItemTexts items;
     /** Seed of the first hunt. */
     private final long seed;
     /** The body of the soldier. */
@@ -93,8 +92,10 @@ final class Stage
     private double time;
     /** Events not taken yet. */
     private int events;
-    /** The notice shown. */
-    private String notice = "";
+    /** The key of the text of the last notice, empty for none. */
+    private String noticeKey = "";
+    /** The item the last notice names, {@code null} for none. */
+    private ItemDefinition noticeItem;
     /** Time left of the notice, in seconds. */
     private double noticeTime;
 
@@ -103,14 +104,12 @@ final class Stage
      *
      * @param level The level.
      * @param catalog The catalog of the items.
-     * @param items The names of the items, and the texts of the game in which the notices are written.
      * @param seed The seed of the first hunt; each following hunt uses the next one.
      */
-    Stage(Level level, ItemCatalog catalog, ItemTexts items, long seed)
+    Stage(Level level, ItemCatalog catalog, long seed)
     {
         this.level = level;
         this.catalog = catalog;
-        this.items = items;
         this.seed = seed;
         start(Tuning.DEFAULT_FOES);
     }
@@ -141,8 +140,7 @@ final class Stage
         minds = new MonsterSystem(realm);
         realm.addSystem(minds, MonsterSystem.SLOT);
         bag = new Bag(catalog);
-        battle = new Battle(level, realm, bag, effects, foes);
-        battle.setLoot(rate);
+        battle = new Battle(level, realm, bag, effects, foes, rate);
         hunts++;
         soldier.reset();
         orders.clear();
@@ -157,7 +155,8 @@ final class Stage
         phase = Phase.READY;
         phaseTime = 0.0;
         time = 0.0;
-        notice = "";
+        noticeKey = "";
+        noticeItem = null;
         noticeTime = 0.0;
         events = Events.START;
     }
@@ -186,7 +185,7 @@ final class Stage
             final int done = soldier.update(realm, bag.getArm(), orders, seconds);
             if ((done & Events.REFUSE) != 0)
             {
-                tell(NO_AMMO, items.getName(bag.getAmmo()));
+                tell(NO_AMMO, bag.getAmmo());
             }
             events |= done;
         }
@@ -272,14 +271,13 @@ final class Stage
     private void pick(long id, Loot loot)
     {
         final Item item = loot.getItem();
-        final String name = items.getName(item.getDefinition());
         final boolean gold = Bag.GOLD.equals(item.getDefinition().getId());
         final int before = item.getCount();
         final int left = bag.store(item);
         if (left < before)
         {
             events |= gold ? Events.GOLD : Events.PICKUP;
-            tell(GAINED, name);
+            tell(GAINED, item.getDefinition());
         }
         if (left > 0)
         {
@@ -287,7 +285,7 @@ final class Stage
             if (left == before)
             {
                 events |= Events.REFUSE;
-                tell(NO_ROOM);
+                tell(NO_ROOM, null);
             }
         }
         else
@@ -297,14 +295,15 @@ final class Stage
     }
 
     /**
-     * Shows a notice, in the language of the player.
+     * Shows a notice; the display writes it in the language of the player.
      *
      * @param key The key of the text of the notice.
-     * @param arguments The arguments of its placeholders.
+     * @param item The item it names, {@code null} for none.
      */
-    private void tell(String key, CharSequence... arguments)
+    private void tell(String key, ItemDefinition item)
     {
-        notice = items.getStrings().append(new StringBuilder(), key, arguments).toString();
+        noticeKey = key;
+        noticeItem = item;
         noticeTime = NOTICE_TIME;
     }
 
@@ -567,22 +566,22 @@ final class Stage
     }
 
     /**
-     * Returns the names of the items, in the language of the player.
+     * Returns the key of the text of the notice shown.
      *
-     * @return The names.
+     * @return {@link #GAINED}, {@link #NO_ROOM} or {@link #NO_AMMO}; empty for no notice.
      */
-    ItemTexts getItems()
+    String getNoticeKey()
     {
-        return items;
+        return noticeTime > 0.0 ? noticeKey : "";
     }
 
     /**
-     * Returns the notice shown.
+     * Returns the item the last notice names.
      *
-     * @return The notice, empty for none.
+     * @return The definition of the item, {@code null} for a notice that names none.
      */
-    String getNotice()
+    ItemDefinition getNoticeItem()
     {
-        return noticeTime > 0.0 ? notice : "";
+        return noticeItem;
     }
 }

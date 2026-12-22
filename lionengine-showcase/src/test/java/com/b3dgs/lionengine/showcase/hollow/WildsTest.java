@@ -176,7 +176,7 @@ final class WildsTest
         {
             for (int x = 0; x < level.getWidth(); x++)
             {
-                count += !level.getThings().isEmpty(x, y) && Tiles.isWater(level.getThings().get(x, y)) ? 1 : 0;
+                count += !level.getThings().isEmpty(x, y) && TilesTest.isWater(level.getThings().get(x, y)) ? 1 : 0;
             }
         }
         return count;
@@ -309,7 +309,7 @@ final class WildsTest
         {
             for (int x = 0; x < Wilds.WIDTH; x++)
             {
-                if (!level.getThings().isEmpty(x, y) && Tiles.isWater(level.getThings().get(x, y)))
+                if (!level.getThings().isEmpty(x, y) && TilesTest.isWater(level.getThings().get(x, y)))
                 {
                     assertFalse(level.isFree(x, y));
                     assertEquals(TileCollision.SOLID,
@@ -330,7 +330,7 @@ final class WildsTest
         final TileMap things = level.getThings();
         final Tileset game = assets.getLevel().getThings().getTileset();
         int[] cell = null;
-        for (int mask = 0; mask < Tiles.MASKS && cell == null; mask++)
+        for (int mask = 0; mask < TilesTest.MASKS && cell == null; mask++)
         {
             cell = TilesTest.find(things, Tiles.WATER + mask);
         }
@@ -460,11 +460,11 @@ final class WildsTest
                 for (int x = 1; x < ground.getWidth() - 1; x++)
                 {
                     final int tile = ground.get(x, y);
-                    final boolean dirt = tile >= Tiles.DIRT_CORNERS && tile < Tiles.DIRT_CORNERS + diagonals.length;
-                    final boolean ash = tile >= Tiles.ASH_CORNERS && tile < Tiles.ASH_CORNERS + diagonals.length;
+                    final boolean dirt = tile >= TilesTest.DIRT_CORNERS && tile < TilesTest.DIRT_CORNERS + diagonals.length;
+                    final boolean ash = tile >= TilesTest.ASH_CORNERS && tile < TilesTest.ASH_CORNERS + diagonals.length;
                     if (dirt || ash)
                     {
-                        final int corner = tile - (dirt ? Tiles.DIRT_CORNERS : Tiles.ASH_CORNERS);
+                        final int corner = tile - (dirt ? TilesTest.DIRT_CORNERS : TilesTest.ASH_CORNERS);
                         assertTrue(isGrass(ground.get(x + diagonals[corner][0], y + diagonals[corner][1])));
                         assertFalse(isGrass(ground.get(x, y + 1)) || isGrass(ground.get(x + 1, y))
                                     || isGrass(ground.get(x, y - 1)) || isGrass(ground.get(x - 1, y)));
@@ -484,7 +484,7 @@ final class WildsTest
      */
     private static boolean isGrass(int tile)
     {
-        final boolean plain = tile >= Tiles.GRASS && tile < Tiles.GRASS + Tiles.GRASS_COUNT;
+        final boolean plain = tile >= Tiles.GRASS && tile < Tiles.GRASS + TilesTest.GRASS_COUNT;
         final boolean detail = tile >= Tiles.GRASS_DETAILS && tile < Tiles.GRASS_DETAILS + Tiles.GRASS_DETAIL_COUNT;
         return plain || detail || isIn(tile, Tiles.BLEAK_GRASSES, Tiles.VARIANT_COUNT);
     }

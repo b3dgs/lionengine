@@ -48,6 +48,21 @@ import com.b3dgs.lionengine.tilemap.Tileset;
  */
 final class TilesTest
 {
+    /** Count of grass tiles. */
+    static final int GRASS_COUNT = 4;
+    /**
+     * First of the dirt tiles that round one corner, the grass lying only on the diagonal: north-east, south-east,
+     * south-west, north-west.
+     */
+    static final int DIRT_CORNERS = 88;
+    /** First of the ash tiles that round one corner, in the order of the dirt ones. */
+    static final int ASH_CORNERS = 92;
+    /** Count of masks of a tile that joins its neighbors. */
+    static final int MASKS = 16;
+    /** Bit of the north side in a mask. */
+    private static final int NORTH = 1;
+    /** A broken fence, which stops nobody. */
+    private static final int FENCE_BROKEN = 52;
     /** Frames of the shimmer of a water tile. */
     static final int SHIMMER_FRAMES = 4;
     /** Duration of a frame of the shimmer, in seconds. */
@@ -70,6 +85,17 @@ final class TilesTest
     static final int THIRD = 20;
 
     /**
+     * Tells whether a tile is water.
+     *
+     * @param tile The tile.
+     * @return {@code true} for the water tiles.
+     */
+    static boolean isWater(int tile)
+    {
+        return tile >= Tiles.WATER && tile < Tiles.WATER + MASKS;
+    }
+
+    /**
      * Returns the tile a frame of the shimmer of a water tile shows.
      *
      * @param mask The mask of the water tile.
@@ -78,7 +104,7 @@ final class TilesTest
      */
     static int shimmerTile(int mask, int frame)
     {
-        return frame == 0 ? Tiles.WATER + mask : WATER_FRAMES + (frame - 1) * Tiles.MASKS + mask;
+        return frame == 0 ? Tiles.WATER + mask : WATER_FRAMES + (frame - 1) * MASKS + mask;
     }
 
     /**
@@ -228,21 +254,6 @@ final class TilesTest
     }
 
     /**
-     * Water is the sixteen tiles from the first one of the water, and not their neighbors.
-     */
-    @Test
-    void testWater()
-    {
-        assertTrue(Tiles.isWater(Tiles.WATER));
-        assertTrue(Tiles.isWater(Tiles.WATER + 1));
-        assertTrue(Tiles.isWater(Tiles.WATER + Tiles.MASKS - 1));
-        assertFalse(Tiles.isWater(Tiles.WATER - 1));
-        assertFalse(Tiles.isWater(Tiles.WATER + Tiles.MASKS));
-        assertFalse(Tiles.isWater(Tiles.GRASS));
-        assertFalse(Tiles.isWater(Tiles.BEAM));
-    }
-
-    /**
      * Tall tiles are the walls, the pillar, the cliffs and the rock, and not their neighbors.
      */
     @Test
@@ -331,12 +342,12 @@ final class TilesTest
 
         for (int tile = 0; tile < tileset.getTileCount(); tile++)
         {
-            if (Tiles.isWater(tile) || Tiles.isTall(tile))
+            if (isWater(tile) || Tiles.isTall(tile))
             {
                 assertEquals(TileCollision.SOLID, tileset.getCollision(tile), "Tile " + tile);
             }
         }
-        assertNotEquals(TileCollision.SOLID, tileset.getCollision(Tiles.FENCE_BROKEN));
+        assertNotEquals(TileCollision.SOLID, tileset.getCollision(FENCE_BROKEN));
         assertNotEquals(TileCollision.SOLID, tileset.getCollision(Tiles.BONES));
         assertNotEquals(TileCollision.SOLID, tileset.getCollision(Tiles.CAMPFIRE));
     }
@@ -353,11 +364,11 @@ final class TilesTest
         final Tileset tileset = things.getTileset();
 
         assertEquals(TILE_COUNT, tileset.getTileCount());
-        assertEquals(Tiles.GRASS_DETAILS, WATER_FRAMES + (SHIMMER_FRAMES - 1) * Tiles.MASKS);
+        assertEquals(Tiles.GRASS_DETAILS, WATER_FRAMES + (SHIMMER_FRAMES - 1) * MASKS);
         for (int tile = 0; tile < tileset.getTileCount(); tile++)
         {
             final Animation shimmer = tileset.getAnimation(tile);
-            if (Tiles.isWater(tile))
+            if (isWater(tile))
             {
                 final int mask = tile - Tiles.WATER;
                 assertEquals(SHIMMER_FRAMES, shimmer.getFrameCount());
@@ -387,13 +398,13 @@ final class TilesTest
         final Level level = assets.getLevel();
         final TileMap things = level.getThings();
         final int[] still = find(things, Tiles.WATER);
-        final int[] bank = find(things, Tiles.WATER + Tiles.NORTH);
+        final int[] bank = find(things, Tiles.WATER + NORTH);
 
         for (int frame = 0; frame <= SHIMMER_FRAMES; frame++)
         {
             final int shown = frame % SHIMMER_FRAMES;
             assertEquals(shimmerTile(0, shown), drawn(things, still[0], still[1]), "Frame " + frame);
-            final int north = shimmerTile(Tiles.NORTH, (Tiles.NORTH + shown) % SHIMMER_FRAMES);
+            final int north = shimmerTile(NORTH, (NORTH + shown) % SHIMMER_FRAMES);
             assertEquals(north, drawn(things, bank[0], bank[1]));
             assertEquals(Tiles.WATER, things.get(still[0], still[1]));
             for (int step = 0; step < THIRD; step++)

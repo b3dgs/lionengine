@@ -69,6 +69,8 @@ final class ConstantsTest
         assertInstanceOf(UnsupportedOperationException.class, create(Tuning.class));
         assertInstanceOf(UnsupportedOperationException.class, create(Events.class));
         assertInstanceOf(UnsupportedOperationException.class, create(Drops.class));
+        assertInstanceOf(UnsupportedOperationException.class, create(Palette.class));
+        assertInstanceOf(UnsupportedOperationException.class, create(Sounds.class));
     }
 
     /**

@@ -20,6 +20,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.KeySlots;
@@ -47,14 +48,6 @@ import com.b3dgs.lionengine.showcase.StandardOptions;
  */
 final class MenuScene extends ShowcaseMenu<Game>
 {
-    /** Bone white, the color of the texts. */
-    static final int BONE = 0xFFE4DCC4;
-    /** Ember, the color of what is chosen and of the gold. */
-    static final int EMBER = 0xFFE8A040;
-    /** Blood red. */
-    static final int BLOOD = 0xFFC83030;
-    /** Ash, the color of what is dimmed. */
-    static final int ASH = 0xFF8A8474;
     /** Options page. */
     static final int OPTIONS = 1;
     /** Keys page. */
@@ -209,7 +202,8 @@ final class MenuScene extends ShowcaseMenu<Game>
                               Controls.CONFIRM,
                               Controls.BACK,
                               Controls.CLICK),
-              new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, BONE, DIM, EMBER),
+              new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, Palette.BONE, DIM,
+                           Palette.EMBER),
               MenuFrame.create(LAYOUT, HEADING_Y, HELP_Y, FRAME_COLOR, FRAME_ALPHA, FRAME_LAYER),
               pages(),
               PLAY_ROW);
@@ -275,28 +269,15 @@ final class MenuScene extends ShowcaseMenu<Game>
         final Game game = getGame();
         final CommandBuffer commands = game.getCommands();
         final Assets assets = game.getAssets();
-        final Image backdrop = assets.getBackdrop();
-        commands.add(backdrop.getTexture(),
-                     backdrop.getTextureX(),
-                     backdrop.getTextureY(),
-                     backdrop.getWidth(),
-                     backdrop.getHeight())
-                .position(0.0F, 0.0F)
-                .layer(BACK_LAYER);
+        Draw.image(commands, assets.getBackdrop()).position(0.0F, 0.0F).layer(BACK_LAYER);
         final Image title = assets.getTitle();
         final int left = (Game.WIDTH - title.getWidth()) / 2;
-        commands.add(title.getTexture(),
-                     title.getTextureX(),
-                     title.getTextureY(),
-                     title.getWidth(),
-                     title.getHeight())
-                .position((float) left, TITLE_Y)
-                .layer(TITLE_LAYER);
+        Draw.image(commands, title).position((float) left, TITLE_Y).layer(TITLE_LAYER);
         final GameText text = game.getText();
         final double center = Game.WIDTH / 2.0;
         final GameStrings strings = game.getStrings();
         final int page = getPage();
-        text.drawCentered(strings.get(HEADINGS[page]), center, HEADING_Y, 1, ASH);
+        text.drawCentered(strings.get(HEADINGS[page]), center, HEADING_Y, 1, Palette.ASH);
         drawFrame(assets.getWhite());
         drawOptions(MENU_LAYER);
         if (page == MAIN && !game.getControls().isTouch())
@@ -305,11 +286,12 @@ final class MenuScene extends ShowcaseMenu<Game>
             {
                 describe();
             }
-            text.drawCentered(zoom, center, ZOOM_Y, 1, BONE);
-            text.drawCentered(strings.get(GUARD_KEYS), center, GUARD_Y, 1, BONE);
-            text.drawCentered(hunt, center, KEYS_Y, 1, BONE);
+            text.drawCentered(zoom, center, ZOOM_Y, 1, Palette.BONE);
+            text.drawCentered(strings.get(GUARD_KEYS), center, GUARD_Y, 1, Palette.BONE);
+            text.drawCentered(hunt, center, KEYS_Y, 1, Palette.BONE);
         }
-        text.drawCentered(getHelp(page == MAIN ? HELP_MAIN : HELP), center, HELP_Y, 1, isCapturing() ? EMBER : ASH);
+        final int color = isCapturing() ? Palette.EMBER : Palette.ASH;
+        text.drawCentered(getHelp(page == MAIN ? HELP_MAIN : HELP), center, HELP_Y, 1, color);
         game.renderCursor(Cursor.ARROW);
     }
 }

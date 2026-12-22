@@ -194,8 +194,8 @@ final class TerrainTest
         assertEquals(floors, rules.getTerrain(Tiles.COBBLE_VARIANTS));
         for (int mask = 0; mask <= AutoTileRules.ALL; mask++)
         {
-            assertEquals(joined(Tiles.DIRT, Tiles.DIRT_CORNERS, mask), rules.match(dirt, mask), "Dirt " + mask);
-            assertEquals(joined(Tiles.ASH, Tiles.ASH_CORNERS, mask), rules.match(ash, mask), "Ash " + mask);
+            assertEquals(joined(Tiles.DIRT, TilesTest.DIRT_CORNERS, mask), rules.match(dirt, mask), "Dirt " + mask);
+            assertEquals(joined(Tiles.ASH, TilesTest.ASH_CORNERS, mask), rules.match(ash, mask), "Ash " + mask);
             assertEquals(Tiles.WATER + sides(mask), rules.match(water, mask), "Water " + mask);
             assertEquals(AutoTileRules.NO_MATCH, rules.match(floors, mask), "Floors " + mask);
         }

@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.showcase.hollow;
 /**
  * The short animated effects of a fight, in a fixed pool so that the game allocates nothing: the trail of a swing and
  * the flames on who burns. The oldest effect is replaced when the pool is full. The blood of a blow, the bone shards
- * and the splinters of a barrel are particles ({@link Splashes}, {@link Gore}).
+ * and the splinters of a barrel are particles ({@link Splashes}).
  */
 final class Effects
 {

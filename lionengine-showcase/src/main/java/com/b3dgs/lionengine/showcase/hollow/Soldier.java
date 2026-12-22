@@ -44,12 +44,6 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 final class Soldier
 {
-    /** A blow the shield does not meet: the shield is lowered, or the blow comes from behind it. */
-    static final int OPEN = 0;
-    /** A blow from the front of the raised shield: weakened. */
-    static final int GUARDED = 1;
-    /** A blow from the front of a shield raised right before it lands: blocked. */
-    static final int PARRIED = 2;
     /** Shortest move or aim that counts, in meters. */
     private static final double NEAR = 0.01;
 
@@ -423,18 +417,18 @@ final class Soldier
      *
      * @param fromX The horizontal part of the way from the soldier to who strikes, of any length.
      * @param fromY The vertical part of the way from the soldier to who strikes, of any length.
-     * @return {@link #OPEN} if the shield is lowered or the blow comes from behind it, {@link #PARRIED} if it comes
-     *         from its front at most {@value Tuning#PARRY_WINDOW} s after the raise, {@link #GUARDED} otherwise; a
-     *         blow from the place of the soldier comes from the front.
+     * @return {@link Block#OPEN} if the shield is lowered or the blow comes from behind it, {@link Block#PARRIED} if it
+     *         comes from its front at most {@value Tuning#PARRY_WINDOW} s after the raise, {@link Block#GUARDED}
+     *         otherwise; a blow from the place of the soldier comes from the front.
      */
-    int block(double fromX, double fromY)
+    Block block(double fromX, double fromY)
     {
-        int result = OPEN;
+        Block result = Block.OPEN;
         final double length = Math.hypot(fromX, fromY);
         final boolean front = length <= NEAR || (fromX * guardX + fromY * guardY) / length >= Tuning.GUARD_ARC;
         if (raised && front)
         {
-            result = guardTime <= Tuning.PARRY_WINDOW ? PARRIED : GUARDED;
+            result = guardTime <= Tuning.PARRY_WINDOW ? Block.PARRIED : Block.GUARDED;
         }
         return result;
     }
@@ -548,5 +542,18 @@ final class Soldier
     double getAimY()
     {
         return aimY;
+    }
+
+    /**
+     * What the shield does to a blow.
+     */
+    enum Block
+    {
+        /** Nothing: the shield is lowered, or the blow comes from behind it. */
+        OPEN,
+        /** The blow comes from the front of the raised shield: weakened. */
+        GUARDED,
+        /** The blow comes from the front of a shield raised right before it lands: blocked. */
+        PARRIED
     }
 }
