@@ -184,6 +184,28 @@ class SelectionTest(unittest.TestCase):
 
 
 class WorkflowTest(unittest.TestCase):
+    def test_device_failures_are_printed(self):
+        self.assertEqual(2, BUILD.count("|| { python3 -I ../scripts/android-test-failures.py "))
+        with tempfile.TemporaryDirectory() as folder:
+            results = Path(folder, "module/build/outputs/androidTest-results/connected/debug")
+            results.mkdir(parents=True)
+            Path(results, "TEST-device.xml").write_text(textwrap.dedent("""\
+                <testsuite name="suite" tests="2" failures="1">
+                  <properties><property name="device" value="test(AVD) - 8.0.0" /></properties>
+                  <testcase name="testPassing" classname="com.example.DeviceTest" />
+                  <testcase name="testFailing" classname="com.example.DeviceTest">
+                    <failure>java.lang.AssertionError: expected 1 but was 0
+                    at com.example.DeviceTest.testFailing(DeviceTest.java:12)</failure>
+                  </testcase>
+                </testsuite>"""), encoding="utf-8")
+            result = subprocess.run([sys.executable, "-I", str(ROOT / "scripts/android-test-failures.py"), "module"],
+                                    cwd=folder, capture_output=True, text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("FAILED com.example.DeviceTest.testFailing [test(AVD) - 8.0.0]", result.stdout)
+        self.assertIn("expected 1 but was 0", result.stdout)
+        self.assertNotIn("testPassing", result.stdout)
+        self.assertIn("1 failed instrumented test(s) in module", result.stdout)
+
     def test_android_steps(self):
         body = BUILD.split("      - name: Check the Android steps against the plan", 1)[1]
         script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n      - name:", 1)[0])

@@ -187,6 +187,8 @@ Commands, from the repository root, with JDK 21 or later (the CI job uses JDK 21
 
 Measures (ADR-0192): the `android` job sets the log buffer of the emulator to 16 MiB before the device tests and prints, after `:verification:connectedDebugAndroidTest`, the lines of the tag `lionengine` holding `median` (`adb logcat -d -s lionengine:I`), where the measures of the device tests, such as the save time of `StorageProviderTest`, are read in the job log.
 
+Failed device tests: a `connectedDebugAndroidTest` task that fails names no test in its output, only in its report, which the job uploads as the artifact `android-reports`. The job therefore prints them to its log with `python3 -I ../scripts/android-test-failures.py <module>` (class, method, device and the first lines of the message), read from `<module>/build/outputs/androidTest-results/connected/`: a cloud session, which cannot download an artifact, finds the failure there. The same command works after a local run on a device or an emulator.
+
 Harness (ADR-0050): the engine tests are JUnit 6 Jupiter tests, which need a Java 17 runtime and have no instrumentation support on API 26, so the emulator tests use AndroidX Test (`AndroidJUnitRunner`) with JUnit 4. A probe of an API that works asserts its result; a probe of an API missing on API 26 asserts the `LinkageError` (`NoSuchMethodError`, `NoClassDefFoundError`), so a toolchain change that alters a row of the tables above fails the job until the tables are updated. Each probe is its own class, so a missing API fails only its own test.
 
 ### Versions and results (2026-11-25, pull request #909)
