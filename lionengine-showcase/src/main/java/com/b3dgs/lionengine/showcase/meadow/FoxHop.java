@@ -97,22 +97,6 @@ public final class FoxHop
     }
 
     /**
-     * Creates the game and, for a development build, gives it its debug tools, hidden until {@code F3}, with the
-     * allocation counter of the JDK.
-     *
-     * @param platform The platform, not started.
-     * @param renderer The render backend of the platform.
-     * @param clock The clock of the loop.
-     * @param log The log of the game; a development build puts its console in front of its sink.
-     * @param debug {@code true} for a development build.
-     * @return The game.
-     */
-    static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log, boolean debug)
-    {
-        return create(platform, renderer, clock, log, debug, false);
-    }
-
-    /**
      * Creates the game and, for a development build, gives it its debug tools and, if asked, its in-game editor, which
      * the play scene creates and closes with itself.
      *

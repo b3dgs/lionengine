@@ -175,7 +175,7 @@ final class MinimapTest
         final int texture = minimap.getOverview().getTexture();
         assertTrue(frame.stream()
                         .anyMatch(entry -> entry.getTexture() == texture
-                                           && entry.getLayer() == Minimap.MAP_LAYER
+                                           && entry.getLayer() == Paint.MINIMAP_LAYER
                                            && entry.getX() == Minimap.X
                                            && entry.getY() == Minimap.Y));
         final Query units = match.getBoard().getUnits();
@@ -187,22 +187,22 @@ final class MinimapTest
             final Transformable position = match.getBoard().getPosition(id);
             final float left = Minimap.toFrameX(position.getX()) - 1;
             final float top = Minimap.toFrameY(position.getY()) - 1;
-            final int tint = Minimap.getColor(match.getBoard().getUnit(id).getSide());
+            final int tint = Paint.sideColor(match.getBoard().getUnit(id).getSide());
             assertTrue(frame.stream()
-                            .anyMatch(entry -> entry.getLayer() == Minimap.MARK_LAYER
+                            .anyMatch(entry -> entry.getLayer() == Paint.MINIMAP_MARK_LAYER
                                                && entry.getTint() == tint
                                                && entry.getX() == left
                                                && entry.getY() == top));
-            own += match.getBoard().getUnit(id).getSide() == PlayScene.PLAYER ? 1 : 0;
-            other += match.getBoard().getUnit(id).getSide() == PlayScene.COMPUTER ? 1 : 0;
+            own += match.getBoard().getUnit(id).getSide() == Match.PLAYER ? 1 : 0;
+            other += match.getBoard().getUnit(id).getSide() == Match.COMPUTER ? 1 : 0;
         }
         assertEquals(Match.WORKERS, own);
         assertEquals(Match.WORKERS, other);
-        assertTrue(count(Minimap.MARK_LAYER, Minimap.CRIMSON) >= own + 1L);
-        assertTrue(count(Minimap.MARK_LAYER, Minimap.AZURE) >= other + 1L);
-        assertEquals(match.getBoard().getMines().getCount(), count(Minimap.MARK_LAYER, Minimap.GOLD));
-        assertTrue(count(Minimap.MARK_LAYER, Minimap.VIEW) > 0);
-        assertEquals(0L, count(Minimap.MARK_LAYER, Minimap.ALERT_COLOR));
+        assertTrue(count(Paint.MINIMAP_MARK_LAYER, Paint.CRIMSON) >= own + 1L);
+        assertTrue(count(Paint.MINIMAP_MARK_LAYER, Paint.AZURE) >= other + 1L);
+        assertEquals(match.getBoard().getMines().getCount(), count(Paint.MINIMAP_MARK_LAYER, Minimap.GOLD));
+        assertTrue(count(Paint.MINIMAP_MARK_LAYER, Minimap.VIEW) > 0);
+        assertEquals(0L, count(Paint.MINIMAP_MARK_LAYER, Minimap.ALERT_COLOR));
     }
 
     /**
@@ -216,10 +216,10 @@ final class MinimapTest
         assertFalse(minimap.alert(20.0, 20.0));
         harness.frames(1);
         assertTrue(minimap.isAlerting());
-        assertTrue(count(Minimap.MARK_LAYER, Minimap.ALERT_COLOR) > 0);
+        assertTrue(count(Paint.MINIMAP_MARK_LAYER, Minimap.ALERT_COLOR) > 0);
         harness.frames(Harness.SECOND);
         assertFalse(minimap.isAlerting());
-        assertEquals(0L, count(Minimap.MARK_LAYER, Minimap.ALERT_COLOR));
+        assertEquals(0L, count(Paint.MINIMAP_MARK_LAYER, Minimap.ALERT_COLOR));
         assertFalse(minimap.alert(20.0, 20.0));
         harness.frames(Harness.SECOND * 9);
         assertTrue(minimap.alert(20.0, 20.0));
@@ -271,10 +271,10 @@ final class MinimapTest
         harness.click(PointerButton.RIGHT, target[0], target[1]);
         harness.frames(2);
         final Query units = match.getBoard().getUnits();
-        long worker = Selection.NONE;
-        for (int i = 0; i < units.getCount() && worker == Selection.NONE; i++)
+        long worker = Board.NONE;
+        for (int i = 0; i < units.getCount() && worker == Board.NONE; i++)
         {
-            if (match.getBoard().getUnit(units.getId(i)).getSide() == PlayScene.PLAYER)
+            if (match.getBoard().getUnit(units.getId(i)).getSide() == Match.PLAYER)
             {
                 worker = units.getId(i);
             }

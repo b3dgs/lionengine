@@ -41,6 +41,7 @@ import com.b3dgs.lionengine.graphics.PerspectiveLayer;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.render.LineTable;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -267,9 +268,11 @@ final class LiveEditTest
     {
         final Physics physics = stage().getActors().getPhysics();
         int count = 0;
-        for (int i = 0; i < physics.getPlacedCount(); i++)
+        final List<LevelObject> objects = game.getAssets().getLevel().getObjects();
+        final long[] ids = physics.getLevelIds();
+        for (int i = 0; i < ids.length; i++)
         {
-            if (CRATE.equals(physics.getPlacedFile(i)) && Math.abs(half(physics.getPlacedId(i)) - half) < EPSILON)
+            if (CRATE.equals(objects.get(i).file()) && Math.abs(half(ids[i]) - half) < EPSILON)
             {
                 count++;
             }
@@ -635,9 +638,9 @@ final class LiveEditTest
     private double nearMove()
     {
         final Backdrop backdrop = game.getBackdrop();
-        final PerspectiveLayer plain = backdrop.getPlain();
-        final int row = game.getAssets().getLayer(PLAIN_IMAGE).getHeight() - 1;
-        final int range = game.getAssets().getLayer(PLAIN_IMAGE).getWidth() * LineTable.ONE;
+        final PerspectiveLayer plain = backdrop.getBackground().getPerspective("plain");
+        final int row = BackdropTest.layer(game.getAssets(), PLAIN_IMAGE).getHeight() - 1;
+        final int range = BackdropTest.layer(game.getAssets(), PLAIN_IMAGE).getWidth() * LineTable.ONE;
         final double scroll = ((PlayScene) game.getScenes().getActive()).getCamera().getPixelX(1.0);
         backdrop.render(scroll);
         final int before = plain.getRowStart(row);
@@ -658,15 +661,15 @@ final class LiveEditTest
         tap(Key.F4);
         frames(2);
         final Backdrop backdrop = game.getBackdrop();
-        final int row = game.getAssets().getLayer(PLAIN_IMAGE).getHeight() - 1;
-        final int start = backdrop.getPlain().getRowStart(row);
+        final int row = BackdropTest.layer(game.getAssets(), PLAIN_IMAGE).getHeight() - 1;
+        final int start = backdrop.getBackground().getPerspective("plain").getRowStart(row);
         assertEquals(PLAIN_SPEED * TRIED, nearMove(), NEAR_TOLERANCE);
 
         assertTrue(editor().post(Backdrop.FILE, PLAIN));
         frames(2);
 
         assertEquals(0, editor().getRefusalCount());
-        assertEquals(start, backdrop.getPlain().getRowStart(row));
+        assertEquals(start, backdrop.getBackground().getPerspective("plain").getRowStart(row));
         assertEquals(SLOW_SPEED * TRIED, nearMove(), NEAR_TOLERANCE);
 
         assertTrue(editor().postUndo(Backdrop.FILE));
@@ -694,7 +697,7 @@ final class LiveEditTest
         assertEquals(landing, game.getParticles().getDust().getLandingEmitter().getDefinition().getDrag(), EPSILON);
         game.getInput().press(Key.RIGHT);
         frames(SECOND / 2);
-        assertTrue(game.getParticles().getDust().getRunCount() > 0);
+        assertTrue(game.getParticles().getDust().getRunEmitter().getCount() > 0);
 
         assertTrue(editor().postUndo(Dust.RUN_FILE));
         frames(1);

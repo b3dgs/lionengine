@@ -44,8 +44,6 @@ import com.b3dgs.lionengine.showcase.PackagedResources;
  */
 final class Assets
 {
-    /** Layer of the texts. */
-    static final int TEXT_LAYER = 10;
 
     /** Font file, a proportional BMFont (ADR-0195). */
     private static final ResourceKey FONT_KEY = new ResourceKey("fonts/proportional.fnt");
@@ -61,7 +59,7 @@ final class Assets
         "images/goblin_digger.png", "images/goblin_raider.png", "images/goblin_slinger.png", "images/bone_thrall.png",
         "images/skeleton_guard.png", "images/skeleton_archer.png", "images/goblin_buildings.png",
         "images/skeleton_buildings.png", "images/mine.png", "images/cursor.png", "images/marks.png",
-        "images/icons.png", "images/speck.png", "images/shots.png",
+        "images/speck.png", "images/shots.png",
         "levels/ground.png", "levels/water.png", "levels/mountains.png", "levels/forest.png",
         "levels/shroud.png", "levels/veil.png", "fonts/proportional.png"
     };
@@ -104,10 +102,16 @@ final class Assets
     private final Sprites sprites;
     /** The font. */
     private final BitmapFont font;
-    /** The title, the backdrop and the texture of the HUD. */
-    private final Image[] images;
+    /** The title. */
+    private final Image titleImage;
+    /** The backdrop of the menu. */
+    private final Image backdropImage;
+    /** The texture of the HUD. */
+    private final Image hudImage;
     /** The maps. */
     private final Maps maps;
+    /** The two layers of the fog. */
+    private final Veil veil;
     /** The particles of the world. */
     private final Effects effects;
     /** The resources, for the cache of the panel. */
@@ -132,14 +136,14 @@ final class Assets
         cache = new ImageCache(resources, textures);
         atlas = cache.pack(listPacked());
         sheets = new SheetGroup(cache);
-        sprites = Sprites.load(resources, sheets, cache);
+        sprites = new Sprites(resources, sheets, cache);
         font = new FontLoader(resources).load(sheets, FONT_KEY);
-        font.setLayer(TEXT_LAYER);
-        images = new Image[]
-        {
-            cache.load(TITLE), cache.load(BACKDROP), cache.load(HUD)
-        };
+        font.setLayer(Paint.TEXT_LAYER);
+        titleImage = cache.load(TITLE);
+        backdropImage = cache.load(BACKDROP);
+        hudImage = cache.load(HUD);
         maps = new Maps(resources, sheets);
+        veil = Veil.create(resources, sheets);
         effects = Effects.create(resources, sprites.getSpeck());
     }
 
@@ -155,12 +159,12 @@ final class Assets
         }
         effects.release();
         maps.close();
+        veil.close();
         sprites.release();
         sheets.release();
-        for (final Image image : images)
-        {
-            image.release();
-        }
+        titleImage.release();
+        backdropImage.release();
+        hudImage.release();
         atlas.release();
     }
 
@@ -195,13 +199,23 @@ final class Assets
     }
 
     /**
+     * Returns the two layers of the fog, reused by every match.
+     *
+     * @return The fog.
+     */
+    Veil getVeil()
+    {
+        return veil;
+    }
+
+    /**
      * Returns the title image.
      *
      * @return The image.
      */
     Image getTitle()
     {
-        return images[0];
+        return titleImage;
     }
 
     /**
@@ -211,7 +225,7 @@ final class Assets
      */
     Image getHud()
     {
-        return images[2];
+        return hudImage;
     }
 
     /**
@@ -221,7 +235,7 @@ final class Assets
      */
     Image getBackdrop()
     {
-        return images[1];
+        return backdropImage;
     }
 
     /**
@@ -254,16 +268,6 @@ final class Assets
             panelAtlas = panelCache.pack(keys);
         }
         return panelCache;
-    }
-
-    /**
-     * Returns the pages every image is packed in.
-     *
-     * @return The atlas.
-     */
-    ImageAtlas getAtlas()
-    {
-        return atlas;
     }
 
     /**

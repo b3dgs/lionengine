@@ -23,7 +23,7 @@ package com.b3dgs.lionengine.showcase.rally;
  * The court has its own coordinates, the same in both views: {@code x} goes along the court from the goal line of
  * player 1 ({@code 0}) to the goal line of player 2 ({@link #LENGTH}), {@code y} goes across it from {@code 0} to
  * {@link #WIDTH}. One court unit is one pixel of the logical frame; speeds are court units per second.
- * {@link Court} turns them into frame pixels for the horizontal or the vertical view.
+ * The court view turns them into frame pixels, horizontally or vertically.
  * </p>
  */
 final class Tuning
@@ -32,6 +32,8 @@ final class Tuning
     static final int LENGTH = 320;
     /** Court width, between the two side walls. */
     static final int WIDTH = 240;
+    /** Center of the court across. */
+    static final double CENTER = WIDTH / 2.0;
     /** Radius of the ball. */
     static final double BALL_RADIUS = 4.0;
     /** Distance from a goal line to the center of its paddle. */
@@ -48,8 +50,6 @@ final class Tuning
     static final double SHRINK_STEP = 4.0;
     /** Shortest length of a paddle in the shrink mode. */
     static final double SHRINK_MIN = 24.0;
-    /** Length of the paddle image core, which the drawing stretches to the paddle length. */
-    static final double IMAGE_LENGTH = 44.0;
     /** Acceleration of a paddle of low smoothness, in court units per second squared. */
     static final double LOW_ACCELERATION = 14_000.0;
     /** Rate at which a paddle of low smoothness closes the distance to the mouse, per second. */
@@ -80,24 +80,12 @@ final class Tuning
     static final double SERVE_ANGLE = 25.0;
     /** Speed of a paddle moved with the keyboard, before the game speed factor. */
     static final double KEY_SPEED = 320.0;
-    /** Amplitude of the camera shake of a point, in frame pixels. */
-    static final double SHAKE = 4.0;
-    /** Amplitude of the camera shake of the end of a match, in frame pixels. */
-    static final double END_SHAKE = 7.0;
-    /** Frequency of the camera shakes, in Hz. */
-    static final double SHAKE_FREQUENCY = 22.0;
-    /** Duration of the shake and the flash of a point, in seconds. */
-    static final double POINT_EFFECT = 0.35;
-    /** Duration of the shake and the flash of the end of a match, in seconds. */
-    static final double END_EFFECT = 1.6;
     /** Highest speed of a paddle following the mouse. */
     static final double MOUSE_SPEED = 1400.0;
     /** Points that win a match. */
     static final int POINTS_TO_WIN = 7;
     /** Delay before the computer serves, in seconds. */
     static final double CPU_SERVE_DELAY = 0.8;
-    /** Time the end of a match of the demo stays shown before the next match starts, in seconds. */
-    static final double DEMO_RESTART = 4.0;
     /** Speed factor of the fast game speed. */
     static final double FAST_FACTOR = 1.4;
     /** Paddle speed of the easy computer. */

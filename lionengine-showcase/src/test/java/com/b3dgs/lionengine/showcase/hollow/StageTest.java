@@ -24,8 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Locale;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -90,7 +88,7 @@ final class StageTest
     @BeforeEach
     void start()
     {
-        stage = new Stage(assets.getLevel(), assets.getWares().getCatalog(), LevelTest.items(assets), SEED);
+        stage = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED);
         stage.start(FOES);
         seen = 0;
     }
@@ -483,7 +481,8 @@ final class StageTest
         steps(2);
 
         assertEquals(Events.PICKUP, seen);
-        assertEquals("+ " + bone.getDefinition().getName(), stage.getNotice());
+        assertEquals(Stage.GAINED, stage.getNoticeKey());
+        assertSame(bone.getDefinition(), stage.getNoticeItem());
         assertEquals(0, loot());
         assertSame(stage.getBag().getBackpack(), bone.getInventory());
 
@@ -491,10 +490,11 @@ final class StageTest
         lay(stage.getBag().create("gold", 7));
         assertEquals(Events.GOLD, seen);
         assertEquals(7, stage.getBag().getGold());
-        assertEquals("+ GOLD", stage.getNotice());
+        assertEquals(Stage.GAINED, stage.getNoticeKey());
+        assertEquals("gold", stage.getNoticeItem().getId());
 
         steps((int) (SECOND * 1.7));
-        assertEquals("", stage.getNotice());
+        assertEquals("", stage.getNoticeKey());
     }
 
     /**
@@ -536,7 +536,8 @@ final class StageTest
         steps(2);
 
         assertEquals(Events.REFUSE, seen);
-        assertEquals("NO ROOM", stage.getNotice());
+        assertEquals(Stage.NO_ROOM, stage.getNoticeKey());
+        assertNull(stage.getNoticeItem());
         assertEquals(1, loot());
         assertFalse(bone.hasInventory());
 
@@ -580,7 +581,8 @@ final class StageTest
         assertEquals(999, stage.getBag().getGold());
         assertEquals(11, gold.getCount());
         assertEquals(1, loot());
-        assertEquals("+ GOLD", stage.getNotice());
+        assertEquals(Stage.GAINED, stage.getNoticeKey());
+        assertEquals("gold", stage.getNoticeItem().getId());
     }
 
     /**
@@ -875,7 +877,7 @@ final class StageTest
         assertEquals(Bag.RUSTY_SWORD, stage.getBag().getEquipment().getItem(Bag.WEAPON).getDefinition().getId());
         assertEquals(2, stage.getBag().getBeltItem(0).getCount());
         assertEquals(assets.getLevel().getStartX(), soldier().getX(), DELTA);
-        assertEquals("", stage.getNotice());
+        assertEquals("", stage.getNoticeKey());
         assertEquals(0, loot());
         for (int i = 0; i < Effects.COUNT; i++)
         {
@@ -889,10 +891,9 @@ final class StageTest
     @Test
     void testDeterministic()
     {
-        final ItemTexts items = LevelTest.items(assets);
-        final Stage first = new Stage(assets.getLevel(), assets.getWares().getCatalog(), items, SEED);
-        final Stage second = new Stage(assets.getLevel(), assets.getWares().getCatalog(), items, SEED);
-        final Stage other = new Stage(assets.getLevel(), assets.getWares().getCatalog(), items, SEED + 1L);
+        final Stage first = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED);
+        final Stage second = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED);
+        final Stage other = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED + 1L);
         final Stage[] stages =
         {
             first, second, other
@@ -973,14 +974,13 @@ final class StageTest
         steps(1);
 
         assertEquals(Events.REFUSE, seen & Events.REFUSE);
-        assertTrue(stage.getNotice().startsWith("NO "));
-        assertTrue(stage.getNotice().toLowerCase(Locale.ROOT)
-                        .contains(stage.getBag().getAmmo().getName().toLowerCase(Locale.ROOT)));
+        assertEquals(Stage.NO_AMMO, stage.getNoticeKey());
+        assertSame(stage.getBag().getAmmo(), stage.getNoticeItem());
         assertEquals(0, flying());
 
         stage.getOrders().aim(false, 0.0, 0.0);
         steps(SECOND * 2);
-        assertEquals("", stage.getNotice());
+        assertEquals("", stage.getNoticeKey());
     }
 
     /**

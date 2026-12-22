@@ -98,7 +98,7 @@ final class MoveTest
         for (int step = 0; step < STEPS && restStep < 0; step++)
         {
             match.update(Fixtures.STEP);
-            boolean rest = match.getPendingPaths() == 0;
+            boolean rest = true;
             boolean inside = false;
             for (int i = 0; i < GROUP; i++)
             {
@@ -106,7 +106,7 @@ final class MoveTest
                 inside |= match.getGround().isBlocked((int) Math.floor(position.getX()),
                                                       (int) Math.floor(position.getY()));
                 final boolean idle = match.getMind(ids[i]) == Mind.IDLE;
-                rest &= idle;
+                rest &= idle && !match.getBoard().getUnit(ids[i]).isWaiting();
                 if (idle && Double.isNaN(arrived[i]) && step > 0)
                 {
                     final Unit unit = match.getBoard().getUnit(ids[i]);
@@ -145,7 +145,7 @@ final class MoveTest
     {
         assertTrue(first.restStep() > 0, "never at rest");
         assertEquals(0, first.blockedSteps());
-        assertTrue(first.farthest() <= Minds.NEAR, () -> "far " + first.farthest());
+        assertTrue(first.farthest() <= Paths.NEAR, () -> "far " + first.farthest());
         assertArrayEquals(first.positions(), second.positions());
         assertEquals(first.restStep(), second.restStep());
     }

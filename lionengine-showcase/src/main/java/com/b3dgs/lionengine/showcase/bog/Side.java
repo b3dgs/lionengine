@@ -78,6 +78,17 @@ final class Side
     /** Number of statistics. */
     static final int STATISTICS = 7;
 
+    /**
+     * Returns the side opposed to a side.
+     *
+     * @param side The side, {@code 1} or {@code 2}.
+     * @return The other side.
+     */
+    static int other(int side)
+    {
+        return COUNT + 1 - side;
+    }
+
     /** The number of the side, {@code 1} or {@code 2}. */
     private int number;
     /** The faction. */

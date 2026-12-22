@@ -31,10 +31,6 @@ import com.b3dgs.lionengine.Timer;
  */
 final class Opponent
 {
-    /** Center of the court across. */
-    private static final double CENTER = Tuning.WIDTH / 2.0;
-    /** Lowest ball center across the court. */
-    private static final double MIN_Y = Tuning.BALL_RADIUS;
     /** Distance the ball center travels across the court between the two side walls. */
     private static final double SPAN = Tuning.WIDTH - 2.0 * Tuning.BALL_RADIUS;
 
@@ -48,7 +44,7 @@ final class Opponent
     static double predict(Ball ball, double x)
     {
         final double time = (x - ball.getX()) / ball.getVelocityX();
-        final double unfolded = ball.getY() - MIN_Y + ball.getVelocityY() * time;
+        final double unfolded = ball.getY() - Ball.MIN_Y + ball.getVelocityY() * time;
         double folded = unfolded % (SPAN + SPAN);
         if (folded < 0.0)
         {
@@ -58,7 +54,7 @@ final class Opponent
         {
             folded = SPAN + SPAN - folded;
         }
-        return MIN_Y + folded;
+        return Ball.MIN_Y + folded;
     }
 
     /** Random source of the aiming errors. */
@@ -112,7 +108,7 @@ final class Opponent
             error = (random.nextDouble() * 2.0 - 1.0) * difficulty.error;
         }
         incoming = coming;
-        double target = CENTER;
+        double target = Tuning.CENTER;
         if (coming && wait.isRunning())
         {
             wait.update(seconds);

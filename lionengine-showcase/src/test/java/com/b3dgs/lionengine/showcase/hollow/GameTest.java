@@ -826,8 +826,8 @@ final class GameTest
     void testBlood()
     {
         final Stage stage = play();
-        final Gore gore = game.getParticles().getGore();
-        assertEquals(0, gore.getCount());
+        final Particles particles = game.getParticles();
+        assertEquals(0, particles.getCount(Splashes.BLOOD));
         final Transformable place = soldier();
         stage.getRealm().addMonster(Kind.GOBLIN, place.getX() + 1.0, place.getY(), 0.0);
         game.getInput().press(Key.SPACE);
@@ -837,7 +837,7 @@ final class GameTest
         for (int i = 0; i < SECOND && !shown; i++)
         {
             frames(1);
-            shown = gore.getCount() > 0 && drawn(View.EFFECT_LAYER) > 0;
+            shown = particles.getCount(Splashes.BLOOD) > 0 && drawn(View.EFFECT_LAYER) > 0;
         }
         game.getInput().release(Key.SPACE);
 
@@ -1300,8 +1300,17 @@ final class GameTest
         frames(3);
         assertEquals(sounds + 2, played());
         assertEquals(5, stage().getBag().getGold());
-        assertEquals("+ GOLD", stage().getNotice());
+        final Hud hud = new Hud(game);
+        assertEquals("+ GOLD", hud.getNotice(stage()).toString());
         assertNotEquals(0, drawn(Assets.TEXT_LAYER));
+
+        while (stage().getBag().store(stage().getBag().create(BONE, 1)) == 0)
+        {
+            assertTrue(stage().getBag().getBackpack().getItems().size() <= Tuning.BACKPACK_COLUMNS * Tuning.BACKPACK_ROWS);
+        }
+        stage().getRealm().addLoot(stage().getBag().create(BONE, 1), x, y, false);
+        frames(3);
+        assertEquals("NO ROOM", hud.getNotice(stage()).toString());
     }
 
     /**
@@ -1753,7 +1762,9 @@ final class GameTest
         frames(4);
         game.getInput().release(Key.SPACE);
 
-        assertTrue(stage.getNotice().startsWith("NO "));
+        final String notice = new Hud(game).getNotice(stage).toString();
+        assertTrue(notice.startsWith("NO "));
+        assertTrue(notice.contains(game.getItems().getName(stage.getBag().getAmmo())));
         assertTrue(played() > sounds);
         assertFalse(stage.getShots().isActive(0));
     }
@@ -1792,18 +1803,18 @@ final class GameTest
         final Stage stage = play();
         final Field field = stage.getRealm().getField();
         final int fire = prop(PropKind.FIRE);
-        final Fumes fumes = game.getParticles().getFumes();
-        fumes.reset();
+        final Particles particles = game.getParticles();
+        particles.reset();
         teleport(field.getX(fire) + 2.5, field.getY(fire) + 2.5);
         frames(SECOND);
 
-        assertTrue(fumes.getSmokeCount() > 0);
-        assertTrue(fumes.getEmberCount() > 0);
+        assertTrue(particles.getCount(Particles.SMOKE) > 0);
+        assertTrue(particles.getCount(Particles.EMBERS) > 0);
         assertTrue(drawn(View.EFFECT_LAYER) > 0);
 
-        fumes.reset();
-        assertEquals(0, fumes.getSmokeCount());
-        assertEquals(0, fumes.getEmberCount());
+        particles.reset();
+        assertEquals(0, particles.getCount(Particles.SMOKE));
+        assertEquals(0, particles.getCount(Particles.EMBERS));
     }
 
     /**
@@ -1815,20 +1826,20 @@ final class GameTest
     {
         game.getSettings().toggleWeather();
         play();
-        final Drizzle drizzle = game.getParticles().getDrizzle();
-        drizzle.reset();
+        final Particles particles = game.getParticles();
+        particles.reset();
         final double x = soldier().getX();
         final double y = soldier().getY();
-        drizzle.update(0.0, x, y, 1.0);
-        assertEquals(0, drizzle.getCount());
+        particles.update(stage(), 0.0, x, y, 1.0);
+        assertEquals(0, particles.getCount(Particles.RAIN));
 
-        drizzle.update(1.0, x, y, 0.1);
-        assertTrue(drizzle.getCount() > 0);
+        particles.update(stage(), 1.0, x, y, 0.1);
+        assertTrue(particles.getCount(Particles.RAIN) > 0);
         frames(1);
         assertTrue(drawn(View.EFFECT_LAYER) > 0);
 
-        drizzle.reset();
-        assertEquals(0, drizzle.getCount());
+        particles.reset();
+        assertEquals(0, particles.getCount(Particles.RAIN));
     }
 
     /**
@@ -1840,17 +1851,17 @@ final class GameTest
     {
         game.getSettings().toggleWeather();
         play();
-        final Dust dust = game.getParticles().getDust();
-        dust.reset();
+        final Particles particles = game.getParticles();
+        particles.reset();
         frames(SECOND / 2);
-        assertEquals(0, dust.getCount());
+        assertEquals(0, particles.getCount(Particles.DUST));
 
         game.getInput().press(Key.D);
         boolean raised = false;
         for (int i = 0; i < SECOND && !raised; i++)
         {
             frames(1);
-            raised = dust.getCount() > 0;
+            raised = particles.getCount(Particles.DUST) > 0;
         }
         game.getInput().release(Key.D);
 

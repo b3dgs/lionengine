@@ -16,7 +16,10 @@
  */
 package com.b3dgs.lionengine.showcase;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
@@ -49,7 +52,7 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
     /** The game. */
     private final G game;
     /** The rows of each page. */
-    private final O[][] rows;
+    private final List<List<O>> rows;
     /** Where the rows are put. */
     private final MenuLayout layout;
     /** The top of the first row. */
@@ -60,6 +63,23 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
     private final Widget[][] widgets;
     /** The row of each widget. */
     private final Map<Widget, O> byWidget = new HashMap<>();
+
+    /**
+     * Returns the rows of each page as lists.
+     *
+     * @param <O> The type of the rows.
+     * @param rows The rows of each page.
+     * @return The same rows, in the same order.
+     */
+    private static <O> List<List<O>> asLists(O[][] rows)
+    {
+        final List<List<O>> lists = new ArrayList<>(rows.length);
+        for (final O[] page : rows)
+        {
+            lists.add(Arrays.asList(page));
+        }
+        return lists;
+    }
 
     /**
      * Creates the pages on a screen, every row shown.
@@ -73,23 +93,44 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
      */
     public MenuWidgets(G game, UiScreen screen, MenuLayout layout, int top, O[][] rows, Predicate<O> waiting)
     {
+        this(game, screen, layout, top, asLists(rows), waiting);
+    }
+
+    /**
+     * Creates the pages on a screen, every row shown.
+     *
+     * @param game The game.
+     * @param screen The screen of the menu.
+     * @param layout Where the rows are put.
+     * @param top The top of the first row, from {@link MenuLayout#getTop}.
+     * @param rows The rows of each page, in their order on screen; the lists are kept, not copied.
+     * @param waiting Tells whether a key row waits for the next key pressed, to show {@code ...}.
+     */
+    public MenuWidgets(G game,
+                       UiScreen screen,
+                       MenuLayout layout,
+                       int top,
+                       List<List<O>> rows,
+                       Predicate<O> waiting)
+    {
         super();
 
         this.game = game;
         this.layout = layout;
         this.top = top;
         this.rows = rows;
-        screens = new Page[rows.length];
-        widgets = new Widget[rows.length][];
-        for (int page = 0; page < rows.length; page++)
+        screens = new Page[rows.size()];
+        widgets = new Widget[rows.size()][];
+        for (int page = 0; page < rows.size(); page++)
         {
+            final List<O> list = rows.get(page);
             screens[page] = new Page(screen);
-            widgets[page] = new Widget[rows[page].length];
-            for (int i = 0; i < rows[page].length; i++)
+            widgets[page] = new Widget[list.size()];
+            for (int i = 0; i < list.size(); i++)
             {
-                final Widget widget = create(page + "." + i, rows[page][i], waiting);
+                final Widget widget = create(page + "." + i, list.get(i), waiting);
                 widgets[page][i] = widget;
-                byWidget.put(widget, rows[page][i]);
+                byWidget.put(widget, list.get(i));
                 screens[page].add(widget);
             }
         }
@@ -130,15 +171,15 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
     public void refresh()
     {
         boolean moved = false;
-        for (int page = 0; page < rows.length; page++)
+        for (int page = 0; page < rows.size(); page++)
         {
-            for (int i = 0; i < rows[page].length; i++)
+            for (int i = 0; i < rows.get(page).size(); i++)
             {
                 final Widget widget = widgets[page][i];
-                final boolean offered = rows[page][i].isAvailable(game);
+                final boolean offered = rows.get(page).get(i).isAvailable(game);
                 moved |= widget.isVisible() != offered;
                 widget.setVisible(offered);
-                widget.setEnabled(rows[page][i].isActive(game));
+                widget.setEnabled(rows.get(page).get(i).isActive(game));
             }
         }
         if (moved)
@@ -156,7 +197,7 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
         {
             page.column(layout.labelX(), top, layout.valueX() - layout.labelX(), layout.row(), 0);
         }
-        for (int page = 0; page < rows.length; page++)
+        for (int page = 0; page < rows.size(); page++)
         {
             shiftGaps(page);
         }
@@ -171,12 +212,12 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
     {
         int shift = 0;
         boolean first = true;
-        for (int i = 0; i < rows[page].length; i++)
+        for (int i = 0; i < rows.get(page).size(); i++)
         {
             final Widget widget = widgets[page][i];
             if (widget.isVisible())
             {
-                if (!first && rows[page][i].isGapBefore())
+                if (!first && rows.get(page).get(i).isGapBefore())
                 {
                     shift += layout.row();
                 }
@@ -196,11 +237,11 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
     {
         int count = size(page);
         boolean first = true;
-        for (int i = 0; i < rows[page].length; i++)
+        for (int i = 0; i < rows.get(page).size(); i++)
         {
             if (widgets[page][i].isVisible())
             {
-                if (!first && rows[page][i].isGapBefore())
+                if (!first && rows.get(page).get(i).isGapBefore())
                 {
                     count++;
                 }
@@ -239,7 +280,7 @@ public final class MenuWidgets<G, O extends MenuRow<G>>
      */
     public void open(UiScreen screen, int page, O first)
     {
-        for (int i = 0; i < rows[page].length && rows[page][i] != first; i++)
+        for (int i = 0; i < rows.get(page).size() && rows.get(page).get(i) != first; i++)
         {
             widgets[page][i].setEnabled(false);
         }

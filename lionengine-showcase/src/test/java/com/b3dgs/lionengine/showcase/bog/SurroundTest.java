@@ -95,7 +95,7 @@ final class SurroundTest
             System.arraycopy(now, 0, last, 0, now.length);
             for (int i = 0; i < units.length; i++)
             {
-                final double reach = Combat.distance(board, now[i * 2], now[i * 2 + 1], target);
+                final double reach = board.distance(now[i * 2], now[i * 2 + 1], target);
                 final int post = board.getUnit(units[i]).getFight().getPost();
                 final boolean waits = post >= Posts.countInner(board, target);
                 final int index = i;
@@ -210,7 +210,7 @@ final class SurroundTest
             for (int post = 0; post < Posts.INNER_POSTS; post++)
             {
                 assertTrue(posts.locate(archer, post, point));
-                final double away = Combat.distance(board, point[0], point[1], archer);
+                final double away = board.distance(point[0], point[1], archer);
                 assertEquals(Posts.INNER, away, EPSILON);
                 assertTrue(away >= Steer.SEPARATION_RADIUS - EPSILON && away <= Kind.BONE_THRALL.getRange());
                 posts.locate(archer, (post + 1) % Posts.INNER_POSTS, first);
@@ -230,7 +230,7 @@ final class SurroundTest
                 final int cell = ((int) point[1] - x + 2) * (size + 4) + (int) point[0] - x + 2;
                 assertTrue(!cells[cell], "Post " + post + " on a cell taken");
                 cells[cell] = true;
-                final double away = Combat.distance(point[0], point[1], board.getBuilding(crypt));
+                final double away = board.getBuilding(crypt).distance(point[0], point[1]);
                 if (post < Posts.countInner(board, crypt))
                 {
                     assertEquals(0.5, away, EPSILON);

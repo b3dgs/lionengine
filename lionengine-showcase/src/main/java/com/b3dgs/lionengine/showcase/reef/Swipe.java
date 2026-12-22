@@ -97,15 +97,7 @@ final class Swipe
         final double dy = y - anchorY;
         if (Math.max(Math.abs(dx), Math.abs(dy)) >= THRESHOLD)
         {
-            final Direction direction;
-            if (Math.abs(dy) >= Math.abs(dx))
-            {
-                direction = dy < 0.0 ? Direction.UP : Direction.DOWN;
-            }
-            else
-            {
-                direction = dx < 0.0 ? Direction.LEFT : Direction.RIGHT;
-            }
+            final Direction direction = Direction.toward(dx, -dy);
             if (direction != held)
             {
                 pressed = direction;

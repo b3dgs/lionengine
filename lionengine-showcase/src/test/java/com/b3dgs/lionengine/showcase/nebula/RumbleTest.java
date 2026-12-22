@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -171,26 +172,26 @@ final class RumbleTest
      *
      * @param entry The entry.
      */
-    private void choose(MenuEntry entry)
+    private void choose(MenuOption<Game> entry)
     {
         final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
-        if (menu.isMain() != entry.isMain())
+        if (menu.isMain() != Options.isMain(entry))
         {
-            if (entry.isMain())
+            if (Options.isMain(entry))
             {
                 tap(Key.ESCAPE);
             }
             else
             {
-                choose(MenuEntry.OPTIONS);
+                choose(Options.OPTIONS);
                 tap(Key.ENTER);
             }
         }
-        for (int i = 0; i < MAX_ROWS && menu.getChosen() != entry; i++)
+        for (int i = 0; i < MAX_ROWS && menu.getSelected() != entry; i++)
         {
             tap(Key.DOWN);
         }
-        assertEquals(entry, menu.getChosen());
+        assertEquals(entry, menu.getSelected());
     }
 
     /**
@@ -217,7 +218,7 @@ final class RumbleTest
      */
     private void hit(Stage stage)
     {
-        final Transformable moth = stage.getSky().getPosition(stage.getSky().getMoth());
+        final Transformable moth = stage.getSky().getMothPosition();
         stage.getSky().addFoe(Kind.PEBBLE, moth.getX(), moth.getY(), 0.0, 0.0);
         frames(2);
     }
@@ -284,9 +285,9 @@ final class RumbleTest
     @Test
     void testOption()
     {
-        final MenuScene menu = assertInstanceOf(MenuScene.class, game.getScenes().getActive());
-        choose(MenuEntry.RUMBLE);
-        assertEquals("ON", menu.getValue(MenuEntry.RUMBLE));
+        assertInstanceOf(MenuScene.class, game.getScenes().getActive());
+        choose(Options.RUMBLE);
+        assertEquals("ON", Options.RUMBLE.getValue(game));
         assertTrue(game.getRumbles().isEnabled());
         game.getRumbles().rumble(0.5, 0.5, 1.0);
         assertEquals(1, builtIn.getRumbleCount());
@@ -296,11 +297,11 @@ final class RumbleTest
 
         assertFalse(game.getSettings().isRumble());
         assertFalse(game.getRumbles().isEnabled());
-        assertEquals("OFF", menu.getValue(MenuEntry.RUMBLE));
+        assertEquals("OFF", Options.RUMBLE.getValue(game));
         assertEquals(0.0, builtIn.getRumbleLow());
         assertEquals(0.0, pad.getRumbleLow());
 
-        choose(MenuEntry.PLAY);
+        choose(Options.PLAY);
         final Stage stage = play();
         hit(stage);
         assertEquals(Tuning.DEFAULT_SHIELDS - 1, stage.getShields());
@@ -314,13 +315,13 @@ final class RumbleTest
     @Test
     void testConfirmToggles()
     {
-        choose(MenuEntry.RUMBLE);
+        choose(Options.RUMBLE);
         tap(Key.ENTER);
         assertFalse(game.getRumbles().isEnabled());
         tap(Key.ENTER);
         assertTrue(game.getRumbles().isEnabled());
 
-        choose(MenuEntry.PLAY);
+        choose(Options.PLAY);
         hit(play());
 
         assertEquals(1, pad.getRumbleCount());
@@ -333,7 +334,7 @@ final class RumbleTest
     void testSettingsRoundTrip()
     {
         assertTrue(game.getSettings().isRumble());
-        choose(MenuEntry.RUMBLE);
+        choose(Options.RUMBLE);
         tap(Key.LEFT);
         game.saveSettings();
         assertTrue(saves.get(NAME).contains("\"rumble\""), saves.get(NAME));

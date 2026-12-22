@@ -49,58 +49,37 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 final class Assets
 {
     /** Background of every scene, the size of the logical frame. */
-    static final ResourceKey BACKGROUND = new ResourceKey("images/background.png");
+    private static final ResourceKey BACKGROUND = new ResourceKey("images/background.png");
     /** Floor of the maze. */
-    static final ResourceKey FLOOR = new ResourceKey("images/floor.png");
+    private static final ResourceKey FLOOR = new ResourceKey("images/floor.png");
     /** Light beam. */
-    static final ResourceKey RAY = new ResourceKey("images/ray.png");
+    private static final ResourceKey RAY = new ResourceKey("images/ray.png");
     /** White, tinted for the flash and the bands. */
-    static final ResourceKey WHITE = new ResourceKey("images/white.png");
+    private static final ResourceKey WHITE = new ResourceKey("images/white.png");
     /** Walls image. */
-    static final ResourceKey WALLS_IMAGE = new ResourceKey("images/walls.png");
+    private static final ResourceKey WALLS_IMAGE = new ResourceKey("images/walls.png");
     /** Walls sheet: the tileset of the maze. */
-    static final ResourceKey WALLS = new ResourceKey("sheets/walls");
+    private static final ResourceKey WALLS = new ResourceKey("sheets/walls");
     /** Puffers image. */
-    static final ResourceKey PUFFS_IMAGE = new ResourceKey("images/puffs.png");
+    private static final ResourceKey PUFFS_IMAGE = new ResourceKey("images/puffs.png");
     /** Puffers sheet. */
-    static final ResourceKey PUFFS = new ResourceKey("sheets/puffs");
+    private static final ResourceKey PUFFS = new ResourceKey("sheets/puffs");
     /** Jellies image. */
-    static final ResourceKey JELLIES_IMAGE = new ResourceKey("images/jellies.png");
+    private static final ResourceKey JELLIES_IMAGE = new ResourceKey("images/jellies.png");
     /** Jellies sheet. */
-    static final ResourceKey JELLIES = new ResourceKey("sheets/jellies");
+    private static final ResourceKey JELLIES = new ResourceKey("sheets/jellies");
     /** Items image: pearls and sea stars. */
-    static final ResourceKey ITEMS_IMAGE = new ResourceKey("images/items.png");
+    private static final ResourceKey ITEMS_IMAGE = new ResourceKey("images/items.png");
     /** Items sheet. */
-    static final ResourceKey ITEMS = new ResourceKey("sheets/items");
+    private static final ResourceKey ITEMS = new ResourceKey("sheets/items");
     /** Bubbles image. */
-    static final ResourceKey BUBBLES_IMAGE = new ResourceKey("images/bubbles.png");
+    private static final ResourceKey BUBBLES_IMAGE = new ResourceKey("images/bubbles.png");
     /** Bubbles sheet. */
-    static final ResourceKey BUBBLES = new ResourceKey("sheets/bubbles");
+    private static final ResourceKey BUBBLES = new ResourceKey("sheets/bubbles");
     /** Font file, a proportional BMFont (ADR-0195). */
-    static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
-    /** Sound of a pearl eaten. */
-    static final ResourceKey PEARL = new ResourceKey("sounds/pearl.wav");
-    /** Sound of the next pearl eaten, a lower pitch. */
-    static final ResourceKey PEARL2 = new ResourceKey("sounds/pearl2.wav");
-    /** Sound of a sea star eaten. */
-    static final ResourceKey STAR = new ResourceKey("sounds/star.wav");
-    /** Sound of a jelly eaten. */
-    static final ResourceKey GULP = new ResourceKey("sounds/gulp.wav");
-    /** Sound of a puffer caught. */
-    static final ResourceKey CAUGHT = new ResourceKey("sounds/caught.wav");
-    /** Jingle of the start of a level. */
-    static final ResourceKey START = new ResourceKey("sounds/start.wav");
-    /** Jingle of the end of a level. */
-    static final ResourceKey CLEAR = new ResourceKey("sounds/clear.wav");
-    /** Sound of a menu choice. */
-    static final ResourceKey MENU = new ResourceKey("sounds/menu.wav");
-    /** Music, OGG Vorbis. */
-    static final ResourceKey MUSIC = new ResourceKey("sounds/music.ogg");
+    private static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
     /** Side of a cell of the sheets, in pixels. */
-    static final int CELL = 16;
-    /** Layer of the text, above everything else. */
-    static final int TEXT_LAYER = 10;
-
+    private static final int CELL = 16;
     /** Side of a bubble cell, in pixels. */
     private static final int BUBBLE = 8;
 
@@ -159,7 +138,7 @@ final class Assets
         bubbleSheet = sheets.add(BUBBLES, BUBBLES_IMAGE, new SheetGrid(BUBBLE, BUBBLE));
         wallMap = new TileMap(sheets, WALLS, Maze.WIDTH, Maze.HEIGHT);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
-        bitmapFont.setLayer(TEXT_LAYER);
+        bitmapFont.setLayer(Layers.TEXT);
         backgroundImage = cache.load(BACKGROUND);
         floorImage = cache.load(FLOOR);
         rayImage = cache.load(RAY);

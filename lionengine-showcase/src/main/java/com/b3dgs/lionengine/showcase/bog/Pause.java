@@ -16,11 +16,14 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.MenuActions;
 import com.b3dgs.lionengine.showcase.MenuLayout;
+import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.MenuUi;
 import com.b3dgs.lionengine.showcase.MenuWidgets;
 import com.b3dgs.lionengine.ui.Page;
@@ -46,20 +49,20 @@ final class Pause implements UiListener
     /** Color of the veil over the world. */
     private static final int VEIL = 0xA00A080E;
     /** Layer of the veil, over the world, under the texts. */
-    private static final int VEIL_LAYER = Assets.TEXT_LAYER - 2;
+    private static final int VEIL_LAYER = Paint.TEXT_LAYER - 2;
     /** Layer of the fills of the options, under their texts. */
-    private static final int MENU_LAYER = Assets.TEXT_LAYER - 1;
+    private static final int MENU_LAYER = Paint.TEXT_LAYER - 1;
 
     /** The game. */
     private final Game game;
     /** The input of the screen. */
     private final MenuUi pad;
     /** The options of the page. */
-    private final Option[][] rows;
+    private final List<List<MenuOption<Game>>> rows;
     /** The screen, while a match is shown. */
     private UiScreen screen;
     /** The widgets of the page. */
-    private MenuWidgets<Game, Option> pages;
+    private MenuWidgets<Game, MenuOption<Game>> pages;
 
     /**
      * Creates the pause page.
@@ -77,25 +80,10 @@ final class Pause implements UiListener
                                          Controls.CONFIRM,
                                          Controls.BACK,
                                          Controls.CLICK));
-        final Option resume = Option.action("option.resume", g -> g.getPlay().resume());
-        final Option surrender = Option.action("option.surrender", g -> g.getPlay().surrender());
-        rows = new Option[][]
-        {
-            {
-                resume, surrender, Option.action("option.quit", Game::showMenu)
-            },
-            {
-                resume, surrender, Option.action("option.leave", g -> g.getPlay().leave())
-            }
-        };
-    }
-
-    /**
-     * Shows the page, its first option chosen: creates its screen, on the runtime thread.
-     */
-    void show()
-    {
-        show(false);
+        final MenuOption<Game> resume = MenuOption.action("option.resume", g -> g.getPlay().resume());
+        final MenuOption<Game> surrender = MenuOption.action("option.surrender", g -> g.getPlay().surrender());
+        rows = List.of(List.of(resume, surrender, MenuOption.action("option.quit", Game::showMenu)),
+                       List.of(resume, surrender, MenuOption.action("option.leave", Game::showMenu)));
     }
 
     /**
@@ -109,9 +97,9 @@ final class Pause implements UiListener
         close();
         screen = new UiScreen(MenuUi.theme(game.getAssets().getFont(),
                                            LAYOUT.scale(),
-                                           MenuScene.BONE,
-                                           MenuScene.DIM,
-                                           MenuScene.EMBER),
+                                           Paint.BONE,
+                                           Paint.DIM,
+                                           Paint.EMBER),
                               game.getAssets().getCache(),
                               game.getTextures());
         pages = new MenuWidgets<>(game, screen, LAYOUT, LAYOUT.getTop(game.getAssets().getFont()), rows,
@@ -142,7 +130,7 @@ final class Pause implements UiListener
         shapes.color(VEIL).layer(VEIL_LAYER);
         shapes.fillRectangle(commands, Lens.X, Lens.Y, Lens.WIDTH, Lens.HEIGHT);
         final GameText text = game.getText();
-        text.drawCentered(game.getStrings().get(HEADING), Lens.X + Lens.WIDTH / 2.0, HEADING_Y, 2, MenuScene.EMBER);
+        text.drawCentered(game.getStrings().get(HEADING), Lens.X + Lens.WIDTH / 2.0, HEADING_Y, 2, Paint.EMBER);
         screen.render(commands, MENU_LAYER);
     }
 
@@ -154,7 +142,7 @@ final class Pause implements UiListener
     String getChosen()
     {
         final Page page = screen.getPage();
-        return page == null ? "" : game.getStrings().get(pages.getOption(page.getFocus()).label());
+        return page == null ? "" : pages.getOption(page.getFocus()).getLabel(game);
     }
 
     /**
@@ -179,7 +167,7 @@ final class Pause implements UiListener
     public void onActivated(Widget widget)
     {
         game.getSounds().play(Soundboard.MENU_CHOICE);
-        pages.getOption(widget).action().accept(game);
+        pages.getOption(widget).action().accept(game, game.getMenu());
     }
 
     @Override

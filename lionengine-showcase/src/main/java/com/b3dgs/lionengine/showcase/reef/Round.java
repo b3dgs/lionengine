@@ -67,10 +67,8 @@ final class Round implements CollisionListener
     static final int EVENT_START = 1 << 4;
     /** Event: a level is over. */
     static final int EVENT_CLEAR = 1 << 5;
-    /** Event: the game is over. */
-    static final int EVENT_OVER = 1 << 6;
-    /** Event: the computer ate a player: the screen flashes and shakes. */
-    static final int EVENT_HIT = 1 << 7;
+    /** Event: the computer ate a player, with the event of the gulp or the catch: the screen flashes and shakes. */
+    static final int EVENT_HIT = 1 << 6;
     /** Most players. */
     static final int MAX_PLAYERS = 2;
 
@@ -96,18 +94,12 @@ final class Round implements CollisionListener
     private Cast cast;
     /** The maze of the level. */
     private Maze maze;
-    /** Skill of the computer. */
-    private Difficulty difficulty = Difficulty.NORMAL;
     /** State. */
     private RoundState state = RoundState.READY;
-    /** {@code true} in the reverse mode, the spectator included. */
-    private boolean reverse;
-    /** Number of players. */
+    /** Options of the game. */
+    private RoundOptions options;
+    /** Number of players, {@code 0} for a spectator. */
     private int players;
-    /** Lives at the start. */
-    private int startLives;
-    /** Maze chosen: a crafted layout index, or {@link Settings#RANDOM_MAZE}. */
-    private int mazeChoice;
     /** Level, from {@code 1}. */
     private int level;
     /** Lives left: of the players, or of the puffer of the computer in the reverse mode. */
@@ -132,7 +124,7 @@ final class Round implements CollisionListener
     private long caught = World.NO_OBJECT;
 
     /**
-     * Creates the round; {@link #start(Settings, long)} starts a game.
+     * Creates the round; {@link #start(RoundOptions, long)} starts a game.
      */
     Round()
     {
@@ -142,45 +134,23 @@ final class Round implements CollisionListener
     /**
      * Starts a game: creates the world and its actors, and the first level.
      *
-     * @param settings The options of the game.
+     * @param options The options of the game.
      * @param seed The seed of the random source of the world.
      */
-    void start(Settings settings, long seed)
+    void start(RoundOptions options, long seed)
     {
-        if (settings.getSide() == Side.SPECTATOR)
-        {
-            players = 0;
-        }
-        else
-        {
-            players = settings.getPlayers();
-        }
-        reverse = settings.getSide().isReverse();
-        difficulty = settings.getDifficulty();
-        startLives = settings.getLives();
-        mazeChoice = settings.getMaze();
+        this.options = options;
+        players = options.side() == Side.SPECTATOR ? 0 : options.players();
         cast = new Cast(seed, this);
         final World world = cast.getWorld();
-        world.addSystem(new PilotSystem(this, cast), PilotSystem.SLOT);
-        world.addSystem(new HunterSystem(this, cast), HunterSystem.SLOT);
-        world.addSystem(new EaterSystem(this, cast), EaterSystem.SLOT);
-        world.addSystem(new WalkSystem(this, cast), WalkSystem.SLOT);
-        if (reverse)
-        {
-            cast.addEater(0, Cast.COMPUTER);
-        }
-        for (int player = 0; player < players && !reverse; player++)
-        {
-            cast.addEater(player, player);
-        }
-        final int hunters = reverse ? Math.max(settings.getHunters(), players) : settings.getHunters();
-        for (int index = 0; index < hunters; index++)
-        {
-            cast.addHunter(index, reverse && index < players ? index : Cast.COMPUTER);
-        }
+        world.addSystem(new PilotSystem(this), PilotSystem.SLOT);
+        world.addSystem(new HunterSystem(this), HunterSystem.SLOT);
+        world.addSystem(new EaterSystem(this), EaterSystem.SLOT);
+        world.addSystem(new WalkSystem(this), WalkSystem.SLOT);
+        addActors();
         world.flush();
         level = 1;
-        lives = startLives;
+        lives = options.lives();
         time = 0.0;
         Arrays.fill(scores, 0);
         popups.clear();
@@ -188,26 +158,54 @@ final class Round implements CollisionListener
     }
 
     /**
+     * Creates the actors: the puffers of the players against the jellies of the computer, or in the reverse mode the
+     * puffer of the computer against the jellies, those of the players first.
+     */
+    private void addActors()
+    {
+        if (isReverse())
+        {
+            cast.addEater(Cast.COMPUTER);
+            final int hunters = Math.max(options.hunters(), players);
+            for (int index = 0; index < hunters; index++)
+            {
+                cast.addHunter(index, index < players ? index : Cast.COMPUTER);
+            }
+        }
+        else
+        {
+            for (int player = 0; player < players; player++)
+            {
+                cast.addEater(player);
+            }
+            for (int index = 0; index < options.hunters(); index++)
+            {
+                cast.addHunter(index, Cast.COMPUTER);
+            }
+        }
+    }
+
+    /**
      * Starts the level: its maze, its pearls and sea stars, the actors at their start.
      */
     private void startLevel()
     {
-        if (mazeChoice == Settings.RANDOM_MAZE)
+        if (options.maze() == MazeLayouts.RANDOM)
         {
-            maze = MazeLayouts.generate(cast.getWorld().getRandomSource());
+            maze = MazeGenerator.generate(cast.getWorld().getRandomSource());
         }
         else
         {
-            maze = MazeLayouts.create((mazeChoice + level - 1) % MazeLayouts.COUNT);
+            maze = MazeLayouts.create((options.maze() + level - 1) % MazeLayouts.COUNT);
         }
         for (int tile = 0; tile < Maze.SIZE; tile++)
         {
             pearls[tile] = maze.hasPearl(tile);
             stars[tile] = maze.hasStar(tile);
         }
-        if (reverse)
+        if (isReverse())
         {
-            lives = startLives;
+            lives = options.lives();
         }
         restart(Tuning.READY_TIME);
         pending |= EVENT_START;
@@ -224,9 +222,9 @@ final class Round implements CollisionListener
         scatter = true;
         phase.start(Tuning.SCATTER_TIME, false);
         caught = World.NO_OBJECT;
-        final double skill = reverse ? difficulty.getSpeed() : 1.0;
-        final double speed = (reverse ? Tuning.AI_EATER_SPEED : Tuning.EATER_SPEED) * skill * getLevelFactor();
-        cast.reset(maze, speed, Tuning.RELEASE_GAP * difficulty.getRelease());
+        final Difficulty difficulty = options.difficulty();
+        final double speed = isReverse() ? Tuning.AI_EATER_SPEED * difficulty.getSpeed() : Tuning.EATER_SPEED;
+        cast.reset(maze, speed * getLevelFactor(), Tuning.RELEASE_GAP * difficulty.getRelease());
         enter(RoundState.READY, wait);
     }
 
@@ -276,7 +274,7 @@ final class Round implements CollisionListener
 
     /**
      * Leaves a timed state: the ready message starts the game, a catch restarts or ends the level or the game, the end
-     * of a level gives the next one.
+     * of a level starts the next one.
      */
     private void next()
     {
@@ -284,17 +282,12 @@ final class Round implements CollisionListener
         {
             case READY -> enter(RoundState.PLAYING, 0.0);
             case CAUGHT -> afterCatch();
-            default -> nextLevel();
+            default ->
+            {
+                level++;
+                startLevel();
+            }
         }
-    }
-
-    /**
-     * Starts the next level.
-     */
-    private void nextLevel()
-    {
-        level++;
-        startLevel();
     }
 
     /**
@@ -313,6 +306,7 @@ final class Round implements CollisionListener
         {
             scatter = !scatter;
             phase.start(scatter ? Tuning.SCATTER_TIME : Tuning.CHASE_TIME, false);
+            // The hunting jellies keep their mode: they turn back, and choose their way again.
             cast.switchHunters(HunterMode.ACTIVE, HunterMode.ACTIVE);
         }
         contactCount = 0;
@@ -344,21 +338,36 @@ final class Round implements CollisionListener
     }
 
     /**
-     * Ends the level when every pearl and sea star is eaten: cleared by the players, or the game over in the reverse
-     * mode.
+     * Ends the level when every pearl and sea star is eaten: cleared by the players, or the end of the game in the
+     * reverse mode, where the puffer escaped.
      */
     private void finish()
     {
-        if (reverse)
+        if (isReverse())
         {
-            enter(RoundState.OVER, 0.0);
-            events |= EVENT_OVER;
+            endGame();
         }
         else
         {
-            enter(RoundState.CLEARED, Tuning.CLEARED_TIME);
-            events |= EVENT_CLEAR;
+            clearLevel();
         }
+    }
+
+    /**
+     * The players won the level: the next one follows.
+     */
+    private void clearLevel()
+    {
+        enter(RoundState.CLEARED, Tuning.CLEARED_TIME);
+        events |= EVENT_CLEAR;
+    }
+
+    /**
+     * The players lost: the game is over.
+     */
+    private void endGame()
+    {
+        enter(RoundState.OVER, 0.0);
     }
 
     /**
@@ -451,12 +460,12 @@ final class Round implements CollisionListener
         caught = eater;
         lives--;
         events |= EVENT_CAUGHT;
-        if (reverse && cast.getPlayer(hunter) != Cast.COMPUTER)
+        if (isReverse() && cast.getPlayer(hunter) != Cast.COMPUTER)
         {
             score(hunter, Tuning.CATCH_POINTS * level);
             popup(hunter, Tuning.CATCH_POINTS * level);
         }
-        else if (!reverse && cast.getPlayer(eater) != Cast.COMPUTER)
+        else if (!isReverse() && cast.getPlayer(eater) != Cast.COMPUTER)
         {
             events |= EVENT_HIT;
         }
@@ -464,7 +473,8 @@ final class Round implements CollisionListener
     }
 
     /**
-     * After a catch: the actors go back to their start, or the level or the game is over without life left.
+     * After a catch: the actors go back to their start; without life left, the level is won in the reverse mode, where
+     * the lives are those of the puffer, and the game is over otherwise.
      */
     private void afterCatch()
     {
@@ -472,15 +482,13 @@ final class Round implements CollisionListener
         {
             restart(Tuning.RESTART_TIME);
         }
-        else if (reverse)
+        else if (isReverse())
         {
-            enter(RoundState.CLEARED, Tuning.CLEARED_TIME);
-            events |= EVENT_CLEAR;
+            clearLevel();
         }
         else
         {
-            enter(RoundState.OVER, 0.0);
-            events |= EVENT_OVER;
+            endGame();
         }
     }
 
@@ -602,7 +610,7 @@ final class Round implements CollisionListener
      */
     Difficulty getDifficulty()
     {
-        return difficulty;
+        return options.difficulty();
     }
 
     /**
@@ -642,7 +650,7 @@ final class Round implements CollisionListener
      */
     boolean isReverse()
     {
-        return reverse;
+        return options.side().isReverse();
     }
 
     /**

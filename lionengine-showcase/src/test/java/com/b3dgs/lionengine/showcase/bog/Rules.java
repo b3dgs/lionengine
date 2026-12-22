@@ -75,7 +75,7 @@ final class Rules implements AutoCloseable
      *
      * @param mines The mines.
      */
-    Rules(List<Spot> mines)
+    Rules(List<MineSpot> mines)
     {
         final Level crossing = fixtures.getMaps().getCrossing();
         final List<TileMap> maps = new ArrayList<>();
@@ -266,9 +266,9 @@ final class Rules implements AutoCloseable
      */
     int tree(double x, double y)
     {
-        final Homes homes = match.getRealm().getHomes();
-        final CostField field = homes.getTrees(1);
-        final int goal = homes.goal(field, x, y);
+        final Fields fields = match.getRealm().getFields();
+        final CostField field = fields.getTrees(1);
+        final int goal = fields.goal(field, x, y);
         final int gx = goal % Level.SIZE;
         final int gy = goal / Level.SIZE;
         int tree = -1;

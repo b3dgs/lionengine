@@ -23,7 +23,6 @@ import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.GameSounds;
 import com.b3dgs.lionengine.showcase.MenuInput;
-import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The hunt: turns the keys and the pointer into the orders of the soldier and the actions of its bag, runs the rules,
@@ -38,8 +37,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * </p>
  *
  * <p>
- * The zoom in and the zoom out of the {@link Controls} zoom the camera by steps of {@value Tuning#ZOOM_STEP} from
- * {@value Tuning#ZOOM_MIN} to about 2, only while the hunt runs, not paused, its inventory screen closed; each hunt
+ * The zoom in and the zoom out of the {@link Controls} zoom the camera by steps of {@value #ZOOM_STEP} from
+ * {@value #ZOOM_MIN} to about 2, only while the hunt runs, not paused, its inventory screen closed; each hunt
  * starts at zoom 1. The world is drawn zoomed, the display and the screens over it at their own size (ADR-0352).
  * Played by touch, two fingers that touched down off the buttons pinch under the same conditions: the zoom follows
  * the scale of the pinch at each step, in the same range, pivoting on the center of the view as the steps do
@@ -48,10 +47,26 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 final class PlayScene implements Scene
 {
+    /** Factor of a zoom in, divisor of a zoom out, for each press or notch of the wheel (ADR-0352). */
+    static final double ZOOM_STEP = 1.25;
+    /** Lowest zoom, the widest view: one step out of zoom 1, 25 meters across. */
+    static final double ZOOM_MIN = 1.0 / ZOOM_STEP;
+    /** Highest zoom, the closest view: three steps in from zoom 1, about 2, 10.24 meters across. */
+    static final double ZOOM_MAX = ZOOM_STEP * ZOOM_STEP * ZOOM_STEP;
+    /** Time the camera takes to reach the zoom asked, in seconds. */
+    static final double ZOOM_TIME = 0.15;
     /** Color of the flash of a blow taken. */
     private static final int RED = 0xB01818;
     /** Color of the flash of a burn. */
     private static final int ORANGE = 0xE07020;
+    /** Amplitude of the shake of the camera when the soldier is struck, in meters. */
+    private static final double SHAKE_AMPLITUDE = 0.18;
+    /** Frequency of the shake, in hertz. */
+    private static final double SHAKE_FREQUENCY = 28.0;
+    /** Duration of the shake. */
+    private static final double SHAKE_TIME = 0.25;
+    /** Opacity of the red flash when the soldier is struck. */
+    private static final double FLASH_ALPHA = 0.28;
     /** The events of the ambience, by decreasing priority. */
     private static final int[] AMBIENT =
     {
@@ -68,6 +83,14 @@ final class PlayScene implements Scene
 
     /** The game. */
     private final Game game;
+    /** The controls. */
+    private final Controls controls;
+    /** The sounds. */
+    private final GameSounds sounds;
+    /** The blood, the smoke, the rain splashes and the dust. */
+    private final Particles particles;
+    /** The flash of the screen. */
+    private final ScreenFlash flash;
     /** The rules. */
     private final Stage stage;
     /** The camera. */
@@ -102,14 +125,18 @@ final class PlayScene implements Scene
         this.game = game;
         this.seed = seed;
         sky = new Sky(game);
+        controls = game.getControls();
+        sounds = game.getSounds();
+        particles = game.getParticles();
         final Assets assets = game.getAssets();
+        flash = assets.getFlash();
         final Level level = assets.getLevel();
-        stage = new Stage(level, assets.getWares().getCatalog(), game.getItems(), seed);
+        stage = new Stage(level, assets.getWares().getCatalog(), seed);
         view = new View(game);
         hud = new Hud(game);
         screen = new BagScreen(assets.getWares(), game.getStrings());
         camera.setBounds(0.0, 0.0, level.getWidth(), level.getHeight());
-        camera.setZoomRange(Tuning.ZOOM_MIN, Tuning.ZOOM_MAX);
+        camera.setZoomRange(ZOOM_MIN, ZOOM_MAX);
         final CameraFollow follow = camera.getFollow();
         follow.setDeadZone(DEAD_WIDTH, DEAD_HEIGHT);
         follow.setTimeConstant(SMOOTHING);
@@ -123,14 +150,14 @@ final class PlayScene implements Scene
         hunts++;
         final Level level = settings.isRandom() ? assets.createWilds(seed + hunts) : assets.getLevel();
         stage.start(level, settings.getFoes(), settings.getLoot());
-        game.getParticles().reset();
+        particles.reset();
         camera.setBounds(0.0, 0.0, level.getWidth(), level.getHeight());
         weather.reset(seed + hunts, settings.isWeather());
         ambience = 0;
         screen.bind(stage);
-        game.getControls().getTouch().translate(game.getStrings());
+        controls.getTouch().translate(game.getStrings());
         paused = false;
-        game.getAssets().getFlash().clear();
+        flash.clear();
         final Realm realm = stage.getRealm();
         final CameraFollow follow = camera.getFollow();
         follow.setLookup(realm);
@@ -142,7 +169,6 @@ final class PlayScene implements Scene
     @Override
     public void update(double stepSeconds)
     {
-        final Controls controls = game.getControls();
         final MenuInput input = controls.getInput();
         final boolean waited = stage.isOver() && stage.getPhaseTime() >= Tuning.OVER_TIME;
         final boolean left = input.wasPressed(Controls.BACK) && !screen.close();
@@ -158,19 +184,17 @@ final class PlayScene implements Scene
         camera.capture();
         if (!paused)
         {
-            play(controls, stepSeconds);
+            play(stepSeconds);
             react();
         }
         camera.update(stepSeconds);
-        letPinch(controls);
+        letPinch();
     }
 
     /**
      * Lets two fingers pinch at the next step only while the hunt runs: not paused, not over, the backpack closed.
-     *
-     * @param controls The controls.
      */
-    private void letPinch(Controls controls)
+    private void letPinch()
     {
         controls.getTouch().setPinchable(!paused && !stage.isOver() && !screen.isOpen());
     }
@@ -178,10 +202,9 @@ final class PlayScene implements Scene
     /**
      * Gives the orders of the step to the soldier and runs the rules.
      *
-     * @param controls The controls.
      * @param stepSeconds The step, in seconds.
      */
-    private void play(Controls controls, double stepSeconds)
+    private void play(double stepSeconds)
     {
         final double worldX = toWorldX(controls.getPointerX());
         final double worldY = toWorldY(controls.getPointerY());
@@ -200,17 +223,13 @@ final class PlayScene implements Scene
         orders.aim(controls.isSwing(!taken), worldX, worldY - Battle.CHEST);
         orders.guard(controls.isGuard(!taken));
         stage.update(stepSeconds);
-        game.getParticles().getGore().update(stage.getSplashes(), stepSeconds);
-        final Transformable soldier = stage.getRealm().getPosition(stage.getRealm().getSoldier());
-        game.getParticles().getDust().update(soldier, stepSeconds);
-        game.getParticles().getFumes().update(stage.getRealm().getField(), soldier.getX(), soldier.getY(), stepSeconds);
         ambience |= weather.update(stepSeconds);
         hearAmbience(true);
-        game.getParticles().getDrizzle().update(weather.getRain(), camera.getX(), camera.getY(), stepSeconds);
+        particles.update(stage, weather.getRain(), camera.getX(), camera.getY(), stepSeconds);
     }
 
     /**
-     * Zooms the camera in or out by one step from the zoom it goes to, eased over {@value Tuning#ZOOM_TIME} seconds
+     * Zooms the camera in or out by one step from the zoom it goes to, eased over {@value #ZOOM_TIME} seconds
      * and clamped by its zoom range, pivoting on the center of the view (ADR-0352).
      *
      * @param direction {@code 1} to zoom in, {@code -1} to zoom out, {@code 0} for none.
@@ -219,11 +238,11 @@ final class PlayScene implements Scene
     {
         if (direction > 0)
         {
-            camera.zoomTo(camera.getZoomTarget() * Tuning.ZOOM_STEP, Tuning.ZOOM_TIME);
+            camera.zoomTo(camera.getZoomTarget() * ZOOM_STEP, ZOOM_TIME);
         }
         else if (direction < 0)
         {
-            camera.zoomTo(camera.getZoomTarget() / Tuning.ZOOM_STEP, Tuning.ZOOM_TIME);
+            camera.zoomTo(camera.getZoomTarget() / ZOOM_STEP, ZOOM_TIME);
         }
     }
 
@@ -269,7 +288,7 @@ final class PlayScene implements Scene
     private void react()
     {
         final int events = stage.takeEvents() | screen.takeEvents();
-        game.getSounds().play(events & ~Events.AMBIENCE);
+        sounds.play(events & ~Events.AMBIENCE);
         ambience |= events & Events.AMBIENCE;
         boolean heard = false;
         for (int i = 0; i < AMBIENT.length && !heard; i++)
@@ -277,22 +296,18 @@ final class PlayScene implements Scene
             heard = (ambience & AMBIENT[i]) != 0;
             if (heard)
             {
-                game.getSounds().play(AMBIENT[i]);
+                sounds.play(AMBIENT[i]);
                 ambience &= ~AMBIENT[i];
             }
         }
         if ((events & Events.HURT) != 0)
         {
-            camera.shake(Tuning.SHAKE_AMPLITUDE, Tuning.SHAKE_FREQUENCY, Tuning.SHAKE_TIME);
-            game.getAssets()
-                .getFlash()
-                .start(RED, Tuning.SHAKE_TIME, Tuning.FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
+            camera.shake(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_TIME);
+            flash.start(RED, SHAKE_TIME, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
         }
         else if ((events & Events.BURN) != 0)
         {
-            game.getAssets()
-                .getFlash()
-                .start(ORANGE, Tuning.SHAKE_TIME, Tuning.FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
+            flash.start(ORANGE, SHAKE_TIME, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
         }
     }
 
@@ -303,17 +318,14 @@ final class PlayScene implements Scene
         sky.render(weather, view.getBrush().getFrameX(), view.getBrush().getFrameY());
         hud.render(stage, paused);
         screen.render(game.getCommands());
-        game.getControls()
-            .getTouch()
+        controls.getTouch()
             .render(game.getCommands(),
                     game.getAssets().getWhite(),
                     game.getText(),
                     screen.getUi().isInspect(),
                     screen.isSplit());
-        final ScreenFlash flash = game.getAssets().getFlash();
         flash.update(unscaledDeltaSeconds);
         flash.render(game.getCommands(), Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
-        final Controls controls = game.getControls();
         final boolean world = !paused && !screen.isOpen();
         final boolean aim = world && view.isMonsterAt(stage, controls.getPointerX(), controls.getPointerY());
         game.renderCursor(aim ? Cursor.AIM : Cursor.ARROW);
@@ -328,7 +340,6 @@ final class PlayScene implements Scene
      */
     private void hearAmbience(boolean heard)
     {
-        final GameSounds sounds = game.getSounds();
         sounds.setGain(Events.RAIN, heard ? weather.getRainVolume() : 0.0);
         sounds.setGain(Events.FIRE, heard && stage.isFireNear() ? 1.0 : 0.0);
         final double whole = heard ? 1.0 : 0.0;
@@ -339,7 +350,7 @@ final class PlayScene implements Scene
     @Override
     public void exit()
     {
-        game.getControls().getTouch().setPinchable(false);
+        controls.getTouch().setPinchable(false);
         hearAmbience(false);
         screen.close();
         screen.takeEvents();

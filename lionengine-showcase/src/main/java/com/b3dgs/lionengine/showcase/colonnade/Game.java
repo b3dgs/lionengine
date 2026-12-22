@@ -20,7 +20,6 @@ import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.composition.GameWiring;
-import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
@@ -97,7 +96,7 @@ public final class Game implements Showcase
         wiring = new GameWiring(platform, renderer, COMMANDS, LoopConfig.DEFAULT, clock, log);
         wiring.addInput(input);
         frames = new FrameTimes(clock, FrameTimes.DEFAULT_CAPACITY);
-        wiring.setLoopHook(new FrameHook(frames));
+        wiring.setLoopHook(frames);
         art = new Art(new ImageCache(resources, renderer.getTextureStore()));
         scene = new WalkScene(art, input, wiring.getCommands(), this::quit);
     }
@@ -155,45 +154,5 @@ public final class Game implements Showcase
     {
         wiring.close();
         art.release();
-    }
-
-    /**
-     * The loop hook of the demo: measures each frame from its first step, or its render without a step, to the end of
-     * its present.
-     */
-    private static final class FrameHook implements LoopHook
-    {
-        /** The frame times. */
-        private final FrameTimes times;
-
-        /**
-         * Creates the hook.
-         *
-         * @param times The frame times.
-         */
-        FrameHook(FrameTimes times)
-        {
-            super();
-
-            this.times = times;
-        }
-
-        @Override
-        public void beforeStep()
-        {
-            times.begin();
-        }
-
-        @Override
-        public void beforeRender()
-        {
-            times.begin();
-        }
-
-        @Override
-        public void afterRender()
-        {
-            times.end();
-        }
     }
 }

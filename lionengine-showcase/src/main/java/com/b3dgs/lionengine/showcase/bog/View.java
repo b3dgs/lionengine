@@ -17,14 +17,12 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 import com.b3dgs.lionengine.ecs.Query;
-import com.b3dgs.lionengine.graphics.Animation;
-import com.b3dgs.lionengine.graphics.AnimationLoop;
-import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.Viewport;
+import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.tilemap.TileMapChunks;
 import com.b3dgs.lionengine.traits.Transformable;
 
@@ -34,36 +32,13 @@ import com.b3dgs.lionengine.traits.Transformable;
  *
  * <p>
  * In order: the ground, the mountains and the forest from cached chunks (REQ-MAP-005), the water drawn each frame for
- * its animation, the selection marks, the buildings, the mines and the units sorted from the farthest (top) to the
- * nearest by the {@code y} of their base, then the health bars of what is selected or hovered and the selection box.
- * Every sprite is placed from the pixel rectangle of the camera, as the tiles. A unit is drawn from its sheet in the
- * colors of its side baked once, the three facings to the left mirrored. The view only reads the world.
+ * its animation, the selection marks, what stands on the map ({@link Actors}), the particles, the fog, then the health
+ * bars of what is selected, hovered or hurt, the selection box and the minimap. Every sprite is placed from the pixel
+ * rectangle of the camera, as the tiles. The view only reads the world.
  * </p>
  */
 final class View
 {
-    /** Layer of the ground. */
-    static final int GROUND_LAYER = 1;
-    /** Layer of the water. */
-    static final int WATER_LAYER = 2;
-    /** Layer of the mountains. */
-    static final int MOUNTAINS_LAYER = 3;
-    /** Layer of the forest. */
-    static final int FOREST_LAYER = 4;
-    /** Layer of the selection marks. */
-    static final int MARK_LAYER = 5;
-    /** Layer of the buildings, the mines and the units. */
-    static final int ACTOR_LAYER = 6;
-    /** Layer of the health bars and the selection box. */
-    static final int BAR_LAYER = 7;
-    /** Layer of the frame of the top bar and the panel. */
-    static final int FRAME_LAYER = 8;
-    /** Color of the selection box and of a whole health bar. */
-    static final int GREEN = 0xFF56DC56;
-    /** Color of a health bar above a quarter. */
-    static final int YELLOW = 0xFFF0D040;
-    /** Color of a health bar below a quarter. */
-    static final int RED = 0xFFE04034;
     /** Color under a health bar. */
     static final int BAR_BACK = 0xFF101010;
     /** Width of a health bar, in pixels. */
@@ -82,31 +57,8 @@ final class View
     /** The layer of each map, by the index of the map. */
     private static final int[] LAYERS =
     {
-        GROUND_LAYER, WATER_LAYER, MOUNTAINS_LAYER, FOREST_LAYER
+        Paint.GROUND_LAYER, Paint.WATER_LAYER, Paint.MOUNTAINS_LAYER, Paint.FOREST_LAYER
     };
-    /** The ends of the names of the animations of the drawn sides, in the order of {@link Facing#getView()}. */
-    private static final String[] VIEWS =
-    {
-        "down", "downside", "side", "upside", "up"
-    };
-    /** The poses, by {@link Poses} index. */
-    private static final String[] POSES =
-    {
-        "idle-", "walk-", "carrywood-", "carrygold-", "strike-", "build-", "attack-"
-    };
-    /** The poses of a unit that is not a worker: rest, walk, attack. */
-    private static final int[] SOLDIER_POSES =
-    {
-        Poses.IDLE, Poses.WALK, Poses.ATTACK
-    };
-    /** First frame of the damaged look of the buildings in their sheet. */
-    private static final int DAMAGED = 12;
-    /** Part of its health under which a building looks damaged. */
-    private static final double BATTERED = 0.5;
-    /** The first frame of the stages of the sites in the sheet of the buildings. */
-    private static final int FIRST_STAGE = 3;
-    /** The stages of a site. */
-    private static final int STAGES = 3;
     /** The height drawn of each building, by its frame: town hall, farm, barracks, in pixels. */
     private static final int[] DRAWN =
     {
@@ -114,10 +66,6 @@ final class View
     };
     /** The mark row of a building of 2 by 2 cells. */
     private static final int SMALL_ROW = 1;
-    /** The frame of the mine with workers inside. */
-    private static final int MINE_LIT = 1;
-    /** The frame of the mine caved in. */
-    private static final int MINE_CAVED = 2;
     /** The fill of a footprint that can be built. */
     private static final int PLACE_OK = 0x8056DC56;
     /** The fill of a footprint that cannot be built. */
@@ -141,21 +89,6 @@ final class View
     /** Half of a size. */
     private static final double HALF = 0.5;
 
-    /**
-     * Returns the cell an animation shows after a time.
-     *
-     * @param animation The animation.
-     * @param time The time since its start, in seconds.
-     * @return The cell: an animation that does not loop keeps its last one.
-     */
-    static int frame(Animation animation, double time)
-    {
-        final int frames = animation.getFrameCount();
-        final int index = (int) (Math.max(0.0, time) / animation.getFrameDuration(0));
-        final boolean loop = animation.getLoop() == AnimationLoop.LOOP;
-        return animation.getFrame(loop ? index % frames : Math.min(index, frames - 1));
-    }
-
     /** The command buffer. */
     private final CommandBuffer commands;
     /** The sheets. */
@@ -164,18 +97,14 @@ final class View
     private final Lens lens = new Lens();
     /** The viewport of the world. */
     private final Viewport viewport = new Viewport(Lens.X, Lens.Y, Lens.WIDTH, Lens.HEIGHT);
-    /** The animations of the units, by kind, pose and drawn side. */
-    private final Animation[] animations;
     /** The chunks of the layers drawn from chunks, by the index of the map, while a match is shown. */
     private final TileMapChunks[] chunks = new TileMapChunks[Level.NAMES.size()];
     /** The particles of the world. */
     private final Effects effects;
-    /** The messages. */
-    private final Hud hud = new Hud();
     /** The minimap. */
     private final Minimap minimap = new Minimap();
-    /** The bodies and the shots. */
-    private final Battlefield battlefield;
+    /** What stands on the map. */
+    private final Actors actors;
     /** The layers of the fog of the player, {@code null} until a match opens. */
     private Veil veil;
     /** The chunks of the shroud and of the veil. */
@@ -188,12 +117,6 @@ final class View
     private int placeX;
     /** The row of the bottom-left cell of the footprint placed. */
     private int placeY;
-    /** The objects of the frame, sorted from the farthest to the nearest. */
-    private long[] actors = new long[Board.CAPACITY];
-    /** The height of the base of each sorted object, in meters. */
-    private double[] heights = new double[Board.CAPACITY];
-    /** Count of sorted objects. */
-    private int count;
 
     /**
      * Creates the view.
@@ -207,53 +130,7 @@ final class View
         this.commands = commands;
         this.sprites = sprites;
         this.effects = effects;
-        battlefield = Battlefield.create(commands, sprites);
-        final Kind[] kinds = Kind.values();
-        animations = new Animation[kinds.length * POSES.length * VIEWS.length];
-        for (final Kind kind : kinds)
-        {
-            if (kind.isUnit())
-            {
-                readAnimations(kind);
-            }
-        }
-    }
-
-    /**
-     * Reads the animations of a unit, by pose and drawn side, so that a frame looks none up by its name.
-     *
-     * @param kind The kind of the unit.
-     */
-    private void readAnimations(Kind kind)
-    {
-        final SpriteSheet sheet = sprites.getUnit(kind);
-        for (int pose = 0; pose < POSES.length; pose++)
-        {
-            if (kind.isWorker() || isSoldierPose(pose))
-            {
-                for (int view = 0; view < VIEWS.length; view++)
-                {
-                    final String name = POSES[pose] + VIEWS[view];
-                    animations[(kind.ordinal() * POSES.length + pose) * VIEWS.length + view] = sheet.getAnimation(name);
-                }
-            }
-        }
-    }
-
-    /**
-     * Tells whether a soldier has a pose.
-     *
-     * @param pose The pose.
-     * @return {@code true} for the rest, the walk and the attack.
-     */
-    private static boolean isSoldierPose(int pose)
-    {
-        boolean found = false;
-        for (final int soldier : SOLDIER_POSES)
-        {
-            found = found || soldier == pose;
-        }
-        return found;
+        actors = new Actors(commands, sprites, lens);
     }
 
     /**
@@ -278,11 +155,11 @@ final class View
         }
         veil = fog;
         veil.open(match, match.getPlayer());
-        veil.getVeil().setLayer(ACTOR_LAYER);
-        veil.getShroud().setLayer(ACTOR_LAYER);
+        veil.getVeil().setLayer(Paint.ACTOR_LAYER);
+        veil.getShroud().setLayer(Paint.ACTOR_LAYER);
         fogChunks[0] = TileMapChunks.create(veil.getVeil(), textures, CHUNK, MAX_CHUNKS);
         fogChunks[1] = TileMapChunks.create(veil.getShroud(), textures, CHUNK, MAX_CHUNKS);
-        minimap.open(level, veil, textures, match.getPlayer());
+        minimap.open(level, veil, textures);
         if (shapes == null)
         {
             shapes = new Shapes(textures);
@@ -308,20 +185,23 @@ final class View
     void close()
     {
         minimap.close();
-        for (int layer = 0; layer < fogChunks.length; layer++)
+        close(fogChunks);
+        close(chunks);
+    }
+
+    /**
+     * Closes chunks and forgets them.
+     *
+     * @param closed The chunks, {@code null} for a layer without chunks.
+     */
+    private static void close(TileMapChunks[] closed)
+    {
+        for (int layer = 0; layer < closed.length; layer++)
         {
-            if (fogChunks[layer] != null)
+            if (closed[layer] != null)
             {
-                fogChunks[layer].close();
-                fogChunks[layer] = null;
-            }
-        }
-        for (int layer = 0; layer < chunks.length; layer++)
-        {
-            if (chunks[layer] != null)
-            {
-                chunks[layer].close();
-                chunks[layer] = null;
+                closed[layer].close();
+                closed[layer] = null;
             }
         }
     }
@@ -364,28 +244,23 @@ final class View
         {
             renderMark(match, selection.get(i), alpha);
         }
-        sort(match, alpha);
-        for (int i = 0; i < count; i++)
-        {
-            renderActor(match, actors[i], alpha);
-        }
-        battlefield.renderShots(match, match.getPlayer(), lens, alpha);
+        actors.render(match, alpha);
         effects.render(commands, lens, alpha);
         renderFog(x, y);
-        renderPlacing(match, shapes);
+        renderPlacing(match);
         for (int i = 0; i < selection.size(); i++)
         {
-            renderBar(match, selection.get(i), shapes, alpha);
+            renderBar(match, selection.get(i), alpha);
         }
-        if (selection.getHovered() != Selection.NONE && !selection.contains(selection.getHovered()))
+        if (selection.getHovered() != Board.NONE && !selection.contains(selection.getHovered()))
         {
-            renderBar(match, selection.getHovered(), shapes, alpha);
+            renderBar(match, selection.getHovered(), alpha);
         }
         renderWounded(match, selection, alpha);
         commands.resetViewport();
         if (selection.isDragging())
         {
-            shapes.color(GREEN).width(1.0F).layer(BAR_LAYER);
+            shapes.color(Paint.GREEN).width(1.0F).layer(Paint.BAR_LAYER);
             final int left = (int) Math.floor(selection.getBoxLeft());
             final int top = (int) Math.floor(selection.getBoxTop());
             final int width = (int) Math.floor(selection.getBoxWidth()) + 1;
@@ -393,51 +268,6 @@ final class View
             shapes.rectangle(commands, (float) left, (float) top, (float) width, (float) height);
         }
         minimap.render(commands, shapes, match, lens);
-    }
-
-    /**
-     * Sorts the buildings, the mines and the units from the farthest to the nearest by the {@code y} of their base.
-     *
-     * @param match The match.
-     * @param alpha The presentation factor of the frame.
-     */
-    private void sort(Match match, double alpha)
-    {
-        count = 0;
-        final Board board = match.getBoard();
-        final Query buildings = board.getBuildings();
-        for (int i = 0; i < buildings.getCount(); i++)
-        {
-            if (Selection.isSeen(match, match.getPlayer(), buildings.getId(i)))
-            {
-                insert(buildings.getId(i), board.getBuilding(buildings.getId(i)).getCellY());
-            }
-        }
-        final Query mines = board.getMines();
-        for (int i = 0; i < mines.getCount(); i++)
-        {
-            if (Selection.isSeen(match, match.getPlayer(), mines.getId(i)))
-            {
-                insert(mines.getId(i), board.getMine(mines.getId(i)).getCellY());
-            }
-        }
-        final Query units = board.getUnits();
-        for (int i = 0; i < units.getCount(); i++)
-        {
-            final Transformable position = board.getPosition(units.getId(i));
-            if (Selection.isSeen(match, match.getPlayer(), units.getId(i)))
-            {
-                insert(units.getId(i), interpolate(position.getPreviousY(), position.getY(), alpha));
-            }
-        }
-        final Query bodies = board.getBodies();
-        for (int i = 0; i < bodies.getCount(); i++)
-        {
-            if (Selection.isSeen(match, match.getPlayer(), bodies.getId(i)))
-            {
-                insert(bodies.getId(i), board.getPosition(bodies.getId(i)).getY());
-            }
-        }
     }
 
     /**
@@ -474,7 +304,7 @@ final class View
             final Unit unit = board.getUnit(id);
             if (unit.getHealth() < unit.getKind().getHealth() && isBare(match, selection, id))
             {
-                renderBar(match, id, shapes, alpha);
+                renderBar(match, id, alpha);
             }
         }
         final Query buildings = board.getBuildings();
@@ -485,7 +315,7 @@ final class View
             if (building.isComplete() && building.getHealth() < building.getKind().getHealth()
                 && isBare(match, selection, id))
             {
-                renderBar(match, id, shapes, alpha);
+                renderBar(match, id, alpha);
             }
         }
     }
@@ -501,153 +331,7 @@ final class View
     private static boolean isBare(Match match, Selection selection, long id)
     {
         final boolean marked = selection.contains(id) || selection.getHovered() == id;
-        return !marked && Selection.isSeen(match, match.getPlayer(), id);
-    }
-
-    /**
-     * Inserts an object in the sorted objects of the frame.
-     *
-     * @param id The object.
-     * @param height The height of its base, in meters.
-     */
-    private void insert(long id, double height)
-    {
-        if (count == actors.length)
-        {
-            final long[] grownActors = new long[count * 2];
-            final double[] grownHeights = new double[count * 2];
-            System.arraycopy(actors, 0, grownActors, 0, count);
-            System.arraycopy(heights, 0, grownHeights, 0, count);
-            actors = grownActors;
-            heights = grownHeights;
-        }
-        int index = count;
-        while (index > 0 && heights[index - 1] < height)
-        {
-            heights[index] = heights[index - 1];
-            actors[index] = actors[index - 1];
-            index--;
-        }
-        heights[index] = height;
-        actors[index] = id;
-        count++;
-    }
-
-    /**
-     * Returns a coordinate between two steps.
-     *
-     * @param previous The coordinate at the previous step.
-     * @param current The coordinate at the current step.
-     * @param alpha The presentation factor of the frame.
-     * @return The coordinate shown.
-     */
-    private static double interpolate(double previous, double current, double alpha)
-    {
-        return previous + (current - previous) * alpha;
-    }
-
-    /**
-     * Draws a building, a mine or a unit.
-     *
-     * @param match The match.
-     * @param id The object.
-     * @param alpha The presentation factor of the frame.
-     */
-    private void renderActor(Match match, long id, double alpha)
-    {
-        final Board board = match.getBoard();
-        if (board.isUnit(id))
-        {
-            renderUnit(board, id, alpha);
-        }
-        else if (board.isBody(id))
-        {
-            battlefield.renderBody(board, id, lens);
-        }
-        else if (board.isBuilding(id))
-        {
-            final Building building = board.getBuilding(id);
-            renderFootprint(sprites.getBuildings(building.getKind().getFaction()),
-                            sprites.getBuildingImage(building.getKind().getFaction(), building.getSide()),
-                            getFrame(building),
-                            building.getCellX(),
-                            building.getCellY());
-        }
-        else
-        {
-            final Mine mine = board.getMine(id);
-            final SpriteSheet sheet = sprites.getMine();
-            renderFootprint(sheet, sheet.getImage(), getFrame(mine), mine.getCellX(), mine.getCellY());
-        }
-    }
-
-    /**
-     * Draws a cell of a sheet over a footprint, its bottom on the bottom of the footprint.
-     *
-     * @param sheet The sheet.
-     * @param image The image drawn, laid out as the sheet.
-     * @param frame The cell.
-     * @param cellX The column of the bottom-left cell of the footprint.
-     * @param cellY The row of the bottom-left cell of the footprint.
-     */
-    private void renderFootprint(SpriteSheet sheet, Image image, int frame, int cellX, int cellY)
-    {
-        final Image laid = sheet.getImage();
-        final int left = lens.toViewX(cellX);
-        final int top = lens.toViewY(cellY) - sheet.getCellHeight();
-        commands.add(image.getTexture(),
-                     sheet.getCellX(frame) - laid.getTextureX() + image.getTextureX(),
-                     sheet.getCellY(frame) - laid.getTextureY() + image.getTextureY(),
-                     sheet.getCellWidth(),
-                     sheet.getCellHeight())
-                .position((float) left, (float) top)
-                .layer(ACTOR_LAYER);
-    }
-
-    /**
-     * Draws a unit in the colors of its side, its feet at its position.
-     *
-     * @param board The objects.
-     * @param id The unit.
-     * @param alpha The presentation factor of the frame.
-     */
-    private void renderUnit(Board board, long id, double alpha)
-    {
-        final Unit unit = board.getUnit(id);
-        final Kind kind = unit.getKind();
-        final SpriteSheet sheet = sprites.getUnit(kind);
-        final Image image = sprites.getUnitImage(kind, unit.getSide());
-        final Image laid = sheet.getImage();
-        final int pose = Poses.of(unit);
-        final Animation animation = animations[(kind.ordinal() * POSES.length + pose) * VIEWS.length
-                                               + unit.getFacing().getView()];
-        final int cell = pose == Poses.ATTACK ? strike(animation, unit) : frame(animation, unit.getPoseTime());
-        final Transformable position = board.getPosition(id);
-        final int x = lens.toViewX(interpolate(position.getPreviousX(), position.getX(), alpha));
-        final int y = lens.toViewY(interpolate(position.getPreviousY(), position.getY(), alpha));
-        commands.add(image.getTexture(),
-                     sheet.getCellX(cell) - laid.getTextureX() + image.getTextureX(),
-                     sheet.getCellY(cell) - laid.getTextureY() + image.getTextureY(),
-                     sheet.getCellWidth(),
-                     sheet.getCellHeight())
-                .position((float) x, (float) y)
-                .pivot((float) sheet.getPivotX(), (float) sheet.getPivotY())
-                .scale(unit.getFacing().isMirrored() ? -1.0F : 1.0F, 1.0F)
-                .layer(ACTOR_LAYER);
-    }
-
-    /**
-     * Returns the cell of the attack of a unit: its frames spread over its attack time.
-     *
-     * @param animation The attack of the unit.
-     * @param unit The unit, attacking.
-     * @return The cell.
-     */
-    private static int strike(Animation animation, Unit unit)
-    {
-        final int frames = animation.getFrameCount();
-        final double part = unit.getFight().getTime() / unit.getKind().getAttackTime();
-        return animation.getFrame(Math.min(frames - 1, (int) (part * frames)));
+        return !marked && Picking.isSeen(match, match.getPlayer(), id);
     }
 
     /**
@@ -664,19 +348,13 @@ final class View
         final Transformable position = board.getPosition(id);
         final boolean unit = board.isUnit(id);
         final int cell = getMarkRow(board, id) * COLUMNS + getMarkColumn(board, id, match.getPlayer());
-        final double x = unit ? interpolate(position.getPreviousX(), position.getX(), alpha) : position.getX();
-        final double y = unit ? interpolate(position.getPreviousY(), position.getY(), alpha) : position.getY() - HALF;
+        final int x = unit ? lens.toViewX(position, alpha) : lens.toViewX(position.getX());
+        final int y = unit ? lens.toViewY(position, alpha) : lens.toViewY(position.getY() - HALF);
         final SpriteSheet marks = sprites.getMarks();
-        final int viewX = lens.toViewX(x);
-        final int viewY = lens.toViewY(y);
-        commands.add(marks.getImage().getTexture(),
-                     marks.getCellX(cell),
-                     marks.getCellY(cell),
-                     marks.getCellWidth(),
-                     marks.getCellHeight())
-                .position((float) viewX, (float) viewY)
-                .pivot((float) (marks.getCellWidth() * HALF), (float) (marks.getCellHeight() * HALF))
-                .layer(MARK_LAYER);
+        Draw.cell(commands, marks, cell)
+            .position((float) x, (float) y)
+            .pivot((float) (marks.getCellWidth() * HALF), (float) (marks.getCellHeight() * HALF))
+            .layer(Paint.MARK_LAYER);
     }
 
     /**
@@ -689,23 +367,14 @@ final class View
      */
     private static int getMarkColumn(Board board, long id, int player)
     {
-        final int side;
-        if (board.isUnit(id))
-        {
-            side = board.getUnit(id).getSide();
-        }
-        else
-        {
-            side = board.isBuilding(id) ? board.getBuilding(id).getSide() : 0;
-        }
         final int column;
-        if (side == 0)
+        if (board.isMine(id))
         {
             column = MINE;
         }
         else
         {
-            column = side == player ? OWN : OTHER;
+            column = board.getSideOf(id) == player ? OWN : OTHER;
         }
         return column;
     }
@@ -715,19 +384,18 @@ final class View
      *
      * @param match The match.
      * @param id The object.
-     * @param shapes The shapes.
      * @param alpha The presentation factor of the frame.
      */
-    private void renderBar(Match match, long id, Shapes shapes, double alpha)
+    private void renderBar(Match match, long id, double alpha)
     {
         final Board board = match.getBoard();
         if (board.isUnit(id))
         {
             final Unit unit = board.getUnit(id);
             final Transformable position = board.getPosition(id);
-            final int left = lens.toViewX(interpolate(position.getPreviousX(), position.getX(), alpha)) - BAR_WIDTH / 2;
-            final int top = lens.toViewY(interpolate(position.getPreviousY(), position.getY(), alpha)) - UNIT_BAR;
-            renderBar(shapes, left, top, unit.getHealth() / (double) unit.getKind().getHealth());
+            final int left = lens.toViewX(position, alpha) - BAR_WIDTH / 2;
+            final int top = lens.toViewY(position, alpha) - UNIT_BAR;
+            renderBar(left, top, unit.getHealth() / (double) unit.getKind().getHealth());
         }
         else if (board.isBuilding(id))
         {
@@ -735,68 +403,24 @@ final class View
             final int height = DRAWN[building.getKind().getFrame()];
             final int left = lens.toViewX(board.getPosition(id).getX()) - BAR_WIDTH / 2;
             final int top = lens.toViewY(building.getCellY()) - height - BUILDING_BAR;
-            renderBar(shapes, left, top, building.getHealth() / (double) building.getKind().getHealth());
+            renderBar(left, top, building.getHealth() / (double) building.getKind().getHealth());
         }
     }
 
     /**
      * Draws a health bar: green above half, yellow above a quarter, red below.
      *
-     * @param shapes The shapes.
      * @param left The left edge, in pixels of the viewport.
      * @param top The top edge, in pixels of the viewport.
      * @param part The health left, in parts of the whole.
      */
-    private void renderBar(Shapes shapes, int left, int top, double part)
+    private void renderBar(int left, int top, double part)
     {
-        final int color = Card.healthColor(part);
-        shapes.color(BAR_BACK).layer(BAR_LAYER);
+        final int color = Paint.healthColor(part);
+        shapes.color(BAR_BACK).layer(Paint.BAR_LAYER);
         shapes.fillRectangle(commands, (float) left, (float) top, BAR_WIDTH, BAR_HEIGHT);
         final int filled = (int) Math.ceil(BAR_WIDTH * part);
         shapes.color(color).fillRectangle(commands, (float) left, (float) top, (float) filled, BAR_HEIGHT);
-    }
-
-    /**
-     * Returns the frame of a building: complete, or the stage of its site by its progress.
-     *
-     * @param building The building, a site or complete.
-     * @return The frame in the sheet of its faction.
-     */
-    static int getFrame(Building building)
-    {
-        final int frame = building.getKind().getFrame();
-        final int shown;
-        if (building.isComplete())
-        {
-            final boolean battered = building.getHealth() < building.getKind().getHealth() * BATTERED;
-            shown = battered ? DAMAGED + frame : frame;
-        }
-        else
-        {
-            final int stage = Math.min(STAGES - 1, (int) (building.getProgress() * STAGES));
-            shown = FIRST_STAGE + frame * STAGES + stage;
-        }
-        return shown;
-    }
-
-    /**
-     * Returns the frame of a mine: caved in, lit with workers inside, or still.
-     *
-     * @param mine The mine.
-     * @return The frame.
-     */
-    static int getFrame(Mine mine)
-    {
-        final int frame;
-        if (mine.isCaved())
-        {
-            frame = MINE_CAVED;
-        }
-        else
-        {
-            frame = mine.getInside() > 0 ? MINE_LIT : 0;
-        }
-        return frame;
     }
 
     /**
@@ -839,31 +463,20 @@ final class View
      * Draws the footprint of the building placed, if any.
      *
      * @param match The match.
-     * @param shapes The shapes.
      */
-    private void renderPlacing(Match match, Shapes shapes)
+    private void renderPlacing(Match match)
     {
         if (placing != null)
         {
             final int size = placing.getSize();
             final boolean free = match.canBuild(placing, match.getPlayer(), placeX, placeY);
-            shapes.color(free ? PLACE_OK : PLACE_NO).layer(BAR_LAYER);
+            shapes.color(free ? PLACE_OK : PLACE_NO).layer(Paint.BAR_LAYER);
             final int left = lens.toViewX(placeX);
             final int edge = placeY + size;
             final int top = lens.toViewY(edge);
             final int side = size * Lens.SCALE;
             shapes.fillRectangle(commands, (float) left, (float) top, (float) side, (float) side);
         }
-    }
-
-    /**
-     * Returns the resources bar and the messages.
-     *
-     * @return The bar.
-     */
-    Hud getHud()
-    {
-        return hud;
     }
 
     /**

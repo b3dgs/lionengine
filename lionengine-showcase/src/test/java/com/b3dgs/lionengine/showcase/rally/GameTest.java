@@ -40,6 +40,7 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.Language;
+import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -144,7 +145,7 @@ final class GameTest
      *
      * @param option The option.
      */
-    private void choose(MenuOption option)
+    private void choose(MenuOption<Game> option)
     {
         for (int i = 0; i < MAX_ROWS && getMenu().getSelected() != option; i++)
         {
@@ -158,9 +159,9 @@ final class GameTest
      */
     private void openOptions()
     {
-        choose(MenuOption.OPTIONS);
+        choose(Options.OPTIONS);
         tap(Key.ENTER);
-        assertEquals(Page.OPTIONS, getMenu().getPage());
+        assertEquals(MenuScene.OPTIONS, getMenu().getPage());
     }
 
     /**
@@ -169,8 +170,8 @@ final class GameTest
     private void play()
     {
         tap(Key.ESCAPE);
-        assertEquals(Page.MAIN, getMenu().getPage());
-        choose(MenuOption.PLAY);
+        assertEquals(MenuScene.MAIN, getMenu().getPage());
+        choose(Options.PLAY);
         tap(Key.ENTER);
     }
 
@@ -211,35 +212,35 @@ final class GameTest
     void testPages()
     {
         final MenuScene menu = getMenu();
-        assertEquals(Page.MAIN, menu.getPage());
-        assertEquals(List.of(MenuOption.MODE,
-                             MenuOption.DIFFICULTY,
-                             MenuOption.SPEED,
-                             MenuOption.PLAY,
-                             MenuOption.OPTIONS,
-                             MenuOption.QUIT),
-                     List.of(Page.MAIN.getOptions(game)));
-        assertEquals(MenuOption.PLAY, menu.getSelected());
+        assertEquals(MenuScene.MAIN, menu.getPage());
+        assertEquals(List.of(Options.MODE,
+                             Options.DIFFICULTY,
+                             Options.SPEED,
+                             Options.PLAY,
+                             Options.OPTIONS,
+                             Options.QUIT),
+                     Options.offered(game, MenuScene.MAIN));
+        assertEquals(Options.PLAY, menu.getSelected());
 
         openOptions();
-        assertEquals(MenuOption.SMOOTHNESS, menu.getSelected());
-        assertEquals(List.of(MenuOption.SMOOTHNESS,
-                             MenuOption.LENGTH,
-                             MenuOption.VIEW,
-                             MenuOption.DISPLAY,
-                             MenuOption.RESOLUTION,
-                             MenuOption.LANGUAGE,
-                             MenuOption.KEYS,
-                             MenuOption.BACK),
-                     List.of(Page.OPTIONS.getOptions(game)));
-        choose(MenuOption.BACK);
+        assertEquals(Options.SMOOTHNESS, menu.getSelected());
+        assertEquals(List.of(Options.SMOOTHNESS,
+                             Options.LENGTH,
+                             Options.VIEW,
+                             Options.DISPLAY,
+                             Options.RESOLUTION,
+                             Options.LANGUAGE,
+                             Options.KEYS,
+                             Options.BACK),
+                     Options.offered(game, MenuScene.OPTIONS));
+        choose(Options.BACK);
         tap(Key.ENTER);
-        assertEquals(Page.MAIN, menu.getPage());
-        assertEquals(MenuOption.OPTIONS, menu.getSelected());
+        assertEquals(MenuScene.MAIN, menu.getPage());
+        assertEquals(Options.OPTIONS, menu.getSelected());
 
         tap(Key.ENTER);
         tap(Key.ESCAPE);
-        assertEquals(Page.MAIN, menu.getPage());
+        assertEquals(MenuScene.MAIN, menu.getPage());
         assertInstanceOf(MenuScene.class, game.getScenes().getActive());
     }
 
@@ -287,58 +288,58 @@ final class GameTest
     {
         final MenuScene menu = getMenu();
         assertEquals(Language.ENGLISH, game.getStrings().getLanguage());
-        assertEquals("A LIONENGINE SHOWCASE", Page.MAIN.getHeading(game));
+        assertEquals("A LIONENGINE SHOWCASE", game.getStrings().get(MenuScene.HEADINGS.get(MenuScene.MAIN)));
         openOptions();
-        choose(MenuOption.LANGUAGE);
-        assertEquals("ENGLISH", MenuOption.LANGUAGE.getValue(game));
+        choose(Options.LANGUAGE);
+        assertEquals("ENGLISH", Options.LANGUAGE.getValue(game));
 
         tap(Key.RIGHT);
         assertEquals(Language.FRENCH, game.getStrings().getLanguage());
-        assertEquals("LANGUE", menu.getLabel(List.of(Page.OPTIONS.getOptions(game)).indexOf(MenuOption.LANGUAGE)));
-        assertEquals("FRANÇAIS", MenuOption.LANGUAGE.getValue(game));
-        assertEquals("VITESSE", MenuOption.SPEED.getLabel(game));
-        assertEquals("STANDARD", MenuOption.SPEED.getValue(game));
+        assertEquals("LANGUE", menu.getLabel(Options.offered(game, MenuScene.OPTIONS).indexOf(Options.LANGUAGE)));
+        assertEquals("FRANÇAIS", Options.LANGUAGE.getValue(game));
+        assertEquals("VITESSE", Options.SPEED.getLabel(game));
+        assertEquals("STANDARD", Options.SPEED.getValue(game));
         assertEquals("NON", game.getDisplay().getCrtLabel(game.getStrings()));
 
         tap(Key.LEFT);
         tap(Key.LEFT);
         assertEquals(Language.ITALIAN, game.getStrings().getLanguage());
-        assertEquals("VELOCITÀ", MenuOption.SPEED.getLabel(game));
+        assertEquals("VELOCITÀ", Options.SPEED.getLabel(game));
         tap(Key.RIGHT);
         assertEquals(Language.ENGLISH, game.getStrings().getLanguage());
     }
 
     /**
-     * The new options show and cycle their values through the menu option API, and sit after the speed.
+     * The new options show and cycle their values through the menu option API, and open the options page.
      */
     @Test
     void testOptionValues()
     {
         final Game context = game;
 
-        assertEquals("STANDARD", MenuOption.SPEED.getValue(context));
-        assertEquals(MenuOption.SPEED.ordinal() + 1, MenuOption.SMOOTHNESS.ordinal());
-        assertEquals(MenuOption.SMOOTHNESS.ordinal() + 1, MenuOption.LENGTH.ordinal());
-        assertEquals("SMOOTHNESS", MenuOption.SMOOTHNESS.getLabel(context));
-        assertEquals("LOW", MenuOption.SMOOTHNESS.getValue(context));
-        MenuOption.SMOOTHNESS.change(context, 1);
-        assertEquals("MEDIUM", MenuOption.SMOOTHNESS.getValue(context));
-        MenuOption.SMOOTHNESS.change(context, 1);
-        assertEquals("HIGH", MenuOption.SMOOTHNESS.getValue(context));
-        MenuOption.SMOOTHNESS.change(context, 1);
-        assertEquals("OFF", MenuOption.SMOOTHNESS.getValue(context));
+        assertEquals("STANDARD", Options.SPEED.getValue(context));
+        assertEquals(List.of(Options.SMOOTHNESS, Options.LENGTH),
+                     MenuScene.PAGES.get(MenuScene.OPTIONS).subList(0, 2));
+        assertEquals("SMOOTHNESS", Options.SMOOTHNESS.getLabel(context));
+        assertEquals("LOW", Options.SMOOTHNESS.getValue(context));
+        Options.SMOOTHNESS.change().accept(context, 1);
+        assertEquals("MEDIUM", Options.SMOOTHNESS.getValue(context));
+        Options.SMOOTHNESS.change().accept(context, 1);
+        assertEquals("HIGH", Options.SMOOTHNESS.getValue(context));
+        Options.SMOOTHNESS.change().accept(context, 1);
+        assertEquals("OFF", Options.SMOOTHNESS.getValue(context));
 
-        assertEquals("NORMAL", MenuOption.LENGTH.getValue(context));
-        MenuOption.LENGTH.change(context, 1);
-        assertEquals("LONG", MenuOption.LENGTH.getValue(context));
-        MenuOption.LENGTH.change(context, 1);
-        assertEquals("SHRINK", MenuOption.LENGTH.getValue(context));
-        MenuOption.LENGTH.change(context, -1);
-        MenuOption.LENGTH.change(context, -1);
-        MenuOption.LENGTH.change(context, -1);
-        assertEquals("SHORT", MenuOption.LENGTH.getValue(context));
-        assertTrue(MenuOption.SMOOTHNESS.isActive(context));
-        assertTrue(MenuOption.LENGTH.isActive(context));
+        assertEquals("NORMAL", Options.LENGTH.getValue(context));
+        Options.LENGTH.change().accept(context, 1);
+        assertEquals("LONG", Options.LENGTH.getValue(context));
+        Options.LENGTH.change().accept(context, 1);
+        assertEquals("SHRINK", Options.LENGTH.getValue(context));
+        Options.LENGTH.change().accept(context, -1);
+        Options.LENGTH.change().accept(context, -1);
+        Options.LENGTH.change().accept(context, -1);
+        assertEquals("SHORT", Options.LENGTH.getValue(context));
+        assertTrue(Options.SMOOTHNESS.isActive(context));
+        assertTrue(Options.LENGTH.isActive(context));
     }
 
     /**
@@ -349,10 +350,10 @@ final class GameTest
     {
         final Game context = game;
 
-        assertTrue(MenuOption.DIFFICULTY.isActive(context));
-        MenuOption.MODE.change(context, 1);
-        assertFalse(MenuOption.DIFFICULTY.isActive(context));
-        assertEquals("TWO PLAYERS", MenuOption.MODE.getValue(context));
+        assertTrue(Options.DIFFICULTY.isActive(context));
+        Options.MODE.change().accept(context, 1);
+        assertFalse(Options.DIFFICULTY.isActive(context));
+        assertEquals("TWO PLAYERS", Options.MODE.getValue(context));
     }
 
     /**
@@ -363,7 +364,7 @@ final class GameTest
     void testPaddleOptions()
     {
         openOptions();
-        choose(MenuOption.SMOOTHNESS);
+        choose(Options.SMOOTHNESS);
         tap(Key.LEFT);
         assertEquals(Settings.Smoothness.OFF, game.getSettings().getSmoothness());
         tap(Key.DOWN);
@@ -412,7 +413,7 @@ final class GameTest
     {
         tap(Key.ENTER);
         tap(Key.TAB);
-        assertEquals(Settings.View.VERTICAL, game.getCourt().getView());
+        assertEquals(Settings.View.VERTICAL, game.getSettings().getView());
         final Paddle paddle = getMatch().getPaddle(Match.FIRST);
         final double y = paddle.getY();
 
@@ -454,7 +455,7 @@ final class GameTest
     void testDisplay()
     {
         openOptions();
-        choose(MenuOption.RESOLUTION);
+        choose(Options.RESOLUTION);
         tap(Key.RIGHT);
         DisplayRequest effective = platform.getEffectiveResult().effective();
         assertEquals(new WindowSize(1920, 1080), effective.windowSize());
@@ -478,10 +479,10 @@ final class GameTest
     void testKeyBinding()
     {
         openOptions();
-        choose(MenuOption.KEYS);
+        choose(Options.KEYS);
         tap(Key.ENTER);
-        assertEquals(Page.KEYS, getMenu().getPage());
-        choose(MenuOption.SERVE);
+        assertEquals(MenuScene.KEYS, getMenu().getPage());
+        choose(Options.SERVE);
         tap(Key.ENTER);
         assertTrue(game.getControls().getInput().isCapturing());
         tap(Key.W);
@@ -489,8 +490,8 @@ final class GameTest
         assertEquals(Key.W, game.getSettings().getKeys().get(Settings.KEY_SERVE));
 
         tap(Key.ESCAPE);
-        assertEquals(Page.OPTIONS, getMenu().getPage());
-        assertEquals(MenuOption.KEYS, getMenu().getSelected());
+        assertEquals(MenuScene.OPTIONS, getMenu().getPage());
+        assertEquals(Options.KEYS, getMenu().getSelected());
         play();
         tap(Key.W);
         assertFalse(getMatch().isServing());
@@ -502,10 +503,10 @@ final class GameTest
     @Test
     void testTwoPlayers()
     {
-        choose(MenuOption.MODE);
+        choose(Options.MODE);
         tap(Key.RIGHT);
         assertEquals(Settings.Mode.TWO_PLAYERS, game.getSettings().getMode());
-        choose(MenuOption.PLAY);
+        choose(Options.PLAY);
         tap(Key.ENTER);
         final Match match = getMatch();
         final InputState input = game.getInput();
@@ -526,13 +527,13 @@ final class GameTest
     @Test
     void testDemo()
     {
-        choose(MenuOption.MODE);
+        choose(Options.MODE);
         tap(Key.RIGHT);
         tap(Key.RIGHT);
         assertEquals(Settings.Mode.CPU_VS_CPU, game.getSettings().getMode());
-        assertEquals("CPU VS CPU", MenuOption.MODE.getValue(game));
-        assertTrue(MenuOption.DIFFICULTY.isActive(game));
-        choose(MenuOption.PLAY);
+        assertEquals("CPU VS CPU", Options.MODE.getValue(game));
+        assertTrue(Options.DIFFICULTY.isActive(game));
+        choose(Options.PLAY);
         tap(Key.ENTER);
         final Match match = getMatch();
         for (int i = 0; i < 100_000 && !match.isOver(); i++)
@@ -541,7 +542,7 @@ final class GameTest
         }
         assertTrue(match.isOver(), "The demo plays a whole match");
 
-        frames((int) (Tuning.DEMO_RESTART * 60.0) + 2);
+        frames((int) (MatchScene.DEMO_RESTART * 60.0) + 2);
         assertFalse(match.isOver());
         assertEquals(0, match.getFirstScore() + match.getSecondScore());
         assertInstanceOf(MatchScene.class, game.getScenes().getActive());
@@ -557,7 +558,7 @@ final class GameTest
     void testQuit()
     {
         final int texture = game.getAssets().getBall().getImage().getTexture();
-        choose(MenuOption.QUIT);
+        choose(Options.QUIT);
         game.getInput().press(Key.ENTER);
         frames(1);
         assertThrows(IllegalStateException.class, platform::iterate);

@@ -23,12 +23,12 @@ import com.b3dgs.lionengine.ecs.GameSystem;
 
 /**
  * Applies the orders received, first in each step (slot {@value #SLOT}), in the order they were received (ADR-0272,
- * "World, steps and orders"): an order names its side and is checked when applied: its units alive, of the side and
- * not inside a mine, workers for the orders of the economy, its point inside the map; the orders of the economy are
- * checked further and applied by {@link Works}. An attack names a unit of another side the side sees, or a building
- * of another side it knows (ADR-0286); a surrender defeats the side at the end of the step. An order applied to units
- * ends their fight first. A refused order changes nothing and adds a refusal event for its side, with the message that
- * tells why when there is one.
+ * "World, steps and orders"): an order names its side and is checked when applied: its units alive, of the side and not
+ * inside a mine, workers for the orders of the economy, its point inside the map; the orders of the economy are checked
+ * further and applied by {@link EconomyOrders}. An attack names a unit of another side the side sees, or a building of
+ * another side it knows (ADR-0286); a surrender defeats the side at the end of the step. An order applied to units ends
+ * their fight first. A refused order changes nothing and adds a refusal event for its side, with the message that tells
+ * why when there is one.
  */
 final class Orders implements GameSystem
 {
@@ -48,7 +48,7 @@ final class Orders implements GameSystem
     /** The events of the step. */
     private final Events events;
     /** The orders of the economy. */
-    private final Works works;
+    private final EconomyOrders economy;
     /** The sites. */
     private final Sites sites;
     /** The state of the match. */
@@ -60,9 +60,9 @@ final class Orders implements GameSystem
      * @param realm The state of the match.
      * @param moves The moves.
      * @param minds The minds.
-     * @param works The orders of the economy.
+     * @param economy The orders of the economy.
      */
-    Orders(Realm realm, Moves moves, Minds minds, Works works)
+    Orders(Realm realm, Moves moves, Minds minds, EconomyOrders economy)
     {
         this.realm = realm;
         board = realm.getBoard();
@@ -71,7 +71,7 @@ final class Orders implements GameSystem
         sites = realm.getSites();
         this.moves = moves;
         this.minds = minds;
-        this.works = works;
+        this.economy = economy;
     }
 
     /**
@@ -135,7 +135,7 @@ final class Orders implements GameSystem
             case MOVE, ATTACK_MOVE -> ground.isInside(order.getCellX(), order.getCellY());
             case ATTACK -> isEnemy(order.getSide(), order.getTarget());
             case STOP -> true;
-            default -> works.areWorkers(order);
+            default -> economy.areWorkers(order);
         };
     }
 
@@ -149,7 +149,7 @@ final class Orders implements GameSystem
      */
     private boolean isEnemy(int side, long id)
     {
-        boolean enemy = id != Order.NONE && Combat.isTarget(board, id) && Combat.getSide(board, id) != side;
+        boolean enemy = id != Board.NONE && board.isTarget(id) && board.getSideOf(id) != side;
         if (enemy && board.isUnit(id))
         {
             enemy = realm.getSight().sees(side, board.getPosition(id).getX(), board.getPosition(id).getY());
@@ -202,7 +202,7 @@ final class Orders implements GameSystem
             case ATTACK -> applied = attack(order);
             case ATTACK_MOVE -> applied = advance(order);
             case SURRENDER -> applied = surrender(order);
-            default -> applied = works.apply(order) && end(order);
+            default -> applied = economy.apply(order) && end(order);
         }
         return applied;
     }

@@ -81,6 +81,7 @@ final class Particles
         dust.update(actors.getTransformables().get(fox),
                     actors.getJumpables().get(fox).isGrounded(),
                     stage.getState() == StageState.PLAYING && !actors.isOnLoop(),
+                    stage.getWaterHeight(),
                     seconds);
         sparkles.update(stage, seconds);
     }

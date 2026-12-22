@@ -63,15 +63,11 @@ final class Stage
     static final int EVENT_CLEAR = 1 << 8;
     /** Event: the game is over. */
     static final int EVENT_OVER = 1 << 9;
-    /** Event: a life starts. */
-    static final int EVENT_START = 1 << 10;
     /** Event: something entered the water. */
     static final int EVENT_SPLASH = 1 << 11;
 
     /** Slot of the rules of the contacts, after the collision (4000) and before the lifetime (5000). */
     private static final int CONTACT_SLOT = 4500;
-    /** Speed of a defeated flyer, thrown up before it falls. */
-    private static final double FALL_LIFT = 4.0;
     /** Center of a tile, from its corner, in meters. */
     private static final double CENTER = 0.5;
     /** Most coins kept by step for the sparkles: more than the fox can touch at once and a block. */
@@ -113,8 +109,6 @@ final class Stage
     private double time;
     /** Events of the last step. */
     private int events;
-    /** Events of the next step, raised between two steps. */
-    private int pending;
     /** Vertical velocity of the fox at the end of the previous step. */
     private double fall;
     /** Tile of the block bumping, negative if none. */
@@ -138,14 +132,23 @@ final class Stage
 
     /**
      * Sets the height of the surface of the water at rest, where the splash starts: derived from the {@code line} of
-     * the water file ({@link Raster#getWaterHeight()}), so that it follows a surface moved in the editor. Drawn and
-     * heard only.
+     * the water file, so that it follows a surface moved in the editor. Drawn and heard only.
      *
      * @param height The height, in meters from the bottom of the level.
      */
     void setWaterHeight(double height)
     {
         waterHeight = height;
+    }
+
+    /**
+     * Returns the height of the surface of the water at rest.
+     *
+     * @return The height, in meters from the bottom of the level.
+     */
+    double getWaterHeight()
+    {
+        return waterHeight;
     }
 
     /**
@@ -182,10 +185,9 @@ final class Stage
         actors.addSystem(stepSeconds -> resolve(), CONTACT_SLOT);
         actors.getCollision().addTileContactListener(this::onTileContact);
         final Physics physics = actors.getPhysics();
-        final long[] objects = level.build(actors.getWorld(),
-                                           physics.getRegistry(),
-                                           LevelKinds.create(actors::addMonster));
-        physics.add(level, objects);
+        physics.setLevelIds(level.build(actors.getWorld(),
+                                        physics.getRegistry(),
+                                        LevelKinds.create(actors::addMonster)));
         for (final Level.Placement place : level.getPlacements())
         {
             actors.addProp(place);
@@ -202,7 +204,6 @@ final class Stage
         effects.clear();
         state = StageState.READY;
         clock = Tuning.READY_TIME;
-        pending = EVENT_START;
     }
 
     /**
@@ -214,8 +215,7 @@ final class Stage
      */
     void update(int move, boolean jump, double seconds)
     {
-        events = pending;
-        pending = 0;
+        events = 0;
         taken = 0;
         effects.update(seconds);
         updateBump(seconds);
@@ -432,7 +432,7 @@ final class Stage
         else
         {
             collidable.setTrigger(true);
-            movable.setVelocity(0.0, FALL_LIFT);
+            movable.setVelocity(0.0, Tuning.FALL_LIFT);
             actors.addGravity(monster);
             actors.expire(monster, Tuning.FALL_TIME);
         }

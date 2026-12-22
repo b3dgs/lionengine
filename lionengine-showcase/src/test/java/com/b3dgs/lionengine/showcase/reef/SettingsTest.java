@@ -50,6 +50,13 @@ final class SettingsTest
         assertEquals(Key.D, settings.getKeys().get(Settings.KEY_COUNT - 1));
         assertEquals("UP", settings.getKeys().getLabel(0));
         assertEquals("10", Settings.number(Settings.MAX_VOLUME));
+        assertEquals(new RoundOptions(1,
+                                      Side.PUFFER,
+                                      Tuning.DEFAULT_HUNTERS,
+                                      0,
+                                      Difficulty.NORMAL,
+                                      Tuning.DEFAULT_LIVES),
+                     settings.toRoundOptions());
     }
 
     /**
@@ -75,13 +82,20 @@ final class SettingsTest
         assertEquals(Side.JELLY, settings.getSide());
         assertTrue(settings.getSide().isReverse());
         assertEquals(Tuning.MIN_HUNTERS, settings.getHunters());
-        assertEquals(Settings.RANDOM_MAZE, settings.getMaze());
-        assertEquals(MazeLayouts.RANDOM_KEY, settings.getMazeKey());
+        assertEquals(MazeLayouts.RANDOM, settings.getMaze());
+        assertEquals("maze.random", settings.getMazeKey());
         assertEquals(Difficulty.HARD, settings.getDifficulty());
         assertEquals(1, settings.getLives());
         assertEquals(5, settings.getMusic());
         assertEquals(9, settings.getEffects());
         assertTrue(Difficulty.HARD.getSpeed() > Difficulty.EASY.getSpeed());
+        assertEquals(new RoundOptions(2,
+                                      Side.JELLY,
+                                      Tuning.MIN_HUNTERS,
+                                      MazeLayouts.RANDOM,
+                                      Difficulty.HARD,
+                                      1),
+                     settings.toRoundOptions());
     }
 
     /**

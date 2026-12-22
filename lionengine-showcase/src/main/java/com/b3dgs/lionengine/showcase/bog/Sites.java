@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.ecs.Query;
  * footprint, nor a building planned there) and no cell lies within {@value #MINE_MARGIN} cell of a mine footprint. A
  * site takes its footprint when it starts; a cancelled one gives back {@value #REFUND} % of its price, a destroyed one
  * nothing. A complete building provides its food (counted by {@link Economy}); a complete town hall is a home of its
- * side ({@link Homes}).
+ * side ({@link Fields}).
  * </p>
  */
 final class Sites
@@ -61,7 +61,7 @@ final class Sites
     /** The events of the step. */
     private final Events events;
     /** The fields of the workers. */
-    private final Homes homes;
+    private final Fields fields;
     /** The sight of the sides. */
     private final Sight sight;
     /** The buildings planned at this step, not yet in the world: the id, the column, the row and the size. */
@@ -76,17 +76,17 @@ final class Sites
      * @param ground The passability.
      * @param sides The sides, side 1 first.
      * @param events The events of the step.
-     * @param homes The fields of the workers.
+     * @param fields The fields of the workers.
      * @param sight The sight of the sides: a side builds only on cells it has explored.
      */
-    Sites(Board board, Ground ground, Side[] sides, Events events, Homes homes, Sight sight)
+    Sites(Board board, Ground ground, Side[] sides, Events events, Fields fields, Sight sight)
     {
         this.sight = sight;
         this.board = board;
         this.ground = ground;
         this.sides = sides;
         this.events = events;
-        this.homes = homes;
+        this.fields = fields;
     }
 
     /**
@@ -114,15 +114,8 @@ final class Sites
     private boolean canBuild(Kind kind, int x, int y)
     {
         final int size = kind.getSize();
-        boolean free = true;
-        for (int row = y; row < y + size && free; row++)
-        {
-            for (int column = x; column < x + size && free; column++)
-            {
-                free = ground.isPassable(column, row);
-            }
-        }
-        return free && !isPlanned(x, y, size) && !isFresh(x, y, size) && !isNearMine(x, y, size);
+        return ground.isFree(x, y, size)
+               && !isPlanned(x, y, size) && !isFresh(x, y, size) && !isNearMine(x, y, size);
     }
 
     /**
@@ -286,7 +279,7 @@ final class Sites
             add(Events.CONSTRUCTION_COMPLETE, id);
             if (building.getKind().isHall())
             {
-                homes.invalidate(building.getSide());
+                fields.invalidate(building.getSide());
             }
         }
     }
@@ -312,9 +305,9 @@ final class Sites
     void destroy(long id)
     {
         final Building building = board.getBuilding(id);
-        if (Homes.isHome(building, building.getSide()))
+        if (Fields.isHome(building, building.getSide()))
         {
-            homes.invalidate(building.getSide());
+            fields.invalidate(building.getSide());
         }
         remove(id);
     }
@@ -344,7 +337,6 @@ final class Sites
     private void add(int kind, long id)
     {
         final Building building = board.getBuilding(id);
-        final double half = building.getKind().getSize() * HALF;
-        events.add(kind, building.getSide(), building.getCellX() + half, building.getCellY() + half);
+        events.add(kind, building.getSide(), building.getMiddleX(), building.getMiddleY());
     }
 }

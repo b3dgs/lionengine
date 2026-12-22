@@ -16,10 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase.hollow;
 
-import com.b3dgs.lionengine.graphics.Image;
-import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 
@@ -148,8 +147,18 @@ final class Hud
     private final GameText text;
     /** The texts of the game, in the language of the player. */
     private final GameStrings strings;
+    /** The names of the items, in the language of the player. */
+    private final ItemTexts items;
     /** The text buffer. */
     private final StringBuilder buffer = new StringBuilder(CAPACITY);
+    /** The text of the last notice shown. */
+    private final StringBuilder notice = new StringBuilder(CAPACITY);
+    /** The key of the last notice written. */
+    private String noticeKey = "";
+    /** The item named by the last notice written, {@code null} for none. */
+    private ItemDefinition noticeItem;
+    /** The revision of the texts the last notice was written with. */
+    private int noticeRevision;
 
     /**
      * Creates the display.
@@ -162,6 +171,7 @@ final class Hud
         commands = game.getCommands();
         text = game.getText();
         strings = game.getStrings();
+        items = game.getItems();
     }
 
     /**
@@ -175,8 +185,8 @@ final class Hud
         final Fighter fighter = stage.getRealm().getFighter(stage.getRealm().getSoldier());
         final Soldier soldier = stage.getSoldier();
         icon(HEART, ICON_X, HEALTH_Y - BORDER);
-        gauge(HEALTH_Y, (double) fighter.getHealth() / fighter.getMaxHealth(), MenuScene.BLOOD);
-        text.draw(number(fighter.getHealth()), VALUE_X, HEALTH_INSIDE_Y, 1, MenuScene.BONE);
+        gauge(HEALTH_Y, (double) fighter.getHealth() / fighter.getMaxHealth(), Palette.BLOOD);
+        text.draw(number(fighter.getHealth()), VALUE_X, HEALTH_INSIDE_Y, 1, Palette.BONE);
         icon(BOLT, ICON_X, ENDURANCE_Y - BORDER);
         final boolean spent = soldier.isExhausted();
         final boolean lit = (int) (stage.getPhaseTime() * BLINK) % 2 == 0;
@@ -186,23 +196,49 @@ final class Hud
         {
             final double mark = INSIDE_X + GAUGE_WIDTH * Tuning.RECOVERED / Tuning.MAX_ENDURANCE;
             bar(mark, ENDURANCE_INSIDE_Y, 1.0, GAUGE_HEIGHT, MARK);
-            text.draw(strings.get(BREATH), VALUE_X, ENDURANCE_INSIDE_Y, 1, lit ? MenuScene.BLOOD : MenuScene.ASH);
+            text.draw(strings.get(BREATH), VALUE_X, ENDURANCE_INSIDE_Y, 1, lit ? Palette.BLOOD : Palette.ASH);
         }
         icon(CLOCK, CLOCK_X, TOP_Y);
-        text.drawTime(stage.getTime(), TIME_X, TEXT_Y, 1, MenuScene.BONE);
+        text.drawTime(stage.getTime(), TIME_X, TEXT_Y, 1, Palette.BONE);
         icon(COIN, COIN_X, TOP_Y);
-        text.draw(number(stage.getBag().getGold()), GOLD_X, TEXT_Y, 1, MenuScene.EMBER);
+        text.draw(number(stage.getBag().getGold()), GOLD_X, TEXT_Y, 1, Palette.EMBER);
         icon(SKULL, SKULL_X, TOP_Y);
         buffer.setLength(0);
         buffer.append(stage.getKills()).append('/').append(stage.getTarget());
-        text.draw(buffer, KILLS_X, TEXT_Y, 1, MenuScene.BONE);
+        text.draw(buffer, KILLS_X, TEXT_Y, 1, Palette.BONE);
         for (int i = 0; i < Tuning.BELT_CELLS; i++)
         {
-            text.drawNumber(i + 1, BELT_X + (double) i * BELT_CELL, BELT_Y, 1, MenuScene.ASH);
+            text.drawNumber(i + 1, BELT_X + (double) i * BELT_CELL, BELT_Y, 1, Palette.ASH);
         }
-        text.drawCentered(stage.getNotice(), Game.WIDTH / 2.0, NOTICE_Y, 1, MenuScene.EMBER);
-        renderAmmo(stage.getBag(), soldier, stage.getItems());
+        text.drawCentered(getNotice(stage), Game.WIDTH / 2.0, NOTICE_Y, 1, Palette.EMBER);
+        renderAmmo(stage.getBag(), soldier);
         renderMessage(stage, paused);
+    }
+
+    /**
+     * Returns the text of the notice shown, written again only when the notice or the language changes.
+     *
+     * @param stage The rules.
+     * @return The text, empty for no notice.
+     */
+    CharSequence getNotice(Stage stage)
+    {
+        final String key = stage.getNoticeKey();
+        if (key.isEmpty())
+        {
+            return "";
+        }
+        final ItemDefinition item = stage.getNoticeItem();
+        final int revision = strings.getRevision();
+        if (!key.equals(noticeKey) || item != noticeItem || revision != noticeRevision)
+        {
+            noticeKey = key;
+            noticeItem = item;
+            noticeRevision = revision;
+            notice.setLength(0);
+            strings.append(notice, key, item == null ? "" : items.getName(item));
+        }
+        return notice;
     }
 
     /**
@@ -210,9 +246,8 @@ final class Hud
      *
      * @param bag The bag of the soldier.
      * @param soldier The soldier.
-     * @param items The names of the items.
      */
-    private void renderAmmo(Bag bag, Soldier soldier, ItemTexts items)
+    private void renderAmmo(Bag bag, Soldier soldier)
     {
         final ItemDefinition ammo = bag.getAmmo();
         if (ammo != null)
@@ -220,11 +255,11 @@ final class Hud
             final int left = bag.getAmmoCount();
             buffer.setLength(0);
             buffer.append(items.getName(ammo)).append(SPACE).append(left);
-            text.draw(buffer, GAUGE_X, AMMO_Y, 1, left > 0 ? MenuScene.BONE : MenuScene.BLOOD);
+            text.draw(buffer, GAUGE_X, AMMO_Y, 1, left > 0 ? Palette.BONE : Palette.BLOOD);
             final double loading = soldier.getLoading();
             if (loading < 1.0)
             {
-                bar(INSIDE_X, RELOAD_Y, GAUGE_WIDTH * loading, RELOAD_HEIGHT, MenuScene.EMBER);
+                bar(INSIDE_X, RELOAD_Y, GAUGE_WIDTH * loading, RELOAD_HEIGHT, Palette.EMBER);
             }
         }
     }
@@ -243,26 +278,26 @@ final class Hud
         {
             final boolean won = phase == Phase.CLEANSED;
             text.drawCentered(strings.get(won ? CLEANSED : FALLEN), center, MESSAGE_Y, MESSAGE_SCALE,
-                              won ? MenuScene.EMBER : MenuScene.BLOOD);
+                              won ? Palette.EMBER : Palette.BLOOD);
             buffer.setLength(0);
             buffer.append(strings.get(SLAIN)).append(SPACE).append(stage.getKills()).append(GAP);
             buffer.append(strings.get(GOLD)).append(SPACE).append(stage.getBag().getGold());
-            text.drawCentered(buffer, center, DETAIL_Y, 1, MenuScene.BONE);
+            text.drawCentered(buffer, center, DETAIL_Y, 1, Palette.BONE);
             if (stage.getPhaseTime() >= Tuning.OVER_TIME)
             {
-                text.drawCentered(strings.get(PROMPT), center, PROMPT_Y, 1, MenuScene.ASH);
+                text.drawCentered(strings.get(PROMPT), center, PROMPT_Y, 1, Palette.ASH);
             }
         }
         else if (paused)
         {
-            text.drawCentered(strings.get(PAUSED), center, MESSAGE_Y, MESSAGE_SCALE, MenuScene.BONE);
+            text.drawCentered(strings.get(PAUSED), center, MESSAGE_Y, MESSAGE_SCALE, Palette.BONE);
         }
         else if (phase == Phase.READY)
         {
-            text.drawCentered(strings.get(READY), center, MESSAGE_Y, MESSAGE_SCALE, MenuScene.EMBER);
+            text.drawCentered(strings.get(READY), center, MESSAGE_Y, MESSAGE_SCALE, Palette.EMBER);
             buffer.setLength(0);
             strings.getTable().appendPlural(buffer, SLAY, stage.getTarget());
-            text.drawCentered(buffer, center, DETAIL_Y, 1, MenuScene.BONE);
+            text.drawCentered(buffer, center, DETAIL_Y, 1, Palette.BONE);
         }
     }
 
@@ -275,14 +310,7 @@ final class Hud
      */
     private void icon(int cell, int x, int y)
     {
-        final SpriteSheet sheet = assets.getIcons();
-        commands.add(sheet.getImage().getTexture(),
-                     sheet.getCellX(cell),
-                     sheet.getCellY(cell),
-                     sheet.getCellWidth(),
-                     sheet.getCellHeight())
-                .position((float) x, (float) y)
-                .layer(LAYER);
+        Draw.cell(commands, assets.getIcons(), cell).position((float) x, (float) y).layer(LAYER);
     }
 
     /**
@@ -294,14 +322,7 @@ final class Hud
      */
     private void gauge(int y, double part, int color)
     {
-        final Image frame = assets.getGauge();
-        commands.add(frame.getTexture(),
-                     frame.getTextureX(),
-                     frame.getTextureY(),
-                     frame.getWidth(),
-                     frame.getHeight())
-                .position(GAUGE_X, (float) y)
-                .layer(LAYER);
+        Draw.image(commands, assets.getGauge()).position(GAUGE_X, (float) y).layer(LAYER);
         bar(INSIDE_X, y + BORDER, GAUGE_WIDTH * Math.clamp(part, 0.0, 1.0), GAUGE_HEIGHT, color);
     }
 
@@ -316,16 +337,7 @@ final class Hud
      */
     private void bar(double x, int y, double width, int height, int color)
     {
-        final Image white = assets.getWhite();
-        commands.add(white.getTexture(),
-                     white.getTextureX(),
-                     white.getTextureY(),
-                     white.getWidth(),
-                     white.getHeight())
-                .position((float) x, (float) y)
-                .scale((float) (width / white.getWidth()), (float) ((double) height / white.getHeight()))
-                .tint(color)
-                .layer(LAYER);
+        Draw.bar(commands, assets.getWhite(), x, y, width, height).tint(color).layer(LAYER);
     }
 
     /**

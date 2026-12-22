@@ -290,11 +290,11 @@ final class PinchTest
         frames(1);
         fingers(300.0);
         frames(1);
-        assertEquals(Tuning.ZOOM_MAX, zoom(), EPSILON);
+        assertEquals(PlayScene.ZOOM_MAX, zoom(), EPSILON);
 
         fingers(30.0);
         frames(1);
-        assertEquals(Tuning.ZOOM_MIN, zoom(), EPSILON);
+        assertEquals(PlayScene.ZOOM_MIN, zoom(), EPSILON);
         up(1);
         up(2);
         frames(1);

@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * falls where the target was. A blow or a shot takes {@code max(1, damage - armor)} health. A unit hurt while it rests
  * answers its attacker (a worker too, unless it works), and a unit that fights a building it chose itself turns to a
  * unit that hurts it. A side whose unit or building is hurt is told {@code YOUR BASE IS UNDER ATTACK}, at most once
- * every {@value #ALARM} s. A body lies {@value Body#TIME} s.
+ * every {@value #ALARM} s. A body lies {@value Body#DURATION} s.
  * </p>
  */
 final class Combat implements GameSystem
@@ -48,8 +48,6 @@ final class Combat implements GameSystem
     static final double ALARM = 10.0;
     /** Tolerance of the times, against the sum of the steps. */
     private static final double EPSILON = 1E-9;
-    /** The middle of a footprint. */
-    private static final double HALF = 0.5;
 
     /**
      * Returns the damage of a blow or a shot (ADR-0272, "Units and buildings").
@@ -61,22 +59,6 @@ final class Combat implements GameSystem
     static int damage(int damage, int armor)
     {
         return Math.max(1, damage - armor);
-    }
-
-    /**
-     * Returns the distance from a point to a footprint: {@code 0} inside it.
-     *
-     * @param x The horizontal coordinate of the point, in meters.
-     * @param y The vertical coordinate of the point, in meters.
-     * @param building The building.
-     * @return The distance, in meters.
-     */
-    static double distance(double x, double y, Building building)
-    {
-        final int across = building.getKind().getSize();
-        final double dx = Math.max(0.0, Math.max(building.getCellX() - x, x - (building.getCellX() + across)));
-        final double dy = Math.max(0.0, Math.max(building.getCellY() - y, y - (building.getCellY() + across)));
-        return Math.hypot(dx, dy);
     }
 
     /** The state of the match. */
@@ -117,64 +99,6 @@ final class Combat implements GameSystem
     static Combat create(Realm realm, Minds minds)
     {
         return new Combat(realm, minds);
-    }
-
-    /**
-     * Tells whether an object can be hurt: a unit alive and not inside a mine, or a building standing.
-     *
-     * @param board The objects.
-     * @param id The object.
-     * @return {@code true} if it can be hurt.
-     */
-    static boolean isTarget(Board board, long id)
-    {
-        final boolean target;
-        if (board.isUnit(id))
-        {
-            final Unit unit = board.getUnit(id);
-            target = !unit.isDead() && !unit.getChore().isHidden();
-        }
-        else
-        {
-            target = board.isBuilding(id) && board.getBuilding(id).isStanding();
-        }
-        return target;
-    }
-
-    /**
-     * Returns the side of a target.
-     *
-     * @param board The objects.
-     * @param id The target, a unit or a building.
-     * @return Its side.
-     */
-    static int getSide(Board board, long id)
-    {
-        return board.isUnit(id) ? board.getUnit(id).getSide() : board.getBuilding(id).getSide();
-    }
-
-    /**
-     * Returns the distance from a point to a target: to its feet for a unit, to its footprint for a building.
-     *
-     * @param board The objects.
-     * @param x The horizontal coordinate of the point, in meters.
-     * @param y The vertical coordinate of the point, in meters.
-     * @param id The target.
-     * @return The distance, in meters.
-     */
-    static double distance(Board board, double x, double y, long id)
-    {
-        final double distance;
-        if (board.isUnit(id))
-        {
-            final Transformable position = board.getPosition(id);
-            distance = Math.hypot(position.getX() - x, position.getY() - y);
-        }
-        else
-        {
-            distance = distance(x, y, board.getBuilding(id));
-        }
-        return distance;
     }
 
     @Override
@@ -240,7 +164,7 @@ final class Combat implements GameSystem
     {
         final Kind kind = unit.getKind();
         final long target = unit.getFight().getTarget();
-        final boolean valid = isTarget(board, target);
+        final boolean valid = board.isTarget(target);
         final Transformable position = board.getPosition(id);
         final boolean goblin = kind.getFaction() == Faction.GOBLINS;
         if (kind.isDistant())
@@ -257,7 +181,7 @@ final class Combat implements GameSystem
         {
             realm.getEvents()
                  .add(goblin ? Events.CLEAVER : Events.SWORD, unit.getSide(), position.getX(), position.getY());
-            if (valid && distance(board, position.getX(), position.getY(), target) <= kind.getRange() + REACH)
+            if (valid && board.distance(position.getX(), position.getY(), target) <= kind.getRange() + REACH)
             {
                 hurt(target, kind.getDamage(), id, unit.getSide());
             }
@@ -300,7 +224,7 @@ final class Combat implements GameSystem
         final Shot shot = board.getShot(id);
         final Transformable position = board.getPosition(id);
         final long target = shot.getTarget();
-        final boolean alive = isTarget(board, target);
+        final boolean alive = board.isTarget(target);
         if (alive)
         {
             aim(shot, target, position.getX(), position.getY());
@@ -362,9 +286,8 @@ final class Combat implements GameSystem
         else
         {
             final Building building = board.getBuilding(target);
-            final double half = building.getKind().getSize() * HALF;
-            final double x = building.getCellX() + half;
-            final double y = building.getCellY() + half;
+            final double x = building.getMiddleX();
+            final double y = building.getMiddleY();
             realm.getEvents().add(Events.HIT_BUILDING, building.getSide(), x, y);
             alarm(building.getSide(), x, y);
             assault(building.getSide(), x, y, attacker);
@@ -407,7 +330,6 @@ final class Combat implements GameSystem
         final Fight fight = unit.getFight();
         if (board.isUnit(attacker) && !board.getUnit(attacker).isDead() && !minds.isRequested(id))
         {
-            fight.hurtBy(attacker);
             final Mind mind = minds.getMind(id);
             final boolean resting = mind == Mind.IDLE;
             final boolean walls = mind == Mind.ATTACK && !fight.isOrdered() && board.isBuilding(fight.getTarget());

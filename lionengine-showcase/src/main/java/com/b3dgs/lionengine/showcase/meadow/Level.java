@@ -16,14 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
-import com.b3dgs.lionengine.JsonReader;
-import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.composition.LevelObjectKind;
 import com.b3dgs.lionengine.composition.LevelObjects;
@@ -35,7 +29,6 @@ import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.LevelShape;
-import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -67,7 +60,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * </p>
  *
  * <p>
- * In a development build the in-game editor changes the level while it is played ({@link LiveLevel}): the game then
+ * In a development build the in-game editor changes the level while it is played: the game then
  * {@link #follow follows} the level the editor holds, objects, shapes and cells, and takes the level of the file back
  * when the editor closes.
  * </p>
@@ -78,23 +71,6 @@ final class Level
     static final ResourceKey MEADOW = new ResourceKey("levels/meadow.json");
     /** Its tile layer. */
     static final String TILES = "tiles";
-
-    /** Name of the start. */
-    private static final String TYPE_START = "start";
-    /** Name of the den. */
-    private static final String TYPE_DEN = "den";
-    /** Name of a coin. */
-    private static final String TYPE_COIN = "coin";
-    /** Name of a heart block. */
-    private static final String TYPE_HEART = "heart";
-    /** Name of a loop. */
-    private static final String TYPE_LOOP = "loop";
-    /** Folder of the definition files of the rigid bodies. */
-    private static final String FOLDER = "levels/";
-    /** Extension of a definition file. */
-    private static final String EXTENSION = ".json";
-    /** Largest definition file, in bytes. */
-    private static final int DEFINITION_LIMIT = 65_536;
 
     /**
      * Loads the level of the game, its values checked by the builder of its objects (level-format.md decision 9).
@@ -113,12 +89,8 @@ final class Level
         return new Level(level, maps.getMap(TILES), resources);
     }
 
-    /** The level as read, the one the game follows ({@link #follow(com.b3dgs.lionengine.level.Level)}). */
-    private com.b3dgs.lionengine.level.Level model;
     /** The resources of the definition files of the bodies. */
     private final Resources resources;
-    /** The objects of the level, in its order. */
-    private List<LevelObject> objects = new ArrayList<>();
     /** The map. */
     private final TileMap map;
     /** Width, in tiles. */
@@ -129,61 +101,27 @@ final class Level
     private final int[] cells;
     /** The orientations of the cells as designed, row by row from the bottom. */
     private final int[] orientations;
-    /** The coins, by cell. */
-    private boolean[] coins;
-    /** The heart blocks, by cell. */
-    private boolean[] hearts;
-    /** The monsters. */
-    private List<Spawn> spawns = new ArrayList<>();
-    /** The props: moving planks, lifts and crates. */
-    private List<Placement> placements = new ArrayList<>();
-    /** The rigid bodies. */
-    private List<BodyPlacement> bodies = new ArrayList<>();
-    /** The loops, in the order of the map. */
-    private List<Loop> placedLoops = new ArrayList<>();
-    /** The loops, unmodifiable, read by each frame without allocation. */
-    private List<Loop> loops = Collections.unmodifiableList(placedLoops);
-    /** The definition files of the rigid bodies, by name. */
-    private Map<String, JsonValue> definitions = new HashMap<>();
-    /** The start of the fox. */
-    private Area start;
-    /** The den. */
-    private Area den;
+    /** The level the game follows, as it reads it ({@link #follow(com.b3dgs.lionengine.level.Level)}). */
+    private LevelContent content;
 
     /**
-     * Reads a level, the definition files of its rigid bodies read from the packaged files of the game.
+     * Reads a level.
      *
-     * @param level The level as read, its objects and shapes.
+     * @param level The level as read, its objects and shapes, the values of its objects checked by its reader
+     *            ({@link Physics#check(Resources)}).
      * @param map The map of its tile layer.
-     * @throws IllegalArgumentException If the start or the den is missing or given twice, or a monster kind unknown.
-     */
-    Level(com.b3dgs.lionengine.level.Level level, TileMap map)
-    {
-        this(level, map, Assets.createResources());
-    }
-
-    /**
-     * Reads a level and the definition files of its rigid bodies.
-     *
-     * @param level The level as read, its objects and shapes.
-     * @param map The map of its tile layer.
-     * @param resources The resources holding the definition files.
-     * @throws IllegalArgumentException If the start or the den is missing or given twice, a monster kind unknown, a
-     *             shape of the game neither a point nor a rectangle, or a body not of a file {@code levels/*.json}.
-     * @throws com.b3dgs.lionengine.resources.ResourceException If a definition file of a body is missing.
-     * @throws com.b3dgs.lionengine.DefinitionException If a definition file of a body is not valid JSON.
+     * @param resources The resources holding the definition files of the rigid bodies.
+     * @throws IllegalArgumentException If the start or the den is missing or given twice, or a shape of the game
+     *             neither a point nor a rectangle.
      */
     Level(com.b3dgs.lionengine.level.Level level, TileMap map, Resources resources)
     {
-        model = level;
         this.resources = resources;
         this.map = map;
         width = map.getWidth();
         height = map.getHeight();
         cells = new int[width * height];
         orientations = new int[cells.length];
-        coins = new boolean[cells.length];
-        hearts = new boolean[cells.length];
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
@@ -192,144 +130,7 @@ final class Level
                 orientations[y * width + x] = map.getOrientation(x, y);
             }
         }
-        final Map<String, List<Area>> areas = new HashMap<>();
-        for (final LevelLayer layer : level.layers())
-        {
-            if (layer instanceof final ObjectLayer objectLayer)
-            {
-                objects.addAll(objectLayer.objects());
-                for (final LevelShape shape : objectLayer.shapes())
-                {
-                    areas.computeIfAbsent(shape.name(), name -> new ArrayList<>()).add(Area.of(shape));
-                }
-            }
-        }
-        start = single(areas(areas, TYPE_START), TYPE_START);
-        den = single(areas(areas, TYPE_DEN), TYPE_DEN);
-        for (final LevelObject object : objects)
-        {
-            readObject(object, resources);
-        }
-        for (final PropKind kind : PropKind.values())
-        {
-            for (final Area prop : areas(areas, kind.getType()))
-            {
-                placements.add(new Placement(kind, prop.x(), prop.y(), prop.width(), prop.height()));
-            }
-        }
-        for (final Area loop : areas(areas, TYPE_LOOP))
-        {
-            placedLoops.add(new Loop(loop.getCenterX(), loop.y(), loop.width() / 2.0));
-        }
-        mark(areas(areas, TYPE_COIN), coins);
-        mark(areas(areas, TYPE_HEART), hearts);
-    }
-
-    /**
-     * Returns the shapes of a name.
-     *
-     * @param areas The shapes, by name.
-     * @param name The name.
-     * @return The shapes of that name, in the order of the level; empty if none.
-     */
-    private static List<Area> areas(Map<String, List<Area>> areas, String name)
-    {
-        return areas.getOrDefault(name, Collections.emptyList());
-    }
-
-    /**
-     * Reads an object of the level: a monster, or a rigid body with its definition file, read once.
-     *
-     * @param object The object.
-     * @param resources The resources holding the definition files.
-     * @throws IllegalArgumentException If the kind of a monster is unknown, or a body not of a file
-     *             {@code levels/*.json}.
-     */
-    private void readObject(LevelObject object, Resources resources)
-    {
-        final ResourceKey file = object.file();
-        if (file == null)
-        {
-            if (LevelKinds.MONSTER.equals(object.id()))
-            {
-                final JsonValue kind = object.values().get(LevelKinds.KIND);
-                spawns.add(new Spawn(Kind.of(kind == null ? "" : kind.asString()), object.x(), object.y()));
-            }
-        }
-        else
-        {
-            final String name = getDefinitionName(file);
-            bodies.add(new BodyPlacement(name, object.x(), object.y()));
-            definitions.computeIfAbsent(name, definition -> readDefinition(resources, file));
-        }
-    }
-
-    /**
-     * Returns the name of the definition file of a rigid body.
-     *
-     * @param file The key of the file.
-     * @return Its name, {@code <name>} for {@code levels/<name>.json}.
-     * @throws IllegalArgumentException If the file is not {@code levels/<name>.json}.
-     */
-    private static String getDefinitionName(ResourceKey file)
-    {
-        final String path = file.path();
-        final boolean named = path.length() > FOLDER.length() + EXTENSION.length();
-        if (!named || !path.startsWith(FOLDER) || !path.endsWith(EXTENSION))
-        {
-            throw new IllegalArgumentException("Not a body definition of the level: " + path);
-        }
-        return path.substring(FOLDER.length(), path.length() - EXTENSION.length());
-    }
-
-    /**
-     * Returns the only object of a list.
-     *
-     * @param objects The objects.
-     * @param name The type, for the error.
-     * @return The object.
-     * @throws IllegalArgumentException If there is not exactly one object.
-     */
-    private static Area single(List<Area> objects, String name)
-    {
-        if (objects.size() != 1)
-        {
-            throw new IllegalArgumentException("Not one " + name + ": " + objects.size());
-        }
-        return objects.get(0);
-    }
-
-    /**
-     * Reads a definition file of rigid bodies.
-     *
-     * @param resources The resources of the game.
-     * @param key The key of the file.
-     * @return The root value of the file.
-     * @throws com.b3dgs.lionengine.resources.ResourceException If the file cannot be read.
-     * @throws com.b3dgs.lionengine.DefinitionException If the file is not valid JSON.
-     */
-    private static JsonValue readDefinition(Resources resources, ResourceKey key)
-    {
-        return new JsonReader().read(resources.readBytes(key, DEFINITION_LIMIT), key.path());
-    }
-
-    /**
-     * Marks the cells of objects.
-     *
-     * @param objects The objects, one cell each.
-     * @param grid The grid to mark.
-     */
-    private void mark(List<Area> objects, boolean[] grid)
-    {
-        for (final Area object : objects)
-        {
-            final int x = (int) Math.floor(object.getCenterX());
-            final int y = (int) Math.floor(object.getCenterY());
-            if (isInside(x, y))
-            {
-                grid[y * width + x] = true;
-            }
-        }
+        content = new LevelContent(level);
     }
 
     /**
@@ -355,17 +156,15 @@ final class Level
     }
 
     /**
-     * Follows a level the in-game editor changed ({@link LiveLevel}, level-format.md decision 26): the objects, shapes
-     * and cells of the new level become the level of the game, so that the next life is built from them. The map is
-     * not touched: the editor set its changed cells itself, and {@link #restore()} puts it back to these cells. Nothing
-     * changes if the new level is refused.
+     * Follows a level the in-game editor changed (level-format.md decision 26): the objects, shapes and cells
+     * of the new level become the level of the game, so that the next life is built from them. The map is not touched:
+     * the editor set its changed cells itself, and {@link #restore()} puts it back to these cells. Nothing changes if
+     * the new level is refused.
      *
-     * @param level The new level, of the size of this one, its tile layer {@value #TILES} of this one's tileset.
+     * @param level The new level, of the size of this one, its tile layer {@value #TILES} of this one's tileset, the
+     *            values of its objects checked by its reader ({@link Physics#check(Resources)}).
      * @throws IllegalArgumentException If the size differs, the tile layer is missing, the start or the den is missing
-     *             or given twice, a monster kind unknown, a shape of the game neither a point nor a rectangle, or a
-     *             body not of a file {@code levels/*.json}.
-     * @throws com.b3dgs.lionengine.resources.ResourceException If a definition file of a body is missing.
-     * @throws com.b3dgs.lionengine.DefinitionException If a definition file of a body is not valid JSON.
+     *             or given twice, or a shape of the game neither a point nor a rectangle.
      */
     void follow(com.b3dgs.lionengine.level.Level level)
     {
@@ -375,19 +174,7 @@ final class Level
             throw new IllegalArgumentException("Not the layer and the size of the level: " + level.width() + " x "
                                                + level.height());
         }
-        final Level next = new Level(level, map, resources);
-        model = level;
-        objects = next.objects;
-        coins = next.coins;
-        hearts = next.hearts;
-        spawns = next.spawns;
-        placements = next.placements;
-        bodies = next.bodies;
-        placedLoops = next.placedLoops;
-        loops = next.loops;
-        definitions = next.definitions;
-        start = next.start;
-        den = next.den;
+        content = new LevelContent(level);
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
@@ -424,7 +211,7 @@ final class Level
      */
     com.b3dgs.lionengine.level.Level getModel()
     {
-        return model;
+        return content.getModel();
     }
 
     /**
@@ -527,7 +314,7 @@ final class Level
      */
     boolean hasCoin(int x, int y)
     {
-        return coins[y * width + x];
+        return content.hasCoin(y * width + x);
     }
 
     /**
@@ -539,7 +326,7 @@ final class Level
      */
     boolean isHeart(int x, int y)
     {
-        return isInside(x, y) && hearts[y * width + x];
+        return isInside(x, y) && content.hasHeart(y * width + x);
     }
 
     /**
@@ -555,33 +342,13 @@ final class Level
     }
 
     /**
-     * Returns the monsters.
-     *
-     * @return The spawns, in the order of the map; unmodifiable.
-     */
-    List<Spawn> getSpawns()
-    {
-        return Collections.unmodifiableList(spawns);
-    }
-
-    /**
      * Returns the places of the props.
      *
      * @return The moving planks, the lifts and the crates, in the order of the map; unmodifiable.
      */
     List<Placement> getPlacements()
     {
-        return Collections.unmodifiableList(placements);
-    }
-
-    /**
-     * Returns the places of the rigid bodies.
-     *
-     * @return The bodies, in the order of the map; unmodifiable.
-     */
-    List<BodyPlacement> getBodies()
-    {
-        return Collections.unmodifiableList(bodies);
+        return content.getPlacements();
     }
 
     /**
@@ -591,24 +358,7 @@ final class Level
      */
     List<Loop> getLoops()
     {
-        return loops;
-    }
-
-    /**
-     * Returns the definition file of rigid bodies.
-     *
-     * @param name The name of the definition, as the bodies give it.
-     * @return The root value of the file, read once.
-     * @throws IllegalArgumentException If no body of the level names it.
-     */
-    JsonValue getDefinition(String name)
-    {
-        final JsonValue root = definitions.get(name);
-        if (root == null)
-        {
-            throw new IllegalArgumentException("No body definition: " + name);
-        }
-        return root;
+        return content.getLoops();
     }
 
     /**
@@ -619,7 +369,7 @@ final class Level
      */
     List<LevelObject> getObjects()
     {
-        return Collections.unmodifiableList(objects);
+        return content.getObjects();
     }
 
     /**
@@ -633,7 +383,7 @@ final class Level
      */
     long[] build(World world, TraitFactoryRegistry traits, Registry<LevelObjectKind> kinds)
     {
-        return build(model, world, traits, kinds);
+        return build(content.getModel(), world, traits, kinds);
     }
 
     /**
@@ -661,7 +411,7 @@ final class Level
      */
     Area getStart()
     {
-        return start;
+        return content.getStart();
     }
 
     /**
@@ -671,7 +421,7 @@ final class Level
      */
     Area getDen()
     {
-        return den;
+        return content.getDen();
     }
 
     /**
@@ -734,18 +484,6 @@ final class Level
     }
 
     /**
-     * A monster of the level.
-     *
-     * @param kind The kind.
-     * @param x The horizontal center, in meters.
-     * @param y The bottom, in meters.
-     */
-    record Spawn(Kind kind, double x, double y)
-    {
-        // Value type of the level.
-    }
-
-    /**
      * A prop placed in the level: the rectangle of its course, or the cell of a crate.
      *
      * @param kind The kind.
@@ -755,18 +493,6 @@ final class Level
      * @param height The height, in meters.
      */
     record Placement(PropKind kind, double x, double y, double width, double height)
-    {
-        // Value type of the level.
-    }
-
-    /**
-     * A rigid body placed in the level.
-     *
-     * @param definition The name of its definition file, {@code levels/<definition>.json}.
-     * @param x The horizontal coordinate of its center, in meters.
-     * @param y The vertical coordinate of its center, in meters.
-     */
-    record BodyPlacement(String definition, double x, double y)
     {
         // Value type of the level.
     }

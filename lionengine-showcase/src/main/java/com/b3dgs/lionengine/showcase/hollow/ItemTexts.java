@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.inventory.ItemDescriber;
 import com.b3dgs.lionengine.showcase.GameStrings;
 
 /**
- * The texts of the items in the language of the player (ADR-0204): their names, read by the display and the notices,
+ * The texts of the items in the language of the player (ADR-0204): their names, read by the display and its notices,
  * and the description of the tooltip of the inventory screen, in place of the English texts of the catalog.
  *
  * <p>
@@ -108,16 +108,6 @@ final class ItemTexts implements ItemDescriber
     String getName(ItemDefinition definition)
     {
         return getName(definition.getId());
-    }
-
-    /**
-     * Returns the texts of the game.
-     *
-     * @return The texts.
-     */
-    GameStrings getStrings()
-    {
-        return strings;
     }
 
     /**

@@ -73,7 +73,7 @@ final class MindMachineTest
     @BeforeEach
     void start()
     {
-        stage = new Stage(assets.getLevel(), assets.getWares().getCatalog(), LevelTest.items(assets), SEED);
+        stage = new Stage(assets.getLevel(), assets.getWares().getCatalog(), SEED);
         stage.start(FOES);
         stage.update(STEP);
         final Query query = stage.getRealm().getMonsterQuery();

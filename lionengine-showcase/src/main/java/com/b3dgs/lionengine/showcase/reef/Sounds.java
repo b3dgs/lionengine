@@ -16,30 +16,37 @@
  */
 package com.b3dgs.lionengine.showcase.reef;
 
-import com.b3dgs.lionengine.audio.Audio;
-import com.b3dgs.lionengine.audio.AudioBackend;
-import com.b3dgs.lionengine.audio.LongSound;
-import com.b3dgs.lionengine.audio.LongSoundLoader;
-import com.b3dgs.lionengine.audio.MixerGroup;
-import com.b3dgs.lionengine.audio.ShortSound;
-import com.b3dgs.lionengine.audio.ShortSoundCache;
-import com.b3dgs.lionengine.audio.VoicePolicy;
-import com.b3dgs.lionengine.audio.codec.ogg.OggVorbisDecoder;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.GameSounds;
 
 /**
- * The sounds of the game: the effects of the events of a round, the menu sound, and the music, streamed from its OGG
- * Vorbis file and looping from the start of the game. The volumes of the settings are the gains of the music and
- * effects groups. Without an audio backend (no sound device), the game plays silently.
+ * The sounds of the events of a round, over the {@link GameSounds} of the game: the pearls eaten one after the other
+ * alternate two pitches.
  */
 final class Sounds
 {
-    /** Number of effects playing at once at most. */
-    private static final int VOICES = 12;
-    /** Extension of the music file. */
-    private static final String OGG = "ogg";
-    /** Events with a sound, by priority: the first one of a step is played. */
+    /** Sound of a pearl eaten. */
+    private static final ResourceKey PEARL = new ResourceKey("sounds/pearl.wav");
+    /** Sound of the next pearl eaten, a lower pitch. */
+    private static final ResourceKey PEARL2 = new ResourceKey("sounds/pearl2.wav");
+    /** Sound of a sea star eaten. */
+    private static final ResourceKey STAR = new ResourceKey("sounds/star.wav");
+    /** Sound of a jelly eaten. */
+    private static final ResourceKey GULP = new ResourceKey("sounds/gulp.wav");
+    /** Sound of a puffer caught. */
+    private static final ResourceKey CAUGHT = new ResourceKey("sounds/caught.wav");
+    /** Jingle of the start of a level. */
+    private static final ResourceKey START = new ResourceKey("sounds/start.wav");
+    /** Jingle of the end of a level. */
+    private static final ResourceKey CLEAR = new ResourceKey("sounds/clear.wav");
+    /** Sound of a menu choice. */
+    private static final ResourceKey MENU = new ResourceKey("sounds/menu.wav");
+    /** Music, OGG Vorbis. */
+    private static final ResourceKey MUSIC = new ResourceKey("sounds/music.ogg");
+    /** Event of the sounds only: a pearl eaten, heard with the other pitch. */
+    private static final int OTHER_PEARL = Round.EVENT_HIT << 1;
+    /** Events with a sound, the most important first: the first one of a step is played. */
     private static final int[] EVENTS =
     {
         Round.EVENT_CAUGHT,
@@ -47,141 +54,53 @@ final class Sounds
         Round.EVENT_CLEAR,
         Round.EVENT_GULP,
         Round.EVENT_STAR,
-        Round.EVENT_PEARL
+        Round.EVENT_PEARL,
+        OTHER_PEARL
     };
     /** Sounds of the events, in the same order. */
-    private static final ResourceKey[] EFFECT_KEYS =
+    private static final ResourceKey[] EFFECTS =
     {
-        Assets.CAUGHT, Assets.START, Assets.CLEAR, Assets.GULP, Assets.STAR, Assets.PEARL
+        CAUGHT, START, CLEAR, GULP, STAR, PEARL, PEARL2
     };
 
-    /** Effects of the game. */
-    private final ShortSoundCache cache;
-    /** Loader of the music. */
-    private final LongSoundLoader loader;
-    /** Effects, in the order of the event flags of {@link Round}: pearl, star, gulp, caught, start, clear. */
-    private final ShortSound[] effects = new ShortSound[EVENTS.length];
-    /** Player of the sounds, {@code null} without backend. */
-    private Audio audio;
-    /** Pearl sound of the other pitch. */
-    private ShortSound pearl;
-    /** Menu sound. */
-    private ShortSound menu;
-    /** Music. */
-    private LongSound music;
+    /**
+     * Creates the sounds of the game, silent until a backend is attached.
+     *
+     * @param resources The resources of the game.
+     * @return The sounds.
+     */
+    static GameSounds create(Resources resources)
+    {
+        return new GameSounds(resources, MUSIC, MENU, EVENTS, EFFECTS);
+    }
+
+    /** The sounds of the game. */
+    private final GameSounds gameSounds;
     /** {@code true} to play the other pitch at the next pearl. */
     private boolean alternate;
 
     /**
-     * Creates the sounds, silent until a backend is attached.
+     * Creates the sounds of the rounds.
      *
-     * @param resources The resources of the game.
+     * @param gameSounds The sounds of the game.
      */
-    Sounds(Resources resources)
+    Sounds(GameSounds gameSounds)
     {
-        cache = new ShortSoundCache(resources);
-        loader = new LongSoundLoader(resources);
-        loader.setDecoder(OGG, new OggVorbisDecoder());
+        this.gameSounds = gameSounds;
     }
 
     /**
-     * Attaches the audio backend, loads the sounds and starts the music.
-     *
-     * @param backend The audio backend, {@code null} to stay silent.
-     * @param settings The settings, for the volumes.
-     */
-    void attach(AudioBackend backend, Settings settings)
-    {
-        if (backend != null)
-        {
-            audio = new Audio(backend, VOICES, VoicePolicy.STEAL);
-            for (int i = 0; i < EVENTS.length; i++)
-            {
-                effects[i] = cache.load(EFFECT_KEYS[i]);
-            }
-            pearl = cache.load(Assets.PEARL2);
-            menu = cache.load(Assets.MENU);
-            music = loader.stream(Assets.MUSIC);
-            music.setLooping(true);
-            music.prepare();
-            setVolumes(settings);
-            audio.play(music);
-        }
-    }
-
-    /**
-     * Applies the volumes of the settings.
-     *
-     * @param settings The settings.
-     */
-    void setVolumes(Settings settings)
-    {
-        if (audio != null)
-        {
-            audio.getGroup(MixerGroup.MUSIC).setGain(settings.getMusic() / (double) Settings.MAX_VOLUME);
-            audio.getGroup(MixerGroup.EFFECTS).setGain(settings.getEffects() / (double) Settings.MAX_VOLUME);
-        }
-    }
-
-    /**
-     * Plays the sound of the most important event of a step; the pearls alternate two pitches.
+     * Plays the sound of the most important event of a step. Any other sound than a pearl brings back the first pitch.
      *
      * @param events The events, a combination of the event flags of {@link Round}.
      */
     void play(int events)
     {
-        if (audio != null)
+        if (events != 0)
         {
-            int index = 0;
-            while (index < EVENTS.length && (events & EVENTS[index]) == 0)
-            {
-                index++;
-            }
-            if (index < EVENTS.length)
-            {
-                final boolean other = EVENTS[index] == Round.EVENT_PEARL && alternate;
-                audio.play(other ? pearl : effects[index]);
-                alternate = EVENTS[index] == Round.EVENT_PEARL && !alternate;
-            }
-        }
-    }
-
-    /**
-     * Plays the menu sound.
-     */
-    void playMenu()
-    {
-        if (audio != null)
-        {
-            audio.play(menu);
-        }
-    }
-
-    /**
-     * Returns the audio system of the sounds, which the game attaches to its wiring so that it pauses in the background
-     * (ADR-0147, ADR-0153).
-     *
-     * @return The audio system, {@code null} without an audio backend.
-     */
-    Audio getAudio()
-    {
-        return audio;
-    }
-
-    /**
-     * Releases the sounds; called once, when the game ends.
-     */
-    void release()
-    {
-        if (audio != null)
-        {
-            music.release();
-            for (final ShortSound effect : effects)
-            {
-                effect.release();
-            }
-            pearl.release();
-            menu.release();
+            final boolean pearl = events == Round.EVENT_PEARL;
+            gameSounds.play(pearl && alternate ? OTHER_PEARL : events);
+            alternate = pearl && !alternate;
         }
     }
 }

@@ -96,7 +96,7 @@ final class NetworkTest
     private static long hall(Match match, int side)
     {
         final Query buildings = match.getBoard().getBuildings();
-        long found = Order.NONE;
+        long found = Board.NONE;
         for (int i = 0; i < buildings.getCount(); i++)
         {
             if (match.getBoard().getBuilding(buildings.getId(i)).getSide() == side)
@@ -168,14 +168,14 @@ final class NetworkTest
                 assertEquals(1, rules.getSide(side).getCount(Side.TRAINED));
                 assertEquals(Match.WORKERS + 1, Duel.units(rules, side).length);
             }
-            final Woods woods = rules.getRealm().getWoods();
-            assertTrue(woods.getStanding() < woods.getCount(), "No tree felled");
+            final int standing = Fixtures.countTrees(rules);
+            assertTrue(standing < rules.getRealm().getWoods().getCount(), "No tree felled");
             for (final Session player : players)
             {
                 final Level shown = player.getMirror().getMatch().getLevel();
                 assertTrue(same(rules.getLevel(), shown, Level.FOREST_LAYER));
                 assertTrue(same(rules.getLevel(), shown, Level.GROUND_LAYER));
-                assertEquals(woods.getStanding(), player.getMirror().getMatch().getRealm().getWoods().getStanding());
+                assertEquals(standing, Fixtures.countTrees(player.getMirror().getMatch()));
             }
             return new Run(duel.getHostStats(),
                            duel.getGuestStats(),
@@ -238,13 +238,13 @@ final class NetworkTest
             final Session host = duel.getHost();
             final Session guest = duel.getGuest();
             assertEquals("PLAYER 2", guest.getPlayer(2).getName());
-            assertEquals(Faction.SKELETONS, Session.factionOf(guest.getPlayer(2)));
-            guest.getClient().requestProperty(Session.FACTION, "dragons");
-            guest.getClient().requestProperty(Session.READY, "maybe");
+            assertEquals(Faction.SKELETONS, Hosting.factionOf(guest.getPlayer(2)));
+            guest.getClient().requestProperty(Hosting.FACTION, "dragons");
+            guest.getClient().requestProperty(Hosting.READY, "maybe");
             guest.getClient().requestProperty("color", "red");
             duel.steps(Duel.SECOND);
             assertEquals(3, guest.getRefused());
-            assertEquals(Faction.SKELETONS, Session.factionOf(guest.getPlayer(2)));
+            assertEquals(Faction.SKELETONS, Hosting.factionOf(guest.getPlayer(2)));
             assertFalse(host.canStart());
             host.setReady(true);
             duel.steps(Duel.SECOND);
@@ -264,7 +264,7 @@ final class NetworkTest
             duel.until(() -> guest.getMirror() != null);
             guest.setFaction(Faction.SKELETONS);
             duel.steps(Duel.SECOND);
-            assertEquals(Faction.GOBLINS, Session.factionOf(guest.getPlayer(2)));
+            assertEquals(Faction.GOBLINS, Hosting.factionOf(guest.getPlayer(2)));
             assertEquals(Faction.GOBLINS, guest.getMirror().getMatch().getSide(2).getFaction());
             assertEquals(4, guest.getRefused());
         }

@@ -113,4 +113,32 @@ final class FrameTimesTest
         }, last);
         assertEquals(5L, times.getCount());
     }
+
+    /**
+     * As the hook of a loop, a frame lasts from its first step, or its render without a step, to the end of its
+     * render.
+     */
+    @Test
+    void testLoopHook()
+    {
+        final FrameTimes times = new FrameTimes(() -> now[0], 2);
+        times.beforeStep();
+        now[0] += 100L;
+        times.beforeStep();
+        now[0] += 100L;
+        times.beforeRender();
+        now[0] += 100L;
+        times.afterRender();
+        now[0] += 1000L;
+        times.beforeRender();
+        now[0] += 50L;
+        times.afterRender();
+
+        final long[] copy = new long[2];
+        assertEquals(2, times.copyLast(copy));
+        assertArrayEquals(new long[]
+        {
+            300L, 50L
+        }, copy);
+    }
 }

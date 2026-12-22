@@ -45,29 +45,21 @@ final class Match
 {
     /** Workers of a side at the start. */
     static final int WORKERS = 4;
+    /** The side of the player of a local match, the host of a network match. */
+    static final int PLAYER = 1;
+    /** The side of the computer in a local match. */
+    static final int COMPUTER = 2;
     /** The middle of a cell. */
     private static final double HALF = 0.5;
 
     /** The state of the rules. */
     private final Realm realm;
-    /** The map. */
-    private final Level level;
-    /** The passability. */
-    private final Ground ground;
-    /** The objects. */
-    private final Board board;
-    /** The orders received. */
-    private final Orders orders;
-    /** The minds of the units. */
+    /** The minds of the units, {@code null} in the match a network view reads. */
     private final Minds minds;
-    /** The moves of the units. */
-    private final Moves moves;
-    /** The economy. */
-    private final Economy economy;
-    /** The computer players. */
+    /** The computer players, {@code null} in the match a network view reads. */
     private final Rivals rivals;
     /** The side of the player whose view reads the match. */
-    private final int player;
+    private final int viewerSide;
     /** Where the orders given go: the orders of the rules, or the server. */
     private final Consumer<Order> courier;
 
@@ -112,17 +104,16 @@ final class Match
      */
     Match(Level level, Faction first, Faction second, Fog fog, World world, Replica replica)
     {
-        this.level = level;
-        ground = Realm.read(level);
-        board = Board.simulate(world, replica == null ? Replica.of(world) : replica, ground);
+        final Ground ground = Realm.read(level);
+        final Board board = Board.simulate(world, replica == null ? Replica.of(world) : replica, ground);
         realm = new Realm(level, first, second, fog, ground, board);
-        player = PlayScene.PLAYER;
-        moves = new Moves(board, ground);
+        viewerSide = PLAYER;
+        final Moves moves = new Moves(board, ground);
         final Labor labor = new Labor(realm, moves.getPaths());
-        minds = new Minds(board, ground, moves.getPaths(), labor, Fights.create(realm, moves.getPaths()));
-        orders = new Orders(realm, moves, minds, new Works(realm, minds, labor));
+        minds = new Minds(board, moves.getPaths(), labor, Fights.create(realm, moves.getPaths()));
+        final Orders orders = new Orders(realm, moves, minds, new EconomyOrders(realm, minds, labor));
         courier = orders::add;
-        economy = new Economy(realm, minds, labor, moves.getPaths());
+        final Economy economy = new Economy(realm, minds, labor, moves.getPaths());
         board.addSystem(orders, Orders.SLOT);
         rivals = Rivals.create(realm, minds, orders);
         board.addSystem(minds, Minds.SLOT);
@@ -136,11 +127,36 @@ final class Match
     }
 
     /**
+     * Creates the match the view of a player reads in network play, over its client world: no rule, no object but
+     * those of the snapshots; its sight computed from them at its slot; the orders given sent to the server.
+     *
+     * @param level The map, its layers auto-tiled, a copy of the server's.
+     * @param first The faction of side 1.
+     * @param second The faction of side 2.
+     * @param fog The option of the fog.
+     * @param board The objects of the client world.
+     * @param player The side of the player.
+     * @param courier Where the orders given go.
+     */
+    Match(Level level, Faction first, Faction second, Fog fog, Board board, int player, Consumer<Order> courier)
+    {
+        realm = new Realm(level, first, second, fog, Realm.read(level), board);
+        this.viewerSide = player;
+        this.courier = courier;
+        minds = null;
+        rivals = null;
+        board.addSystem(realm.getSight(), Sight.SLOT);
+    }
+
+    /**
      * Places the mines with their gold, the town hall of each side at its start and its workers, flushed.
      */
     private void placeStarts()
     {
-        for (final Spot mine : level.getMines())
+        final Level level = realm.getLevel();
+        final Ground ground = realm.getGround();
+        final Board board = realm.getBoard();
+        for (final MineSpot mine : level.getMines())
         {
             board.addMine(mine);
             ground.occupy(mine.x(), mine.y(), Mine.SIZE, true);
@@ -162,41 +178,13 @@ final class Match
     }
 
     /**
-     * Creates the match the view of a player reads in network play, over its client world: no rule, no object but
-     * those of the snapshots; its sight computed from them at its slot; the orders given sent to the server.
-     *
-     * @param level The map, its layers auto-tiled, a copy of the server's.
-     * @param first The faction of side 1.
-     * @param second The faction of side 2.
-     * @param fog The option of the fog.
-     * @param board The objects of the client world.
-     * @param player The side of the player.
-     * @param courier Where the orders given go.
-     */
-    Match(Level level, Faction first, Faction second, Fog fog, Board board, int player, Consumer<Order> courier)
-    {
-        this.level = level;
-        ground = Realm.read(level);
-        this.board = board;
-        realm = new Realm(level, first, second, fog, ground, board);
-        this.player = player;
-        this.courier = courier;
-        moves = null;
-        minds = null;
-        orders = null;
-        economy = null;
-        rivals = null;
-        board.addSystem(realm.getSight(), Sight.SLOT);
-    }
-
-    /**
      * Returns the side of the player whose view reads the match.
      *
      * @return The side: {@code 1} in a local match, the side of the player in network play.
      */
     int getPlayer()
     {
-        return player;
+        return viewerSide;
     }
 
     /**
@@ -207,14 +195,14 @@ final class Match
     private void placeWorkers(Side side)
     {
         final int size = side.getFaction().getHall().getSize();
-        final int x = level.getStartX(side.getNumber());
-        final int y = level.getStartY(side.getNumber());
+        final int x = realm.getLevel().getStartX(side.getNumber());
+        final int y = realm.getLevel().getStartY(side.getNumber());
         int placed = 0;
         for (int row = y - 1; row > y - size && placed < WORKERS; row--)
         {
             for (int column = x - 1; column <= x + size && placed < WORKERS; column++)
             {
-                if (ground.isPassable(column, row))
+                if (realm.getGround().isPassable(column, row))
                 {
                     addUnit(side.getFaction().getWorker(), side.getNumber(), column + HALF, row + HALF);
                     placed++;
@@ -234,11 +222,12 @@ final class Match
      */
     long addUnit(Kind kind, int side, double x, double y)
     {
-        return board.addUnit(kind, side, x, y);
+        return realm.getBoard().addUnit(kind, side, x, y);
     }
 
     /**
-     * Returns the computer players, a side given to one before the first step (ADR-0287).
+     * Returns the computer players, a side given to one before the first step (ADR-0287); of the rules only, the match
+     * a network view reads has none.
      *
      * @return The computer players.
      */
@@ -258,20 +247,20 @@ final class Match
     }
 
     /**
-     * Runs a step of the rules of a local match.
+     * Runs a step of the rules of a local match; a network match is stepped by its world.
      *
      * @param stepSeconds The step, in seconds.
      */
     void update(double stepSeconds)
     {
         realm.getEvents().clear();
-        board.update(stepSeconds);
+        realm.getBoard().update(stepSeconds);
         realm.tick(stepSeconds);
         rivals.hear(realm.getEvents());
     }
 
     /**
-     * Returns the mind of a unit.
+     * Returns the mind of a unit; of the rules only, the match a network view reads has none.
      *
      * @param id The unit, alive.
      * @return Its mind.
@@ -282,23 +271,13 @@ final class Match
     }
 
     /**
-     * Returns the number of path requests waiting, the search in progress included.
-     *
-     * @return The count.
-     */
-    int getPendingPaths()
-    {
-        return moves.getPaths().getPending();
-    }
-
-    /**
      * Returns the map.
      *
      * @return The map.
      */
     Level getLevel()
     {
-        return level;
+        return realm.getLevel();
     }
 
     /**
@@ -308,7 +287,7 @@ final class Match
      */
     Ground getGround()
     {
-        return ground;
+        return realm.getGround();
     }
 
     /**
@@ -318,7 +297,7 @@ final class Match
      */
     Board getBoard()
     {
-        return board;
+        return realm.getBoard();
     }
 
     /**

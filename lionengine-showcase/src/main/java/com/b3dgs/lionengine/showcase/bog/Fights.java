@@ -50,8 +50,6 @@ final class Fights
     static final double PATIENCE = 0.5;
     /** How far a unit chases a target it chose, in times its sight. */
     static final int CHASE = 2;
-    /** The middle of a footprint. */
-    private static final double HALF = 0.5;
 
     /** The objects. */
     private final Board board;
@@ -105,8 +103,8 @@ final class Fights
         {
             final Fight fight = board.getUnit(units.getId(i)).getFight();
             final long target = fight.getTarget();
-            final boolean building = target != Fight.NONE && !board.isUnit(target) && Combat.isTarget(board, target);
-            if (building && fight.getPost() != Posts.NONE && !board.getUnit(units.getId(i)).isDead())
+            final boolean building = target != Board.NONE && !board.isUnit(target) && board.isTarget(target);
+            if (building && fight.getPost() != Fight.NO_POST && !board.getUnit(units.getId(i)).isDead())
             {
                 posts.locate(target, fight.getPost(), point);
                 ground.takePost(point[0], point[1]);
@@ -125,7 +123,7 @@ final class Fights
     {
         final long found = nearest(id, unit);
         Mind mind = Mind.IDLE;
-        if (found != Fight.NONE)
+        if (found != Board.NONE)
         {
             final Transformable position = board.getPosition(id);
             unit.getFight().engage(found, position.getX(), position.getY());
@@ -138,13 +136,12 @@ final class Fights
      * Runs a step of a unit in a fight: nothing while an attack runs; else it checks its target, attacks it when
      * within range or walks to it, or looks for another one.
      *
-     * @param minds The minds, for the arrival.
      * @param id The unit.
      * @param scan Whether it may look for a target at this step.
      * @param stepSeconds The step, in seconds.
      * @return The mind it keeps or takes.
      */
-    Mind attack(Minds minds, long id, boolean scan, double stepSeconds)
+    Mind attack(long id, boolean scan, double stepSeconds)
     {
         final Unit unit = board.getUnit(id);
         final Fight fight = unit.getFight();
@@ -152,14 +149,14 @@ final class Fights
         if (!fight.isStriking())
         {
             boolean lost = false;
-            if (fight.getTarget() != Fight.NONE && !isEnemy(id, unit, fight.getTarget()))
+            if (fight.getTarget() != Board.NONE && !isEnemy(id, unit, fight.getTarget()))
             {
                 fight.drop();
                 lost = true;
             }
-            if (fight.getTarget() == Fight.NONE)
+            if (fight.getTarget() == Board.NONE)
             {
-                mind = seek(minds, id, lost || scan, stepSeconds);
+                mind = seek(id, lost || scan, stepSeconds);
             }
             else
             {
@@ -183,7 +180,7 @@ final class Fights
         final int post = fight.getPost();
         return chooses
                && !unit.getKind().isDistant()
-               && (post == Posts.NONE || post >= Posts.countInner(board, fight.getTarget()));
+               && (post == Fight.NO_POST || post >= Posts.countInner(board, fight.getTarget()));
     }
 
     /**
@@ -200,7 +197,7 @@ final class Fights
         if (posts.isFull(id, target))
         {
             final long found = nearest(id, unit);
-            if (found != Fight.NONE && found != target && !posts.isFull(id, found))
+            if (found != Board.NONE && found != target && !posts.isFull(id, found))
             {
                 fight.retarget(found);
             }
@@ -211,20 +208,19 @@ final class Fights
      * Looks for a target for a unit without one: a soldier or a unit on an attack-move takes the nearest enemy; else
      * an attack-move goes on to its point, and a unit rests.
      *
-     * @param minds The minds, for the arrival.
      * @param id The unit.
      * @param scan Whether it may look for a target at this step.
      * @param stepSeconds The step, in seconds.
      * @return The mind it keeps or takes.
      */
-    private Mind seek(Minds minds, long id, boolean scan, double stepSeconds)
+    private Mind seek(long id, boolean scan, double stepSeconds)
     {
         final Unit unit = board.getUnit(id);
         final Fight fight = unit.getFight();
         final boolean looks = scan && (fight.isAdvancing() || !unit.getKind().isWorker());
-        final long found = looks ? nearest(id, unit) : Fight.NONE;
+        final long found = looks ? nearest(id, unit) : Board.NONE;
         final Mind mind;
-        if (found != Fight.NONE)
+        if (found != Board.NONE)
         {
             final Transformable position = board.getPosition(id);
             fight.engage(found, position.getX(), position.getY());
@@ -232,7 +228,7 @@ final class Fights
         }
         else if (fight.isAdvancing())
         {
-            mind = march(minds, id, unit, stepSeconds);
+            mind = march(id, unit, stepSeconds);
         }
         else
         {
@@ -245,13 +241,12 @@ final class Fights
     /**
      * Walks a unit on an attack-move to its point; it rests once arrived.
      *
-     * @param minds The minds, for the arrival.
      * @param id The unit.
      * @param unit Its trait.
      * @param stepSeconds The step, in seconds.
      * @return {@link Mind#ATTACK}, or {@link Mind#IDLE} once arrived.
      */
-    private Mind march(Minds minds, long id, Unit unit, double stepSeconds)
+    private Mind march(long id, Unit unit, double stepSeconds)
     {
         final Fight fight = unit.getFight();
         final Transformable position = board.getPosition(id);
@@ -261,7 +256,7 @@ final class Fights
         {
             mind = Mind.ATTACK;
         }
-        else if (away <= Minds.ARRIVED)
+        else if (away <= Paths.ARRIVED)
         {
             mind = arrive(unit);
         }
@@ -271,13 +266,13 @@ final class Fights
             paths.request(id, unit.moveTo(fight.getPointX(), fight.getPointY(), true));
             mind = Mind.ATTACK;
         }
-        else if (unit.getCount() == 0 || minds.hasArrived(stepSeconds))
+        else if (paths.hasArrived(id, unit, stepSeconds))
         {
             mind = arrive(unit);
         }
         else
         {
-            minds.check();
+            paths.renew(id, unit);
             mind = Mind.ATTACK;
         }
         return mind;
@@ -320,8 +315,8 @@ final class Fights
         final double chase = Math.hypot(x - fight.getFromX(), y - fight.getFromY());
         Mind mind = Mind.ATTACK;
         final boolean held = !unit.getKind().isDistant();
-        final int post = held ? posts.keep(id, unit, target) : Posts.NONE;
-        if (Combat.distance(board, x, y, target) <= unit.getKind().getRange()
+        final int post = held ? posts.keep(id, unit, target) : Fight.NO_POST;
+        if (board.distance(x, y, target) <= unit.getKind().getRange()
             && isSettled(id, unit, target, post, stepSeconds))
         {
             unit.stop();
@@ -346,28 +341,28 @@ final class Fights
 
     /**
      * Tells whether a unit within its range of its target may attack where it stands: a unit without a post or on a
-     * target it chose itself, a unit within {@value Minds#ARRIVED} m of its post, a unit that no other unit fighting
+     * target it chose itself, a unit within {@value Paths#ARRIVED} m of its post, a unit that no other unit fighting
      * the target stands within {@value Steer#SEPARATION_RADIUS} m of (alone, it attacks at once), or a unit held off
      * its post under {@value Steer#WALK} m/s for {@value #PATIENCE} s (its post cannot be reached).
      *
      * @param id The unit.
      * @param unit Its trait.
      * @param target The target.
-     * @param post The post of the unit, {@link Posts#NONE} if none.
+     * @param post The post of the unit, {@link Fight#NO_POST} if none.
      * @param stepSeconds The step, in seconds.
      * @return {@code true} if it attacks.
      */
     private boolean isSettled(long id, Unit unit, long target, int post, double stepSeconds)
     {
         final Fight fight = unit.getFight();
-        boolean settled = post == Posts.NONE || !fight.isOrdered();
+        boolean settled = post == Fight.NO_POST || !fight.isOrdered();
         if (!settled)
         {
             posts.locate(target, post, point);
             final Transformable position = board.getPosition(id);
             final Movable movable = board.getMovable(id);
             final boolean slow = Math.hypot(movable.getVelocityX(), movable.getVelocityY()) < Steer.WALK;
-            settled = Math.hypot(point[0] - position.getX(), point[1] - position.getY()) <= Minds.ARRIVED
+            settled = Math.hypot(point[0] - position.getX(), point[1] - position.getY()) <= Paths.ARRIVED
                       || !posts.isCrowded(id, target)
                       || fight.hold(slow ? stepSeconds : 0.0) >= PATIENCE;
         }
@@ -398,9 +393,8 @@ final class Fights
         else
         {
             final Building building = board.getBuilding(target);
-            final double half = building.getKind().getSize() * HALF;
-            toX = building.getCellX() + half;
-            toY = building.getCellY() + half;
+            toX = building.getMiddleX();
+            toY = building.getMiddleY();
         }
         if (Math.hypot(toX - x, toY - y) > 0.0)
         {
@@ -415,7 +409,7 @@ final class Fights
      * @param id The unit.
      * @param unit Its trait.
      * @param target The target.
-     * @param post The post of the unit, {@link Posts#NONE} if none.
+     * @param post The post of the unit, {@link Fight#NO_POST} if none.
      * @param stepSeconds The step, in seconds.
      */
     private void approach(long id, Unit unit, long target, int post, double stepSeconds)
@@ -427,7 +421,7 @@ final class Fights
         {
             approachUnit(id, unit, target, post, waited >= PATIENCE);
         }
-        else if (post != Posts.NONE)
+        else if (post != Fight.NO_POST)
         {
             posts.locate(target, post, point);
             final boolean moved = Double.compare(point[0], fight.getAimX()) != 0
@@ -441,8 +435,7 @@ final class Fights
         else if (idle && waited >= PATIENCE)
         {
             final Building building = board.getBuilding(target);
-            final double half = building.getKind().getSize() * HALF;
-            fight.aim(building.getCellX() + half, building.getCellY() + half);
+            fight.aim(building.getMiddleX(), building.getMiddleY());
             paths.request(id, unit.approach(building.getArea(), fight.getAimX(), fight.getAimY()));
         }
     }
@@ -454,7 +447,7 @@ final class Fights
      * @param id The unit.
      * @param unit Its trait.
      * @param target The target unit.
-     * @param post The post of the unit, {@link Posts#NONE} if none.
+     * @param post The post of the unit, {@link Fight#NO_POST} if none.
      * @param ready {@code true} if the unit waited enough since the last path.
      */
     private void approachUnit(long id, Unit unit, long target, int post, boolean ready)
@@ -470,11 +463,11 @@ final class Fights
         {
             point[0] = tx;
             point[1] = ty;
-            if (post != Posts.NONE && fight.isOrdered())
+            if (post != Fight.NO_POST && fight.isOrdered())
             {
                 posts.toward(target, post, position.getX(), position.getY(), point);
             }
-            else if (post != Posts.NONE)
+            else if (post != Fight.NO_POST)
             {
                 posts.locate(target, post, point);
             }
@@ -499,7 +492,7 @@ final class Fights
      */
     private boolean isEnemy(long id, Unit unit, long target)
     {
-        boolean enemy = Combat.isTarget(board, target) && Combat.getSide(board, target) != unit.getSide();
+        boolean enemy = board.isTarget(target) && board.getSideOf(target) != unit.getSide();
         if (enemy && board.isUnit(target))
         {
             final Transformable aimed = board.getPosition(target);
@@ -520,14 +513,14 @@ final class Fights
      *
      * @param id The unit.
      * @param unit Its trait.
-     * @return The enemy, {@link Fight#NONE} if none.
+     * @return The enemy, {@link Board#NONE} if none.
      */
     private long nearest(long id, Unit unit)
     {
         final Transformable position = board.getPosition(id);
         final double reach = unit.getKind().getSight();
         final boolean close = !unit.getKind().isDistant();
-        long found = Fight.NONE;
+        long found = Board.NONE;
         double best = Double.POSITIVE_INFINITY;
         boolean full = true;
         final Query units = board.getUnits();
@@ -549,7 +542,7 @@ final class Fights
                 }
             }
         }
-        if (found == Fight.NONE)
+        if (found == Board.NONE)
         {
             found = nearestBuilding(unit, position, reach);
         }
@@ -598,7 +591,7 @@ final class Fights
      * @param away The distance of the candidate.
      * @param id The candidate.
      * @param best The distance of the best one.
-     * @param found The best one, {@link Fight#NONE} if none.
+     * @param found The best one, {@link Board#NONE} if none.
      * @return {@code true} if better.
      */
     private static boolean isBetter(double away, long id, double best, long found)
@@ -612,18 +605,18 @@ final class Fights
      * @param unit The unit.
      * @param position Its position.
      * @param reach Its sight, in meters.
-     * @return The building, {@link Fight#NONE} if none.
+     * @return The building, {@link Board#NONE} if none.
      */
     private long nearestBuilding(Unit unit, Transformable position, double reach)
     {
-        long found = Fight.NONE;
+        long found = Board.NONE;
         double best = Double.POSITIVE_INFINITY;
         final Query buildings = board.getBuildings();
         for (int i = 0; i < buildings.getCount(); i++)
         {
             final long other = buildings.getId(i);
             final Building building = board.getBuilding(other);
-            final double away = Combat.distance(position.getX(), position.getY(), building);
+            final double away = building.distance(position.getX(), position.getY());
             final boolean enemy = building.getSide() != unit.getSide() && building.isStanding();
             if (enemy && away <= reach && isBetter(away, other, best, found)
                 && sight.knows(unit.getSide(), building))

@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.tilemap.TileMapOverview;
  * shows at the next update.
  *
  * <p>
- * Over it, with {@link Shapes}, what the player sees ({@link Selection#isSeen(Match, int, long)}): each unit as 2 by 2
+ * Over it, with {@link Shapes}, what the player sees ({@link Picking#isSeen(Match, int, long)}): each unit as 2 by 2
  * pixels in the color of its side, each building and site as its footprint in that color, the mines explored in gold
  * (grey once caved in); the start of the other side as a frame of its color, known from the start; the view as a white
  * frame, and an alert as a red ring growing for {@value #ALERT_TIME} s where the side is attacked, at most one every
@@ -58,14 +58,6 @@ final class Minimap
     static final double ALERT_TIME = 1.0;
     /** Shortest time between two alerts, in seconds. */
     static final double ALERT_PAUSE = 10.0;
-    /** Layer of the overview, over the frame. */
-    static final int MAP_LAYER = View.FRAME_LAYER + 1;
-    /** Layer of the marks over the overview. */
-    static final int MARK_LAYER = MAP_LAYER + 1;
-    /** Color of the side 1. */
-    static final int CRIMSON = 0xFFB02424;
-    /** Color of the side 2. */
-    static final int AZURE = 0xFF3070C8;
     /** Color of a mine. */
     static final int GOLD = 0xFFE8BA48;
     /** Color of a mine caved in. */
@@ -97,12 +89,6 @@ final class Minimap
     private double alertX;
     /** Vertical coordinate of the last alert, in meters. */
     private double alertY;
-    /** The column of the start of the other side, known from the start. */
-    private int otherX;
-    /** The side of the player. */
-    private int player = PlayScene.PLAYER;
-    /** The row of the start of the other side. */
-    private int otherY;
 
     /**
      * Creates the minimap, closed.
@@ -118,9 +104,8 @@ final class Minimap
      * @param level The map.
      * @param fog The layers of the fog, opened for the match.
      * @param textures The texture store of the renderer.
-     * @param side The side of the player.
      */
-    void open(Level level, Veil fog, TextureStore textures, int side)
+    void open(Level level, Veil fog, TextureStore textures)
     {
         close();
         overview = TileMapOverview.create(textures,
@@ -130,9 +115,6 @@ final class Minimap
                                                   level.getMap(Level.FOREST_LAYER),
                                                   fog.getVeil(),
                                                   fog.getShroud()));
-        player = side;
-        otherX = level.getStartX(Side.COUNT + 1 - side);
-        otherY = level.getStartY(Side.COUNT + 1 - side);
         steps = 0;
         dragging = false;
         time = 0.0;
@@ -270,28 +252,29 @@ final class Minimap
     void render(CommandBuffer commands, Shapes shapes, Match match, Lens lens)
     {
         overview.render(commands, X, Y, SCALE);
-        commands.layer(MAP_LAYER);
-        shapes.layer(MARK_LAYER).width(1.0F);
+        commands.layer(Paint.MINIMAP_LAYER);
+        shapes.layer(Paint.MINIMAP_MARK_LAYER).width(1.0F);
+        final int player = match.getPlayer();
         final Board board = match.getBoard();
         final Query mines = board.getMines();
         for (int i = 0; i < mines.getCount(); i++)
         {
             final Mine mine = board.getMine(mines.getId(i));
-            if (Selection.isSeen(match, player, mines.getId(i)))
+            if (Picking.isSeen(match, player, mines.getId(i)))
             {
                 shapes.color(mine.isCaved() ? CAVED : GOLD);
                 footprint(commands, shapes, mine.getCellX(), mine.getCellY(), Mine.SIZE);
             }
         }
-        renderStart(commands, shapes);
+        renderStart(commands, shapes, match);
         final Query buildings = board.getBuildings();
         for (int i = 0; i < buildings.getCount(); i++)
         {
             final long id = buildings.getId(i);
-            if (Selection.isSeen(match, player, id))
+            if (Picking.isSeen(match, player, id))
             {
                 final Building building = board.getBuilding(id);
-                shapes.color(getColor(building.getSide()));
+                shapes.color(Paint.sideColor(building.getSide()));
                 footprint(commands, shapes, building.getCellX(), building.getCellY(), building.getKind().getSize());
             }
         }
@@ -299,11 +282,11 @@ final class Minimap
         for (int i = 0; i < units.getCount(); i++)
         {
             final long id = units.getId(i);
-            if (Selection.isSeen(match, player, id))
+            if (Picking.isSeen(match, player, id))
             {
                 final int left = toFrameX(board.getPosition(id).getX()) - 1;
                 final int top = toFrameY(board.getPosition(id).getY()) - 1;
-                shapes.color(getColor(board.getUnit(id).getSide()));
+                shapes.color(Paint.sideColor(board.getUnit(id).getSide()));
                 shapes.fillRectangle(commands, (float) left, (float) top, SCALE, SCALE);
             }
         }
@@ -317,14 +300,16 @@ final class Minimap
      *
      * @param commands The command buffer.
      * @param shapes The shapes of the view.
+     * @param match The match.
      */
-    private void renderStart(CommandBuffer commands, Shapes shapes)
+    private static void renderStart(CommandBuffer commands, Shapes shapes, Match match)
     {
+        final int other = Side.other(match.getPlayer());
         final int size = Kind.GREAT_HUT.getSize();
-        final int left = X + otherX * SCALE;
-        final int top = Y + (Level.SIZE - otherY - size) * SCALE;
+        final int left = X + match.getLevel().getStartX(other) * SCALE;
+        final int top = Y + (Level.SIZE - match.getLevel().getStartY(other) - size) * SCALE;
         final int side = size * SCALE;
-        shapes.color(getColor(Side.COUNT + 1 - player));
+        shapes.color(Paint.sideColor(other));
         shapes.rectangle(commands, (float) left, (float) top, (float) side, (float) side);
     }
 
@@ -376,17 +361,6 @@ final class Minimap
             final int y = toFrameY(alertY);
             shapes.color(ALERT_COLOR).circle(commands, (float) x, (float) y, (float) radius);
         }
-    }
-
-    /**
-     * Returns the color of a side.
-     *
-     * @param side The side.
-     * @return Crimson for the side 1, azure for the side 2.
-     */
-    static int getColor(int side)
-    {
-        return side == 1 ? CRIMSON : AZURE;
     }
 
     /**

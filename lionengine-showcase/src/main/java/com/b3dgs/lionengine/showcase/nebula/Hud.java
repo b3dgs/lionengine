@@ -16,9 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase.nebula;
 
-import com.b3dgs.lionengine.graphics.Image;
-import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 
@@ -33,16 +33,10 @@ import com.b3dgs.lionengine.showcase.GameText;
  */
 final class Hud
 {
-    /** Layer of the icons and of the bar, under the text. */
-    private static final int LAYER = 10;
-    /** Cell of a shield held. */
-    private static final int HELD = 13;
-    /** Cell of a shield lost. */
-    private static final int GONE = 14;
     /** Center of the first shield, in pixels. */
     private static final int SHIELD_X = 16;
     /** Center of the shields, in pixels. */
-    private static final float SHIELD_Y = 16.0F;
+    private static final int SHIELD_Y = 16;
     /** Distance between two shields, in pixels. */
     private static final int SHIELD_GAP = 22;
     /** Left edge and top of the power, in pixels. */
@@ -50,11 +44,11 @@ final class Hud
     /** Top of the power, in pixels. */
     private static final int POWER_Y = 32;
     /** Center of the icon of the weapon, in pixels. */
-    private static final float WEAPON_X = 20.0F;
+    private static final int WEAPON_X = 20;
     /** Middle height of the icon of the weapon, in pixels. */
-    private static final float WEAPON_Y = 56.0F;
+    private static final int WEAPON_Y = 56;
     /** Scale of the icon of the weapon. */
-    private static final float WEAPON_SCALE = 0.75F;
+    private static final double WEAPON_SCALE = 0.75;
     /** Left edge of the name of the weapon, in pixels. */
     private static final int WEAPON_NAME_X = 38;
     /** Top of the name of the weapon, in pixels. */
@@ -64,7 +58,7 @@ final class Hud
     /** Height of the bar, in pixels. */
     private static final int BAR_HEIGHT = 4;
     /** Top of the bar, in pixels. */
-    private static final float BAR_Y = 12.0F;
+    private static final int BAR_Y = 12;
     /** Color of the track of the bar. */
     private static final int TRACK = 0xFF5A4A8C;
     /** Opacity of the track of the bar. */
@@ -108,6 +102,10 @@ final class Hud
     private final GameText text;
     /** Texts of the game, in the language of the player. */
     private final GameStrings strings;
+    /** Icon of a shield, held or lost. */
+    private final Sprite shield;
+    /** Icon of the weapon. */
+    private final Sprite icon;
     /** Buffer of the labels with a number. */
     private final StringBuilder buffer = new StringBuilder(CAPACITY);
 
@@ -122,6 +120,11 @@ final class Hud
         commands = game.getCommands();
         text = game.getText();
         strings = game.getStrings();
+        shield = new Sprite(assets.getEffects());
+        shield.setLayer(Layers.PANEL);
+        icon = new Sprite(assets.getEffects());
+        icon.setLayer(Layers.PANEL);
+        icon.setScale(WEAPON_SCALE, WEAPON_SCALE);
     }
 
     /**
@@ -132,27 +135,16 @@ final class Hud
      */
     void render(Stage stage, boolean paused)
     {
-        final SpriteSheet sheet = assets.getEffects();
-        final float half = (float) (sheet.getCellWidth() / 2.0);
         for (int i = 0; i < stage.getMaxShields(); i++)
         {
-            final int cell = i < stage.getShields() ? HELD : GONE;
-            final int x = SHIELD_X + i * SHIELD_GAP;
-            commands.add(sheet.getImage().getTexture(),
-                         sheet.getCellX(cell),
-                         sheet.getCellY(cell),
-                         sheet.getCellWidth(),
-                         sheet.getCellHeight())
-                    .position((float) x, SHIELD_Y)
-                    .pivot(half, half)
-                    .layer(LAYER);
+            shield.setFrame(i < stage.getShields() ? Cells.SHIELD_HELD : Cells.SHIELD_LOST);
+            shield.render(commands, (double) SHIELD_X + i * SHIELD_GAP, SHIELD_Y);
         }
-        text.draw(label(POWER, stage.getPower()), POWER_X, POWER_Y, 1, MenuScene.LILAC);
+        text.draw(label(POWER, stage.getPower()), POWER_X, POWER_Y, 1, Palette.LILAC);
         renderWeapon(stage.getWeapon());
-        text.drawRight(label(SCORE, stage.getScore()), SCORE_X, SCORE_Y, 2, MenuScene.WHITE);
-        final float left = (float) ((Game.WIDTH - BAR_WIDTH) / 2.0);
-        bar(left, BAR_WIDTH, TRACK, TRACK_ALPHA);
-        bar(left, BAR_WIDTH * stage.getProgress(), MenuScene.GOLD, 1.0F);
+        text.drawRight(label(SCORE, stage.getScore()), SCORE_X, SCORE_Y, 2, Palette.WHITE);
+        bar(BAR_WIDTH, TRACK, TRACK_ALPHA);
+        bar(BAR_WIDTH * stage.getProgress(), Palette.GOLD, 1.0F);
         renderMessage(stage, paused);
     }
 
@@ -163,18 +155,9 @@ final class Hud
      */
     private void renderWeapon(Weapon weapon)
     {
-        final SpriteSheet sheet = assets.getEffects();
-        final int cell = weapon.getIconCell();
-        commands.add(sheet.getImage().getTexture(),
-                     sheet.getCellX(cell),
-                     sheet.getCellY(cell),
-                     sheet.getCellWidth(),
-                     sheet.getCellHeight())
-                .position(WEAPON_X, WEAPON_Y)
-                .pivot((float) (sheet.getCellWidth() / 2.0), (float) (sheet.getCellHeight() / 2.0))
-                .scale(WEAPON_SCALE, WEAPON_SCALE)
-                .layer(LAYER);
-        text.draw(strings.get(weapon.getKey()), WEAPON_NAME_X, WEAPON_NAME_Y, 1, MenuScene.LILAC);
+        icon.setFrame(Cells.getIcon(weapon));
+        icon.render(commands, WEAPON_X, WEAPON_Y);
+        text.draw(strings.get(weapon.getKey()), WEAPON_NAME_X, WEAPON_NAME_Y, 1, Palette.LILAC);
     }
 
     /**
@@ -191,40 +174,36 @@ final class Hud
         {
             final boolean crossed = phase == Phase.CROSSED;
             text.drawCentered(strings.get(crossed ? CROSSED : LOST), center, MESSAGE_Y, MESSAGE_SCALE,
-                              crossed ? MenuScene.GOLD : MenuScene.PINK);
-            text.drawCentered(label(SCORE, stage.getScore()), center, DETAIL_Y, 2, MenuScene.WHITE);
+                              crossed ? Palette.GOLD : Palette.PINK);
+            text.drawCentered(label(SCORE, stage.getScore()), center, DETAIL_Y, 2, Palette.WHITE);
             if (stage.isOver())
             {
-                text.drawCentered(strings.get(PROMPT), center, PROMPT_Y, 1, MenuScene.LILAC);
+                text.drawCentered(strings.get(PROMPT), center, PROMPT_Y, 1, Palette.LILAC);
             }
         }
         else if (paused)
         {
-            text.drawCentered(strings.get(PAUSED), center, MESSAGE_Y, MESSAGE_SCALE, MenuScene.WHITE);
+            text.drawCentered(strings.get(PAUSED), center, MESSAGE_Y, MESSAGE_SCALE, Palette.WHITE);
         }
         else if (phase == Phase.READY)
         {
-            text.drawCentered(strings.get(READY), center, MESSAGE_Y, MESSAGE_SCALE, MenuScene.GOLD);
+            text.drawCentered(strings.get(READY), center, MESSAGE_Y, MESSAGE_SCALE, Palette.GOLD);
         }
     }
 
     /**
      * Draws a part of the bar from its left edge.
      *
-     * @param left The left edge, in pixels.
      * @param width The width, in pixels.
      * @param color The color, packed {@code 0xAARRGGBB}.
      * @param alpha The opacity.
      */
-    private void bar(float left, double width, int color, float alpha)
+    private void bar(double width, int color, float alpha)
     {
-        final Image white = assets.getWhite();
-        commands.add(white.getTexture(), 0, 0, white.getWidth(), white.getHeight())
-                .position(left, BAR_Y)
-                .scale((float) (width / white.getWidth()), (float) ((double) BAR_HEIGHT / white.getHeight()))
-                .tint(color)
-                .alpha(alpha)
-                .layer(LAYER);
+        Draw.bar(commands, assets.getWhite(), (Game.WIDTH - BAR_WIDTH) / 2.0, BAR_Y, width, BAR_HEIGHT)
+            .tint(color)
+            .alpha(alpha)
+            .layer(Layers.PANEL);
     }
 
     /**

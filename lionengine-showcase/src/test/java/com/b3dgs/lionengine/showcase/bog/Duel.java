@@ -106,7 +106,7 @@ final class Duel implements AutoCloseable
         host = Session.host(lan, getTime(), platform, hostFixtures.getMaps(), hostSettings, seed);
         guest = Session.join(lan, getTime(), guestFixtures.getMaps(), guestSettings, lan.getServer());
         until(() -> guest.isConnected() && guest.getSetup() != null && guest.getPlayer(2) != null
-                    && guest.getPlayer(2).hasProperty(Session.READY));
+                    && guest.getPlayer(2).hasProperty(Hosting.READY));
     }
 
     /**
@@ -232,7 +232,7 @@ final class Duel implements AutoCloseable
         final Mirror mirror = view.getMirror();
         if (mirror != null && mirror.isShown())
         {
-            final double tick = mirror.getReplica().getPresentationTick();
+            final double tick = mirror.getClientWorld().getPresentationTick();
             final Map<Integer, Shown> server = history.get(Integer.valueOf((int) Math.floor(tick)));
             stats.lag(host.getHosting().getServerTick() - 1 - tick);
             final boolean captured = Math.floorMod((int) tick, view.getClient().getSnapshotInterval()) == 0;

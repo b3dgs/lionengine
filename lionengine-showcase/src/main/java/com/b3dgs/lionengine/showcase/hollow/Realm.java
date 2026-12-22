@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.camera.FollowLookup;
 import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
+import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.ecs.WorldConfig;
@@ -308,43 +309,21 @@ final class Realm implements FollowLookup
     }
 
     /**
-     * Returns the world.
+     * Creates a reader of the positions of the living monsters: those not buried.
      *
-     * @return The world.
+     * @return The reader.
      */
-    World getWorld()
+    TraitReader<Transformable> createLivingReader()
     {
-        return world;
-    }
-
-    /**
-     * Returns the positions.
-     *
-     * @return The positions of the objects.
-     */
-    TraitStorage<Transformable> getTransformables()
-    {
-        return transformables;
-    }
-
-    /**
-     * Returns the monsters.
-     *
-     * @return The traits of the monsters.
-     */
-    TraitStorage<Monster> getMonsters()
-    {
-        return monsters;
-    }
-
-    /**
-     * Returns the lifetimes of the slain monsters.
-     *
-     * @return The lifetimes, one per monster buried.
-     */
-    TraitStorage<Lifetime> getLifetimes()
-    {
-        return lifetimes;
+        final TraitStorage<?>[] required =
+        {
+            transformables, monsters
+        };
+        final TraitStorage<?>[] excluded =
+        {
+            lifetimes
+        };
+        return transformables.createReader(world.createQuery(required, excluded));
     }
 
     /**

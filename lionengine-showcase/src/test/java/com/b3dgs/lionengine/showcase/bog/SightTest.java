@@ -152,6 +152,17 @@ final class SightTest
     }
 
     /**
+     * Creates the layers of the fog over the sheets of an arena, as the assets do.
+     *
+     * @param arena The arena.
+     * @return The fog.
+     */
+    private static Veil veil(Arena arena)
+    {
+        return Veil.create(arena.getFixtures().getResources(), arena.getFixtures().getGroup());
+    }
+
+    /**
      * The shroud covers the cells not explored, its border soft; each cell explored is destroyed in it. The veil
      * covers the explored cells not seen now, written again at each update of the sight and auto-tiled where it
      * changed; with the fog {@link Fog#EXPLORED} it stays empty.
@@ -161,7 +172,7 @@ final class SightTest
     {
         arena = new Arena(Fog.FULL);
         final Match match = arena.getMatch();
-        final Veil fog = arena.getFixtures().getMaps().getVeil();
+        final Veil fog = veil(arena);
         final long raider = arena.unit(Kind.GOBLIN_RAIDER, 1, MIDDLE, MIDDLE);
         arena.run(LOOK);
         fog.open(match, 1);
@@ -198,7 +209,7 @@ final class SightTest
     {
         arena = new Arena(Fog.EXPLORED);
         final Match match = arena.getMatch();
-        final Veil fog = arena.getFixtures().getMaps().getVeil();
+        final Veil fog = veil(arena);
         final long raider = arena.unit(Kind.GOBLIN_RAIDER, 1, MIDDLE, MIDDLE);
         arena.run(LOOK);
         fog.open(match, 1);
@@ -208,14 +219,16 @@ final class SightTest
         assertTrue(match.getSight().sees(1, (int) MIDDLE, (int) MIDDLE));
         assertTrue(fog.getVeil().isEmpty((int) MIDDLE, (int) MIDDLE));
         assertTrue(fog.isDrawn());
+        fog.close();
         arena.close();
 
         arena = new Arena(Fog.OFF);
-        final Veil none = arena.getFixtures().getMaps().getVeil();
+        final Veil none = veil(arena);
         none.open(arena.getMatch(), 1);
         assertTrue(arena.getMatch().getSight().sees(1, 0, Level.SIZE - 1));
         assertTrue(none.getShroud().isEmpty(0, Level.SIZE - 1));
         assertFalse(none.isDrawn());
+        none.close();
     }
 
     /**
@@ -277,17 +290,17 @@ final class SightTest
         final Match match = arena.getMatch();
         final long farm = arena.building(Kind.GRAVEYARD, 2, (int) MIDDLE + 3, (int) MIDDLE);
         final long guard = arena.unit(Kind.SKELETON_GUARD, 2, MIDDLE + 3.0, MIDDLE - 1.0);
-        assertFalse(Selection.isSeen(match, 1, farm));
+        assertFalse(Picking.isSeen(match, 1, farm));
         final long raider = arena.unit(Kind.GOBLIN_RAIDER, 1, MIDDLE, MIDDLE);
         arena.run(LOOK);
-        assertTrue(Selection.isSeen(match, 1, farm));
-        assertTrue(Selection.isSeen(match, 1, guard));
+        assertTrue(Picking.isSeen(match, 1, farm));
+        assertTrue(Picking.isSeen(match, 1, guard));
         match.getBoard().getPosition(raider).setPosition(MIDDLE - 20.0, MIDDLE);
         arena.run(LOOK);
-        assertTrue(Selection.isSeen(match, 1, farm));
+        assertTrue(Picking.isSeen(match, 1, farm));
         assertTrue(match.getSight().knows(1, match.getBoard().getBuilding(farm)));
-        assertFalse(Selection.isSeen(match, 1, guard));
-        assertTrue(Selection.isSeen(match, 2, farm));
+        assertFalse(Picking.isSeen(match, 1, guard));
+        assertTrue(Picking.isSeen(match, 2, farm));
     }
 
     /**
@@ -302,17 +315,17 @@ final class SightTest
             final Maps maps = fixtures.getMaps();
             final Match fogged = new Match(maps.play(maps.getCrossing()), Faction.GOBLINS, Faction.SKELETONS, 1L,
                                            Fog.FULL);
-            final int standing = fogged.getRealm().getWoods().getStanding();
-            final CostField first = fogged.getRealm().getHomes().getTrees(1);
+            final int standing = Fixtures.countTrees(fogged);
+            final CostField first = fogged.getRealm().getFields().getTrees(1);
             final int known = first.getSourceCount();
             assertTrue(known > 0 && known < standing, Integer.toString(known));
-            assertTrue(fogged.getRealm().getHomes().getTrees(2).getSourceCount() > 0);
+            assertTrue(fogged.getRealm().getFields().getTrees(2).getSourceCount() > 0);
             final Level start = fogged.getLevel();
             assertFalse(first.isReached(start.getStartX(2), start.getStartY(2) - 1)
                         && first.getCost(start.getStartX(2), start.getStartY(2) - 1) < 2);
             fogged.close();
             final Match open = new Match(maps.play(maps.getCrossing()), Faction.GOBLINS, Faction.SKELETONS, 1L);
-            assertEquals(standing, open.getRealm().getHomes().getTrees(1).getSourceCount());
+            assertEquals(standing, open.getRealm().getFields().getTrees(1).getSourceCount());
             open.close();
         }
     }
@@ -337,16 +350,16 @@ final class SightTest
             final Transformable position = match.getBoard().getPosition(id);
             final float left = Minimap.toFrameX(position.getX()) - 1;
             final float top = Minimap.toFrameY(position.getY()) - 1;
-            final boolean own = match.getBoard().getUnit(id).getSide() == PlayScene.PLAYER;
+            final boolean own = match.getBoard().getUnit(id).getSide() == Match.PLAYER;
             assertEquals(own,
                          frame.stream()
-                              .anyMatch(entry -> entry.getLayer() == Minimap.MARK_LAYER
+                              .anyMatch(entry -> entry.getLayer() == Paint.MINIMAP_MARK_LAYER
                                                  && entry.getX() == left
                                                  && entry.getY() == top));
         }
         assertTrue(frame.stream()
-                        .anyMatch(entry -> entry.getLayer() == Minimap.MARK_LAYER
-                                           && entry.getTint() == Minimap.getColor(PlayScene.COMPUTER)));
+                        .anyMatch(entry -> entry.getLayer() == Paint.MINIMAP_MARK_LAYER
+                                           && entry.getTint() == Paint.sideColor(Match.COMPUTER)));
         final Veil fog = scene.getView().getVeil();
         assertFalse(fog.getShroud().isEmpty(match.getLevel().getStartX(2), match.getLevel().getStartY(2)));
         assertTrue(fog.getShroud().isEmpty(match.getLevel().getStartX(1), match.getLevel().getStartY(1)));

@@ -81,29 +81,30 @@ final class WireTest
     @Test
     void testCommand()
     {
-        final Command build = roundTrip(Command.TYPE,
-                                        new Command(OrderType.BUILD, new int[]
-                                        {
-                                            3, 300, 70_000
-                                        }, 12.5, 7.0, Command.NONE, Kind.WAR_CAMP));
+        final OrderMessage build = roundTrip(OrderMessage.TYPE,
+                                             new OrderMessage(OrderType.BUILD, new int[]
+                                             {
+                                                 3, 300, 70_000
+                                             }, 12.5, 7.0, OrderMessage.NONE, Kind.WAR_CAMP));
         assertEquals(OrderType.BUILD, build.getType());
         assertEquals(3, build.getCount());
         assertEquals(70_000, build.getUnit(2));
         assertEquals(12.5, build.getX());
         assertEquals(7.0, build.getY());
-        assertEquals(Command.NONE, build.getTarget());
+        assertEquals(OrderMessage.NONE, build.getTarget());
         assertEquals(Kind.WAR_CAMP, build.getKind());
-        final Command train = roundTrip(Command.TYPE, new Command(OrderType.TRAIN, new int[0], 0.0, 0.0, 9, null));
+        final OrderMessage train = roundTrip(OrderMessage.TYPE,
+                                             new OrderMessage(OrderType.TRAIN, new int[0], 0.0, 0.0, 9, null));
         assertEquals(9, train.getTarget());
         assertNull(train.getKind());
 
         final NetWriter writer = new NetWriter(CAPACITY);
         writer.writeByte((byte) OrderType.values().length);
-        assertTrue(fails(Command.TYPE, writer));
+        assertTrue(fails(OrderMessage.TYPE, writer));
         writer.clear();
         writer.writeByte((byte) 0);
-        writer.writeVarInt(Command.MAX_UNITS + 1);
-        assertTrue(fails(Command.TYPE, writer));
+        writer.writeVarInt(OrderMessage.MAX_UNITS + 1);
+        assertTrue(fails(OrderMessage.TYPE, writer));
         writer.clear();
         writer.writeByte((byte) 0);
         writer.writeVarInt(0);
@@ -111,7 +112,7 @@ final class WireTest
         writer.writeDouble(0.0);
         writer.writeVarInt(0);
         writer.writeByte((byte) 0);
-        assertTrue(fails(Command.TYPE, writer));
+        assertTrue(fails(OrderMessage.TYPE, writer));
     }
 
     /**

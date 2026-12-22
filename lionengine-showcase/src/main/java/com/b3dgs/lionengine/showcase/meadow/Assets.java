@@ -31,15 +31,14 @@ import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * The images and the level of the game, loaded once and shared by its scenes, and the resources they come from.
+ * The images and the level of the game, loaded once and shared by its scenes.
  *
  * <p>
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The sheets have cells of 32 by
  * 32 pixels, one meter: the tiles (the tileset file of the level, loaded with it), the fox, the monsters and the
  * items; the den is one cell of 64 by 96 pixels per look, a loop two cells of 128 by 120 pixels (its back and its
  * front, ADR-0312), the display icons 16 by 16, and the font is the proportional
- * file {@code fonts/proportional.fnt} (ADR-0195). The sky, the mountains, the hills, a line of far trees, the clouds
- * and the plain are the images of the background, the last two drawn in perspective (ADR-0301).
+ * file {@code fonts/proportional.fnt} (ADR-0195). The images of the background are loaded by {@link Backdrop}.
  * </p>
  *
  * <p>
@@ -50,20 +49,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  */
 final class Assets
 {
-    /** Sky. */
-    static final ResourceKey SKY = new ResourceKey("images/sky.png");
-    /** Far mountains. */
-    static final ResourceKey MOUNTAINS = new ResourceKey("images/mountains.png");
-    /** Green hills. */
-    static final ResourceKey HILLS = new ResourceKey("images/hills.png");
-    /** Line of far trees along the horizon. */
-    static final ResourceKey GROVE = new ResourceKey("images/grove.png");
-    /** Plain under the horizon, drawn in perspective: a meadow, then a river. */
-    static final ResourceKey PLAIN = new ResourceKey("images/plain.png");
     /** White, tinted for the flash and the band of the display. */
     static final ResourceKey WHITE = new ResourceKey("images/white.png");
-    /** Tiles image, the image of the tileset of the level. */
-    static final ResourceKey TILES_IMAGE = new ResourceKey("images/tiles.png");
     /** Fox image. */
     static final ResourceKey FOX_IMAGE = new ResourceKey("images/fox.png");
     /** Fox sheet. */
@@ -88,8 +75,6 @@ final class Assets
     static final ResourceKey LOOP_IMAGE = new ResourceKey("images/loop.png");
     /** Loop sheet. */
     static final ResourceKey LOOP = new ResourceKey("sheets/loop");
-    /** Clouds, drawn in perspective: the far ones on the first rows. */
-    static final ResourceKey CLOUDS = new ResourceKey("images/clouds.png");
     /** Display icons image. */
     static final ResourceKey ICONS_IMAGE = new ResourceKey("images/icons.png");
     /** Display icons sheet. */
@@ -130,8 +115,6 @@ final class Assets
     static final int LOOP_WIDTH = 128;
     /** Height of a loop, in pixels: its ring standing on the bottom. */
     static final int LOOP_HEIGHT = 120;
-    /** Radius of the track of the loop drawn, the inner edge of its ring, in meters (56 pixels). */
-    static final double LOOP_RADIUS = 1.75;
 
     /** Width of the den, in pixels. */
     private static final int DEN_WIDTH = 64;
@@ -152,14 +135,10 @@ final class Assets
         return PackagedResources.create(Assets.class);
     }
 
-    /** The resources of the game. */
-    private final Resources resources;
     /** The level. */
     private final Level level;
     /** Sheets of the game. */
     private final SheetGroup sheets;
-    /** Background images: sky, mountains, hills, far trees, clouds, plain. */
-    private final Image[] layers;
     /** Flash of the screen. */
     private final ScreenFlash flash;
     /** White. */
@@ -193,7 +172,6 @@ final class Assets
      */
     Assets(Resources resources, TextureStore textures)
     {
-        this.resources = resources;
         cache = new ImageCache(resources, textures);
         sheets = new SheetGroup(cache);
         level = Level.load(resources, sheets);
@@ -208,15 +186,6 @@ final class Assets
         sparkleSheet = sheets.add(SPARKLES, SPARKLES_IMAGE, new SheetGrid(SPARKLE, SPARKLE));
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
         bitmapFont.setLayer(TEXT_LAYER);
-        layers = new Image[]
-        {
-            cache.load(SKY),
-            cache.load(MOUNTAINS),
-            cache.load(HILLS),
-            cache.load(GROVE),
-            cache.load(CLOUDS),
-            cache.load(PLAIN)
-        };
         whiteImage = cache.load(WHITE);
         flash = new ScreenFlash(textures);
     }
@@ -228,22 +197,8 @@ final class Assets
     {
         level.getMap().close();
         sheets.release();
-        for (final Image layer : layers)
-        {
-            layer.release();
-        }
         whiteImage.release();
         flash.close();
-    }
-
-    /**
-     * Returns the resources of the game, the files of the background and of the particles are read from.
-     *
-     * @return The resources.
-     */
-    Resources getResources()
-    {
-        return resources;
     }
 
     /**
@@ -346,18 +301,6 @@ final class Assets
     SpriteSheet getSparkles()
     {
         return sparkleSheet;
-    }
-
-    /**
-     * Returns an image of the background.
-     *
-     * @param index {@code 0} the sky, {@code 1} the mountains, {@code 2} the hills, {@code 3} the far trees,
-     *            {@code 4} the clouds, {@code 5} the plain.
-     * @return The image.
-     */
-    Image getLayer(int index)
-    {
-        return layers[index];
     }
 
     /**

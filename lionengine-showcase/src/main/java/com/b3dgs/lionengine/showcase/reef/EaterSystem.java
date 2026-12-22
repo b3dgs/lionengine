@@ -61,13 +61,12 @@ final class EaterSystem implements GameSystem
     /**
      * Creates the system.
      *
-     * @param round The round.
-     * @param cast The actors.
+     * @param round The round, whose cast is created.
      */
-    EaterSystem(Round round, Cast cast)
+    EaterSystem(Round round)
     {
         this.round = round;
-        this.cast = cast;
+        cast = round.getCast();
         query = cast.getWorld().createQuery(new TraitStorage<?>[]
         {
             cast.getWalkers(), cast.getEaters()

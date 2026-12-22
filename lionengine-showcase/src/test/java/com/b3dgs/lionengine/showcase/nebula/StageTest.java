@@ -121,7 +121,7 @@ final class StageTest
      */
     private Transformable moth()
     {
-        return stage.getSky().getPosition(stage.getSky().getMoth());
+        return stage.getSky().getMothPosition();
     }
 
     /**
@@ -274,19 +274,19 @@ final class StageTest
         for (int i = 0; i < SECOND && stage.getScore() == 0; i++)
         {
             steps(1);
-            bursts = stage.getBurstCount();
+            bursts = stage.getBursts().getCount();
         }
 
         assertEquals(Kind.PEBBLE.getPoints(), stage.getScore());
         assertEquals(1, bursts);
-        assertEquals(x, stage.getBurstX(0), DELTA);
-        assertEquals(moth().getY(), stage.getBurstY(0), DELTA);
-        assertEquals(Kind.PEBBLE.getSize() * 2.0, stage.getBurstSize(0), DELTA);
+        assertEquals(x, stage.getBursts().getX(0), DELTA);
+        assertEquals(moth().getY(), stage.getBursts().getY(0), DELTA);
+        assertEquals(Kind.PEBBLE.getSize() * 2.0, stage.getBursts().getSize(0), DELTA);
         assertNotEquals(0, seen & Stage.EVENT_BURST);
         steps(1);
         assertEquals(1, foes());
         assertEquals(0, count(Sky.BOLT_LAYER));
-        assertEquals(0, stage.getBurstCount());
+        assertEquals(0, stage.getBursts().getCount());
     }
 
     /**
@@ -682,7 +682,6 @@ final class StageTest
     @Test
     void testPatterns()
     {
-        assertEquals(1, Weapon.BOLT.getCount(1));
         assertTrue(Weapon.SPREAD.getRange() < Weapon.BOLT.getRange());
         assertTrue(Weapon.SPREAD.getReload() > Weapon.BOLT.getReload());
         assertTrue(Weapon.AROUND.getDamage() > Weapon.BOLT.getDamage());

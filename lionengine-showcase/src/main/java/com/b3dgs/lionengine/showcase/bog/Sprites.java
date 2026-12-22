@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
@@ -38,21 +39,15 @@ final class Sprites
     {
         "side1", "side2"
     };
-    /** The sheet of the buildings of each faction, by the ordinal of the faction. */
+    /** The name of the sheet of the buildings of each faction, by the ordinal of the faction. */
     private static final String[] BUILDING_NAMES =
     {
-        "sheets/goblin_buildings.json", "sheets/skeleton_buildings.json"
+        "goblin_buildings", "skeleton_buildings"
     };
-    /** Start of the key of the sheet of a unit. */
+    /** Start of the key of a sheet. */
     private static final String SHEETS = "sheets/";
     /** End of the key of a sheet. */
     private static final String JSON = ".json";
-    /** The index of the icons among the other sheets. */
-    private static final int ICONS = 3;
-    /** The index of the white pixel among the other sheets. */
-    private static final int SPECK_SHEET = 4;
-    /** Index of the sheet of the shots among the others. */
-    private static final int SHOTS_SHEET = 5;
     /** The image of the white pixel of the particles. */
     private static final ResourceKey SPECK = new ResourceKey("images/speck.png");
     /** The id of the sheet of the white pixel. */
@@ -61,45 +56,35 @@ final class Sprites
     private static final SheetGrid SPECK_GRID = new SheetGrid(1, 1, 1, 1, 0, 0);
 
     /**
-     * Loads the sheets and bakes the team colors, on the thread that owns the cache.
+     * Loads a sheet.
      *
-     * @param resources The resources of the game.
+     * @param loader The loader.
      * @param sheets The sheet group of the game.
-     * @param cache The image cache of the game.
-     * @return The sprites.
+     * @param name The name of its file.
+     * @return The sheet.
      */
-    static Sprites load(Resources resources, SheetGroup sheets, ImageCache cache)
+    private static SpriteSheet load(SheetLoader loader, SheetGroup sheets, String name)
     {
-        final SheetLoader loader = new SheetLoader(resources);
-        final Kind[] kinds = Kind.values();
-        final SpriteSheet[] units = new SpriteSheet[kinds.length];
-        final Image[] unitImages = new Image[kinds.length * Side.COUNT];
-        for (final Kind kind : kinds)
-        {
-            if (kind.isUnit())
-            {
-                units[kind.ordinal()] = loader.load(sheets, new ResourceKey(SHEETS + kind.getId() + JSON));
-                bake(cache, units[kind.ordinal()], unitImages, kind.ordinal() * Side.COUNT);
-            }
-        }
-        final Faction[] factions = Faction.values();
-        final SpriteSheet[] buildings = new SpriteSheet[factions.length];
-        final Image[] buildingImages = new Image[factions.length * Side.COUNT];
-        for (final Faction faction : factions)
-        {
-            buildings[faction.ordinal()] = loader.load(sheets, new ResourceKey(BUILDING_NAMES[faction.ordinal()]));
-            bake(cache, buildings[faction.ordinal()], buildingImages, faction.ordinal() * Side.COUNT);
-        }
-        final SpriteSheet[] others =
-        {
-            loader.load(sheets, new ResourceKey("sheets/mine.json")),
-            loader.load(sheets, new ResourceKey("sheets/cursor.json")),
-            loader.load(sheets, new ResourceKey("sheets/marks.json")),
-            loader.load(sheets, new ResourceKey("sheets/icons.json")),
-            sheets.add(SPECK_ID, SPECK, SPECK_GRID),
-            loader.load(sheets, new ResourceKey("sheets/shots.json"))
-        };
-        return new Sprites(units, unitImages, buildings, buildingImages, others);
+        return loader.load(sheets, new ResourceKey(SHEETS + name + JSON));
+    }
+
+    /**
+     * Adds a cell of a sheet, read in an image laid out as the sheet, such as its image in the colors of a side.
+     *
+     * @param commands The command buffer.
+     * @param sheet The sheet.
+     * @param image The image.
+     * @param cell The cell.
+     * @return The command buffer, on the cell added.
+     */
+    static CommandBuffer draw(CommandBuffer commands, SpriteSheet sheet, Image image, int cell)
+    {
+        final Image laid = sheet.getImage();
+        return commands.add(image.getTexture(),
+                            sheet.getCellX(cell) - laid.getTextureX() + image.getTextureX(),
+                            sheet.getCellY(cell) - laid.getTextureY() + image.getTextureY(),
+                            sheet.getCellWidth(),
+                            sheet.getCellHeight());
     }
 
     /**
@@ -120,36 +105,52 @@ final class Sprites
     }
 
     /** The sheet of each unit, by the ordinal of its kind. */
-    private final SpriteSheet[] units;
+    private final SpriteSheet[] units = new SpriteSheet[Kind.values().length];
     /** The baked images of each unit, by the ordinal of its kind, then its side. */
-    private final Image[] unitImages;
-    /** The sheet of the buildings of each faction. */
-    private final SpriteSheet[] buildings;
+    private final Image[] unitImages = new Image[units.length * Side.COUNT];
+    /** The name of the sheet of the buildings of each faction. */
+    private final SpriteSheet[] buildings = new SpriteSheet[BUILDING_NAMES.length];
     /** The baked images of the buildings of each faction, then the side. */
-    private final Image[] buildingImages;
-    /** The mine, the cursor and the marks. */
-    private final SpriteSheet[] others;
+    private final Image[] buildingImages = new Image[buildings.length * Side.COUNT];
+    /** The mine. */
+    private final SpriteSheet mine;
+    /** The cursor. */
+    private final SpriteSheet cursor;
+    /** The selection marks. */
+    private final SpriteSheet marks;
+    /** The white pixel of the particles. */
+    private final SpriteSheet speckSheet;
+    /** The shots. */
+    private final SpriteSheet shots;
 
     /**
-     * Creates the sprites.
+     * Loads the sheets and bakes the team colors, on the thread that owns the cache.
      *
-     * @param units The sheet of each unit.
-     * @param unitImages The baked images of each unit.
-     * @param buildings The sheet of the buildings of each faction.
-     * @param buildingImages The baked images of the buildings.
-     * @param others The mine, the cursor and the marks.
+     * @param resources The resources of the game.
+     * @param sheets The sheet group of the game.
+     * @param cache The image cache of the game.
      */
-    private Sprites(SpriteSheet[] units,
-                    Image[] unitImages,
-                    SpriteSheet[] buildings,
-                    Image[] buildingImages,
-                    SpriteSheet[] others)
+    Sprites(Resources resources, SheetGroup sheets, ImageCache cache)
     {
-        this.units = units;
-        this.unitImages = unitImages;
-        this.buildings = buildings;
-        this.buildingImages = buildingImages;
-        this.others = others;
+        final SheetLoader loader = new SheetLoader(resources);
+        for (final Kind kind : Kind.values())
+        {
+            if (kind.isUnit())
+            {
+                units[kind.ordinal()] = load(loader, sheets, kind.getId());
+                bake(cache, units[kind.ordinal()], unitImages, kind.ordinal() * Side.COUNT);
+            }
+        }
+        for (final Faction faction : Faction.values())
+        {
+            buildings[faction.ordinal()] = load(loader, sheets, BUILDING_NAMES[faction.ordinal()]);
+            bake(cache, buildings[faction.ordinal()], buildingImages, faction.ordinal() * Side.COUNT);
+        }
+        mine = load(loader, sheets, "mine");
+        cursor = load(loader, sheets, "cursor");
+        marks = load(loader, sheets, "marks");
+        speckSheet = sheets.add(SPECK_ID, SPECK, SPECK_GRID);
+        shots = load(loader, sheets, "shots");
     }
 
     /**
@@ -205,7 +206,7 @@ final class Sprites
      */
     SpriteSheet getMine()
     {
-        return others[0];
+        return mine;
     }
 
     /**
@@ -215,7 +216,7 @@ final class Sprites
      */
     SpriteSheet getCursor()
     {
-        return others[1];
+        return cursor;
     }
 
     /**
@@ -225,17 +226,7 @@ final class Sprites
      */
     SpriteSheet getMarks()
     {
-        return others[2];
-    }
-
-    /**
-     * Returns the sheet of the resource icons: gold, wood, food.
-     *
-     * @return The sheet.
-     */
-    SpriteSheet getIcons()
-    {
-        return others[ICONS];
+        return marks;
     }
 
     /**
@@ -245,7 +236,7 @@ final class Sprites
      */
     SpriteSheet getSpeck()
     {
-        return others[SPECK_SHEET];
+        return speckSheet;
     }
 
     /**
@@ -255,7 +246,7 @@ final class Sprites
      */
     SpriteSheet getShots()
     {
-        return others[SHOTS_SHEET];
+        return shots;
     }
 
     /**

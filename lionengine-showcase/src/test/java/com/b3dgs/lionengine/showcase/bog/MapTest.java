@@ -89,7 +89,7 @@ final class MapTest
 
     /**
      * Checks a map: its size, a cell holding at most one of the water, the crags and the forest, the mirror of its
-     * layers, its starts and its mines, and the checks of its survey.
+     * layers, its starts and its mines, and the checks of a map.
      *
      * @param level The map.
      */
@@ -116,21 +116,21 @@ final class MapTest
         final int hall = Kind.GREAT_HUT.getSize();
         assertEquals(Level.SIZE - hall - level.getStartX(1), level.getStartX(2));
         assertEquals(Level.SIZE - hall - level.getStartY(1), level.getStartY(2));
-        final List<Spot> mines = level.getMines();
+        final List<MineSpot> mines = level.getMines();
         assertEquals(Side.COUNT * 2, mines.size());
-        for (final Spot mine : mines)
+        for (final MineSpot mine : mines)
         {
-            assertTrue(mines.contains(new Spot(Level.SIZE - Mine.SIZE - mine.x(),
-                                               Level.SIZE - Mine.SIZE - mine.y(),
-                                               mine.gold())));
+            assertTrue(mines.contains(new MineSpot(Level.SIZE - Mine.SIZE - mine.x(),
+                                                   Level.SIZE - Mine.SIZE - mine.y(),
+                                                   mine.gold())));
         }
         assertEquals(2L, mines.stream().filter(mine -> mine.gold() == START_GOLD).count());
         assertEquals(2L, mines.stream().filter(mine -> mine.gold() == MIDDLE_GOLD).count());
-        final Survey survey = Fixtures.survey(level);
-        assertNull(survey.findProblem());
+        final MapCheck check = Fixtures.check(level);
+        assertNull(check.findProblem());
         for (int side = 1; side <= Side.COUNT; side++)
         {
-            assertTrue(survey.countTrees(side) >= Survey.TREES_MIN);
+            assertTrue(check.countTrees(side) >= MapCheck.TREES_MIN);
         }
     }
 

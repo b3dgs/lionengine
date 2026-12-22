@@ -39,43 +39,36 @@ final class RoundTest
     private static final double STEP = 1.0 / 60.0;
     /** Seed of the games. */
     private static final long SEED = 3L;
+    /** Options of a game with the default settings. */
+    private static final RoundOptions DEFAULTS = options(Side.PUFFER,
+                                                         1,
+                                                         Tuning.DEFAULT_HUNTERS,
+                                                         Tuning.DEFAULT_LIVES);
 
     /**
-     * Creates the settings of a game.
+     * Creates the options of a game on the first maze, at the normal difficulty.
      *
-     * @param reverse {@code true} for the reverse mode.
+     * @param side The side of the players.
      * @param players The number of players.
      * @param hunters The number of jellies.
-     * @return The settings.
+     * @param lives The lives.
+     * @return The options.
      */
-    private static Settings settings(boolean reverse, int players, int hunters)
+    private static RoundOptions options(Side side, int players, int hunters, int lives)
     {
-        final Settings settings = new Settings();
-        if (reverse)
-        {
-            settings.cycleSide(1);
-        }
-        if (players == 2)
-        {
-            settings.cyclePlayers(1);
-        }
-        while (settings.getHunters() != hunters)
-        {
-            settings.cycleHunters(1);
-        }
-        return settings;
+        return new RoundOptions(players, side, hunters, 0, Difficulty.NORMAL, lives);
     }
 
     /**
      * Starts a game and waits for the end of the ready message.
      *
-     * @param settings The settings.
+     * @param options The options of the game.
      * @return The round, playing.
      */
-    private static Round play(Settings settings)
+    private static Round play(RoundOptions options)
     {
         final Round round = new Round();
-        round.start(settings, SEED);
+        round.start(options, SEED);
         assertEquals(RoundState.READY, round.getState());
         steps(round, Tuning.READY_TIME + STEP);
         assertEquals(RoundState.PLAYING, round.getState());
@@ -166,17 +159,17 @@ final class RoundTest
     }
 
     /**
-     * A game starts on the first maze with every pearl, the lives of the settings, the start event, then plays.
+     * A game starts on the first maze with every pearl, the lives of the options, the start event, then plays.
      */
     @Test
     void testStart()
     {
         final Round round = new Round();
-        round.start(new Settings(), SEED);
+        round.start(DEFAULTS, SEED);
         round.update(STEP);
 
         assertEquals(Round.EVENT_START, round.getEvents() & Round.EVENT_START);
-        assertEquals("CORAL", round.getMaze().getName());
+        assertEquals("maze.coral", round.getMaze().getKey());
         assertEquals(1, round.getLevel());
         assertEquals(Tuning.DEFAULT_LIVES, round.getLives());
         assertEquals(1.0, round.getLevelFactor(), 0.0);
@@ -194,7 +187,7 @@ final class RoundTest
     @Test
     void testPearls()
     {
-        final Round round = play(new Settings());
+        final Round round = play(DEFAULTS);
         final int pearls = count(round);
         round.setIntent(0, Direction.LEFT);
         round.update(STEP);
@@ -216,7 +209,7 @@ final class RoundTest
     @Test
     void testStarAndGulps()
     {
-        final Round round = play(settings(false, 1, 2));
+        final Round round = play(options(Side.PUFFER, 1, 2, Tuning.DEFAULT_LIVES));
         final long eater = eater(round);
         int star = 0;
         while (!round.getStars()[star])
@@ -259,10 +252,7 @@ final class RoundTest
     @Test
     void testCatchAndOver()
     {
-        final Settings settings = settings(false, 1, 1);
-        settings.cycleLives(-1);
-        settings.cycleLives(-1);
-        final Round round = play(settings);
+        final Round round = play(options(Side.PUFFER, 1, 1, 1));
         final long eater = eater(round);
         final int tile = round.getCast().getWalkers().get(eater).getTile();
         place(round, hunter(round, 0), tile);
@@ -275,7 +265,7 @@ final class RoundTest
         assertEquals(0, round.getLives());
         assertTrue(round.getClock() > 0.0);
 
-        assertEquals(Round.EVENT_OVER, steps(round, Tuning.CAUGHT_TIME + STEP) & Round.EVENT_OVER);
+        steps(round, Tuning.CAUGHT_TIME + STEP);
         assertEquals(RoundState.OVER, round.getState());
         steps(round, 1.0);
         assertEquals(RoundState.OVER, round.getState());
@@ -287,7 +277,7 @@ final class RoundTest
     @Test
     void testRestart()
     {
-        final Round round = play(settings(false, 1, 1));
+        final Round round = play(options(Side.PUFFER, 1, 1, Tuning.DEFAULT_LIVES));
         final long eater = eater(round);
         place(round, hunter(round, 0), round.getCast().getWalkers().get(eater).getTile());
         steps(round, STEP);
@@ -305,7 +295,7 @@ final class RoundTest
     @Test
     void testNextLevel()
     {
-        final Round round = play(settings(false, 1, 1));
+        final Round round = play(options(Side.PUFFER, 1, 1, Tuning.DEFAULT_LIVES));
         final long eater = eater(round);
         final int tile = round.getCast().getWalkers().get(eater).getTile() - 1;
         Arrays.fill(round.getPearls(), false);
@@ -319,7 +309,7 @@ final class RoundTest
         assertEquals(RoundState.CLEARED, round.getState());
         steps(round, Tuning.CLEARED_TIME + STEP);
         assertEquals(2, round.getLevel());
-        assertEquals("WRECK", round.getMaze().getName());
+        assertEquals("maze.wreck", round.getMaze().getKey());
         assertTrue(round.getLevelFactor() > 1.0);
         assertTrue(count(round) > 150);
     }
@@ -331,7 +321,7 @@ final class RoundTest
     @Test
     void testHunters()
     {
-        final Round round = play(settings(false, 1, Tuning.MAX_HUNTERS));
+        final Round round = play(options(Side.PUFFER, 1, Tuning.MAX_HUNTERS, Tuning.DEFAULT_LIVES));
         round.getCast().getCollidables().get(eater(round)).setLayer(0);
         steps(round, Tuning.SCATTER_TIME + STEP);
         assertFalse(round.isScatter());
@@ -351,7 +341,7 @@ final class RoundTest
     @Test
     void testTwoPlayers()
     {
-        final Round round = play(settings(false, 2, 1));
+        final Round round = play(options(Side.PUFFER, 2, 1, Tuning.DEFAULT_LIVES));
         final Cast cast = round.getCast();
         assertEquals(2, cast.getEaterQuery().getCount());
         round.setIntent(1, Direction.RIGHT);
@@ -369,10 +359,7 @@ final class RoundTest
     @Test
     void testReverseCatch()
     {
-        final Settings settings = settings(true, 1, 1);
-        settings.cycleLives(-1);
-        settings.cycleLives(-1);
-        final Round round = play(settings);
+        final Round round = play(options(Side.JELLY, 1, 1, 1));
         assertTrue(round.isReverse());
         final long eater = eater(round);
         final long jelly = hunter(round, 0);
@@ -399,10 +386,7 @@ final class RoundTest
     @Test
     void testSpectator()
     {
-        final Settings settings = settings(false, 2, 2);
-        settings.cycleSide(-1);
-        assertEquals(Side.SPECTATOR, settings.getSide());
-        final Round round = play(settings);
+        final Round round = play(options(Side.SPECTATOR, 2, 2, Tuning.DEFAULT_LIVES));
         assertTrue(round.isReverse());
         assertTrue(round.isSpectator());
         assertEquals(0, round.getPlayers());
@@ -433,7 +417,7 @@ final class RoundTest
     @Test
     void testReverseGulpAndEscape()
     {
-        final Round round = play(settings(true, 1, 1));
+        final Round round = play(options(Side.JELLY, 1, 1, Tuning.DEFAULT_LIVES));
         final long eater = eater(round);
         final long jelly = hunter(round, 0);
         round.getCast().getHunters().get(jelly).restart(HunterMode.SCARED);
@@ -445,9 +429,8 @@ final class RoundTest
         Arrays.fill(round.getPearls(), false);
         Arrays.fill(round.getStars(), false);
         round.getPearls()[round.getCast().getWalkers().get(eater).getNext()] = true;
-        final int events = steps(round, 1.0);
+        steps(round, 1.0);
 
-        assertEquals(Round.EVENT_OVER, events & Round.EVENT_OVER);
         assertEquals(RoundState.OVER, round.getState());
     }
 
@@ -457,7 +440,7 @@ final class RoundTest
     @Test
     void testComputerPuffer()
     {
-        final Round round = play(settings(true, 1, 1));
+        final Round round = play(options(Side.JELLY, 1, 1, Tuning.DEFAULT_LIVES));
         final int pearls = count(round);
         steps(round, 2.0);
         assertTrue(count(round) < pearls - 5);
@@ -476,16 +459,19 @@ final class RoundTest
     }
 
     /**
-     * A random maze is chosen by the settings.
+     * A random maze is chosen by the options.
      */
     @Test
     void testRandomMaze()
     {
-        final Settings settings = new Settings();
-        settings.cycleMaze(-1);
-        final Round round = play(settings);
+        final Round round = play(new RoundOptions(1,
+                                                  Side.PUFFER,
+                                                  Tuning.DEFAULT_HUNTERS,
+                                                  MazeLayouts.RANDOM,
+                                                  Difficulty.NORMAL,
+                                                  Tuning.DEFAULT_LIVES));
 
-        assertEquals(MazeLayouts.RANDOM, round.getMaze().getName());
+        assertEquals("maze.random", round.getMaze().getKey());
         assertEquals(Difficulty.NORMAL, round.getDifficulty());
     }
 }

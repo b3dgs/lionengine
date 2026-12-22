@@ -101,7 +101,7 @@ final class DebugTest
         renderer = new RecordingBackend();
         platform.attach(renderer);
         log.setLevel(LogLevel.INFO);
-        game = FoxHop.create(platform, renderer, () -> now[0], log, debug);
+        game = FoxHop.create(platform, renderer, () -> now[0], log, debug, false);
         game.start();
         frames(2);
         tap(Key.ENTER);

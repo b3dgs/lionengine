@@ -42,15 +42,13 @@ final class Chore
     static final int BUILD = 2;
     /** No cell. */
     static final int NO_CELL = -1;
-    /** No object. */
-    static final long NO_TARGET = -1L;
 
     /** What is carried. */
     private Load load = Load.NONE;
     /** How much is carried. */
     private int amount;
-    /** The mine or the site worked at, {@link #NO_TARGET} if none. */
-    private long target = NO_TARGET;
+    /** The mine or the site worked at, {@link Board#NONE} if none. */
+    private long target = Board.NONE;
     /** The tree worked at, {@code y * width + x}, {@link #NO_CELL} if none. */
     private int cell = NO_CELL;
     /** The phase. */
@@ -97,7 +95,7 @@ final class Chore
     {
         load = Load.NONE;
         amount = 0;
-        target = NO_TARGET;
+        target = Board.NONE;
         cell = NO_CELL;
         phase = APPROACH;
         time = 0.0;
@@ -116,7 +114,7 @@ final class Chore
     void aimTree(int tree, int attempts)
     {
         cell = tree;
-        target = NO_TARGET;
+        target = Board.NONE;
         tries = attempts;
         startApproach();
     }
@@ -274,7 +272,7 @@ final class Chore
     /**
      * Returns the mine or the site worked at.
      *
-     * @return The object, {@link #NO_TARGET} if none.
+     * @return The object, {@link Board#NONE} if none.
      */
     long getTarget()
     {

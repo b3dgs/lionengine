@@ -109,8 +109,8 @@ final class LiveEditing implements Editing
         this.frontEnd = frontEnd;
         files = new LiveFiles(game.getResources(), log);
         objects = files.createObjects();
-        level = new LiveLevel(game.getAssets().getLevel(), Level.MEADOW, files, game.getResources());
-        objects.setLevel(Level.MEADOW, LiveLevel.createDefinitions());
+        level = new LiveLevel(game.getAssets().getLevel(), Level.MEADOW, game.getResources(), files::rebind);
+        objects.setLevel(Level.MEADOW, LevelKinds.createDefinitions());
         theme = new UiTheme(game.getAssets().getFont());
     }
 
@@ -148,7 +148,7 @@ final class LiveEditing implements Editing
                                game.getBackdrop().getBackground(),
                                game.getRaster().getWater());
                 level.register(editor);
-                files.bind(editor, stage.getActors());
+                files.bind(editor, stage.getLevel(), stage.getActors());
                 level.bind(stage.getActors());
                 startAttach();
             }
@@ -177,7 +177,7 @@ final class LiveEditing implements Editing
                 attach.update();
             }
             final Actors actors = stage.getActors();
-            files.bind(editor, actors);
+            files.bind(editor, stage.getLevel(), actors);
             level.bind(actors);
             final boolean held = frontEnd == LiveFrontEnd.TOUCH
                                  && gesture.update(game.getInput(), game.getControls().getTouch(), seconds);

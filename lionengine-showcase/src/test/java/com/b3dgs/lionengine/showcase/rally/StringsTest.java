@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.Language;
+import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -86,14 +87,14 @@ final class StringsTest
         for (final Language language : Language.values())
         {
             strings.setLanguage(language);
-            for (final MenuOption option : MenuOption.values())
+            for (final MenuOption<Game> option : Options.all())
             {
-                assertFalse(option.getLabel(game).isEmpty(), option.name());
+                assertFalse(option.getLabel(game).isEmpty(), option.label());
                 option.getValue(game);
             }
-            for (final Page page : Page.values())
+            for (final String heading : MenuScene.HEADINGS)
             {
-                assertFalse(page.getHeading(game).isEmpty(), page.name());
+                assertFalse(strings.get(heading).isEmpty(), heading);
             }
             for (final Enum<?>[] choices : CHOICES)
             {

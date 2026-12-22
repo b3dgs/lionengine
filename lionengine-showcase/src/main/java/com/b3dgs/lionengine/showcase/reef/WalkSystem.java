@@ -25,9 +25,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * collisions. Slot {@value #SLOT}, the movement slot of ADR-0034; the standard movement is not used.
  *
  * <p>
- * A walk is exact and the same at any step: the distance of the step is spent tile by tile, with a decision at each
- * center crossed. A walker leaving a tunnel on one side comes back on the other: its previous position is moved with
- * it, so the drawing does not sweep across the maze.
+ * A walker leaving a tunnel on one side comes back on the other: its previous position is moved with it, so the
+ * drawing does not sweep across the maze.
  * </p>
  */
 final class WalkSystem implements GameSystem
@@ -45,13 +44,12 @@ final class WalkSystem implements GameSystem
     /**
      * Creates the system.
      *
-     * @param round The round.
-     * @param cast The actors.
+     * @param round The round, whose cast is created.
      */
-    WalkSystem(Round round, Cast cast)
+    WalkSystem(Round round)
     {
         this.round = round;
-        this.cast = cast;
+        cast = round.getCast();
         query = cast.getWorld().createQuery(cast.getWalkers(), cast.getTransformables());
     }
 
@@ -63,7 +61,7 @@ final class WalkSystem implements GameSystem
         {
             final long id = query.getId(i);
             final Walker walker = cast.getWalkers().get(id);
-            walk(maze, walker, walker.getSpeed() * stepSeconds);
+            walker.walk(maze, walker.getSpeed() * stepSeconds);
             final Transformable transformable = cast.getTransformables().get(id);
             final double x = walker.getX();
             final double y = walker.getY();
@@ -72,64 +70,6 @@ final class WalkSystem implements GameSystem
             {
                 transformable.setPreviousPosition(x, y);
             }
-        }
-    }
-
-    /**
-     * Walks a distance.
-     *
-     * @param maze The maze.
-     * @param walker The walker.
-     * @param distance The distance, in tiles.
-     */
-    static void walk(Maze maze, Walker walker, double distance)
-    {
-        double left = distance;
-        boolean walking = true;
-        while (walking)
-        {
-            if (walker.getProgress() <= 0.0)
-            {
-                decide(maze, walker);
-            }
-            final Direction direction = walker.getDirection();
-            if (direction != Direction.NONE && walker.getWish() == direction.opposite())
-            {
-                walker.reverse();
-            }
-            final double remaining = 1.0 - walker.getProgress();
-            if (walker.getDirection() == Direction.NONE || left < remaining)
-            {
-                walker.setProgress(walker.getDirection() == Direction.NONE ? 0.0 : walker.getProgress() + left);
-                walking = false;
-            }
-            else
-            {
-                left -= remaining;
-                walker.setTile(Maze.step(walker.getTile(), walker.getDirection()));
-                walker.setProgress(0.0);
-            }
-        }
-    }
-
-    /**
-     * Chooses the direction at the center of a tile: the wish if its tile can be entered, else the same direction if
-     * it can, else a stop.
-     *
-     * @param maze The maze.
-     * @param walker The walker.
-     */
-    private static void decide(Maze maze, Walker walker)
-    {
-        final int tile = walker.getTile();
-        final Direction wish = walker.getWish();
-        if (wish != Direction.NONE && maze.canEnter(Maze.step(tile, wish), walker.isHouse()))
-        {
-            walker.setDirection(wish);
-        }
-        else if (!maze.canEnter(Maze.step(tile, walker.getDirection()), walker.isHouse()))
-        {
-            walker.setDirection(Direction.NONE);
         }
     }
 }

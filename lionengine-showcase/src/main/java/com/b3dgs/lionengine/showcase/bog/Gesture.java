@@ -25,8 +25,9 @@ package com.b3dgs.lionengine.showcase.bog;
  * A finger that touches down on the world, outside the panel and the top bar, waits. Lifted without moving more than
  * {@value #SLOP} pixels, it is a tap where it touched down: in a targeting of the panel, the order of the targeting
  * there (a move, a gather, an attack, an attack-move, a building placed); else on an own unit (the nearest own unit
- * within {@value #TAP} pixels of the finger), that unit selected, every own unit of its kind in view at the second of a
- * double tap; else with own units selected, the order of a right click there; else what a click selects there.
+ * within {@value Selection#TAP} pixels of the finger), that unit selected, every own unit of its kind in view at the
+ * second of a double tap; else with own units selected, the order of a right click there; else what a click selects
+ * there.
  * Moved more than {@value #SLOP} pixels before {@value #HOLD} s, it drags the view, the world following the finger
  * until it is lifted. Held {@value #HOLD} s without moving, then moved, it draws a selection box from where it touched
  * down, selected at the release. A finger that touches down on the panel, the top bar or the minimap is theirs until it
@@ -35,25 +36,10 @@ package com.b3dgs.lionengine.showcase.bog;
  */
 final class Gesture
 {
-    /** Distance from a finger to the middle of the body of an own unit that a tap selects, in pixels. */
-    static final double TAP = 10.0;
     /** Move of a finger that ends a tap, in pixels. */
     static final double SLOP = 6.0;
     /** Time a still finger is held before a move draws a box, in seconds. */
     static final double HOLD = 0.4;
-
-    /** No finger on the world. */
-    private static final int IDLE = 0;
-    /** A finger on the world, still and held less than {@value #HOLD} s. */
-    private static final int WAIT = 1;
-    /** A finger on the world, still and held {@value #HOLD} s or more. */
-    private static final int HELD = 2;
-    /** A finger dragging the view. */
-    private static final int DRAG = 3;
-    /** A finger drawing a selection box. */
-    private static final int BOX = 4;
-    /** A finger that touched down on the panel, the top bar or the minimap. */
-    private static final int AWAY = 5;
 
     /** The selection of the player. */
     private final Selection selection;
@@ -62,7 +48,7 @@ final class Gesture
     /** The scroll of the view. */
     private final Scroll scroll;
     /** The state of the finger. */
-    private int state = IDLE;
+    private State state = State.IDLE;
     /** Where the finger touched down, in pixels of the frame. */
     private double downX;
     /** Where the finger touched down, in pixels of the frame, Y down. */
@@ -93,7 +79,7 @@ final class Gesture
      */
     void reset()
     {
-        state = IDLE;
+        state = State.IDLE;
         selection.unpress();
     }
 
@@ -114,7 +100,7 @@ final class Gesture
         if (controls.wasPressed(Controls.CLICK))
         {
             final boolean world = !over && controls.isPointerInside() && Lens.isInside(x, y);
-            state = world ? WAIT : AWAY;
+            state = world ? State.WAIT : State.AWAY;
             downX = x;
             downY = y;
             lastX = x;
@@ -139,15 +125,15 @@ final class Gesture
      */
     private void lift(Match match, Lens lens)
     {
-        if (state == WAIT || state == HELD)
+        if (state == State.WAIT || state == State.HELD)
         {
             tap(match, lens);
         }
-        else if (state == BOX)
+        else if (state == State.BOX)
         {
             selection.drop(match, lens);
         }
-        state = IDLE;
+        state = State.IDLE;
     }
 
     /**
@@ -161,23 +147,23 @@ final class Gesture
     {
         duration += seconds;
         final boolean moved = Math.hypot(x - downX, y - downY) > SLOP;
-        if (state == WAIT && moved)
+        if (state == State.WAIT && moved)
         {
-            state = DRAG;
+            state = State.DRAG;
         }
-        else if (state == WAIT && duration >= HOLD)
+        else if (state == State.WAIT && duration >= HOLD)
         {
-            state = HELD;
+            state = State.HELD;
         }
-        else if (state == HELD && moved)
+        else if (state == State.HELD && moved)
         {
-            state = BOX;
+            state = State.BOX;
         }
-        if (state == DRAG)
+        if (state == State.DRAG)
         {
             scroll.drag(x - lastX, y - lastY);
         }
-        else if (state == BOX)
+        else if (state == State.BOX)
         {
             selection.stretch(downX, downY, x, y);
         }
@@ -207,18 +193,27 @@ final class Gesture
             }
             else
             {
-                selection.tap(match, lens, downX, downY);
+                selection.tapOther(match, lens, downX, downY);
             }
         }
     }
 
     /**
-     * Tells whether a finger draws a box or drags the view.
-     *
-     * @return {@code true} while a finger on the world drags the view or draws a box.
+     * What the finger does.
      */
-    boolean isMoving()
+    private enum State
     {
-        return state == DRAG || state == BOX;
+        /** No finger on the world. */
+        IDLE,
+        /** A finger on the world, still and held less than {@value Gesture#HOLD} s. */
+        WAIT,
+        /** A finger on the world, still and held {@value Gesture#HOLD} s or more. */
+        HELD,
+        /** A finger dragging the view. */
+        DRAG,
+        /** A finger drawing a selection box. */
+        BOX,
+        /** A finger that touched down on the panel, the top bar or the minimap. */
+        AWAY
     }
 }

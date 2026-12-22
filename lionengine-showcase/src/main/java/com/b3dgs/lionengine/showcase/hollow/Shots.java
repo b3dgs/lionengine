@@ -53,18 +53,6 @@ final class Shots
     }
 
     /**
-     * Removes every shot.
-     */
-    void clear()
-    {
-        for (int i = 0; i < COUNT; i++)
-        {
-            active[i] = false;
-        }
-        next = 0;
-    }
-
-    /**
      * Lets a shot fly.
      *
      * @param x The horizontal position it leaves from, in meters.

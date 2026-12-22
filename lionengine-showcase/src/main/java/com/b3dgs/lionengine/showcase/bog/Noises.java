@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.audio.SoundEmitter;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * * The sounds of the world (ADR-0272, "Sounds"; ADR-0213, ADR-0284), batch 2: a stroke on a tree, a tree
+ * The sounds of the world (ADR-0272, "Sounds"; ADR-0213, ADR-0284), batch 2: a stroke on a tree, a tree
  * felled, gold and wood dropped at the hall, a worker into the mine, a hammer stroke, a construction complete, a
  * training complete, a mine caved in, a building placed; batch 4 (ADR-0286): the cleaver and the sword of a blow, the
  * whirl of a sling, the bow of an arrow, hits on flesh, on bone and on a building, a goblin's death, a skeleton falling
@@ -36,76 +36,32 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * full within {@value #NEAR} m (half the width of the view) and silent {@value #FAR} m away (half a view outside it),
  * its pan the offset over {@value #FAR} m (the pan law of ADR-0213: {@code -0.5} at the left edge of the view). At
  * most {@value #PER_STEP} sounds of the world start a step, the most important first, each at most once a step and not
- * again within {@link Soundboard#REPEAT} s.
+ * again within {@link #REPEAT} s.
  * </p>
  */
 final class Noises
 {
-    /** Sound of a stroke on a tree. */
-    static final int STROKE = 0;
-    /** Sound of a tree felled. */
-    static final int FELLED = 1;
-    /** Sound of gold dropped. */
-    static final int GOLD = 2;
-    /** Sound of wood dropped. */
-    static final int WOOD = 3;
-    /** Sound of a worker into a mine. */
-    static final int MINE = 4;
-    /** Sound of a hammer stroke. */
-    static final int HAMMER = 5;
-    /** Sound of a construction complete. */
-    static final int BUILT = 6;
-    /** Sound of a training complete. */
-    static final int TRAINED = 7;
-    /** Sound of a mine caved in. */
-    static final int CAVED = 8;
-    /** Sound of a building placed. */
-    static final int PLACED = 9;
-    /** The cleaver of a goblin's blow (batch 4). */
-    static final int CLEAVER = 10;
-    /** The sword of a skeleton's blow. */
-    static final int SWORD = 11;
-    /** The whirl of a sling. */
-    static final int SLING = 12;
-    /** The bow of an arrow. */
-    static final int BOW = 13;
-    /** A hit on flesh. */
-    static final int HIT_FLESH = 14;
-    /** A hit on bone. */
-    static final int HIT_BONE = 15;
-    /** A hit on a building. */
-    static final int HIT_BUILDING = 16;
-    /** A goblin's death. */
-    static final int GOBLIN_DEATH = 17;
-    /** A skeleton falling apart. */
-    static final int SKELETON_DEATH = 18;
-    /** A building falling. */
-    static final int FALLEN = 19;
     /** Most sounds of the world started a step. */
     static final int PER_STEP = 4;
+    /** Least time between two starts of one sound, in seconds. */
+    static final double REPEAT = 0.1;
     /** Distance within which a sound is full, in meters: half the width of the view. */
     static final double NEAR = Lens.VIEW / 2.0;
     /** Distance at which a sound is silent, in meters: half a view outside it. */
     static final double FAR = Lens.VIEW;
-    /** The files, by sound. */
-    private static final String[] NAMES =
+    /** The sounds. */
+    private static final Noise[] VALUES = Noise.values();
+    /** The rank of the sound of each event kind, {@code -1} for none. */
+    private static final int[] OF_EVENT = new int[Events.FIRST_MESSAGE];
+
+    static
     {
-        "stroke", "felled", "gold_drop", "wood_drop", "mine_in", "hammer", "built", "trained", "caved", "placed",
-        "cleaver", "sword", "sling", "bow", "hit_flesh", "hit_bone", "hit_building", "goblin_death",
-        "skeleton_collapse", "building_fall"
-    };
-    /** The sounds from the most important. */
-    private static final int[] PRIORITY =
-    {
-        FALLEN, BUILT, TRAINED, CAVED, GOBLIN_DEATH, SKELETON_DEATH, FELLED, PLACED, HIT_BUILDING, HIT_FLESH, HIT_BONE,
-        CLEAVER, SWORD, BOW, SLING, GOLD, WOOD, MINE, HAMMER, STROKE
-    };
-    /** The sound of each event kind, {@code -1} for none. */
-    private static final int[] OF_EVENT =
-    {
-        -1, STROKE, FELLED, GOLD, WOOD, MINE, -1, HAMMER, -1, BUILT, TRAINED, CAVED, PLACED, CLEAVER, SWORD, SLING, BOW,
-        HIT_FLESH, HIT_BONE, HIT_BUILDING, -1, GOBLIN_DEATH, SKELETON_DEATH, FALLEN
-    };
+        Arrays.fill(OF_EVENT, -1);
+        for (final Noise noise : VALUES)
+        {
+            OF_EVENT[noise.event] = noise.ordinal();
+        }
+    }
 
     /**
      * Loads the sounds of the world.
@@ -116,11 +72,11 @@ final class Noises
      */
     static Noises load(ShortSoundCache cache, Audio audio)
     {
-        final ShortSound[] sounds = new ShortSound[NAMES.length];
-        final SoundEmitter[] emitters = new SoundEmitter[NAMES.length];
-        for (int i = 0; i < NAMES.length; i++)
+        final ShortSound[] sounds = new ShortSound[VALUES.length];
+        final SoundEmitter[] emitters = new SoundEmitter[VALUES.length];
+        for (int i = 0; i < VALUES.length; i++)
         {
-            sounds[i] = cache.load(new ResourceKey("sounds/" + NAMES[i] + ".wav"));
+            sounds[i] = cache.load(new ResourceKey("sounds/" + VALUES[i].file + ".wav"));
             emitters[i] = new SoundEmitter();
         }
         audio.setSpatialRange(NEAR, FAR);
@@ -131,7 +87,7 @@ final class Noises
      * Returns the sound of an event.
      *
      * @param kind The kind of the event.
-     * @return The sound, {@code -1} if none.
+     * @return The rank of its sound, {@code -1} if none.
      */
     static int of(int kind)
     {
@@ -140,7 +96,7 @@ final class Noises
 
     /** The audio. */
     private final Audio audio;
-    /** The sounds. */
+    /** The sounds, the most important first. */
     private final ShortSound[] sounds;
     /** The emitter of each sound. */
     private final SoundEmitter[] emitters;
@@ -173,7 +129,7 @@ final class Noises
      * Asks for a sound at a place of the world, started by {@link #play(double)}; a sound asked twice in a step keeps
      * its first place.
      *
-     * @param sound The sound.
+     * @param sound The rank of the sound.
      * @param x The horizontal coordinate, in meters.
      * @param y The vertical coordinate, in meters.
      */
@@ -195,9 +151,9 @@ final class Noises
     void play(double time)
     {
         int started = 0;
-        for (final int sound : PRIORITY)
+        for (int sound = 0; sound < sounds.length; sound++)
         {
-            if (asked[sound] && started < PER_STEP && time - played[sound] >= Soundboard.REPEAT)
+            if (asked[sound] && started < PER_STEP && time - played[sound] >= REPEAT)
             {
                 played[sound] = time;
                 emitters[sound].setPosition(places[sound * 2], places[sound * 2 + 1]);
@@ -216,6 +172,70 @@ final class Noises
         for (final ShortSound sound : sounds)
         {
             sound.release();
+        }
+    }
+
+    /**
+     * The sounds, the most important first.
+     */
+    private enum Noise
+    {
+        /** A building falling. */
+        FALLEN("building_fall", Events.FALLEN),
+        /** A construction complete. */
+        BUILT("built", Events.BUILT),
+        /** A training complete. */
+        TRAINED("trained", Events.TRAINED),
+        /** A mine caved in. */
+        CAVED("caved", Events.CAVED),
+        /** A goblin's death. */
+        GOBLIN_DEATH("goblin_death", Events.GOBLIN_DEATH),
+        /** A skeleton falling apart. */
+        SKELETON_DEATH("skeleton_collapse", Events.SKELETON_DEATH),
+        /** A tree felled. */
+        FELLED("felled", Events.FELLED),
+        /** A building placed. */
+        PLACED("placed", Events.PLACED),
+        /** A hit on a building. */
+        HIT_BUILDING("hit_building", Events.HIT_BUILDING),
+        /** A hit on flesh. */
+        HIT_FLESH("hit_flesh", Events.HIT_FLESH),
+        /** A hit on bone. */
+        HIT_BONE("hit_bone", Events.HIT_BONE),
+        /** The cleaver of a goblin's blow. */
+        CLEAVER("cleaver", Events.CLEAVER),
+        /** The sword of a skeleton's blow. */
+        SWORD("sword", Events.SWORD),
+        /** The bow of an arrow. */
+        BOW("bow", Events.BOW),
+        /** The whirl of a sling. */
+        SLING("sling", Events.SLING),
+        /** Gold dropped at the hall. */
+        GOLD("gold_drop", Events.GOLD_DROPPED),
+        /** Wood dropped at the hall. */
+        WOOD("wood_drop", Events.WOOD_DROPPED),
+        /** A worker into a mine. */
+        MINE("mine_in", Events.ENTERED),
+        /** A hammer stroke. */
+        HAMMER("hammer", Events.HAMMER),
+        /** A stroke on a tree. */
+        STROKE("stroke", Events.STROKE);
+
+        /** The name of its file. */
+        private final String file;
+        /** The kind of the event it plays for. */
+        private final int event;
+
+        /**
+         * Creates a sound.
+         *
+         * @param file The name of its file.
+         * @param event The kind of the event it plays for.
+         */
+        Noise(String file, int event)
+        {
+            this.file = file;
+            this.event = event;
         }
     }
 }

@@ -45,7 +45,7 @@ final class SelectionTest
     /** The input. */
     private final Controls controls = new Controls(new Settings());
     /** The selection of side 1. */
-    private final Selection selection = new Selection(PlayScene.PLAYER);
+    private final Selection selection = new Selection();
     /** The world as the frame shows it. */
     private final Lens lens = new Lens();
     /** The match. */
@@ -140,7 +140,7 @@ final class SelectionTest
     private void click(long id)
     {
         final Transformable position = match.getBoard().getPosition(id);
-        click(frameX(position.getX()), frameY(position.getY() + Selection.BODY));
+        click(frameX(position.getX()), frameY(position.getY() + Picking.BODY));
     }
 
     /**
@@ -210,7 +210,7 @@ final class SelectionTest
         click(frameX(MIDDLE + 3.0), frameY(MIDDLE + 3.0));
         assertEquals(0, selection.size());
         assertFalse(selection.isCommanding());
-        assertEquals(Selection.NONE, selection.getHovered());
+        assertEquals(Board.NONE, selection.getHovered());
     }
 
     /**
@@ -270,11 +270,11 @@ final class SelectionTest
         final Level level = match.getLevel();
         final double hallX = level.getStartX(1) + 1.5;
         final double hallY = level.getStartY(1) + 1.5;
-        assertTrue(match.getBoard().isBuilding(Selection.pick(match, 1, hallX, hallY)));
-        final Spot mine = level.getMines().get(0);
-        final long picked = Selection.pick(match, 1, mine.x() + 1.5, mine.y() + 1.0);
+        assertTrue(match.getBoard().isBuilding(Picking.pick(match, hallX, hallY)));
+        final MineSpot mine = level.getMines().get(0);
+        final long picked = Picking.pick(match, mine.x() + 1.5, mine.y() + 1.0);
         assertTrue(match.getBoard().getMine(picked).getGold() > 0);
-        assertEquals(Selection.NONE, Selection.pick(match, 1, MIDDLE + 1.5, MIDDLE + 1.5));
+        assertEquals(Board.NONE, Picking.pick(match, MIDDLE + 1.5, MIDDLE + 1.5));
         final Camera camera = new Scroll().getCamera();
         camera.setPosition(hallX + 2.0, hallY + 2.0);
         camera.snap();

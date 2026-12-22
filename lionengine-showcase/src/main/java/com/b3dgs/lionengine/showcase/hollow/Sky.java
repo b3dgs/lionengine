@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.Draw;
 
 /**
  * Draws the weather over the hollow: the gloom of the rain, its drops, the leaves the wind carries and the light of
@@ -94,34 +95,28 @@ final class Sky
         final float lean = (float) (weather.getWind() * LEAN);
         for (int i = 0; i < weather.getDropCount(); i++)
         {
-            commands.add(white.getTexture(),
-                         white.getTextureX(),
-                         white.getTextureY(),
-                         white.getWidth(),
-                         white.getHeight())
-                    .position(wrap(weather.getDropX(i) * Game.WIDTH - pixelX, Game.WIDTH),
-                              wrap(weather.getDropY(i) * Game.HEIGHT + pixelY, Game.HEIGHT))
-                    .scale((float) (1.0 / white.getWidth()), (float) (DROP_LENGTH / white.getHeight()))
-                    .rotation(lean)
-                    .tint(DROP)
-                    .alpha(DROP_ALPHA)
-                    .layer(View.SKY_LAYER);
+            Draw.bar(commands,
+                     white,
+                     wrap(weather.getDropX(i) * Game.WIDTH - pixelX, Game.WIDTH),
+                     wrap(weather.getDropY(i) * Game.HEIGHT + pixelY, Game.HEIGHT),
+                     1.0,
+                     DROP_LENGTH)
+                .rotation(lean)
+                .tint(DROP)
+                .alpha(DROP_ALPHA)
+                .layer(View.SKY_LAYER);
         }
         final SpriteSheet sheet = assets.getEffects();
         final Animation leaf = sheet.getAnimation(LEAF);
         for (int i = 0; i < weather.getLeafCount(); i++)
         {
             final int cell = Brush.frame(leaf, weather.getTime() + i * SHIFT);
-            commands.add(sheet.getImage().getTexture(),
-                         sheet.getCellX(cell),
-                         sheet.getCellY(cell),
-                         sheet.getCellWidth(),
-                         sheet.getCellHeight())
-                    .position(wrap(weather.getLeafX(i) * Game.WIDTH - pixelX, Game.WIDTH),
-                              wrap(weather.getLeafY(i) * Game.HEIGHT + pixelY, Game.HEIGHT))
-                    .pivot((float) (sheet.getCellWidth() * HALF), (float) (sheet.getCellHeight() * HALF))
-                    .rotation((float) (weather.getTime() * SPIN + i * APART))
-                    .layer(View.SKY_LAYER);
+            Draw.cell(commands, sheet, cell)
+                .position(wrap(weather.getLeafX(i) * Game.WIDTH - pixelX, Game.WIDTH),
+                          wrap(weather.getLeafY(i) * Game.HEIGHT + pixelY, Game.HEIGHT))
+                .pivot((float) (sheet.getCellWidth() * HALF), (float) (sheet.getCellHeight() * HALF))
+                .rotation((float) (weather.getTime() * SPIN + i * APART))
+                .layer(View.SKY_LAYER);
         }
         if (weather.getFlash() > 0.0)
         {
@@ -137,18 +132,10 @@ final class Sky
      */
     private void cover(int color, float opacity)
     {
-        final Image white = assets.getWhite();
-        commands.add(white.getTexture(),
-                     white.getTextureX(),
-                     white.getTextureY(),
-                     white.getWidth(),
-                     white.getHeight())
-                .position(0.0F, 0.0F)
-                .scale((float) ((double) Game.WIDTH / white.getWidth()),
-                       (float) ((double) Game.HEIGHT / white.getHeight()))
-                .tint(color)
-                .alpha(opacity)
-                .layer(View.SKY_LAYER);
+        Draw.bar(commands, assets.getWhite(), 0.0, 0.0, Game.WIDTH, Game.HEIGHT)
+            .tint(color)
+            .alpha(opacity)
+            .layer(View.SKY_LAYER);
     }
 
     /**

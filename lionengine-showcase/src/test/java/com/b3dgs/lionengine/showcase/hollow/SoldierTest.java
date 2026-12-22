@@ -673,7 +673,7 @@ final class SoldierTest
         steps(1);
         assertFalse(soldier.isGuarding());
         assertTrue(soldier.isSwinging());
-        assertEquals(Soldier.OPEN, soldier.block(-1.0, 0.0));
+        assertEquals(Soldier.Block.OPEN, soldier.block(-1.0, 0.0));
     }
 
     /**
@@ -684,29 +684,29 @@ final class SoldierTest
     void testBlock()
     {
         arm.setShield(true);
-        assertEquals(Soldier.OPEN, soldier.block(1.0, 0.0));
+        assertEquals(Soldier.Block.OPEN, soldier.block(1.0, 0.0));
         orders.guard(true);
         orders.aim(false, position.getX() + 2.0, position.getY());
 
         steps(1);
-        assertEquals(Soldier.PARRIED, soldier.block(1.0, 0.0));
-        assertEquals(Soldier.PARRIED, soldier.block(1.0, 0.9));
-        assertEquals(Soldier.PARRIED, soldier.block(0.0, 0.0));
-        assertEquals(Soldier.OPEN, soldier.block(-1.0, 0.0));
-        assertEquals(Soldier.OPEN, soldier.block(-0.1, 1.0));
+        assertEquals(Soldier.Block.PARRIED, soldier.block(1.0, 0.0));
+        assertEquals(Soldier.Block.PARRIED, soldier.block(1.0, 0.9));
+        assertEquals(Soldier.Block.PARRIED, soldier.block(0.0, 0.0));
+        assertEquals(Soldier.Block.OPEN, soldier.block(-1.0, 0.0));
+        assertEquals(Soldier.Block.OPEN, soldier.block(-0.1, 1.0));
 
         steps(PARRY_STEPS);
-        assertEquals(Soldier.PARRIED, soldier.block(1.0, 0.0));
+        assertEquals(Soldier.Block.PARRIED, soldier.block(1.0, 0.0));
         steps(3);
-        assertEquals(Soldier.GUARDED, soldier.block(1.0, 0.0));
-        assertEquals(Soldier.GUARDED, soldier.block(0.0, -1.0));
-        assertEquals(Soldier.OPEN, soldier.block(-1.0, -0.1));
+        assertEquals(Soldier.Block.GUARDED, soldier.block(1.0, 0.0));
+        assertEquals(Soldier.Block.GUARDED, soldier.block(0.0, -1.0));
+        assertEquals(Soldier.Block.OPEN, soldier.block(-1.0, -0.1));
 
         orders.guard(false);
         steps(1);
         orders.guard(true);
         steps(1);
-        assertEquals(Soldier.PARRIED, soldier.block(1.0, 0.0));
+        assertEquals(Soldier.Block.PARRIED, soldier.block(1.0, 0.0));
     }
 
     /**
@@ -728,7 +728,7 @@ final class SoldierTest
         assertFalse(soldier.isGuarding());
         assertTrue(soldier.isSwinging());
         assertEquals(Events.SWING, events & Events.SWING);
-        assertEquals(Soldier.OPEN, soldier.block(1.0, 0.0));
+        assertEquals(Soldier.Block.OPEN, soldier.block(1.0, 0.0));
     }
 
     /**
@@ -758,6 +758,6 @@ final class SoldierTest
 
         soldier.reset();
         assertFalse(soldier.isGuarding());
-        assertEquals(Soldier.OPEN, soldier.block(0.0, -1.0));
+        assertEquals(Soldier.Block.OPEN, soldier.block(0.0, -1.0));
     }
 }

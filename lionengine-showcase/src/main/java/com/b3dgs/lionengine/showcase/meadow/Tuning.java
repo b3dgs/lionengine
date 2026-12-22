@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.showcase.meadow;
 
 /**
- * Every number that shapes the game, in one place to tune it.
+ * Every number that shapes the play, in one place to tune it; those of the pictures are in the classes that draw them.
  *
  * <p>
  * The world is the level: one tile is one meter, {@code x} to the right, {@code y} up, the bottom-left corner of tile
@@ -73,13 +73,27 @@ final class Tuning
     static final double DEATH_LIFT = 13.0;
     /**
      * Height of the surface of the water at rest of the shipped {@code water.json}, in meters from the bottom of the
-     * level: the line 440 of 480. The game derives it from the file ({@link Raster#getWaterHeight()}); this is the
-     * default of the stage and of the dust before it does, and the value a test checks the file against.
+     * level: the line 440 of 480. The game derives it from the file; this is the default of the stage before it does,
+     * and the value a test checks the file against.
      */
     static final double WATER_HEIGHT = 1.25;
     /** Height under which the fox fell into a pit. */
     static final double PIT_DEPTH = -1.5;
+    /** Height under which a monster or a crate fell out of the level: it is removed. */
+    static final double LOST_DEPTH = -3.0;
 
+    /** Width of the box of a bee. */
+    static final double BEE_WIDTH = 0.7;
+    /** Width of the box of every other monster. */
+    static final double MONSTER_WIDTH = 0.8;
+    /** Height of the box of a walker. */
+    static final double WALKER_HEIGHT = 0.7;
+    /** Height of the box of a flyer. */
+    static final double FLYER_HEIGHT = 0.6;
+    /** Distance under the feet where a walker looks for ground. */
+    static final double WALKER_LOOK = 0.1;
+    /** Distance ahead of its body where a walker looks for ground under its feet, one tile. */
+    static final double WALKER_LEDGE = 1.0;
     /** Speed of a hedgehog. */
     static final double HEDGEHOG_SPEED = 2.0;
     /** Speed of a beetle. */
@@ -90,12 +104,16 @@ final class Tuning
     static final double BEE_RANGE = 3.0;
     /** Bob of a bee, up and down. */
     static final double BEE_BOB = 0.35;
+    /** Frequency of the bob of a bee, in radians per second. */
+    static final double BEE_PULSE = 5.0;
     /** Speed of a bat. */
     static final double BAT_SPEED = 3.0;
     /** Distance of a bat from its spawn, up and down. */
     static final double BAT_RANGE = 2.5;
     /** Time a stomped walker stays flat before it is removed. */
     static final double SQUASH_TIME = 0.5;
+    /** Speed of a defeated flyer, thrown up before it falls. */
+    static final double FALL_LIFT = 4.0;
     /** Time a defeated flyer falls before it is removed. */
     static final double FALL_TIME = 1.5;
     /** Speed of a moving plank, going left and right. */
@@ -141,8 +159,6 @@ final class Tuning
     static final double DEATH_TIME = 2.2;
     /** Time the fox walks into its den. */
     static final double GOAL_TIME = 1.2;
-    /** Rise of a block hit from below, drawn. */
-    static final double BUMP_HEIGHT = 0.3;
     /** Time of the bump of a block. */
     static final double BUMP_TIME = 0.18;
     /** Time a coin out of a block rises, drawn. */
@@ -153,17 +169,6 @@ final class Tuning
     static final double SPLASH_TIME = 0.4;
     /** Time of the points shown over a stomp. */
     static final double POINTS_TIME = 0.8;
-
-    /** Camera shake of a hit: amplitude. */
-    static final double SHAKE_AMPLITUDE = 0.25;
-    /** Camera shake of a hit: frequency. */
-    static final double SHAKE_FREQUENCY = 22.0;
-    /** Camera shake of a hit: duration, also the duration of the short flash. */
-    static final double SHAKE_TIME = 0.3;
-    /** Opacity of the short flash at its start. */
-    static final double FLASH_ALPHA = 0.55;
-    /** Duration of the long flash of the game over. */
-    static final double GAME_OVER_FLASH = 2.0;
 
     /**
      * Private constructor.

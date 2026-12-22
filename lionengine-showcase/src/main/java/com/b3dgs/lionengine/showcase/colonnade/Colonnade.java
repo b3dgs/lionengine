@@ -133,12 +133,8 @@ final class Colonnade
     private final DepthObjects feed;
     /** The objects: the columns, the joints, the gates, the cypresses, then the fireflies. */
     private final long[] ids = new long[OBJECTS];
-    /** Rest position of each firefly across the walk, in meters. */
-    private final double[] glowX = new double[GLOWS];
-    /** Rest height of each firefly, in meters. */
-    private final double[] glowY = new double[GLOWS];
-    /** Phase of the drift of each firefly, in turns. */
-    private final double[] glowPhase = new double[GLOWS];
+    /** The fireflies. */
+    private final Glow[] fireflies = new Glow[GLOWS];
     /** Number of objects created. */
     private int count;
     /** Time the fireflies have drifted, in seconds. */
@@ -221,33 +217,33 @@ final class Colonnade
         final RandomSource random = world.getRandomSource();
         for (int i = 0; i < GLOWS; i++)
         {
-            glowX[i] = (random.nextDouble() * 2.0 - 1.0) * GLOW_REACH;
-            glowY[i] = GLOW_LOW + random.nextDouble() * GLOW_RANGE;
-            glowPhase[i] = random.nextDouble();
-            create(glow, driftX(i), driftY(i), random.nextDouble() * LENGTH, MIDDLE);
+            final double x = (random.nextDouble() * 2.0 - 1.0) * GLOW_REACH;
+            final double y = GLOW_LOW + random.nextDouble() * GLOW_RANGE;
+            fireflies[i] = new Glow(x, y, random.nextDouble());
+            create(glow, driftX(fireflies[i]), driftY(fireflies[i]), random.nextDouble() * LENGTH, MIDDLE);
         }
     }
 
     /**
      * Returns where a firefly is across the walk at the current time.
      *
-     * @param index The rank of the firefly.
+     * @param glow The firefly.
      * @return The horizontal position, in meters.
      */
-    private double driftX(int index)
+    private double driftX(Glow glow)
     {
-        return glowX[index] + GLOW_DRIFT * Wave.at(time * GLOW_SWING + glowPhase[index] * 2.0);
+        return glow.x + GLOW_DRIFT * Wave.at(time * GLOW_SWING + glow.phase * 2.0);
     }
 
     /**
      * Returns the height of a firefly at the current time.
      *
-     * @param index The rank of the firefly.
+     * @param glow The firefly.
      * @return The height, in meters.
      */
-    private double driftY(int index)
+    private double driftY(Glow glow)
     {
-        return glowY[index] + GLOW_DRIFT * Wave.at(time * GLOW_RISE + glowPhase[index]);
+        return glow.y + GLOW_DRIFT * Wave.at(time * GLOW_RISE + glow.phase);
     }
 
     /**
@@ -289,7 +285,7 @@ final class Colonnade
         final int first = OBJECTS - GLOWS;
         for (int i = 0; i < GLOWS; i++)
         {
-            transformables.get(ids[first + i]).setPosition(driftX(i), driftY(i));
+            transformables.get(ids[first + i]).setPosition(driftX(fireflies[i]), driftY(fireflies[i]));
         }
         final double limit = cameraZ + projection.getNear();
         for (int i = 0; i < OBJECTS; i++)
@@ -347,5 +343,17 @@ final class Colonnade
     DepthLayer getLayer()
     {
         return layer;
+    }
+
+    /**
+     * A firefly, drifting around its rest.
+     *
+     * @param x The rest position across the walk, in meters.
+     * @param y The rest height, in meters.
+     * @param phase The phase of the drift, in turns.
+     */
+    private record Glow(double x, double y, double phase)
+    {
+        // Values only.
     }
 }

@@ -39,14 +39,6 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 final class ShotPath
 {
-    /** Nothing met: the arrow flies its whole way. */
-    static final int NOTHING = 0;
-    /** A wall met. */
-    static final int WALL = 1;
-    /** A barrel met: {@link #getBarrel()}. */
-    static final int BARREL = 2;
-    /** A monster met: {@link #getMonster()}. */
-    static final int MONSTER = 3;
     /** Distance under which an arrow strikes a barrel, in meters. */
     static final double BARREL_REACH = 0.35;
     /** What the width of a heavy monster adds to the distance under which an arrow strikes it, in meters. */
@@ -92,26 +84,26 @@ final class ShotPath
      * @param y The vertical coordinate it leaves from, in meters.
      * @param dx The horizontal part of its way, in meters.
      * @param dy The vertical part of its way, in meters.
-     * @return {@link #NOTHING}, {@link #WALL}, {@link #BARREL} or {@link #MONSTER}.
+     * @return The kind of the first thing met.
      */
-    int trace(double x, double y, double dx, double dy)
+    Met trace(double x, double y, double dx, double dy)
     {
         hit.set(1.0, x + dx, y + dy, 0.0, 0.0);
-        int met = NOTHING;
+        Met met = Met.NOTHING;
         if (caster.cast(walls, x, y, dx, dy, hit, wallBox))
         {
-            met = WALL;
+            met = Met.WALL;
         }
         final int nearest = field.castBarrel(x, y, dx, dy, BARREL_REACH, test);
         if (nearest >= 0 && test.getFraction() < hit.getFraction())
         {
             hit.set(test);
             barrelMet = nearest;
-            met = BARREL;
+            met = Met.BARREL;
         }
         if (pierce(x, y, dx, dy))
         {
-            met = MONSTER;
+            met = Met.MONSTER;
         }
         return met;
     }
@@ -161,7 +153,7 @@ final class ShotPath
     /**
      * Returns the barrel met by the last trace.
      *
-     * @return The barrel, as a prop; meaningful after {@link #BARREL} only.
+     * @return The barrel, as a prop; meaningful after {@link Met#BARREL} only.
      */
     int getBarrel()
     {
@@ -171,10 +163,25 @@ final class ShotPath
     /**
      * Returns the monster met by the last trace.
      *
-     * @return The monster; meaningful after {@link #MONSTER} only.
+     * @return The monster; meaningful after {@link Met#MONSTER} only.
      */
     long getMonster()
     {
         return monsterMet;
+    }
+
+    /**
+     * What an arrow meets first on its way.
+     */
+    enum Met
+    {
+        /** Nothing: the arrow flies its whole way. */
+        NOTHING,
+        /** A wall. */
+        WALL,
+        /** A barrel: {@link ShotPath#getBarrel()}. */
+        BARREL,
+        /** A monster: {@link ShotPath#getMonster()}. */
+        MONSTER
     }
 }

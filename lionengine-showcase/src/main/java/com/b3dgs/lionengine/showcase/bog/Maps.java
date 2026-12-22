@@ -33,12 +33,12 @@ import com.b3dgs.lionengine.tilemap.Tileset;
 
 /**
  * The maps of the game, loaded once with the assets (ADR-0272, "Map and layers", "Threads and resources"): the two maps
- * drawn by the asset script, Mire Crossing and Twin Barrows, each layer over its own tileset (ADR-0296), and the set
- * of layers the random maps are written in, created empty over the same tilesets, and the two layers of the fog
- * ({@link Veil}). Each layer reads the rules of its file ({@code levels/<layer>.autotile}) and is auto-tiled at load,
- * the ground by the terrains of its rules, its mud and its peat, which changes nothing on a drawn map (REQ-MAP-016,
- * REQ-MAP-018, ADR-0275, ADR-0283, ADR-0314, ADR-0318). A second set of layers holds the map of the rules of a
- * network match that the host serves beside the map of its own view (ADR-0288).
+ * drawn by the asset script, Mire Crossing and Twin Barrows, each layer over its own tileset (ADR-0296), and the set of
+ * layers the random maps are written in, created empty over the same tilesets. Each layer reads the rules of its file
+ * ({@code levels/<layer>.autotile}) and is auto-tiled at load, the ground by the terrains of its rules, its mud and its
+ * peat, which changes nothing on a drawn map (REQ-MAP-016, REQ-MAP-018, ADR-0275, ADR-0283, ADR-0314, ADR-0318). A
+ * second set of layers holds the map of the rules of a network match that the host serves beside the map of its own
+ * view (ADR-0288).
  *
  * <p>
  * The tile maps ask their sheet group, which serves only the thread that loaded it (ADR-0018, ADR-0055): they are
@@ -60,7 +60,7 @@ final class Maps
         "levels/ground.autotile", "levels/water.autotile", "levels/mountains.autotile", "levels/forest.autotile"
     };
     /** Logged when no random map passed its checks. */
-    private static final String NO_MARSH = "No random map passed its checks; Mire Crossing instead";
+    private static final String NO_RANDOM = "No random map passed its checks; Mire Crossing instead";
 
     /** The layers of Mire Crossing. */
     private final TiledLayers crossingLayers;
@@ -70,12 +70,10 @@ final class Maps
     private final Level crossing;
     /** Twin Barrows. */
     private final Level barrows;
-    /** The layers the random maps are written in. */
-    private final List<TileMap> marsh;
+    /** The layers of the matches, the random maps written in them too. */
+    private final List<TileMap> played;
     /** The layers of the map the host of a network match serves. */
     private final List<TileMap> served;
-    /** The two layers of the fog. */
-    private final Veil veil;
 
     /**
      * Loads the maps.
@@ -96,7 +94,7 @@ final class Maps
             tilesets[layer] = crossingLayers.getMap(Level.NAMES.get(layer)).getTileset();
             rules[layer] = rulesLoader.load(new ResourceKey(RULES[layer]), tilesets[layer].getTileCount());
         }
-        marsh = layers(group, tilesets, rules);
+        played = layers(group, tilesets, rules);
         served = layers(group, tilesets, rules);
         crossing = Level.of(crossingLayers);
         barrows = Level.of(barrowsLayers);
@@ -107,7 +105,6 @@ final class Maps
         }
         crossing.autoTile();
         barrows.autoTile();
-        veil = Veil.create(resources, group);
     }
 
     /**
@@ -138,16 +135,6 @@ final class Maps
     }
 
     /**
-     * Returns the two layers of the fog, reused by every match.
-     *
-     * @return The fog.
-     */
-    Veil getVeil()
-    {
-        return veil;
-    }
-
-    /**
      * Returns Mire Crossing.
      *
      * @return The level.
@@ -175,7 +162,7 @@ final class Maps
      */
     Level play(Level level)
     {
-        return level.copyTo(marsh);
+        return level.copyTo(played);
     }
 
     /**
@@ -184,9 +171,9 @@ final class Maps
      * @param seed The seed.
      * @return The level; {@code null} if no map passed its checks.
      */
-    Level createMarsh(long seed)
+    Level createRandom(long seed)
     {
-        return Marsh.create(marsh, seed);
+        return RandomMap.create(played, seed);
     }
 
     /**
@@ -200,12 +187,12 @@ final class Maps
      */
     Level play(MapChoice map, long seed, Log log)
     {
-        final Level level = map == MapChoice.RANDOM ? createMarsh(seed) : open(marsh, map, seed);
+        final Level level = map == MapChoice.RANDOM ? createRandom(seed) : open(played, map, seed);
         if (level == null)
         {
-            log.log(LogLevel.WARNING, NO_MARSH);
+            log.log(LogLevel.WARNING, NO_RANDOM);
         }
-        return level == null ? crossing.copyTo(marsh) : level;
+        return level == null ? crossing.copyTo(played) : level;
     }
 
     /**
@@ -217,7 +204,7 @@ final class Maps
      */
     Level play(MapChoice map, long seed)
     {
-        return open(marsh, map, seed);
+        return open(played, map, seed);
     }
 
     /**
@@ -259,7 +246,7 @@ final class Maps
      */
     private Level random(List<TileMap> layers, long seed)
     {
-        final Level random = Marsh.create(layers, seed);
+        final Level random = RandomMap.create(layers, seed);
         return random == null ? crossing.copyTo(layers) : random;
     }
 
@@ -270,7 +257,7 @@ final class Maps
     {
         crossingLayers.close();
         barrowsLayers.close();
-        for (final TileMap map : marsh)
+        for (final TileMap map : played)
         {
             map.close();
         }
@@ -278,6 +265,5 @@ final class Maps
         {
             map.close();
         }
-        veil.close();
     }
 }

@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * complete. Batch 4 (ADR-0286): {@value #DROPS} drops of ichor at a blow on a goblin and {@value #REMAINS} at its
  * death, {@value #SHARDS} bone shards at a blow on a skeleton and {@value #REMAINS} when it falls apart,
  * {@value #RUBBLE} pieces of debris when a building falls, a puff of {@value #PUFF_STONE} specks where a sling stone
- * lands, and the flames and the smoke of the buildings damaged ({@link #burn(Match, int, double)}). Each burst is set
+ * lands, and the flames and the smoke of the buildings damaged ({@link #burn(Match, double)}). Each burst is set
  * off by an event of the step ({@link Events}), at its place.
  * </p>
  */
@@ -123,7 +123,7 @@ final class Effects
                                               CAPACITY,
                                               new RandomSource(SEED + i),
                                               speck);
-            emitters[i].setLayer(View.ACTOR_LAYER);
+            emitters[i].setLayer(Paint.ACTOR_LAYER);
         }
         return new Effects(emitters, new RandomSource(SEED));
     }
@@ -209,15 +209,14 @@ final class Effects
     }
 
     /**
-     * Lights the buildings damaged that a side knows: {@value #FLAMES} flames over each one under {@value #BURNING} of
-     * its health, and smoke over each one under {@value #SMOKING}, every {@value #BURN_PERIOD} s (ADR-0272,
+     * Lights the buildings damaged that the player knows: {@value #FLAMES} flames over each one under {@value #BURNING}
+     * of its health, and smoke over each one under {@value #SMOKING}, every {@value #BURN_PERIOD} s (ADR-0272,
      * "Particles").
      *
      * @param match The match.
-     * @param side The side whose view is drawn.
      * @param seconds The step, in seconds.
      */
-    void burn(Match match, int side, double seconds)
+    void burn(Match match, double seconds)
     {
         burn -= seconds;
         if (burn <= 0.0)
@@ -228,7 +227,7 @@ final class Effects
             for (int i = 0; i < buildings.getCount(); i++)
             {
                 final Building building = board.getBuilding(buildings.getId(i));
-                if (building.isStanding() && match.getSight().knows(side, building))
+                if (building.isStanding() && match.getSight().knows(match.getPlayer(), building))
                 {
                     flame(building);
                 }

@@ -44,16 +44,12 @@ import com.b3dgs.lionengine.runtime.Scene;
  * The same scene shows the demo of the menu ({@link Demo}, ADR-0287, ADR-0314): a random battle of two computer
  * players, the faction of each side drawn, a random map, the fog off, the resources of both sides on the top bar, no
  * command, no message, the camera led by the {@link Director} from the middle of the battle; any key, click or touch
- * goes back to the menu; the next battle starts once one is over ({@link Battle}), or {@value Demo#NEXT} s after the
- * end of a match, under the banner of the winning faction.
+ * goes back to the menu; the next battle starts once one is over ({@link DemoBattle}), or {@value Demo#NEXT} s after
+ * the end of a match, under the banner of the winning faction.
  * </p>
  */
 final class PlayScene implements Scene
 {
-    /** The side of the player. */
-    static final int PLAYER = 1;
-    /** The side of the computer. */
-    static final int COMPUTER = 2;
     /** The line of the banner when the opponent left. */
     private static final String LEFT = "message.left";
     /** The left of the lines of the chat, in pixels. */
@@ -68,15 +64,17 @@ final class PlayScene implements Scene
     /** The view of the match. */
     private final View view;
     /** The selection of the player. */
-    private final Selection selection = new Selection(PLAYER);
+    private final Selection selection = new Selection();
     /** The orders of the player. */
-    private final Commands commands = new Commands(PLAYER);
+    private final Commands commands = new Commands();
     /** The demo. */
     private final Demo demo = Demo.create();
     /** The pause page. */
     private final Pause pause;
     /** The panel. */
     private final Panel panel;
+    /** What the player hears, sees and reads of the events of a match. */
+    private final Reactions reactions;
     /** The banner of the end of a match. */
     private final Banner banner = Banner.create();
     /** The seed of the game. */
@@ -110,13 +108,15 @@ final class PlayScene implements Scene
         camera = scroll.getCamera();
         gesture = new Gesture(selection, commands, scroll);
         view = new View(game.getCommands(), game.getAssets().getSprites(), game.getAssets().getEffects());
+        reactions = Reactions.create(view, game.getSounds(), game.getStrings());
         pause = new Pause(game);
-        panel = new Panel(game);
+        panel = new Panel(game.getAssets(), game.getStrings(), game.getTextures());
         demo.attach(camera);
     }
 
     /**
-     * Starts a match against the computer or a demo, at the end of the current step.
+     * Starts a match or a demo, at the end of the current step: the match of the session in network play, its session
+     * started (ADR-0288), against the computer otherwise.
      *
      * @param shown {@code true} for a demo.
      */
@@ -168,23 +168,20 @@ final class PlayScene implements Scene
         final Level level = match.getLevel();
         final int player = match.getPlayer();
         final Faction faction = match.getSide(player).getFaction();
-        selection.setSide(player);
-        commands.setSide(player);
         ended = 0.0;
         selection.clear();
         commands.cancel();
         gesture.reset();
         paused = false;
         banner.hide();
-        view.getHud().clear();
-        view.getEffects().clear();
-        view.open(match, game.getAssets().getMaps().getVeil(), game.getTextures());
+        reactions.clear();
+        view.open(match, game.getAssets().getVeil(), game.getTextures());
         panel.open(faction);
         panel.setDemo(shown);
         panel.show(match, selection);
         if (shown)
         {
-            final Battle battle = demo.getBattle();
+            final DemoBattle battle = demo.getBattle();
             scroll.center((battle.getFrontX(1) + battle.getFrontX(2)) / 2.0,
                           (battle.getFrontY(1) + battle.getFrontY(2)) / 2.0);
         }
@@ -196,7 +193,7 @@ final class PlayScene implements Scene
         Demo.prepare(camera);
         camera.snap();
         camera.capture();
-        game.getSounds().playMarch();
+        game.getSounds().getMusic().playMarch();
     }
 
     @Override
@@ -382,10 +379,7 @@ final class PlayScene implements Scene
         }
         match.getLevel().update(stepSeconds);
         view.getVeil().update(match);
-        hear(stepSeconds);
-        view.getEffects().burn(match, match.getPlayer(), stepSeconds);
-        view.getEffects().update(stepSeconds);
-        view.getHud().update(stepSeconds);
+        reactions.update(match, demo.isOn(), stepSeconds);
         view.getMinimap().step(stepSeconds);
     }
 
@@ -397,7 +391,7 @@ final class PlayScene implements Scene
         commands.cancel();
         view.setPlacing(null, 0, 0);
         final int player = match.getPlayer();
-        banner.show(match, player, game.getStrings(), demo.isOn());
+        banner.show(match, game.getStrings(), demo.isOn());
         if (networked && game.getSession().hasOpponentLeft())
         {
             banner.setNote(game.getStrings().get(LEFT));
@@ -481,54 +475,6 @@ final class PlayScene implements Scene
     }
 
     /**
-     * Plays the sounds of the events of the step (the refusals of the player, the alarm of an attack on the player with
-     * its alert on the minimap, the sounds of the world around the view, the battle layer of the music while a fight is
-     * seen), sets off their particles and shows the messages of the player.
-     *
-     * @param stepSeconds The step, in seconds.
-     */
-    private void hear(double stepSeconds)
-    {
-        final Events events = match.getEvents();
-        final Soundboard sounds = game.getSounds();
-        boolean fight = false;
-        final double half = Lens.VIEW / 2.0;
-        sounds.setListener(view.getLens().getPixelX() / (double) Lens.SCALE + half,
-                           view.getLens().getPixelY() / (double) Lens.SCALE + Lens.HEIGHT / 2.0 / Lens.SCALE);
-        for (int i = 0; i < events.getCount(); i++)
-        {
-            final int kind = events.getKind(i);
-            final boolean own = events.getSide(i) == match.getPlayer() && !demo.isOn();
-            if (kind == Events.REFUSED && own)
-            {
-                sounds.play(Soundboard.REFUSED);
-            }
-            else if (kind == Events.UNDER_ATTACK && own)
-            {
-                sounds.play(Soundboard.ALARM);
-                view.getMinimap().alert(events.getX(i), events.getY(i));
-            }
-            fight = fight || isFight(kind) && view.getLens().isInView(events.getX(i), events.getY(i));
-            sounds.ask(kind, events.getX(i), events.getY(i));
-        }
-        sounds.hearFight(stepSeconds, fight);
-        sounds.playWorld();
-        view.getEffects().hear(events);
-        view.getHud().hear(events, demo.isOn() ? 0 : match.getPlayer(), game.getStrings());
-    }
-
-    /**
-     * Tells whether an event is a blow or a shot.
-     *
-     * @param kind The kind of the event.
-     * @return {@code true} for a blow or a shot that leaves.
-     */
-    private static boolean isFight(int kind)
-    {
-        return kind >= Events.CLEAVER && kind <= Events.BOW;
-    }
-
-    /**
      * Opens the pause page.
      */
     private void open()
@@ -557,23 +503,6 @@ final class PlayScene implements Scene
     }
 
     /**
-     * Leaves a network match: the session closed, back to the menu; the opponent wins (ADR-0288).
-     */
-    void leave()
-    {
-        game.showMenu();
-    }
-
-    /**
-     * Starts a network match, its session started: the view of the player over its client world (ADR-0288).
-     */
-    void startNetwork()
-    {
-        demo.setOn(false);
-        game.showMatch();
-    }
-
-    /**
      * Tells whether the match is a network match.
      *
      * @return {@code true} in network play.
@@ -581,39 +510,6 @@ final class PlayScene implements Scene
     boolean isNetworked()
     {
         return networked;
-    }
-
-    /**
-     * Returns what is under the pointer, for the cursor.
-     *
-     * @return One of the hover constants of {@link Pointer}.
-     */
-    private int getHover()
-    {
-        final long id = selection.getHovered();
-        final Board board = match.getBoard();
-        final int hover;
-        if (id == Selection.NONE)
-        {
-            hover = isOverTree() ? Pointer.HOVER_TREE : Pointer.HOVER_NONE;
-        }
-        else if (commands.isOwnSite(board, id))
-        {
-            hover = Pointer.HOVER_SITE;
-        }
-        else if (board.isUnit(id))
-        {
-            hover = board.getUnit(id).getSide() == match.getPlayer() ? Pointer.HOVER_OWN : Pointer.HOVER_OTHER;
-        }
-        else if (board.isBuilding(id))
-        {
-            hover = board.getBuilding(id).getSide() == match.getPlayer() ? Pointer.HOVER_OWN : Pointer.HOVER_OTHER;
-        }
-        else
-        {
-            hover = Pointer.HOVER_MINE;
-        }
-        return hover;
     }
 
     /**
@@ -632,41 +528,17 @@ final class PlayScene implements Scene
         }
         else
         {
-            shape = Pointer.choose(scroll.getDirection(), world, commands.getMode(), getHover(), getCommand());
+            shape = Pointer.choose(scroll.getDirection(),
+                                   world,
+                                   commands.getMode(),
+                                   Hover.getTarget(match,
+                                                   selection,
+                                                   view.getLens(),
+                                                   controls.getPointerX(),
+                                                   controls.getPointerY()),
+                                   Hover.getCommand(match.getBoard(), selection));
         }
         return shape;
-    }
-
-    /**
-     * Tells whether the pointer is over a tree with wood.
-     *
-     * @return {@code true} if over a tree.
-     */
-    private boolean isOverTree()
-    {
-        final Controls controls = game.getControls();
-        final Lens lens = view.getLens();
-        final int x = (int) Math.floor(lens.toWorldX(controls.getPointerX()));
-        final int y = (int) Math.floor(lens.toWorldY(controls.getPointerY()));
-        return match.getRealm().getWoods().isTree(x, y);
-    }
-
-    /**
-     * Returns what the selection commands, for the cursor.
-     *
-     * @return {@link Pointer#IDLE}, {@link Pointer#COMMANDING} or {@link Pointer#WORKING}.
-     */
-    private int getCommand()
-    {
-        int command = selection.isCommanding() ? Pointer.COMMANDING : Pointer.IDLE;
-        for (int i = 0; i < selection.size() && command == Pointer.COMMANDING; i++)
-        {
-            if (match.getBoard().getUnit(selection.get(i)).getKind().isWorker())
-            {
-                command = Pointer.WORKING;
-            }
-        }
-        return command;
     }
 
     @Override
@@ -676,7 +548,7 @@ final class PlayScene implements Scene
         view.getLens().aim(camera, factor);
         view.render(match, selection, factor);
         final CommandBuffer buffer = game.getCommands();
-        view.getHud().render(game.getText());
+        reactions.getHud().render(game.getText());
         if (networked && game.getSession() != null)
         {
             game.getSession().getChat().render(game.getText(), game.getStrings(), CHAT_X, CHAT_Y);
@@ -807,6 +679,16 @@ final class PlayScene implements Scene
     View getView()
     {
         return view;
+    }
+
+    /**
+     * Returns the messages of the player.
+     *
+     * @return The messages.
+     */
+    Hud getHud()
+    {
+        return reactions.getHud();
     }
 
     /**

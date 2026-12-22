@@ -25,9 +25,11 @@ import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
+import com.b3dgs.lionengine.showcase.GameSounds;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
 
 /**
@@ -53,6 +55,20 @@ public final class Game extends ShowcaseGame
 
     /** Name of the game: its package, the folder of its settings file. */
     private static final String NAME = "rally";
+    /** Volume of the music, in percent, below the other sounds. */
+    private static final int MUSIC_VOLUME = 45;
+    /** Largest volume, in percent, the one of the other sounds. */
+    private static final int MAX_VOLUME = 100;
+    /** Events of a match with a sound, the most important first. */
+    private static final int[] EVENTS =
+    {
+        Match.EVENT_GOAL, Match.EVENT_HIT, Match.EVENT_WALL
+    };
+    /** Sounds of the events, in the same order. */
+    private static final ResourceKey[] EFFECTS =
+    {
+        Assets.GOAL, Assets.HIT, Assets.WALL
+    };
     /** Initial capacity of the render commands, above the busiest frame (the menu). */
     private static final int COMMANDS = 512;
 
@@ -115,7 +131,7 @@ public final class Game extends ShowcaseGame
     /** Images. */
     private final Assets assets;
     /** Sounds. */
-    private final Sounds sounds;
+    private final GameSounds sounds;
     /** View of the court. */
     private final Court court;
     /** Sparks of the contacts of the ball. */
@@ -134,9 +150,9 @@ public final class Game extends ShowcaseGame
     {
         super(platform, renderer, resources, COMMANDS, clock, log);
         assets = new Assets(resources, renderer.getTextureStore());
-        sounds = new Sounds(resources);
+        sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         setFont(assets.getFont());
-        court = new Court(getCommands(), assets);
+        court = new Court(getCommands(), assets, settings);
         sparks = Sparks.create(resources, renderer.getTextureStore());
     }
 
@@ -163,6 +179,7 @@ public final class Game extends ShowcaseGame
     public void attach(AudioBackend backend)
     {
         sounds.attach(backend);
+        sounds.setVolumes(MUSIC_VOLUME, MAX_VOLUME, MAX_VOLUME);
         attachAudio(sounds.getAudio());
     }
 
@@ -172,6 +189,15 @@ public final class Game extends ShowcaseGame
         sparks.release();
         sounds.release();
         assets.release();
+    }
+
+    /**
+     * Switches between the horizontal and the vertical view: the keys of the paddles follow it.
+     */
+    void rotateView()
+    {
+        settings.rotate();
+        controls.apply(settings);
     }
 
     /**
@@ -209,7 +235,7 @@ public final class Game extends ShowcaseGame
      *
      * @return The sounds.
      */
-    Sounds getSounds()
+    GameSounds getSounds()
     {
         return sounds;
     }

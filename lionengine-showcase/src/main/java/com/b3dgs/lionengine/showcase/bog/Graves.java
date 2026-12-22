@@ -39,8 +39,6 @@ final class Graves
     static final int SMALL = 2;
     /** First tile of the rubble of a footprint of 3 by 3 cells. */
     static final int LARGE_RUBBLE = SMALL_RUBBLE + SMALL * SMALL;
-    /** The middle of a footprint. */
-    private static final double HALF = 0.5;
 
     /** The objects. */
     private final Board board;
@@ -137,7 +135,6 @@ final class Graves
                 ground.set(left + column, bottom + row, first + (across - 1 - row) * across + column);
             }
         }
-        final double half = across * HALF;
-        events.add(Events.FALLEN, building.getSide(), left + half, bottom + half);
+        events.add(Events.FALLEN, building.getSide(), building.getMiddleX(), building.getMiddleY());
     }
 }

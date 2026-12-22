@@ -38,7 +38,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * for cameras and times, the row of every line of the tiles, the colors of the line palettes of the tiles, the fox and
  * the monsters, the surface line, the shift of every line, and every field of every command and stage of the water,
  * folded into a checksum. The checksums were taken on the water built from constants, then kept when it was built from
- * {@code meadow/water.json}: a change of the look of the water fails here.
+ * {@code meadow/water.json}; they were taken again, the commands the same but for the numbers of their textures, when
+ * the assets stopped loading the images of the background: a change of the look of the water fails here.
  */
 final class RasterFingerprintTest
 {
@@ -65,26 +66,26 @@ final class RasterFingerprintTest
         509460244L,
         509460244L,
         509460244L,
-        1664567692L,
-        761510368L,
-        719994701L,
-        4029392907L,
-        4247090272L,
-        39375816L,
-        1080731069L,
-        2608217663L,
-        2849877405L,
-        608501184L,
-        2996191651L,
-        2260328008L,
-        3168598006L,
-        1102348440L,
-        822247924L,
-        282925649L,
-        2207307705L,
-        3503538661L,
-        960826766L,
-        1408699797L
+        284331843L,
+        1587969839L,
+        2269483846L,
+        1280401053L,
+        238657106L,
+        295149847L,
+        1403377506L,
+        3410149395L,
+        1138908059L,
+        1953498092L,
+        3577583999L,
+        3776054932L,
+        425279656L,
+        3431353647L,
+        982067865L,
+        2044483708L,
+        3935409556L,
+        3345737500L,
+        1346654115L,
+        3178158299L
     };
 
     /** The renderer. */

@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.showcase.nebula;
 
 import java.util.List;
-import java.util.function.Supplier;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
@@ -26,7 +25,6 @@ import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PointerCapture;
-import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -57,6 +55,9 @@ public final class Game extends ShowcaseGame
     public static final int WIDTH = 640;
     /** Logical frame height in pixels. */
     public static final int HEIGHT = 360;
+
+    /** Pixels of the frame per meter of the world, at a zoom of one. */
+    static final double PIXELS_PER_METER = WIDTH / Tuning.WIDTH;
 
     /** Name of the game: its package, the folder of its settings file. */
     private static final String NAME = "nebula";
@@ -155,15 +156,14 @@ public final class Game extends ShowcaseGame
                               long seed)
     {
         final Game game = new Game(platform, renderer, resources, clock, log);
-        final Runnable input = game::advanceInput;
-        game.open(input, new MenuScene(game), new PlayScene(game, seed));
+        game.open(game.controls::advance, new MenuScene(game), new PlayScene(game, seed));
         return game;
     }
 
     /** Game options. */
     private final Settings settings = new Settings();
     /** Input. */
-    private final Controls controls = new Controls();
+    private final Controls controls;
     /** Images. */
     private final Assets assets;
     /** Particles of the flight. */
@@ -172,10 +172,6 @@ public final class Game extends ShowcaseGame
     private final GameSounds sounds;
     /** Background. */
     private final Backdrop backdrop;
-    /** The capture of the mouse, {@code null} where the platform has none. */
-    private final PointerCapture capture;
-    /** The presented frame of the platform. */
-    private final Supplier<PresentationGeometry> geometry;
     /** Best score of the session. */
     private int best;
 
@@ -191,36 +187,12 @@ public final class Game extends ShowcaseGame
     private Game(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
     {
         super(platform, renderer, resources, COMMANDS, clock, log);
+        controls = new Controls(platform.getCapability(PointerCapture.class), platform::getPresentationGeometry);
         assets = new Assets(resources, renderer.getTextureStore());
         particles = Particles.create(resources, renderer.getTextureStore());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         setFont(assets.getFont());
         backdrop = new Backdrop(assets, getCommands());
-        capture = platform.getCapability(PointerCapture.class);
-        geometry = platform::getPresentationGeometry;
-    }
-
-    /**
-     * Advances the input, once per update step, with the motion of the mouse while it is captured.
-     */
-    private void advanceInput()
-    {
-        controls.advance(capture, geometry.get());
-    }
-
-    /**
-     * Captures or releases the mouse, where the platform captures it (ADR-0306): captured during a flight, which it
-     * steers without the window edges stopping it, released on the pause, in the menu and at the end, so that
-     * {@code ESCAPE} always gives the pointer back. A platform without the capture (a touch screen) changes nothing.
-     *
-     * @param captured {@code true} to capture the mouse.
-     */
-    void setPointerCaptured(boolean captured)
-    {
-        if (capture != null)
-        {
-            capture.setCaptured(captured);
-        }
     }
 
     @Override
@@ -268,7 +240,7 @@ public final class Game extends ShowcaseGame
     @Override
     protected void release()
     {
-        setPointerCaptured(false);
+        controls.setCaptured(false);
         sounds.release();
         particles.release();
         assets.release();

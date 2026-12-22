@@ -22,8 +22,6 @@ import com.b3dgs.lionengine.StateMachineBuilder;
 import com.b3dgs.lionengine.StateTrack;
 import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
-import com.b3dgs.lionengine.traits.Movable;
-import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The minds of the units (slot {@value #SLOT}): one engine {@link StateMachine} shared by every unit, each with the
@@ -32,13 +30,13 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * A unit at rest stays at rest; a soldier at rest looks for an enemy every {@value #SCAN} steps and fights it
  * ({@link Fights}). A moving unit ignores the enemies; it waits for its path, then has arrived within
- * {@value #ARRIVED} m of its destination, or when it stayed under {@value #SLOW} m/s for {@value #CROWDED} s within
- * {@value #NEAR} m of it (a crowd at its target); it then rests. When the next cell of its path became blocked since
- * the path was found, it asks for a new path from where it is. A worker gathering, carrying or building runs its work
- * ({@link Labor}). A unit trained with a rally point walks to it from its first update. A unit in a fight attacks,
- * walks to its target or looks for another one ({@link Fights}, ADR-0286); each update first notes the cells of the
- * posts taken around the buildings, which the paths walk round ({@link Fights#markPosts()}). An order asks for a change
- * ({@link #request(long, Mind)}), taken at the next update.
+ * {@value Paths#ARRIVED} m of its destination, or when it stayed under {@value Paths#SLOW} m/s for
+ * {@value Paths#CROWDED} s within {@value Paths#NEAR} m of it (a crowd at its target); it then rests. When the next
+ * cell of its path became blocked since the path was found, it asks for a new path from where it is. A worker
+ * gathering, carrying or building runs its work ({@link Labor}). A unit trained with a rally point walks to it from its
+ * first update. A unit in a fight attacks, walks to its target or looks for another one ({@link Fights}, ADR-0286);
+ * each update first notes the cells of the posts taken around the buildings, which the paths walk round
+ * ({@link Fights#markPosts()}). An order asks for a change ({@link #request(long, Mind)}), taken at the next update.
  * </p>
  */
 final class Minds implements GameSystem
@@ -47,14 +45,6 @@ final class Minds implements GameSystem
     static final int SLOT = 1100;
     /** Steps between two looks of a unit for an enemy, by turns of its id. */
     static final int SCAN = 6;
-    /** Distance to its destination within which a unit has arrived, in meters. */
-    static final double ARRIVED = 0.25;
-    /** Speed under which a unit is slow, in meters per second. */
-    static final double SLOW = 0.1;
-    /** Time a slow unit near its destination waits before it rests, in seconds. */
-    static final double CROWDED = 1.0;
-    /** Distance to its destination within which a slow unit may rest, in meters. */
-    static final double NEAR = 2.0;
     /** The minds. */
     private static final StateMachine<Mind, Minds> MACHINE = build();
 
@@ -80,8 +70,6 @@ final class Minds implements GameSystem
 
     /** The objects. */
     private final Board board;
-    /** The passability. */
-    private final Ground ground;
     /** The path requests. */
     private final Paths paths;
     /** The work of the workers. */
@@ -97,15 +85,13 @@ final class Minds implements GameSystem
      * Creates the minds.
      *
      * @param board The objects.
-     * @param ground The passability.
      * @param paths The path requests.
      * @param labor The work of the workers.
      * @param fights The fights of the units.
      */
-    Minds(Board board, Ground ground, Paths paths, Labor labor, Fights fights)
+    Minds(Board board, Paths paths, Labor labor, Fights fights)
     {
         this.board = board;
-        this.ground = ground;
         this.paths = paths;
         this.labor = labor;
         this.fights = fights;
@@ -144,7 +130,7 @@ final class Minds implements GameSystem
     Mind fight(double stepSeconds)
     {
         final boolean turn = Math.floorMod(steps + selected, SCAN) == 0;
-        return fights.attack(this, selected, turn, stepSeconds);
+        return fights.attack(selected, turn, stepSeconds);
     }
 
     /**
@@ -203,43 +189,6 @@ final class Minds implements GameSystem
     Unit getUnit()
     {
         return board.getUnit(selected);
-    }
-
-    /**
-     * Tells whether the selected unit has arrived: near its destination, or slow near it for a while.
-     *
-     * @param stepSeconds The step, in seconds.
-     * @return {@code true} if it has arrived.
-     */
-    boolean hasArrived(double stepSeconds)
-    {
-        final Unit unit = getUnit();
-        final Transformable position = board.getPosition(selected);
-        final Movable movable = board.getMovable(selected);
-        final double distance = Math.hypot(unit.getDestinationX() - position.getX(),
-                                           unit.getDestinationY() - position.getY());
-        final double speed = Math.hypot(movable.getVelocityX(), movable.getVelocityY());
-        final boolean slow = speed < SLOW && distance <= NEAR;
-        return distance <= ARRIVED || unit.rest(slow, stepSeconds) >= CROWDED;
-    }
-
-    /**
-     * Asks again for the path of the selected unit if the next cell of its path became blocked since it was found.
-     */
-    void check()
-    {
-        final Unit unit = getUnit();
-        if (unit.getRevision() != ground.getRevision())
-        {
-            final int index = board.getSteerer(selected).getPathIndex();
-            final double[] points = unit.getPoints();
-            final int x = (int) Math.floor(points[index * 2]);
-            final int y = (int) Math.floor(points[index * 2 + 1]);
-            if (ground.isBlocked(x, y))
-            {
-                paths.request(selected, unit.ask());
-            }
-        }
     }
 
     @Override
@@ -306,14 +255,14 @@ final class Minds implements GameSystem
             Mind next = Mind.MOVE;
             if (!unit.isWaiting())
             {
-                if (unit.getCount() == 0 || minds.hasArrived(stepSeconds))
+                if (minds.paths.hasArrived(minds.selected, unit, stepSeconds))
                 {
                     unit.stop();
                     next = Mind.IDLE;
                 }
                 else
                 {
-                    minds.check();
+                    minds.paths.renew(minds.selected, unit);
                 }
             }
             return next;

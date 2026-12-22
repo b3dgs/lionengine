@@ -70,10 +70,6 @@ final class KindTest
         assertSame(Kind.KNIGHT, Kind.KNIGHT.getElite());
         assertSame(Kind.BRUTE, Kind.GOBLIN.getElite());
         assertSame(Kind.BRUTE, Kind.BRUTE.getElite());
-        assertFalse(Kind.SKELETON.isElite());
-        assertTrue(Kind.KNIGHT.isElite());
-        assertFalse(Kind.GOBLIN.isElite());
-        assertTrue(Kind.BRUTE.isElite());
         for (final Kind kind : Kind.values())
         {
             assertEquals(kind.isBony(), kind.getElite().isBony());
@@ -117,7 +113,6 @@ final class KindTest
         assertEquals(34, Kind.TROLL.getDamage());
         assertEquals(1.3, Kind.TROLL.getSpeed(), DELTA);
         assertFalse(Kind.TROLL.isBony());
-        assertFalse(Kind.TROLL.isElite());
         assertSame(Kind.TROLL, Kind.TROLL.getElite());
         assertTrue(Kind.TROLL.isHeavy());
         for (final Kind kind : Kind.values())

@@ -54,7 +54,7 @@ final class ZoomTest
     /** Frames per second. */
     private static final int SECOND = 60;
     /** Frames an animated zoom needs to end, with a margin. */
-    private static final int SETTLE = (int) (Tuning.ZOOM_TIME * SECOND) + 3;
+    private static final int SETTLE = (int) (PlayScene.ZOOM_TIME * SECOND) + 3;
     /** Seed of the hunts. */
     private static final long SEED = 4L;
     /** Largest gap between a point of the world and the point the pointer shows over it, in meters: four map pixels. */
@@ -211,25 +211,25 @@ final class ZoomTest
         final PlayScene scene = play();
         final Camera camera = scene.getCamera();
         assertEquals(Camera.DEFAULT_ZOOM, camera.getZoom());
-        assertEquals(Tuning.ZOOM_MIN, camera.getZoomMin());
-        assertEquals(Tuning.ZOOM_MAX, camera.getZoomMax());
+        assertEquals(PlayScene.ZOOM_MIN, camera.getZoomMin());
+        assertEquals(PlayScene.ZOOM_MAX, camera.getZoomMax());
 
         game.getInput().press(Key.EQUAL);
         frames(2);
         assertTrue(camera.isZooming());
-        assertTrue(camera.getZoom() > 1.0 && camera.getZoom() < Tuning.ZOOM_STEP);
+        assertTrue(camera.getZoom() > 1.0 && camera.getZoom() < PlayScene.ZOOM_STEP);
         game.getInput().release(Key.EQUAL);
         frames(SETTLE);
-        assertEquals(Tuning.ZOOM_STEP, camera.getZoom());
+        assertEquals(PlayScene.ZOOM_STEP, camera.getZoom());
 
-        assertEquals(Tuning.ZOOM_STEP * Tuning.ZOOM_STEP, zoom(scene, PointerButton.WHEEL_UP));
-        assertEquals(Tuning.ZOOM_MAX, zoom(scene, Key.NUMPAD_ADD));
-        assertEquals(Tuning.ZOOM_MAX, zoom(scene, Key.EQUAL));
-        assertEquals(Tuning.ZOOM_STEP * Tuning.ZOOM_STEP, zoom(scene, Key.MINUS));
-        assertEquals(Tuning.ZOOM_STEP, zoom(scene, PointerButton.WHEEL_DOWN));
+        assertEquals(PlayScene.ZOOM_STEP * PlayScene.ZOOM_STEP, zoom(scene, PointerButton.WHEEL_UP));
+        assertEquals(PlayScene.ZOOM_MAX, zoom(scene, Key.NUMPAD_ADD));
+        assertEquals(PlayScene.ZOOM_MAX, zoom(scene, Key.EQUAL));
+        assertEquals(PlayScene.ZOOM_STEP * PlayScene.ZOOM_STEP, zoom(scene, Key.MINUS));
+        assertEquals(PlayScene.ZOOM_STEP, zoom(scene, PointerButton.WHEEL_DOWN));
         assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, Key.NUMPAD_SUBTRACT));
-        assertEquals(Tuning.ZOOM_MIN, zoom(scene, Key.MINUS));
-        assertEquals(Tuning.ZOOM_MIN, zoom(scene, PointerButton.WHEEL_DOWN));
+        assertEquals(PlayScene.ZOOM_MIN, zoom(scene, Key.MINUS));
+        assertEquals(PlayScene.ZOOM_MIN, zoom(scene, PointerButton.WHEEL_DOWN));
         assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, PointerButton.WHEEL_UP));
     }
 
@@ -254,7 +254,7 @@ final class ZoomTest
         assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, Key.EQUAL));
         tap(Key.P);
 
-        assertEquals(Tuning.ZOOM_STEP, zoom(scene, Key.EQUAL));
+        assertEquals(PlayScene.ZOOM_STEP, zoom(scene, Key.EQUAL));
         tap(Key.ESCAPE);
         assertInstanceOf(MenuScene.class, game.getScenes().getActive());
         tap(Key.ENTER);
@@ -311,7 +311,7 @@ final class ZoomTest
     void testWidestView()
     {
         final PlayScene scene = play();
-        assertEquals(Tuning.ZOOM_MIN, zoom(scene, Key.MINUS));
+        assertEquals(PlayScene.ZOOM_MIN, zoom(scene, Key.MINUS));
         final Realm realm = scene.getStage().getRealm();
         final Transformable soldier = realm.getPosition(realm.getSoldier());
         final Level level = scene.getStage().getLevel();
@@ -354,7 +354,7 @@ final class ZoomTest
                 bottom = Math.max(bottom, command.getY() + command.getSourceHeight() * Math.abs(command.getScaleY()));
             }
         }
-        assertEquals((float) Tuning.ZOOM_MIN, zoom);
+        assertEquals((float) PlayScene.ZOOM_MIN, zoom);
         assertTrue(left <= 0.0F && top <= 0.0F, left + " " + top);
         assertTrue(right * zoom >= Game.WIDTH && bottom * zoom >= Game.HEIGHT, right + " " + bottom);
     }
@@ -367,15 +367,15 @@ final class ZoomTest
     void testPointer()
     {
         final PlayScene scene = play();
-        assertEquals(Tuning.ZOOM_STEP, zoom(scene, Key.EQUAL));
+        assertEquals(PlayScene.ZOOM_STEP, zoom(scene, Key.EQUAL));
         zoom(scene, Key.EQUAL);
-        assertEquals(Tuning.ZOOM_MAX, zoom(scene, Key.EQUAL));
+        assertEquals(PlayScene.ZOOM_MAX, zoom(scene, Key.EQUAL));
         assertAim(scene);
 
         zoom(scene, Key.MINUS);
         zoom(scene, Key.MINUS);
         zoom(scene, Key.MINUS);
-        assertEquals(Tuning.ZOOM_MIN, zoom(scene, Key.MINUS));
+        assertEquals(PlayScene.ZOOM_MIN, zoom(scene, Key.MINUS));
         assertAim(scene);
     }
 
@@ -453,8 +453,8 @@ final class ZoomTest
         tap(Key.ESCAPE);
         tap(Key.UP);
         final PlayScene scene = play();
-        assertEquals(Tuning.ZOOM_STEP, zoom(scene, PointerButton.WHEEL_DOWN));
-        assertEquals(Tuning.ZOOM_STEP, zoom(scene, Key.EQUAL));
+        assertEquals(PlayScene.ZOOM_STEP, zoom(scene, PointerButton.WHEEL_DOWN));
+        assertEquals(PlayScene.ZOOM_STEP, zoom(scene, Key.EQUAL));
         assertEquals(Camera.DEFAULT_ZOOM, zoom(scene, Key.MINUS));
     }
 

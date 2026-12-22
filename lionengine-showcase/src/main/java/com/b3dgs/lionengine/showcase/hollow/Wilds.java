@@ -60,20 +60,11 @@ final class Wilds
     private static final int MARGIN = 6;
     /** Farthest a site is moved from the middle of its region, in tiles. */
     private static final int JITTER = 2;
-    /** Role of a region: a burnt house. */
-    private static final int RUIN = 0;
-    /** Role of a region: a goblin camp. */
-    private static final int CAMP = 1;
-    /** Role of a region: a troll den. */
-    private static final int DEN = 2;
-    /** Role of a region: a graveyard. */
-    private static final int GRAVES = 3;
-    /** Role of a region: a lake. */
-    private static final int LAKE = 4;
     /** The roles of the regions that do not hold the start, before they are shuffled. */
-    private static final int[] ROLES =
+    private static final Role[] ROLES =
     {
-        RUIN, RUIN, RUIN, CAMP, CAMP, DEN, DEN, GRAVES, LAKE, LAKE, LAKE
+        Role.RUIN, Role.RUIN, Role.RUIN, Role.CAMP, Role.CAMP, Role.DEN, Role.DEN, Role.GRAVES, Role.LAKE, Role.LAKE,
+        Role.LAKE
     };
     /** Monsters that roam far from every site, of each of the two families. */
     private static final int ROAMERS = 4;
@@ -83,28 +74,6 @@ final class Wilds
     private static final int NEAR = 4;
     /** Rocks around a den. */
     private static final int ROCKS = 6;
-    /** The monsters of a site, by role. */
-    private static final Kind[][] CROWDS =
-    {
-        {
-            Kind.KNIGHT, Kind.SKELETON, Kind.SKELETON
-        },
-        {
-            Kind.BRUTE, Kind.GOBLIN, Kind.GOBLIN, Kind.GOBLIN
-        },
-        {
-            Kind.TROLL
-        },
-        {
-            Kind.SKELETON, Kind.SKELETON, Kind.SKELETON
-        },
-        {}
-    };
-    /** Farthest from the middle of a site its monsters are placed, by role, in tiles. */
-    private static final int[] SPREADS =
-    {
-        NEAR + 2, NEAR, 2, NEAR, 0
-    };
     /** Percent. */
     private static final int PERCENT = 100;
     /** Least half of the width of a burnt house, in tiles. */
@@ -172,22 +141,10 @@ final class Wilds
     private int startX;
     /** Row of the start. */
     private int startY;
-    /** Columns of the sites monsters are placed around, once the plan is walked. */
-    private final int[] siteX = new int[COLUMNS * ROWS];
-    /** Rows of the sites. */
-    private final int[] siteY = new int[COLUMNS * ROWS];
-    /** Roles of the sites. */
-    private final int[] siteRole = new int[COLUMNS * ROWS];
-    /** Count of sites. */
-    private int sites;
-    /** Columns of the lairs. */
-    private final int[] lairX = new int[COLUMNS * ROWS];
-    /** Rows of the lairs. */
-    private final int[] lairY = new int[COLUMNS * ROWS];
-    /** {@code true} for each lair of skeletons, {@code false} for goblins. */
-    private final boolean[] lairBony = new boolean[COLUMNS * ROWS];
-    /** Count of lairs. */
-    private int lairs;
+    /** The sites monsters are placed around, once the plan is walked. */
+    private final List<Site> sites = new ArrayList<>();
+    /** The lairs, placed once the plan is walked. */
+    private final List<Lair> lairs = new ArrayList<>();
 
     /**
      * Creates the maker of one plan.
@@ -210,11 +167,11 @@ final class Wilds
     private boolean build()
     {
         plan.mountains();
-        final int[] roles = ROLES.clone();
+        final Role[] roles = ROLES.clone();
         for (int i = roles.length - 1; i > 0; i--)
         {
             final int other = random.nextInt(i + 1);
-            final int role = roles[i];
+            final Role role = roles[i];
             roles[i] = roles[other];
             roles[other] = role;
         }
@@ -223,7 +180,7 @@ final class Wilds
         final int regionHeight = (HEIGHT - 2 * MARGIN) / ROWS;
         startX = MARGIN + home % COLUMNS * regionWidth + regionWidth / 2 + jitter();
         startY = MARGIN + home / COLUMNS * regionHeight + regionHeight / 2 + jitter();
-        plan.disc(startX, startY, 1, Plan.DIRT);
+        plan.disc(startX, startY, 1, Ground.DIRT);
         plan.reserve(startX - 2, startY - 2, startX + 2, startY + 2);
         int next = 0;
         for (int region = 0; region < COLUMNS * ROWS; region++)
@@ -261,12 +218,9 @@ final class Wilds
      * @param x The column of its middle.
      * @param y The row of its middle.
      */
-    private void site(int role, int x, int y)
+    private void site(Role role, int x, int y)
     {
-        siteX[sites] = x;
-        siteY[sites] = y;
-        siteRole[sites] = role;
-        sites++;
+        sites.add(new Site(role, x, y));
         switch (role)
         {
             case RUIN -> ruin(x, y);
@@ -295,8 +249,8 @@ final class Wilds
         final int door = left + 1 + random.nextInt(right - left - 1);
         final int breachX = random.nextBoolean() ? left : right;
         final int breachY = bottom + 1 + random.nextInt(top - bottom - 1);
-        final int floor = random.nextBoolean() ? Plan.PLANKS : Plan.COBBLE;
-        plan.disc(x, y, halfWidth + 2, Plan.ASH);
+        final Ground floor = random.nextBoolean() ? Ground.PLANKS : Ground.COBBLE;
+        plan.disc(x, y, halfWidth + 2, Ground.ASH);
         plan.fill(left, bottom, right, top, floor);
         for (int column = left; column <= right; column++)
         {
@@ -317,7 +271,7 @@ final class Wilds
         plan.prop(right + 1, top + 1, PropKind.FIRE);
         plan.reserve(left - 1, bottom - 2, right + 1, top + 1);
         plan.road(startX, startY, door, bottom - 2);
-        lair(true, x, y);
+        lairs.add(new Lair(Kind.SKELETON, x, y));
     }
 
     /**
@@ -348,12 +302,12 @@ final class Wilds
      */
     private void camp(int x, int y)
     {
-        plan.disc(x, y, CAMP_RADIUS, Plan.ASH);
+        plan.disc(x, y, CAMP_RADIUS, Ground.ASH);
         plan.put(x, y, Tiles.CAMPFIRE);
         plan.prop(x - 2, y + 1, PropKind.BARREL);
         plan.prop(x - 1, y - 2, PropKind.BARREL);
         plan.road(startX, startY, x, y - CAMP_RADIUS - 1);
-        lair(false, x + 2, y);
+        lairs.add(new Lair(Kind.GOBLIN, x + 2, y));
     }
 
     /**
@@ -364,7 +318,7 @@ final class Wilds
      */
     private void den(int x, int y)
     {
-        plan.disc(x, y, 2, Plan.DIRT);
+        plan.disc(x, y, 2, Ground.DIRT);
         for (int i = 0; i < ROCKS; i++)
         {
             final double angle = 2.0 * Math.PI * (i + random.nextDouble()) / ROCKS;
@@ -392,22 +346,7 @@ final class Wilds
         }
         plan.prop(x - NEAR, y + 2, PropKind.DEAD_TREE);
         plan.prop(x + NEAR, y + 2, PropKind.DEAD_TREE);
-        lair(true, x, y);
-    }
-
-    /**
-     * Notes a lair, placed once the plan is walked.
-     *
-     * @param bony {@code true} for skeletons, {@code false} for goblins.
-     * @param x The column.
-     * @param y The row.
-     */
-    private void lair(boolean bony, int x, int y)
-    {
-        lairX[lairs] = x;
-        lairY[lairs] = y;
-        lairBony[lairs] = bony;
-        lairs++;
+        lairs.add(new Lair(Kind.SKELETON, x, y));
     }
 
     /**
@@ -418,13 +357,16 @@ final class Wilds
     private boolean populate()
     {
         boolean done = true;
-        for (int i = 0; i < lairs; i++)
+        for (final Lair lair : lairs)
         {
-            done = plan.lair(lairBony[i] ? Kind.SKELETON : Kind.GOBLIN, lairX[i], lairY[i]) && done;
+            done = plan.lair(lair.kind(), lair.x(), lair.y()) && done;
         }
-        for (int i = 0; i < sites; i++)
+        for (final Site site : sites)
         {
-            done = crowd(siteRole[i], siteX[i], siteY[i]) && done;
+            for (final Kind kind : site.role().crowd)
+            {
+                done = plan.monster(kind, site.x(), site.y(), site.role().spread) && done;
+            }
         }
         for (int i = 0; i < ROAMERS; i++)
         {
@@ -435,20 +377,60 @@ final class Wilds
     }
 
     /**
-     * Places the monsters of a site around it.
+     * The role of a region that does not hold the start: what is written there and the monsters around it.
+     */
+    private enum Role
+    {
+        /** A burnt house. */
+        RUIN(NEAR + 2, Kind.KNIGHT, Kind.SKELETON, Kind.SKELETON),
+        /** A goblin camp. */
+        CAMP(NEAR, Kind.BRUTE, Kind.GOBLIN, Kind.GOBLIN, Kind.GOBLIN),
+        /** A troll den. */
+        DEN(2, Kind.TROLL),
+        /** A graveyard. */
+        GRAVES(NEAR, Kind.SKELETON, Kind.SKELETON, Kind.SKELETON),
+        /** A lake. */
+        LAKE(0);
+
+        /** Farthest from the middle of the site its monsters are placed, in tiles. */
+        private final int spread;
+        /** The monsters of the site. */
+        private final Kind[] crowd;
+
+        /**
+         * Creates a role.
+         *
+         * @param spread The farthest from the middle of the site its monsters are placed, in tiles.
+         * @param crowd The monsters of the site.
+         */
+        Role(int spread, Kind... crowd)
+        {
+            this.spread = spread;
+            this.crowd = crowd;
+        }
+    }
+
+    /**
+     * A site of the plan.
      *
-     * @param role The role of the site.
+     * @param role The role of its region.
      * @param x The column of its middle.
      * @param y The row of its middle.
-     * @return {@code true} if every monster found a place.
      */
-    private boolean crowd(int role, int x, int y)
+    private record Site(Role role, int x, int y)
     {
-        boolean done = true;
-        for (final Kind kind : CROWDS[role])
-        {
-            done = plan.monster(kind, x, y, SPREADS[role]) && done;
-        }
-        return done;
+        // Value type of the plan.
+    }
+
+    /**
+     * A lair of the plan.
+     *
+     * @param kind The kind of the monsters that come out of it.
+     * @param x The column.
+     * @param y The row.
+     */
+    private record Lair(Kind kind, int x, int y)
+    {
+        // Value type of the plan.
     }
 }

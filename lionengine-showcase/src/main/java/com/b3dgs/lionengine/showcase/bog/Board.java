@@ -61,6 +61,8 @@ final class Board
     static final double RADIUS = 0.3;
     /** Maximum acceleration of a unit, in meters per second squared. */
     static final double ACCELERATION = 12.0;
+    /** No object, where an id is expected. */
+    static final long NONE = -1L;
     /** Objects a match holds at first; the world grows beyond. */
     static final int CAPACITY = 256;
     /** Half of a size. */
@@ -348,7 +350,7 @@ final class Board
      * @param spot Its place and its gold.
      * @return Its id.
      */
-    long addMine(Spot spot)
+    long addMine(MineSpot spot)
     {
         final long id = world.create();
         final double half = Mine.SIZE * HALF;
@@ -620,5 +622,60 @@ final class Board
     TraitStorage<Transformable> getTransformables()
     {
         return transformables;
+    }
+
+    /**
+     * Tells whether an object can be hurt: a unit alive and not inside a mine, or a building standing.
+     *
+     * @param id The object.
+     * @return {@code true} if it can be hurt.
+     */
+    boolean isTarget(long id)
+    {
+        final boolean target;
+        if (isUnit(id))
+        {
+            final Unit unit = getUnit(id);
+            target = !unit.isDead() && !unit.getChore().isHidden();
+        }
+        else
+        {
+            target = isBuilding(id) && getBuilding(id).isStanding();
+        }
+        return target;
+    }
+
+    /**
+     * Returns the side of a target.
+     *
+     * @param id The target, a unit or a building.
+     * @return Its side.
+     */
+    int getSideOf(long id)
+    {
+        return isUnit(id) ? getUnit(id).getSide() : getBuilding(id).getSide();
+    }
+
+    /**
+     * Returns the distance from a point to a target: to its feet for a unit, to its footprint for a building.
+     *
+     * @param x The horizontal coordinate of the point, in meters.
+     * @param y The vertical coordinate of the point, in meters.
+     * @param id The target.
+     * @return The distance, in meters.
+     */
+    double distance(double x, double y, long id)
+    {
+        final double distance;
+        if (isUnit(id))
+        {
+            final Transformable position = getPosition(id);
+            distance = Math.hypot(position.getX() - x, position.getY() - y);
+        }
+        else
+        {
+            distance = getBuilding(id).distance(x, y);
+        }
+        return distance;
     }
 }

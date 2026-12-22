@@ -24,8 +24,6 @@ final class Tiles
 {
     /** First of the grass tiles. */
     static final int GRASS = 0;
-    /** Count of grass tiles. */
-    static final int GRASS_COUNT = 4;
     /** Board floor. */
     static final int PLANKS = 4;
     /** Old paving. */
@@ -34,13 +32,6 @@ final class Tiles
     static final int DIRT = 8;
     /** First of the ash tiles: the mask of its sides that join the grass is added. */
     static final int ASH = 24;
-    /**
-     * First of the dirt tiles that round one corner, the grass lying only on the diagonal: north-east, south-east,
-     * south-west, north-west. Drawn where no side of a dirt tile meets the grass.
-     */
-    static final int DIRT_CORNERS = 88;
-    /** First of the ash tiles that round one corner, in the order of the dirt ones. */
-    static final int ASH_CORNERS = 92;
     /** A rock. */
     static final int ROCK = 42;
     /** Smaller rocks. */
@@ -57,8 +48,6 @@ final class Tiles
     static final int WALL = 48;
     /** A pillar. */
     static final int PILLAR = 50;
-    /** A broken fence, which stops nobody. */
-    static final int FENCE_BROKEN = 52;
     /** Rubble. */
     static final int RUBBLE = 53;
     /** Old bones. */
@@ -78,8 +67,6 @@ final class Tiles
     static final int WALL_TOP = 67;
     /** The upper edge of a wall, drawn over the walkers behind it. */
     static final int WALL_TOP_EDGE = 68;
-    /** A fallen beam, drawn over the walkers. */
-    static final int BEAM = 70;
     /**
      * First of the water tiles: the mask of its sides where the bank lies is added. Each shimmers: an animated tile of
      * four frames of 0.3 s, its first frame itself, the others in the last six rows of the tileset (ADR-0268).
@@ -133,27 +120,6 @@ final class Tiles
     private static final double GRAVE_WIDTH = 0.6;
     /** Height of the base of the tile grave and cross, in meters. */
     private static final double GRAVE_HEIGHT = 0.35;
-    /** Count of masks of a tile that joins its neighbors. */
-    static final int MASKS = 16;
-    /** Bit of the north side in a mask. */
-    static final int NORTH = 1;
-    /** Bit of the east side in a mask. */
-    static final int EAST = 1 << 1;
-    /** Bit of the south side in a mask. */
-    static final int SOUTH = 1 << 2;
-    /** Bit of the west side in a mask. */
-    static final int WEST = 1 << 3;
-
-    /**
-     * Tells whether a tile is water.
-     *
-     * @param tile The tile.
-     * @return {@code true} for the water tiles.
-     */
-    static boolean isWater(int tile)
-    {
-        return tile >= WATER && tile < WATER + MASKS;
-    }
 
     /**
      * Returns the width of the box that stops the walkers in a solid tile: the visible base of a simple prop, not the

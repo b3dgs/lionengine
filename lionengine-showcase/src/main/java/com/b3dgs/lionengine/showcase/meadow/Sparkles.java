@@ -113,17 +113,7 @@ final class Sparkles
     }
 
     /**
-     * Returns the number of sparkles alive, for the tests.
-     *
-     * @return The sparkles alive.
-     */
-    int getCount()
-    {
-        return emitter.getCount();
-    }
-
-    /**
-     * Returns the emitter, for the tests.
+     * Returns the emitter, for the in-game editor.
      *
      * @return The emitter.
      */

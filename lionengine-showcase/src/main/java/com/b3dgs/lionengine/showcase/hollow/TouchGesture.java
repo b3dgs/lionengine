@@ -37,23 +37,8 @@ final class TouchGesture
     /** Move of a finger that turns a press into a carry, in pixels. */
     static final double SLOP = 10.0;
 
-    /** No finger, or the press it made is done. */
-    private static final int IDLE = 0;
-    /** The finger touched down: the screen tells whether it takes it. */
-    private static final int DOWN = 1;
-    /** A finger of the screen, waiting to be lifted, held or moved. */
-    private static final int PENDING = 2;
-    /** A carry pressed where the finger touched down: the screen tells whether something was taken. */
-    private static final int PICKING = 3;
-    /** A thing carried by the finger. */
-    private static final int CARRY = 4;
-    /** A finger of the hunt. */
-    private static final int WORLD = 5;
-    /** A finger of the screen whose press is done, until it is lifted. */
-    private static final int DONE = 6;
-
     /** The state of the finger. */
-    private int state = IDLE;
+    private State state = State.IDLE;
     /** Where the finger touched down, in pixels. */
     private double downX;
     /** Where the finger touched down, in pixels. */
@@ -88,7 +73,7 @@ final class TouchGesture
      */
     void reset()
     {
-        state = IDLE;
+        state = State.IDLE;
         primary = false;
         secondary = false;
         inside = false;
@@ -110,20 +95,20 @@ final class TouchGesture
         final double fingerY = controls.getPointerY();
         if (controls.wasPointerPressed())
         {
-            state = DOWN;
+            state = State.DOWN;
             downX = fingerX;
             downY = fingerY;
             held = 0.0;
             see(fingerX, fingerY, true);
         }
-        else if (state == PENDING)
+        else if (state == State.PENDING)
         {
             pending(down, fingerX, fingerY, seconds);
         }
-        else if (state == CARRY && !down)
+        else if (state == State.CARRY && !down)
         {
             primary = true;
-            state = IDLE;
+            state = State.IDLE;
             see(lastX, lastY, true);
         }
         else if (down)
@@ -132,7 +117,7 @@ final class TouchGesture
         }
         else
         {
-            state = IDLE;
+            state = State.IDLE;
             see(lastX, lastY, holding);
         }
         if (down)
@@ -156,19 +141,19 @@ final class TouchGesture
         if (!down)
         {
             primary = true;
-            state = IDLE;
+            state = State.IDLE;
             see(downX, downY, true);
         }
         else if (Math.hypot(fingerX - downX, fingerY - downY) > SLOP)
         {
             primary = true;
-            state = PICKING;
+            state = State.PICKING;
             see(downX, downY, true);
         }
         else if (held >= LONG_PRESS)
         {
             secondary = true;
-            state = DONE;
+            state = State.DONE;
             see(downX, downY, true);
         }
         else
@@ -200,13 +185,13 @@ final class TouchGesture
      */
     void settle(boolean over, boolean holding)
     {
-        if (state == DOWN)
+        if (state == State.DOWN)
         {
-            state = over ? PENDING : WORLD;
+            state = over ? State.PENDING : State.WORLD;
         }
-        else if (state == PICKING)
+        else if (state == State.PICKING)
         {
-            state = holding ? CARRY : DONE;
+            state = holding ? State.CARRY : State.DONE;
         }
     }
 
@@ -217,7 +202,7 @@ final class TouchGesture
      */
     boolean isScreen()
     {
-        return state != IDLE && state != WORLD;
+        return state != State.IDLE && state != State.WORLD;
     }
 
     /**
@@ -268,5 +253,26 @@ final class TouchGesture
     boolean isSecondary()
     {
         return secondary;
+    }
+
+    /**
+     * The states of the finger.
+     */
+    private enum State
+    {
+        /** No finger, or the press it made is done. */
+        IDLE,
+        /** The finger touched down: the screen tells whether it takes it. */
+        DOWN,
+        /** A finger of the screen, waiting to be lifted, held or moved. */
+        PENDING,
+        /** A carry pressed where the finger touched down: the screen tells whether something was taken. */
+        PICKING,
+        /** A thing carried by the finger. */
+        CARRY,
+        /** A finger of the hunt. */
+        WORLD,
+        /** A finger of the screen whose press is done, until it is lifted. */
+        DONE
     }
 }

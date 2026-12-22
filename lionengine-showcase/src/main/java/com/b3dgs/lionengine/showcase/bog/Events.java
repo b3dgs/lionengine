@@ -26,9 +26,9 @@ import com.b3dgs.lionengine.network.NetWriter;
 
 /**
  * The events of a step that the view hears and shows (ADR-0272, "World, steps and orders"): each a kind, the side it
- * concerns and a place, in arrays reused at every step, so that nothing is allocated. Batch 1 has the order refused;
- * batch 2 the events of the economy and the messages of a side (from {@value #FIRST_MESSAGE}); batch 4 the blows, the
- * shots, the hits, the deaths and the falls (ADR-0286).
+ * concerns and a place, in arrays reused at every step, so that nothing is allocated. An event is an order refused, a
+ * moment of the economy, a blow, a shot, a hit, a death or a fall (ADR-0286), or a message of a side (from
+ * {@value #FIRST_MESSAGE}).
  *
  * <p>
  * In network play the events of each step of the server go to every player as {@code bog:events} ({@link #TYPE}),
@@ -70,7 +70,7 @@ final class Events
     static final int CAVED = 11;
     /** A building placed: the order to build it accepted. */
     static final int PLACED = 12;
-    /** A blow of a goblin, at the attacker: the cleaver (batch 4). */
+    /** A blow of a goblin, at the attacker: the cleaver. */
     static final int CLEAVER = 13;
     /** A blow of a skeleton, at the attacker: the sword. */
     static final int SWORD = 14;
@@ -243,6 +243,17 @@ final class Events
     }
 
     /**
+     * Tells whether an event is a blow or a shot.
+     *
+     * @param kind The kind of the event.
+     * @return {@code true} for a blow or a shot that leaves.
+     */
+    static boolean isFight(int kind)
+    {
+        return kind >= CLEAVER && kind <= BOW;
+    }
+
+    /**
      * Returns the key of the text of a message.
      *
      * @param kind The kind of a message ({@link #isMessage(int)}).
@@ -251,16 +262,6 @@ final class Events
     static String getMessageKey(int kind)
     {
         return MESSAGES[kind - FIRST_MESSAGE];
-    }
-
-    /**
-     * Returns the number of messages.
-     *
-     * @return The count.
-     */
-    static int getMessageCount()
-    {
-        return MESSAGES.length;
     }
 
     /**

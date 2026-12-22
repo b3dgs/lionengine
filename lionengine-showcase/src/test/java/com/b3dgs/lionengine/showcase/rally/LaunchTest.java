@@ -42,6 +42,7 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
 import com.b3dgs.lionengine.showcase.GameIcon;
+import com.b3dgs.lionengine.showcase.MenuOption;
 
 /**
  * Launches the game through the {@link DesktopLauncher} in a real window, once on each desktop platform: the platform
@@ -181,7 +182,7 @@ final class LaunchTest
         {
             final MenuScene menu = (MenuScene) game.get().getScenes().getActive();
             final Game started = game.get();
-            if (!MenuOption.CRT.isAvailable(started)
+            if (!Options.CRT.isAvailable(started)
                 || !started.getControls().getSeats().getLabel(started.getStrings()).isEmpty())
             {
                 failure.set("The AWT platform lacks the CRT option or offers gamepads: " + menu.getPage());
@@ -247,7 +248,7 @@ final class LaunchTest
     {
         final Game running = game.get();
         final MenuScene menu = (MenuScene) running.getScenes().getActive();
-        if (!running.getDisplay().hasCrt() || !MenuOption.CRT.isAvailable(running))
+        if (!running.getDisplay().hasCrt() || !Options.CRT.isAvailable(running))
         {
             failure.set("The CRT is not offered in the menu: " + menu.getPage());
             return;
@@ -304,15 +305,15 @@ final class LaunchTest
     private static boolean select(VirtualGamepad pad, Game running)
     {
         final MenuScene menu = (MenuScene) running.getScenes().getActive();
-        for (int i = 0; i < MAX_STEPS && menu.getSelected() != MenuOption.PLAY; i++)
+        for (int i = 0; i < MAX_STEPS && menu.getSelected() != Options.PLAY; i++)
         {
-            final MenuOption before = menu.getSelected();
+            final MenuOption<Game> before = menu.getSelected();
             pad.press(GamepadButton.DPAD_DOWN);
             await(() -> menu.getSelected() != before);
             pad.release(GamepadButton.DPAD_DOWN);
             LockSupport.parkNanos(RELEASE_NANOS);
         }
-        return menu.getSelected() == MenuOption.PLAY;
+        return menu.getSelected() == Options.PLAY;
     }
 
     /**

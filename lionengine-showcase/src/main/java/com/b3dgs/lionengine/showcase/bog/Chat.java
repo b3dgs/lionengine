@@ -37,8 +37,6 @@ final class Chat implements ChatListener
     static final double SHOWN = 8.0;
     /** The most characters of a line typed. */
     static final int LENGTH = 60;
-    /** The color of a line. */
-    static final int COLOR = 0xFFE6DEC6;
     /** The height of a line, in pixels. */
     static final int ROW = 11;
     /** The key of a line: the name, then the text. */
@@ -150,6 +148,14 @@ final class Chat implements ChatListener
     }
 
     /**
+     * Opens the line typed, empty.
+     */
+    void open()
+    {
+        typist.open("", GameText.CHARACTERS, LENGTH);
+    }
+
+    /**
      * Types the line of the chat in play: {@code ENTER} opens it, {@code ENTER} sends it, {@code ESC} drops it; while
      * it is open, the keys give no order (ADR-0288). It does not open while the platform tells that no hardware
      * keyboard is attached; a line already open is typed and left as before (ADR-0291 decision 5, ADR-0296).
@@ -160,7 +166,25 @@ final class Chat implements ChatListener
      */
     boolean type(Controls controls, Consumer<String> send)
     {
-        boolean typing = typist.isOpen();
+        boolean typing = edit(controls, send);
+        if (!typing && controls.wasPressed(Controls.CONFIRM) && controls.canType())
+        {
+            open();
+            typing = true;
+        }
+        return typing;
+    }
+
+    /**
+     * Edits the line when it is open: takes the characters typed, {@code ENTER} sends it, {@code ESC} drops it.
+     *
+     * @param controls The input.
+     * @param send What sends a line.
+     * @return {@code true} if the line was open.
+     */
+    boolean edit(Controls controls, Consumer<String> send)
+    {
+        final boolean typing = typist.isOpen();
         if (typing)
         {
             typist.type(controls.getTyped(), controls.wasPressed(Controls.ERASE));
@@ -173,11 +197,6 @@ final class Chat implements ChatListener
             {
                 typist.close();
             }
-        }
-        else if (controls.wasPressed(Controls.CONFIRM) && controls.canType())
-        {
-            typist.open("", GameText.CHARACTERS, LENGTH);
-            typing = true;
         }
         return typing;
     }
@@ -198,13 +217,13 @@ final class Chat implements ChatListener
             drawn.setLength(0);
             strings.append(drawn, LINE, names[i], texts[i]);
             final int row = count - 1 - i + typed;
-            text.draw(drawn, x, bottom - (double) ROW * row, 1, COLOR);
+            text.draw(drawn, x, bottom - (double) ROW * row, 1, Paint.BONE);
         }
         if (typist.isOpen())
         {
             drawn.setLength(0);
             strings.append(drawn, TYPED, typist.getLine());
-            text.draw(drawn, x, bottom, 1, MenuScene.EMBER);
+            text.draw(drawn, x, bottom, 1, Paint.EMBER);
         }
     }
 }

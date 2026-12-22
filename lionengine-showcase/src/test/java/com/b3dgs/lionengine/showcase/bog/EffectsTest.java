@@ -96,10 +96,10 @@ final class EffectsTest
             effects.clear();
             final Match match = arena.getMatch();
             final Building hall = match.getBoard().getBuilding(match.getBoard().getBuildings().getId(0));
-            effects.burn(match, 1, Effects.BURN_PERIOD);
+            effects.burn(match, Effects.BURN_PERIOD);
             assertEquals(0, effects.getCount());
             hall.hurt((int) (hall.getKind().getHealth() * (1.0 - Effects.SMOKING)) + 1);
-            effects.burn(match, 1, Effects.BURN_PERIOD);
+            effects.burn(match, Effects.BURN_PERIOD);
             assertEquals(Effects.FLAMES + 1, effects.getCount());
             effects.release();
         }
@@ -130,7 +130,7 @@ final class EffectsTest
             sounds.ask(Events.FELLED, 10.0, 10.0);
             sounds.playWorld();
             assertEquals(before + Noises.PER_STEP, harness.getAudio().getPlayed().size());
-            sounds.update(Soundboard.REPEAT);
+            sounds.update(Noises.REPEAT);
             sounds.ask(Events.FELLED, 10.0, 10.0);
             sounds.playWorld();
             assertEquals(before + Noises.PER_STEP + 1, harness.getAudio().getPlayed().size());
@@ -176,21 +176,21 @@ final class EffectsTest
         building.start();
         final int stages = 3;
         final int first = 3 + Kind.WAR_CAMP.getFrame() * stages;
-        assertEquals(first, View.getFrame(building));
+        assertEquals(first, Actors.getFrame(building));
         building.build(Kind.WAR_CAMP.getTime() / 2.0);
-        assertEquals(first + 1, View.getFrame(building));
+        assertEquals(first + 1, Actors.getFrame(building));
         building.build(Kind.WAR_CAMP.getTime() * 0.4);
-        assertEquals(first + 2, View.getFrame(building));
+        assertEquals(first + 2, Actors.getFrame(building));
         building.build(Kind.WAR_CAMP.getTime());
-        assertEquals(Kind.WAR_CAMP.getFrame(), View.getFrame(building));
+        assertEquals(Kind.WAR_CAMP.getFrame(), Actors.getFrame(building));
         assertEquals(Kind.WAR_CAMP.getHealth(), building.getHealth());
 
         final Mine mine = new Mine();
         mine.open(1, 1, Labor.LOAD);
-        assertEquals(0, View.getFrame(mine));
+        assertEquals(0, Actors.getFrame(mine));
         mine.enter(true);
-        assertEquals(1, View.getFrame(mine));
+        assertEquals(1, Actors.getFrame(mine));
         mine.take(Labor.LOAD * 2);
-        assertEquals(2, View.getFrame(mine));
+        assertEquals(2, Actors.getFrame(mine));
     }
 }

@@ -19,8 +19,8 @@ package com.b3dgs.lionengine.showcase.reef;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
- * Trait of a puffer, the eater of pearls: its colors and the jellies it ate during the current power of a sea star,
- * which doubles the points of the next one. Reset state: colors {@code 0}, no jelly eaten.
+ * Trait of a puffer, the eater of pearls: the jellies it ate during the current power of a sea star, each of which
+ * doubles the points of the next one. Reset state: no jelly eaten.
  */
 final class Eater
 {
@@ -36,13 +36,10 @@ final class Eater
         @Override
         public void reset(Eater trait)
         {
-            trait.colors = 0;
             trait.chain = 0;
         }
     };
 
-    /** Colors: {@code 0} yellow, {@code 1} green. */
-    private int colors;
     /** Jellies eaten during the current power. */
     private int chain;
 
@@ -52,26 +49,6 @@ final class Eater
     Eater()
     {
         super();
-    }
-
-    /**
-     * Returns the colors.
-     *
-     * @return {@code 0} yellow, {@code 1} green.
-     */
-    int getColors()
-    {
-        return colors;
-    }
-
-    /**
-     * Sets the colors.
-     *
-     * @param colors {@code 0} yellow, {@code 1} green.
-     */
-    void setColors(int colors)
-    {
-        this.colors = colors;
     }
 
     /**

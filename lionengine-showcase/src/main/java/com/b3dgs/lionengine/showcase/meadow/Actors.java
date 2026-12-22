@@ -171,8 +171,8 @@ final class Actors implements FollowLookup
      */
     long addMonster(Kind kind, double x, double y)
     {
-        final double width = kind == Kind.BEE ? 0.7 : 0.8;
-        final double height = kind.isWalker() ? 0.7 : 0.6;
+        final double width = kind == Kind.BEE ? Tuning.BEE_WIDTH : Tuning.MONSTER_WIDTH;
+        final double height = kind.isWalker() ? Tuning.WALKER_HEIGHT : Tuning.FLYER_HEIGHT;
         final double velocity = kind == Kind.BAT ? 0.0 : -kind.getSpeed();
         final long id = addBody(x, y, width, height, MONSTER_LAYER, HERO_LAYER | PROP_LAYER, velocity);
         monsters.add(id).spawn(kind, x, y + height / 2.0);

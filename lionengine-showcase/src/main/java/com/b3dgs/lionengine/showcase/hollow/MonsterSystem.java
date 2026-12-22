@@ -21,7 +21,6 @@ import com.b3dgs.lionengine.StateTrack;
 import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitReader;
-import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.pathfinding.GridDistances;
 import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.Steerer;
@@ -76,7 +75,7 @@ final class MonsterSystem implements GameSystem
     /** The objects. */
     private final Realm realm;
     /** The ground of the hunt. */
-    private final Field level;
+    private final Field field;
     /** The search of the distances to the soldier. */
     private final GridDistances search;
     /** The distance of each cell to the soldier, in moves. */
@@ -86,9 +85,9 @@ final class MonsterSystem implements GameSystem
     /** The positions of the monsters still alive: those not buried. */
     private final TraitReader<Transformable> herd;
     /** Column of the cell the distances were computed for, {@code -1} before the first search. */
-    private int fieldX = -1;
+    private int preyColumn = -1;
     /** Row of the cell the distances were computed for. */
-    private int fieldY = -1;
+    private int preyRow = -1;
     /** {@code true} while the monsters hunt the soldier. */
     private boolean hunting;
     /** {@code true} if a monster saw the soldier in this step. */
@@ -120,17 +119,10 @@ final class MonsterSystem implements GameSystem
     MonsterSystem(Realm realm)
     {
         this.realm = realm;
-        level = realm.getField();
-        search = new GridDistances(level.getWidth(), level.getHeight());
-        distances = new int[level.getWidth() * level.getHeight()];
-        final Query living = realm.getWorld().createQuery(new TraitStorage<?>[]
-        {
-            realm.getTransformables(), realm.getMonsters()
-        }, new TraitStorage<?>[]
-        {
-            realm.getLifetimes()
-        });
-        herd = realm.getTransformables().createReader(living);
+        field = realm.getField();
+        search = new GridDistances(field.getWidth(), field.getHeight());
+        distances = new int[field.getWidth() * field.getHeight()];
+        herd = realm.createLivingReader();
     }
 
     /**
@@ -339,7 +331,7 @@ final class MonsterSystem implements GameSystem
         {
             final int x = (int) Math.floor(position.getX() + (double) dx * i / steps);
             final int y = (int) Math.floor(position.getY() + (double) dy * i / steps);
-            if (!level.isFree(x, y))
+            if (!field.isFree(x, y))
             {
                 break;
             }
@@ -372,12 +364,12 @@ final class MonsterSystem implements GameSystem
      */
     private void refresh(int x, int y)
     {
-        final boolean moved = x != fieldX || y != fieldY;
-        if (moved && level.isFree(x, y))
+        final boolean moved = x != preyColumn || y != preyRow;
+        if (moved && field.isFree(x, y))
         {
-            search.compute(level, x, y, false, false, distances);
-            fieldX = x;
-            fieldY = y;
+            search.compute(field, x, y, false, false, distances);
+            preyColumn = x;
+            preyRow = y;
         }
     }
 
@@ -396,10 +388,10 @@ final class MonsterSystem implements GameSystem
         {
             final int nx = x + NEIGHBOR_X[move];
             final int ny = y + NEIGHBOR_Y[move];
-            final boolean open = move < STRAIGHT || level.isFree(nx, y) && level.isFree(x, ny);
-            if (open && level.isFree(nx, ny) && distances[ny * level.getWidth() + nx] < least)
+            final boolean open = move < STRAIGHT || field.isFree(nx, y) && field.isFree(x, ny);
+            if (open && field.isFree(nx, ny) && distances[ny * field.getWidth() + nx] < least)
             {
-                least = distances[ny * level.getWidth() + nx];
+                least = distances[ny * field.getWidth() + nx];
                 best = move;
             }
         }

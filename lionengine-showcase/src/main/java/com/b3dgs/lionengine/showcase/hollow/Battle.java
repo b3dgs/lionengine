@@ -51,7 +51,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * A blow from the front of the raised shield of the soldier takes {@value Tuning#GUARD_KEEP} of what it would take
  * otherwise, at least {@code 1}; parried, it takes nothing, neither stops nor throws the soldier back, and strikes a
- * spark from the shield ({@link #damage(int, int, int)}, {@link Soldier#block(double, double)}).
+ * spark from the shield ({@link #damage(int, int, Soldier.Block)}, {@link Soldier#block(double, double)}).
  * </p>
  */
 final class Battle
@@ -85,6 +85,8 @@ final class Battle
     private final Splashes splashes = new Splashes();
     /** Monsters to slay. */
     private final int target;
+    /** Share of the loot, in percent. */
+    private final int loot;
     /** The ground of the hunt. */
     private final Field field;
     /** The arrows and the bolts in flight. */
@@ -103,8 +105,6 @@ final class Battle
     private boolean cleansed;
     /** Events of the step. */
     private int events;
-    /** Share of the loot, in percent. */
-    private int loot = Tuning.DEFAULT_LOOT;
     /** Time left before the soldier can burn again, in seconds. */
     private double scorch;
     /** Time left before the fire near the soldier is heard again, in seconds. */
@@ -120,14 +120,16 @@ final class Battle
      * @param bag The bag of the soldier.
      * @param effects The effects.
      * @param target The monsters to slay.
+     * @param loot The share of the loot, in percent: {@code 100} keeps the odds of the tables of {@link Drops}.
      */
-    Battle(Level level, Realm realm, Bag bag, Effects effects, int target)
+    Battle(Level level, Realm realm, Bag bag, Effects effects, int target, int loot)
     {
         this.level = level;
         this.realm = realm;
         this.bag = bag;
         this.effects = effects;
         this.target = target;
+        this.loot = loot;
         field = realm.getField();
         path = new ShotPath(realm);
     }
@@ -140,16 +142,6 @@ final class Battle
     Splashes getSplashes()
     {
         return splashes;
-    }
-
-    /**
-     * Sets the share of the loot.
-     *
-     * @param rate The share, in percent: {@code 100} keeps the odds of the tables of {@link Drops}.
-     */
-    void setLoot(int rate)
-    {
-        loot = rate;
     }
 
     /**
@@ -275,17 +267,17 @@ final class Battle
     {
         final double dx = shots.getDirectionX(index) * distance;
         final double dy = shots.getDirectionY(index) * distance;
-        final int met = path.trace(shots.getX(index), shots.getY(index), dx, dy);
+        final ShotPath.Met met = path.trace(shots.getX(index), shots.getY(index), dx, dy);
         shots.advance(index, distance * path.getFraction());
-        if (met != ShotPath.NOTHING)
+        if (met != ShotPath.Met.NOTHING)
         {
             shots.stop(index);
         }
-        if (met == ShotPath.BARREL)
+        if (met == ShotPath.Met.BARREL)
         {
             smash(path.getBarrel(), shots.getDamage(index));
         }
-        else if (met == ShotPath.MONSTER)
+        else if (met == ShotPath.Met.MONSTER)
         {
             wound(path.getMonster(),
                   shots.getDamage(index),
@@ -407,19 +399,18 @@ final class Battle
      *
      * @param blow The damage of the blow.
      * @param armor The armor of the soldier.
-     * @param block What its shield does to the blow: {@link Soldier#OPEN}, {@link Soldier#GUARDED} or
-     *            {@link Soldier#PARRIED}.
+     * @param block What its shield does to the blow.
      * @return The health taken: {@code blow x 12 / (12 + armor)}, times {@value Tuning#GUARD_KEEP} when guarded, at
      *         least {@code 1}; {@code 0} when parried.
      */
-    static int damage(int blow, int armor, int block)
+    static int damage(int blow, int armor, Soldier.Block block)
     {
         double kept = Tuning.ARMOR_HALF / (Tuning.ARMOR_HALF + armor);
-        if (block == Soldier.GUARDED)
+        if (block == Soldier.Block.GUARDED)
         {
             kept *= Tuning.GUARD_KEEP;
         }
-        return block == Soldier.PARRIED ? 0 : (int) Math.max(1L, Math.round(blow * kept));
+        return block == Soldier.Block.PARRIED ? 0 : (int) Math.max(1L, Math.round(blow * kept));
     }
 
     /**
@@ -469,9 +460,9 @@ final class Battle
         final double dy = position.getY() - from.getY();
         final double distance = Math.max(NEAR, Math.hypot(dx, dy));
         final double push = Tuning.KNOCK_SPEED / distance;
-        final int block = guard.block(-dx, -dy);
+        final Soldier.Block block = guard.block(-dx, -dy);
         final int damage = damage(kind.getDamage(), bag.getArmor(), block);
-        if (block == Soldier.PARRIED)
+        if (block == Soldier.Block.PARRIED)
         {
             parry(fighter, position, -dx / distance, -dy / distance);
         }
