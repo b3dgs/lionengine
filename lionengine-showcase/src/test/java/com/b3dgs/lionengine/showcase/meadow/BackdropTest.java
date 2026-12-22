@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.graphics.PerspectiveLayer;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.LineTable;
 import com.b3dgs.lionengine.render.WrapMode;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -41,6 +42,13 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  */
 final class BackdropTest
 {
+    /** Screen row of the horizon: the far edge of the plain. */
+    private static final int HORIZON = 216;
+    /** Names of the images of the background, from the farthest. */
+    private static final String[] IMAGES =
+    {
+        "sky", "mountains", "hills", "grove", "clouds", "plain"
+    };
     /** Index of the far trees in the images of the background. */
     private static final int GROVE = 3;
     /** Index of the clouds. */
@@ -55,6 +63,18 @@ final class BackdropTest
     private static final int PARADE_LAYER = 8;
     /** Top of the ground of the parade, in pixels. */
     private static final float PARADE_Y = 318.0F;
+
+    /**
+     * Loads an image of the background once more, from the cache it is shared through.
+     *
+     * @param assets The images of the game, whose cache the background loads its images with.
+     * @param index The index of the image, from the farthest: {@code 5} for the plain.
+     * @return The image, of the texture the background draws.
+     */
+    static Image layer(Assets assets, int index)
+    {
+        return assets.getCache().load(new ResourceKey("images/" + IMAGES[index] + ".png"));
+    }
 
     /** The renderer. */
     private RecordingBackend renderer;
@@ -82,7 +102,7 @@ final class BackdropTest
         renderer = new RecordingBackend();
         assets = new Assets(Assets.createResources(), renderer.getTextureStore());
         commands = new CommandBuffer(Game.WIDTH, Game.HEIGHT, 64);
-        backdrop = new Backdrop(assets, commands);
+        backdrop = new Backdrop(Assets.createResources(), assets, commands);
     }
 
     /**
@@ -91,6 +111,7 @@ final class BackdropTest
     @AfterEach
     void release()
     {
+        backdrop.close();
         assets.release();
     }
 
@@ -106,6 +127,17 @@ final class BackdropTest
         backdrop.render(scroll);
         renderer.present(commands);
         return renderer.getLastFrame();
+    }
+
+    /**
+     * Returns a plane in perspective of the background.
+     *
+     * @param name Its name in the background file.
+     * @return The plane.
+     */
+    private PerspectiveLayer plane(String name)
+    {
+        return backdrop.getBackground().getPerspective(name);
     }
 
     /**
@@ -131,25 +163,25 @@ final class BackdropTest
     void testFrame()
     {
         final List<RecordedCommand> frame = frame(0.0);
-        final Image trees = assets.getLayer(GROVE);
-        final Image clouds = assets.getLayer(CLOUDS);
-        final Image plain = assets.getLayer(PLAIN);
+        final Image trees = layer(assets, GROVE);
+        final Image clouds = layer(assets, CLOUDS);
+        final Image plain = layer(assets, PLAIN);
 
         assertEquals(6, frame.size());
         for (int i = 0; i < 4; i++)
         {
             assertNull(frame.get(i).getLineTable());
-            assertEquals(assets.getLayer(i).getTexture(), frame.get(i).getTexture());
+            assertEquals(layer(assets, i).getTexture(), frame.get(i).getTexture());
         }
-        assertEquals((float) Backdrop.HORIZON, frame.get(GROVE).getY() + trees.getHeight());
+        assertEquals((float) HORIZON, frame.get(GROVE).getY() + trees.getHeight());
         assertEquals(clouds.getTexture(), frame.get(4).getTexture());
         assertEquals(0.0F, frame.get(4).getY());
         assertEquals(clouds.getHeight(), frame.get(4).getLineTable().getLineCount());
         assertEquals(Game.WIDTH, frame.get(4).getLineWidth());
         assertEquals(WrapMode.REPEAT, frame.get(4).getLineWrap());
         assertEquals(plain.getTexture(), frame.get(5).getTexture());
-        assertEquals((float) Backdrop.HORIZON, frame.get(5).getY());
-        assertEquals(Game.HEIGHT - Backdrop.HORIZON, plain.getHeight());
+        assertEquals((float) HORIZON, frame.get(5).getY());
+        assertEquals(Game.HEIGHT - HORIZON, plain.getHeight());
         assertEquals(plain.getHeight(), frame.get(5).getLineTable().getLineCount());
         assertEquals(Game.WIDTH, frame.get(5).getLineWidth());
         assertEquals(WrapMode.REPEAT, frame.get(5).getLineWrap());
@@ -187,8 +219,7 @@ final class BackdropTest
             assertEquals(tops[i - 1], scrolled.get(2 * i - 1).getY());
             assertEquals(tops[i - 1], frame.get(i).getY());
         }
-        assertEquals(216, Backdrop.HORIZON);
-        assertEquals(assets.getLayer(PLAIN).getTexture(), scrolled.get(8).getTexture());
+        assertEquals(layer(assets, PLAIN).getTexture(), scrolled.get(8).getTexture());
     }
 
     /**
@@ -200,11 +231,11 @@ final class BackdropTest
     @Test
     void testPerspective()
     {
-        final PerspectiveLayer plain = backdrop.getPlain();
-        final PerspectiveLayer clouds = backdrop.getClouds();
-        final int rows = assets.getLayer(PLAIN).getHeight();
-        final int texels = assets.getLayer(PLAIN).getWidth();
-        final int ceiling = assets.getLayer(CLOUDS).getHeight();
+        final PerspectiveLayer plain = plane("plain");
+        final PerspectiveLayer clouds = plane("clouds");
+        final int rows = layer(assets, PLAIN).getHeight();
+        final int texels = layer(assets, PLAIN).getWidth();
+        final int ceiling = layer(assets, CLOUDS).getHeight();
         final double scroll = 100.0;
 
         frame(0.0);
@@ -268,16 +299,16 @@ final class BackdropTest
     @Test
     void testDrift()
     {
-        final PerspectiveLayer clouds = backdrop.getClouds();
-        final int rows = assets.getLayer(CLOUDS).getHeight();
-        final int texels = assets.getLayer(CLOUDS).getWidth();
+        final PerspectiveLayer clouds = plane("clouds");
+        final int rows = layer(assets, CLOUDS).getHeight();
+        final int texels = layer(assets, CLOUDS).getWidth();
         frame(0.0);
         final double[] before = new double[rows];
         for (int row = 0; row < rows; row++)
         {
             before[row] = middle(clouds, row, texels);
         }
-        final int plain = backdrop.getPlain().getRowStart(rows - 1);
+        final int plain = plane("plain").getRowStart(rows - 1);
 
         backdrop.advance(1.0);
         frame(0.0);
@@ -287,7 +318,7 @@ final class BackdropTest
         {
             assertEquals(7.0 * clouds.getRowScale(row) / NEAR, moved(clouds, row, texels, before[row]), 0.01);
         }
-        assertEquals(plain, backdrop.getPlain().getRowStart(rows - 1));
+        assertEquals(plain, plane("plain").getRowStart(rows - 1));
         assertEquals(1.0, backdrop.getTime());
         assertEquals(2, backdrop.getFrame(0));
         assertEquals(3, backdrop.getFrame(1));

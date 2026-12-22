@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.TrackRider;
@@ -90,6 +91,8 @@ final class View
     private static final double STILL = 0.5;
     /** Blinks per second of the fox while safe. */
     private static final double BLINK = 12.0;
+    /** Rise of a block hit from below, in meters. */
+    private static final double BUMP_HEIGHT = 0.3;
     /** Rise of a coin out of a block, in meters. */
     private static final double COIN_RISE = 1.6;
     /** Rise of the points of a stomp, in meters. */
@@ -171,7 +174,7 @@ final class View
         if (tile >= 0)
         {
             final int width = stage.getLevel().getWidth();
-            final double rise = Math.sin(stage.getBumpProgress() * Math.PI) * Tuning.BUMP_HEIGHT;
+            final double rise = Math.sin(stage.getBumpProgress() * Math.PI) * BUMP_HEIGHT;
             final int row = tile / width;
             drawCell(assets.getTiles(), stage.getBumpCell(), view, tile % width + CENTER, row + rise);
             commands.layer(TILE_LAYER);
@@ -220,21 +223,15 @@ final class View
         {
             final long id = query.getId(i);
             final Transformable position = actors.getTransformables().get(id);
-            final double x = interpolate(position.getPreviousX(), position.getX(), alpha);
-            final double bottom = interpolate(position.getPreviousY(), position.getY(), alpha)
-                                  - position.getHeight() / 2.0;
+            final double x = x(position, alpha);
+            final double bottom = y(position, alpha) - position.getHeight() / 2.0;
             if (actors.getItems().get(id).isGoal())
             {
                 final SpriteSheet den = assets.getDen();
-                final int cell = stage.getState() == StageState.CLEARED ? 1 : 0;
-                commands.add(den.getImage().getTexture(),
-                             den.getCellX(cell),
-                             den.getCellY(cell),
-                             den.getCellWidth(),
-                             den.getCellHeight())
-                        .position((float) (view.toScreenX(x) - den.getCellWidth() / 2.0),
-                                  (float) (view.toScreenY(bottom) - den.getCellHeight()))
-                        .layer(TILE_LAYER);
+                Draw.cell(commands, den, stage.getState() == StageState.CLEARED ? 1 : 0)
+                    .position((float) (view.toScreenX(x) - den.getCellWidth() / 2.0),
+                              (float) (view.toScreenY(bottom) - den.getCellHeight()))
+                    .layer(TILE_LAYER);
             }
             else
             {
@@ -259,8 +256,8 @@ final class View
         {
             final long id = query.getId(i);
             final Transformable position = actors.getTransformables().get(id);
-            final double x = interpolate(position.getPreviousX(), position.getX(), alpha);
-            final double y = interpolate(position.getPreviousY(), position.getY(), alpha);
+            final double x = x(position, alpha);
+            final double y = y(position, alpha);
             final double height = position.getHeight();
             switch (actors.getProps().get(id).getKind())
             {
@@ -294,8 +291,8 @@ final class View
             final RigidBody body = physics.getBodies().get(id);
             if (body.getConvexShape() instanceof final OrientedBox box)
             {
-                final float x = (float) view.toScreenX(interpolate(position.getPreviousX(), position.getX(), alpha));
-                final float y = (float) view.toScreenY(interpolate(position.getPreviousY(), position.getY(), alpha));
+                final float x = (float) view.toScreenX(x(position, alpha));
+                final float y = (float) view.toScreenY(y(position, alpha));
                 final double angle = body.getAngle();
                 if (Double.compare(box.getHalfWidth(), box.getHalfHeight()) == 0)
                 {
@@ -322,16 +319,12 @@ final class View
         final SpriteSheet sheet = assets.getTiles();
         final float pivot = (float) (sheet.getCellWidth() / 2.0);
         final float scale = (float) (2.0 * half);
-        commands.add(sheet.getImage().getTexture(),
-                     sheet.getCellX(Tiles.CRATE),
-                     sheet.getCellY(Tiles.CRATE),
-                     sheet.getCellWidth(),
-                     sheet.getCellHeight())
-                .position(x, y)
-                .pivot(pivot, pivot)
-                .scale(scale, scale)
-                .rotation(angle)
-                .layer(ITEM_LAYER);
+        Draw.cell(commands, sheet, Tiles.CRATE)
+            .position(x, y)
+            .pivot(pivot, pivot)
+            .scale(scale, scale)
+            .rotation(angle)
+            .layer(ITEM_LAYER);
         raster.color(commands);
     }
 
@@ -431,8 +424,8 @@ final class View
             drawCell(assets.getMonsters(),
                      cell,
                      view,
-                     interpolate(position.getPreviousX(), position.getX(), alpha),
-                     interpolate(position.getPreviousY(), position.getY(), alpha) - position.getHeight() / 2.0);
+                     x(position, alpha),
+                     y(position, alpha) - position.getHeight() / 2.0);
             final boolean right = monster.getDirection() > 0 && monster.getKind() != Kind.BAT;
             commands.scale(right ? -1.0F : 1.0F, 1.0F).layer(MONSTER_LAYER);
             raster.colorMonster(commands);
@@ -454,14 +447,10 @@ final class View
         for (int i = 0; i < loops.size(); i++)
         {
             final Level.Loop loop = loops.get(i);
-            commands.add(sheet.getImage().getTexture(),
-                         sheet.getCellX(cell),
-                         sheet.getCellY(cell),
-                         sheet.getCellWidth(),
-                         sheet.getCellHeight())
-                    .position((float) (view.toScreenX(loop.x()) - sheet.getCellWidth() / 2.0),
-                              (float) (view.toScreenY(loop.y()) - sheet.getCellHeight()))
-                    .layer(front ? HERO_LAYER : TILE_LAYER);
+            Draw.cell(commands, sheet, cell)
+                .position((float) (view.toScreenX(loop.x()) - sheet.getCellWidth() / 2.0),
+                          (float) (view.toScreenY(loop.y()) - sheet.getCellHeight()))
+                .layer(front ? HERO_LAYER : TILE_LAYER);
         }
     }
 
@@ -491,8 +480,8 @@ final class View
         drawCell(assets.getFox(),
                  getHeroCell(stage, hero, id),
                  view,
-                 interpolate(position.getPreviousX(), position.getX(), alpha) - Math.sin(angle) * rise,
-                 interpolate(position.getPreviousY(), position.getY(), alpha) + Math.cos(angle) * rise - HALF_SPRITE);
+                 x(position, alpha) - Math.sin(angle) * rise,
+                 y(position, alpha) + Math.cos(angle) * rise - HALF_SPRITE);
         if (state == StageState.DYING)
         {
             commands.rotation((float) ((Tuning.DEATH_TIME - stage.getClock()) * SPIN));
@@ -583,7 +572,7 @@ final class View
                                                    view.toScreenX(x),
                                                    view.toScreenY(y + progress * POINTS_RISE),
                                                    1,
-                                                   MenuScene.WHITE);
+                                                   Hud.WHITE);
             default -> drawPop(effects.getType(index) == Effects.COIN, progress, view, x, y);
         }
     }
@@ -620,14 +609,10 @@ final class View
         {
             final SpriteSheet sheet = assets.getItems();
             final int cell = SPLASH_ROW * FRAMES + Math.min(FRAMES - 1, (int) (progress * FRAMES));
-            commands.add(sheet.getImage().getTexture(),
-                         sheet.getCellX(cell),
-                         sheet.getCellY(cell),
-                         sheet.getCellWidth(),
-                         sheet.getCellHeight())
-                    .position((float) (view.toScreenX(x) - sheet.getCellWidth() / 2.0),
-                              (float) (line - (double) sheet.getCellHeight()))
-                    .layer(EFFECT_LAYER);
+            Draw.cell(commands, sheet, cell)
+                .position((float) (view.toScreenX(x) - sheet.getCellWidth() / 2.0),
+                          (float) (line - (double) sheet.getCellHeight()))
+                .layer(EFFECT_LAYER);
         }
     }
 
@@ -643,13 +628,33 @@ final class View
     private void drawCell(SpriteSheet sheet, int cell, ViewTransform view, double x, double bottom)
     {
         final float half = (float) (sheet.getCellWidth() / 2.0);
-        commands.add(sheet.getImage().getTexture(),
-                     sheet.getCellX(cell),
-                     sheet.getCellY(cell),
-                     sheet.getCellWidth(),
-                     sheet.getCellHeight())
-                .position((float) view.toScreenX(x), (float) (view.toScreenY(bottom) - half))
-                .pivot(half, half);
+        Draw.cell(commands, sheet, cell)
+            .position((float) view.toScreenX(x), (float) (view.toScreenY(bottom) - half))
+            .pivot(half, half);
+    }
+
+    /**
+     * Returns the horizontal position an object is drawn at, between its last two steps.
+     *
+     * @param position The position of the object.
+     * @param alpha The presentation factor of the loop.
+     * @return The horizontal center, in meters.
+     */
+    private static double x(Transformable position, double alpha)
+    {
+        return interpolate(position.getPreviousX(), position.getX(), alpha);
+    }
+
+    /**
+     * Returns the vertical position an object is drawn at, between its last two steps.
+     *
+     * @param position The position of the object.
+     * @param alpha The presentation factor of the loop.
+     * @return The vertical center, in meters.
+     */
+    private static double y(Transformable position, double alpha)
+    {
+        return interpolate(position.getPreviousY(), position.getY(), alpha);
     }
 
     /**

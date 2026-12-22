@@ -32,9 +32,6 @@ final class PropSystem implements GameSystem
     /** Slot of the system. */
     static final int SLOT = 2500;
 
-    /** Height under which a crate fell out of the level, in meters. */
-    private static final double LOST = -3.0;
-
     /** The objects. */
     private final Actors actors;
 
@@ -61,7 +58,7 @@ final class PropSystem implements GameSystem
             {
                 drive(prop, transformable, actors.getMovables().get(id));
             }
-            else if (transformable.getY() < LOST)
+            else if (transformable.getY() < Tuning.LOST_DEPTH)
             {
                 actors.getWorld().remove(id);
             }

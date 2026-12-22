@@ -19,14 +19,13 @@ package com.b3dgs.lionengine.showcase.meadow;
 import com.b3dgs.lionengine.camera.Camera;
 
 /**
- * The in-game editor of a development build of Fox Hop, as the play scene sees it: the scene gives it its stage, its
- * step and its frame, without any type of the {@code edit-live} module. The implementation is {@code LiveEditing}, on
- * the desktop and on Android.
+ * The in-game editor of Fox Hop, as the play scene sees it: the scene gives it its stage, its step and its frame. The
+ * implementations are {@link LiveEditing}, the editor of a development build over the shipped meadow, and
+ * {@link PlayerEditing}, the editor of a player over their meadow, in every build.
  *
  * <p>
  * The editor lives with the play scene: created when the scene is entered (a run starts with an empty journal), closed
- * when it is left, which saves the journal. {@code F4} opens and closes its interface over the scene; on touch, a
- * long press of two fingers opens it and the back key closes it (in-game-editor.md, batch 7).
+ * when it is left, which saves what was changed.
  * </p>
  *
  * @since 11.0.0
@@ -60,15 +59,15 @@ interface Editing
     void render(Camera camera, double alpha);
 
     /**
-     * Handles the back key of the play scene: with the touch front-end, it closes the interface when it is open, and
-     * the scene then stays; with the mouse front-end, or with the interface closed, it does nothing.
+     * Handles the back key of the play scene: the editor of a development build closes its interface when it is open on
+     * touch, and the scene then stays; otherwise it does nothing and the scene goes back to the menu.
      *
      * @return {@code true} if the key closed the interface, so that the scene ignores it.
      */
     boolean back();
 
     /**
-     * Closes the editor with the play scene, saving its journal; nothing happens if it is not created.
+     * Closes the editor with the play scene, saving what was changed; nothing happens if it is not created.
      */
     void exit();
 }

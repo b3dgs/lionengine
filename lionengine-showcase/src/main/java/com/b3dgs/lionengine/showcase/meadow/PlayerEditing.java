@@ -74,13 +74,16 @@ final class PlayerEditing implements Editing
         this.meadow = meadow;
         this.log = log;
         theme = new UiTheme(game.getAssets().getFont());
-        objects.setLevel(MyMeadow.KEY, LiveLevel.createDefinitions());
+        objects.setLevel(MyMeadow.KEY, LevelKinds.createDefinitions());
     }
 
     @Override
     public void enter(Stage stage)
     {
-        level = new LiveLevel(game.getAssets().getLevel(), MyMeadow.KEY, null, game.getResources());
+        level = new LiveLevel(game.getAssets().getLevel(), MyMeadow.KEY, game.getResources(), () ->
+        {
+            // The editor of a player edits no definition file: nothing follows the bodies built again.
+        });
         editor = new LiveEditor(game.getInbox(),
                                 meadow.getResources(),
                                 List.of(meadow.getFormat()),
@@ -100,7 +103,8 @@ final class PlayerEditing implements Editing
         {
             final Actors actors = stage.getActors();
             level.bind(actors);
-            level.exposeAll(objects, actors);
+            objects.clear();
+            level.expose(objects, actors, true);
             if (!opened)
             {
                 opened = true;

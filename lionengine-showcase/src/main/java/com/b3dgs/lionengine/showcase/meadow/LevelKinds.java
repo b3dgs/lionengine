@@ -16,21 +16,26 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.composition.LevelObjectKind;
+import com.b3dgs.lionengine.level.LevelObject;
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The object kinds the level places by registry id, with the schemas of their values (level-format.md decision 27,
  * ADR-0390): the monsters, {@value #MONSTER}, whose value {@value #KIND} is the name of a {@link Kind}, a choice of
- * {@code hedgehog}, {@code beetle}, {@code bee} and {@code bat}, which a player may change in their meadow
- * ({@link MyMeadow}). The builder of the objects of the level
- * ({@link com.b3dgs.lionengine.composition.LevelObjects}) reads the values of each monster through the factory of its
- * id and creates it through the {@link Spawner} of the life; the editor reads the ids and the schemas only.
+ * {@code hedgehog}, {@code beetle}, {@code bee} and {@code bat}, which a player may change in their meadow. The
+ * builder of the objects of the level ({@link com.b3dgs.lionengine.composition.LevelObjects}) reads the values of each
+ * monster through the factory of its id and creates it through the {@link Spawner} of the life; the editors read the
+ * ids and the schemas, and offer the definitions of {@link #createDefinitions()} to place.
  */
 final class LevelKinds
 {
@@ -43,6 +48,11 @@ final class LevelKinds
     /** The spawner of the editor and of the check of the values, which never creates an object. */
     static final Spawner NOT_BUILT = LevelKinds::notBuilt;
 
+    /** Definition files of the rigid bodies the level may place, {@code levels/<name>.json}. */
+    private static final String[] BODIES =
+    {
+        "post", "light-crate"
+    };
     /** The schema of the values of a monster. */
     private static final Schema MONSTER_SCHEMA = new Schema();
     /** The kind of a monster. */
@@ -81,6 +91,32 @@ final class LevelKinds
     {
         final Kind kind = Kind.of(MONSTER_KIND.read(values));
         return (x, y) -> spawner.spawn(kind, x, y);
+    }
+
+    /**
+     * Creates the definitions an editor offers to place in the level: a monster of each kind, named after its kind so
+     * that the buttons tell them apart, then a rigid body of each definition file.
+     *
+     * @return The definitions, placed at the point chosen.
+     */
+    static List<LevelObject> createDefinitions()
+    {
+        final List<LevelObject> definitions = new ArrayList<>();
+        for (final Kind kind : Kind.values())
+        {
+            final String values = "{\"" + KIND + "\":\"" + getName(kind) + "\"}";
+            definitions.add(new LevelObject(null,
+                                            MONSTER,
+                                            getName(kind),
+                                            0.0,
+                                            0.0,
+                                            new JsonReader().read(values, MONSTER).asObject()));
+        }
+        for (final String body : BODIES)
+        {
+            definitions.add(new LevelObject(new ResourceKey("levels/" + body + ".json"), null, null, 0.0, 0.0, null));
+        }
+        return definitions;
     }
 
     /**

@@ -25,6 +25,8 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.Draw;
 
 /**
  * The sunny background of every scene: the sky, far mountains, green hills and a line of far trees in parallax, and
@@ -51,14 +53,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  */
 final class Backdrop implements AutoCloseable
 {
-    /** Screen row of the horizon: the far edge of the plain, the {@code horizon} of {@code background.json}. */
-    static final int HORIZON = 216;
     /** The background file of the game, in the folder of the resources of the game. */
     static final ResourceKey FILE = new ResourceKey("background.json");
-    /** Name of the clouds in the background file. */
-    private static final String CLOUDS = "clouds";
-    /** Name of the plain in the background file. */
-    private static final String PLAIN = "plain";
 
     /** Frames per second of the animations. */
     private static final double FRAMES = 10.0;
@@ -90,16 +86,17 @@ final class Backdrop implements AutoCloseable
      * Creates the background: reads {@link #FILE} and loads its images through the cache of the assets, which stay
      * shared with the other users of the same images.
      *
-     * @param assets The images and the resources of the game.
+     * @param resources The resources of the game.
+     * @param assets The images of the game.
      * @param commands The render commands of the frame.
      * @throws DefinitionException If the background file is invalid.
      * @throws ResourceException If the file or an image of the background is missing.
      */
-    Backdrop(Assets assets, CommandBuffer commands)
+    Backdrop(Resources resources, Assets assets, CommandBuffer commands)
     {
         this.assets = assets;
         this.commands = commands;
-        background = new Background(BackgroundLoader.load(assets.getResources(), FILE), assets.getCache());
+        background = new Background(BackgroundLoader.load(resources, FILE), assets.getCache());
     }
 
     /**
@@ -167,26 +164,6 @@ final class Backdrop implements AutoCloseable
     }
 
     /**
-     * Returns the plain.
-     *
-     * @return The plane in perspective under the horizon.
-     */
-    PerspectiveLayer getPlain()
-    {
-        return background.getPerspective(PLAIN);
-    }
-
-    /**
-     * Returns the clouds.
-     *
-     * @return The plane in perspective over the sky.
-     */
-    PerspectiveLayer getClouds()
-    {
-        return background.getPerspective(CLOUDS);
-    }
-
-    /**
      * Returns the background, which the in-game editor of a development build gives to its reloader.
      *
      * @return The background built from {@link #FILE}, closed with this object.
@@ -215,10 +192,7 @@ final class Backdrop implements AutoCloseable
      */
     private void drawTile(SpriteSheet sheet, int tile, int x, int y)
     {
-        final int size = sheet.getCellWidth();
-        commands.add(sheet.getImage().getTexture(), sheet.getCellX(tile), sheet.getCellY(tile), size, size)
-                .position((float) x, (float) y)
-                .layer(PARADE_LAYER);
+        Draw.cell(commands, sheet, tile).position((float) x, (float) y).layer(PARADE_LAYER);
     }
 
     /**
@@ -231,12 +205,11 @@ final class Backdrop implements AutoCloseable
      */
     private void drawCell(SpriteSheet sheet, int cell, double x, float mirror)
     {
-        final int size = sheet.getCellWidth();
-        final double half = size / 2.0;
-        commands.add(sheet.getImage().getTexture(), sheet.getCellX(cell), sheet.getCellY(cell), size, size)
-                .position((float) (x + half), (float) (PARADE_Y - half))
-                .pivot((float) half, (float) half)
-                .scale(mirror, 1.0F)
-                .layer(PARADE_LAYER);
+        final double half = sheet.getCellWidth() / 2.0;
+        Draw.cell(commands, sheet, cell)
+            .position((float) (x + half), (float) (PARADE_Y - half))
+            .pivot((float) half, (float) half)
+            .scale(mirror, 1.0F)
+            .layer(PARADE_LAYER);
     }
 }

@@ -36,8 +36,9 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * Characterization of the render commands of the background of Fox Hop (REQ-FLOOR-001, REQ-SPRITE-012, ADR-0301,
  * background-file.md, batch 4): every field of every command of the frame, line table of the planes included, folded
  * into a checksum for the scrolls and the times of the menu and of the play scene. The checksums were taken on the
- * background built in code, then kept when it was built from {@code meadow/background.json}: a change of the look of
- * the background fails here.
+ * background built in code, then kept when it was built from {@code meadow/background.json}; they were taken again,
+ * the commands the same but for the numbers of their textures, when the assets stopped loading its images: a change of
+ * the look of the background fails here.
  */
 final class BackdropFingerprintTest
 {
@@ -54,22 +55,22 @@ final class BackdropFingerprintTest
     /** The checksums of the play scene: for each time, then each scroll. */
     private static final long[] PLAY =
     {
-        578648593L,
-        3230829083L,
-        2186804932L,
-        820484569L,
-        2438137245L,
-        310909167L
+        2677216422L,
+        4012990001L,
+        852276560L,
+        281257656L,
+        1228325908L,
+        3726685651L
     };
     /** The checksums of the menu: for each time, then each scroll, the parade over the background. */
     private static final long[] MENU =
     {
-        1415641097L,
-        3552839233L,
-        3316279503L,
-        4189020817L,
-        4055761430L,
-        555724073L
+        3258988004L,
+        3035747545L,
+        330856470L,
+        3320192661L,
+        3288969598L,
+        3713031167L
     };
 
     /** The renderer. */
@@ -150,7 +151,7 @@ final class BackdropFingerprintTest
         int i = 0;
         for (final double time : TIMES)
         {
-            final Backdrop backdrop = new Backdrop(assets, commands);
+            final Backdrop backdrop = new Backdrop(Assets.createResources(), assets, commands);
             backdrop.advance(time);
             for (final double scroll : SCROLLS)
             {

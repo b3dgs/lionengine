@@ -40,6 +40,16 @@ final class PlayScene implements Scene
 {
     /** Width of the view, in meters. */
     static final double VIEW_WIDTH = 20.0;
+    /** Amplitude of the shake of the camera at a hit, in meters. */
+    private static final double SHAKE_AMPLITUDE = 0.25;
+    /** Frequency of the shake of the camera at a hit. */
+    private static final double SHAKE_FREQUENCY = 22.0;
+    /** Seconds of the shake of the camera and of the short flash at a hit. */
+    private static final double SHAKE_TIME = 0.3;
+    /** Opacity of the short flash at its start. */
+    private static final double FLASH_ALPHA = 0.55;
+    /** Seconds of the long flash of the game over. */
+    private static final double GAME_OVER_FLASH = 2.0;
     /** Color of the flash. */
     private static final int WHITE = 0xFFFFFF;
     /** Heavy motor of the rumble of a hit. */
@@ -59,7 +69,7 @@ final class PlayScene implements Scene
     /** Layer of the virtual buttons, above the icons of the display and under its text (ADR-0145). */
     private static final int TOUCH_LAYER = 11;
     /** Look ahead of the camera, in meters. */
-    private static final double LOOK_AHEAD = 1.0;
+    static final double LOOK_AHEAD = 1.0;
     /** Time the look ahead of the camera takes to cover most of a change of direction, in seconds. */
     private static final double LOOK_EASE = 0.5;
     /** Dead zone of the camera, as a fraction of the view width. */
@@ -81,6 +91,8 @@ final class PlayScene implements Scene
     private final Hud hud;
     /** Height of the level, in lines of pixels. */
     private final int levelLines;
+    /** The in-game editor of the run, set when the scene is entered, {@code null} for none. */
+    private Editing editing;
     /** {@code true} while paused. */
     private boolean paused;
     /** The objects the camera follows. */
@@ -110,16 +122,16 @@ final class PlayScene implements Scene
     @Override
     public void enter()
     {
+        editing = game.getSceneEditing();
         game.getMyMeadow().prepare(game.getAssets().getLevel());
         stage.start(game.getSettings().getLives(), game.getSettings().getHealth());
         paused = false;
         // The mouse edits the level in a development build: the cursor stays shown there.
-        game.setCursorVisible(game.getSceneEditing() != null);
+        game.setCursorVisible(editing != null);
         game.getControls().translate(game.getStrings());
         game.getAssets().getFlash().clear();
         game.getParticles().reset();
         follow();
-        final Editing editing = game.getSceneEditing();
         if (editing != null)
         {
             editing.enter(stage);
@@ -155,22 +167,12 @@ final class PlayScene implements Scene
         if (!paused && runEditor(stepSeconds))
         {
             final Controls controls = game.getControls();
-            followWater();
+            stage.setWaterHeight(game.getRaster().getWaterHeight());
             stage.update(controls.getMove(), controls.isJump(), stepSeconds);
             game.getParticles().update(stage, stepSeconds);
             react(stepSeconds);
         }
         camera.update(stepSeconds);
-    }
-
-    /**
-     * Gives the stage and the dust the height of the surface of the water at rest, from the water file.
-     */
-    private void followWater()
-    {
-        final double height = game.getRaster().getWaterHeight();
-        stage.setWaterHeight(height);
-        game.getParticles().getDust().setWaterHeight(height);
     }
 
     /**
@@ -183,7 +185,7 @@ final class PlayScene implements Scene
         if (game.getControls().wasPause() && (state == StageState.PLAYING || state == StageState.READY))
         {
             paused = !paused;
-            game.getRumbles().stop();
+            game.getControls().getRumbles().stop();
         }
     }
 
@@ -194,7 +196,6 @@ final class PlayScene implements Scene
      */
     private boolean closeEditor()
     {
-        final Editing editing = game.getSceneEditing();
         return editing != null && editing.back();
     }
 
@@ -206,7 +207,6 @@ final class PlayScene implements Scene
      */
     private boolean runEditor(double stepSeconds)
     {
-        final Editing editing = game.getSceneEditing();
         return editing == null || editing.update(stage, camera, stepSeconds);
     }
 
@@ -222,21 +222,21 @@ final class PlayScene implements Scene
         final ScreenFlash flash = game.getAssets().getFlash();
         if ((events & Stage.EVENT_HURT) != 0)
         {
-            camera.shake(Tuning.SHAKE_AMPLITUDE, Tuning.SHAKE_FREQUENCY, Tuning.SHAKE_TIME);
-            flash.start(WHITE, Tuning.SHAKE_TIME, Tuning.FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
+            camera.shake(SHAKE_AMPLITUDE, SHAKE_FREQUENCY, SHAKE_TIME);
+            flash.start(WHITE, SHAKE_TIME, FLASH_ALPHA, 0.0, FlashCurve.LINEAR);
         }
         if ((events & Stage.EVENT_DIE) != 0)
         {
             camera.getFollow().stop();
-            game.getRumbles().rumble(DIE_LOW, DIE_HIGH, DIE_SECONDS);
+            game.getControls().getRumbles().rumble(DIE_LOW, DIE_HIGH, DIE_SECONDS);
         }
         else if ((events & Stage.EVENT_HURT) != 0)
         {
-            game.getRumbles().rumble(HURT_LOW, HURT_HIGH, HURT_SECONDS);
+            game.getControls().getRumbles().rumble(HURT_LOW, HURT_HIGH, HURT_SECONDS);
         }
         if ((events & Stage.EVENT_OVER) != 0)
         {
-            flash.start(WHITE, Tuning.GAME_OVER_FLASH, 1.0, 0.0, FlashCurve.LINEAR);
+            flash.start(WHITE, GAME_OVER_FLASH, 1.0, 0.0, FlashCurve.LINEAR);
         }
         if (stage.getActors() == followed)
         {
@@ -263,16 +263,6 @@ final class PlayScene implements Scene
         return current + (target - current) * (1.0 - Math.exp(-stepSeconds / LOOK_EASE));
     }
 
-    /**
-     * Returns the look ahead of the camera toward the direction the fox faces.
-     *
-     * @return The look ahead, in meters.
-     */
-    static double getLookAhead()
-    {
-        return LOOK_AHEAD;
-    }
-
     @Override
     public void render(double alpha, double unscaledDeltaSeconds)
     {
@@ -283,7 +273,7 @@ final class PlayScene implements Scene
         raster.resolve(levelLines - camera.getPixelY(alpha) - Game.HEIGHT, backdrop.getTime());
         view.render(stage, camera, alpha);
         raster.renderWater(game.getCommands(), game.getAssets().getWhite());
-        hud.render(stage, paused);
+        hud.render(stage, paused, game.getMyMeadow().getLost());
         if (!game.getControls().isGamepadConnected())
         {
             final Image white = game.getAssets().getWhite();
@@ -296,7 +286,6 @@ final class PlayScene implements Scene
         {
             probe.render(stage.getActors(), camera, alpha, unscaledDeltaSeconds);
         }
-        final Editing editing = game.getSceneEditing();
         if (editing != null)
         {
             editing.render(camera, alpha);
@@ -307,8 +296,7 @@ final class PlayScene implements Scene
     public void exit()
     {
         game.setCursorVisible(true);
-        game.getRumbles().stop();
-        final Editing editing = game.getSceneEditing();
+        game.getControls().getRumbles().stop();
         if (editing != null)
         {
             editing.exit();

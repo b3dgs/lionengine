@@ -883,10 +883,10 @@ final class RasterTest
     {
         final PlayScene scene = play();
         final Assets assets = game.getAssets();
-        final int rows = assets.getLayer(5).getHeight();
+        final int rows = BackdropTest.layer(assets, 5).getHeight();
 
         frame(scene, PlayScene.VIEW_WIDTH / 2.0, 5.625);
-        final int start = game.getBackdrop().getPlain().getRowStart(rows - 1);
+        final int start = game.getBackdrop().getBackground().getPerspective("plain").getRowStart(rows - 1);
         final List<RecordedCommand> frame = frame(scene, 41.25, 5.625);
 
         assertEquals(1000, scene.getCamera().getPixelX(1.0));
@@ -896,14 +896,14 @@ final class RasterTest
         };
         for (int i = 1; i < 4; i++)
         {
-            final int texture = assets.getLayer(i).getTexture();
+            final int texture = BackdropTest.layer(assets, i).getTexture();
             final RecordedCommand first = frame.stream()
                                                .filter(command -> command.getTexture() == texture)
                                                .findFirst()
                                                .orElseThrow();
             assertEquals(lefts[i - 1], first.getX());
         }
-        assertNotEquals(start, game.getBackdrop().getPlain().getRowStart(rows - 1));
+        assertNotEquals(start, game.getBackdrop().getBackground().getPerspective("plain").getRowStart(rows - 1));
     }
 
     /**

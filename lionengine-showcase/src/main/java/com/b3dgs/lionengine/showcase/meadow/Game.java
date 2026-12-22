@@ -31,7 +31,6 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.showcase.GameSounds;
-import com.b3dgs.lionengine.showcase.Rumbles;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
 
 /**
@@ -167,7 +166,7 @@ public final class Game extends ShowcaseGame
         assets = new Assets(resources, renderer.getTextureStore());
         sounds = SoundEvents.createSounds(resources);
         setFont(assets.getFont());
-        backdrop = new Backdrop(assets, getCommands());
+        backdrop = new Backdrop(resources, assets, getCommands());
         raster = Raster.create(resources, assets, renderer.getTextureStore());
         particles = Particles.create(resources, assets, renderer.getTextureStore());
         myMeadow = MyMeadow.create(this, log);
@@ -364,16 +363,6 @@ public final class Game extends ShowcaseGame
     void applyRumble()
     {
         controls.getRumbles().setEnabled(settings.isRumble());
-    }
-
-    /**
-     * Returns the rumble.
-     *
-     * @return The rumble.
-     */
-    Rumbles getRumbles()
-    {
-        return controls.getRumbles();
     }
 
     /**

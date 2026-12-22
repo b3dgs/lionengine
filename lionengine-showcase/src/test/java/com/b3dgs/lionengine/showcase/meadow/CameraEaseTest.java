@@ -44,8 +44,8 @@ final class CameraEaseTest
     @Test
     void testShortLook()
     {
-        assertTrue(PlayScene.getLookAhead() > 0.0);
-        assertTrue(PlayScene.getLookAhead() <= 1.0);
+        assertTrue(PlayScene.LOOK_AHEAD > 0.0);
+        assertTrue(PlayScene.LOOK_AHEAD <= 1.0);
     }
 
     /**
@@ -55,11 +55,11 @@ final class CameraEaseTest
     @Test
     void testEase()
     {
-        final double target = -PlayScene.getLookAhead();
-        double look = PlayScene.getLookAhead();
+        final double target = -PlayScene.LOOK_AHEAD;
+        double look = PlayScene.LOOK_AHEAD;
         final double first = PlayScene.ease(look, target, STEP);
         assertTrue(first < look);
-        assertTrue(look - first < PlayScene.getLookAhead() * 0.1, "Jumped by " + (look - first));
+        assertTrue(look - first < PlayScene.LOOK_AHEAD * 0.1, "Jumped by " + (look - first));
         for (int i = 0; i < 600; i++)
         {
             final double next = PlayScene.ease(look, target, STEP);
@@ -68,7 +68,7 @@ final class CameraEaseTest
             look = next;
         }
         assertEquals(target, look, 1.0E-6);
-        assertEquals(first, PlayScene.ease(PlayScene.getLookAhead(), target, STEP));
+        assertEquals(first, PlayScene.ease(PlayScene.LOOK_AHEAD, target, STEP));
     }
 
     /**

@@ -16,11 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -42,7 +40,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * What the in-game editor of Fox Hop does with its level, the file {@code levels/meadow.json} (level-format.md batch
  * 14, decisions 25 and 26, ADR-0385, ADR-0392): the {@link LevelReloader} registered for the level format, bound to the
  * world of each life, the callbacks it asks of the game ({@link LevelGame}), the objects of the level the interface
- * lists, and the definitions it offers to place.
+ * lists.
  *
  * <p>
  * A cell changed in the level is set in the map of the life. The objects the level creates, the monsters and the
@@ -52,54 +50,21 @@ import com.b3dgs.lionengine.traits.Transformable;
  * taking effect then. A change of the size, the layers or the tileset is refused by the reloader and reported. The
  * level the editor changed is the editor's, never written in the project: leaving the play scene gives the game the
  * level of the file back ({@link #close()}). The interface lists the monsters (the bodies are listed by their
- * definition files, {@link LiveFiles#expose}) with the key of the level and their index in it, and offers the four
- * kinds of monster and the two rigid bodies to place. Runtime thread only.
+ * definition files, {@link #exposeBodies}) with the key of the level and their index in it. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
  */
 final class LiveLevel implements LiveReloader, LevelGame
 {
-    /** Definition files of the rigid bodies the level may place, {@code levels/<name>.json}. */
-    private static final String[] BODIES =
-    {
-        "post", "light-crate"
-    };
-
-    /**
-     * Creates the definitions the interface offers to place in the level: a monster of each kind, named after its kind
-     * so that the buttons tell them apart, then a rigid body of each definition file.
-     *
-     * @return The definitions, placed at the point chosen.
-     */
-    static List<LevelObject> createDefinitions()
-    {
-        final List<LevelObject> definitions = new ArrayList<>();
-        for (final Kind kind : Kind.values())
-        {
-            final String values = "{\"" + LevelKinds.KIND + "\":\"" + LevelKinds.getName(kind) + "\"}";
-            definitions.add(new LevelObject(null,
-                                            LevelKinds.MONSTER,
-                                            LevelKinds.getName(kind),
-                                            0.0,
-                                            0.0,
-                                            new JsonReader().read(values, LevelKinds.MONSTER).asObject()));
-        }
-        for (final String body : BODIES)
-        {
-            definitions.add(new LevelObject(new ResourceKey("levels/" + body + ".json"), null, null, 0.0, 0.0, null));
-        }
-        return definitions;
-    }
-
     /** The level of the game. */
     private final Level level;
     /** The key of the level file the editor changes. */
     private final ResourceKey key;
     /** The level as the file gave it, which the game takes back when the editor closes. */
     private final com.b3dgs.lionengine.level.Level original;
-    /** The files of the editor, whose reloader of the bodies follows the bodies built again. */
-    private final LiveFiles files;
+    /** Told when the objects of the level were built again. */
+    private final Runnable rebuilt;
     /** The check of the values of the objects of the level, which the level format reads with. */
     private final ValuesCheck check;
     /** The actors the reloader is bound to, {@code null} until the first step. */
@@ -113,14 +78,14 @@ final class LiveLevel implements LiveReloader, LevelGame
      * @param level The level of the game, as the file gave it.
      * @param key The key of the level file the editor changes: {@link Level#MEADOW}, or {@link MyMeadow#KEY} for the
      *            editor of a player.
-     * @param files The files of the editor, {@code null} for the editor of a player, which edits no definition file.
      * @param resources The resources of the game, which the check reads the definition files of the bodies from.
+     * @param rebuilt Run when the objects of the level were built again.
      */
-    LiveLevel(Level level, ResourceKey key, LiveFiles files, Resources resources)
+    LiveLevel(Level level, ResourceKey key, Resources resources, Runnable rebuilt)
     {
         this.level = level;
         this.key = key;
-        this.files = files;
+        this.rebuilt = rebuilt;
         check = Physics.check(resources);
         original = level.getModel();
     }
@@ -180,70 +145,81 @@ final class LiveLevel implements LiveReloader, LevelGame
     }
 
     /**
-     * Lists the monsters of the level for the interface: each at the place of its object in the world of the life, its
-     * box that of the object, with the key of the level and its index in the level as id. A monster defeated or gone is
-     * not listed. The list is not cleared.
+     * Lists the objects of the level for the interface: each at the place of its object in the world of the life, with
+     * the key of the level and its index in the level as id. An object defeated or gone is not listed. The list is not
+     * cleared.
      *
      * @param objects The list.
      * @param actors The actors of the stage.
+     * @param bodies {@code true} to list the monsters and the rigid bodies, {@code false} for the monsters only.
      */
-    void expose(LiveObjects objects, Actors actors)
+    void expose(LiveObjects objects, Actors actors, boolean bodies)
     {
         final List<LevelObject> placed = level.getObjects();
         final long[] ids = actors.getPhysics().getLevelIds();
         for (int i = 0; i < placed.size() && i < ids.length; i++)
         {
-            if (placed.get(i).file() == null && actors.getWorld().isAlive(ids[i]))
+            if ((bodies || placed.get(i).file() == null) && actors.getWorld().isAlive(ids[i]))
             {
-                final Transformable position = actors.getTransformables().get(ids[i]);
-                objects.addObject(key,
-                                  i,
-                                  position.getX(),
-                                  position.getY(),
-                                  position.getWidth(),
-                                  position.getHeight());
+                addBox(objects, key, i, actors, ids[i]);
             }
         }
     }
 
     /**
-     * Lists every object of the level for the editor of a player, the monsters and the rigid bodies, each at the place
-     * of its object in the world of the life, its box that of the object, with the key of the level and its index in
-     * the level as id; an object defeated or gone is not listed. The list is cleared first.
+     * Lists the living rigid bodies of the level with the keys of their definition files and their ids in the world of
+     * the life; a body whose shape is no box is not listed. The list is not cleared.
      *
      * @param objects The list.
      * @param actors The actors of the stage.
      */
-    void exposeAll(LiveObjects objects, Actors actors)
+    void exposeBodies(LiveObjects objects, Actors actors)
     {
-        objects.clear();
+        final List<LevelObject> placed = level.getObjects();
         final long[] ids = actors.getPhysics().getLevelIds();
-        for (int i = 0; i < level.getObjects().size() && i < ids.length; i++)
+        for (int i = 0; i < placed.size() && i < ids.length; i++)
         {
-            if (actors.getWorld().isAlive(ids[i]))
+            final ResourceKey file = placed.get(i).file();
+            if (file != null && actors.getWorld().isAlive(ids[i]) && getBox(actors, ids[i]) != null)
             {
-                final Transformable position = actors.getTransformables().get(ids[i]);
-                final TraitStorage<RigidBody> bodies = actors.getPhysics().getBodies();
-                if (bodies.has(ids[i]) && bodies.get(ids[i]).getConvexShape() instanceof OrientedBox box)
-                {
-                    objects.addObject(key,
-                                      i,
-                                      position.getX(),
-                                      position.getY(),
-                                      2.0 * box.getHalfWidth(),
-                                      2.0 * box.getHalfHeight());
-                }
-                else
-                {
-                    objects.addObject(key,
-                                      i,
-                                      position.getX(),
-                                      position.getY(),
-                                      position.getWidth(),
-                                      position.getHeight());
-                }
+                addBox(objects, file, ids[i], actors, ids[i]);
             }
         }
+    }
+
+    /**
+     * Adds an object of the level to a list, at its place in the world of the life: its box is that of its rigid body,
+     * or of its position for a monster.
+     *
+     * @param objects The list.
+     * @param file The file to list the object with.
+     * @param id The id to list the object with.
+     * @param actors The actors of the stage.
+     * @param object The object, alive.
+     */
+    private static void addBox(LiveObjects objects, ResourceKey file, long id, Actors actors, long object)
+    {
+        final Transformable position = actors.getTransformables().get(object);
+        final OrientedBox box = getBox(actors, object);
+        objects.addObject(file,
+                          id,
+                          position.getX(),
+                          position.getY(),
+                          box == null ? position.getWidth() : 2.0 * box.getHalfWidth(),
+                          box == null ? position.getHeight() : 2.0 * box.getHalfHeight());
+    }
+
+    /**
+     * Returns the box of a rigid body.
+     *
+     * @param actors The actors of the stage.
+     * @param object The object, alive.
+     * @return The box, {@code null} for an object without rigid body, or whose shape is no box.
+     */
+    private static OrientedBox getBox(Actors actors, long object)
+    {
+        final TraitStorage<RigidBody> bodies = actors.getPhysics().getBodies();
+        return bodies.has(object) && bodies.get(object).getConvexShape() instanceof OrientedBox box ? box : null;
     }
 
     /**
@@ -296,11 +272,8 @@ final class LiveLevel implements LiveReloader, LevelGame
         final Physics physics = bound.getPhysics();
         if (!Arrays.equals(physics.getLevelIds(), objects))
         {
-            physics.replace(level, objects);
-            if (files != null)
-            {
-                files.rebind();
-            }
+            physics.setLevelIds(objects);
+            rebuilt.run();
         }
     }
 }

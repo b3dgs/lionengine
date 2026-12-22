@@ -212,9 +212,14 @@ final class PhysicsTest
     void testBodies()
     {
         final Level level = assets.getLevel();
-        assertEquals(BODIES, level.getBodies().size());
-        assertEquals("post", level.getBodies().get(0).definition());
-        assertEquals("light-crate", level.getBodies().get(1).definition());
+        final List<ResourceKey> files = level.getObjects()
+                                             .stream()
+                                             .filter(object -> object.file() != null)
+                                             .map(LevelObject::file)
+                                             .toList();
+        assertEquals(BODIES, files.size());
+        assertEquals("levels/post.json", files.get(0).path());
+        assertEquals("levels/light-crate.json", files.get(1).path());
         final Stage stage = play();
         final long[] ids = bodies(stage);
         assertEquals(BODIES, ids.length);
@@ -237,7 +242,6 @@ final class PhysicsTest
             assertEquals(CRATES, at(stage, ids[i]).getX());
             assertEquals(GROUND + i - 0.5, at(stage, ids[i]).getY());
         }
-        assertThrows(IllegalArgumentException.class, () -> level.getDefinition("missing"));
     }
 
     /**
@@ -252,7 +256,7 @@ final class PhysicsTest
         final TileMap map = assets.getMap();
         final com.b3dgs.lionengine.level.Level level = LevelTest.level(map, List.of(body), List.of(start, den));
 
-        assertThrows(ResourceException.class, () -> new Level(level, map));
+        assertThrows(ResourceException.class, () -> LevelTest.read(level));
     }
 
     /**

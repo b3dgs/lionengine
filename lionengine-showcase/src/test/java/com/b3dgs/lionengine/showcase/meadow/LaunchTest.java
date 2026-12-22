@@ -95,7 +95,7 @@ final class LaunchTest
     private Game create(Platform given, RenderBackend renderer, Log log)
     {
         platform.set(given);
-        final Game created = FoxHop.create(given, renderer, System::nanoTime, log, false);
+        final Game created = FoxHop.create(given, renderer, System::nanoTime, log, false, false);
         game.set(created);
         return created;
     }

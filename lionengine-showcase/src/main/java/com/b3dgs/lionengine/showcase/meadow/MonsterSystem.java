@@ -39,15 +39,6 @@ final class MonsterSystem implements GameSystem
     /** Slot of the system. */
     static final int SLOT = 1500;
 
-    /** Frequency of the bob of a bee, in radians per second. */
-    private static final double BOB_PULSE = 5.0;
-    /** Height under which a monster fell out of the level, in meters. */
-    private static final double LOST = -3.0;
-    /** Distance under the feet where a walker looks for ground, in meters. */
-    private static final double LOOK = 0.1;
-    /** Distance ahead of its body a walker looks for ground under its feet, one tile. */
-    private static final double LEDGE = 1.0;
-
     /** The objects. */
     private final Actors actors;
     /** The level, for the ground ahead of the hedgehogs. */
@@ -74,7 +65,7 @@ final class MonsterSystem implements GameSystem
             final long id = query.getId(i);
             final Monster monster = actors.getMonsters().get(id);
             final Transformable transformable = actors.getTransformables().get(id);
-            if (transformable.getY() < LOST)
+            if (transformable.getY() < Tuning.LOST_DEPTH)
             {
                 actors.getWorld().remove(id);
             }
@@ -122,9 +113,10 @@ final class MonsterSystem implements GameSystem
      */
     private boolean hasGround(Transformable transformable, Monster monster)
     {
-        final double ahead = transformable.getX() + monster.getDirection() * (transformable.getWidth() / 2.0 + LEDGE);
+        final double reach = transformable.getWidth() / 2.0 + Tuning.WALKER_LEDGE;
+        final double ahead = transformable.getX() + monster.getDirection() * reach;
         final int x = (int) Math.floor(ahead);
-        final int y = (int) Math.floor(transformable.getY() - transformable.getHeight() / 2.0 - LOOK);
+        final int y = (int) Math.floor(transformable.getY() - transformable.getHeight() / 2.0 - Tuning.WALKER_LOOK);
         final boolean hill = level.isSlope((int) Math.floor(transformable.getX()), y);
         return level.isGround(x, y) || hill && level.isGround(x, y - 1);
     }
@@ -152,7 +144,8 @@ final class MonsterSystem implements GameSystem
         final double speed = monster.getDirection() * monster.getKind().getSpeed();
         if (bee)
         {
-            final double bob = Tuning.BEE_BOB * BOB_PULSE * Math.cos(monster.advance(seconds) * BOB_PULSE);
+            final double wave = Math.cos(monster.advance(seconds) * Tuning.BEE_PULSE);
+            final double bob = Tuning.BEE_BOB * Tuning.BEE_PULSE * wave;
             movable.setVelocity(speed, bob);
         }
         else

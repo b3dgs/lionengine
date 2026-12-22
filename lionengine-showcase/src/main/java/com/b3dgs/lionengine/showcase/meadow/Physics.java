@@ -16,9 +16,6 @@
  */
 package com.b3dgs.lionengine.showcase.meadow;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import com.b3dgs.lionengine.composition.LevelObjects;
 import com.b3dgs.lionengine.dynamics.DynamicsSystem;
 import com.b3dgs.lionengine.dynamics.RigidBody;
@@ -26,10 +23,8 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
-import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.ValuesCheck;
 import com.b3dgs.lionengine.physics.ShapeQuery;
-import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
@@ -129,10 +124,6 @@ final class Physics
     private final DynamicsSystem dynamics;
     /** The factories of the position and of the rigid bodies, for the definition files. */
     private final TraitFactoryRegistry registry;
-    /** The ids of the bodies created from the level, in its order. */
-    private final List<Long> placedIds = new ArrayList<>();
-    /** The keys of the definition files of the bodies of {@link #placedIds}, in the same order. */
-    private final List<ResourceKey> placedFiles = new ArrayList<>();
     /** The IDs of all the objects of the level, in its order. */
     private long[] levelIds = new long[0];
 
@@ -156,39 +147,13 @@ final class Physics
     }
 
     /**
-     * Keeps the rigid bodies the builder created from the definition files of a level.
+     * Keeps the IDs of the objects the builder created from the level, in place of those of the last build.
      *
-     * @param level The level.
-     * @param ids The IDs of the objects of the level the builder created, in its order ({@link Level#getObjects()}).
+     * @param ids The IDs of the monsters and the bodies, in the order of {@link Level#getObjects()}.
      */
-    void add(Level level, long[] ids)
+    void setLevelIds(long[] ids)
     {
         levelIds = ids.clone();
-        final List<LevelObject> objects = level.getObjects();
-        final int count = objects.size();
-        for (int i = 0; i < count; i++)
-        {
-            final ResourceKey file = objects.get(i).file();
-            if (file != null)
-            {
-                placedIds.add(Long.valueOf(ids[i]));
-                placedFiles.add(file);
-            }
-        }
-    }
-
-    /**
-     * Keeps the objects the builder created again, in place of those of the last build: the in-game editor changed the
-     * objects of the level ({@link LiveLevel}).
-     *
-     * @param level The level the builder read, already followed by the game.
-     * @param ids The IDs of its objects, in its order ({@link Level#getObjects()}).
-     */
-    void replace(Level level, long[] ids)
-    {
-        placedIds.clear();
-        placedFiles.clear();
-        add(level, ids);
     }
 
     /**
@@ -225,38 +190,6 @@ final class Physics
     TraitStorage<RigidBody> getBodies()
     {
         return bodies;
-    }
-
-    /**
-     * Returns the number of bodies created from the level, those fallen into a pit included.
-     *
-     * @return The number of bodies placed by {@link #add(Level, long[])}.
-     */
-    int getPlacedCount()
-    {
-        return placedIds.size();
-    }
-
-    /**
-     * Returns the id of a body created from the level.
-     *
-     * @param index The index, in {@code [0, getPlacedCount())}, in the order of the level.
-     * @return The id of the body in the world.
-     */
-    long getPlacedId(int index)
-    {
-        return placedIds.get(index);
-    }
-
-    /**
-     * Returns the key of the definition file a body of the level was created from.
-     *
-     * @param index The index, in {@code [0, getPlacedCount())}.
-     * @return The key of its file, {@code levels/<name>.json}.
-     */
-    ResourceKey getPlacedFile(int index)
-    {
-        return placedFiles.get(index);
     }
 
     /**

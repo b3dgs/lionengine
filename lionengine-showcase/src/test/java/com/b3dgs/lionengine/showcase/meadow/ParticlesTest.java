@@ -101,7 +101,7 @@ final class ParticlesTest
         for (int i = 0; i < steps; i++)
         {
             place(fox.getX() + STRIDE, bottom);
-            dust.update(fox, grounded, playing, 0.0);
+            dust.update(fox, grounded, playing, Tuning.WATER_HEIGHT, 0.0);
         }
     }
 
@@ -116,22 +116,22 @@ final class ParticlesTest
         place(10.0, GROUND);
 
         run(1, GROUND, true, true);
-        assertEquals(0, dust.getRunCount());
+        assertEquals(0, dust.getRunEmitter().getCount());
         run(1, GROUND, true, true);
-        assertEquals(1, dust.getRunCount());
+        assertEquals(1, dust.getRunEmitter().getCount());
         run(6, GROUND, true, true);
-        assertEquals(4, dust.getRunCount());
-        assertEquals(0, dust.getLandingCount());
+        assertEquals(4, dust.getRunEmitter().getCount());
+        assertEquals(0, dust.getLandingEmitter().getCount());
 
         fox.setPreviousPosition(fox.getX(), fox.getY());
-        dust.update(fox, true, true, 0.0);
-        assertEquals(4, dust.getRunCount());
+        dust.update(fox, true, true, Tuning.WATER_HEIGHT, 0.0);
+        assertEquals(4, dust.getRunEmitter().getCount());
 
         for (int i = 0; i < 30; i++)
         {
-            dust.update(fox, true, true, STEP);
+            dust.update(fox, true, true, Tuning.WATER_HEIGHT, STEP);
         }
-        assertEquals(0, dust.getRunCount());
+        assertEquals(0, dust.getRunEmitter().getCount());
     }
 
     /**
@@ -145,16 +145,16 @@ final class ParticlesTest
         place(10.0, GROUND + 1.0);
 
         run(8, GROUND + 1.0, false, true);
-        assertEquals(0, dust.getRunCount());
-        assertEquals(0, dust.getLandingCount());
+        assertEquals(0, dust.getRunEmitter().getCount());
+        assertEquals(0, dust.getLandingEmitter().getCount());
 
         run(1, GROUND, true, true);
-        assertEquals(0, dust.getRunCount());
-        assertEquals(Dust.LANDING, dust.getLandingCount());
+        assertEquals(0, dust.getRunEmitter().getCount());
+        assertEquals(Dust.LANDING, dust.getLandingEmitter().getCount());
 
         run(4, GROUND, true, true);
-        assertEquals(2, dust.getRunCount());
-        assertEquals(Dust.LANDING, dust.getLandingCount());
+        assertEquals(2, dust.getRunEmitter().getCount());
+        assertEquals(Dust.LANDING, dust.getLandingEmitter().getCount());
     }
 
     /**
@@ -171,16 +171,16 @@ final class ParticlesTest
         run(1, wet + 1.0, false, true);
         run(8, wet, true, true);
         run(8, GROUND, true, false);
-        assertEquals(0, dust.getRunCount());
-        assertEquals(0, dust.getLandingCount());
+        assertEquals(0, dust.getRunEmitter().getCount());
+        assertEquals(0, dust.getLandingEmitter().getCount());
 
         run(1, GROUND, false, false);
         run(1, GROUND, true, true);
-        assertEquals(0, dust.getLandingCount());
+        assertEquals(0, dust.getLandingEmitter().getCount());
 
         dust.reset();
         run(2, GROUND, true, true);
-        assertEquals(1, dust.getRunCount());
+        assertEquals(1, dust.getRunEmitter().getCount());
     }
 
     /**
@@ -207,7 +207,7 @@ final class ParticlesTest
         assertEquals(10.5, stage.getTakenX(0));
         assertEquals(4.5, stage.getTakenY(0));
         sparkles.update(stage, STEP);
-        assertEquals(Sparkles.PER_COIN, sparkles.getCount());
+        assertEquals(Sparkles.PER_COIN, sparkles.getEmitter().getCount());
         assertEquals(10.5, sparkles.getEmitter().getX());
         assertEquals(4.5, sparkles.getEmitter().getY());
 
@@ -217,7 +217,7 @@ final class ParticlesTest
         {
             sparkles.update(stage, STEP);
         }
-        assertEquals(0, sparkles.getCount());
+        assertEquals(0, sparkles.getEmitter().getCount());
 
         final ParticleDefinition definition = ParticleLoader.load(resources, Sparkles.FILE);
         assertTrue(definition.getLife().max() < 0.5);
@@ -242,7 +242,7 @@ final class ParticlesTest
             commands.clear();
             final boolean grounded = count[0] % 20 != 0;
             place(10.0 + count[0] % 40 * STRIDE, grounded ? GROUND : GROUND + 1.0);
-            dust.update(fox, grounded, true, STEP);
+            dust.update(fox, grounded, true, Tuning.WATER_HEIGHT, STEP);
             sparkles.getEmitter().burst(count[0] % 10 == 0 ? Sparkles.PER_COIN : 0);
             sparkles.getEmitter().update(STEP);
             particles.render(commands, view, 0.5);

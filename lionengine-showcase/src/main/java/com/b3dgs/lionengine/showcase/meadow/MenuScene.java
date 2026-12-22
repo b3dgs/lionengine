@@ -42,12 +42,6 @@ import com.b3dgs.lionengine.showcase.StandardOptions;
  */
 final class MenuScene extends ShowcaseMenu<Game>
 {
-    /** Orange of the fox, first part of the title. */
-    static final int ORANGE = 0xFFFF9A2E;
-    /** Green of the meadow, second part of the title and the markers. */
-    static final int GREEN = 0xFF7CE04A;
-    /** Color of the chosen option and of the main text. */
-    static final int WHITE = 0xFFFFFFFF;
     /** Color of the other options and the help. */
     static final int CREAM = 0xFFFFF4D6;
     /** Layer of the fills of the options, under their texts on the text layer. */
@@ -191,7 +185,7 @@ final class MenuScene extends ShowcaseMenu<Game>
                               Controls.CONFIRM,
                               Controls.BACK,
                               Controls.CLICK),
-              new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, CREAM, DIM, GREEN),
+              new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, CREAM, DIM, Hud.GREEN),
               MenuFrame.create(LAYOUT, HEADING_Y, HELP_Y, Hud.BAND_COLOR, PANEL_ALPHA, PANEL_LAYER),
               pages(),
               PLAY_ROW);
@@ -222,10 +216,10 @@ final class MenuScene extends ShowcaseMenu<Game>
         drawFrame(game.getAssets().getWhite());
         final GameText text = game.getText();
         final double center = Game.WIDTH / 2.0;
-        text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, ORANGE, GREEN);
-        text.drawCentered(game.getStrings().get(HEADINGS[getPage()]), center, HEADING_Y, 1, WHITE);
+        text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, Hud.ORANGE, Hud.GREEN);
+        text.drawCentered(game.getStrings().get(HEADINGS[getPage()]), center, HEADING_Y, 1, Hud.WHITE);
         drawOptions(MENU_LAYER);
         final String help = getHelp(getPage() == MAIN ? HELP_MAIN : HELP);
-        text.drawCentered(help, center, HELP_Y, 1, isCapturing() ? ORANGE : CREAM);
+        text.drawCentered(help, center, HELP_Y, 1, isCapturing() ? Hud.ORANGE : CREAM);
     }
 }
