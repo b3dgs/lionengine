@@ -28,7 +28,6 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
-import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -128,7 +127,6 @@ final class SoundCheckTest
         assertTrue(scene.getMusic().isStreamed());
         assertTrue(scene.getMusic().isLooping());
         assertTrue(scene.getMusic().isPlaying());
-        assertTrue(scene.getMusicVoice() > AudioBackend.NO_VOICE);
         assertEquals(FORMAT, scene.getMusic().getFormat());
         assertEquals(FORMAT, scene.getChime().getFormat());
         assertEquals(0.4, scene.getChime().getDuration(), EPSILON);
@@ -192,7 +190,7 @@ final class SoundCheckTest
 
         scenes.clear();
 
-        assertFalse(audioBackend.isPlaying(scene.getMusicVoice()));
+        assertEquals(0, audioBackend.getPlayingCount() - audio.getPlayingCount());
         assertTrue(scene.getMusic().isReleased());
         assertTrue(scene.getChime().isReleased());
         assertFalse(backend.isAlive(texture));

@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.audio.mixer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -236,7 +235,8 @@ final class SoftwareMixerFadeTest
 
     /**
      * Completions keep being posted when they are not delivered while fades keep being started: the pool of events
-     * grows on the runtime thread, and every completion reaches the listener in order.
+     * grows on the runtime thread, and only the completion of the last fade of each voice reaches the listener, the
+     * others being replaced (ADR-0464).
      */
     @Test
     void testPoolGrows()
@@ -258,10 +258,9 @@ final class SoftwareMixerFadeTest
             assertTrue(mixer.mix(bytes));
         }
 
-        assertTrue(mixer.getEventPoolSize() > voices.length * 2);
+        assertEquals(expected.size(), inbox.getPendingCount());
         inbox.deliverAll();
-        assertEquals(expected, faded);
-        assertFalse(faded.isEmpty());
+        assertEquals(expected.subList(expected.size() - voices.length, expected.size()), faded);
     }
 
     /**

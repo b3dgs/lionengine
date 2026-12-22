@@ -39,7 +39,7 @@ import com.b3dgs.lionengine.RandomSource;
  * </p>
  *
  * <p>
- * Composed set, from {@link #composed(ShortSound...)}: {@link Audio#play(VariantSet, int, int[])} starts every layer
+ * Composed set, from {@link #composed(ShortSound...)}: {@link Audio#playAll(VariantSet, int, int[])} starts every layer
  * in the same call, so that they start together; offsets between layers are not supported.
  * </p>
  *
@@ -102,7 +102,7 @@ public final class VariantSet
     public static VariantSet random(long seed, ShortSound[] variants, double[] weights)
     {
         checkSounds(variants, NAME_VARIANT);
-        ShortSoundCache.checkNotNull(weights, "Weights");
+        AudioChecks.checkNotNull(weights, "Weights");
         if (weights.length != variants.length)
         {
             throw new IllegalArgumentException("Weights and variants differ in length: "
@@ -150,14 +150,14 @@ public final class VariantSet
      */
     private static void checkSounds(ShortSound[] sounds, String name)
     {
-        ShortSoundCache.checkNotNull(sounds, name + "s");
+        AudioChecks.checkNotNull(sounds, name + "s");
         if (sounds.length == 0)
         {
             throw new IllegalArgumentException(name + "s must not be empty");
         }
         for (int i = 0; i < sounds.length; i++)
         {
-            ShortSoundCache.checkNotNull(sounds[i], name + " " + i);
+            AudioChecks.checkNotNull(sounds[i], name + " " + i);
         }
     }
 
@@ -258,8 +258,8 @@ public final class VariantSet
     }
 
     /**
-     * Returns the number of voices one play asks for: the length of the voices array of
-     * {@link Audio#play(VariantSet, int, int[])}.
+     * Returns the number of voices one play asks for: the length of the voices array of {@link
+     * Audio#playAll(VariantSet, int, int[])}.
      *
      * @return {@code 1} for a random set, {@link #size()} for a composed set.
      */

@@ -38,6 +38,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.audio.AudioDecoders;
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.audio.LongSound;
@@ -87,6 +88,8 @@ final class OggVorbisAudioTest
     private Audio audio;
     /** The loader of the long sounds. */
     private LongSoundLoader loader;
+    /** The decoders of both families. */
+    private AudioDecoders decoders;
 
     /**
      * Puts the sounds in the resources and registers the decoder on the loader.
@@ -106,8 +109,9 @@ final class OggVorbisAudioTest
         inbox = new InboxSpy();
         backend = new FakeAudioBackend(inbox, 4);
         audio = new Audio(backend);
-        loader = new LongSoundLoader(new Resources(provider));
-        loader.setDecoder("ogg", decoder);
+        decoders = new AudioDecoders();
+        decoders.set("ogg", decoder);
+        loader = new LongSoundLoader(new Resources(provider), decoders);
     }
 
     /**
@@ -131,8 +135,7 @@ final class OggVorbisAudioTest
     @Test
     void testShortSound() throws IOException
     {
-        final ShortSoundCache cache = new ShortSoundCache(new Resources(provider));
-        cache.setDecoder("ogg", decoder);
+        final ShortSoundCache cache = new ShortSoundCache(new Resources(provider), decoders);
 
         final ShortSound effect = cache.load(EFFECT);
         assertEquals(0.5, effect.getDuration(), 1E-3);

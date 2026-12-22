@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.MixerGroup;
+import com.b3dgs.lionengine.audio.SilentAudioBackend;
 import com.b3dgs.lionengine.showcase.coast.Difficulty;
 import com.b3dgs.lionengine.showcase.coast.Drives;
 import com.b3dgs.lionengine.showcase.coast.Phase;
@@ -283,7 +284,7 @@ final class MotorTest
     }
 
     /**
-     * Without an audio backend every method does nothing.
+     * On a silent backend nothing runs and every method does nothing.
      */
     @Test
     void testSilent()
@@ -292,7 +293,7 @@ final class MotorTest
         {
             final Motor motor = silent.getGame().getMotor();
             final double pitch = motor.getPitch();
-            motor.attach(null);
+            motor.attach(new Audio(new SilentAudioBackend()));
             motor.start();
             motor.update(race(), true, Drives.STEP);
             motor.setPaused(true);
@@ -300,7 +301,6 @@ final class MotorTest
             assertFalse(motor.isRunning());
             assertEquals(pitch, motor.getPitch());
             motor.stop();
-            motor.release();
 
             final PlayScene scene = silent.play();
             silent.frames(5);

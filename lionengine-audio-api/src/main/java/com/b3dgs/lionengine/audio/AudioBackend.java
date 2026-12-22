@@ -23,12 +23,13 @@ package com.b3dgs.lionengine.audio;
  * REQ-AUDIO-014, REQ-AUDIO-016).
  *
  * <p>
- * Implementations: {@code audio-javasound} on desktop, {@code audio-android}, and {@code FakeAudioBackend} of the
- * {@code audio-api} test JAR, which every implementation's contract suite {@code AudioBackendContract} also binds
- * (ADR-0045). The application creates the backend with the inbox of the loop. The engine's audio logic (voice limit and
- * overflow policy, variant selection, playlists) stays in {@code audio-api}; a backend only starts and stops voices and
- * reports their end, and applies the gain, the looping and the pause it is given. Master gain, per-sound gain and the
- * gain of the mixer groups are the engine's: a backend only knows the effective gain of each voice.
+ * Implementations: {@code audio-javasound} on desktop, {@code audio-android}, {@link SilentAudioBackend} for a machine
+ * without sound device, whose voices are always busy, and {@code FakeAudioBackend} of the {@code audio-api} test JAR,
+ * which every implementation's contract suite {@code AudioBackendContract} also binds (ADR-0045). The application
+ * creates the backend with the inbox of the loop. The engine's audio logic (voice limit and overflow policy, variant
+ * selection, playlists) stays in {@code audio-api}; a backend only starts and stops voices and reports their end, and
+ * applies the gain, the looping and the pause it is given. Master gain, per-sound gain and the gain of the mixer groups
+ * are the engine's: a backend only knows the effective gain of each voice.
  * </p>
  *
  * <p>
@@ -54,10 +55,11 @@ package com.b3dgs.lionengine.audio;
  * gain is constant within a buffer and steps by the same amount from one buffer to the next, the last buffer of the
  * ramp being at the target; once that buffer is played, the backend posts the completion to the inbox, which calls the
  * {@link FadeListener} on the runtime thread. A voice has at most one ramp: a new fade replaces it, from the gain
- * reached, and the replaced one posts nothing. {@link #setGain(int, double)} during a ramp changes its target and
- * keeps its remaining time, so that a change of the master or of a group gain does not cut a fade short. A ramp holds
- * while its voice or the output is paused, and is dropped without completion when its voice ends, is stopped or the
- * backend closes. A fade to {@code 0} does not stop the voice: it plays on, silent, until it is stopped.</li>
+ * reached, and the replaced one is never reported, even if its completion was posted and not delivered yet (ADR-0464).
+ * {@link #setGain(int, double)} during a ramp changes its target and keeps its remaining time, so that a change of the
+ * master or of a group gain does not cut a fade short. A ramp holds while its voice or the output is paused, and is
+ * dropped without completion when its voice ends, is stopped or the backend closes. A fade to {@code 0} does not stop
+ * the voice: it plays on, silent, until it is stopped.</li>
  * <li>Pan (ADR-0213): a {@code double} in {@code [-1, 1]}, a balance: at {@code 0} both channels play at the gain of
  * the voice, a mono sound on both; a negative pan scales the right channel by {@code 1 + pan}, a positive pan the left
  * channel by {@code 1 - pan}, so that {@code -1} is heard on the left only and {@code 1} on the right only. A stereo
@@ -245,11 +247,11 @@ public interface AudioBackend extends AutoCloseable
     /**
      * Ramps the gain of a voice linearly from its current gain to a target gain, over a duration rounded up to whole
      * audio buffers (at least one); no effect on a voice that ended, was stopped or does not exist. It replaces the
-     * ramp of the voice, if any, without completion for the replaced one. Once the last buffer of the ramp is played,
-     * at the target gain, the completion is posted to the inbox and the {@link FadeListener} is called at its delivery,
-     * on the runtime thread; the voice plays on at the target gain, also at {@code 0}. The ramp holds while the voice
-     * or the output is paused, and is dropped without completion if the voice ends, is stopped or the backend closes
-     * first.
+     * ramp of the voice, if any, without completion for the replaced one, a completion posted and not delivered yet
+     * being dropped. Once the last buffer of the ramp is played, at the target gain, the completion is posted to the
+     * inbox and the {@link FadeListener} is called at its delivery, on the runtime thread; the voice plays on at the
+     * target gain, also at {@code 0}. The ramp holds while the voice or the output is paused, and is dropped without
+     * completion if the voice ends, is stopped or the backend closes first.
      *
      * @param voice The voice.
      * @param gain The target gain, in {@code [0, 1]}.

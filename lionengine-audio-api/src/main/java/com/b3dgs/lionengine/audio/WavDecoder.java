@@ -55,7 +55,7 @@ public final class WavDecoder implements AudioStreamDecoder
      * Default frame limit: 1,920,000 frames, 10 s at 192 kHz, the longest short sound (ADR-0033) at the highest common
      * rate, so 7.68 MB of samples at most in stereo (ADR-0066).
      */
-    public static final int DEFAULT_MAX_FRAMES = 1_920_000;
+    public static final int DEFAULT_MAX_FRAMES = PcmDecoding.DEFAULT_MAX_FRAMES;
 
     /** Identifier of the RIFF container. */
     private static final String RIFF = "RIFF";

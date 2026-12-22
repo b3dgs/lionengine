@@ -117,7 +117,7 @@ public final class MixerGroup
      */
     public void setGain(double gain)
     {
-        AudioChecks.checkGain(gain);
+        VoiceChecks.checkGain(gain);
         this.gain = gain;
         audio.getVoices().updateGain(this);
     }
@@ -127,7 +127,7 @@ public final class MixerGroup
      * from now on starts at it, and every voice of the group ramps linearly from the gain it has to its new effective
      * gain over the duration, in the backend. Each voice reports the end of its ramp to the {@link FadeListener} of the
      * {@link Audio} through the inbox; a group with no voice playing reports nothing. A fade to {@code 0} stops no
-     * voice.
+     * voice. A voice fading out ({@link LongSound#fadeOut(double)}) keeps its own ramp.
      *
      * @param gain The target gain, from {@link Audio#MIN_GAIN} to {@link Audio#MAX_GAIN}.
      * @param seconds The duration, in seconds, finite and not negative.
@@ -135,8 +135,8 @@ public final class MixerGroup
      */
     public void fade(double gain, double seconds)
     {
-        AudioChecks.checkGain(gain);
-        AudioChecks.checkSeconds(seconds);
+        VoiceChecks.checkGain(gain);
+        VoiceChecks.checkSeconds(seconds);
         this.gain = gain;
         audio.getVoices().fade(this, seconds);
     }
@@ -161,7 +161,7 @@ public final class MixerGroup
      */
     public void setLowPass(double cutoff)
     {
-        AudioChecks.checkLowPass(cutoff);
+        VoiceChecks.checkLowPass(cutoff);
         lowPass = cutoff;
         audio.getVoices().updateLowPass(this);
     }

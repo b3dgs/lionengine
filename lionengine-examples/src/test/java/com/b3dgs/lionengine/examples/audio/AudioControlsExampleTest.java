@@ -86,7 +86,7 @@ final class AudioControlsExampleTest
         final AudioControlsExample.Forest forest = AudioControlsExample.enter(new ShortSoundCache(resources),
                                                                               new LongSoundLoader(resources),
                                                                               audio);
-        final int wind = forest.windVoice();
+        final int wind = backend.getPlayingVoices().get(0);
         assertEquals(0.8 * 0.25, backend.getGain(wind), EPSILON);
         backend.advance(3 * WIND_FRAMES);
         inbox.deliverAll();
@@ -109,7 +109,7 @@ final class AudioControlsExampleTest
         assertFalse(audio.isPlaying(step));
         assertEquals(pulled + STEP_FRAMES / 2, backend.getPulledFrames(wind));
 
-        AudioControlsExample.exit(audio, forest);
+        AudioControlsExample.exit(forest);
         assertTrue(forest.wind().isReleased());
         assertTrue(forest.step().isReleased());
         assertEquals(0, backend.getPlayingCount());

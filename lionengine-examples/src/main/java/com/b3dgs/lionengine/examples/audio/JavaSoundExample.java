@@ -20,46 +20,45 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
-import com.b3dgs.lionengine.audio.PcmBuffer;
+import com.b3dgs.lionengine.audio.AudioDecoders;
+import com.b3dgs.lionengine.audio.LongSound;
+import com.b3dgs.lionengine.audio.LongSoundLoader;
+import com.b3dgs.lionengine.audio.ShortSound;
+import com.b3dgs.lionengine.audio.ShortSoundCache;
 import com.b3dgs.lionengine.audio.javasound.JavaSoundBackend;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.runtime.RenderCallback;
 import com.b3dgs.lionengine.runtime.UpdateCallback;
 
 /**
- * Plays a jingle on the speakers through the desktop backend {@link JavaSoundBackend} (REQ-AUDIO-002, ADR-0070).
+ * Plays an effect and a music on the speakers of a desktop: the whole path of the sounds of a game, from the backend to
+ * the release (REQ-AUDIO-001, REQ-AUDIO-002, REQ-AUDIO-003, REQ-AUDIO-006, ADR-0070, ADR-0464).
  *
  * <p>
- * The desktop application creates the backend with the inbox of its loop: the backend mixes its voices on its own
- * thread into one Java Sound line, and the end of each note reaches the {@link Jingle} at the inbox delivery, on the
- * runtime thread, which plays the next note. The notes are mono sounds at 22,050 Hz: the backend plays them on both
- * channels and resamples them to its 44,100 Hz output. The game logic, {@link #start(AudioBackend)} and the jingle,
- * only knows {@link AudioBackend}, so that it runs headless on {@code FakeAudioBackend} in the tests; only
- * {@link #main(String[])} creates the Java Sound backend, and closes it at the end.
+ * The desktop application opens the backend on the inbox of its loop with {@link
+ * JavaSoundBackend#openOrSilent(com.b3dgs.lionengine.Inbox, Log)}: on a machine without sound device it is a silent
+ * one, and nothing else changes. It creates one {@link Audio} over it, the only user of the backend, and plays every
+ * sound through it: a chime decoded in memory, a music streamed from its file. Here the music fades out at once, over
+ * {@link #MUSIC_SECONDS}, and the example ends with it. The backend mixes on its own thread; what ends reaches the game
+ * at the inbox delivery of the loop, on the runtime thread.
+ * </p>
+ *
+ * <p>
+ * The game logic, {@link #enter(Audio, Resources)}, only knows {@link Audio}, so that it runs headless on {@code
+ * FakeAudioBackend} in the tests; only {@link #main(String[])} opens the Java Sound backend, and closes it at the end.
  * </p>
  *
  * @since 11.0.0
  */
 public final class JavaSoundExample
 {
-    /** Sample rate of the notes, in Hz: half the output rate, resampled by the backend. */
-    public static final int NOTE_RATE = 22_050;
-    /** Duration of a note, in seconds. */
-    public static final double NOTE_SECONDS = 0.2;
-    /** Number of notes of the jingle. */
-    public static final int NOTES = 4;
-    /** Gain of the first note; each next note is a little softer. */
-    public static final double FIRST_GAIN = 0.8;
-    /** Gain removed at each note. */
-    public static final double GAIN_STEP = 0.1;
+    /** Duration of the music, which fades out from its start, in seconds. */
+    public static final double MUSIC_SECONDS = 3.0;
 
-    /** Frequency of the first note, in Hz (C5). */
-    private static final double FIRST_FREQUENCY = 523.25;
-    /** Ratio between two notes: a major third. */
-    private static final double THIRD = 1.26;
     /** Pause between two iterations of the loop, in nanoseconds. */
     private static final long ITERATION_NANOS = TimeUnit.MILLISECONDS.toNanos(10L);
 
@@ -72,28 +71,26 @@ public final class JavaSoundExample
     }
 
     /**
-     * Starts the jingle: generates the notes and plays the first one; each end plays the next one.
+     * Loads the sounds, plays the music, fading out, and the effect over it.
      *
-     * @param backend The audio backend, created with the inbox of the loop.
-     * @return The jingle, its first note playing.
+     * @param audio The audio system.
+     * @param resources The resources holding {@link SoundCheck#MUSIC} and {@link SoundCheck#CHIME}.
+     * @return The sounds, the music playing until it is silent.
      */
-    public static Jingle start(AudioBackend backend)
+    public static Sounds enter(Audio audio, Resources resources)
     {
-        final PcmBuffer[] notes = new PcmBuffer[NOTES];
-        double frequency = FIRST_FREQUENCY;
-        for (int i = 0; i < NOTES; i++)
-        {
-            notes[i] = BeepExample.beep(frequency, NOTE_SECONDS, NOTE_RATE);
-            frequency *= THIRD;
-        }
-        final Jingle jingle = new Jingle(backend, notes, FIRST_GAIN, GAIN_STEP);
-        backend.setVoiceListener(jingle);
-        jingle.next();
-        return jingle;
+        final AudioDecoders decoders = OggVorbisExample.createDecoders();
+        final ShortSound chime = new ShortSoundCache(resources, decoders).load(SoundCheck.CHIME);
+        final LongSound music = new LongSoundLoader(resources, decoders).stream(SoundCheck.MUSIC);
+        audio.play(music);
+        music.fadeOut(MUSIC_SECONDS);
+        audio.play(chime);
+        return new Sounds(chime, music);
     }
 
     /**
-     * Opens the Java Sound backend on the inbox of a game loop, plays the jingle to its end, then closes the backend.
+     * Opens the audio backend on the inbox of a game loop, plays the sounds until the music ended, then releases them
+     * and closes the backend.
      *
      * @param args Unused.
      */
@@ -101,21 +98,39 @@ public final class JavaSoundExample
     public static void main(String[] args)
     {
         final Log log = new Log();
-        log.setLevel(LogLevel.INFO);
         final Idle idle = new Idle();
         final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, log, idle, idle);
         // #region java-sound-backend
-        try (JavaSoundBackend backend = new JavaSoundBackend(loop.getInbox()))
+        try (AudioBackend backend = JavaSoundBackend.openOrSilent(loop.getInbox(), log))
         {
-            final Jingle jingle = start(backend);
-            while (!jingle.isDone())
+            final Sounds sounds = enter(new Audio(backend), SoundFiles.createResources());
+            while (sounds.music().isPlaying())
             {
                 loop.iterate();
                 LockSupport.parkNanos(ITERATION_NANOS);
             }
-            log.log(LogLevel.INFO, "Notes played:", jingle.getPlayed());
+            sounds.release();
         }
         // #endregion java-sound-backend
+    }
+
+    /**
+     * The sounds of the example.
+     *
+     * @param chime The effect.
+     * @param music The music.
+     * @since 11.0.0
+     */
+    public record Sounds(ShortSound chime, LongSound music)
+    {
+        /**
+         * Releases both sounds, which stops the music if it plays.
+         */
+        public void release()
+        {
+            chime.release();
+            music.release();
+        }
     }
 
     /**
@@ -134,7 +149,7 @@ public final class JavaSoundExample
         @Override
         public void update(double stepSeconds)
         {
-            // Nothing to simulate: the jingle advances at the inbox delivery.
+            // Nothing to simulate: the end of the music comes at the inbox delivery.
         }
 
         @Override

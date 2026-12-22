@@ -17,9 +17,10 @@
 package com.b3dgs.lionengine.showcase.bog.app;
 
 import com.b3dgs.lionengine.audio.Audio;
-import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.audio.AudioDecoders;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
+import com.b3dgs.lionengine.audio.SilentAudioBackend;
 import com.b3dgs.lionengine.audio.codec.ogg.OggVorbisDecoder;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -27,8 +28,7 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * The music of the game (ADR-0272, "Music"): the menu theme, the march of a match with its battle layer started with it
  * and faded in and out by the fights seen ({@link Drums}), and the victory and defeat themes played once after the
- * march faded out (ADR-0286), streamed from OGG Vorbis in the music group. Without an audio backend every call does
- * nothing.
+ * march faded out (ADR-0286), streamed from OGG Vorbis in the music group.
  */
 final class Music
 {
@@ -53,8 +53,8 @@ final class Music
     private final LongSoundLoader loader;
     /** When the battle layer sounds. */
     private final Drums drums = new Drums();
-    /** Player of the music, {@code null} without backend. */
-    private Audio audio;
+    /** Player of the music, silent until attached. */
+    private Audio audio = new Audio(new SilentAudioBackend());
     /** The menu theme, once streamed. */
     private LongSound menu;
     /** The march, once streamed. */
@@ -67,14 +67,8 @@ final class Music
     private LongSound defeat;
     /** The music playing, {@code null} for none. */
     private LongSound playing;
-    /** The voice of the music playing. */
-    private int voice;
-    /** The voice of the battle layer, {@link AudioBackend#NO_VOICE} if none. */
-    private int battleVoice = AudioBackend.NO_VOICE;
     /** The theme to play once the march faded out, {@code null} if none. */
     private LongSound pending;
-    /** Time before the theme plays, in seconds. */
-    private double delay;
 
     /**
      * Creates the music, silent until attached.
@@ -83,8 +77,9 @@ final class Music
      */
     Music(Resources resources)
     {
-        loader = new LongSoundLoader(resources);
-        loader.setDecoder(OGG, new OggVorbisDecoder());
+        final AudioDecoders decoders = new AudioDecoders();
+        decoders.set(OGG, new OggVorbisDecoder());
+        loader = new LongSoundLoader(resources, decoders);
     }
 
     /**
@@ -102,10 +97,11 @@ final class Music
      */
     private void open()
     {
-        if (audio != null && menu == null)
+        if (menu == null)
         {
             menu = stream(MENU_KEY, true);
             march = stream(MARCH_KEY, true);
+            march.setListener((sound, failure) -> playPending());
             battle = stream(BATTLE_KEY, true);
             victory = stream(VICTORY_KEY, false);
             defeat = stream(DEFEAT_KEY, false);
@@ -128,19 +124,13 @@ final class Music
     }
 
     /**
-     * Starts the theme of the end of a match once the march faded out.
-     *
-     * @param seconds The step, in seconds.
+     * Starts the theme of the end of a match, once the march faded out.
      */
-    void update(double seconds)
+    private void playPending()
     {
         if (pending != null)
         {
-            delay -= seconds;
-            if (delay <= 0.0)
-            {
-                play(pending);
-            }
+            play(pending);
         }
     }
 
@@ -153,7 +143,7 @@ final class Music
     void hearFight(double seconds, boolean fight)
     {
         final int change = drums.update(seconds, fight);
-        if (audio != null && playing == march && change != Drums.NONE)
+        if (march != null && playing == march && pending == null && change != Drums.NONE)
         {
             if (change == Drums.RISE)
             {
@@ -174,12 +164,18 @@ final class Music
      */
     void end(boolean won)
     {
-        if (audio != null && playing == march)
+        if (march != null && playing == march)
         {
-            march.fade(Audio.MIN_GAIN, END_FADE);
-            battle.fade(Audio.MIN_GAIN, END_FADE);
             pending = won ? victory : defeat;
-            delay = END_FADE;
+            if (march.isPlaying())
+            {
+                march.fadeOut(END_FADE);
+                battle.fadeOut(END_FADE);
+            }
+            else
+            {
+                playPending();
+            }
         }
     }
 
@@ -198,15 +194,14 @@ final class Music
     void playMarch()
     {
         open();
-        if (audio != null && playing != march)
+        if (playing != march)
         {
             stop();
             playing = march;
-            march.setGain(Audio.MAX_GAIN);
             battle.setGain(Audio.MIN_GAIN);
             drums.reset();
-            voice = audio.play(march);
-            battleVoice = audio.play(battle);
+            audio.play(march);
+            audio.play(battle);
         }
     }
 
@@ -217,11 +212,11 @@ final class Music
      */
     private void play(LongSound next)
     {
-        if (audio != null && playing != next)
+        if (playing != next)
         {
             stop();
             playing = next;
-            voice = audio.play(next);
+            audio.play(next);
         }
     }
 
@@ -232,13 +227,9 @@ final class Music
     {
         if (playing != null)
         {
-            audio.stop(voice);
+            playing.stop();
         }
-        if (battleVoice != AudioBackend.NO_VOICE)
-        {
-            audio.stop(battleVoice);
-            battleVoice = AudioBackend.NO_VOICE;
-        }
+        battle.stop();
         pending = null;
     }
 
@@ -246,7 +237,7 @@ final class Music
      * Returns the music playing.
      *
      * @return {@code 1} for the menu theme, {@code 2} for the march, {@link #THEME} for the victory or the defeat
-     *         theme, {@code 0} for none or without a backend.
+     *         theme, {@code 0} for none.
      */
     int getPlaying()
     {
@@ -267,23 +258,13 @@ final class Music
     }
 
     /**
-     * Returns the voice of the march.
+     * Returns the battle layer of the march.
      *
-     * @return The voice, {@link AudioBackend#NO_VOICE} while the march does not play.
+     * @return The layer, {@code null} before the first play.
      */
-    int getMarchVoice()
+    LongSound getBattle()
     {
-        return playing == march ? voice : AudioBackend.NO_VOICE;
-    }
-
-    /**
-     * Returns the voice of the battle layer.
-     *
-     * @return The voice, {@link AudioBackend#NO_VOICE} if none.
-     */
-    int getBattleVoice()
-    {
-        return battleVoice;
+        return battle;
     }
 
     /**

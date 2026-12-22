@@ -68,10 +68,9 @@ final class Noises
      * Loads the sounds of the world.
      *
      * @param cache The cache of the short sounds.
-     * @param audio The audio.
      * @return The sounds.
      */
-    static Noises load(ShortSoundCache cache, Audio audio)
+    static Noises load(ShortSoundCache cache)
     {
         final ShortSound[] sounds = new ShortSound[VALUES.length];
         final SoundEmitter[] emitters = new SoundEmitter[VALUES.length];
@@ -80,8 +79,7 @@ final class Noises
             sounds[i] = cache.load(new ResourceKey("sounds/" + VALUES[i].file + ".wav"));
             emitters[i] = new SoundEmitter();
         }
-        audio.setSpatialRange(NEAR, FAR);
-        return new Noises(audio, sounds, emitters);
+        return new Noises(sounds, emitters);
     }
 
     /**
@@ -95,8 +93,6 @@ final class Noises
         return kind >= 0 && kind < OF_EVENT.length ? OF_EVENT[kind] : -1;
     }
 
-    /** The audio. */
-    private final Audio audio;
     /** The sounds, the most important first. */
     private final ShortSound[] sounds;
     /** The emitter of each sound. */
@@ -111,13 +107,11 @@ final class Noises
     /**
      * Creates the sounds of the world.
      *
-     * @param audio The audio.
      * @param sounds The sounds.
      * @param emitters The emitter of each sound.
      */
-    private Noises(Audio audio, ShortSound[] sounds, SoundEmitter[] emitters)
+    private Noises(ShortSound[] sounds, SoundEmitter[] emitters)
     {
-        this.audio = audio;
         this.sounds = sounds;
         this.emitters = emitters;
         played = new double[sounds.length];
@@ -127,8 +121,8 @@ final class Noises
     }
 
     /**
-     * Asks for a sound at a place of the world, started by {@link #play(double)}; a sound asked twice in a step keeps
-     * its first place.
+     * Asks for a sound at a place of the world, started by {@link #play(Audio, double)}; a sound asked twice in a step
+     * keeps its first place.
      *
      * @param sound The rank of the sound.
      * @param x The horizontal coordinate, in meters.
@@ -147,9 +141,10 @@ final class Noises
     /**
      * Starts the sounds asked at the step, the most important first, at most {@value #PER_STEP}.
      *
+     * @param audio The audio system, its range set to {@link #NEAR} and {@link #FAR}.
      * @param time The time of the sounds, in seconds.
      */
-    void play(double time)
+    void play(Audio audio, double time)
     {
         int started = 0;
         for (int sound = 0; sound < sounds.length; sound++)

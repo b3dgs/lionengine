@@ -20,10 +20,12 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
@@ -204,6 +206,61 @@ final class SonicArrangerDecoderTest
         assertThrows(AudioDecodingException.class, () -> player.open(nothing));
         assertThrows(AudioDecodingException.class, () -> player.open(big));
         assertThrows(IllegalArgumentException.class, () -> player.open(null));
+    }
+
+    /**
+     * Crafted modules are refused at once: a subsong without speed whose positions of 60,000 rows would never reach a
+     * limit of ticks, and one whose tempo puts that limit far beyond an hour of music (ADR-0464).
+     */
+    @Test
+    void testCraftedModulesRefusedAtOnce()
+    {
+        final int[][] positions = new int[60_000][4];
+        final int[][] notes = new int[60_000][2];
+        final SonicArrangerDecoder decoder = new SonicArrangerDecoder(PLAYER);
+        final int[][] crafted =
+        {
+            {
+                0, 60_000, 0, 59_999, 0, 50
+            },
+            {
+                1, 60_000, 0, 59_999, 0, 65_535
+            }
+        };
+        for (final int[] subsong : crafted)
+        {
+            final ByteArrayInputStream input = Sc68TestMusic.input(Sc68TestMusic.module(new int[][]
+            {
+                subsong
+            }, positions, notes));
+
+            assertTimeoutPreemptively(Duration.ofSeconds(5L),
+                                      () -> assertThrows(AudioDecodingException.class, () -> decoder.open(input)));
+        }
+    }
+
+    /**
+     * A broken subsong, outside its positions, refuses itself only: the other ones of the module play (ADR-0464).
+     *
+     * @throws IOException If reading fails.
+     */
+    @Test
+    void testBrokenSubsongAside() throws IOException
+    {
+        final byte[] module = Sc68TestMusic.module(new int[][]
+        {
+            {
+                1, 50, 0, 0, 0, 50
+            },
+            {
+                1, 50, 7, 9, 7, 50
+            }
+        }, new int[1][4], new int[50][2]);
+        final SonicArrangerDecoder decoder = new SonicArrangerDecoder(PLAYER);
+
+        assertEquals(Sc68TestMusic.RATE, decode(decoder, module).getFrames());
+        final ByteArrayInputStream second = Sc68TestMusic.input(module);
+        assertThrows(AudioDecodingException.class, () -> decoder.open(second, 2));
     }
 
     /**

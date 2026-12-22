@@ -16,9 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase;
 
-import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.javasound.JavaSoundBackend;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.WindowAppearance;
@@ -80,8 +80,6 @@ public final class DesktopLauncher
 
     /** Message logged when the per-user folder is not available. */
     private static final String NO_SAVES = "No folder for the settings, the game keeps them in memory:";
-    /** Message logged without a sound device. */
-    private static final String NO_SOUND = "No sound device, the game plays silently:";
     /** Error start: unknown launch argument. */
     private static final String ERROR_ARGUMENT = "Unknown launch argument, expected --awt, --lwjgl or --debug: ";
 
@@ -194,7 +192,7 @@ public final class DesktopLauncher
             game.keepSettings(store);
         }
         game.enableCrt();
-        final JavaSoundBackend audio = openAudio(game.getInbox(), log);
+        final AudioBackend audio = JavaSoundBackend.openOrSilent(game.getInbox(), log);
         game.attach(audio);
         try
         {
@@ -202,10 +200,7 @@ public final class DesktopLauncher
         }
         finally
         {
-            if (audio != null)
-            {
-                audio.close();
-            }
+            audio.close();
         }
     }
 
@@ -227,27 +222,6 @@ public final class DesktopLauncher
             log.log(LogLevel.WARNING, NO_SAVES, exception);
         }
         return store;
-    }
-
-    /**
-     * Opens the default sound output.
-     *
-     * @param inbox The inbox of the loop.
-     * @param log The log of the game.
-     * @return The audio backend, {@code null} without a sound device.
-     */
-    private static JavaSoundBackend openAudio(Inbox inbox, Log log)
-    {
-        JavaSoundBackend audio = null;
-        try
-        {
-            audio = new JavaSoundBackend(inbox);
-        }
-        catch (final IllegalStateException exception)
-        {
-            log.log(LogLevel.WARNING, NO_SOUND, exception);
-        }
-        return audio;
     }
 
     /**

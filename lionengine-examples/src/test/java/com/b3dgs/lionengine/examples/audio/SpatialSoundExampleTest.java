@@ -95,8 +95,8 @@ final class SpatialSoundExampleTest
         final Audio audio = new Audio(backend);
         final SpatialSoundExample.Valley valley = enter(audio);
         final int motor = valley.motorVoice();
-        final int waterfall = valley.waterfallVoice();
-        final int theme = valley.themeVoice();
+        final int waterfall = backend.getPlayingVoices().get(1);
+        final int theme = backend.getPlayingVoices().get(2);
         assertEquals(Audio.NORMAL_PITCH, backend.getPitch(motor));
         assertEquals(1.0, backend.getGain(motor), EPSILON);
         assertEquals(Audio.MAX_PAN, backend.getPan(waterfall));
@@ -135,8 +135,8 @@ final class SpatialSoundExampleTest
         final Audio audio = new Audio(backend);
         final SpatialSoundExample.Valley valley = enter(audio);
         final int motor = valley.motorVoice();
-        final int waterfall = valley.waterfallVoice();
-        final int theme = valley.themeVoice();
+        final int waterfall = backend.getPlayingVoices().get(1);
+        final int theme = backend.getPlayingVoices().get(2);
         SpatialSoundExample.update(audio, valley, 26.0, 2.0 * SpatialSoundExample.MAX_SPEED, 24.0);
 
         SpatialSoundExample.openPauseMenu(audio);

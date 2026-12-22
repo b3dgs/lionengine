@@ -30,6 +30,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.InboxSpy;
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
@@ -318,6 +319,9 @@ final class AndroidAudioBackendTest
         assertThrows(IllegalArgumentException.class, () -> new AndroidAudioBackend(null, inbox, 1));
         assertThrows(IllegalArgumentException.class, () -> new AndroidAudioBackend(null, inbox, 0));
         assertThrows(IllegalArgumentException.class, () -> new AndroidAudioBackend(null, 1, device));
+        final Log log = new Log();
+        assertThrows(IllegalArgumentException.class, () -> AndroidAudioBackend.openOrSilent(null, inbox, log));
+        assertThrows(IllegalArgumentException.class, () -> AndroidAudioBackend.openOrSilent(null, inbox, null));
         assertThrows(IllegalArgumentException.class, () -> new AndroidAudioBackend(inbox, 0, device));
     }
 }

@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.audio.javasound.JavaSoundBackend;
 @Tag("audio-device")
 final class JavaSoundExampleDeviceTest
 {
-    /** Longest run of the jingle. */
+    /** Longest run of the example. */
     private static final Duration TIMEOUT = Duration.ofSeconds(10L);
 
     /**
@@ -58,7 +58,7 @@ final class JavaSoundExampleDeviceTest
     }
 
     /**
-     * The jingle plays to its end and the backend is closed.
+     * The sounds play until the music faded out and the backend is closed.
      */
     @Test
     void testMain()

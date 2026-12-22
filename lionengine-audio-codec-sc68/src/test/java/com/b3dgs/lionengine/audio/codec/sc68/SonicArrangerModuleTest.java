@@ -21,8 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
-
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.audio.AudioDecodingException;
@@ -52,7 +50,7 @@ final class SonicArrangerModuleTest
      */
     private static int ticks(byte[] module)
     {
-        return SonicArrangerModule.read(module, 0).getSubsongs().get(0).ticks();
+        return SonicArrangerModule.read(module, 0).readSubsong(1).ticks();
     }
 
     /**
@@ -89,10 +87,11 @@ final class SonicArrangerModuleTest
             AT_0, AT_0
         }, new int[4][2]);
 
-        final List<SonicArrangerModule.Subsong> subsongs = SonicArrangerModule.read(module, 0).getSubsongs();
+        final SonicArrangerModule read = SonicArrangerModule.read(module, 0);
 
-        assertEquals(List.of(new SonicArrangerModule.Subsong(1, 50, 48), new SonicArrangerModule.Subsong(2, 50, 6)),
-                     subsongs);
+        assertEquals(2, read.getSubsongCount());
+        assertEquals(new SonicArrangerModule.Subsong(1, 50, 48), read.readSubsong(1));
+        assertEquals(new SonicArrangerModule.Subsong(2, 50, 6), read.readSubsong(2));
     }
 
     /**
@@ -186,19 +185,22 @@ final class SonicArrangerModuleTest
     }
 
     /**
-     * A subsong without speed or rows has no length.
+     * A subsong without speed or rows has no length: it is refused.
      */
     @Test
     void testEmpty()
     {
-        assertEquals(0, ticks(Sc68TestMusic.module(subsong(0, 4, 0, 0, 0, 50), new int[][]
+        final byte[] speed = Sc68TestMusic.module(subsong(0, 4, 0, 0, 0, 50), new int[][]
         {
             AT_0
-        }, new int[4][2])));
-        assertEquals(0, ticks(Sc68TestMusic.module(subsong(6, 0, 0, 0, 0, 50), new int[][]
+        }, new int[4][2]);
+        final byte[] rows = Sc68TestMusic.module(subsong(6, 0, 0, 0, 0, 50), new int[][]
         {
             AT_0
-        }, new int[4][2])));
+        }, new int[4][2]);
+
+        assertThrows(AudioDecodingException.class, () -> ticks(speed));
+        assertThrows(AudioDecodingException.class, () -> ticks(rows));
     }
 
     /**
@@ -226,10 +228,10 @@ final class SonicArrangerModuleTest
         }
         final byte[] tooLong = Sc68TestMusic.module(subsong(255, 64, 0, 11, 0, 50), positions, new int[64][2]);
 
-        assertThrows(AudioDecodingException.class, () -> SonicArrangerModule.read(outside, 0));
-        assertThrows(AudioDecodingException.class, () -> SonicArrangerModule.read(reversed, 0));
-        assertThrows(AudioDecodingException.class, () -> SonicArrangerModule.read(notes, 0));
-        assertThrows(AudioDecodingException.class, () -> SonicArrangerModule.read(tooLong, 0));
+        assertThrows(AudioDecodingException.class, () -> ticks(outside));
+        assertThrows(AudioDecodingException.class, () -> ticks(reversed));
+        assertThrows(AudioDecodingException.class, () -> ticks(notes));
+        assertThrows(AudioDecodingException.class, () -> ticks(tooLong));
     }
 
     /**

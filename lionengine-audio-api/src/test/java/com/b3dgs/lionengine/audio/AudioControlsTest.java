@@ -324,7 +324,7 @@ final class AudioControlsTest
     @Test
     void testAllocatesNothing()
     {
-        final SilentAudioBackend silent = new SilentAudioBackend();
+        final NoOpAudioBackend silent = new NoOpAudioBackend();
         final Audio audio = new Audio(silent, 4, VoicePolicy.STEAL);
         shot.setLooping(true);
         final Runnable workload = () ->

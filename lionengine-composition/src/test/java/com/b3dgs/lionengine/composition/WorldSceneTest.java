@@ -36,7 +36,6 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.Audio;
-import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
@@ -434,17 +433,16 @@ final class WorldSceneTest
     void testMusic()
     {
         final WorldScene scene = full(new ArrayList<>());
-        assertEquals(AudioBackend.NO_VOICE, scene.getMusicVoice());
+        assertFalse(music.isPlaying());
 
         scene.enter();
 
         assertTrue(music.isPlaying());
-        assertTrue(audio.isPlaying(scene.getMusicVoice()));
+        assertEquals(1, audio.getLongPlayingCount());
 
         scene.exit();
 
         assertFalse(music.isPlaying());
-        assertEquals(AudioBackend.NO_VOICE, scene.getMusicVoice());
         assertEquals(0, audio.getLongPlayingCount());
         scene.dispose();
         assertFalse(music.isReleased());
@@ -493,7 +491,7 @@ final class WorldSceneTest
 
         assertTrue(frame(scene).isEmpty());
         scene.exit();
-        assertEquals(AudioBackend.NO_VOICE, scene.getMusicVoice());
+        assertEquals(0, audio.getLongPlayingCount());
     }
 
     /**

@@ -28,17 +28,18 @@ import java.util.Arrays;
  *
  * <p>
  * The game creates one {@code Audio} over its backend and keeps it for its whole life: it is the only user of the
- * backend and its voice listener. {@link #play(ShortSound, int)} starts a short sound at once on a new voice, an
+ * backend and its voice listener. A machine without sound device has one too, over a {@link SilentAudioBackend}, so it
+ * is never {@code null} (ADR-0464). {@link #play(ShortSound, int)} starts a short sound at once on a new voice, an
  * {@code int} returned to the caller, which can {@link #stop(int)} it; stopping a voice that already ended has no
- * effect. Voices are never reused, so a stale voice never stops another sound. A {@link VariantSet} plays one
- * variant chosen by the set with {@link #play(VariantSet, int)}, or every layer of a composed set at once with
- * {@link #play(VariantSet, int, int[])}, which writes the voices to an array of the caller.
+ * effect. Voices are never reused, so a stale voice never stops another sound. A {@link VariantSet} plays one variant
+ * chosen by the set with {@link #play(VariantSet, int)}, or every layer of a composed set at once with {@link
+ * #playAll(VariantSet, int, int[])}, which writes the voices to an array of the caller.
  * </p>
  *
  * <p>
  * Long sounds: {@link #play(LongSound)} plays a {@link LongSound} on a voice of the backend outside the short-sound
- * limit and its policy, and {@link #stop(int)} stops it as any voice; a {@link Playlist} plays its tracks through it.
- * A long sound plays on one voice at a time.
+ * limit and its policy, and {@link LongSound#stop()} stops it, as {@link #stop(int)} does with its voice; a {@link
+ * Playlist} plays its tracks through it. A long sound plays on one voice at a time.
  * </p>
  *
  * <p>
@@ -62,16 +63,17 @@ import java.util.Arrays;
  * from the creation, and {@link #addGroup(String)} adds a group of the game. A sound names its group on its handle,
  * {@link MixerGroup#EFFECTS} for a short sound and {@link MixerGroup#MUSIC} for a long sound by default, read at the
  * play: a voice keeps the group it started with.</li>
- * <li>Fades (ADR-0071): {@link ShortSound#fade(double, double)}, {@link LongSound#fade(double, double)} and
- * {@link MixerGroup#fade(double, double)} set the gain of the sound or of the group to a target at once and ramp each
- * voice concerned to its new effective gain, linearly over a duration in seconds, in the backend, per audio buffer.
- * The end of the ramp of each voice is posted to the inbox and reaches {@link #setFadeListener(FadeListener) the fade
- * listener} on the runtime thread, if the voice still plays. A new fade of a voice replaces its ramp; a gain change
- * during a ramp changes its target and keeps its remaining time; a pause holds it; a stop, a steal or the end of the
- * voice drops it without completion. A fade to {@code 0} stops nothing.</li>
- * <li>Looping: a sound whose handle loops ({@link ShortSound#setLooping(boolean)},
- * {@link LongSound#setLooping(boolean)}) is played looping; its voice never ends by itself and posts no end, so it
- * plays until it is stopped, stolen or its long sound is released.</li>
+ * <li>Fades (ADR-0071): {@link ShortSound#fade(double, double)}, {@link LongSound#fade(double, double)} and {@link
+ * MixerGroup#fade(double, double)} set the gain of the sound or of the group to a target at once and ramp each voice
+ * concerned to its new effective gain, linearly over a duration in seconds, in the backend, per audio buffer. The end
+ * of the ramp of each voice is posted to the inbox and reaches {@link #setFadeListener(FadeListener) the fade listener}
+ * on the runtime thread, if the voice still plays. A new fade of a voice replaces its ramp; a gain change during a ramp
+ * changes its target and keeps its remaining time; a pause holds it; a stop, a steal or the end of the voice drops it
+ * without completion. A fade to {@code 0} stops nothing: {@link LongSound#fadeOut(double)} and {@link
+ * Playlist#fadeOut(double)} ramp to silence, then stop (ADR-0464).</li>
+ * <li>Looping: a sound whose handle loops ({@link ShortSound#setLooping(boolean)}, {@link
+ * LongSound#setLooping(boolean)}) is played looping; its voice never ends by itself and posts no end, so it plays until
+ * it is stopped, stolen or its long sound is released.</li>
  * <li>Pause: {@link #pause(int)} and {@link #resume(int)} act on one voice, of a short sound or of a long sound;
  * pausing or resuming a voice that ended, was stopped or does not exist has no effect. A paused voice keeps its voice:
  * it counts in the limit, is still playing for {@link #isPlaying(int)}, may be stolen as any voice, and is stopped by
@@ -154,6 +156,8 @@ public final class Audio
     private FadeListener fadeListener;
     /** {@code true} while the output is paused. */
     private boolean masterPaused;
+    /** {@code true} if the backend plays nothing. */
+    private final boolean silent;
 
     /**
      * Creates the audio system with {@link #DEFAULT_MAX_VOICES} voices, or fewer if the backend has fewer, and the
@@ -180,12 +184,13 @@ public final class Audio
         super();
 
         final int backendVoices = maxVoices(backend);
-        ShortSoundCache.checkNotNull(policy, "Policy");
+        AudioChecks.checkNotNull(policy, "Policy");
         if (maxVoices < 1 || maxVoices > backendVoices)
         {
             throw new IllegalArgumentException("Voice limit outside 1 to " + backendVoices + ": " + maxVoices);
         }
         this.backend = backend;
+        silent = backend instanceof SilentAudioBackend;
         this.maxVoices = maxVoices;
         this.policy = policy;
         table = new AudioVoices(backend, maxVoices, policy);
@@ -205,7 +210,7 @@ public final class Audio
      */
     private static int maxVoices(AudioBackend backend)
     {
-        ShortSoundCache.checkNotNull(backend, "Backend");
+        AudioChecks.checkNotNull(backend, "Backend");
         return backend.getMaxVoices();
     }
 
@@ -223,6 +228,24 @@ public final class Audio
     public int play(ShortSound sound)
     {
         return play(sound, DEFAULT_PRIORITY);
+    }
+
+    /**
+     * Plays a short sound at {@link #DEFAULT_PRIORITY} through an emitter (ADR-0213).
+     *
+     * @param sound The sound, not released (never {@code null}).
+     * @param emitter The emitter, which this system then updates, {@code null} for none: centered, at the normal pitch.
+     * @return The voice playing it, positive; {@link AudioBackend#NO_VOICE} if it was not played (every voice busy
+     *         under the policy, or no voice free in the backend).
+     * @throws IllegalArgumentException If {@code sound} is {@code null}.
+     * @throws IllegalStateException As {@link #play(ShortSound, int)}.
+     * @throws com.b3dgs.lionengine.resources.ResourceException As {@link #play(ShortSound, int)}.
+     * @throws AudioDecodingException As {@link #play(ShortSound, int)}.
+     * @see #play(ShortSound, int, SoundEmitter)
+     */
+    public int play(ShortSound sound, SoundEmitter emitter)
+    {
+        return play(sound, DEFAULT_PRIORITY, emitter);
     }
 
     /**
@@ -262,7 +285,7 @@ public final class Audio
      */
     public int play(ShortSound sound, int priority, SoundEmitter emitter)
     {
-        ShortSoundCache.checkNotNull(sound, "Sound");
+        AudioChecks.checkNotNull(sound, "Sound");
         AudioChecks.checkPriority(priority);
         return table.start(this, sound, priority, table.getCount(), emitter);
     }
@@ -297,11 +320,11 @@ public final class Audio
      * @throws com.b3dgs.lionengine.resources.ResourceException If the resource of a lazy variant is missing or
      *             unreadable.
      * @throws AudioDecodingException If the content of a lazy variant is invalid or too long.
-     * @see #play(VariantSet, int, int[])
+     * @see #playAll(VariantSet, int, int[])
      */
     public int play(VariantSet set, int priority)
     {
-        return play(set, priority, (SoundEmitter) null);
+        return play(set, priority, null);
     }
 
     /**
@@ -319,10 +342,10 @@ public final class Audio
      */
     public int play(VariantSet set, int priority, SoundEmitter emitter)
     {
-        ShortSoundCache.checkNotNull(set, NAME_SET);
+        AudioChecks.checkNotNull(set, NAME_SET);
         if (set.isComposed())
         {
-            throw new IllegalArgumentException("Composed variant set: play it with a voices array");
+            throw new IllegalArgumentException("Composed variant set: play it with playAll");
         }
         AudioChecks.checkPriority(priority);
         return table.start(this, set.getSound(set.select()), priority, table.getCount(), emitter);
@@ -360,13 +383,13 @@ public final class Audio
      *             unreadable.
      * @throws AudioDecodingException If the content of a lazy sound is invalid or too long.
      */
-    public int play(VariantSet set, int priority, int[] voices)
+    public int playAll(VariantSet set, int priority, int[] voices)
     {
-        return play(set, priority, null, voices);
+        return playAll(set, priority, null, voices);
     }
 
     /**
-     * Plays a variant set of either kind as {@link #play(VariantSet, int, int[])} does, through an emitter: every
+     * Plays a variant set of either kind as {@link #playAll(VariantSet, int, int[])} does, through an emitter: every
      * voice started follows it (ADR-0213).
      *
      * @param set The set, of which no sound is released (never {@code null}).
@@ -377,14 +400,14 @@ public final class Audio
      * @return The number of voices started, from {@code 0} to {@link VariantSet#getVoicesPerPlay()}.
      * @throws IllegalArgumentException If the set or the array is {@code null}, the priority is outside its range, or
      *             the array is too short; nothing starts then.
-     * @throws IllegalStateException As {@link #play(VariantSet, int, int[])}.
-     * @throws com.b3dgs.lionengine.resources.ResourceException As {@link #play(VariantSet, int, int[])}.
-     * @throws AudioDecodingException As {@link #play(VariantSet, int, int[])}.
+     * @throws IllegalStateException As {@link #playAll(VariantSet, int, int[])}.
+     * @throws com.b3dgs.lionengine.resources.ResourceException As {@link #playAll(VariantSet, int, int[])}.
+     * @throws AudioDecodingException As {@link #playAll(VariantSet, int, int[])}.
      */
-    public int play(VariantSet set, int priority, SoundEmitter emitter, int[] voices)
+    public int playAll(VariantSet set, int priority, SoundEmitter emitter, int[] voices)
     {
-        ShortSoundCache.checkNotNull(set, NAME_SET);
-        ShortSoundCache.checkNotNull(voices, "Voices");
+        AudioChecks.checkNotNull(set, NAME_SET);
+        AudioChecks.checkNotNull(voices, "Voices");
         AudioChecks.checkPriority(priority);
         final int needed = set.getVoicesPerPlay();
         if (voices.length < needed)
@@ -409,9 +432,9 @@ public final class Audio
      * is not prepared is prepared first, which reads its resource now (ADR-0068).
      *
      * <p>
-     * The voice ends by itself at the end of the sound, delivered through the inbox, or is stopped with
-     * {@link #stop(int)}; a looping sound never ends by itself. A streamed sound is no longer prepared once its voice
-     * ends or is stopped.
+     * The voice ends by itself at the end of the sound, delivered through the inbox and told to its {@link
+     * LongSoundListener}, or is stopped with {@link LongSound#stop()}; a looping sound never ends by itself. A streamed
+     * sound is no longer prepared once its voice ends or is stopped.
      * </p>
      *
      * @param sound The sound, not released and not playing (never {@code null}).
@@ -445,7 +468,7 @@ public final class Audio
      */
     public int play(LongSound sound, SoundEmitter emitter)
     {
-        ShortSoundCache.checkNotNull(sound, "Long sound");
+        AudioChecks.checkNotNull(sound, "Long sound");
         return table.play(this, sound, emitter, null, false);
     }
 
@@ -462,7 +485,7 @@ public final class Audio
 
     /**
      * Stops every short voice, paused or not, for example when a scene exits; long sounds and playlists are stopped by
-     * their own voice or {@link Playlist#stop()}.
+     * {@link LongSound#stop()} and {@link Playlist#stop()}.
      */
     public void stopAll()
     {
@@ -559,7 +582,7 @@ public final class Audio
      */
     public void setMasterGain(double gain)
     {
-        AudioChecks.checkGain(gain);
+        VoiceChecks.checkGain(gain);
         table.setMasterGain(gain);
     }
 
@@ -765,10 +788,20 @@ public final class Audio
     }
 
     /**
-     * Plays a long sound for a playlist, which listens to its end.
+     * Tells whether the backend is a {@link SilentAudioBackend}, on which a playlist does not start.
+     *
+     * @return {@code true} if nothing ever plays.
+     */
+    boolean isSilent()
+    {
+        return silent;
+    }
+
+    /**
+     * Plays a long sound for a playlist, which is told of its end.
      *
      * @param sound The sound, not {@code null}.
-     * @param listener The listener of its end, {@code null} for none.
+     * @param playlist The playlist playing it.
      * @param loop {@code true} to loop the voice even if the sound does not loop, for a playlist of one track that
      *            loops.
      * @return The voice, or {@link AudioBackend#NO_VOICE}.
@@ -776,9 +809,9 @@ public final class Audio
      * @throws com.b3dgs.lionengine.resources.ResourceException As {@link #play(LongSound)}.
      * @throws AudioDecodingException As {@link #play(LongSound)}.
      */
-    int play(LongSound sound, TrackListener listener, boolean loop)
+    int play(LongSound sound, Playlist playlist, boolean loop)
     {
-        return table.play(this, sound, null, listener, loop);
+        return table.play(this, sound, null, playlist, loop);
     }
 
     /**
@@ -818,14 +851,16 @@ public final class Audio
     }
 
     /**
-     * Calls the fade listener at the inbox delivery of the end of a ramp, if the voice still plays.
+     * Stops a voice that faded out, or calls the fade listener if the voice still plays, at the inbox delivery of the
+     * end of a ramp.
      *
      * @param voice The voice.
      */
     private void faded(int voice)
     {
+        final boolean playing = table.faded(voice);
         final FadeListener current = fadeListener;
-        if (current != null && isPlaying(voice))
+        if (current != null && playing)
         {
             current.onFadeEnded(voice);
         }

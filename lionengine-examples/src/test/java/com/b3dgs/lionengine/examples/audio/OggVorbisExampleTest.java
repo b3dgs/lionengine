@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.audio.AudioDecoders;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.PcmFormat;
@@ -78,13 +79,13 @@ final class OggVorbisExampleTest
         copy(memory, OggVorbisExample.MUSIC, "level.ogg");
         copy(memory, OggVorbisExample.COIN, "coin.ogg");
         final Resources resources = new Resources(memory);
-        final ShortSoundCache cache = new ShortSoundCache(resources);
-        final LongSoundLoader loader = new LongSoundLoader(resources);
+        final AudioDecoders decoders = OggVorbisExample.createDecoders();
+        final ShortSoundCache cache = new ShortSoundCache(resources, decoders);
+        final LongSoundLoader loader = new LongSoundLoader(resources, decoders);
         final InboxSpy inbox = new InboxSpy();
         final FakeAudioBackend backend = new FakeAudioBackend(inbox);
         final Audio audio = new Audio(backend);
 
-        OggVorbisExample.register(cache, loader);
         final OggVorbisExample.Level level = OggVorbisExample.enter(cache, loader, audio);
         assertTrue(level.music().isStreamed());
         assertTrue(level.music().isLooping());
@@ -93,8 +94,8 @@ final class OggVorbisExampleTest
 
         backend.advance(3 * MUSIC_FRAMES);
         inbox.deliverAll();
-        assertTrue(audio.isPlaying(level.musicVoice()));
-        assertEquals(3L * MUSIC_FRAMES, backend.getPulledFrames(level.musicVoice()));
+        assertTrue(level.music().isPlaying());
+        assertEquals(3L * MUSIC_FRAMES, backend.getPulledFrames(backend.getPlayingVoices().get(0)));
 
         final int coin = OggVorbisExample.collect(audio, level);
         assertTrue(coin > AudioBackend.NO_VOICE);
@@ -103,7 +104,7 @@ final class OggVorbisExampleTest
         inbox.deliverAll();
         assertFalse(audio.isPlaying(coin));
 
-        OggVorbisExample.exit(audio, level);
+        OggVorbisExample.exit(level);
         assertTrue(level.music().isReleased());
         assertTrue(level.coin().isReleased());
         assertEquals(0, backend.getPlayingCount());

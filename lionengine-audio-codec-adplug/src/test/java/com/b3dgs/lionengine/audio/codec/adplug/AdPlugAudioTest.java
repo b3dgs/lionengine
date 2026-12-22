@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.Audio;
+import com.b3dgs.lionengine.audio.AudioDecoders;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
@@ -79,9 +80,10 @@ final class AdPlugAudioTest
         inbox = new InboxSpy();
         backend = new FakeAudioBackend(inbox, 4);
         audio = new Audio(backend);
-        loader = new LongSoundLoader(new Resources(provider));
-        loader.setDecoder("dro", new AdPlugDecoder("dro"));
-        loader.setDecoder("d00", new AdPlugDecoder("d00"));
+        final AudioDecoders decoders = new AudioDecoders();
+        decoders.set("dro", new AdPlugDecoder("dro"));
+        decoders.set("d00", new AdPlugDecoder("d00"));
+        loader = new LongSoundLoader(new Resources(provider), decoders);
         pass = AdPlugTestMusic.samples(new AdPlugDecoder("dro").decode(AdPlugTestMusic.input(AdPlugTestMusic.tone())));
         second = AdPlugTestMusic.samples(new AdPlugDecoder("d00").decode(AdPlugTestMusic.input(AdPlugTestMusic.twoSubsongs()),
                                                                          2));

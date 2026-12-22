@@ -16,10 +16,6 @@
  */
 package com.b3dgs.lionengine.audio.codec.sc68;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 
 /**
@@ -40,6 +36,12 @@ import com.b3dgs.lionengine.audio.AudioDecodingException;
  * its row, {@code B} jumps to the position of its argument after its row, {@code 9} sets the rows of the next positions
  * (argument from 1 to 64).
  * </p>
+ *
+ * <p>
+ * Each subsong is read on its own, so that a broken one refuses itself only. A file is hostile until read: a subsong
+ * without speed or rows is refused before it is followed, and following one stops at the limit of its length or of its
+ * rows ({@link #MAX_FOLLOWED_ROWS}), so that no file holds the caller (ADR-0464).
+ * </p>
  */
 final class SonicArrangerModule
 {
@@ -49,6 +51,8 @@ final class SonicArrangerModule
     static final int DEFAULT_TEMPO = 50;
     /** Longest subsong: one hour. */
     static final int MAX_SECONDS = 3600;
+    /** Most rows followed: one hour of rows of one tick at 200 ticks per second, the highest replay rate. */
+    static final int MAX_FOLLOWED_ROWS = MAX_SECONDS * 200;
 
     /** Start of the messages about a subsong. */
     private static final String SUBSONG_TEXT = "Sonic Arranger subsong ";
@@ -130,30 +134,15 @@ final class SonicArrangerModule
     }
 
     /**
-     * Reads a module and computes the length of its subsongs.
+     * Reads the parts of a module; its subsongs are read by {@link #readSubsong(int)}.
      *
      * @param data The file.
      * @param offset The offset of the module, checked by {@link #isModule(byte[], int)}.
      * @return The module.
-     * @throws AudioDecodingException If a subsong is outside the positions, or a position outside the notes.
      */
     static SonicArrangerModule read(byte[] data, int offset)
     {
-        final int subsongs = part(data, offset, PART_SUBSONGS);
-        final int count = (part(data, offset, PART_POSITIONS) - subsongs) / SUBSONG_SIZE;
-        final SonicArrangerModule module = new SonicArrangerModule(data, offset);
-        final List<Subsong> list = new ArrayList<>(count);
-        for (int i = 0; i < count; i++)
-        {
-            final int[] values = new int[SUBSONG_SIZE / 2];
-            for (int v = 0; v < values.length; v++)
-            {
-                values[v] = readShort(data, offset + subsongs + i * SUBSONG_SIZE + v * 2);
-            }
-            list.add(module.subsong(i + 1, values));
-        }
-        module.subsongs = Collections.unmodifiableList(list);
-        return module;
+        return new SonicArrangerModule(data, offset);
     }
 
     /**
@@ -218,6 +207,10 @@ final class SonicArrangerModule
     private final byte[] data;
     /** The offset of the module in the file. */
     private final int offset;
+    /** The offset of the subsongs in the file. */
+    private final int subsongs;
+    /** The number of subsongs. */
+    private final int subsongCount;
     /** The offset of the positions in the file. */
     private final int positions;
     /** The number of positions. */
@@ -226,8 +219,6 @@ final class SonicArrangerModule
     private final int notes;
     /** The number of notes. */
     private final int noteCount;
-    /** The subsongs, set once read. */
-    private List<Subsong> subsongs = Collections.emptyList();
 
     /**
      * Creates a module.
@@ -241,6 +232,8 @@ final class SonicArrangerModule
 
         this.data = data;
         this.offset = offset;
+        subsongs = offset + part(data, offset, PART_SUBSONGS);
+        subsongCount = (part(data, offset, PART_POSITIONS) - part(data, offset, PART_SUBSONGS)) / SUBSONG_SIZE;
         positions = offset + part(data, offset, PART_POSITIONS);
         positionCount = (part(data, offset, PART_NOTES) - part(data, offset, PART_POSITIONS)) / POSITION_SIZE;
         notes = offset + part(data, offset, PART_NOTES);
@@ -258,13 +251,31 @@ final class SonicArrangerModule
     }
 
     /**
-     * Returns the subsongs.
+     * Returns the number of subsongs.
      *
-     * @return The subsongs, the first one of number 1 (never empty, unmodifiable).
+     * @return The subsongs of the table (positive).
      */
-    List<Subsong> getSubsongs()
+    int getSubsongCount()
     {
-        return subsongs;
+        return subsongCount;
+    }
+
+    /**
+     * Reads a subsong and computes its length.
+     *
+     * @param number The number of the subsong, from 1 to {@link #getSubsongCount()}.
+     * @return The subsong.
+     * @throws AudioDecodingException If it has no speed or no rows, it is outside the positions, a position it plays is
+     *             outside the notes, or it is longer than {@link #MAX_SECONDS} or {@link #MAX_FOLLOWED_ROWS}.
+     */
+    Subsong readSubsong(int number)
+    {
+        final int[] values = new int[SUBSONG_SIZE / 2];
+        for (int v = 0; v < values.length; v++)
+        {
+            values[v] = readShort(data, subsongs + (number - 1) * SUBSONG_SIZE + v * 2);
+        }
+        return subsong(number, values);
     }
 
     /**
@@ -299,13 +310,12 @@ final class SonicArrangerModule
     }
 
     /**
-     * Reads a subsong and computes its length.
+     * Computes the length of a subsong.
      *
      * @param number The number of the subsong, from 1.
      * @param values Its six values.
      * @return The subsong.
-     * @throws AudioDecodingException If it is outside the positions, a position is outside the notes, or it is longer
-     *             than {@link #MAX_SECONDS}.
+     * @throws AudioDecodingException As {@link #readSubsong(int)}.
      */
     private Subsong subsong(int number, int[] values)
     {
@@ -316,21 +326,42 @@ final class SonicArrangerModule
             throw new AudioDecodingException(SUBSONG_TEXT + number + OUTSIDE + positionCount
                                              + " positions: " + first + " to " + last);
         }
+        if (values[SPEED] == 0 || values[ROWS] == 0)
+        {
+            throw new AudioDecodingException(SUBSONG_TEXT + number + " without length (speed or rows 0)");
+        }
         final int tempo = values[TEMPO] == 0 ? DEFAULT_TEMPO : values[TEMPO];
-        final long maxTicks = (long) MAX_SECONDS * tempo;
-        final boolean[] played = new boolean[positionCount];
         final SonicArrangerSong song = new SonicArrangerSong(this, values[SPEED], values[ROWS]);
+        final long maxTicks = (long) MAX_SECONDS * tempo;
+        follow(song, first, last, maxTicks);
+        if (song.getTicks() > maxTicks || song.getFollowedRows() > MAX_FOLLOWED_ROWS)
+        {
+            throw new AudioDecodingException(SUBSONG_TEXT + number + " longer than " + MAX_SECONDS + " s");
+        }
+        return new Subsong(number, tempo, (int) song.getTicks());
+    }
+
+    /**
+     * Follows the positions of a song until it passes its last one, comes back to a position played, or goes past a
+     * limit.
+     *
+     * @param song The song, not started.
+     * @param first The first position.
+     * @param last The last position.
+     * @param maxTicks The ticks after which it stops, at the end of the position.
+     * @throws AudioDecodingException If a position is outside the notes.
+     */
+    private void follow(SonicArrangerSong song, int first, int last, long maxTicks)
+    {
+        final boolean[] played = new boolean[positionCount];
         int position = first;
-        while (position >= 0 && position <= last && !played[position])
+        boolean within = true;
+        while (within && position >= 0 && position <= last && !played[position])
         {
             played[position] = true;
             position = song.play(position);
-            if (song.getTicks() > maxTicks)
-            {
-                throw new AudioDecodingException(SUBSONG_TEXT + number + " longer than " + MAX_SECONDS + " s");
-            }
+            within = song.getTicks() <= maxTicks && song.getFollowedRows() <= MAX_FOLLOWED_ROWS;
         }
-        return new Subsong(number, tempo, (int) song.getTicks());
     }
 
     /**
@@ -338,7 +369,7 @@ final class SonicArrangerModule
      *
      * @param number The number, from 1.
      * @param tempo The ticks per second, the replay rate (positive).
-     * @param ticks The length of one play, in ticks (0 for a subsong without speed or rows).
+     * @param ticks The length of one play, in ticks (positive).
      */
     record Subsong(int number, int tempo, int ticks)
     {

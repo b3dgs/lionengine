@@ -23,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.InputStream;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -67,6 +69,8 @@ final class ShortSoundCacheTest
 
     /** The provider of the resources. */
     private FakeResourceProvider provider;
+    /** The decoders of the cache. */
+    private AudioDecoders decoders;
     /** The cache of the test. */
     private ShortSoundCache cache;
 
@@ -79,7 +83,8 @@ final class ShortSoundCacheTest
         provider = new FakeResourceProvider(false);
         provider.put(JUMP, wav(JUMP_FRAMES));
         provider.put(COIN, wav(10));
-        cache = new ShortSoundCache(new Resources(provider));
+        decoders = new AudioDecoders();
+        cache = new ShortSoundCache(new Resources(provider), decoders);
     }
 
     /**
@@ -140,7 +145,7 @@ final class ShortSoundCacheTest
     @Test
     void testMemoryLimit()
     {
-        final ShortSoundCache limited = new ShortSoundCache(new Resources(provider), JUMP_BYTES + 19L);
+        final ShortSoundCache limited = new ShortSoundCache(new Resources(provider), decoders, JUMP_BYTES + 19L);
         final ShortSound jump = limited.load(JUMP);
 
         final IllegalStateException exception = assertThrows(IllegalStateException.class, () -> limited.load(COIN));
@@ -153,7 +158,7 @@ final class ShortSoundCacheTest
         limited.load(COIN);
         assertEquals(20L, limited.getUsedBytes());
         final Resources resources = new Resources(provider);
-        assertThrows(IllegalArgumentException.class, () -> new ShortSoundCache(resources, 0L));
+        assertThrows(IllegalArgumentException.class, () -> new ShortSoundCache(resources, decoders, 0L));
         assertThrows(IllegalArgumentException.class, () -> new ShortSoundCache(null));
     }
 
@@ -163,7 +168,7 @@ final class ShortSoundCacheTest
     @Test
     void testReloadLimit()
     {
-        final ShortSoundCache limited = new ShortSoundCache(new Resources(provider), JUMP_BYTES);
+        final ShortSoundCache limited = new ShortSoundCache(new Resources(provider), decoders, JUMP_BYTES);
         final ShortSound jump = limited.load(JUMP);
         provider.put(JUMP, wav(JUMP_FRAMES + 1));
 
@@ -221,28 +226,61 @@ final class ShortSoundCacheTest
     }
 
     /**
-     * Decoders are chosen by extension; a key without decoder is refused; extensions and decoders are checked.
+     * The decoders given are used, chosen by extension; a key without decoder is refused, so is a {@code null} one.
      */
     @Test
     void testDecoders()
     {
         final ResourceKey raw = new ResourceKey("sounds/beep.raw");
         final ResourceKey none = new ResourceKey("sounds.dir/beep");
-        provider.put(raw, RawAudioDecoder.encode(new PcmBuffer(FORMAT, new short[3])));
+        provider.put(raw, wav(3));
         provider.put(none, wav(1));
-        final RawAudioDecoder decoder = new RawAudioDecoder(1_000);
 
         assertThrows(AudioDecodingException.class, () -> cache.load(raw));
-        cache.setDecoder("raw", decoder);
+        decoders.set("raw", new WavDecoder());
 
         assertEquals(3, cache.load(raw).getBuffer().getFrames());
         assertThrows(AudioDecodingException.class, () -> cache.load(none));
-        assertThrows(IllegalArgumentException.class, () -> cache.setDecoder("", decoder));
-        assertThrows(IllegalArgumentException.class, () -> cache.setDecoder("a.b", decoder));
-        assertThrows(IllegalArgumentException.class, () -> cache.setDecoder(null, decoder));
-        assertThrows(IllegalArgumentException.class, () -> cache.setDecoder("raw", null));
         assertThrows(IllegalArgumentException.class, () -> cache.load(null));
         assertThrows(IllegalArgumentException.class, () -> cache.has(null));
+    }
+
+    /**
+     * A decoder that throws an unchecked exception is reported as for a long sound: an {@link AudioDecodingException}
+     * starting with the key, the exception as its cause, loaded now or on a worker (ADR-0072, ADR-0464).
+     */
+    @Test
+    void testDecoderFailure()
+    {
+        final ResourceKey key = new ResourceKey("sounds/beep.bug");
+        provider.put(key, wav(1));
+        final IllegalStateException bug = new IllegalStateException("Injected");
+        decoders.set("bug", new AudioStreamDecoder()
+        {
+            @Override
+            public PcmBuffer decode(InputStream input)
+            {
+                throw bug;
+            }
+
+            @Override
+            public PcmSource open(InputStream input)
+            {
+                throw bug;
+            }
+        });
+
+        final AudioDecodingException failure = assertThrows(AudioDecodingException.class, () -> cache.load(key));
+
+        assertTrue(failure.getMessage().startsWith(key.toString()), failure::getMessage);
+        assertSame(bug, failure.getCause());
+        assertEquals(0, provider.getUnclosed());
+        final FakeWorkerPool workers = new FakeWorkerPool(1);
+        final InboxSpy inbox = new InboxSpy();
+        final AsyncHandle<ShortSound> handle = cache.loadAsync(key, workers, inbox);
+        workers.runAll();
+        inbox.deliverAll();
+        assertInstanceOf(AudioDecodingException.class, handle.getFailure());
     }
 
     /**

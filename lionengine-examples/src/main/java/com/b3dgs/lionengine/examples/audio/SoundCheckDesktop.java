@@ -69,11 +69,11 @@ public final class SoundCheckDesktop
      *
      * @param log The log of the game.
      * @return The game.
-     * @throws IllegalStateException If the environment has no display or no sound line.
+     * @throws IllegalStateException If the environment has no display; without sound line the game is silent.
      */
     public static Game create(Log log)
     {
-        return create(log, JavaSoundBackend::new);
+        return create(log, inbox -> JavaSoundBackend.openOrSilent(inbox, log));
     }
 
     /**

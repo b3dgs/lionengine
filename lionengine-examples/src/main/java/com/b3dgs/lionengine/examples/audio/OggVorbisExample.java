@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.examples.audio;
 
 import com.b3dgs.lionengine.audio.Audio;
+import com.b3dgs.lionengine.audio.AudioDecoders;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.ShortSound;
@@ -25,16 +26,16 @@ import com.b3dgs.lionengine.audio.codec.ogg.OggVorbisDecoder;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * Plays OGG Vorbis files on desktop: the music of a level streamed and looped, and a coin effect as a short sound
- * (REQ-AUDIO-002, REQ-AUDIO-003, REQ-AUDIO-006, REQ-AUDIO-011, ADR-0073).
+ * Plays OGG Vorbis files: the music of a level streamed and looped, and a coin effect as a short sound (REQ-AUDIO-002,
+ * REQ-AUDIO-003, REQ-AUDIO-006, REQ-AUDIO-011, ADR-0073).
  *
  * <p>
- * OGG Vorbis is decoded on desktop by {@link OggVorbisDecoder} of {@code audio-codec-ogg}, which the game registers
- * once for the {@code ogg} extension on its short-sound cache and on its long-sound loader; decoders are never
- * discovered. The same decoder serves both: it decodes an effect entirely when it is loaded, within its frame limit
- * and the 10 s of a short sound, and streams a music chunk by chunk, with no length limit. The music loops without gap:
- * its buffer opens the file again when it ends. Nothing else changes: the audio system, the backend and the handles
- * are those of the WAV examples. On Android the platform decodes OGG Vorbis, so this module is desktop only.
+ * OGG Vorbis is decoded by {@link OggVorbisDecoder} of {@code audio-codec-ogg}, the same decoder on the desktop and on
+ * Android (ADR-0126), which the game registers once for the {@code ogg} extension in its {@link AudioDecoders}, given
+ * to its short-sound cache and to its long-sound loader; decoders are never discovered. The same decoder serves both:
+ * it decodes an effect entirely when it is loaded, within its frame limit and the 10 s of a short sound, and streams a
+ * music chunk by chunk, with no length limit. The music loops without gap: its buffer opens the file again when it
+ * ends. Nothing else changes: the audio system, the backend and the handles are those of the WAV examples.
  * </p>
  *
  * @since 11.0.0
@@ -57,23 +58,24 @@ public final class OggVorbisExample
     }
 
     /**
-     * Registers the OGG Vorbis decoder for both audio families, as the game does once at its start.
+     * Registers the OGG Vorbis decoder, as the game does once at its start.
      *
-     * @param cache The short-sound cache.
-     * @param loader The long-sound loader.
+     * @return The decoders, for both the short-sound cache and the long-sound loader of the game.
      */
-    public static void register(ShortSoundCache cache, LongSoundLoader loader)
+    public static AudioDecoders createDecoders()
     {
-        final OggVorbisDecoder ogg = new OggVorbisDecoder();
-        cache.setDecoder(OGG, ogg);
-        loader.setDecoder(OGG, ogg);
+        final AudioDecoders decoders = new AudioDecoders();
+        decoders.set(OGG, new OggVorbisDecoder());
+        return decoders;
     }
 
     /**
      * Enters the level: preloads the coin effect, then streams the music, looping, and plays it at once.
      *
-     * @param cache The short-sound cache, with the decoder registered, over the game data holding {@link #COIN}.
-     * @param loader The long-sound loader, with the decoder registered, over the game data holding {@link #MUSIC}.
+     * @param cache The short-sound cache, with the decoders of {@link #createDecoders()}, over the game data holding
+     *             {@link #COIN}.
+     * @param loader The long-sound loader, with the decoders of {@link #createDecoders()}, over the game data holding
+     *             {@link #MUSIC}.
      * @param audio The audio system.
      * @return The level sounds; the music is playing.
      */
@@ -83,8 +85,8 @@ public final class OggVorbisExample
         final LongSound music = loader.stream(MUSIC);
         music.setLooping(true);
         music.prepare();
-        final int voice = audio.play(music);
-        return new Level(music, voice, coin);
+        audio.play(music);
+        return new Level(music, coin);
     }
 
     /**
@@ -100,14 +102,12 @@ public final class OggVorbisExample
     }
 
     /**
-     * Exits the level: stops the music and releases both sounds.
+     * Exits the level: releases both sounds, which stops the music.
      *
-     * @param audio The audio system.
      * @param level The level sounds.
      */
-    public static void exit(Audio audio, Level level)
+    public static void exit(Level level)
     {
-        audio.stop(level.musicVoice());
         level.music().release();
         level.coin().release();
     }
@@ -116,11 +116,10 @@ public final class OggVorbisExample
      * The sounds of the level.
      *
      * @param music The music, streamed and looping.
-     * @param musicVoice The voice playing the music.
      * @param coin The coin effect.
      * @since 11.0.0
      */
-    public record Level(LongSound music, int musicVoice, ShortSound coin)
+    public record Level(LongSound music, ShortSound coin)
     {
         // Value type of the example.
     }

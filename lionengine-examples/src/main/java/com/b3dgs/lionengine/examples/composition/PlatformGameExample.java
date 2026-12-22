@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.examples.composition;
 
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.ViewTransform;
@@ -99,32 +98,36 @@ public final class PlatformGameExample
                                              Log log)
     {
         final GameWiring wiring = new GameWiring(platform, backend, COMMANDS, config, clock, log);
-        return new PlatformGameExample(wiring, new HillsAssets(resources, backend.getTextureStore()));
+        return new PlatformGameExample(wiring,
+                                       new HillsAssets(resources, backend.getTextureStore()),
+                                       new HillsSounds(resources));
     }
 
     /** The loop wiring. */
     private final GameWiring wiring;
-    /** The level, images and sounds. */
+    /** The level and images. */
     private final HillsAssets assets;
+    /** The sounds. */
+    private final HillsSounds sounds;
     /** The input state of the player. */
     private final InputState input = new InputState(HillsControl.BINDINGS);
     /** The world of the hero. */
     private final HillsHero hero;
     /** The camera. */
     private final HillsCamera camera;
-    /** The audio system, {@code null} until attached. */
-    private Audio audio;
 
     /**
      * Creates the game.
      *
      * @param wiring The loop wiring.
-     * @param assets The level, images and sounds.
+     * @param assets The level and images.
+     * @param sounds The sounds.
      */
-    private PlatformGameExample(GameWiring wiring, HillsAssets assets)
+    private PlatformGameExample(GameWiring wiring, HillsAssets assets, HillsSounds sounds)
     {
         this.wiring = wiring;
         this.assets = assets;
+        this.sounds = sounds;
         final TiledObject start = assets.getLevel().getObjects(START_OBJECT).get(0);
         hero = new HillsHero(input, start.x(), start.y());
         camera = new HillsCamera(hero, assets.getLevel().map());
@@ -159,8 +162,7 @@ public final class PlatformGameExample
      */
     public void attachAudio(AudioBackend backend)
     {
-        audio = new Audio(backend);
-        wiring.attachAudio(audio);
+        wiring.attachAudio(sounds.attach(backend));
     }
 
     /**
@@ -175,12 +177,9 @@ public final class PlatformGameExample
                                                     .tileMap(assets.getLevel().map(), hero.getCollision())
                                                     .background(assets.createSky())
                                                     .background(assets.createRidge())
+                                                    .music(sounds.getAudio(), sounds.getMusic())
                                                     .onStep(stepSeconds -> react())
                                                     .layers(this::renderHero);
-        if (audio != null)
-        {
-            builder.music(audio, assets.getMusic());
-        }
         wiring.start(builder.build());
     }
 
@@ -198,6 +197,7 @@ public final class PlatformGameExample
     public void close()
     {
         wiring.close();
+        sounds.release();
         assets.release();
     }
 
@@ -231,9 +231,9 @@ public final class PlatformGameExample
      */
     private void react()
     {
-        if (hero.react() && audio != null)
+        if (hero.react())
         {
-            audio.play(assets.getJump());
+            sounds.playJump();
         }
     }
 

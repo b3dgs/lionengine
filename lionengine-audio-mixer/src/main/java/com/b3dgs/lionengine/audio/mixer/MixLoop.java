@@ -21,9 +21,10 @@ package com.b3dgs.lionengine.audio.mixer;
  * until the mixer is closed or the output refuses a buffer.
  *
  * <p>
- * The output blocks the loop at its pace, so that its buffer stays full and the latency bounded. The mixing holds the
- * lock of the mixer, the write does not, so that a control waits at most for the mixing of one buffer. The backend
- * runs the loop on a thread of its own, starts it once, and stops it by closing the mixer and the output.
+ * The output blocks the loop at its pace, so that its buffer stays full and the latency bounded. Neither the write nor
+ * the reading of a sound holds the lock of the mixer: a control waits for a read only in the cases {@link
+ * SoftwareMixer} states (ADR-0160). The backend runs the loop on a thread of its own, starts it once, and stops it by
+ * closing the mixer and the output.
  * </p>
  *
  * @since 11.0.0

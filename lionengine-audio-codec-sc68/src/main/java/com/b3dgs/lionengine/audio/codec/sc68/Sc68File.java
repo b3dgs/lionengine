@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.audio.codec.sc68;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 
@@ -76,32 +75,24 @@ final class Sc68File
     }
 
     /**
-     * Writes an SC68 file of several tracks sharing the same code and data.
+     * Writes an SC68 file of one track.
      *
      * @param name The name of the music.
-     * @param data The code and data, loaded at {@code loadAddress} for every track.
-     * @param tracks The tracks.
+     * @param data The code and data of the track.
+     * @param track The track.
      * @return The file.
      */
-    static byte[] write(String name, byte[] data, List<Track> tracks)
+    static byte[] write(String name, byte[] data, Track track)
     {
         final ByteArrayOutputStream body = new ByteArrayOutputStream();
         chunk(body, "FN", (name + '\0').getBytes(StandardCharsets.ISO_8859_1));
-        for (int i = 0; i < tracks.size(); i++)
-        {
-            final Track track = tracks.get(i);
-            chunk(body, "MU", new byte[0]);
-            chunk(body, "AT", little(track.loadAddress()));
-            chunk(body, "TY", little(track.hardware()));
-            chunk(body, "FQ", little(track.rate()));
-            chunk(body, "FR", little(track.frames()));
-            chunk(body, "D0", little(track.d0()));
-            if (i == 0)
-            {
-                // The next tracks inherit the data of the previous one.
-                chunk(body, "DA", data);
-            }
-        }
+        chunk(body, "MU", new byte[0]);
+        chunk(body, "AT", little(track.loadAddress()));
+        chunk(body, "TY", little(track.hardware()));
+        chunk(body, "FQ", little(track.rate()));
+        chunk(body, "FR", little(track.frames()));
+        chunk(body, "D0", little(track.d0()));
+        chunk(body, "DA", data);
         chunk(body, "EF", new byte[0]);
 
         final ByteArrayOutputStream file = new ByteArrayOutputStream();

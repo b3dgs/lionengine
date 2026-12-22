@@ -18,13 +18,11 @@ package com.b3dgs.lionengine.audio.codec.ogg;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.List;
 
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 import com.b3dgs.lionengine.audio.AudioStreamDecoder;
 import com.b3dgs.lionengine.audio.PcmBuffer;
-import com.b3dgs.lionengine.audio.PcmFormat;
+import com.b3dgs.lionengine.audio.PcmDecoding;
 import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
@@ -36,10 +34,9 @@ import com.b3dgs.lionengine.audio.PcmSource;
  * </p>
  *
  * <pre>
- * final OggVorbisDecoder ogg = new OggVorbisDecoder();
- * cache.setDecoder("ogg", ogg);
- * loader.setDecoder("ogg", ogg);
- * </pre>
+ * final AudioDecoders decoders = new AudioDecoders(); decoders.set("ogg", new OggVorbisDecoder()); final
+ * ShortSoundCache cache = new ShortSoundCache(resources, decoders); final LongSoundLoader loader = new
+ * LongSoundLoader(resources, decoders); </pre>
  *
  * <p>
  * Accepted: an OGG stream whose first logical stream is Vorbis I, mono or stereo, at any positive sample rate. Its
@@ -58,9 +55,9 @@ import com.b3dgs.lionengine.audio.PcmSource;
  * </p>
  *
  * <p>
- * Limit: an OGG header does not give the length of the sound, so {@link #decode(InputStream)} decodes into blocks of
- * at most {@link #BLOCK_FRAMES} frames and checks the limit before allocating each one: it never allocates samples past
- * the limit, and refuses the sound as soon as one frame more decodes. The blocks are then copied into the buffer.
+ * Limit: an OGG header does not give the length of the sound, so {@link #decode(InputStream)} decodes into blocks and
+ * checks the limit before allocating each one: it never allocates samples past the limit, and refuses the sound as soon
+ * as one frame more decodes. The blocks are then copied into the buffer.
  * </p>
  *
  * <p>
@@ -77,9 +74,7 @@ public final class OggVorbisDecoder implements AudioStreamDecoder
      * Default frame limit: 1,920,000 frames, 10 s at 192 kHz, the same limit as {@code WavDecoder}: the longest short
      * sound (ADR-0033) at the highest common rate, so 7.68 MB of samples at most in stereo (ADR-0066, ADR-0073).
      */
-    public static final int DEFAULT_MAX_FRAMES = 1_920_000;
-    /** Frames of a block of {@link #decode(InputStream)}: 16,384, 64 KB of stereo samples. */
-    public static final int BLOCK_FRAMES = 16_384;
+    public static final int DEFAULT_MAX_FRAMES = PcmDecoding.DEFAULT_MAX_FRAMES;
 
     /** Frame limit. */
     private final int maxFrames;
@@ -124,48 +119,14 @@ public final class OggVorbisDecoder implements AudioStreamDecoder
      * {@inheritDoc}
      *
      * <p>
-     * The sound is decoded in blocks of at most {@link #BLOCK_FRAMES} frames, each allocated only within the frame
-     * limit, then copied into the returned buffer: at most twice the samples of the sound are held at once.
+     * The sound is decoded in blocks, each allocated only within the frame limit, then copied into the returned buffer:
+     * at most twice the samples of the sound are held at once.
      * </p>
      */
     @Override
     public PcmBuffer decode(InputStream input) throws IOException
     {
-        try (OggVorbisSource source = OggVorbisSource.open(input))
-        {
-            final PcmFormat format = source.getFormat();
-            final int channels = format.channels();
-            final List<short[]> blocks = new ArrayList<>();
-            int frames = 0;
-            boolean more = true;
-            while (more)
-            {
-                final int wanted = Math.min(BLOCK_FRAMES, maxFrames - frames);
-                if (wanted == 0)
-                {
-                    checkEnded(source, channels);
-                    more = false;
-                }
-                else
-                {
-                    final short[] block = new short[wanted * channels];
-                    final int read = source.read(block, 0, wanted);
-                    blocks.add(block);
-                    frames += read;
-                    more = read == wanted;
-                }
-            }
-
-            final short[] samples = new short[frames * channels];
-            int copied = 0;
-            for (final short[] block : blocks)
-            {
-                final int length = Math.min(block.length, samples.length - copied);
-                System.arraycopy(block, 0, samples, copied, length);
-                copied += length;
-            }
-            return new PcmBuffer(format, samples);
-        }
+        return PcmDecoding.readAll(OggVorbisSource.open(input), maxFrames, "OGG Vorbis sound");
     }
 
     /**
@@ -180,22 +141,5 @@ public final class OggVorbisDecoder implements AudioStreamDecoder
     public PcmSource open(InputStream input) throws IOException
     {
         return OggVorbisSource.open(input);
-    }
-
-    /**
-     * Checks that a source has no frame left, once the frame limit is reached.
-     *
-     * @param source The source.
-     * @param channels The channel count.
-     * @throws AudioDecodingException If a frame more decodes.
-     * @throws IOException If reading fails.
-     */
-    private void checkEnded(OggVorbisSource source, int channels) throws IOException
-    {
-        if (source.read(new short[channels], 0, 1) > 0)
-        {
-            throw new AudioDecodingException("OGG Vorbis sound of more than " + maxFrames + " frames refused, limit "
-                                             + maxFrames);
-        }
     }
 }

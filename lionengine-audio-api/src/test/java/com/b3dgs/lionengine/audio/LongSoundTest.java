@@ -313,8 +313,9 @@ final class LongSoundTest
 
         final ResourceKey ogg = new ResourceKey("music/theme.ogg");
         assertThrows(AudioDecodingException.class, () -> loader.stream(ogg));
-        loader.setDecoder("wav", new WavDecoder(MUSIC_FRAMES - 1));
-        final LongSound tooLong = loader.decode(MUSIC);
+        final AudioDecoders limited = new AudioDecoders();
+        limited.set("wav", new WavDecoder(MUSIC_FRAMES - 1));
+        final LongSound tooLong = new LongSoundLoader(new Resources(provider), limited).decode(MUSIC);
         final AudioDecodingException limit = assertThrows(AudioDecodingException.class, tooLong::prepare);
         assertTrue(limit.getMessage().contains("limit"), limit::getMessage);
         final LongSound streamed = loader.stream(MUSIC);
@@ -346,24 +347,23 @@ final class LongSoundTest
     @Test
     void testArguments()
     {
-        final LongSound custom = loader.stream(MUSIC, 2, 512);
+        loader.setStreamBuffer(2, 512);
+        final LongSound custom = loader.stream(MUSIC);
         custom.prepare();
         assertEquals(1_024, custom.getStream().getCapacity());
         custom.release();
-        loader.setDecoder("raw", new WavDecoder());
-        assertNotNull(loader.stream(new ResourceKey("music/theme.raw")));
+        final Resources resources = new Resources(provider);
+        final AudioDecoders decoders = new AudioDecoders();
+        decoders.set("raw", new WavDecoder());
+        assertNotNull(new LongSoundLoader(resources, decoders).stream(new ResourceKey("music/theme.raw")));
 
         assertThrows(IllegalArgumentException.class, () -> new LongSoundLoader(null));
+        assertThrows(IllegalArgumentException.class, () -> new LongSoundLoader(resources, null));
         assertThrows(IllegalArgumentException.class, () -> loader.stream(null));
         assertThrows(IllegalArgumentException.class, () -> loader.decode(null));
-        assertThrows(IllegalArgumentException.class, () -> loader.stream(MUSIC, 0, 512));
-        assertThrows(IllegalArgumentException.class, () -> loader.stream(MUSIC, 2, 0));
-        assertThrows(IllegalArgumentException.class, () -> loader.stream(MUSIC, Integer.MAX_VALUE, 512));
-        final WavDecoder wav = new WavDecoder();
-        assertThrows(IllegalArgumentException.class, () -> loader.setDecoder(null, wav));
-        assertThrows(IllegalArgumentException.class, () -> loader.setDecoder("", wav));
-        assertThrows(IllegalArgumentException.class, () -> loader.setDecoder("a.b", wav));
-        assertThrows(IllegalArgumentException.class, () -> loader.setDecoder("wav", null));
+        assertThrows(IllegalArgumentException.class, () -> loader.setStreamBuffer(0, 512));
+        assertThrows(IllegalArgumentException.class, () -> loader.setStreamBuffer(2, 0));
+        assertThrows(IllegalArgumentException.class, () -> loader.setStreamBuffer(Integer.MAX_VALUE, 512));
         assertThrows(IllegalArgumentException.class, () -> audio.play((LongSound) null));
     }
 
@@ -388,7 +388,7 @@ final class LongSoundTest
         assertEquals(FORMAT, decoded.getFormat());
         decoded.release();
 
-        final LongSound second = loader.stream(MUSIC, 2, 2, 512);
+        final LongSound second = loader.stream(MUSIC, 2);
         assertEquals(2, second.getTrack());
         final AudioDecodingException streamed = assertThrows(AudioDecodingException.class, second::prepare);
         assertTrue(streamed.getMessage().startsWith(MUSIC.toString()), streamed::getMessage);
@@ -397,7 +397,6 @@ final class LongSoundTest
         assertEquals(0, provider.getUnclosed());
 
         assertThrows(IllegalArgumentException.class, () -> loader.stream(MUSIC, 0));
-        assertThrows(IllegalArgumentException.class, () -> loader.stream(MUSIC, 0, 2, 512));
         assertThrows(IllegalArgumentException.class, () -> loader.decode(MUSIC, 0));
         assertThrows(IllegalArgumentException.class, () -> loader.decode(null, 1));
     }

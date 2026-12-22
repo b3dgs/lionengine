@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.composition;
 
 import com.b3dgs.lionengine.audio.Audio;
-import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.ecs.World;
@@ -61,9 +60,10 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  *
  * <p>
  * Lifecycle: {@link #enter()} hands the tile map to the collision system, if both are given, as its shape query and its
- * one-way platform query ({@link CollisionSystem#setShapeQuery(ShapeQuery)},
- * {@link CollisionSystem#setPlatformQuery(ShapeQuery)}, ADR-0083, ADR-0090), then plays the music
- * ({@link Audio#play(LongSound)}); {@link #exit()} stops the music and removes the queries it set, if still set.
+ * one-way platform query ({@link CollisionSystem#setShapeQuery(ShapeQuery)}, {@link
+ * CollisionSystem#setPlatformQuery(ShapeQuery)}, ADR-0083, ADR-0090), then plays the music ({@link
+ * Audio#play(LongSound)}); {@link #exit()} stops it ({@link LongSound#stop()}) and removes the queries it set, if still
+ * set.
  * </p>
  *
  * <p>
@@ -120,8 +120,6 @@ public final class WorldScene implements Scene
     private final ViewRenderer layers;
     /** The renderer of one view. */
     private final ViewRenderer viewRenderer;
-    /** The voice of the music, {@link AudioBackend#NO_VOICE} when not playing. */
-    private int voice = AudioBackend.NO_VOICE;
 
     /**
      * Creates the scene from its builder.
@@ -216,17 +214,6 @@ public final class WorldScene implements Scene
     }
 
     /**
-     * Returns the voice of the music.
-     *
-     * @return The voice playing the music since {@link #enter()}, {@link AudioBackend#NO_VOICE} without music, before
-     *         the entry, after the exit, or when no voice was free.
-     */
-    public int getMusicVoice()
-    {
-        return voice;
-    }
-
-    /**
      * Hands the tile map to the collision system, if both are given, then plays the music, if any.
      */
     @Override
@@ -239,7 +226,7 @@ public final class WorldScene implements Scene
         }
         if (music != null)
         {
-            voice = audio.play(music);
+            audio.play(music);
         }
     }
 
@@ -288,10 +275,9 @@ public final class WorldScene implements Scene
     @Override
     public void exit()
     {
-        if (voice != AudioBackend.NO_VOICE)
+        if (music != null)
         {
-            audio.stop(voice);
-            voice = AudioBackend.NO_VOICE;
+            music.stop();
         }
         if (collision != null)
         {

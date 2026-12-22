@@ -348,6 +348,50 @@ final class PlaylistTest
     }
 
     /**
+     * A looping playlist whose tracks all fail while they play stops once each failed in a row, instead of going round
+     * for ever (ADR-0464).
+     */
+    @Test
+    void testEveryTrackFailsWhilePlaying()
+    {
+        final Playlist playlist = playlist(loader.stream(TRUNCATED), loader.stream(TRUNCATED));
+        playlist.setLooping(true);
+        playlist.play();
+
+        for (int i = 0; i < 4; i++)
+        {
+            play(FIRST_FRAMES);
+        }
+
+        assertFalse(playlist.isPlaying());
+        assertEquals(2, failures.size());
+        assertEquals(0, provider.getUnclosed());
+        playlist.play();
+        assertTrue(playlist.isPlaying());
+    }
+
+    /**
+     * A track that plays to its end starts the count of the failures again: a looping playlist with one good track goes
+     * on.
+     */
+    @Test
+    void testFailuresNotInRow()
+    {
+        final Playlist playlist = playlist(loader.stream(TRUNCATED), first);
+        playlist.setLooping(true);
+        playlist.play();
+
+        for (int i = 0; i < 6; i++)
+        {
+            play(FIRST_FRAMES);
+        }
+
+        assertTrue(playlist.isPlaying());
+        assertEquals(3, failures.size());
+        playlist.stop();
+    }
+
+    /**
      * A released track and a track without free voice are reported as failing; without listener, failures are
      * skipped silently.
      */

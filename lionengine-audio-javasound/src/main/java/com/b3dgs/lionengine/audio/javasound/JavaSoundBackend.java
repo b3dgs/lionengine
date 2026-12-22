@@ -17,14 +17,13 @@
 package com.b3dgs.lionengine.audio.javasound;
 
 import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.audio.AudioBackend;
-import com.b3dgs.lionengine.audio.FadeListener;
-import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
-import com.b3dgs.lionengine.audio.PcmStream;
-import com.b3dgs.lionengine.audio.VoiceListener;
-import com.b3dgs.lionengine.audio.mixer.MixLoop;
+import com.b3dgs.lionengine.audio.SilentAudioBackend;
 import com.b3dgs.lionengine.audio.mixer.MixOutput;
+import com.b3dgs.lionengine.audio.mixer.MixedBackend;
 import com.b3dgs.lionengine.audio.mixer.SoftwareMixer;
 
 /**
@@ -52,15 +51,21 @@ import com.b3dgs.lionengine.audio.mixer.SoftwareMixer;
  * </p>
  *
  * <p>
- * Threads: every method is called on the runtime thread. A control waits at most for the mixing of one buffer, the
- * pulls of the streams included, so that once {@link #stop(int)}, {@link #pause(int)}, {@link #pauseOutput()} or
- * {@link #close()} returns, the streams concerned are no longer read. {@link #close()} also stops the mixing thread and
- * releases the line.
+ * Threads: every method is called on the runtime thread. A control never waits for a sound to be read, but for {@link
+ * #stop(int)} and {@link #pause(int)} of the voice being read at that instant, {@link #pauseOutput()} and {@link
+ * #close()}: they wait for the end of that read, one buffer of one voice, so that once they return the streams
+ * concerned are no longer read (ADR-0160). {@link #close()} also stops the mixing thread and releases the line.
+ * </p>
+ *
+ * <p>
+ * Device: {@link #openOrSilent(Inbox, Log)} gives a backend on every machine, with or without a sound device. A device
+ * lost while playing, unplugged for example, does not end the mixing: the voices and the playlists go on, unheard, at
+ * their normal pace (ADR-0464).
  * </p>
  *
  * @since 11.0.0
  */
-public final class JavaSoundBackend implements AudioBackend
+public final class JavaSoundBackend extends MixedBackend
 {
     /** Sample rate of the output, in Hz. */
     public static final int SAMPLE_RATE = 44_100;
@@ -73,10 +78,36 @@ public final class JavaSoundBackend implements AudioBackend
     /** Default voice limit: 32, the 16 short voices of {@code Audio} and 16 voices for the long sounds. */
     public static final int DEFAULT_MAX_VOICES = 32;
 
-    /** Longest wait for the mixing thread at the close, in milliseconds. */
-    private static final long CLOSE_TIMEOUT_MILLIS = 1_000L;
     /** Name of the mixing thread. */
     private static final String THREAD_NAME = "LionEngine Java Sound mixer";
+
+    /**
+     * Opens the default line with {@link #DEFAULT_MAX_VOICES} voices, or gives a {@link SilentAudioBackend} when no
+     * line is available, so that a game runs the same code on a machine without sound device (ADR-0464).
+     *
+     * @param inbox The inbox of the loop, receiving the ends of the voices (never {@code null}).
+     * @param log The log, receiving a warning with the cause when the backend is silent (never {@code null}).
+     * @return The backend, open, to close as any other.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public static AudioBackend openOrSilent(Inbox inbox, Log log)
+    {
+        if (log == null)
+        {
+            throw new IllegalArgumentException("Log must not be null");
+        }
+        AudioBackend backend;
+        try
+        {
+            backend = new JavaSoundBackend(inbox);
+        }
+        catch (final IllegalStateException exception)
+        {
+            log.log(LogLevel.WARNING, "No sound device: the game runs without sound", exception);
+            backend = new SilentAudioBackend();
+        }
+        return backend;
+    }
 
     /**
      * Opens the line after checking the arguments, so that nothing is opened for invalid arguments.
@@ -96,14 +127,8 @@ public final class JavaSoundBackend implements AudioBackend
         return LineOutput.open(FORMAT, BUFFER_FRAMES * LINE_BUFFERS);
     }
 
-    /** The mixer. */
-    private final SoftwareMixer mixer;
     /** The output. */
     private final MixOutput output;
-    /** The mixing thread. */
-    private final Thread thread;
-    /** {@code true} once closed, runtime thread only. */
-    private boolean closed;
 
     /**
      * Creates a backend with {@link #DEFAULT_MAX_VOICES} voices, opens the default line and starts the mixing thread.
@@ -140,12 +165,10 @@ public final class JavaSoundBackend implements AudioBackend
      */
     JavaSoundBackend(Inbox inbox, int maxVoices, MixOutput output)
     {
-        mixer = new SoftwareMixer(inbox, maxVoices, SAMPLE_RATE, BUFFER_FRAMES);
+        super(new SoftwareMixer(inbox, maxVoices, SAMPLE_RATE, BUFFER_FRAMES), output, THREAD_NAME);
+
         this.output = output;
-        thread = new Thread(new MixLoop(mixer, output), THREAD_NAME);
-        thread.setDaemon(true);
-        thread.setPriority(Thread.MAX_PRIORITY);
-        thread.start();
+        start();
     }
 
     /**
@@ -155,7 +178,7 @@ public final class JavaSoundBackend implements AudioBackend
      */
     boolean isMixing()
     {
-        return thread.isAlive();
+        return isThreadAlive();
     }
 
     /**
@@ -165,7 +188,7 @@ public final class JavaSoundBackend implements AudioBackend
      */
     long getMixedFrames()
     {
-        return mixer.getMixedFrames();
+        return getMixer().getMixedFrames();
     }
 
     /**
@@ -178,118 +201,12 @@ public final class JavaSoundBackend implements AudioBackend
         return output.getPlayedFrames();
     }
 
+    /**
+     * Raises the priority of the mixing thread to the highest, since a buffer late is heard.
+     */
     @Override
-    public int getMaxVoices()
+    protected void enterThread()
     {
-        return mixer.getMaxVoices();
-    }
-
-    @Override
-    public void setVoiceListener(VoiceListener listener)
-    {
-        mixer.setVoiceListener(listener);
-    }
-
-    @Override
-    public void setFadeListener(FadeListener listener)
-    {
-        mixer.setFadeListener(listener);
-    }
-
-    @Override
-    public int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
-    {
-        return mixer.play(buffer, gain, pan, pitch, lowPass, looping);
-    }
-
-    @Override
-    public int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
-    {
-        return mixer.play(stream, gain, pan, pitch, lowPass);
-    }
-
-    @Override
-    public void setGain(int voice, double gain)
-    {
-        mixer.setGain(voice, gain);
-    }
-
-    @Override
-    public void setPan(int voice, double pan)
-    {
-        mixer.setPan(voice, pan);
-    }
-
-    @Override
-    public void setPitch(int voice, double pitch)
-    {
-        mixer.setPitch(voice, pitch);
-    }
-
-    @Override
-    public void setLowPass(int voice, double cutoff)
-    {
-        mixer.setLowPass(voice, cutoff);
-    }
-
-    @Override
-    public void fade(int voice, double gain, double seconds)
-    {
-        mixer.fade(voice, gain, seconds);
-    }
-
-    @Override
-    public void pause(int voice)
-    {
-        mixer.pause(voice);
-    }
-
-    @Override
-    public void resume(int voice)
-    {
-        mixer.resume(voice);
-    }
-
-    @Override
-    public void pauseOutput()
-    {
-        mixer.pauseOutput();
-    }
-
-    @Override
-    public void resumeOutput()
-    {
-        mixer.resumeOutput();
-    }
-
-    @Override
-    public void stop(int voice)
-    {
-        mixer.stop(voice);
-    }
-
-    @Override
-    public boolean isPlaying(int voice)
-    {
-        return mixer.isPlaying(voice);
-    }
-
-    @Override
-    public void close()
-    {
-        if (!closed)
-        {
-            closed = true;
-            mixer.close();
-            output.close();
-            try
-            {
-                thread.join(CLOSE_TIMEOUT_MILLIS);
-            }
-            catch (final InterruptedException exception)
-            {
-                Thread.currentThread().interrupt();
-            }
-        }
+        Thread.currentThread().setPriority(Thread.MAX_PRIORITY);
     }
 }

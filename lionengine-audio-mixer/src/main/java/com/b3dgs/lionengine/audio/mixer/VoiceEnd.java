@@ -29,12 +29,15 @@ import com.b3dgs.lionengine.InboxEvent;
  */
 final class VoiceEnd implements InboxEvent
 {
+    /** Fade of the event of the end of a voice. */
+    static final int NO_FADE = 0;
+
     /** The mixer that posted it. */
     private final SoftwareMixer mixer;
     /** The voice that ended, written under the lock of the mixer. */
     private int voice;
-    /** {@code true} for the end of a fade, {@code false} for the end of the voice. */
-    private boolean fade;
+    /** The number of the fade that ended, among those of the voice, {@link #NO_FADE} for the end of the voice. */
+    private int fade;
 
     /**
      * Creates an event of the pool.
@@ -50,20 +53,20 @@ final class VoiceEnd implements InboxEvent
      * Sets the voice that ended, or whose fade ended.
      *
      * @param voice The voice.
-     * @param fade {@code true} for the end of a fade, {@code false} for the end of the voice.
+     * @param fade The number of the fade that ended, {@link #NO_FADE} for the end of the voice.
      */
-    void set(int voice, boolean fade)
+    void set(int voice, int fade)
     {
         this.voice = voice;
         this.fade = fade;
     }
 
     /**
-     * Tells the kind of the event.
+     * Returns the fade that ended.
      *
-     * @return {@code true} for the end of a fade, {@code false} for the end of the voice.
+     * @return The number of the fade among those of the voice, {@link #NO_FADE} for the end of the voice.
      */
-    boolean isFade()
+    int getFade()
     {
         return fade;
     }

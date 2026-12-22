@@ -17,9 +17,10 @@
 package com.b3dgs.lionengine.audio;
 
 /**
- * Backend that plays nothing and allocates nothing, for the allocation tests of the audio system.
+ * Backend that gives a voice to every sound and plays nothing, allocating nothing, for the allocation tests of the
+ * audio system; unlike {@link SilentAudioBackend}, whose voices are always busy.
  */
-final class SilentAudioBackend implements AudioBackend
+final class NoOpAudioBackend implements AudioBackend
 {
     /** The listener. */
     private VoiceListener listener;
@@ -31,7 +32,7 @@ final class SilentAudioBackend implements AudioBackend
     /**
      * Creates the backend.
      */
-    SilentAudioBackend()
+    NoOpAudioBackend()
     {
         super();
     }

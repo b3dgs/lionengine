@@ -59,13 +59,15 @@ final class SonicArrangerSong
     private int rows;
     /** The ticks so far. */
     private long ticks;
+    /** The rows played so far. */
+    private long followedRows;
 
     /**
      * Creates a song.
      *
      * @param module The module.
-     * @param speed The ticks per row.
-     * @param rows The rows per position.
+     * @param speed The ticks per row (positive).
+     * @param rows The rows per position (positive).
      */
     SonicArrangerSong(SonicArrangerModule module, int speed, int rows)
     {
@@ -84,6 +86,16 @@ final class SonicArrangerSong
     long getTicks()
     {
         return ticks;
+    }
+
+    /**
+     * Returns the rows played so far.
+     *
+     * @return The rows of every position played.
+     */
+    long getFollowedRows()
+    {
+        return followedRows;
     }
 
     /**
@@ -109,6 +121,7 @@ final class SonicArrangerSong
                 }
             }
             ticks += speed;
+            followedRows++;
             if (jump != -1)
             {
                 return jump == Integer.MAX_VALUE ? next : jump;

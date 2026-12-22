@@ -31,7 +31,9 @@ package com.b3dgs.lionengine.audio.mixer;
 public interface MixOutput
 {
     /**
-     * Writes a mixed buffer, blocking until the output accepted it, so that the output paces the mixing thread.
+     * Writes a mixed buffer, blocking until the output accepted it, so that the output paces the mixing thread. An
+     * output whose device refuses frames without failing blocks for their duration all the same, or the mixing thread
+     * would spin and every sound race to its end (ADR-0464).
      *
      * @param data The samples: 16-bit signed little-endian, interleaved stereo (never {@code null}).
      * @param length The number of bytes to write from the start of {@code data}, a whole number of frames.

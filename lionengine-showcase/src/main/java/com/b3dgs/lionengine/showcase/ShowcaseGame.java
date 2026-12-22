@@ -135,14 +135,11 @@ public abstract class ShowcaseGame implements Showcase
      * Attaches the audio system of the game, paused while the application is in the background (ADR-0147); called once,
      * from {@link #attach(com.b3dgs.lionengine.audio.AudioBackend)}.
      *
-     * @param audio The audio system, {@code null} without an audio backend (nothing is attached).
+     * @param audio The audio system, on a silent backend without sound device.
      */
     protected final void attachAudio(Audio audio)
     {
-        if (audio != null)
-        {
-            wiring.attachAudio(audio);
-        }
+        wiring.attachAudio(audio);
     }
 
     /**

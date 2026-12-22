@@ -141,7 +141,8 @@ public final class FakeAudioBackend implements AudioBackend
                 }
                 else if (voice.ramp(frames))
                 {
-                    inbox.post(() -> deliverFade(number));
+                    final int fade = voice.fades;
+                    inbox.post(() -> deliverFade(number, voice, fade));
                 }
             }
         }
@@ -262,6 +263,34 @@ public final class FakeAudioBackend implements AudioBackend
     }
 
     /**
+     * Returns the voices playing, for a test of code that keeps the handle of a sound and not its voice.
+     *
+     * @return The voices that neither ended nor were stopped, in start order, a new list.
+     */
+    public List<Integer> getPlayingVoices()
+    {
+        return new ArrayList<>(playing.keySet());
+    }
+
+    /**
+     * Returns the voices playing a stream, those of the streamed long sounds.
+     *
+     * @return The streamed voices that neither ended nor were stopped, in start order, a new list.
+     */
+    public List<Integer> getStreamVoices()
+    {
+        final List<Integer> voices = new ArrayList<>();
+        for (final Map.Entry<Integer, Voice> entry : playing.entrySet())
+        {
+            if (entry.getValue().stream != null)
+            {
+                voices.add(entry.getKey());
+            }
+        }
+        return voices;
+    }
+
+    /**
      * Returns the number of voices playing.
      *
      * @return The number of voices that neither ended nor were stopped.
@@ -338,12 +367,7 @@ public final class FakeAudioBackend implements AudioBackend
     @Override
     public int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
     {
-        if (buffer == null)
-        {
-            throw new IllegalArgumentException("Buffer must not be null");
-        }
-        checkGain(gain);
-        checkShape(pan, pitch, lowPass);
+        VoiceChecks.checkPlay(buffer, gain, pan, pitch, lowPass);
         final Voice state = new Voice(buffer.getFrames(), null, buffer.getFormat().sampleRate(), gain, looping);
         state.shape(pan, pitch, lowPass);
         final int voice = start(state);
@@ -357,12 +381,7 @@ public final class FakeAudioBackend implements AudioBackend
     @Override
     public int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
     {
-        if (stream == null)
-        {
-            throw new IllegalArgumentException("Stream must not be null");
-        }
-        checkGain(gain);
-        checkShape(pan, pitch, lowPass);
+        VoiceChecks.checkPlay(stream, gain, pan, pitch, lowPass);
         final Voice state = new Voice(0, stream, stream.getFormat().sampleRate(), gain, false);
         state.shape(pan, pitch, lowPass);
         final int voice = start(state);
@@ -376,7 +395,7 @@ public final class FakeAudioBackend implements AudioBackend
     @Override
     public void setGain(int voice, double gain)
     {
-        checkGain(gain);
+        VoiceChecks.checkGain(gain);
         final Voice playingVoice = playing.get(Integer.valueOf(voice));
         if (playingVoice != null)
         {
@@ -394,14 +413,12 @@ public final class FakeAudioBackend implements AudioBackend
     @Override
     public void fade(int voice, double gain, double seconds)
     {
-        checkGain(gain);
-        if (!(seconds >= 0.0 && seconds < Double.POSITIVE_INFINITY))
-        {
-            throw new IllegalArgumentException("Fade duration not finite and not negative: " + seconds);
-        }
+        VoiceChecks.checkGain(gain);
+        VoiceChecks.checkSeconds(seconds);
         final Voice playingVoice = playing.get(Integer.valueOf(voice));
         if (playingVoice != null)
         {
+            playingVoice.fades++;
             playingVoice.fadeTarget = gain;
             playingVoice.fadeLeft = Math.max(1L, (long) Math.ceil(seconds * playingVoice.rate));
         }
@@ -410,7 +427,7 @@ public final class FakeAudioBackend implements AudioBackend
     @Override
     public void setPan(int voice, double pan)
     {
-        checkShape(pan, Audio.NORMAL_PITCH, Audio.NO_LOW_PASS);
+        VoiceChecks.checkPan(pan);
         final Voice playingVoice = playing.get(Integer.valueOf(voice));
         if (playingVoice != null)
         {
@@ -421,7 +438,7 @@ public final class FakeAudioBackend implements AudioBackend
     @Override
     public void setPitch(int voice, double pitch)
     {
-        checkShape(Audio.CENTER_PAN, pitch, Audio.NO_LOW_PASS);
+        VoiceChecks.checkPitch(pitch);
         final Voice playingVoice = playing.get(Integer.valueOf(voice));
         if (playingVoice != null)
         {
@@ -432,7 +449,7 @@ public final class FakeAudioBackend implements AudioBackend
     @Override
     public void setLowPass(int voice, double cutoff)
     {
-        checkShape(Audio.CENTER_PAN, Audio.NORMAL_PITCH, cutoff);
+        VoiceChecks.checkLowPass(cutoff);
         final Voice playingVoice = playing.get(Integer.valueOf(voice));
         if (playingVoice != null)
         {
@@ -482,44 +499,6 @@ public final class FakeAudioBackend implements AudioBackend
         closed = true;
         outputPaused = false;
         playing.clear();
-    }
-
-    /**
-     * Checks a gain.
-     *
-     * @param gain The gain.
-     * @throws IllegalArgumentException If it is NaN or outside {@code [0, 1]}.
-     */
-    private static void checkGain(double gain)
-    {
-        if (!(gain >= 0.0 && gain <= 1.0))
-        {
-            throw new IllegalArgumentException("Gain outside 0 to 1: " + gain);
-        }
-    }
-
-    /**
-     * Checks a pan, a pitch and a low-pass cutoff.
-     *
-     * @param pan The pan.
-     * @param pitch The pitch.
-     * @param lowPass The cutoff.
-     * @throws IllegalArgumentException If one is NaN or outside its range.
-     */
-    private static void checkShape(double pan, double pitch, double lowPass)
-    {
-        if (!(pan >= Audio.MIN_PAN && pan <= Audio.MAX_PAN))
-        {
-            throw new IllegalArgumentException("Pan outside -1 to 1: " + pan);
-        }
-        if (!(pitch >= Audio.MIN_PITCH && pitch <= Audio.MAX_PITCH))
-        {
-            throw new IllegalArgumentException("Pitch outside 0.5 to 2: " + pitch);
-        }
-        if (Double.isNaN(lowPass) || lowPass <= 0.0)
-        {
-            throw new IllegalArgumentException("Low-pass cutoff not positive: " + lowPass);
-        }
     }
 
     /**
@@ -638,14 +617,16 @@ public final class FakeAudioBackend implements AudioBackend
     }
 
     /**
-     * Delivers the end of the fade of a voice to the listener, on the runtime thread.
+     * Delivers the end of the fade of a voice to the listener, on the runtime thread, unless a newer fade replaced it.
      *
      * @param voice The voice.
+     * @param state The state of the voice.
+     * @param fade The number of the fade that ended.
      */
-    private void deliverFade(int voice)
+    private void deliverFade(int voice, Voice state, int fade)
     {
         final FadeListener current = fadeListener;
-        if (current != null)
+        if (current != null && fade == state.fades)
         {
             current.onFadeEnded(voice);
         }
@@ -678,6 +659,8 @@ public final class FakeAudioBackend implements AudioBackend
         private double fadeTarget;
         /** The frames left of the fade, {@code 0} when not fading. */
         private long fadeLeft;
+        /** The fades started, so that the end of a fade replaced since is dropped. */
+        private int fades;
         /** The pan. */
         private double pan = Audio.CENTER_PAN;
         /** The pitch. */

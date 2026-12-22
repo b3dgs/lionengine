@@ -139,7 +139,7 @@ final class AudioVariantSetTest
             -5, -5
         };
 
-        assertEquals(1, audio.play(set, Audio.DEFAULT_PRIORITY, voices));
+        assertEquals(1, audio.playAll(set, Audio.DEFAULT_PRIORITY, voices));
 
         assertTrue(audio.isPlaying(voices[0]));
         assertEquals(-5, voices[1]);
@@ -155,7 +155,7 @@ final class AudioVariantSetTest
         final VariantSet set = VariantSet.composed(sounds);
         final int[] voices = new int[set.getVoicesPerPlay()];
 
-        assertEquals(FRAMES.length, audio.play(set, Audio.DEFAULT_PRIORITY, voices));
+        assertEquals(FRAMES.length, audio.playAll(set, Audio.DEFAULT_PRIORITY, voices));
 
         final List<PcmBuffer> played = backend.getPlayed();
         for (int i = 0; i < FRAMES.length; i++)
@@ -186,7 +186,7 @@ final class AudioVariantSetTest
         final VariantSet set = VariantSet.composed(sounds);
         final int[] voices = new int[set.getVoicesPerPlay()];
 
-        assertEquals(FRAMES.length, audio.play(set, Audio.DEFAULT_PRIORITY, voices));
+        assertEquals(FRAMES.length, audio.playAll(set, Audio.DEFAULT_PRIORITY, voices));
 
         assertFalse(audio.isPlaying(old[0]));
         assertFalse(audio.isPlaying(old[1]));
@@ -209,7 +209,7 @@ final class AudioVariantSetTest
         final VariantSet set = VariantSet.composed(sounds);
         final int[] voices = new int[set.getVoicesPerPlay()];
 
-        assertEquals(1, audio.play(set, LOW - 1, voices));
+        assertEquals(1, audio.playAll(set, LOW - 1, voices));
 
         assertTrue(audio.isPlaying(old[0]));
         assertTrue(audio.isPlaying(old[1]));
@@ -228,7 +228,7 @@ final class AudioVariantSetTest
         final VariantSet set = VariantSet.composed(sounds);
         final int[] voices = new int[set.getVoicesPerPlay()];
 
-        assertEquals(2, audio.play(set, Audio.DEFAULT_PRIORITY, voices));
+        assertEquals(2, audio.playAll(set, Audio.DEFAULT_PRIORITY, voices));
 
         assertTrue(audio.isPlaying(voices[0]));
         assertTrue(audio.isPlaying(voices[1]));
@@ -246,7 +246,7 @@ final class AudioVariantSetTest
         final VariantSet set = VariantSet.composed(sounds);
         final int[] voices = new int[set.getVoicesPerPlay()];
 
-        assertEquals(1, audio.play(set, Audio.MAX_PRIORITY, voices));
+        assertEquals(1, audio.playAll(set, Audio.MAX_PRIORITY, voices));
 
         assertTrue(audio.isPlaying(old[0]));
         assertTrue(audio.isPlaying(voices[0]));
@@ -265,12 +265,12 @@ final class AudioVariantSetTest
         final VariantSet set = VariantSet.composed(sounds);
         final int[] voices = new int[set.getVoicesPerPlay()];
 
-        assertThrows(IllegalStateException.class, () -> audio.play(set, Audio.DEFAULT_PRIORITY, voices));
+        assertThrows(IllegalStateException.class, () -> audio.playAll(set, Audio.DEFAULT_PRIORITY, voices));
 
         assertEquals(1, audio.getPlayingCount());
         assertEquals(1, backend.getPlayed().size());
         audio.stopAll();
-        assertEquals(FRAMES.length, audio.play(set, Audio.DEFAULT_PRIORITY, voices));
+        assertEquals(FRAMES.length, audio.playAll(set, Audio.DEFAULT_PRIORITY, voices));
     }
 
     /**
@@ -285,7 +285,7 @@ final class AudioVariantSetTest
         final int[] voices = new int[composed.getVoicesPerPlay()];
         sounds[2].release();
 
-        assertThrows(IllegalStateException.class, () -> audio.play(composed, Audio.DEFAULT_PRIORITY, voices));
+        assertThrows(IllegalStateException.class, () -> audio.playAll(composed, Audio.DEFAULT_PRIORITY, voices));
         assertThrows(IllegalStateException.class, () -> audio.play(random));
 
         assertEquals(0, backend.getPlayed().size());
@@ -303,7 +303,7 @@ final class AudioVariantSetTest
         final int[] voices = new int[set.getVoicesPerPlay()];
         sounds[0].release();
 
-        assertEquals(2, audio.play(set, Audio.DEFAULT_PRIORITY, voices));
+        assertEquals(2, audio.playAll(set, Audio.DEFAULT_PRIORITY, voices));
 
         assertTrue(lazy.isLoaded());
     }
@@ -320,11 +320,11 @@ final class AudioVariantSetTest
         final int[] tooShort = new int[set.getVoicesPerPlay() - 1];
 
         assertThrows(IllegalArgumentException.class, () -> audio.play((VariantSet) null));
-        assertThrows(IllegalArgumentException.class, () -> audio.play(null, Audio.DEFAULT_PRIORITY, voices));
-        assertThrows(IllegalArgumentException.class, () -> audio.play(set, Audio.DEFAULT_PRIORITY, (int[]) null));
-        assertThrows(IllegalArgumentException.class, () -> audio.play(set, Audio.DEFAULT_PRIORITY, tooShort));
-        assertThrows(IllegalArgumentException.class, () -> audio.play(set, Audio.MAX_PRIORITY + 1, voices));
-        assertThrows(IllegalArgumentException.class, () -> audio.play(set, Audio.MIN_PRIORITY - 1, voices));
+        assertThrows(IllegalArgumentException.class, () -> audio.playAll(null, Audio.DEFAULT_PRIORITY, voices));
+        assertThrows(IllegalArgumentException.class, () -> audio.playAll(set, Audio.DEFAULT_PRIORITY, (int[]) null));
+        assertThrows(IllegalArgumentException.class, () -> audio.playAll(set, Audio.DEFAULT_PRIORITY, tooShort));
+        assertThrows(IllegalArgumentException.class, () -> audio.playAll(set, Audio.MAX_PRIORITY + 1, voices));
+        assertThrows(IllegalArgumentException.class, () -> audio.playAll(set, Audio.MIN_PRIORITY - 1, voices));
 
         assertEquals(0, backend.getPlayed().size());
     }
@@ -336,7 +336,7 @@ final class AudioVariantSetTest
     @Test
     void testAllocatesNothing()
     {
-        final SilentAudioBackend silent = new SilentAudioBackend();
+        final NoOpAudioBackend silent = new NoOpAudioBackend();
         final Audio audio = new Audio(silent, 4, VoicePolicy.STEAL);
         final VariantSet random = VariantSet.random(SEED, sounds, new double[]
         {
@@ -361,7 +361,7 @@ final class AudioVariantSetTest
      * @param voices The voices array.
      */
     private static void run(Audio audio,
-                            SilentAudioBackend silent,
+                            NoOpAudioBackend silent,
                             VariantSet random,
                             VariantSet composed,
                             int[] voices)
@@ -370,7 +370,7 @@ final class AudioVariantSetTest
         {
             final int priority = i % Audio.MAX_PRIORITY;
             final int voice = audio.play(random, priority);
-            audio.play(composed, priority, voices);
+            audio.playAll(composed, priority, voices);
             if (i % 2 == 0)
             {
                 audio.stop(voice);

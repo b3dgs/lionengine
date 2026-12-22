@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
+import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.codec.adplug.AdPlugTestMusic;
@@ -78,40 +79,39 @@ final class AdPlugExampleTest
         write(memory, AdPlugExample.LEVEL, AdPlugTestMusic.ksm());
         write(memory, AdPlugExample.JINGLES, AdPlugTestMusic.twoSubsongs());
         final Resources resources = new Resources(memory);
-        final LongSoundLoader loader = new LongSoundLoader(resources);
+        final LongSoundLoader loader = new LongSoundLoader(resources, AdPlugExample.createDecoders(resources));
         final InboxSpy inbox = new InboxSpy();
         final FakeAudioBackend backend = new FakeAudioBackend(inbox);
         final Audio audio = new Audio(backend);
 
-        AdPlugExample.register(resources, loader);
-        final AdPlugExample.Music title = AdPlugExample.playTitle(loader, audio);
-        assertEquals(new PcmFormat(AdPlugTestMusic.RATE, PcmFormat.STEREO), title.sound().getFormat());
+        final LongSound title = AdPlugExample.playTitle(loader, audio);
+        assertEquals(new PcmFormat(AdPlugTestMusic.RATE, PcmFormat.STEREO), title.getFormat());
         backend.advance(AdPlugTestMusic.TONE_FRAMES + 1);
         inbox.deliverAll();
-        assertFalse(audio.isPlaying(title.voice()));
-        title.sound().release();
+        assertFalse(title.isPlaying());
+        title.release();
 
-        final AdPlugExample.Music level = AdPlugExample.playLevel(loader, audio);
-        assertTrue(level.sound().isStreamed());
-        assertTrue(level.sound().isLooping());
+        final LongSound level = AdPlugExample.playLevel(loader, audio);
+        assertTrue(level.isStreamed());
+        assertTrue(level.isLooping());
         backend.advance(3 * LEVEL_FRAMES);
         inbox.deliverAll();
-        assertTrue(audio.isPlaying(level.voice()));
-        assertEquals(3L * LEVEL_FRAMES, backend.getPulledFrames(level.voice()));
+        assertTrue(level.isPlaying());
+        assertEquals(3L * LEVEL_FRAMES, backend.getPulledFrames(backend.getPlayingVoices().get(0)));
 
-        AdPlugExample.stop(audio, level);
-        assertTrue(level.sound().isReleased());
+        level.release();
+        assertTrue(level.isReleased());
         assertEquals(0, backend.getPlayingCount());
 
-        final AdPlugExample.Music jingle = AdPlugExample.playJingle(loader, audio);
-        assertEquals(AdPlugExample.JINGLE, jingle.sound().getTrack());
-        assertFalse(jingle.sound().isStreamed());
+        final LongSound jingle = AdPlugExample.playJingle(loader, audio);
+        assertEquals(AdPlugExample.JINGLE, jingle.getTrack());
+        assertFalse(jingle.isStreamed());
         backend.advance(JINGLE_FRAMES - 1);
         inbox.deliverAll();
-        assertTrue(audio.isPlaying(jingle.voice()));
+        assertTrue(jingle.isPlaying());
         backend.advance(2);
         inbox.deliverAll();
-        assertFalse(audio.isPlaying(jingle.voice()));
-        jingle.sound().release();
+        assertFalse(jingle.isPlaying());
+        jingle.release();
     }
 }

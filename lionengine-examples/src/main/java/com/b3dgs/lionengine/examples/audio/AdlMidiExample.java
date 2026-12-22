@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.examples.audio;
 
 import com.b3dgs.lionengine.audio.Audio;
+import com.b3dgs.lionengine.audio.AudioDecoders;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.codec.adlmidi.AdlMidiDecoder;
@@ -33,7 +34,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * {@code audio-codec-adlmidi} plays the MIDI formats of libADLMIDI on an emulated OPL3 chip, through the libADLMIDI
  * native library: the game adds the natives of its platforms ({@code com.b3dgs:adlmidi} with a {@code natives-*}
  * classifier on the desktop, the {@code android} AAR on Android). A decoder plays the formats of one extension, so the
- * game registers one {@link AdlMidiDecoder} per extension it uses, on its long-sound loader, once at its start.
+ * game registers one {@link AdlMidiDecoder} per extension it uses in its {@link AudioDecoders}, once at its start.
  * </p>
  *
  * <p>
@@ -71,86 +72,70 @@ public final class AdlMidiExample
     }
 
     /**
-     * Registers a decoder per extension on the long-sound loader, as the game does once at its start: the MIDI decoder
-     * on the default embedded bank, the XMIDI decoder with the bank file of the game data, on the lighter emulator.
+     * Registers a decoder per extension, as the game does once at its start: the MIDI decoder on the default embedded
+     * bank, the XMIDI decoder with the bank file of the game data, on the lighter emulator.
      *
      * @param resources The game data, holding {@link #BANK}.
-     * @param loader The long-sound loader.
+     * @return The decoders, for the long-sound loader, and the short-sound cache if it plays these formats.
      */
-    public static void register(Resources resources, LongSoundLoader loader)
+    public static AudioDecoders createDecoders(Resources resources)
     {
-        loader.setDecoder(MID, new AdlMidiDecoder(MID));
+        final AudioDecoders decoders = new AudioDecoders();
+        decoders.set(MID, new AdlMidiDecoder(MID));
         final byte[] bank = resources.readBytes(BANK, AdlMidiDecoder.MAX_FILE_BYTES);
-        loader.setDecoder(XMI,
-                          new AdlMidiDecoder(XMI,
-                                             bank,
-                                             AdlMidiEmulator.DOSBOX,
-                                             AdlMidiDecoder.DEFAULT_SAMPLE_RATE,
-                                             AdlMidiDecoder.DEFAULT_MAX_FRAMES));
+        decoders.set(XMI,
+                       new AdlMidiDecoder(XMI,
+                                          bank,
+                                          AdlMidiEmulator.DOSBOX,
+                                          AdlMidiDecoder.DEFAULT_SAMPLE_RATE,
+                                          AdlMidiDecoder.DEFAULT_MAX_FRAMES));
+        return decoders;
     }
 
     /**
      * Plays the title music once.
      *
-     * @param loader The long-sound loader, with the decoders registered, over the game data holding {@link #TITLE}.
+     * @param loader The long-sound loader, with the decoders of {@link #createDecoders(Resources)}, over the game data
+     *             holding {@link #TITLE}.
      * @param audio The audio system.
-     * @return The title music, playing on its voice.
+     * @return The title music, playing; its release stops it.
      */
-    public static Music playTitle(LongSoundLoader loader, Audio audio)
+    public static LongSound playTitle(LongSoundLoader loader, Audio audio)
     {
         final LongSound music = loader.stream(TITLE);
-        return new Music(music, audio.play(music));
+        audio.play(music);
+        return music;
     }
 
     /**
      * Enters the level: streams its music, a song of {@link #SONGS}, looping, and plays it at once.
      *
-     * @param loader The long-sound loader, with the decoders registered, over the game data holding {@link #SONGS}.
+     * @param loader The long-sound loader, with the decoders of {@link #createDecoders(Resources)}, over the game data
+     *             holding {@link #SONGS}.
      * @param audio The audio system.
-     * @return The level music, playing on its voice.
+     * @return The level music, playing; its release stops it.
      */
-    public static Music playLevel(LongSoundLoader loader, Audio audio)
+    public static LongSound playLevel(LongSoundLoader loader, Audio audio)
     {
         final LongSound music = loader.stream(SONGS, LEVEL);
         music.setLooping(true);
         music.prepare();
-        return new Music(music, audio.play(music));
+        audio.play(music);
+        return music;
     }
 
     /**
      * Completes the level: plays its jingle once, another song of {@link #SONGS}, short and decoded whole.
      *
-     * @param loader The long-sound loader, with the decoders registered, over the game data holding {@link #SONGS}.
+     * @param loader The long-sound loader, with the decoders of {@link #createDecoders(Resources)}, over the game data
+     *             holding {@link #SONGS}.
      * @param audio The audio system.
-     * @return The jingle, playing on its voice.
+     * @return The jingle, playing; its release stops it.
      */
-    public static Music playJingle(LongSoundLoader loader, Audio audio)
+    public static LongSound playJingle(LongSoundLoader loader, Audio audio)
     {
         final LongSound jingle = loader.decode(SONGS, JINGLE);
-        return new Music(jingle, audio.play(jingle));
-    }
-
-    /**
-     * Stops a music and releases it.
-     *
-     * @param audio The audio system.
-     * @param music The music.
-     */
-    public static void stop(Audio audio, Music music)
-    {
-        audio.stop(music.voice());
-        music.sound().release();
-    }
-
-    /**
-     * A music playing.
-     *
-     * @param sound The long sound.
-     * @param voice The voice playing it.
-     * @since 11.0.0
-     */
-    public record Music(LongSound sound, int voice)
-    {
-        // Value type of the example.
+        audio.play(jingle);
+        return jingle;
     }
 }

@@ -24,6 +24,7 @@ import com.b3dgs.adlmidi.AdlMidi;
 import com.b3dgs.lionengine.audio.AudioDecodingException;
 import com.b3dgs.lionengine.audio.AudioStreamDecoder;
 import com.b3dgs.lionengine.audio.PcmBuffer;
+import com.b3dgs.lionengine.audio.PcmDecoding;
 import com.b3dgs.lionengine.audio.PcmSource;
 
 /**
@@ -41,9 +42,8 @@ import com.b3dgs.lionengine.audio.PcmSource;
  * </p>
  *
  * <pre>
- * loader.setDecoder("mid", new AdlMidiDecoder("mid"));
- * loader.setDecoder("xmi", new AdlMidiDecoder("xmi", bankFile, AdlMidiEmulator.DOSBOX, 44_100, maxFrames));
- * </pre>
+ * final AudioDecoders decoders = new AudioDecoders(); decoders.set("mid", new AdlMidiDecoder("mid"));
+ * decoders.set("xmi", new AdlMidiDecoder("xmi", bankFile, AdlMidiEmulator.DOSBOX, 44_100, maxFrames)); </pre>
  *
  * <p>
  * A music plays its notes with the instruments of a bank on an emulated OPL3 chip ({@link AdlMidiEmulator}): the frames
@@ -87,15 +87,16 @@ public final class AdlMidiDecoder implements AudioStreamDecoder
      * Default frame limit of {@link #decode(InputStream)}: 1,920,000 frames, the limit of {@code WavDecoder} and
      * {@code OggVorbisDecoder} (43.5 s at 44.1 kHz).
      */
-    public static final int DEFAULT_MAX_FRAMES = 1_920_000;
-    /** Frames of a block of {@link #decode(InputStream)}: 16,384, 64 KB of stereo samples. */
-    public static final int BLOCK_FRAMES = 16_384;
+    public static final int DEFAULT_MAX_FRAMES = PcmDecoding.DEFAULT_MAX_FRAMES;
     /** Largest music or bank file accepted: 4,194,304 bytes (4 MiB). */
     public static final int MAX_FILE_BYTES = 4 * 1024 * 1024;
     /** The embedded bank played by default: 0, the AIL set of The Fat Man. */
     public static final int DEFAULT_BANK = AdlMidi.BANK_DEFAULT;
     /** The bank of a decoder playing on a bank file, as {@link #getBank()} gives it: -1. */
     public static final int BANK_FILE = AdlMidi.BANK_FILE;
+
+    /** Kind of file and of sound, starting the messages. */
+    private static final String MUSIC = "Music";
 
     /**
      * Returns the extensions of the formats libADLMIDI plays: the extensions a decoder can be created for.
@@ -283,8 +284,8 @@ public final class AdlMidiDecoder implements AudioStreamDecoder
      * {@inheritDoc}
      *
      * <p>
-     * The first song is emulated in blocks of at most {@link #BLOCK_FRAMES} frames, each allocated only within the
-     * frame limit, then copied into the returned buffer.
+     * The first song is emulated in blocks, each allocated only within the frame limit, then copied into the returned
+     * buffer.
      * </p>
      */
     @Override
@@ -297,15 +298,14 @@ public final class AdlMidiDecoder implements AudioStreamDecoder
      * {@inheritDoc}
      *
      * <p>
-     * The track is the song, from 1: an XMIDI file holds several, the other formats one. It is emulated in blocks of
-     * at most {@link #BLOCK_FRAMES} frames, each allocated only within the frame limit, then copied into the returned
-     * buffer.
+     * The track is the song, from 1: an XMIDI file holds several, the other formats one. It is emulated in blocks, each
+     * allocated only within the frame limit, then copied into the returned buffer.
      * </p>
      */
     @Override
     public PcmBuffer decode(InputStream input, int track) throws IOException
     {
-        return AdlMidiDecoding.decode(openSource(input, track), maxFrames);
+        return PcmDecoding.readAll(openSource(input, track), maxFrames, MUSIC);
     }
 
     /**
@@ -347,8 +347,8 @@ public final class AdlMidiDecoder implements AudioStreamDecoder
      */
     private AdlMidiSource openSource(InputStream input, int track) throws IOException
     {
-        AdlMidiDecoding.checkTrack(track);
-        final byte[] data = AdlMidiDecoding.readAll(input, MAX_FILE_BYTES);
+        PcmDecoding.checkTrack(track);
+        final byte[] data = PcmDecoding.readFile(input, MAX_FILE_BYTES, MUSIC);
         return AdlMidiSource.open(name, data, bank, bankFile, track, sampleRate, emulator);
     }
 }

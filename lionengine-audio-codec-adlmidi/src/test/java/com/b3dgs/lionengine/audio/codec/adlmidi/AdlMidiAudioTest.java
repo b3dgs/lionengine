@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.audio.Audio;
+import com.b3dgs.lionengine.audio.AudioDecoders;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
@@ -77,9 +78,10 @@ final class AdlMidiAudioTest
         inbox = new InboxSpy();
         backend = new FakeAudioBackend(inbox, 4);
         audio = new Audio(backend);
-        loader = new LongSoundLoader(new Resources(provider));
-        loader.setDecoder("mid", new AdlMidiDecoder("mid"));
-        loader.setDecoder("xmi", new AdlMidiDecoder("xmi"));
+        final AudioDecoders decoders = new AudioDecoders();
+        decoders.set("mid", new AdlMidiDecoder("mid"));
+        decoders.set("xmi", new AdlMidiDecoder("xmi"));
+        loader = new LongSoundLoader(new Resources(provider), decoders);
         pass = AdlMidiTestMusic.samples(new AdlMidiDecoder("mid").decode(AdlMidiTestMusic.input(AdlMidiTestMusic.tone())));
         second = AdlMidiTestMusic.samples(new AdlMidiDecoder("xmi").decode(AdlMidiTestMusic.input(AdlMidiTestMusic.songs()),
                                                                            2));

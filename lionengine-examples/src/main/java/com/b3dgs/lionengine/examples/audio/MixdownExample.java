@@ -31,10 +31,11 @@ import com.b3dgs.lionengine.audio.mixer.SoftwareMixer;
  * <p>
  * A backend over another output library does the same with a thread of its own: it creates a {@link SoftwareMixer} at
  * the rate of its output, implements {@link MixOutput} over the output (a blocking {@code write} paces the mixing; its
- * result {@code false} ends the loop), runs a {@link MixLoop} on its mixing thread and delegates the backend SPI to the
- * mixer, as {@code JavaSoundBackend} and {@code AndroidAudioBackend} do. Here the loop runs on the calling thread and
- * the output refuses a buffer once it has the frames asked, which ends the loop. Sounds of another rate are resampled
- * and mono sounds played on both channels as they are mixed.
+ * result {@code false} ends the loop), and extends {@link com.b3dgs.lionengine.audio.mixer.MixedBackend}, which runs a
+ * {@link MixLoop} on the mixing thread and gives every call of the backend SPI to the mixer, as {@code
+ * JavaSoundBackend} and {@code AndroidAudioBackend} do. Here the loop runs on the calling thread and the output refuses
+ * a buffer once it has the frames asked, which ends the loop. Sounds of another rate are resampled and mono sounds
+ * played on both channels as they are mixed.
  * </p>
  *
  * @since 11.0.0

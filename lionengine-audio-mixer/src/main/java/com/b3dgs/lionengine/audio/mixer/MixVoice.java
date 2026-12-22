@@ -100,6 +100,8 @@ final class MixVoice
     private double fadeTarget;
     /** The buffers left of the fade, {@code 0} when not fading. */
     private long fadeLeft;
+    /** The fades started since the voice started. */
+    private int fades;
     /** The first left sample of a looping buffer, the neighbor of its last frame. */
     private short firstLeft;
     /** The first right sample of a looping buffer. */
@@ -274,6 +276,17 @@ final class MixVoice
     {
         fadeTarget = target;
         fadeLeft = buffers;
+        fades++;
+    }
+
+    /**
+     * Returns the number of the last fade, so that the end of a fade it replaced is told apart.
+     *
+     * @return The fades started since the voice started, {@code 0} if none.
+     */
+    int getFades()
+    {
+        return fades;
     }
 
     /**
@@ -389,6 +402,7 @@ final class MixVoice
         channels = format.channels();
         gain = voiceGain;
         fadeLeft = 0L;
+        fades = 0;
         baseStep = (double) format.sampleRate() * (1L << FRACTION_BITS) / outputRate;
         pan = Audio.CENTER_PAN;
         pitch = Audio.NORMAL_PITCH;

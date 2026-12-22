@@ -16,11 +16,6 @@
  */
 package com.b3dgs.lionengine.examples.composition;
 
-import com.b3dgs.lionengine.audio.LongSound;
-import com.b3dgs.lionengine.audio.LongSoundLoader;
-import com.b3dgs.lionengine.audio.ShortSound;
-import com.b3dgs.lionengine.audio.ShortSoundCache;
-import com.b3dgs.lionengine.audio.codec.ogg.OggVorbisDecoder;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ParallaxLayer;
@@ -31,13 +26,11 @@ import com.b3dgs.lionengine.tilemap.TiledLevel;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 
 /**
- * The level, images and sounds of {@link PlatformGameExample}, owned by the game: loaded on creation, released by
- * {@link #release()} (ADR-0151).
+ * The level and images of {@link PlatformGameExample}, owned by the game: loaded on creation, released by {@link
+ * #release()} (ADR-0151).
  */
 final class HillsAssets
 {
-    /** Extension of the music. */
-    private static final String OGG = "ogg";
     /** Vertical offset of the ridge, in pixels from the top of the view. */
     private static final double RIDGE_TOP = 84.0;
     /** Part of the camera scroll the ridge follows. */
@@ -55,13 +48,9 @@ final class HillsAssets
     private final Image ridge;
     /** The hero image. */
     private final Image hero;
-    /** The jump sound. */
-    private final ShortSound jump;
-    /** The music, streamed. */
-    private final LongSound music;
 
     /**
-     * Loads the level, the images and the sounds.
+     * Loads the level and the images.
      *
      * @param resources The resources of the example.
      * @param textures The texture store of the render backend.
@@ -77,11 +66,6 @@ final class HillsAssets
         sky = images.load(HillsFiles.SKY);
         ridge = images.load(HillsFiles.RIDGE);
         hero = images.load(HillsFiles.HERO);
-        jump = new ShortSoundCache(resources).load(HillsFiles.JUMP);
-        final LongSoundLoader loader = new LongSoundLoader(resources);
-        loader.setDecoder(OGG, new OggVorbisDecoder());
-        music = loader.stream(HillsFiles.MUSIC);
-        music.setLooping(true);
     }
 
     /**
@@ -131,32 +115,10 @@ final class HillsAssets
     }
 
     /**
-     * Returns the jump sound.
-     *
-     * @return The sound.
-     */
-    ShortSound getJump()
-    {
-        return jump;
-    }
-
-    /**
-     * Returns the music.
-     *
-     * @return The music.
-     */
-    LongSound getMusic()
-    {
-        return music;
-    }
-
-    /**
-     * Releases the sounds, the map and the images.
+     * Releases the map and the images.
      */
     void release()
     {
-        music.release();
-        jump.release();
         level.map().close();
         sheets.release();
         hero.release();

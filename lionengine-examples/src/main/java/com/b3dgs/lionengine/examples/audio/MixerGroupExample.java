@@ -29,14 +29,14 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * (REQ-AUDIO-012, ADR-0033, ADR-0071).
  *
  * <p>
- * Every {@link Audio} has the groups {@link MixerGroup#MUSIC}, {@link MixerGroup#EFFECTS} and {@link MixerGroup#UI};
- * a long sound is in the music group and a short sound in the effects group by default, and a handle names another
- * group with {@code setGroup}. The gain of a voice is master × group × sound. The options screen sets the volume of
- * the interface sounds from a slider with {@link MixerGroup#setGain(double)}, which reaches the voices playing at
- * once. On exit, the scene of the town fades its music out over {@link #FADE_OUT_SECONDS} instead of cutting it: the
- * backend ramps the gain per audio buffer, and the end of the fade comes back through the inbox to the
- * {@link Audio#setFadeListener(com.b3dgs.lionengine.audio.FadeListener) fade listener}, on the runtime thread, where
- * the scene stops the music and releases its sounds. A fade to {@code 0} stops nothing by itself.
+ * Every {@link Audio} has the groups {@link MixerGroup#MUSIC}, {@link MixerGroup#EFFECTS} and {@link MixerGroup#UI}; a
+ * long sound is in the music group and a short sound in the effects group by default, and a handle names another group
+ * with {@code setGroup}. The gain of a voice is master × group × sound. The options screen sets the volume of the
+ * interface sounds from a slider with {@link MixerGroup#setGain(double)}, which reaches the voices playing at once. On
+ * exit, the scene of the town fades its music out over {@link #FADE_OUT_SECONDS} instead of cutting it: the backend
+ * ramps its voice per audio buffer, then the engine stops it ({@link LongSound#fadeOut(double)}), and the {@link
+ * com.b3dgs.lionengine.audio.LongSoundListener} of the music, called on the runtime thread, releases the sounds of the
+ * scene.
  * </p>
  *
  * @since 11.0.0
@@ -84,7 +84,8 @@ public final class MixerGroupExample
         click.setGroup(MixerGroup.UI);
         final LongSound theme = loader.stream(THEME);
         theme.setLooping(true);
-        return new Town(click, theme, audio.play(theme));
+        audio.play(theme);
+        return new Town(click, theme);
     }
 
     /**
@@ -100,25 +101,19 @@ public final class MixerGroupExample
     }
 
     /**
-     * Starts the exit of the town: fades the music out; once the fade ends, the music is stopped and the sounds are
-     * released, at the inbox delivery of its end.
+     * Starts the exit of the town: fades the music out; once it is silent, the engine stops it and the sounds are
+     * released, on the runtime thread.
      *
-     * @param audio The audio system.
      * @param town The sounds of the scene.
      */
-    public static void exit(Audio audio, Town town)
+    public static void exit(Town town)
     {
-        audio.setFadeListener(voice ->
+        town.theme().setListener((theme, failure) ->
         {
-            if (voice == town.themeVoice())
-            {
-                audio.stop(voice);
-                town.theme().release();
-                town.click().release();
-                audio.setFadeListener(null);
-            }
+            theme.release();
+            town.click().release();
         });
-        town.theme().fade(Audio.MIN_GAIN, FADE_OUT_SECONDS);
+        town.theme().fadeOut(FADE_OUT_SECONDS);
     }
 
     /**
@@ -126,10 +121,9 @@ public final class MixerGroupExample
      *
      * @param click The click of the buttons, in the interface group.
      * @param theme The music, looping, in the music group.
-     * @param themeVoice The voice of the music.
      * @since 11.0.0
      */
-    public record Town(ShortSound click, LongSound theme, int themeVoice)
+    public record Town(ShortSound click, LongSound theme)
     {
         // Value type of the example.
     }
