@@ -20,6 +20,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.KeySlots;
@@ -47,14 +48,6 @@ import com.b3dgs.lionengine.showcase.StandardOptions;
  */
 final class MenuScene extends ShowcaseMenu<Game>
 {
-    /** Bone white, the color of the texts. */
-    static final int BONE = 0xFFE6DEC6;
-    /** Ember, the color of what is chosen. */
-    static final int EMBER = 0xFFE8A040;
-    /** Ash, the color of the headings and the help. */
-    static final int ASH = 0xFF8C8698;
-    /** Color of an option that does not apply. */
-    static final int DIM = 0xFF5C566A;
     /** Options page. */
     static final int OPTIONS = 1;
     /** Keys page. */
@@ -100,21 +93,22 @@ final class MenuScene extends ShowcaseMenu<Game>
     /** Layer of the title. */
     private static final int TITLE_LAYER = 2;
     /** Layer of the fills of the options, under their texts on the text layer. */
-    private static final int MENU_LAYER = Assets.TEXT_LAYER - 1;
+    private static final int MENU_LAYER = Paint.TEXT_LAYER - 1;
     /** Color of the frame behind the heading and the options. */
     private static final int FRAME_COLOR = 0xFF16131E;
     /** Opacity of the frame. */
     private static final float FRAME_ALPHA = 0.6F;
     /** Layer of the frame, over the background and under the fills of the options. */
-    private static final int FRAME_LAYER = Assets.TEXT_LAYER - 2;
+    private static final int FRAME_LAYER = Paint.TEXT_LAYER - 2;
 
     /**
      * Lists the options of every page: the CRT row and its page are offered where the platform has the CRT, the keys
      * row and its page with a keyboard, which the launcher tells after the creation of the game.
      *
+     * @param lobby The pages of network play.
      * @return The options of each page.
      */
-    private static List<List<MenuOption<Game>>> pages()
+    private static List<List<MenuOption<Game>>> pages(Lobby lobby)
     {
         final MenuOption<Game> back = StandardOptions.back();
         final MenuOption<Game> play = MenuOption.action("option.play", g -> g.getPlay().start(false));
@@ -163,9 +157,9 @@ final class MenuScene extends ShowcaseMenu<Game>
                                MenuOption.key("option.pause", MenuScene::keys, Settings.PAUSE),
                                back),
                        StandardOptions.crtPage(back),
-                       Lobby.network(back),
-                       Lobby.join(back),
-                       Lobby.room(back));
+                       lobby.network(back),
+                       lobby.join(back),
+                       lobby.room(back));
     }
 
     /**
@@ -195,6 +189,17 @@ final class MenuScene extends ShowcaseMenu<Game>
      */
     MenuScene(Game game)
     {
+        this(game, new Lobby(game));
+    }
+
+    /**
+     * Creates the menu with its pages of network play.
+     *
+     * @param game The game.
+     * @param lobby The pages of network play.
+     */
+    private MenuScene(Game game, Lobby lobby)
+    {
         super(game,
               game.getControls().getInput(),
               new MenuActions(Controls.UP,
@@ -204,12 +209,16 @@ final class MenuScene extends ShowcaseMenu<Game>
                               Controls.CONFIRM,
                               Controls.BACK,
                               Controls.CLICK),
-              new MenuLook(game.getAssets().getFont(), game.getAssets().getCache(), LAYOUT, BONE, DIM, EMBER),
+              new MenuLook(game.getAssets().getFont(),
+                           game.getAssets().getCache(),
+                           LAYOUT,
+                           Paint.BONE,
+                           Paint.DIM,
+                           Paint.EMBER),
               MenuFrame.create(LAYOUT, HEADING_Y, HELP_Y, FRAME_COLOR, FRAME_ALPHA, FRAME_LAYER),
-              pages(),
+              pages(lobby),
               PLAY_ROW);
-
-        lobby = new Lobby(game);
+        this.lobby = lobby;
         describe();
     }
 
@@ -253,7 +262,7 @@ final class MenuScene extends ShowcaseMenu<Game>
         }
         else if (left == ROOM)
         {
-            lobby.leave();
+            getGame().closeSession();
         }
     }
 
@@ -269,7 +278,7 @@ final class MenuScene extends ShowcaseMenu<Game>
     public void enter()
     {
         super.enter();
-        getGame().getSounds().playMenuMusic();
+        getGame().getSounds().getMusic().playMenu();
     }
 
     @Override
@@ -289,28 +298,15 @@ final class MenuScene extends ShowcaseMenu<Game>
         final Game game = getGame();
         final CommandBuffer commands = game.getCommands();
         final Assets assets = game.getAssets();
-        final Image backdrop = assets.getBackdrop();
-        commands.add(backdrop.getTexture(),
-                     backdrop.getTextureX(),
-                     backdrop.getTextureY(),
-                     backdrop.getWidth(),
-                     backdrop.getHeight())
-                .position(0.0F, 0.0F)
-                .layer(BACK_LAYER);
+        Draw.image(commands, assets.getBackdrop()).position(0.0F, 0.0F).layer(BACK_LAYER);
         final Image title = assets.getTitle();
         final int left = (Game.WIDTH - title.getWidth()) / 2;
-        commands.add(title.getTexture(),
-                     title.getTextureX(),
-                     title.getTextureY(),
-                     title.getWidth(),
-                     title.getHeight())
-                .position((float) left, TITLE_Y)
-                .layer(TITLE_LAYER);
+        Draw.image(commands, title).position((float) left, TITLE_Y).layer(TITLE_LAYER);
         final GameText text = game.getText();
         final double center = Game.WIDTH / 2.0;
         final GameStrings strings = game.getStrings();
         final int page = getPage();
-        text.drawCentered(strings.get(HEADINGS[page]), center, HEADING_Y, 1, ASH);
+        text.drawCentered(strings.get(HEADINGS[page]), center, HEADING_Y, 1, Paint.ASH);
         drawFrame(assets.getSprites().getSpeck());
         drawOptions(MENU_LAYER);
         lobby.render(text, page);
@@ -320,14 +316,14 @@ final class MenuScene extends ShowcaseMenu<Game>
             {
                 describe();
             }
-            text.drawCentered(line, center, KEYS_Y, 1, BONE);
+            text.drawCentered(line, center, KEYS_Y, 1, Paint.BONE);
         }
         String help = page == MAIN ? HELP_MAIN : HELP;
         if (lobby.isTyping())
         {
             help = HELP_TYPING;
         }
-        text.drawCentered(getHelp(help), center, HELP_Y, 1, isCapturing() ? EMBER : ASH);
+        text.drawCentered(getHelp(help), center, HELP_Y, 1, isCapturing() ? Paint.EMBER : Paint.ASH);
         final Controls controls = game.getControls();
         game.getPointer()
             .render(commands,

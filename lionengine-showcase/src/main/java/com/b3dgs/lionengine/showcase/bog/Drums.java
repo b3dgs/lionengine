@@ -47,19 +47,9 @@ final class Drums
     private boolean loud;
 
     /**
-     * Returns the battle layer, silent.
-     *
-     * @return The battle layer.
-     */
-    static Drums create()
-    {
-        return new Drums();
-    }
-
-    /**
      * Creates the battle layer, silent.
      */
-    private Drums()
+    Drums()
     {
         super();
     }
@@ -97,15 +87,5 @@ final class Drums
             change = FALL;
         }
         return change;
-    }
-
-    /**
-     * Tells whether the layer sounds or fades in.
-     *
-     * @return {@code true} if loud.
-     */
-    boolean isLoud()
-    {
-        return loud;
     }
 }

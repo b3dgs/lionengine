@@ -213,7 +213,7 @@ final class TouchGameTest
     private static double[] place(PlayScene scene, long id)
     {
         final Transformable position = scene.getMatch().getBoard().getPosition(id);
-        return at(scene, position.getX(), position.getY() + Selection.BODY);
+        return at(scene, position.getX(), position.getY() + Picking.BODY);
     }
 
     /**
@@ -263,7 +263,7 @@ final class TouchGameTest
         final long[] found = new long[units.getCount()];
         for (int i = 0; i < units.getCount(); i++)
         {
-            if (match.getBoard().getUnit(units.getId(i)).getSide() == PlayScene.PLAYER)
+            if (match.getBoard().getUnit(units.getId(i)).getSide() == Match.PLAYER)
             {
                 found[count] = units.getId(i);
                 count++;
@@ -282,7 +282,7 @@ final class TouchGameTest
     private static double[] nearest(PlayScene scene, double[] place)
     {
         double best = Double.MAX_VALUE;
-        long found = Selection.NONE;
+        long found = Board.NONE;
         for (final long id : own(scene.getMatch()))
         {
             final double[] body = place(scene, id);
@@ -340,7 +340,7 @@ final class TouchGameTest
     }
 
     /**
-     * A tap beside an own unit, beyond the reach of a click and within {@value Gesture#TAP} pixels, selects it alone;
+     * A tap beside an own unit, beyond the reach of a click and within {@value Selection#TAP} pixels, selects it alone;
      * a tap on the ground then gives it the order of a right click there, the selection kept; a tap on the ground
      * without own units selected empties the selection.
      */
@@ -355,7 +355,7 @@ final class TouchGameTest
             worker[0], worker[1] + BESIDE
         };
         final double[] found = nearest(scene, beside);
-        assertTrue(found[1] > Selection.PICK_RADIUS * Lens.SCALE && found[1] <= Gesture.TAP, () -> "" + found[1]);
+        assertTrue(found[1] > Picking.PICK_RADIUS * Lens.SCALE && found[1] <= Selection.TAP, () -> "" + found[1]);
         tap(beside);
         assertEquals(1, scene.getSelection().size());
         final long unit = (long) found[0];
@@ -549,7 +549,7 @@ final class TouchGameTest
         {
             for (int x = hall.getCellX() - 6; x < hall.getCellX() + 8 && cellX < 0; x++)
             {
-                if (match.canBuild(Kind.MUSHROOM_FARM, PlayScene.PLAYER, x, y))
+                if (match.canBuild(Kind.MUSHROOM_FARM, Match.PLAYER, x, y))
                 {
                     cellX = x;
                     cellY = y;
@@ -570,7 +570,7 @@ final class TouchGameTest
 
         harness.tap(Key.BACK);
         final Transformable position = match.getBoard().getPosition(digger);
-        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, PlayScene.PLAYER, position.getX(), position.getY() - 3.0);
+        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, Match.PLAYER, position.getX(), position.getY() - 3.0);
         harness.frames(2);
         tap(place(scene, raider));
         assertTrue(scene.getSelection().contains(raider));
@@ -620,9 +620,9 @@ final class TouchGameTest
         tap(at(scene, tree % Level.SIZE + 0.5, tree / Level.SIZE + 0.5));
         harness.frames(2);
         assertEquals(Mind.GATHER, match.getMind(own(match)[0]));
-        final int wood = match.getSide(PlayScene.PLAYER).getWood();
+        final int wood = match.getSide(Match.PLAYER).getWood();
         harness.steps(Harness.SECOND * 60);
-        assertTrue(match.getSide(PlayScene.PLAYER).getWood() > wood);
+        assertTrue(match.getSide(Match.PLAYER).getWood() > wood);
 
         harness.tap(Key.BACK);
         assertEquals(0, scene.getSelection().size());

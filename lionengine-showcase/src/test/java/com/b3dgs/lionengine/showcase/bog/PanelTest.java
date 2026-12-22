@@ -140,7 +140,7 @@ final class PanelTest
         {
             final Transformable position = board.getPosition(id);
             x = position.getX();
-            y = position.getY() + Selection.BODY;
+            y = position.getY() + Picking.BODY;
         }
         else
         {
@@ -166,7 +166,7 @@ final class PanelTest
         int count = 0;
         for (int i = 0; i < units.getCount(); i++)
         {
-            if (match.getBoard().getUnit(units.getId(i)).getSide() == PlayScene.PLAYER)
+            if (match.getBoard().getUnit(units.getId(i)).getSide() == Match.PLAYER)
             {
                 found[count] = units.getId(i);
                 count++;
@@ -193,14 +193,14 @@ final class PanelTest
     private long barracks()
     {
         final Building hall = match.getBoard().getBuilding(hall());
-        long id = Selection.NONE;
-        for (int y = hall.getCellY() + 4; y < hall.getCellY() + 12 && id == Selection.NONE; y++)
+        long id = Board.NONE;
+        for (int y = hall.getCellY() + 4; y < hall.getCellY() + 12 && id == Board.NONE; y++)
         {
-            for (int x = hall.getCellX(); x < hall.getCellX() + 8 && id == Selection.NONE; x++)
+            for (int x = hall.getCellX(); x < hall.getCellX() + 8 && id == Board.NONE; x++)
             {
                 if (match.canBuild(Kind.WAR_CAMP, 1, x, y))
                 {
-                    id = match.getBoard().addBuilding(Kind.WAR_CAMP, PlayScene.PLAYER, x, y);
+                    id = match.getBoard().addBuilding(Kind.WAR_CAMP, Match.PLAYER, x, y);
                     match.getGround().occupy(x, y, Kind.WAR_CAMP.getSize(), true);
                 }
             }
@@ -266,7 +266,7 @@ final class PanelTest
         click(button(8));
         assertFalse(scene.getPanel().getDeck().isBuildPage());
 
-        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, PlayScene.PLAYER, 20.5, 20.5);
+        final long raider = match.addUnit(Kind.GOBLIN_RAIDER, Match.PLAYER, 20.5, 20.5);
         harness.frames(1);
         scene.getSelection().only(match, raider);
         harness.frames(1);
@@ -320,10 +320,10 @@ final class PanelTest
         final double y = Lens.Y + lens.toViewY(site / Level.SIZE + 1.0) + 0.5;
         harness.click(PointerButton.LEFT, x, y);
         harness.frames(2);
-        final Side side = match.getSide(PlayScene.PLAYER);
+        final Side side = match.getSide(Match.PLAYER);
         assertEquals(Side.START_GOLD - Kind.MUSHROOM_FARM.getGold(), side.getGold());
         final Query buildings = match.getBoard().getBuildings();
-        long farm = Selection.NONE;
+        long farm = Board.NONE;
         for (int i = 0; i < buildings.getCount(); i++)
         {
             if (match.getBoard().getBuilding(buildings.getId(i)).getKind() == Kind.MUSHROOM_FARM)
@@ -331,7 +331,7 @@ final class PanelTest
                 farm = buildings.getId(i);
             }
         }
-        assertNotEquals(Selection.NONE, farm, scene.getView().getHud().getMessage());
+        assertNotEquals(Board.NONE, farm, scene.getHud().getMessage());
         final Building building = match.getBoard().getBuilding(farm);
         for (int i = 0; i < Harness.SECOND * 10 && building.getStage() != Building.SITE; i++)
         {
@@ -360,7 +360,7 @@ final class PanelTest
         harness.frames(1);
         final List<RecordedCommand> frame = harness.getRenderer().getLastFrame();
         assertTrue(frame.stream()
-                        .anyMatch(entry -> entry.getLayer() == View.FRAME_LAYER
+                        .anyMatch(entry -> entry.getLayer() == Paint.FRAME_LAYER
                                            && entry.getSourceWidth() == Game.WIDTH
                                            && entry.getSourceHeight() == Game.HEIGHT
                                            && entry.getX() == 0.0F
@@ -428,11 +428,11 @@ final class PanelTest
         harness.tap(Key.W);
         harness.frames(1);
         assertEquals(1, hall.getQueueSize());
-        final int gold = match.getSide(PlayScene.PLAYER).getGold();
+        final int gold = match.getSide(Match.PLAYER).getGold();
         click(button(0));
         harness.frames(1);
         assertEquals(2, hall.getQueueSize());
-        assertEquals(gold - Kind.GOBLIN_DIGGER.getGold(), match.getSide(PlayScene.PLAYER).getGold());
+        assertEquals(gold - Kind.GOBLIN_DIGGER.getGold(), match.getSide(Match.PLAYER).getGold());
 
         final long worker = units()[0];
         scene.getSelection().clear();
@@ -508,11 +508,11 @@ final class PanelTest
         assertEquals(3, card.getQueueShown());
         assertTrue(card.getProgress().toString().startsWith("TRAINING "));
         assertEquals("GOBLIN DIGGER\nCLICK TO CANCEL: ALL ITS COST BACK", card.getQueue(1).getTooltip().toString());
-        final int gold = match.getSide(PlayScene.PLAYER).getGold();
+        final int gold = match.getSide(Match.PLAYER).getGold();
         click(middle(card.getQueue(1)));
         harness.frames(1);
         assertEquals(2, match.getBoard().getBuilding(hall()).getQueueSize());
-        assertEquals(gold + Kind.GOBLIN_DIGGER.getGold(), match.getSide(PlayScene.PLAYER).getGold());
+        assertEquals(gold + Kind.GOBLIN_DIGGER.getGold(), match.getSide(Match.PLAYER).getGold());
         assertEquals(2, card.getQueueShown());
     }
 
@@ -549,7 +549,7 @@ final class PanelTest
         final Transformable first = match.getBoard().getPosition(worker);
         for (int i = 0; i < Card.GRID + 2; i++)
         {
-            match.addUnit(Kind.GOBLIN_RAIDER, PlayScene.PLAYER, first.getX() + i % 4 * 0.1, first.getY() + i / 4 * 0.1);
+            match.addUnit(Kind.GOBLIN_RAIDER, Match.PLAYER, first.getX() + i % 4 * 0.1, first.getY() + i / 4 * 0.1);
         }
         harness.frames(1);
         final double[] at = place(worker);
@@ -585,10 +585,10 @@ final class PanelTest
         assertTrue(tally.isShown(0));
         assertFalse(tally.isShown(1));
         scene.getPanel().setDemo(true);
-        match.getSide(PlayScene.COMPUTER).addGold(25);
+        match.getSide(Match.COMPUTER).addGold(25);
         harness.frames(1);
         assertTrue(tally.isShown(1));
-        assertEquals(String.valueOf(match.getSide(PlayScene.COMPUTER).getGold()), tally.getText(1, Tally.GOLD).toString());
+        assertEquals(String.valueOf(match.getSide(Match.COMPUTER).getGold()), tally.getText(1, Tally.GOLD).toString());
         scene.getPanel().setDemo(false);
         harness.frames(1);
         assertFalse(tally.isShown(1));

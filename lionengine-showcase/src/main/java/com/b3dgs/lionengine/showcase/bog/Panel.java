@@ -16,9 +16,11 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
-import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.showcase.Draw;
+import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.ui.Label;
 import com.b3dgs.lionengine.ui.Page;
 import com.b3dgs.lionengine.ui.UiInput;
@@ -52,7 +54,7 @@ import com.b3dgs.lionengine.ui.Widget;
 final class Panel implements UiListener
 {
     /** Layer of the fills and icons of the card; its texts above, its tooltip on the two layers after. */
-    static final int CARD_LAYER = Minimap.MARK_LAYER + 1;
+    static final int CARD_LAYER = Paint.MINIMAP_MARK_LAYER + 1;
     /** Layer of the fills and icons of the deck; its texts above, its tooltip on the two layers after. */
     static final int DECK_LAYER = CARD_LAYER + 4;
     /** The command keys, in the order of their codes. */
@@ -76,8 +78,12 @@ final class Panel implements UiListener
         'M', 'S', 'A', 'D', 'G', 'R', 'B', 'H', 'F', 'K', 'W'
     };
 
-    /** The game. */
-    private final Game game;
+    /** The images. */
+    private final Assets assets;
+    /** The texts of the game. */
+    private final GameStrings strings;
+    /** The texture store of the renderer. */
+    private final TextureStore textures;
     /** The input of the screens, filled at each step. */
     private final UiInput input = new UiInput();
     /** The screen of the frame, while a match is shown. */
@@ -106,11 +112,15 @@ final class Panel implements UiListener
     /**
      * Creates the panel, closed.
      *
-     * @param game The game.
+     * @param assets The images.
+     * @param strings The texts of the game.
+     * @param textures The texture store of the renderer.
      */
-    Panel(Game game)
+    Panel(Assets assets, GameStrings strings, TextureStore textures)
     {
-        this.game = game;
+        this.assets = assets;
+        this.strings = strings;
+        this.textures = textures;
     }
 
     /**
@@ -121,27 +131,26 @@ final class Panel implements UiListener
     void open(Faction faction)
     {
         close();
-        final Assets assets = game.getAssets();
-        frame = new UiScreen(Looks.frameTheme(assets.getFont()), assets.getPanelCache(), game.getTextures());
+        frame = new UiScreen(Looks.frameTheme(assets.getFont()), assets.getPanelCache(), textures);
         final Page bands = new Page(frame);
         final Label top = new Label("top", "");
-        top.setBounds(0, 0, Game.WIDTH, Lens.Y);
+        top.setBounds(0, 0, Lens.FRAME_WIDTH, Lens.Y);
         bands.add(top);
         final Label side = new Label("side", "");
         side.setBounds(0, Lens.Y, Lens.X, Lens.HEIGHT);
         bands.add(side);
         frame.open(bands);
-        cardScreen = new UiScreen(Looks.cardTheme(assets.getFont()), assets.getPanelCache(), game.getTextures());
-        cardScreen.setTooltipBounds(0, 0, Game.WIDTH, Game.HEIGHT);
+        cardScreen = new UiScreen(Looks.cardTheme(assets.getFont()), assets.getPanelCache(), textures);
+        cardScreen.setTooltipBounds(0, 0, Lens.FRAME_WIDTH, Lens.FRAME_HEIGHT);
         cardScreen.setListener(this);
         final Page area = new Page(cardScreen);
-        tally = new Tally(area, game.getStrings());
-        card = new Card(area, game.getStrings());
+        tally = new Tally(area, strings);
+        card = new Card(area, strings);
         cardScreen.open(area);
-        deckScreen = new UiScreen(Looks.deckTheme(assets.getFont()), assets.getPanelCache(), game.getTextures());
-        deckScreen.setTooltipBounds(0, 0, Game.WIDTH, Game.HEIGHT);
+        deckScreen = new UiScreen(Looks.deckTheme(assets.getFont()), assets.getPanelCache(), textures);
+        deckScreen.setTooltipBounds(0, 0, Lens.FRAME_WIDTH, Lens.FRAME_HEIGHT);
         deckScreen.setListener(this);
-        deck = new Deck(deckScreen, faction, game.getStrings());
+        deck = new Deck(deckScreen, faction, strings);
         escape = false;
     }
 
@@ -195,9 +204,9 @@ final class Panel implements UiListener
     void show(Match shown, Selection chosen)
     {
         final int player = shown.getPlayer();
-        tally.show(shown.getSide(player), demo ? shown.getSide(Side.COUNT + 1 - player) : null, shown.getTime());
-        card.show(shown, chosen, player);
-        deck.show(shown, chosen, player);
+        tally.show(shown.getSide(player), demo ? shown.getSide(Side.other(player)) : null, shown.getTime());
+        card.show(shown, chosen);
+        deck.show(shown, chosen);
     }
 
     /**
@@ -261,11 +270,8 @@ final class Panel implements UiListener
      */
     void render(CommandBuffer buffer)
     {
-        frame.render(buffer, View.FRAME_LAYER);
-        final Image hud = game.getAssets().getHud();
-        buffer.add(hud.getTexture(), hud.getTextureX(), hud.getTextureY(), hud.getWidth(), hud.getHeight())
-              .position(0.0F, 0.0F)
-              .layer(View.FRAME_LAYER);
+        frame.render(buffer, Paint.FRAME_LAYER);
+        Draw.image(buffer, assets.getHud()).position(0.0F, 0.0F).layer(Paint.FRAME_LAYER);
         cardScreen.render(buffer, CARD_LAYER);
         deckScreen.render(buffer, DECK_LAYER);
     }
@@ -320,25 +326,5 @@ final class Panel implements UiListener
     Deck getDeck()
     {
         return deck;
-    }
-
-    /**
-     * Returns the screen of the commands.
-     *
-     * @return The screen, {@code null} while closed.
-     */
-    UiScreen getDeckScreen()
-    {
-        return deckScreen;
-    }
-
-    /**
-     * Returns the screen of the resources bar and the selection area.
-     *
-     * @return The screen, {@code null} while closed.
-     */
-    UiScreen getCardScreen()
-    {
-        return cardScreen;
     }
 }

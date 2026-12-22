@@ -40,7 +40,7 @@ final class Banner
     /** The dimming of the world. */
     private static final int DIM = 0xB00A080E;
     /** Layer of the dimming. */
-    private static final int DIM_LAYER = Assets.TEXT_LAYER - 1;
+    private static final int DIM_LAYER = Paint.TEXT_LAYER - 1;
     /** Top of the title, in pixels of the frame. */
     private static final int TITLE_Y = 50;
     /** Scale of the title. */
@@ -63,10 +63,6 @@ final class Banner
     private static final int SECOND_X = Lens.X + 460;
     /** Top of the line that tells how to go on. */
     private static final int CONTINUE_Y = Lens.Y + Lens.HEIGHT - 30;
-    /** Seconds in a minute. */
-    private static final int MINUTE = 60;
-    /** Below ten. */
-    private static final int TEN = 10;
 
     /** The values of the statistics, the player's side then the other, as texts. */
     private final String[][] values = new String[Side.COUNT][STATISTICS.length];
@@ -111,12 +107,12 @@ final class Banner
      * Shows the end of a match for the player, or of a demo: the name of the winning faction (ADR-0287).
      *
      * @param match The match, ended.
-     * @param player The side of the player, side 1 in a demo.
      * @param strings The texts.
      * @param demo {@code true} for a demo.
      */
-    void show(Match match, int player, GameStrings strings, boolean demo)
+    void show(Match match, GameStrings strings, boolean demo)
     {
+        final int player = match.getPlayer();
         final int result = match.getResult();
         if (result == Realm.DRAW)
         {
@@ -130,13 +126,15 @@ final class Banner
         {
             title = strings.get(result == player ? "end.victory" : "end.defeat");
         }
-        time = strings.append(new StringBuilder(), "end.time", clock(match.getTime())).toString();
+        final StringBuilder clock = new StringBuilder();
+        Tally.appendTime(clock, (int) match.getTime());
+        time = strings.append(new StringBuilder(), "end.time", clock).toString();
         next = strings.get("end.continue");
-        final int other = Side.COUNT + 1 - player;
+        final int other = Side.other(player);
         heads[0] = strings.get(match.getSide(player).getFaction().getKey());
         heads[1] = strings.get(match.getSide(other).getFaction().getKey());
-        colors[0] = Minimap.getColor(player);
-        colors[1] = Minimap.getColor(other);
+        colors[0] = Paint.sideColor(player);
+        colors[1] = Paint.sideColor(other);
         for (int statistic = 0; statistic < STATISTICS.length; statistic++)
         {
             labels[statistic] = strings.get(STATISTICS[statistic]);
@@ -145,19 +143,6 @@ final class Banner
         }
         shown = 0.0;
         ended = true;
-    }
-
-    /**
-     * Writes a time as minutes and seconds.
-     *
-     * @param seconds The time, in seconds.
-     * @return The text, {@code M:SS}.
-     */
-    private static String clock(double seconds)
-    {
-        final int whole = (int) seconds;
-        final int rest = whole % MINUTE;
-        return whole / MINUTE + (rest < TEN ? ":0" : ":") + rest;
     }
 
     /**
@@ -256,21 +241,21 @@ final class Banner
             shapes.color(DIM).layer(DIM_LAYER);
             shapes.fillRectangle(commands, Lens.X, Lens.Y, Lens.WIDTH, Lens.HEIGHT);
             final double middle = Lens.X + Lens.WIDTH / 2.0;
-            text.drawCentered(title, middle, TITLE_Y, TITLE_SCALE, MenuScene.EMBER);
-            text.drawCentered(note, middle, NOTE_Y, 1, MenuScene.BONE);
-            text.drawCentered(time, middle, TIME_Y, 1, MenuScene.BONE);
+            text.drawCentered(title, middle, TITLE_Y, TITLE_SCALE, Paint.EMBER);
+            text.drawCentered(note, middle, NOTE_Y, 1, Paint.BONE);
+            text.drawCentered(time, middle, TIME_Y, 1, Paint.BONE);
             text.drawRight(heads[0], FIRST_X, HEAD_Y, 1, colors[0]);
             text.drawRight(heads[1], SECOND_X, HEAD_Y, 1, colors[1]);
             for (int statistic = 0; statistic < STATISTICS.length; statistic++)
             {
                 final int y = HEAD_Y + ROW * (statistic + 1);
-                text.draw(labels[statistic], LABEL_X, y, 1, MenuScene.BONE);
-                text.drawRight(values[0][statistic], FIRST_X, y, 1, MenuScene.BONE);
-                text.drawRight(values[1][statistic], SECOND_X, y, 1, MenuScene.BONE);
+                text.draw(labels[statistic], LABEL_X, y, 1, Paint.BONE);
+                text.drawRight(values[0][statistic], FIRST_X, y, 1, Paint.BONE);
+                text.drawRight(values[1][statistic], SECOND_X, y, 1, Paint.BONE);
             }
             if (isReady())
             {
-                text.drawCentered(next, middle, CONTINUE_Y, 1, MenuScene.EMBER);
+                text.drawCentered(next, middle, CONTINUE_Y, 1, Paint.EMBER);
             }
         }
     }

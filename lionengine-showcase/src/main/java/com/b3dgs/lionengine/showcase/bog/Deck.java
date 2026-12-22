@@ -150,8 +150,8 @@ final class Deck
         buildPage = createBuild();
         workersPage = createWorkers();
         soldiersPage = createSoldiers();
-        hallPage = createTraining(faction.getWorker(), null, 0);
-        barracksPage = createTraining(faction.getMelee(), faction.getDistant(), 1);
+        hallPage = createHall();
+        barracksPage = createBarracks();
         sitePage = new Page(screen);
         fill(sitePage, CELLS - 1);
         sitePage.add(button(CANCEL, ESCAPE, ESC, Looks.command(Looks.CANCEL), tip(CANCEL)));
@@ -167,24 +167,14 @@ final class Deck
     private Page createBuild()
     {
         final Page page = new Page(screen);
-        final Kind[] kinds =
+        buildings[0] = button(HALL, 'H', faction.getHall());
+        buildings[1] = button(FARM, 'F', faction.getFarm());
+        buildings[2] = button(BARRACKS, 'K', faction.getBarracks());
+        for (final ImageButton building : buildings)
         {
-            faction.getHall(), faction.getFarm(), faction.getBarracks()
-        };
-        final String[] ids =
-        {
-            HALL, FARM, BARRACKS
-        };
-        final char[] keys =
-        {
-            'H', 'F', 'K'
-        };
-        for (int i = 0; i < kinds.length; i++)
-        {
-            buildings[i] = button(ids[i], keys[i], String.valueOf(keys[i]), Looks.of(kinds[i]), tip(kinds[i]));
-            page.add(buildings[i]);
+            page.add(building);
         }
-        fill(page, CELLS - kinds.length - 1);
+        fill(page, CELLS - buildings.length - 1);
         page.add(button(BACK, ESCAPE, ESC, Looks.command(Looks.BACK), tip(BACK)));
         place(page);
         return page;
@@ -230,30 +220,33 @@ final class Deck
     }
 
     /**
-     * Creates the page of a building that trains: one or two units.
+     * Creates the page of a town hall: the worker.
      *
-     * @param first The first unit: the worker at a town hall ({@code W}), the close combat soldier at the barracks
-     *            ({@code F}).
-     * @param second The distant soldier at the barracks ({@code R}), {@code null} at a town hall.
-     * @param slot The place of the first unit in the units trained: {@code 0} at a town hall, {@code 1} at the
-     *            barracks.
      * @return The page.
      */
-    private Page createTraining(Kind first, Kind second, int slot)
+    private Page createHall()
     {
         final Page page = new Page(screen);
-        final char key = second == null ? 'W' : 'F';
-        final String id = second == null ? WORKER : MELEE;
-        trainees[slot] = button(id, key, String.valueOf(key), Looks.of(first), tip(first));
-        page.add(trainees[slot]);
-        int shown = 1;
-        if (second != null)
-        {
-            trainees[slot + 1] = button(DISTANT, 'R', "R", Looks.of(second), tip(second));
-            page.add(trainees[slot + 1]);
-            shown++;
-        }
-        fill(page, CELLS - shown);
+        trainees[0] = button(WORKER, 'W', faction.getWorker());
+        page.add(trainees[0]);
+        fill(page, CELLS - 1);
+        place(page);
+        return page;
+    }
+
+    /**
+     * Creates the page of the barracks: the close combat soldier and the distant one.
+     *
+     * @return The page.
+     */
+    private Page createBarracks()
+    {
+        final Page page = new Page(screen);
+        trainees[1] = button(MELEE, 'F', faction.getMelee());
+        trainees[2] = button(DISTANT, 'R', faction.getDistant());
+        page.add(trainees[1]);
+        page.add(trainees[2]);
+        fill(page, CELLS - 2);
         place(page);
         return page;
     }
@@ -296,6 +289,19 @@ final class Deck
     private ImageButton command(String id, char key, int icon)
     {
         return button(id, key, String.valueOf(key), Looks.command(icon), tip(id));
+    }
+
+    /**
+     * Creates the button that trains a unit or places a building.
+     *
+     * @param id The id of the button.
+     * @param key The key of the command.
+     * @param kind The unit or the building.
+     * @return The button.
+     */
+    private ImageButton button(String id, char key, Kind kind)
+    {
+        return button(id, key, String.valueOf(key), Looks.of(kind), tip(kind));
     }
 
     /**
@@ -375,11 +381,10 @@ final class Deck
      *
      * @param match The match.
      * @param selection The selection.
-     * @param side The side of the player.
      */
-    void show(Match match, Selection selection, int side)
+    void show(Match match, Selection selection)
     {
-        final Page chosen = choose(match, selection, side);
+        final Page chosen = choose(match, selection);
         if (chosen != root)
         {
             while (screen.getPage() != basePage)
@@ -392,7 +397,7 @@ final class Deck
                 screen.open(root);
             }
         }
-        refresh(match, selection, side);
+        refresh(match, selection);
     }
 
     /**
@@ -400,25 +405,20 @@ final class Deck
      *
      * @param match The match.
      * @param selection The selection.
-     * @param side The side of the player.
      * @return The page, {@code null} for none.
      */
-    private Page choose(Match match, Selection selection, int side)
+    private Page choose(Match match, Selection selection)
     {
         Page chosen = null;
         final Board board = match.getBoard();
         if (selection.isCommanding())
         {
-            chosen = soldiersPage;
-            for (int i = 0; i < selection.size() && chosen == soldiersPage; i++)
-            {
-                chosen = board.getUnit(selection.get(i)).getKind().isWorker() ? workersPage : soldiersPage;
-            }
+            chosen = selection.hasWorker(board) ? workersPage : soldiersPage;
         }
         else if (selection.size() == 1 && board.isBuilding(selection.get(0)))
         {
             final Building shown = board.getBuilding(selection.get(0));
-            chosen = shown.getSide() == side ? choose(shown) : null;
+            chosen = shown.getSide() == match.getPlayer() ? choose(shown) : null;
         }
         return chosen;
     }
@@ -453,26 +453,38 @@ final class Deck
      *
      * @param match The match.
      * @param selection The selection.
-     * @param side The side of the player.
      */
-    private void refresh(Match match, Selection selection, int side)
+    private void refresh(Match match, Selection selection)
     {
-        final Side own = match.getSide(side);
+        final Side own = match.getSide(match.getPlayer());
         if (root == workersPage)
         {
             carry.setEnabled(isCarrying(match.getBoard(), selection));
-            buildings[0].setEnabled(own.getShort(faction.getHall()) == 0);
-            buildings[1].setEnabled(own.getShort(faction.getFarm()) == 0);
-            buildings[2].setEnabled(own.getShort(faction.getBarracks()) == 0);
+            allow(buildings[0], own, faction.getHall(), true);
+            allow(buildings[1], own, faction.getFarm(), true);
+            allow(buildings[2], own, faction.getBarracks(), true);
         }
         else if (root == hallPage || root == barracksPage)
         {
             final Building shown = match.getBoard().getBuilding(selection.get(0));
             final boolean room = shown.getQueueSize() < Building.QUEUE;
-            trainees[0].setEnabled(room && own.getShort(faction.getWorker()) == 0);
-            trainees[1].setEnabled(room && own.getShort(faction.getMelee()) == 0);
-            trainees[2].setEnabled(room && own.getShort(faction.getDistant()) == 0);
+            allow(trainees[0], own, faction.getWorker(), room);
+            allow(trainees[1], own, faction.getMelee(), room);
+            allow(trainees[2], own, faction.getDistant(), room);
         }
+    }
+
+    /**
+     * Enables the button of a unit or a building when its side can have it.
+     *
+     * @param button The button.
+     * @param own The side of the player.
+     * @param kind The unit or the building.
+     * @param room {@code false} when the queue is full.
+     */
+    private static void allow(ImageButton button, Side own, Kind kind, boolean room)
+    {
+        button.setEnabled(room && own.getShort(kind) == 0);
     }
 
     /**

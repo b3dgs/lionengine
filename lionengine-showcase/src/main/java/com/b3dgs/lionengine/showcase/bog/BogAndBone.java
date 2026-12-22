@@ -51,8 +51,8 @@ public final class BogAndBone
     public static void main(String... arguments)
     {
         DesktopLauncher.launch(arguments,
-                               Game.WIDTH,
-                               Game.HEIGHT,
+                               Lens.FRAME_WIDTH,
+                               Lens.FRAME_HEIGHT,
                                TITLE,
                                GameIcon.load(Game.class),
                                (platform, renderer, log) -> Game.create(platform, renderer, System::nanoTime, log));

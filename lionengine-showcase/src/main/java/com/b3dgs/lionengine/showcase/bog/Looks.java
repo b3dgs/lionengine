@@ -107,6 +107,8 @@ final class Looks
     private static final int FIRST_KIND = 9;
     /** Rank of the icon of the mine. */
     private static final int MINE = FIRST_KIND + Kind.values().length;
+    /** Resources with an icon: gold, wood, food. */
+    private static final int RESOURCE_COUNT = 3;
     /** Icons a row of the image of the commands. */
     private static final int COLUMNS = 8;
     /** The icons of the commands, by rank. */
@@ -114,7 +116,7 @@ final class Looks
     /** The small icons of the units, by the ordinal of their kind. */
     private static final Icon[] SMALL = new Icon[Kind.values().length];
     /** The icons of the resources: gold, wood, food. */
-    private static final Icon[] RESOURCE_ICONS = new Icon[Tally.FOOD + 1];
+    private static final Icon[] RESOURCE_ICONS = new Icon[RESOURCE_COUNT];
 
     static
     {
@@ -211,7 +213,7 @@ final class Looks
         return texts(new UiTheme(font)).withPadding(0)
                                         .withFillColor(WidgetState.FOCUSED, HOVER)
                                         .withFillColor(WidgetState.PRESSED, PRESS)
-                                        .withGaugeColors(GAUGE_BACK, View.GREEN)
+                                        .withGaugeColors(GAUGE_BACK, Paint.GREEN)
                                         .withTooltipColor(TOOLTIP);
     }
 

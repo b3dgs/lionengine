@@ -113,7 +113,7 @@ final class LobbyTest
         final Transformable position = scene.getMatch().getBoard().getPosition(id);
         return new double[]
         {
-            Lens.X + lens.toViewX(position.getX()) + 0.5, Lens.Y + lens.toViewY(position.getY() + Selection.BODY)
+            Lens.X + lens.toViewX(position.getX()) + 0.5, Lens.Y + lens.toViewY(position.getY() + Picking.BODY)
         };
     }
 

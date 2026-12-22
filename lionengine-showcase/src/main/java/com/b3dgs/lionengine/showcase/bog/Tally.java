@@ -52,7 +52,7 @@ final class Tally
     /** Width of the time, in pixels. */
     private static final int TIME_WIDTH = 80;
     /** Right of the time, in pixels. */
-    private static final int TIME_RIGHT = Game.WIDTH - 4;
+    private static final int TIME_RIGHT = Lens.FRAME_WIDTH - 4;
     /** Height of a text, in pixels. */
     private static final int HEIGHT = 10;
     /** Seconds in a minute. */
@@ -72,15 +72,11 @@ final class Tally
     /** The texts, by group and resource. */
     private final Label[] texts = new Label[GROUPS * TIPS.length];
     /** The lines of the texts, by group and resource. */
-    private final StringBuilder[] lines = new StringBuilder[GROUPS * TIPS.length];
-    /** The values written, by group and resource: gold, wood, food used and provided packed. */
-    private final long[] written = new long[GROUPS * TIPS.length];
+    private final LiveText[] lines = new LiveText[GROUPS * TIPS.length];
     /** The time. */
     private final Label time;
     /** The line of the time. */
-    private final StringBuilder clock = new StringBuilder();
-    /** The seconds written. */
-    private int seconds = -1;
+    private final LiveText clock = new LiveText();
 
     /**
      * Adds the widgets of the bar to a page of the panel's screen.
@@ -101,15 +97,14 @@ final class Tally
                 icons[index].setTooltip(strings.get(TIPS[resource]));
                 icons[index].setBounds(left, TOP, Looks.RESOURCE, Looks.RESOURCE);
                 page.add(icons[index]);
-                lines[index] = new StringBuilder();
-                texts[index] = new Label("count" + index, lines[index]);
+                lines[index] = new LiveText();
+                texts[index] = new Label("count" + index, lines[index].getText());
                 texts[index].setBounds(left + GAP, TOP, TEXT_WIDTH, HEIGHT);
                 page.add(texts[index]);
-                written[index] = -1L;
             }
         }
         time = new Label("time", "");
-        time.setValueText(clock);
+        time.setValueText(clock.getText());
         time.setTooltip(strings.get("hud.time"));
         time.setBounds(TIME_RIGHT - TIME_WIDTH, TOP, TIME_WIDTH, HEIGHT);
         page.add(time);
@@ -135,17 +130,26 @@ final class Tally
             write(1, second);
         }
         final int now = (int) match;
-        if (now != seconds)
+        if (clock.change(now))
         {
-            seconds = now;
-            clock.setLength(0);
-            clock.append(now / MINUTE).append(':');
-            if (now % MINUTE < TEN)
-            {
-                clock.append('0');
-            }
-            clock.append(now % MINUTE);
+            appendTime(clock.getText(), now);
         }
+    }
+
+    /**
+     * Writes a time as minutes and seconds, {@code M:SS}.
+     *
+     * @param text The text written after its content.
+     * @param seconds The time, in seconds.
+     */
+    static void appendTime(StringBuilder text, int seconds)
+    {
+        text.append(seconds / MINUTE).append(':');
+        if (seconds % MINUTE < TEN)
+        {
+            text.append('0');
+        }
+        text.append(seconds % MINUTE);
     }
 
     /**
@@ -157,24 +161,26 @@ final class Tally
     private void write(int group, Side side)
     {
         final int first = group * TIPS.length;
-        if (written[first + GOLD] != side.getGold())
+        write(lines[first + GOLD], side.getGold());
+        write(lines[first + WOOD], side.getWood());
+        final LiveText food = lines[first + FOOD];
+        if (food.change((long) side.getFoodUsed() << Integer.SIZE | side.getFoodProvided()))
         {
-            written[first + GOLD] = side.getGold();
-            lines[first + GOLD].setLength(0);
-            lines[first + GOLD].append(side.getGold());
+            food.getText().append(side.getFoodUsed()).append(OVER).append(side.getFoodProvided());
         }
-        if (written[first + WOOD] != side.getWood())
+    }
+
+    /**
+     * Writes a count when it changed.
+     *
+     * @param line The line.
+     * @param count The count.
+     */
+    private static void write(LiveText line, int count)
+    {
+        if (line.change(count))
         {
-            written[first + WOOD] = side.getWood();
-            lines[first + WOOD].setLength(0);
-            lines[first + WOOD].append(side.getWood());
-        }
-        final long food = ((long) side.getFoodUsed() << Integer.SIZE) | side.getFoodProvided();
-        if (written[first + FOOD] != food)
-        {
-            written[first + FOOD] = food;
-            lines[first + FOOD].setLength(0);
-            lines[first + FOOD].append(side.getFoodUsed()).append(OVER).append(side.getFoodProvided());
+            line.getText().append(count);
         }
     }
 
@@ -187,7 +193,7 @@ final class Tally
      */
     CharSequence getText(int group, int resource)
     {
-        return lines[group * TIPS.length + resource];
+        return lines[group * TIPS.length + resource].getText();
     }
 
     /**
@@ -208,6 +214,6 @@ final class Tally
      */
     CharSequence getTime()
     {
-        return clock;
+        return clock.getText();
     }
 }

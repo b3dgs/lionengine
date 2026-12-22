@@ -338,7 +338,7 @@ final class Army
         final List<MineSpot> mines = level.getMines();
         if (scout == 0)
         {
-            final int other = Side.COUNT + 1 - side;
+            final int other = Side.other(side);
             final double half = Kind.GREAT_HUT.getSize() * HALF;
             targetX = level.getStartX(other) + half;
             targetY = level.getStartY(other) + half;

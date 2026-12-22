@@ -101,8 +101,7 @@ final class Director implements FollowLookup
     {
         for (int i = 0; i < events.getCount(); i++)
         {
-            final int kind = events.getKind(i);
-            if (kind >= Events.CLEAVER && kind <= Events.BOW)
+            if (Events.isFight(events.getKind(i)))
             {
                 sumX[current] += events.getX(i);
                 sumY[current] += events.getY(i);

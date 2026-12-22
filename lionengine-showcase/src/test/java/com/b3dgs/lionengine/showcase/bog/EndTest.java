@@ -225,7 +225,7 @@ final class EndTest
         harness = new Harness(false);
         final PlayScene scene = harness.startMatch();
         final Match match = scene.getMatch();
-        ruin(match, PlayScene.COMPUTER);
+        ruin(match, Match.COMPUTER);
         harness.frames(2);
         final Banner banner = scene.getBanner();
         assertTrue(banner.isShown());
@@ -254,7 +254,7 @@ final class EndTest
         assertEquals("SURRENDER", scene.getPause().getChosen());
         harness.tap(Key.ENTER);
         harness.frames(2);
-        assertEquals(PlayScene.COMPUTER, scene.getMatch().getResult());
+        assertEquals(Match.COMPUTER, scene.getMatch().getResult());
         assertEquals("DEFEAT", scene.getBanner().getTitle());
         assertEquals(Pointer.ARROW, scene.getCursor());
     }

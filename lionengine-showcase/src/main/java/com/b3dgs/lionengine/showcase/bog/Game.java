@@ -64,9 +64,9 @@ import com.b3dgs.lionengine.showcase.ShowcaseGame;
 public final class Game extends ShowcaseGame
 {
     /** Width of the logical frame, in pixels. */
-    public static final int WIDTH = 640;
+    public static final int WIDTH = Lens.FRAME_WIDTH;
     /** Height of the logical frame, in pixels. */
-    public static final int HEIGHT = 360;
+    public static final int HEIGHT = Lens.FRAME_HEIGHT;
 
     /** Name of the game: its package, the folder of its settings file. */
     private static final String NAME = "bog";

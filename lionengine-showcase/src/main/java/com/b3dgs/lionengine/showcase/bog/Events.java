@@ -243,6 +243,17 @@ final class Events
     }
 
     /**
+     * Tells whether an event is a blow or a shot.
+     *
+     * @param kind The kind of the event.
+     * @return {@code true} for a blow or a shot that leaves.
+     */
+    static boolean isFight(int kind)
+    {
+        return kind >= CLEAVER && kind <= BOW;
+    }
+
+    /**
      * Returns the key of the text of a message.
      *
      * @param kind The kind of a message ({@link #isMessage(int)}).

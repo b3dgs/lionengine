@@ -20,28 +20,23 @@ import java.util.Arrays;
 
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
-import com.b3dgs.lionengine.audio.LongSound;
-import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.MixerGroup;
 import com.b3dgs.lionengine.audio.ShortSound;
 import com.b3dgs.lionengine.audio.ShortSoundCache;
 import com.b3dgs.lionengine.audio.VariantSet;
 import com.b3dgs.lionengine.audio.VoicePolicy;
-import com.b3dgs.lionengine.audio.codec.ogg.OggVorbisDecoder;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The sounds of the game (ADR-0272, "Sounds", "Music"): the effects of the interface (a move and a choice in the menu,
  * back, an order refused, the alarm of an attack and the stingers of a victory and a defeat), the voices of each
- * faction when its units are selected and when they take an order, two variants each, and the music, the menu theme,
- * the march of a match with its battle layer started with it and faded in and out by the fights seen ({@link Drums}),
- * and the victory and defeat themes played once after the march faded out (ADR-0286), streamed from OGG Vorbis in the
- * music group.
+ * faction when its units are selected and when they take an order, two variants each, the sounds of the world and the
+ * {@link Music}.
  *
  * <p>
  * The shared {@code GameSounds} plays one effect a step and one music: the game has its own board. An effect is not
- * started again within {@value #REPEAT} s, so it plays at most once a step. The sounds of the world (batch 2,
+ * started again within {@value Noises#REPEAT} s, so it plays at most once a step. The sounds of the world (batch 2,
  * {@link Noises}) are positional, the listener at the middle of the view. The voices draw their variant from a
  * random source of the view, never from the rules. Without an audio backend the game plays silently: every call does
  * nothing.
@@ -69,16 +64,8 @@ final class Soundboard
     static final int JOINED = 8;
     /** A player left the lobby or the match (ADR-0288). */
     static final int LEFT = 9;
-    /** The music index of the victory or the defeat theme. */
-    static final int THEME = 3;
-    /** Time the march and its battle layer fade out at the end of a match, in seconds. */
-    static final double END_FADE = 1.0;
-    /** Least time between two starts of one effect, in seconds. */
-    static final double REPEAT = 0.1;
     /** Number of effects playing at once at most. */
     private static final int VOICE_COUNT = 12;
-    /** Extension of the music files. */
-    private static final String OGG = "ogg";
     /** Start of the key of a sound. */
     private static final String FOLDER = "sounds/";
     /** End of the key of an effect. */
@@ -96,21 +83,11 @@ final class Soundboard
     };
     /** Seed of the variants of the voices, the random source of the view. */
     private static final long SEED = 0x5B06L;
-    /** The menu theme. */
-    private static final ResourceKey MENU_THEME = new ResourceKey("sounds/music_menu.ogg");
-    /** The march of a match. */
-    private static final ResourceKey MARCH_KEY = new ResourceKey("sounds/music_march.ogg");
-    /** The battle layer of the march. */
-    private static final ResourceKey BATTLE_KEY = new ResourceKey("sounds/music_battle.ogg");
-    /** The victory theme. */
-    private static final ResourceKey VICTORY_KEY = new ResourceKey("sounds/victory.ogg");
-    /** The defeat theme. */
-    private static final ResourceKey DEFEAT_KEY = new ResourceKey("sounds/defeat.ogg");
 
     /** The short sounds. */
     private final ShortSoundCache cache;
-    /** The loader of the music. */
-    private final LongSoundLoader loader;
+    /** The music. */
+    private final Music music;
     /** The time of each effect and voice last started, in seconds of the board. */
     private final double[] played = new double[EFFECT_NAMES.length + VOICE_NAMES.length];
     /** Player of the sounds, {@code null} without backend. */
@@ -121,28 +98,6 @@ final class Soundboard
     private ShortSound[] voiceSounds;
     /** The voices, once attached. */
     private VariantSet[] voices;
-    /** The menu theme, once attached. */
-    private LongSound menu;
-    /** The march, once attached. */
-    private LongSound march;
-    /** The battle layer of the march. */
-    private LongSound battle;
-    /** The victory theme, once. */
-    private LongSound victory;
-    /** The defeat theme, once. */
-    private LongSound defeat;
-    /** The voice of the battle layer, {@link AudioBackend#NO_VOICE} if none. */
-    private int battleVoice = AudioBackend.NO_VOICE;
-    /** The theme to play once the march faded out, {@code null} if none. */
-    private LongSound pending;
-    /** Time before the theme plays, in seconds. */
-    private double delay;
-    /** When the battle layer sounds. */
-    private final Drums drums = Drums.create();
-    /** The music playing, {@code null} for none. */
-    private LongSound music;
-    /** The voice of the music playing. */
-    private int musicVoice;
     /** The sounds of the world, once attached. */
     private Noises noises;
     /** Time of the board, in seconds. */
@@ -156,8 +111,7 @@ final class Soundboard
     Soundboard(Resources resources)
     {
         cache = new ShortSoundCache(resources);
-        loader = new LongSoundLoader(resources);
-        loader.setDecoder(OGG, new OggVorbisDecoder());
+        music = new Music(resources);
         Arrays.fill(played, Double.NEGATIVE_INFINITY);
     }
 
@@ -173,6 +127,7 @@ final class Soundboard
         if (backend != null)
         {
             audio = new Audio(backend, VOICE_COUNT, VoicePolicy.STEAL);
+            music.attach(audio);
             effects = new ShortSound[EFFECT_NAMES.length];
             for (int i = 0; i < EFFECT_NAMES.length; i++)
             {
@@ -188,36 +143,6 @@ final class Soundboard
             }
             noises = Noises.load(cache, audio);
         }
-    }
-
-    /**
-     * Streams the music at its first play, on the runtime thread.
-     */
-    private void openMusic()
-    {
-        if (audio != null && menu == null)
-        {
-            menu = stream(MENU_THEME, true);
-            march = stream(MARCH_KEY, true);
-            battle = stream(BATTLE_KEY, true);
-            victory = stream(VICTORY_KEY, false);
-            defeat = stream(DEFEAT_KEY, false);
-        }
-    }
-
-    /**
-     * Streams a music, prepared to start at once.
-     *
-     * @param key The key of its OGG Vorbis file.
-     * @param looping Whether it loops.
-     * @return The music.
-     */
-    private LongSound stream(ResourceKey key, boolean looping)
-    {
-        final LongSound sound = loader.stream(key);
-        sound.setLooping(looping);
-        sound.prepare();
-        return sound;
     }
 
     /**
@@ -244,61 +169,23 @@ final class Soundboard
     void update(double seconds)
     {
         time += seconds;
-        if (pending != null)
-        {
-            delay -= seconds;
-            if (delay <= 0.0)
-            {
-                final LongSound theme = pending;
-                stopMusic();
-                music = theme;
-                musicVoice = audio.play(theme);
-            }
-        }
+        music.update(seconds);
     }
 
     /**
-     * Follows the fights seen in the view: the battle layer fades in while one is seen, out after a calm.
-     *
-     * @param seconds The step, in seconds.
-     * @param fight Whether a fight was seen at this step.
-     */
-    void hearFight(double seconds, boolean fight)
-    {
-        final int change = drums.update(seconds, fight);
-        if (audio != null && music == march && change != Drums.NONE)
-        {
-            if (change == Drums.RISE)
-            {
-                battle.fade(Audio.MAX_GAIN, Drums.FADE_IN);
-            }
-            else
-            {
-                battle.fade(Audio.MIN_GAIN, Drums.FADE_OUT);
-            }
-        }
-    }
-
-    /**
-     * Ends a match: its stinger at once, the march and its battle layer fading out in {@value #END_FADE} s, then the
-     * victory or the defeat theme once.
+     * Ends a match: its stinger at once, the march and its battle layer fading out in {@value Music#END_FADE} s, then
+     * the victory or the defeat theme once.
      *
      * @param won Whether the player won.
      */
     void end(boolean won)
     {
         play(won ? STINGER_VICTORY : STINGER_DEFEAT);
-        if (audio != null && music == march)
-        {
-            march.fade(Audio.MIN_GAIN, END_FADE);
-            battle.fade(Audio.MIN_GAIN, END_FADE);
-            pending = won ? victory : defeat;
-            delay = END_FADE;
-        }
+        music.end(won);
     }
 
     /**
-     * Plays an effect of the interface, unless it started less than {@value #REPEAT} s ago.
+     * Plays an effect of the interface, unless it started less than {@value Noises#REPEAT} s ago.
      *
      * @param effect The effect, such as {@link #MENU_MOVE}.
      */
@@ -311,7 +198,7 @@ final class Soundboard
     }
 
     /**
-     * Plays the voice of a faction, unless it started less than {@value #REPEAT} s ago.
+     * Plays the voice of a faction, unless it started less than {@value Noises#REPEAT} s ago.
      *
      * @param faction The faction.
      * @param order {@code true} for the voice of an order taken, {@code false} for a selection.
@@ -326,14 +213,14 @@ final class Soundboard
     }
 
     /**
-     * Tells whether a sound may start: it did not start within {@value #REPEAT} s, and takes the time if so.
+     * Tells whether a sound may start: it did not start within {@value Noises#REPEAT} s, and takes the time if so.
      *
      * @param index The index of the sound.
      * @return {@code true} if it may start.
      */
     private boolean isFree(int index)
     {
-        final boolean free = time - played[index] >= REPEAT;
+        final boolean free = time - played[index] >= Noises.REPEAT;
         if (free)
         {
             played[index] = time;
@@ -383,116 +270,13 @@ final class Soundboard
     }
 
     /**
-     * Plays the menu theme, the march stopped.
-     */
-    void playMenuMusic()
-    {
-        openMusic();
-        playMusic(menu);
-    }
-
-    /**
-     * Plays the march of a match with its battle layer, silent, started in the same step; the menu theme stopped.
-     */
-    void playMarch()
-    {
-        openMusic();
-        if (audio != null && music != march)
-        {
-            stopMusic();
-            music = march;
-            march.setGain(Audio.MAX_GAIN);
-            battle.setGain(Audio.MIN_GAIN);
-            drums.reset();
-            musicVoice = audio.play(march);
-            battleVoice = audio.play(battle);
-        }
-    }
-
-    /**
-     * Plays a music in a loop, the other one stopped; nothing if it already plays.
+     * Returns the music.
      *
-     * @param next The music.
+     * @return The music.
      */
-    private void playMusic(LongSound next)
+    Music getMusic()
     {
-        if (audio != null && music != next)
-        {
-            stopMusic();
-            music = next;
-            musicVoice = audio.play(next);
-        }
-    }
-
-    /**
-     * Stops the music that plays, the battle layer and the theme waiting.
-     */
-    private void stopMusic()
-    {
-        if (music != null)
-        {
-            audio.stop(musicVoice);
-        }
-        if (battleVoice != AudioBackend.NO_VOICE)
-        {
-            audio.stop(battleVoice);
-            battleVoice = AudioBackend.NO_VOICE;
-        }
-        pending = null;
-    }
-
-    /**
-     * Returns the music playing.
-     *
-     * @return {@code 1} for the menu theme, {@code 2} for the march, {@link #THEME} for the victory or the defeat
-     *         theme, {@code 0} for none or without a backend.
-     */
-    int getMusic()
-    {
-        final int index;
-        if (music == null)
-        {
-            index = 0;
-        }
-        else if (music == menu || music == march)
-        {
-            index = music == menu ? 1 : 2;
-        }
-        else
-        {
-            index = THEME;
-        }
-        return index;
-    }
-
-    /**
-     * Returns the voice of the march.
-     *
-     * @return The voice, {@link AudioBackend#NO_VOICE} while the march does not play.
-     */
-    int getMarchVoice()
-    {
-        return music == march ? musicVoice : AudioBackend.NO_VOICE;
-    }
-
-    /**
-     * Returns the voice of the battle layer.
-     *
-     * @return The voice, {@link AudioBackend#NO_VOICE} if none.
-     */
-    int getBattleVoice()
-    {
-        return battleVoice;
-    }
-
-    /**
-     * Returns the gain of the battle layer, the target of its fade.
-     *
-     * @return The gain, from {@code 0} to {@code 1}.
-     */
-    double getBattleGain()
-    {
-        return battle == null ? Audio.MIN_GAIN : battle.getGain();
+        return music;
     }
 
     /**
@@ -513,7 +297,7 @@ final class Soundboard
         if (audio != null)
         {
             noises.release();
-            releaseMusic();
+            music.release();
             for (final ShortSound effect : effects)
             {
                 effect.release();
@@ -522,21 +306,6 @@ final class Soundboard
             {
                 sound.release();
             }
-        }
-    }
-
-    /**
-     * Releases the music, if it was streamed.
-     */
-    private void releaseMusic()
-    {
-        if (menu != null)
-        {
-            menu.release();
-            march.release();
-            battle.release();
-            victory.release();
-            defeat.release();
         }
     }
 }

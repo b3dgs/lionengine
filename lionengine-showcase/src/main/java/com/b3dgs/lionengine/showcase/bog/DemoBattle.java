@@ -451,7 +451,7 @@ final class DemoBattle
                 chosen[count] = id;
                 count++;
             }
-            else if (isSoldier(unit, Side.COUNT + 1 - side))
+            else if (isSoldier(unit, Side.other(side)))
             {
                 x += board.getPosition(id).getX();
                 y += board.getPosition(id).getY();

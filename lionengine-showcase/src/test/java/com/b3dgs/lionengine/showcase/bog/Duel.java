@@ -106,7 +106,7 @@ final class Duel implements AutoCloseable
         host = Session.host(lan, getTime(), platform, hostFixtures.getMaps(), hostSettings, seed);
         guest = Session.join(lan, getTime(), guestFixtures.getMaps(), guestSettings, lan.getServer());
         until(() -> guest.isConnected() && guest.getSetup() != null && guest.getPlayer(2) != null
-                    && guest.getPlayer(2).hasProperty(Session.READY));
+                    && guest.getPlayer(2).hasProperty(Hosting.READY));
     }
 
     /**

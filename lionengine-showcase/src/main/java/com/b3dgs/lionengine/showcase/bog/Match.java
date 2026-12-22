@@ -47,6 +47,8 @@ final class Match
     static final int WORKERS = 4;
     /** The side of the player of a local match, the host of a network match. */
     static final int PLAYER = 1;
+    /** The side of the computer in a local match. */
+    static final int COMPUTER = 2;
     /** The middle of a cell. */
     private static final double HALF = 0.5;
 

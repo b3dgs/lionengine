@@ -49,9 +49,9 @@ final class Pause implements UiListener
     /** Color of the veil over the world. */
     private static final int VEIL = 0xA00A080E;
     /** Layer of the veil, over the world, under the texts. */
-    private static final int VEIL_LAYER = Assets.TEXT_LAYER - 2;
+    private static final int VEIL_LAYER = Paint.TEXT_LAYER - 2;
     /** Layer of the fills of the options, under their texts. */
-    private static final int MENU_LAYER = Assets.TEXT_LAYER - 1;
+    private static final int MENU_LAYER = Paint.TEXT_LAYER - 1;
 
     /** The game. */
     private final Game game;
@@ -83,15 +83,7 @@ final class Pause implements UiListener
         final MenuOption<Game> resume = MenuOption.action("option.resume", g -> g.getPlay().resume());
         final MenuOption<Game> surrender = MenuOption.action("option.surrender", g -> g.getPlay().surrender());
         rows = List.of(List.of(resume, surrender, MenuOption.action("option.quit", Game::showMenu)),
-                       List.of(resume, surrender, MenuOption.action("option.leave", g -> g.getPlay().leave())));
-    }
-
-    /**
-     * Shows the page, its first option chosen: creates its screen, on the runtime thread.
-     */
-    void show()
-    {
-        show(false);
+                       List.of(resume, surrender, MenuOption.action("option.leave", Game::showMenu)));
     }
 
     /**
@@ -105,9 +97,9 @@ final class Pause implements UiListener
         close();
         screen = new UiScreen(MenuUi.theme(game.getAssets().getFont(),
                                            LAYOUT.scale(),
-                                           MenuScene.BONE,
-                                           MenuScene.DIM,
-                                           MenuScene.EMBER),
+                                           Paint.BONE,
+                                           Paint.DIM,
+                                           Paint.EMBER),
                               game.getAssets().getCache(),
                               game.getTextures());
         pages = new MenuWidgets<>(game, screen, LAYOUT, LAYOUT.getTop(game.getAssets().getFont()), rows,
@@ -138,7 +130,7 @@ final class Pause implements UiListener
         shapes.color(VEIL).layer(VEIL_LAYER);
         shapes.fillRectangle(commands, Lens.X, Lens.Y, Lens.WIDTH, Lens.HEIGHT);
         final GameText text = game.getText();
-        text.drawCentered(game.getStrings().get(HEADING), Lens.X + Lens.WIDTH / 2.0, HEADING_Y, 2, MenuScene.EMBER);
+        text.drawCentered(game.getStrings().get(HEADING), Lens.X + Lens.WIDTH / 2.0, HEADING_Y, 2, Paint.EMBER);
         screen.render(commands, MENU_LAYER);
     }
 

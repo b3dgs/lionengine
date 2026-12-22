@@ -29,14 +29,14 @@ import java.util.Arrays;
  * workers sent to it (the others move); an own town hall, the workers carrying sent home (the others move); an own
  * site, the workers sent to help it (the others move). With an own building that trains selected, the right button sets
  * its rally point. <b>Commands</b> of the panel: the targeting of a move, a gather, an attack or an attack-move ({@link
- * #target(int)}), a building placed ({@link #place(Kind)}), the stop ({@link #stop(Match, Selection)}), the workers
- * carrying sent home ({@link #carry(Match, Selection)}), a unit trained, a site cancelled, a unit of a queue cancelled,
- * a move to a cell of the minimap. A targeting takes the next left click in the world: a move to its point, a gather of
- * the tree or mine under it, an attack of the unit or building under it, an attack-move to its point, a building placed
- * with its footprint under the pointer (the footprint of a building of {@code n} cells centered on the pointer); a
- * right click or {@code ESC} leaves it. The orders go to the match, applied at its next step, and are checked there.
- * Played by touch, a tap of a finger on the world gives the order of a targeting, else of the right button
- * ({@link #tap(Match, Selection, double, double)}, ADR-0290); no rally point is set by touch.
+ * #target(int)}), a building placed ({@link #startPlacing(Kind)}), the stop ({@link #stop(Match, Selection)}), the
+ * workers carrying sent home ({@link #carry(Match, Selection)}), a unit trained, a site cancelled, a unit of a queue
+ * cancelled, a move to a cell of the minimap. A targeting takes the next left click in the world: a move to its point,
+ * a gather of the tree or mine under it, an attack of the unit or building under it, an attack-move to its point, a
+ * building placed with its footprint under the pointer (the footprint of a building of {@code n} cells centered on the
+ * pointer); a right click or {@code ESC} leaves it. The orders go to the match, applied at its next step, and are
+ * checked there. Played by touch, a tap of a finger on the world gives the order of a targeting, else of the right
+ * button ({@link #tap(Match, Selection, double, double)}, ADR-0290); no rally point is set by touch.
  * </p>
  */
 final class Commands
@@ -56,10 +56,12 @@ final class Commands
     /** The middle of a cell. */
     private static final double HALF = 0.5;
 
-    /** The side of the player. */
-    private int side;
-    /** The point under the pointer at the step. */
-    private final Point point = new Point();
+    /** The horizontal coordinate of the point under the pointer at the step, in meters. */
+    private double pointX;
+    /** The vertical coordinate of the point under the pointer at the step, in meters. */
+    private double pointY;
+    /** {@code true} if the pointer is over the world at the step. */
+    private boolean world;
     /** The mode. */
     private int mode;
     /** The building placed in the mode {@link #PLACE}. */
@@ -68,23 +70,11 @@ final class Commands
     private boolean given;
 
     /**
-     * Creates the commands of a player.
-     *
-     * @param side The side of the player.
+     * Creates the commands of the player.
      */
-    Commands(int side)
+    Commands()
     {
-        this.side = side;
-    }
-
-    /**
-     * Sets the side of the player, at the start of a match: its own side in network play (ADR-0288).
-     *
-     * @param number The side.
-     */
-    void setSide(int number)
-    {
-        side = number;
+        super();
     }
 
     /**
@@ -125,23 +115,25 @@ final class Commands
     {
         final double x = controls.getPointerX();
         final double y = controls.getPointerY();
-        point.set(lens.toWorldX(x), lens.toWorldY(y), free && controls.isPointerInside() && Lens.isInside(x, y));
+        pointX = lens.toWorldX(x);
+        pointY = lens.toWorldY(y);
+        world = free && controls.isPointerInside() && Lens.isInside(x, y);
         if (isTargeting())
         {
-            target(match, selection, controls, point);
+            target(match, selection, controls);
         }
         else if (selection.isCommanding())
         {
-            if (point.world() && controls.wasPressed(Controls.COMMAND))
+            if (world && controls.wasPressed(Controls.COMMAND))
             {
-                right(match, selection.getOwnUnits(), point);
+                right(match, selection.getOwnUnits());
                 given = true;
             }
         }
         else
         {
             mode = NONE;
-            rally(match, selection, controls, point);
+            rally(match, selection, controls);
         }
     }
 
@@ -151,44 +143,43 @@ final class Commands
      * @param match The match.
      * @param selection The selection.
      * @param controls The input.
-     * @param point The point under the pointer.
      */
-    private void target(Match match, Selection selection, Controls controls, Point point)
+    private void target(Match match, Selection selection, Controls controls)
     {
         if (controls.wasPressed(Controls.COMMAND) || !selection.isCommanding())
         {
             mode = NONE;
         }
-        else if (point.world() && controls.wasPressed(Controls.CLICK))
+        else if (world && controls.wasPressed(Controls.CLICK))
         {
-            aim(match, selection, point);
+            aim(match, selection);
         }
     }
 
     /**
-     * Gives the order of a targeting at a point of the world, and leaves the targeting.
+     * Gives the order of a targeting at the point of the step, and leaves the targeting.
      *
      * @param match The match.
      * @param selection The selection, with own units.
-     * @param point The point.
      */
-    private void aim(Match match, Selection selection, Point point)
+    private void aim(Match match, Selection selection)
     {
+        final int side = match.getPlayer();
         final long[] units = selection.getOwnUnits();
         switch (mode)
         {
-            case MOVE -> match.give(new Order(OrderType.MOVE, side, units, point.x(), point.y()));
-            case GATHER -> gather(match, workers(match, units, true), point);
+            case MOVE -> match.give(new Order(OrderType.MOVE, side, units, pointX, pointY));
+            case GATHER -> gather(match, workers(match, units, true));
             case ATTACK -> match.give(Order.toward(OrderType.ATTACK,
                                                    side,
                                                    units,
-                                                   Selection.pick(match, side, point.x(), point.y())));
-            case ADVANCE -> match.give(new Order(OrderType.ATTACK_MOVE, side, units, point.x(), point.y()));
+                                                   Picking.pick(match, pointX, pointY)));
+            case ADVANCE -> match.give(new Order(OrderType.ATTACK_MOVE, side, units, pointX, pointY));
             default -> match.give(Order.build(side,
                                               workers(match, units, true),
                                               placing,
-                                              footprintX(placing, point.x()),
-                                              footprintY(placing, point.y())));
+                                              footprintX(placing, pointX),
+                                              footprintY(placing, pointY)));
         }
         mode = NONE;
         given = true;
@@ -205,18 +196,20 @@ final class Commands
      */
     void tap(Match match, Selection selection, double x, double y)
     {
-        point.set(x, y, true);
+        pointX = x;
+        pointY = y;
+        world = true;
         if (!selection.isCommanding())
         {
             mode = NONE;
         }
         else if (isTargeting())
         {
-            aim(match, selection, point);
+            aim(match, selection);
         }
         else
         {
-            right(match, selection.getOwnUnits(), point);
+            right(match, selection.getOwnUnits());
             given = true;
         }
     }
@@ -250,7 +243,7 @@ final class Commands
      */
     void stop(Match match, Selection selection)
     {
-        match.give(new Order(OrderType.STOP, side, selection.getOwnUnits(), 0.0, 0.0));
+        match.give(new Order(OrderType.STOP, match.getPlayer(), selection.getOwnUnits(), 0.0, 0.0));
         given = true;
     }
 
@@ -262,7 +255,8 @@ final class Commands
      */
     void carry(Match match, Selection selection)
     {
-        match.give(new Order(OrderType.RETURN, side, workers(match, selection.getOwnUnits(), true), 0.0, 0.0));
+        final long[] workers = workers(match, selection.getOwnUnits(), true);
+        match.give(new Order(OrderType.RETURN, match.getPlayer(), workers, 0.0, 0.0));
         given = true;
     }
 
@@ -278,7 +272,7 @@ final class Commands
     {
         if (selection.isCommanding())
         {
-            match.give(new Order(OrderType.MOVE, side, selection.getOwnUnits(), x, y));
+            match.give(new Order(OrderType.MOVE, match.getPlayer(), selection.getOwnUnits(), x, y));
             given = true;
         }
     }
@@ -292,7 +286,7 @@ final class Commands
      */
     void train(Match match, long building, Kind kind)
     {
-        match.give(Order.of(OrderType.TRAIN, side, building, kind, 0.0, 0.0));
+        match.give(Order.of(OrderType.TRAIN, match.getPlayer(), building, kind, 0.0, 0.0));
     }
 
     /**
@@ -304,7 +298,7 @@ final class Commands
      */
     void cancelTrain(Match match, long building, int slot)
     {
-        match.give(Order.of(OrderType.CANCEL_TRAIN, side, building, null, slot, 0.0));
+        match.give(Order.of(OrderType.CANCEL_TRAIN, match.getPlayer(), building, null, slot, 0.0));
     }
 
     /**
@@ -315,7 +309,7 @@ final class Commands
      */
     void cancelSite(Match match, long site)
     {
-        match.give(Order.of(OrderType.CANCEL_BUILD, side, site, null, 0.0, 0.0));
+        match.give(Order.of(OrderType.CANCEL_BUILD, match.getPlayer(), site, null, 0.0, 0.0));
     }
 
     /**
@@ -323,37 +317,37 @@ final class Commands
      *
      * @param match The match.
      * @param units The own units selected.
-     * @param point The point under the pointer.
      */
-    private void right(Match match, long[] units, Point point)
+    private void right(Match match, long[] units)
     {
+        final int side = match.getPlayer();
         final Board board = match.getBoard();
-        final long id = Selection.pick(match, side, point.x(), point.y());
+        final long id = Picking.pick(match, pointX, pointY);
         final long[] workers = workers(match, units, true);
         final long[] others = workers(match, units, false);
-        final boolean tree = id == Selection.NONE && isTree(match, point);
-        if (isEnemy(board, id))
+        final boolean tree = id == Board.NONE && isTree(match);
+        if (isEnemy(match, id))
         {
             match.give(Order.toward(OrderType.ATTACK, side, units, id));
         }
         else if (workers.length > 0 && (tree || board.isMine(id)))
         {
-            gather(match, workers, point);
-            move(match, others, point);
+            gather(match, workers);
+            move(match, others);
         }
-        else if (workers.length > 0 && isOwnSite(board, id))
+        else if (workers.length > 0 && isOwnSite(match, id))
         {
             match.give(Order.toward(OrderType.BUILD, side, workers, id));
-            move(match, others, point);
+            move(match, others);
         }
-        else if (workers.length > 0 && isOwnHome(board, id))
+        else if (workers.length > 0 && isOwnHome(match, id))
         {
             match.give(new Order(OrderType.RETURN, side, workers, 0.0, 0.0));
-            move(match, others, point);
+            move(match, others);
         }
         else
         {
-            move(match, units, point);
+            move(match, units);
         }
     }
 
@@ -363,52 +357,49 @@ final class Commands
      * @param match The match.
      * @param selection The selection.
      * @param controls The input.
-     * @param point The point under the pointer.
      */
-    private void rally(Match match, Selection selection, Controls controls, Point point)
+    private void rally(Match match, Selection selection, Controls controls)
     {
-        final long id = selection.size() == 1 ? selection.get(0) : Selection.NONE;
+        final long id = selection.size() == 1 ? selection.get(0) : Board.NONE;
         final Board board = match.getBoard();
-        final boolean own = id != Selection.NONE && board.isBuilding(id) && board.getBuilding(id).getSide() == side;
-        if (own && board.getBuilding(id).getKind().isTraining() && point.world()
+        final boolean own = id != Board.NONE && board.isBuilding(id) && board.getSideOf(id) == match.getPlayer();
+        if (own && board.getBuilding(id).getKind().isTraining() && world
             && controls.wasPressed(Controls.COMMAND))
         {
-            match.give(Order.of(OrderType.RALLY, side, id, null, point.x(), point.y()));
+            match.give(Order.of(OrderType.RALLY, match.getPlayer(), id, null, pointX, pointY));
         }
     }
 
     /**
-     * Gives workers the gather of what is under a point: the mine there, or the tree of its cell.
+     * Gives workers the gather of what is under the point: the mine there, or the tree of its cell.
      *
      * @param match The match.
      * @param workers The workers.
-     * @param point The point.
      */
-    private void gather(Match match, long[] workers, Point point)
+    private void gather(Match match, long[] workers)
     {
-        final long id = Selection.pick(match, side, point.x(), point.y());
+        final long id = Picking.pick(match, pointX, pointY);
         if (match.getBoard().isMine(id))
         {
-            match.give(Order.toward(OrderType.GATHER, side, workers, id));
+            match.give(Order.toward(OrderType.GATHER, match.getPlayer(), workers, id));
         }
         else
         {
-            match.give(new Order(OrderType.GATHER, side, workers, point.x(), point.y()));
+            match.give(new Order(OrderType.GATHER, match.getPlayer(), workers, pointX, pointY));
         }
     }
 
     /**
-     * Gives units a move to a point, when there are units.
+     * Gives units a move to the point, when there are units.
      *
      * @param match The match.
      * @param units The units.
-     * @param point The point.
      */
-    private void move(Match match, long[] units, Point point)
+    private void move(Match match, long[] units)
     {
         if (units.length > 0)
         {
-            match.give(new Order(OrderType.MOVE, side, units, point.x(), point.y()));
+            match.give(new Order(OrderType.MOVE, match.getPlayer(), units, pointX, pointY));
         }
     }
 
@@ -436,54 +427,55 @@ final class Commands
     }
 
     /**
-     * Tells whether a point is on a tree with wood.
+     * Tells whether the point is on a tree with wood.
      *
      * @param match The match.
-     * @param point The point.
      * @return {@code true} if on a tree.
      */
-    static boolean isTree(Match match, Point point)
+    private boolean isTree(Match match)
     {
-        return match.getRealm().getWoods().isTree((int) Math.floor(point.x()), (int) Math.floor(point.y()));
+        return match.getRealm().getWoods().isTree((int) Math.floor(pointX), (int) Math.floor(pointY));
     }
 
     /**
      * Tells whether an object is a unit or a building of another side.
      *
-     * @param board The objects.
-     * @param id The object, {@link Selection#NONE} for none.
+     * @param match The match.
+     * @param id The object, {@link Board#NONE} for none.
      * @return {@code true} if an enemy.
      */
-    boolean isEnemy(Board board, long id)
+    private static boolean isEnemy(Match match, long id)
     {
-        final boolean unit = id != Selection.NONE && board.isUnit(id);
-        final boolean building = id != Selection.NONE && board.isBuilding(id);
-        return unit && board.getUnit(id).getSide() != side || building && board.getBuilding(id).getSide() != side;
+        final Board board = match.getBoard();
+        return id != Board.NONE && (board.isUnit(id) || board.isBuilding(id))
+               && board.getSideOf(id) != match.getPlayer();
     }
 
     /**
-     * Tells whether an object is a site of the side.
+     * Tells whether an object is a site of the player.
      *
-     * @param board The objects.
-     * @param id The object, {@link Selection#NONE} for none.
+     * @param match The match.
+     * @param id The object, {@link Board#NONE} for none.
      * @return {@code true} if an own site.
      */
-    boolean isOwnSite(Board board, long id)
+    static boolean isOwnSite(Match match, long id)
     {
-        final boolean building = id != Selection.NONE && board.isBuilding(id);
-        return building && board.getBuilding(id).getSide() == side && board.getBuilding(id).getStage() == Building.SITE;
+        final Board board = match.getBoard();
+        return id != Board.NONE && board.isBuilding(id) && board.getSideOf(id) == match.getPlayer()
+               && board.getBuilding(id).getStage() == Building.SITE;
     }
 
     /**
      * Tells whether an object is a complete town hall of the player.
      *
-     * @param board The objects.
+     * @param match The match.
      * @param id The object.
      * @return {@code true} if an own home.
      */
-    private boolean isOwnHome(Board board, long id)
+    private static boolean isOwnHome(Match match, long id)
     {
-        return id != Selection.NONE && board.isBuilding(id) && Fields.isHome(board.getBuilding(id), side);
+        final Board board = match.getBoard();
+        return id != Board.NONE && board.isBuilding(id) && Fields.isHome(board.getBuilding(id), match.getPlayer());
     }
 
     /**
@@ -538,70 +530,5 @@ final class Commands
     Kind getPlacing()
     {
         return mode == PLACE ? placing : null;
-    }
-
-    /**
-     * The point of the world under the pointer at a step.
-     */
-    static final class Point
-    {
-        /** The horizontal coordinate, in meters. */
-        private double x;
-        /** The vertical coordinate, in meters. */
-        private double y;
-        /** {@code true} if the pointer is over the world. */
-        private boolean world;
-
-        /**
-         * Creates a point.
-         */
-        Point()
-        {
-            super();
-        }
-
-        /**
-         * Sets the point.
-         *
-         * @param px The horizontal coordinate, in meters.
-         * @param py The vertical coordinate, in meters.
-         * @param over {@code true} if the pointer is over the world.
-         */
-        void set(double px, double py, boolean over)
-        {
-            x = px;
-            y = py;
-            world = over;
-        }
-
-        /**
-         * Returns the horizontal coordinate.
-         *
-         * @return The coordinate, in meters.
-         */
-        double x()
-        {
-            return x;
-        }
-
-        /**
-         * Returns the vertical coordinate.
-         *
-         * @return The coordinate, in meters.
-         */
-        double y()
-        {
-            return y;
-        }
-
-        /**
-         * Tells whether the pointer is over the world.
-         *
-         * @return {@code true} if over the world.
-         */
-        boolean world()
-        {
-            return world;
-        }
     }
 }

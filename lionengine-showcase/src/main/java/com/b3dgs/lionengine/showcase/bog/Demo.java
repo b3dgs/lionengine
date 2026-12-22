@@ -110,10 +110,10 @@ final class Demo
     Match open(Level level, Faction first, long seed, Settings settings)
     {
         final Match match = new Match(level, first, first.getOther(), seed, on ? Fog.OFF : settings.getFog());
-        match.getRivals().add(PlayScene.COMPUTER, settings.getComputer());
+        match.getRivals().add(Match.COMPUTER, settings.getComputer());
         if (on)
         {
-            match.getRivals().add(PlayScene.PLAYER, settings.getComputer());
+            match.getRivals().add(Match.PLAYER, settings.getComputer());
             battle.setup(match, seed);
         }
         return match;
