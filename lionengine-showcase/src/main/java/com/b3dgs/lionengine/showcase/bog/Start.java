@@ -53,7 +53,7 @@ public record Start(Setup setup, Faction first, Faction second, int tick, int ep
      * @param side The side, {@code 1} or {@code 2}.
      * @return Its faction.
      */
-    public Faction getFaction(int side)
+    Faction getFaction(int side)
     {
         return side == 1 ? first : second;
     }

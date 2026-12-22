@@ -70,13 +70,13 @@ public final class Side
     /** Statistic: the units of another side slain. */
     public static final int SLAIN = 2;
     /** Statistic: the buildings built. */
-    public static final int BUILT = 3;
+    static final int BUILT = 3;
     /** Statistic: the buildings lost. */
-    public static final int RAZED = 4;
+    static final int RAZED = 4;
     /** Statistic: the gold gathered. */
-    public static final int GOLD_GATHERED = 5;
+    static final int GOLD_GATHERED = 5;
     /** Statistic: the wood gathered. */
-    public static final int WOOD_GATHERED = 6;
+    static final int WOOD_GATHERED = 6;
     /** Number of statistics. */
     public static final int STATISTICS = 7;
 
@@ -257,7 +257,7 @@ public final class Side
      *
      * @param amount The wood, positive.
      */
-    public void addWood(int amount)
+    void addWood(int amount)
     {
         wood += amount;
         counts[WOOD_GATHERED] += amount;
@@ -327,7 +327,7 @@ public final class Side
      *
      * @return {@code true} if defeated.
      */
-    public boolean isDefeated()
+    boolean isDefeated()
     {
         return defeated;
     }

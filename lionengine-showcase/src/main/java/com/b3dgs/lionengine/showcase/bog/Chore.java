@@ -35,9 +35,9 @@ public final class Chore
     /** Phase: working beside the target. */
     public static final int WORK = 1;
     /** Phase: inside a mine. */
-    public static final int INSIDE = 2;
+    static final int INSIDE = 2;
     /** Action shown: none (idle or walking). */
-    public static final int NONE = 0;
+    static final int NONE = 0;
     /** Action shown: striking a tree. */
     public static final int STRIKE = 1;
     /** Action shown: hammering a site. */

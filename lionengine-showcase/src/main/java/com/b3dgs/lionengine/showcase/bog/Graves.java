@@ -121,7 +121,7 @@ public final class Graves
      *
      * @param id The building, standing.
      */
-    public void fall(long id)
+    void fall(long id)
     {
         final Building building = board.getBuilding(id);
         final int across = building.getKind().getSize();

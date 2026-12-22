@@ -161,7 +161,7 @@ public final class Realm
      *
      * @return The fields.
      */
-    public Fields getFields()
+    Fields getFields()
     {
         return fields;
     }
@@ -171,7 +171,7 @@ public final class Realm
      *
      * @return The sites.
      */
-    public Sites getSites()
+    Sites getSites()
     {
         return sites;
     }

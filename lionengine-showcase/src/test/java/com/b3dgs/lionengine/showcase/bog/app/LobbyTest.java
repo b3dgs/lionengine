@@ -16,10 +16,12 @@
  */
 package com.b3dgs.lionengine.showcase.bog.app;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
@@ -40,7 +42,8 @@ import com.b3dgs.lionengine.traits.Transformable;
 /**
  * Network play through the menus of two games on a loopback network (ADR-0272, "Network play"; ADR-0288): a host and
  * a player joined by address, the lobby, the start, a unit moved, the chat, the pause page that does not stop the
- * match, and a player leaving; the typed lines offered only with a hardware keyboard (ADR-0291 decision 5, ADR-0296).
+ * match, and a player leaving; the typed lines offered only with a hardware keyboard (ADR-0291 decision 5, ADR-0296);
+ * the addresses typed.
  */
 final class LobbyTest
 {
@@ -382,5 +385,27 @@ final class LobbyTest
         assertEquals("HI", chat.getTypist().getText());
         host.tap(Key.ESCAPE);
         assertFalse(chat.getTypist().isOpen());
+    }
+
+    /**
+     * An address typed: a host alone on the default port, a host and a port, an IPv6 literal in brackets with a port;
+     * a host name refused.
+     */
+    @Test
+    void testAddress()
+    {
+        assertEquals(UdpTransport.DEFAULT_PORT, Lobby.parse("192.168.1.5").getPort());
+        assertEquals("192.168.1.5", Lobby.parse("192.168.1.5").getHost());
+        assertEquals(20_000, Lobby.parse("10.0.0.2:20000").getPort());
+        assertEquals(20_001, Lobby.parse("[::1]:20001").getPort());
+        assertEquals(UdpTransport.DEFAULT_PORT, Lobby.parse("::1").getPort());
+        assertArrayEquals(new int[]
+        {
+            UdpTransport.DEFAULT_PORT
+        }, new int[]
+        {
+            Lobby.parse("[::1]").getPort()
+        });
+        assertThrows(IllegalArgumentException.class, () -> Lobby.parse("BAD"));
     }
 }

@@ -42,9 +42,9 @@ import com.b3dgs.lionengine.network.NetWriter;
 public final class Events
 {
     /** The message type, registered after the replication of the schema on both sides. */
-    public static final MessageType<Events> TYPE = new MessageType<>("bog:events", Delivery.UNRELIABLE, new Codec());
+    static final MessageType<Events> TYPE = new MessageType<>("bog:events", Delivery.UNRELIABLE, new Codec());
     /** The most events of a step sent, within one datagram. */
-    public static final int MAX_SENT = 64;
+    static final int MAX_SENT = 64;
 
     /** An order refused: nothing changed (a sound and, with a message event, a text for its side). */
     public static final int REFUSED = 0;
@@ -108,7 +108,7 @@ public final class Events
     /** Message: a training waits for food. */
     static final int NOT_ENOUGH_FOOD = NOT_ENOUGH_WOOD + 1;
     /** Message: a footprint that cannot be built. */
-    public static final int CANNOT_BUILD = NOT_ENOUGH_FOOD + 1;
+    static final int CANNOT_BUILD = NOT_ENOUGH_FOOD + 1;
     /** Message: a site cancelled after waiting for its footprint. */
     static final int IN_THE_WAY = CANNOT_BUILD + 1;
     /** Message: a mine with workers inside caved in. */
@@ -271,7 +271,7 @@ public final class Events
      *
      * @param other The events added.
      */
-    public void addAll(Events other)
+    void addAll(Events other)
     {
         for (int i = 0; i < other.count; i++)
         {

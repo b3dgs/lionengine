@@ -29,10 +29,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * A match of the tests of the economy, headless: Mire Crossing between the goblins (side 1) and the skeletons (side
  * 2), stepped by the tests, the events of every step kept with their step.
  */
-public final class Rules implements AutoCloseable
+final class Rules implements AutoCloseable
 {
     /** Most steps a wait runs: five minutes of the match. */
-    public static final int LONG = 18_000;
+    static final int LONG = 18_000;
     /** The neighbours of a cell, north first, clockwise. */
     private static final int[] NEIGHBOURS =
     {

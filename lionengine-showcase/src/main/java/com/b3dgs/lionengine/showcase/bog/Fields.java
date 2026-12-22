@@ -145,7 +145,7 @@ public final class Fields
      * @param side The side, {@code 1} or {@code 2}.
      * @return The field.
      */
-    public CostField getTrees(int side)
+    CostField getTrees(int side)
     {
         final int index = side - 1;
         final boolean moved = treeRevisions[index] != ground.getRevision();

@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
+import com.b3dgs.lionengine.ecs.Query;
+
 /**
  * A match on the open field of the skirmishes for the tests of the fights, the sight and the end ({@link Skirmish}):
  * grass everywhere, the town halls at {@code (2, 2)} and {@code (59, 59)} with their four workers, no mine; the events
@@ -44,6 +46,34 @@ public final class Arena implements AutoCloseable
     public Arena(Fog fog)
     {
         match = skirmish.open(fog);
+    }
+
+    /**
+     * Brings down every building of a side and kills its workers, outside a step.
+     *
+     * @param match The match.
+     * @param side The side.
+     */
+    public static void ruin(Match match, int side)
+    {
+        final Board board = match.getBoard();
+        final Query buildings = board.getBuildings();
+        for (int i = 0; i < buildings.getCount(); i++)
+        {
+            if (board.getBuilding(buildings.getId(i)).getSide() == side)
+            {
+                match.getRealm().getGraves().fall(buildings.getId(i));
+            }
+        }
+        final Query units = board.getUnits();
+        for (int i = 0; i < units.getCount(); i++)
+        {
+            final Unit unit = board.getUnit(units.getId(i));
+            if (unit.getSide() == side && unit.getKind().isWorker())
+            {
+                match.getRealm().getGraves().kill(units.getId(i), Side.COUNT + 1 - side);
+            }
+        }
     }
 
     /**
@@ -108,7 +138,7 @@ public final class Arena implements AutoCloseable
      * @param x The horizontal coordinate of its point, in meters.
      * @param y The vertical coordinate of its point, in meters.
      */
-    public void order(OrderType type, int side, long[] units, double x, double y)
+    void order(OrderType type, int side, long[] units, double x, double y)
     {
         match.give(new Order(type, side, units, x, y));
     }
@@ -120,7 +150,7 @@ public final class Arena implements AutoCloseable
      * @param units Its units.
      * @param target Its target.
      */
-    public void attack(int side, long[] units, long target)
+    void attack(int side, long[] units, long target)
     {
         match.give(Order.toward(OrderType.ATTACK, side, units, target));
     }
@@ -128,7 +158,7 @@ public final class Arena implements AutoCloseable
     /**
      * Runs a step, its events kept.
      */
-    public void step()
+    void step()
     {
         match.update(Fixtures.STEP);
         step++;
@@ -159,7 +189,7 @@ public final class Arena implements AutoCloseable
      * @param most The most steps.
      * @return {@code true} if it held.
      */
-    public boolean until(BooleanSupplier condition, int most)
+    boolean until(BooleanSupplier condition, int most)
     {
         boolean held = condition.getAsBoolean();
         for (int i = 0; i < most && !held; i++)
@@ -176,7 +206,7 @@ public final class Arena implements AutoCloseable
      * @param kind The kind.
      * @return The events.
      */
-    public List<Rules.Seen> seen(int kind)
+    List<Rules.Seen> seen(int kind)
     {
         final List<Rules.Seen> found = new ArrayList<>();
         for (final Rules.Seen event : seen)

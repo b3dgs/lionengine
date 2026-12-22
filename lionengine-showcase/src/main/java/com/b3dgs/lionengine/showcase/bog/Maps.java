@@ -173,7 +173,7 @@ public final class Maps
      * @param seed The seed.
      * @return The level; {@code null} if no map passed its checks.
      */
-    public Level createRandom(long seed)
+    Level createRandom(long seed)
     {
         return RandomMap.create(played, seed);
     }

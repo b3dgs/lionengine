@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.showcase.bog.app;
+package com.b3dgs.lionengine.showcase.bog;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,20 +30,12 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.ecs.Query;
-import com.b3dgs.lionengine.showcase.bog.Faction;
-import com.b3dgs.lionengine.showcase.bog.Fixtures;
-import com.b3dgs.lionengine.showcase.bog.Fog;
-import com.b3dgs.lionengine.showcase.bog.Level;
-import com.b3dgs.lionengine.showcase.bog.MapChoice;
-import com.b3dgs.lionengine.showcase.bog.Maps;
-import com.b3dgs.lionengine.showcase.bog.Match;
-import com.b3dgs.lionengine.showcase.bog.Side;
-import com.b3dgs.lionengine.showcase.bog.Skill;
 
 /**
  * Measures the time of a step of the rules over a hard demo of ten minutes (ADR-0272, "Performance", ADR-0287
- * decision 13): the map and the factions drawn as the demo of the game draws them, two hard computer players, the fog
+ * decision 13): a random map and the factions drawn from the seed as the demo of the game draws them, two hard computer players, the fog
  * off; each step timed, the median, the 99th percentile and the largest written to
  * {@value #REPORT} and logged, with the units and buildings of each side at the end. Recorded, not a gate (the page
  * names 2 ms as the median of a match of 80 units and 20 buildings a side): tagged {@value #TAG}, outside the default
@@ -77,16 +69,9 @@ final class StepBenchmarkTest
         final String sides;
         try (Fixtures fixtures = new Fixtures())
         {
-            final Demo demo = Demo.create();
-            final MapChoice choice = demo.draw(SEED);
-            final Maps maps = fixtures.getMaps();
-            final Level level = switch (choice)
-            {
-                case BARROWS -> maps.play(maps.getBarrows());
-                case RANDOM -> maps.createRandom(SEED);
-                default -> maps.play(maps.getCrossing());
-            };
-            final Faction first = demo.getFirst();
+            final boolean goblins = new RandomSource(SEED).nextBoolean();
+            final Faction first = goblins ? Faction.GOBLINS : Faction.SKELETONS;
+            final Level level = fixtures.getMaps().createRandom(SEED);
             final Match match = new Match(level, first, first.getOther(), SEED, Fog.OFF);
             match.getRivals().add(1, Skill.HARD);
             match.getRivals().add(2, Skill.HARD);
@@ -96,7 +81,7 @@ final class StepBenchmarkTest
                 match.update(Fixtures.STEP);
                 times[step] = System.nanoTime() - start;
             }
-            sides = describe(match, choice);
+            sides = describe(match, MapChoice.RANDOM);
             match.close();
         }
         final long[] sorted = times.clone();

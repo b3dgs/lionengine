@@ -32,10 +32,8 @@ import com.b3dgs.lionengine.ecs.Query;
  * nothing. A complete building provides its food (counted by {@link Economy}); a complete town hall is a home of its
  * side ({@link Fields}).
  * </p>
- *
- * @since 11.0.0
  */
-public final class Sites
+final class Sites
 {
     /** The cells around a mine footprint that cannot be built. */
     static final int MINE_MARGIN = 1;
@@ -233,7 +231,7 @@ public final class Sites
      * @param y The row of the bottom-left cell of the footprint.
      * @return The building planned.
      */
-    public long plan(Kind kind, int side, int x, int y)
+    long plan(Kind kind, int side, int x, int y)
     {
         final long id = board.planBuilding(kind, side, x, y);
         final int index = freshCount * STRIDE;
@@ -256,7 +254,7 @@ public final class Sites
      *
      * @param id The building planned.
      */
-    public void start(long id)
+    void start(long id)
     {
         final Building building = board.getBuilding(id);
         ground.occupy(building.getCellX(), building.getCellY(), building.getKind().getSize(), true);

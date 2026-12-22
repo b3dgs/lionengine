@@ -44,7 +44,7 @@ public final class Sight implements GameSystem
     /** Steps between two updates. */
     public static final int PERIOD = 6;
     /** Sight of a site, in cells. */
-    public static final int SITE_SIGHT = 2;
+    static final int SITE_SIGHT = 2;
     /** The middle of a cell. */
     private static final double HALF = 0.5;
 

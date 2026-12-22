@@ -37,12 +37,11 @@ import com.b3dgs.lionengine.network.NetWriter;
  * @param x The column of the cell.
  * @param y The row of the cell.
  * @param tile The tile set in the ground layer; unused for the forest, whose cell is destroyed.
- * @since 11.0.0
  */
-public record TileChange(int layer, int x, int y, int tile)
+record TileChange(int layer, int x, int y, int tile)
 {
     /** The message type, registered after the replication of the schema on both sides. */
-    public static final MessageType<TileChange> TYPE = new MessageType<>("bog:tile", Delivery.RELIABLE, new Codec());
+    static final MessageType<TileChange> TYPE = new MessageType<>("bog:tile", Delivery.RELIABLE, new Codec());
 
     /**
      * The codec of a change; refuses a layer other than the ground and the forest, and a cell outside the map.
