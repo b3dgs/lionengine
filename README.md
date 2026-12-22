@@ -22,7 +22,7 @@ Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
 
 ---
 
-LionEngine is a library, not an editor: you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 26) or headless in a test.
+LionEngine is a library (an optional editor edits its data files): you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 26) or headless in a test.
 
 <p align="center">
   <img src="docs/images/showcase-copper-coast.png" width="13%" alt="Copper Coast, the road racer of the showcase"/>
@@ -55,7 +55,7 @@ LionEngine is a library, not an editor: you write a game in Java against small e
 | Tile maps and camera | Tiled maps (JSON) with object layers, auto-tiling, destroyable and one-way tiles, tile collision; a camera that follows, zooms, shakes and stays inside the level |
 | Input | Actions bound to keys, mouse, touch and gamepads, rebinding, several local players, recording and replay |
 | Network | A server as the reference with client prediction and interpolation, player list and chat, local discovery, a simulated bad link for tests |
-| Extras | A distance-map path finder, seven small complete games in `lionengine-showcase` |
+| Extras | Path finding (distance maps, A* with costs), seven small complete games in `lionengine-showcase` |
 
 The detail, area by area, with what works today: [`docs/engine-features.md`](docs/engine-features.md). How it works, in a few diagrams: [`docs/how-the-engine-works.md`](docs/how-the-engine-works.md).
 
@@ -129,7 +129,7 @@ Forty-four Maven modules (`lionengine-<name>`), plus the Android library modules
 | Foundation | `core`, `runtime`, `resources` | Units, data files, logging, random; game loop and scenes; file access by key |
 | Contracts | `platform-api`, `render-api`, `audio-api`, `input-api` | What a platform, a renderer, an audio output and an input device must provide |
 | Media | `graphics`, `audio-mixer`, `audio-codec-ogg`, `audio-codec-sc68`, `audio-codec-adplug`, `audio-codec-adlmidi`, `render-libretro` | Images, sprites, animations, text; software mixer; OGG Vorbis; Atari ST and Amiga music (sc68); AdLib music (AdPlug); MIDI music on an emulated OPL3 chip (libADLMIDI); libretro shader files |
-| World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (planned), `dynamics` (optional) | Objects and behaviors, collision, rigid bodies, tile maps, camera, path finding |
+| World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (optional), `level`, `dynamics` (optional) | Objects and behaviors, collision, rigid bodies, tile maps, camera, path finding |
 | Online | `network`, `multiplayer` | Transport, sessions and messages; world replication and prediction |
 | Gameplay | `inventory`, `inventory-ui`, `ui` | Grid inventory: items of several cells, stacks, an item catalog file, colored descriptions, sort, pockets, equipment slots; inventory panels read from a layout file and drawn, items picked and placed with the pointer; menus of pages of widgets played with the keys or a gamepad |
 | Resource providers | `resources-file`, `resources-memory`, `resources-archive` | Folders, memory, ZIP archives |

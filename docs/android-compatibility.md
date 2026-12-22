@@ -23,7 +23,7 @@ Java compilation alone is not proof of DEX compatibility. Verification is contin
 
 ## Baseline (ADR-0012)
 
-Observed in `master` `java/lionengine-core-android/build.gradle` on 2026-11-22: Android Gradle Plugin 9.2.1, `compileSdk`/`targetSdk` 37, `minSdk` 21, Java 21 source/target, `desugar_jdk_libs:2.1.5`. Proven in `master` and by the owner's emulator test of 2026-11-23 at the minimum of that date, 21: Java 21 source and target level, debug build (ADR-0044). The Android verification job uses the same values with `minSdk` 26 (ADR-0162); its R8 release build passes with every engine class kept, and the release APK is not run on a device.
+Observed in the previous engine line (tag `v10.0.0`) `java/lionengine-core-android/build.gradle` on 2026-11-22: Android Gradle Plugin 9.2.1, `compileSdk`/`targetSdk` 37, `minSdk` 21, Java 21 source/target, `desugar_jdk_libs:2.1.5`. Proven in that line and by the owner's emulator test of 2026-11-23 at the minimum of that date, 21: Java 21 source and target level, debug build (ADR-0044). The Android verification job uses the same values with `minSdk` 26 (ADR-0162); its R8 release build passes with every engine class kept, and the release APK is not run on a device.
 
 ## Java features and APIs at API 26
 

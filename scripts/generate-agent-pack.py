@@ -162,7 +162,8 @@ def modules(root):
     for name in ANDROID_MODULES:
         build = os.path.join(root, "android", name, "build.gradle.kts")
         if os.path.isfile(build):
-            depends = sorted(set(re.findall(r"(lionengine-[a-z0-9-]+)", read(build))))
+            main = r'^\s*(?:api|implementation)\([^\n]*?(lionengine-[a-z0-9-]+)'
+            depends = sorted(set(re.findall(main, read(build), re.M)))
             lines.append(f"| `{name}` | {', '.join(f'`{d}`' for d in depends) or 'none'} |")
     return "\n".join(lines) + "\n"
 

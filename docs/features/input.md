@@ -46,10 +46,11 @@ Canonical names (ADR-0037): `Action`, `Bindings`, `InputState`, `Player`; adapte
 9. Rumble: the two motors of a gamepad on the desktop and on Android, and the phone vibrator on Android (`REQ-IN-007`, ADR-0202), rank 14 of the gap analysis, added at the owner's request of 2026-12-06, with the rumble of Fox Hop and Star Moth.
 10. Typed text: the characters a player types, as a per-step stream, on AWT, GLFW and the Android hardware keyboard (`REQ-IN-008`, ADR-0205), rank 13 of the gap analysis, added at the owner's request of 2026-12-06.
 11. The mouse wheel and the zoom keys: the pointer codes `WHEEL_UP` and `WHEEL_DOWN`, a notch a press and a release in one step, read by AWT and GLFW; the keys `MINUS`, `EQUAL`, `NUMPAD_ADD` and `NUMPAD_SUBTRACT` on AWT, GLFW and Android; ordinary codes the game binds, with no zoom command in the engine (`REQ-IN-009`, `REQ-IN-010`, ADR-0351), added at the owner's request of 2026-12-10 with the zoomed world view of [`platform-and-rendering.md`](platform-and-rendering.md) batch 11.
+12. The pinch of two fingers (`REQ-IN-011`, ADR-0353), added at the owner's request of 2026-12-10.
 
 ## State (2026-12-10)
 
-Batches 1 to 7 and 9 to 11 are done, and the keyboard and mouse of the LWJGL platform with [`platform-lwjgl.md`](platform-lwjgl.md) batch 3 (ADR-0129). Physical gamepads on macOS beside AWT (`OQ-189`) and the LWJGL platform and its input on macOS (`OQ-190`) are unverified, postponed by the owner on 2026-12-03; the split-screen views come with `composition`.
+Batches 1 to 7 and 9 to 12 are done, and the keyboard and mouse of the LWJGL platform with [`platform-lwjgl.md`](platform-lwjgl.md) batch 3 (ADR-0129). Physical gamepads on macOS beside AWT (`OQ-189`) and the LWJGL platform and its input on macOS (`OQ-190`) are unverified, postponed by the owner on 2026-12-03; the split-screen views come with `composition`.
 
 Batch 1 (2026-11-30), codes, actions, bindings and per-step edges, with the example `InputExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0096`](../decisions/0096-input-codes-actions-bindings-and-per-step-edges.md) (owner answers and delegation of the batch):
 

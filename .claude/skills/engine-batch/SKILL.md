@@ -107,7 +107,7 @@ until the first push; later pushes only fix CI, grouped into one push.
 - [ ] 1. `mvn -B verify` on the whole reactor (serial, no skip flag).
 - [ ] 2. `python3 -I scripts/generate-docs.py` (its result is committed with the sources; it also regenerates
   `docs/agent-pack/`, stale after any change of a public signature, an API index row or the guide, ADR-0405), then `python3 -I
-  scripts/check-modules.py`, `check-api-index.py`, `check-provenance.py`, `check-docs.py`; with a prompt that declares its files,
+  scripts/check-modules.py`, `check-api-index.py`, `check-provenance.py`, `check-docs.py`, `check-website.py`; with a prompt that declares its files,
   `python3 -I scripts/dispatch-check.py --changed <prompt file>` (the prompt saved in the scratchpad).
 - [ ] 3. Coverage of the new classes at least 80 %: the build writes only `jacoco.xml`; for the CSV run
   `mvn -B -q org.jacoco:jacoco-maven-plugin:report -pl lionengine-<module>` after the tests ran, then read
@@ -132,7 +132,7 @@ AGENTS.md section 7 and implementation-guide section 9 are the rule; in practice
 - [ ] `docs/engine-features.md` only when what a game can do changes: the section of its area and its `area-state` line;
 - [ ] then `python3 -I scripts/generate-docs.py`: the generated regions are committed with their sources;
 - [ ] the others (`contracts.md`, `interfaces.md`, `testing.md`, `android-compatibility.md`, `dependencies.md`, `glossary.md`) only
-  when a rule, seam, type list, measured value or dependency changes ([`docs/documentation.md`](../../../docs/documentation.md), "One place per fact").
+  when a rule, seam, measured value or dependency changes ([`docs/documentation.md`](../../../docs/documentation.md), "One place per fact").
 
 Write each fact once, in the document that owns it, and link it from the others: do not copy a batch description into
 several documents. To find the stale mentions, grep before editing, for example
@@ -148,7 +148,7 @@ several documents. To find the stale mentions, grep before editing, for example
   regions and re-runs the structural checks; then `mvn -B verify` when it says the merge brought code, and push. Only
   its exit code 2 (a real conflict, listed) needs a hand resolution.
 - [ ] Tier (`AGENTS.md` section 6, ADR-0395, ADR-0397): check it before the push with
-  `git diff --name-only origin/main... | python3 -I scripts/build-tier.py`, and add the label `full-build` when
+  `git diff --no-renames --name-only origin/main... | python3 -I scripts/build-tier.py`, and add the label `full-build` when
   the scope is platform related (timing, memory, file paths, natives, a JVM option, a fix of the gate) and the tier
   comes out standard. The benchmarks do not run on a pull request: a batch that touches a benchmarked path starts the
   workflow `benchmark.yml` by hand on its branch to read them (ADR-0269).

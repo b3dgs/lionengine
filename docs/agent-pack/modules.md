@@ -62,8 +62,8 @@ Source modules of the engine's Gradle build (`android/<module>` of the engine re
 
 | Module | Engine modules it depends on |
 |---|---|
-| `audio-android` | `lionengine-audio-api`, `lionengine-audio-mixer`, `lionengine-core` |
+| `audio-android` | `lionengine-audio-api`, `lionengine-audio-mixer` |
 | `graphics-android` | `lionengine-graphics` |
-| `input-android` | `lionengine-core`, `lionengine-input-api`, `lionengine-runtime`, `lionengine-test-support` |
-| `platform-android` | `lionengine-core`, `lionengine-platform-api`, `lionengine-render-opengl` |
+| `input-android` | `lionengine-input-api` |
+| `platform-android` | `lionengine-platform-api`, `lionengine-render-opengl` |
 | `resources-android` | `lionengine-resources`, `lionengine-resources-file` |

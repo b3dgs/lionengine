@@ -30,7 +30,7 @@ Replication of ECS objects, prediction and interpolation (`multiplayer`); NAT tr
 
 | Item | Value |
 |---|---|
-| Protocol | UDP, one non-blocking `DatagramChannel` per session, API 21 calls only (`open()`, `socket().bind`, `configureBlocking(false)`, `receive`, `send`) |
+| Protocol | UDP, one non-blocking `DatagramChannel` per session, no call above API 21, the minimum being 26 (`open()`, `socket().bind`, `configureBlocking(false)`, `receive`, `send`) |
 | Addresses | IPv4 and IPv6 literals plus a port; no DNS lookup |
 | Default port | 19880, configurable in `[1024, 65535]`; clients bind an ephemeral port |
 | Datagram payload | at most 1,200 bytes by default, configurable in `[512, 1472]` |
@@ -60,7 +60,7 @@ Replication of ECS objects, prediction and interpolation (`multiplayer`); NAT tr
 - `CONNECT_REQUEST` padded to the maximum datagram size, resent every 0.5 s; the attempt fails with `TIMEOUT` after 10 s.
 - Server checks in this order, the first failure being the `RejectReason`: `PROTOCOL_MISMATCH`, `GAME_MISMATCH`, `CONTENT_MISMATCH`, `NOT_JOINABLE`, `SERVER_FULL`, `NAME_INVALID`, `NAME_TAKEN`, `AUTH_FAILED` (`Authenticator` callback, default accept, optional text).
 - `CONNECT_ACCEPT`: player id, session token (64 bits from `SecureRandom`), server tick, step rate (Hz), snapshot interval (ticks), server name; the player list follows in reliable messages (ADR-0103). A repeated request gets the same answer.
-- One pending connection per source address. The `PacketProtection` stage is the identity in protocol version 1.
+- One pending connection per source address. A `PacketProtection` stage is planned (ADR-0039), not declared yet: protocol version 1 applies none.
 
 ```mermaid
 sequenceDiagram
@@ -99,9 +99,9 @@ sequenceDiagram
 
 ### Game messages (`REQ-NET-011`)
 
-- `MessageType<T>`: registry id `namespace:name`, `MessageCodec<T>` (write, read), `Delivery` `RELIABLE` or `UNRELIABLE`. Registered in the same order on both sides; included in the content hash.
+- `MessageType<T>`: registry id `namespace:name`, `MessageCodec<T>` (write, read), `Delivery` `RELIABLE`, `UNRELIABLE` or `UNRELIABLE_FRAGMENTED` (`multiplayer` batch 2, ADR-0115). Registered in the same order on both sides; included in the content hash.
 - Client → server; server → one player, everyone, everyone but one. `MessageListener<T>` gets `(senderId, message)` on the runtime thread during `update()`.
-- Size: at most 64 KiB reliable, one datagram unreliable; larger throws `IllegalArgumentException` at sending.
+- Size: at most 64 KiB reliable or unreliable fragmented (at most 255 fragments), one datagram unreliable; larger throws `IllegalArgumentException` at sending.
 
 ### Measurements (`REQ-NET-012`)
 
@@ -118,7 +118,7 @@ In steady state, sending and receiving unreliable traffic (frames, snapshots, ke
 
 ## Envisaged APIs / contracts
 
-Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Network and multiplayer); canonical names in [ADR-0038](../decisions/0038-network-model-server-authority-snapshots-prediction.md) section 16: `NetworkServer`, `NetworkClient`, `ServerConfig`, `ClientConfig`, `Transport`, `UdpTransport`, `LoopbackNetwork`, `ConditionedTransport`, `NetworkConditions`, `NetworkTime`, `PlayerInfo`, `PlayerList`, `PlayerListener`, `ConnectionListener`, `ConnectionState`, `DisconnectReason`, `RejectReason`, `ChatMessage`, `ChatListener`, `ChatFilter`, `MessageType<T>`, `MessageCodec<T>`, `MessageListener<T>`, `Delivery`, `Authenticator`, `PropertyValidator`, `NetWriter`, `NetReader`, `ConnectionStats`, `ServerInfo`, `Discovery`, `PacketProtection`. Signatures are written by the batches under `conventions.md`.
+Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Network and multiplayer); canonical names in [ADR-0038](../decisions/0038-network-model-server-authority-snapshots-prediction.md) section 16: `NetworkServer`, `NetworkClient`, `ServerConfig`, `ClientConfig`, `Transport`, `UdpTransport`, `LoopbackNetwork`, `ConditionedTransport`, `NetworkConditions`, `NetworkTime`, `PlayerInfo`, `PlayerList`, `PlayerListener`, `ConnectionListener`, `ConnectionState`, `DisconnectReason`, `RejectReason`, `ChatMessage`, `ChatListener`, `ChatFilter`, `MessageType<T>`, `MessageCodec<T>`, `MessageListener<T>`, `Delivery`, `Authenticator`, `PropertyValidator`, `NetWriter`, `NetReader`, `ConnectionStats`, `ServerInfo`, `Discovery`, `PacketProtection` (planned, not declared yet). Signatures are written by the batches under `conventions.md`.
 
 ## Batches (order)
 

@@ -16,8 +16,8 @@ Read only for a batch that touches `android/`, a device test or the Android audi
   after `mvn -B -q install -DskipTests` run in `android/` `ANDROID_HOME=<sdk> ./gradlew --no-daemon` with the tasks of
   the "Commands" line of `docs/android-compatibility.md` (lint, the JVM tests of the Android modules, D8, R8, test APK,
   examples APK; a few minutes the first time, the Gradle plugin downloading the build tools itself), then
-  `python3 -I scripts/check-api-index.py --android`. The proxy port changes when the worker restarts: write
-  `~/.m2/settings.xml` again (section 1) before the next Maven run.
+  `python3 -I scripts/check-api-index.py --android`. The proxy port changes when the worker restarts:
+  `~/.mavenrc` follows it at each `mvn` start ([`setup.md`](setup.md) step 2).
 - `ANDROID_HOME` is not set in the cloud shell even when `/opt/android-sdk` exists: pass it on each Gradle call. Never
   stop a Gradle build while it downloads the build tools: the half-written `build-tools/<version>` folder then fails
   `processDebugResources` ("Installed Build Tools revision ... is corrupted") and `/opt` cannot be cleaned; build with

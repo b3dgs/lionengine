@@ -4,7 +4,7 @@
 
 - Owner: project owner
 - Roadmap phase: E0 to E7 ([`../roadmap.md`](../roadmap.md), "Editor phases E0 to E7")
-- Affected modules: planned `level`, `edit`, `edit-live`, `editor`, `editor-swing` ([`../architecture/modules.md`](../architecture/modules.md), "Planned modules of the editor"); `core` and the modules that register factories of definition files (phase E1); `ui` (widgets for touch editing, `OQ-274`); `platform-awt` (possibly, `OQ-270`); `examples` and `showcase`
+- Affected modules: `level`, `edit`, `edit-live`, `editor`, `editor-swing` ([`../architecture/modules.md`](../architecture/modules.md), "Planned modules of the editor"); `core` and the modules that register factories of definition files (phase E1); `ui` (widgets for touch editing, `OQ-274`); `platform-awt` (possibly, `OQ-270`); `examples` and `showcase`
 - Requirements: `REQ-EDIT-001` to `REQ-EDIT-012`
 - Applicable ADRs: [`ADR-0330`](../decisions/0330-engine-editor-scope-and-organization.md) (scope, modules, compatibility rule, phases), [`ADR-0331`](../decisions/0331-parameter-schemas-of-definition-factories.md) (parameter schemas), [`ADR-0332`](../decisions/0332-edit-documents-operations-and-journal.md) (edit documents, operations, journal), [`ADR-0333`](../decisions/0333-engine-native-level-format.md) (level format), [`ADR-0334`](../decisions/0334-desktop-editor-on-swing-and-flatlaf.md) (desktop editor), [`ADR-0335`](../decisions/0335-in-game-editor-for-developers-and-players.md) (in-game editor), [`ADR-0336`](../decisions/0336-editor-distribution-minimal-runtime-and-openjdk-license.md) (distribution and runtime license), [`ADR-0337`](../decisions/0337-agent-surface-of-the-editor.md) (command line and agent server)
 - Open questions involved: `OQ-270` to `OQ-274`, each answered by the first batch of the phase it names ([`../open-questions.md`](../open-questions.md), "Engine editor")
@@ -112,9 +112,9 @@ Phase E5 page written on 2026-12-12 and validated the same day (every recommende
 <!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
 order: 400
 phase: E0–E7
-modules: planned `level`, `edit`, `edit-live`, `editor`, `editor-swing` (overview; the batches are on the page of each phase)
+modules: `level`, `edit`, `edit-live`, `editor`, `editor-swing` (overview; the batches are on the page of each phase)
 requirements: REQ-EDIT-001 to REQ-EDIT-012
 batches: phases E0 to E7 (one feature page each)
 done: E0 (2026-12-10, ADR-0330 to ADR-0337 accepted), E1 (2026-12-10; ADR-0341 and ADR-0342 accepted on 2026-12-11), E2 (2026-12-11, pull requests #1329 and #1331; ADR-0343 to ADR-0349 and ADR-0354), E3 (2026-12-12, ADR-0360 to ADR-0367), E4 (2026-12-12, ADR-0370 to ADR-0377), E5 (2026-12-13, ADR-0379 to ADR-0392), E6 (2026-12-15, pull request #1365; ADR-0400 to ADR-0404 and ADR-0406 to ADR-0408), E7 (2026-12-16; ADR-0409 to ADR-0418)
-remaining: none (later: playtest bots, [`playtest-bots.md`](playtest-bots.md))
+remaining: none (playtest bots done too, [`playtest-bots.md`](playtest-bots.md))
 -->

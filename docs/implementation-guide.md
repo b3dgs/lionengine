@@ -31,7 +31,7 @@ JDK 21 or later and Maven 3.9 (JDK 21 is the minimum and the runtime the 32-bit 
 
 | Goal | Command |
 |---|---|
-| Local verification and structural checks | `mvn -B verify`, then `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py`, `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py` |
+| Local verification and structural checks | `mvn -B verify`, then `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py`, `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py`, `python3 -I scripts/check-website.py` |
 | One module and what it needs | `mvn -B -pl lionengine-<module> -am verify` |
 | With the platform tests (tag `platform`: real windows, need a display), as the Linux CI jobs run them | `mvn -B verify -Pplatform-tests`; on Linux without a display, `xvfb-run -a mvn -B verify -Pplatform-tests` |
 | With the tests that need a sound device too (tag `audio-device`, ADR-0070): a desktop with a display and a sound device, never CI | `mvn -B verify -Paudio-device-tests` |
@@ -53,7 +53,7 @@ Never pass `-Dcheckstyle.skip`, `-DskipTests`, `-Dmaven.javadoc.skip` or `-o` to
 
 Runs at `validate` on `src/main/java` and fails on the first error. Tests are not checked by checkstyle, but follow the same style. The rules that matter in practice:
 
-- **Header.** Every Java file starts with the exact GPL header of `checkstyle-header.txt` (years `2013-2026`, two ` * ` lines with a trailing space). Copy it from an existing file.
+- **Header.** Every Java file starts with the exact GPL header of `checkstyle-header.txt` (years `2013-2026`, three ` * ` lines with a trailing space). Copy it from an existing file.
 - **Braces.** `{` on its own line for every block, including classes, methods, `if`, loops, `switch`, lambdas and records; `}` alone on its line, so `else`, `catch` and `finally` start a new line.
 - **Layout.** At most 120 columns; 4 spaces, no tab; a wrapped line starts with the operator (`+`, `&&`) and ends with the comma; one blank line between members (fields may stay grouped); no trailing comment after code on the same line.
 - **Javadoc layout.** `/**` stands alone on its line and the text starts on the next one; every line starts with an aligned `*` followed by a space; block tags (`@param`, ...) start their line and are preceded by an empty ` *` line; Javadoc only where it documents a declaration (never inside a method body).
@@ -79,11 +79,11 @@ Runs at `validate` on `src/main/java` and fails on the first error. Tests are no
 
 ## 5. Sonar (`b3dgs` quality profile, SonarCloud project `b3dgs_lionengine`)
 
-The CI runs the analysis in the build of the `linux` job of `build.yml` when the `SONAR_TOKEN` secret is available (profile `sonar`, whose scanner runs in the `verify` phase), and that job fails when the quality gate fails. The `b3dgs` profile of the organization is stricter than "Sonar way". A pull request is analyzed on its changed files, compared with `main`. The branch `main` is analyzed after every merge that changes more than documentation (the auto-merge workflow starts `build.yml`) and kept as a long-lived branch (pattern `rewrite/.*` in the SonarCloud project settings); any other branch built by hand is short-lived: SonarCloud reports its issues only on the lines its commits changed since their merge base with `main`, never on an uncommitted line. Target for every batch:
+The CI runs the analysis in the build of the `linux` job of `build.yml` when the `SONAR_TOKEN` secret is available (profile `sonar`, whose scanner runs in the `verify` phase), and that job fails when the quality gate fails. The `b3dgs` profile of the organization is stricter than "Sonar way". A pull request is analyzed on its changed files, compared with `main`. `main`, the main branch of the SonarCloud project (ADR-0398), is analyzed after every merge that changes more than documentation (the auto-merge workflow starts `build.yml`); any other branch built by hand is short-lived: SonarCloud reports its issues only on the lines its commits changed since their merge base with `main`, never on an uncommitted line. Target for every batch:
 - the default quality gate on new code: coverage of at least 80 %, duplicated lines at most 3 %, no new bug or vulnerability, maintainability, reliability and security ratings A, hotspots reviewed;
 - no new issue of any severity.
 
-Before the first push of a pull request, commit, then run `python3 -I scripts/check-sonar.py` after `mvn -B verify` and the structural checks, fix every issue it prints in the commit (amend it: nothing is pushed yet) and run it again until it prints none: every push starts the full CI, and Sonar fixes should never need a second push. SonarCloud computes "new code only" for real pull requests, so the script runs a branch analysis of the current commit (branch `precheck/<git branch>`, the scanner on the JDK of `JAVA_HOME`, no JRE provisioning) and compares its open issues with those of `main`, the line ignored; then it deletes its analysis branch (unless `--keep`; a token that may not delete leaves it, SonarCloud purges inactive branches). It refuses to start while git reports an uncommitted file, staged or not: SonarCloud reports the issues of that short-lived branch only on the lines of its commits, so an uncommitted change would pass unchecked (on 2026-12-18 the `S5961` assertion count of a staged test passed it, and was then reported on the pull request). It needs the hosts `api.sonarcloud.io` and `scanner.sonarcloud.io` and a token: `SONAR_TOKEN`, or in a cloud session the network secret of the environment, injected by the proxy. The script gives the token to the scanner in the environment variable `SONAR_TOKEN`, never on the command line, so neither the process list nor the message of a failed build shows it. It does not replace the quality gate of the CI `linux` job, which also checks the coverage of new code: check that in `target/site/jacoco` (at least 80 % on the new classes; the report command is in section 2).
+Before the first push of a pull request, commit, then run `python3 -I scripts/check-sonar.py` after `mvn -B verify` and the structural checks, fix every issue it prints in the commit (amend it: nothing is pushed yet) and run it again until it prints none: every push of the pull request starts the CI again, and Sonar fixes should never need a second push. SonarCloud computes "new code only" for real pull requests, so the script runs a branch analysis of the current commit (branch `precheck/<git branch>`, the scanner on the JDK of `JAVA_HOME`, no JRE provisioning) and compares its open issues with those of `main`, the line ignored; then it deletes its analysis branch (unless `--keep`; a token that may not delete leaves it, SonarCloud purges inactive branches). It refuses to start while git reports an uncommitted file, staged or not: SonarCloud reports the issues of that short-lived branch only on the lines of its commits, so an uncommitted change would pass unchecked (on 2026-12-18 the `S5961` assertion count of a staged test passed it, and was then reported on the pull request). It needs the hosts `api.sonarcloud.io` and `scanner.sonarcloud.io` and a token: `SONAR_TOKEN`, or in a cloud session the network secret of the environment, injected by the proxy. The script gives the token to the scanner in the environment variable `SONAR_TOKEN`, never on the command line, so neither the process list nor the message of a failed build shows it. It does not replace the quality gate of the CI `linux` job, which also checks the coverage of new code: check that in `target/site/jacoco` (at least 80 % on the new classes; the report command is in section 2).
 
 Rules that most often fire on engine code:
 
@@ -112,7 +112,7 @@ Rules that most often fire on engine code:
 
 ## 6. Android/DEX constraints (shared modules)
 
-Shared code is everything except the eight desktop-only modules (`audio-codec-ogg` is shared since ADR-0126). It must dex and run on API 26, the Android minimum (ADR-0162, ADR-0044, [`android-compatibility.md`](android-compatibility.md)):
+Shared code is everything except the desktop-only modules of section 4 (their POM sets `desktop.only`; `audio-codec-ogg` is shared since ADR-0126). It must dex and run on API 26, the Android minimum (ADR-0162, ADR-0044, [`android-compatibility.md`](android-compatibility.md)):
 - **Forbidden** (failure observed on the emulator of the minimum API; alternatives in [`android-compatibility.md`](android-compatibility.md)):
   - qualified enum constants in a pattern `switch` over a sealed interface, virtual threads, `VarHandle` (the build fails);
   - `String.lines()`, `HexFormat`, sequenced-collection methods (`getFirst`, `addFirst`, `reversed`, ... on a `List` or a `LinkedHashSet`), `CharSequence.isEmpty()` (also on a `StringBuilder`), `String.formatted`, `InputStream.readAllBytes`, `Collectors.teeing`;
@@ -149,7 +149,7 @@ Android's runtime has no escape analysis and a stop-the-world collector on old d
 
 ## 9. Definition of done for a code batch
 
-- [ ] `mvn -B verify` and the four scripts pass on the whole reactor; no skip flag.
+- [ ] `mvn -B verify` and the five structural checks pass on the whole reactor; no skip flag.
 - [ ] No new Sonar issue; coverage of new code at least 80 % (JaCoCo report in `target/site/jacoco`).
 - [ ] Complete Javadoc; `maven.javadoc.skip` removed from the module if it now has a public type.
 - [ ] Allocation test for every per-step or per-frame path the batch adds.

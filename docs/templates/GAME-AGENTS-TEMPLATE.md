@@ -1,6 +1,6 @@
 # Template: `AGENTS.md` for a game repository built on LionEngine
 
-**Status: VALIDATED — copy this into the root `AGENTS.md` of the game repository, then fill the placeholders. The game repository consumes the engine at a pinned Maven version (ADR-0023).**
+**Status: VALIDATED — copy this into the root `AGENTS.md` of the game repository, then fill the placeholders. The game repository consumes the engine at a pinned engine revision, set in `scripts/engine.env` (ADR-0023).**
 
 ---
 
@@ -13,11 +13,11 @@ This repository is a game built on LionEngine `<engine version>`. The engine liv
 1. This file.
 2. The game design document: `<path>` (scope, rules, content).
 3. `docs/decisions/` of this repository.
-4. For anything about the engine: the **agent pack** of the pinned engine revision, copied into this repository as the skill `lionengine` (`.claude/skills/lionengine/`, entry `SKILL.md`; engine ADR-0405): its rules, the tasks with their module, types and example, the notes of each task, the public signatures of each module and the guide. Read it instead of cloning or browsing the engine repository; read one example file of the engine, at the pinned revision, only when the pack names it and its notes are not enough. The copy is never edited: the change that moves the pinned revision replaces it (`python3 scripts/engine-pack.py`, copied from `sample-project`), and the build checks that the two agree.
+4. For anything about the engine: the **agent pack** of the pinned engine revision, copied into this repository as the skill `lionengine` (`.claude/skills/lionengine/`, entry `SKILL.md`; engine ADR-0405): its rules, the tasks with their module, types and example, the notes of each task, the public signatures of each module and the guide. Read it instead of cloning or browsing the engine repository; read one example file of the engine, at the pinned revision, only when the pack names it and its notes are not enough. The copy is never edited: the change that moves the pinned revision replaces it (`python3 -I scripts/engine-pack.py`, copied from `sample-project`), and the build checks that the two agree.
 
 ## 2. Using the engine
 
-- Use **only** classes and methods you found in the agent pack, or in the engine's code and sources/Javadoc artifacts of the pinned revision. Never rely on your knowledge of other engines or of earlier LionEngine versions; their APIs differ.
+- Use **only** classes and methods you found in the agent pack, or in the engine's code and sources/Javadoc artifacts of the pinned revision (`scripts/engine.env`). Never rely on your knowledge of other engines or of earlier LionEngine versions; their APIs differ.
 - Start from the closest engine example and copy its structure.
 - Compile the game for Java 21, the minimum of the engine, and build and run it on a JDK 21 or later (engine ADR-0393; a 32-bit system has no later runtime): no Java 22 or later construct (an unnamed variable `_`, a statement before `super(...)`, `java.lang.foreign`), and a `public static void main(String[] args)`, which a JDK 21 needs to start the game.
 - After each change: compile, run the headless tests, and run the game scenario if one exists. A method that does not compile does not exist: search for the right one, do not invent a replacement.
@@ -29,7 +29,7 @@ This repository is a game built on LionEngine `<engine version>`. The engine liv
 - One batch per change set; commit messages and pull request titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) (`type(scope): description`) and reference the requirement or design item in a `Refs:` footer.
 - Game logic is testable headless (no window, no audio device) whenever possible.
 - Assets: lowercase names with hyphens; a `provenance.json` per folder or `<asset>.provenance.json` per file (source, author, SPDX license, tool and model if generated, URL if third-party), checked by CI (ADR-0023, ADR-0032).
-- Data files (sprite sheets, maps, object definitions) are strict JSON with `format` and `version`; maps are made with Tiled and saved as JSON (`.tmj`, `.tsj`) within the supported subset (ADR-0032).
+- Data files (sprite sheets, maps, object definitions) are strict JSON with `format` and `version`; levels use the engine level format, edited with the editor; Tiled and LDtk maps are read or imported (ADR-0032, ADR-0333).
 - Every text a player sees (menus, option values, help lines, heads-up display, banners, subtitles, item names and descriptions) is read from strings files (`lionengine.strings`, one per language, loaded with `StringTableLoader`, ADR-0200), never written in the code: English, French, Spanish, German, Portuguese and Italian, a new or changed text written in every file in the same change, a game value given as a placeholder (`{0}`, `{n}` for a plural count), never concatenated. The player chooses the language in the options, kept in the settings, the language of the system on a first run; the font draws every character the texts use. A test checks that each language has every key of English with the same placeholders and only characters of the font. Game names, key names, logs and exception messages stay in English.
 - Do not decide game design questions silently; record them in the design document as `TO BE DEFINED`.
 

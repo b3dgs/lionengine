@@ -206,13 +206,13 @@ sequenceDiagram
 
 # Guide: building a game with LionEngine
 
-**Status: VALIDATED — outline. Each section is filled only when the matching engine feature and its compiled example exist; until then a section has no code. Do not fill it from memory of other engines or earlier LionEngine versions.**
+**Status: VALIDATED. It holds no code; each recipe names its compiled example. Do not complete it from memory of other engines or earlier LionEngine versions.**
 
 Audience: a developer or an AI agent writing a game on top of the engine, who has never seen this API.
 
 ## Rules for this guide
 
-- Every code snippet is **included from a compiled example** in the `examples` module (REQ-DOC-001). No snippet is written by hand here: a hand-written snippet drifts and misleads agents.
+- The code is in the compiled examples of the `examples` module (REQ-DOC-001). No snippet is written by hand here: a hand-written snippet drifts and misleads agents.
 - Keep it short: a path from "nothing" to "a small game", not a reference. The reference is the Javadoc; the lookup table is `api-index.md`.
 - Each section names the example it comes from and the requirements it illustrates.
 
