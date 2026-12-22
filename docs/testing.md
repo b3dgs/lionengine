@@ -172,7 +172,7 @@ java -cp "$engine" com.b3dgs.lionengine.editor.EditorLauncher apply changes.jour
 
 ## Test tooling
 
-Fixtures (ADR-0045): the fakes and abstract contract suites of a module's contracts are in that module's test sources, published as its test JAR; a module depends in test scope only on the test JARs of modules it already depends on, and on `test-support` (the headless platform, recording render backend and manually driven loop, built on `core`, `runtime`, `platform-api` and `render-api`) when `test-support` does not depend on it. The fixture placement table is in ADR-0045.
+Fixtures (ADR-0045): the fakes and abstract contract suites of a module's contracts are in that module's test sources, published as its test JAR; a module depends in test scope only on the test JARs of modules it already depends on, and on `test-support` (the headless platform, recording render backend, manually driven loop, and `HeadlessGame`, which wires them: the kit of a test of a whole game, `run(n)` giving exactly `n` updates, ADR-0459, built on `core`, `runtime`, `platform-api` and `render-api`) when `test-support` does not depend on it. The fixture placement table is in ADR-0045.
 
 Framework: JUnit 6 (Jupiter), the latest stable release, 6.1.3, pinned in the aggregator `pom.xml` (ADR-0050); on the API 26 emulator, AndroidX Test 1.7.0 with JUnit 4.13.2 ([`dependencies.md`](dependencies.md)); coverage with JaCoCo 0.8.16 (XML report per module), analyzed by SonarCloud. Commands are in `README.md` (Building and checking) and [`implementation-guide.md`](implementation-guide.md); the coverage target of new code is 80 %.
 

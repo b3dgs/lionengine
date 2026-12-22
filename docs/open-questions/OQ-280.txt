@@ -1,0 +1,1 @@
+open: | `OQ-280` | A stick or a trigger on a digital action | Open, recommendation in its row | Before the freeze of the bindings file for the release |

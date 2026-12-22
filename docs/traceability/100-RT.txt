@@ -8,3 +8,5 @@
 | REQ-RT-008 | Must | VALIDATED | ADR-0020, ADR-0124 | — | `PlatformContract.testUnknownCapability`; `HeadlessPlatformTest.testCapability` (present and absent); `LwjglPlatformTest.testContext` (the `GlContext` capability of the LWJGL platform) | verified by tests |
 | REQ-RT-009 | Must | VALIDATED | ADR-0031, ADR-0040 | — | `GameLoopInboxTest.testOverflow` (counted, reported once, control requests while full), `testConcurrentPosts` | verified by tests |
 | REQ-RT-010 | Should | VALIDATED | ADR-0031, ADR-0040 | — | `AsyncLoadingTest` (state changes at delivery only, `IllegalStateException` before ready, late result discarded after cancel); `LoadGroupTest` (mean progress, state, failure, cancel, no allocation); worker counts by the platforms (`HeadlessPlatformTest`, `AwtWorkerPoolTest`) | verified by tests |
++ REQ-RT-004 | ADR | ADR-0458
++ REQ-RT-004 | Tests | `AsyncLoadingTest.testWorkError` (an `Error` of a work ends its handle as failed, ADR-0458)

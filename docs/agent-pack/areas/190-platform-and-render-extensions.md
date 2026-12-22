@@ -38,14 +38,14 @@
 
 `platform.getCapability(HardwareKeyboard.class)` is `null` where a keyboard is always there or the platform cannot tell (AWT, LWJGL, libretro, the headless platform): take it as a keyboard being there; on Android `isAttached()` is `true` while a typing keyboard (`KEYBOARD_QWERTY`) is attached and not hidden, and follows a keyboard plugged in or out at once (configuration changes heard by the platform, nothing posted to the inbox, nothing for the activity to forward); ask it on the runtime thread when a page opens or at each step, it allocates nothing; on Android the typed text comes from a hardware keyboard only (ADR-0205), so offer a typed line (a name, an address, a chat) only while it is `true`; no on-screen keyboard; tests: `HardwareKeyboardContract` and `FakeHardwareKeyboard` (`setAttached`) of the `platform-api` test JAR, set with `HeadlessPlatform.setCapability` (REQ-PLATFORM-005, ADR-0291, ADR-0293)
 
-## Write a platform: share its worker pool, its close, focus and lifecycle listeners and the events it posts
+## Write a platform: share its display state, its worker pool, its listeners, the events it posts and the pacing of its frames
 
 - Module: `platform-api`
-- Types: `ThreadWorkerPool`, `PlatformListeners`, `PostedPlatformEvent`, `PlatformEventHandler`, `PlatformEvent`
+- Types: `AbstractPlatform`, `DisplayState`, `DisplayModePolicy`, `PlatformEvents`, `FramePacer`, `ThreadWorkerPool`, `PlatformListeners`, `PostedPlatformEvent`, `PlatformEventHandler`, `PlatformEvent`
 - Example: `PlatformSupportExample`
 - Since: 11.0.0
 
-For platform authors, not for games (ADR-0154): one `PlatformListeners` per platform, `new PostedPlatformEvent(handler, kind, width, height)` posted to the inbox and applied by the handler on the runtime thread, `new ThreadWorkerPool(workers)` closed when the loop ends
+For platform authors, not for games (ADR-0154, ADR-0459): extend `AbstractPlatform` over a `DisplayState` created with the `DisplayModePolicy` of the monitor, open the window in `start`, give its size to `resize` before the first iteration, realize the request when `takeRequest()` answers `true`, and post the events of the window with `post`; `FramePacer` paces a loop the platform runs itself. The parts by themselves: one `PlatformListeners` per platform, `new PostedPlatformEvent(handler, kind, width, height)` posted to the inbox and applied by the handler on the runtime thread, `new ThreadWorkerPool(workers)` closed when the loop ends
 
 ## Write a render backend: read the entries of a frame in drawing order
 

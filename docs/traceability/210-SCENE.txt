@@ -9,3 +9,15 @@
 | REQ-SCENE-009 | Should | VALIDATED | ADR-0019, ADR-0040, ADR-0383, ADR-0443 | `LevelStreamingExample` (a level of 212 by 15 cells with 60 runners played while the second is preloaded, changed to in one step at the seamless offset of its exit, the old maps closed one per step, the longest step of each phase measured) | `LevelPreloadTest` (the states pending, ready, failed on a refused level, a missing level, a broken image, a missing image and a tileset not valid, and cancelled before the read, during an image and during the maps; at most one image in the cache per step; the progress never going back; the sheets the group holds making no request; the arguments), `LevelChangeTest` (the objects of the old level removed and those of the new built at the offset, the maps placed, the collision queries set, the IDs returned, an old object already gone, a refused level leaving the old one whole, the old maps closed one per step, the seamless offset of an exit, the refusals), `LevelObjectsTest.testBuildOffset`, `LevelStreamingExampleTest` (the scenario with two workers and without worker; a missing image reported), `LevelStreamingBenchmarkTest` (tag `benchmark`, ADR-0079: the longest iteration of the whole scenario under the 16.7 ms of a step on the JVM) | batch 1 done (2026-12-17); device test done (2026-12-18) |
 + REQ-SCENE-001 | Tests | `LevelSceneExampleTest` (a `WorldScene` over the tile map and the objects of a level file built by `LevelObjects`, the same run at 30, 60 and 120 steps per second, level-format batch 5, ADR-0383)
 + REQ-SCENE-009 | Tests | `StreamingTest.testStreaming` (device test on the API 26 emulator over the helper `StreamingScenario`, the scenario of `LevelStreamingExample` built again over the shared modules: the 60 objects of the second level alive, its offset 203.0, -1.0, at least 4 preload updates, the longest step of each phase logged and compared with 16.7 ms only with `benchmark=true`; the emulator values in ADR-0443 decision 9), level streaming, 2026-12-18
++ REQ-SCENE-001 | ADR | ADR-0458
++ REQ-SCENE-002 | ADR | ADR-0458
++ REQ-SCENE-003 | ADR | ADR-0458
++ REQ-SCENE-004 | ADR | ADR-0458
++ REQ-SCENE-005 | ADR | ADR-0458
++ REQ-SCENE-006 | ADR | ADR-0458
++ REQ-SCENE-007 | ADR | ADR-0458
++ REQ-SCENE-008 | ADR | ADR-0458
++ REQ-SCENE-001 | Tests | `SceneManagerTest.testEnterFailure`, `testEnterError` and `testExitFailureAfterEnterFailure` (`exit` called once for each `enter`, a failed one included, ADR-0458)
++ REQ-SCENE-002 | Tests | `SceneManagerTest.testEnterAgain` (a scene that left entered again, ADR-0458)
++ REQ-SCENE-004 | Tests | `SceneFlowTest.testStartWhileChangePending` and `testSceneOfTheGame` (the flow over the manager of the game), `GameWiringTest.testSceneFlow` (ADR-0458)
++ REQ-SCENE-005 | Tests | `SceneFlowTest.testUnknownTrigger` (ADR-0458)

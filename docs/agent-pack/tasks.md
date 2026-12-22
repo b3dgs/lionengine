@@ -6,7 +6,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 ## Platform and rendering ([`areas/010-platform-and-rendering.md`](areas/010-platform-and-rendering.md))
 
-- Test a game without a window: run frames, post platform events, read the display state | `test-support` (test scope), `platform-api` | `HeadlessPlatform`, `RecordingBackend`, `RecordedCommand`, `Platform`, `PlatformEvent`, `CloseListener`, `FocusListener`, `LifecycleListener`, `PresentationGeometry`, `EffectiveResult` | `HeadlessGameTest`, `MovingRectangleTest`
+- Test a game without a window: run frames, post platform events, read the display state | `test-support` (test scope), `platform-api` | `HeadlessGame`, `HeadlessPlatform`, `RecordingBackend`, `RecordedCommand`, `Platform`, `PlatformEvent`, `CloseListener`, `FocusListener`, `LifecycleListener`, `PresentationGeometry`, `EffectiveResult` | `HeadlessGameTest`, `MovingRectangleTest`
 - Draw with render commands: textures, positions, layers, viewports | `render-api` | `CommandBuffer`, `RenderBackend`, `TextureStore`, `Viewport`, `ColorCapability`, `ColorEffect` | `MovingRectangle`
 - Capture the frame presented last, for a screenshot or a test | `render-api` (`render-awt`, `render-opengl`) | `RenderBackend`, `FrameSource` | `ScreenshotExample`, `ScreenshotDesktop`
 - Show a debug overlay: frame times and rate, draw calls, memory and allocation per frame, collision shapes, the last log lines | `debug` (`render-api`, `render-awt`, `render-opengl`) | `DebugOverlay`, `FrameStats`, `LogConsole`, `CollisionBoxes`, `BodyOutlines`, `AllocationCounter`, `RenderBackend` | `DebugOverlayExample`, `DebugOverlayDesktop`
@@ -23,7 +23,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 - Start, update and stop an application | `runtime` | `GameLoop`, `LoopConfig`, `LoopState`, `Clock`, `UpdateCallback`, `RenderCallback`, `LagListener` | `GameLoopExample`
 - Switch scenes and show a pause overlay | `runtime` | `SceneManager`, `Scene` | `SceneExample`
-- Declare the scenes of a game and their links in one place | `runtime` | `SceneFlowBuilder`, `SceneFlow`, `SceneFactory`, `TransitionCondition`, `TransitionKind`, `TransitionListener` | `SceneFlowExample`
+- Declare the scenes of a game and their links in one place | `runtime` | `SceneFlowBuilder`, `SceneFlow`, `SceneFactory`, `TransitionCondition`, `TransitionListener`, `SceneManager` | `SceneFlowExample`
 
 ## Core ([`areas/030-core.md`](areas/030-core.md))
 
@@ -40,12 +40,12 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 ## Resources ([`areas/040-resources.md`](areas/040-resources.md))
 
-- Load a resource | `resources`, `resources-file`, `resources-memory` | `Resources`, `ResourceKey`, `ResourceProvider`, `ResourceException`, `FileProvider`, `MemoryProvider`, `StreamProvider`, `StreamSupplier`, `ClassPathProvider` | `ResourcesExample`, `DesertRunDesktop`
-- Keep settings and save slots between runs: whole writes with a backup, slots listed and deleted | `resources`, `resources-file`, `resources-memory` | `SaveStore`, `SaveDecoder`, `FileStorageProvider`, `MemoryProvider`, `ResourceProvider` | `SaveStoreExample`
-- Read the game files from a ZIP archive | `resources-archive` (contract in `resources`) | `ArchiveProvider`, `ResourceProvider`, `Resources` | `ArchiveExample`
+- Load a resource | `resources` | `Resources`, `ResourceKey`, `ResourceProvider`, `ResourceException`, `FileProvider`, `MemoryProvider`, `StreamProvider`, `StreamSupplier`, `ClassPathProvider` | `ResourcesExample`, `DesertRunDesktop`
+- Keep settings and save slots between runs: whole writes with a backup, slots listed and deleted | `resources` | `SaveStore`, `SaveDecoder`, `FileStorageProvider`, `MemoryProvider`, `ResourceProvider` | `SaveStoreExample`
+- Read the game files from a ZIP archive | `resources` | `ArchiveProvider`, `ResourceProvider`, `Resources` | `ArchiveExample`
 - Read the game files from the Android assets | `resources-android` (contract in `resources`) | `AssetProvider`, `ResourceProvider`, `Resources` | `DesertRunAndroid`
 - Save a game when the application goes to the background, and keep a game's settings between runs | `platform-api` (`LifecycleListener`), `resources` (`SaveStore`), `core` (`JsonWriter`, `Configuration`) | `LifecycleListener`, `SaveStore`, `JsonWriter` | `SaveOnBackgroundExample`
-- Keep settings and save slots between runs on Android | `resources-android` (provider in `resources-file`, store in `resources`) | `ApplicationStorage`, `FileStorageProvider`, `SaveStore` | `SaveStoreAndroid`, `SaveStoreExample`
+- Keep settings and save slots between runs on Android | `resources-android` (provider and store in `resources`) | `ApplicationStorage`, `FileStorageProvider`, `SaveStore` | `SaveStoreAndroid`, `SaveStoreExample`
 
 ## Graphics ([`areas/050-graphics.md`](areas/050-graphics.md))
 
@@ -91,17 +91,17 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 ## Input ([`areas/060-input.md`](areas/060-input.md))
 
 - Read player input | `input-api` | `Action`, `ActionKind`, `Bindings`, `BindingsBuilder`, `BindingsLoader`, `InputState`, `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | `InputExample`
-- Bind the key a player presses next (key capture for a settings menu) | `input-api` | `InputState`, `InputCodes`, `BindingsBuilder` | `KeyCaptureExample`
-- Play with the keyboard and mouse on desktop | `input-awt` | `AwtInput`, `InputDevice`, `DeviceEvents`, `PointerConversion` | `InputDesktop`, `TouchTargetsDesktop`
+- Bind the key a player presses next (key capture for a settings menu), and keep the bindings between runs | `input-api` | `InputState`, `InputCodes`, `Bindings`, `BindingsBuilder` | `KeyCaptureExample`
+- Play with the keyboard and mouse on desktop | `input-awt` | `AwtInput`, `InputDevice`, `AdapterDevice`, `DeviceEvents`, `PointerConversion` | `InputDesktop`, `TouchTargetsDesktop`
 - Play with the keyboard and mouse in the desktop window drawn with OpenGL | `input-glfw`, `platform-lwjgl` (hook) | `GlfwInput`, `LwjglInputListener`, `LwjglPlatform`, `InputDevice` | `InputLwjgl`
-- Play by touch, keys and gamepads on Android | `input-android`, `platform-android` (hook), `input-api` | `AndroidInput`, `AndroidInputListener`, `AndroidPlatform`, `InputDevice`, `Key` | `TouchTargetsAndroid`, `TouchTargets`
+- Play by touch, keys and gamepads on Android | `input-android`, `platform-android` (hook), `input-api` | `AndroidInput`, `Gamepads`, `AndroidInputListener`, `AndroidPlatform`, `InputDevice`, `Key` | `TouchTargetsAndroid`, `TouchTargets`
 - Play with several local players, plug gamepads in and out, record and replay input | `input-api` | `Player`, `InputState`, `InputDevice`, `DeviceEvents`, `ActionFrame` | `PlayersExample`
-- Play with gamepads on desktop | `input-sdl` | `SdlGamepads`, `InputDevice`, `FocusListener` | `GamepadDesktop`, `GamepadLwjgl`
+- Play with gamepads on desktop | `input-sdl` | `SdlGamepads`, `Gamepads`, `InputDevice`, `FocusListener` | `GamepadDesktop`, `GamepadLwjgl`
 - Rumble a gamepad or vibrate the phone | `input-api`, `input-sdl`, `input-android` | `InputDevice`, `SdlGamepads`, `AndroidInput` | `GamepadDesktop`
 - Read the text a player types (a name field, a chat line) | `input-api`, `input-awt`, `input-glfw`, `input-android` | `InputState`, `TypedText`, `DeviceEvents` | `NameEntryExample`
 - Find the members of a bindings definition file | `input-api`, `core` | `Bindings`, `Schema` | `InputExample`
 - Bind the mouse wheel and the `+` and `-` keys (zoom, weapon change, scroll) | `input-api`, `input-awt`, `input-glfw`, `platform-lwjgl` (hook) | `PointerButton`, `Key`, `DeviceEvents`, `BindingsBuilder`, `InputState`, `LwjglInputListener` | `ZoomedViewExample`
-- Read a pinch of two fingers on a touch screen (zoom, rotate a map, scale a selection) | `input-api` | `PinchGesture`, `InputState` | `PinchZoomExample`
+- Read a pinch of two fingers on a touch screen (zoom, rotate a map, scale a selection) | `input-api` | `PinchGesture`, `PointerFilter`, `InputState` | `PinchZoomExample`
 
 ## Ecs and traits ([`areas/070-ecs-and-traits.md`](areas/070-ecs-and-traits.md))
 
@@ -253,19 +253,19 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 ## Audio ([`areas/170-audio.md`](areas/170-audio.md))
 
 - Build a PCM sound and play it on an audio backend | `audio-api` (tests: its test JAR) | `PcmFormat`, `PcmBuffer`, `AudioBackend`, `VoiceListener`, `AudioDecoder`, `AudioDecodingException` | `BeepExample`
-- Load short sounds and play them on voices with priorities | `audio-api` (tests: its test JAR) | `ShortSoundCache`, `ShortSound`, `Audio`, `VoicePolicy`, `WavDecoder`, `AudioDecodingException` | `ShortSoundExample`
+- Load short sounds and play them on voices with priorities | `audio-api` (tests: its test JAR) | `ShortSoundCache`, `ShortSound`, `AudioDecoders`, `Audio`, `VoicePolicy`, `WavDecoder`, `AudioDecodingException` | `ShortSoundExample`
 - Play an effect chosen at random among variants, or several layers at once | `audio-api` | `VariantSet`, `Audio`, `ShortSound`, `ShortSoundCache` | `VariantSetExample`
-- Play a long sound or a playlist | `audio-api` (tests: its test JAR) | `LongSoundLoader`, `LongSound`, `Audio`, `Playlist`, `PlaylistListener`, `AudioStreamDecoder` | `LongSoundExample`
+- Play a long sound or a playlist | `audio-api` (tests: its test JAR) | `LongSoundLoader`, `LongSound`, `LongSoundListener`, `Audio`, `Playlist`, `PlaylistListener`, `AudioDecoders`, `AudioStreamDecoder` | `LongSoundExample`
 - Set the volume, loop a sound, pause and resume sounds | `audio-api` (tests: its test JAR) | `Audio`, `ShortSound`, `LongSound`, `Playlist` | `AudioControlsExample`
 - Group sounds (music, effects, interface), set a group volume, fade a sound or a group | `audio-api` (tests: its test JAR) | `MixerGroup`, `FadeListener`, `Audio`, `ShortSound`, `LongSound` | `MixerGroupExample`
 - Place sounds in the world, pan them, bend their pitch, muffle a group (a pause menu) | `audio-api` (tests: its test JAR) | `SoundEmitter`, `Audio`, `MixerGroup`, `AudioBackend` | `SpatialSoundExample`
-- Play sounds on the desktop speakers | `audio-javasound` (desktop only) | `JavaSoundBackend`, `AudioBackend`, `Audio` | `JavaSoundExample`, `SoundCheckDesktop`
-- Play OGG Vorbis music and effects on desktop and Android | `audio-codec-ogg` (shared; tests: the `audio-api` test JAR) | `OggVorbisDecoder`, `AudioStreamDecoder`, `ShortSoundCache`, `LongSoundLoader`, `AudioDecodingException` | `OggVorbisExample`, `SoundCheck`
+- Play sounds on the desktop speakers | `audio-javasound` (desktop only) | `JavaSoundBackend`, `SilentAudioBackend`, `AudioBackend`, `Audio` | `JavaSoundExample`, `SoundCheckDesktop`
+- Play OGG Vorbis music and effects on desktop and Android | `audio-codec-ogg` (shared; tests: the `audio-api` test JAR) | `OggVorbisDecoder`, `AudioDecoders`, `AudioStreamDecoder`, `ShortSoundCache`, `LongSoundLoader`, `AudioDecodingException` | `OggVorbisExample`, `SoundCheck`
 - Play Atari ST and Amiga music: SC68, SNDH and Sonic Arranger modules | `audio-codec-sc68` (shared; tests: its test JAR, `Sc68TestMusic`) | `Sc68Decoder`, `SonicArrangerDecoder`, `AudioStreamDecoder`, `LongSoundLoader`, `AudioDecodingException` | `Sc68Example`
 - Play AdLib music: the OPL2 and OPL3 formats of AdPlug (LDS, D00, RAD, HSC, IMF, DRO, KSM, ROL, CMF, ...) | `audio-codec-adplug` (shared; tests: its test JAR, `AdPlugTestMusic`) | `AdPlugDecoder`, `AdPlugEmulator`, `AudioStreamDecoder`, `LongSoundLoader`, `AudioDecodingException` | `AdPlugExample`
 - Play MIDI music on an emulated OPL3 chip: MIDI, RMI, XMI, MUS, HMI, HMP, GMF, CMF, IMF, KLM | `audio-codec-adlmidi` (shared; tests: its test JAR, `AdlMidiTestMusic`) | `AdlMidiDecoder`, `AdlMidiEmulator`, `AudioStreamDecoder`, `LongSoundLoader`, `AudioDecodingException` | `AdlMidiExample`
 - Play sounds and music on Android | `audio-android`, `audio-api`, `composition` | `AndroidAudioBackend`, `AudioBackend`, `Audio`, `BackgroundAudioPause` | `SoundCheckAndroid`, `SoundCheck`
-- Mix voices in software for a new audio backend or an offline mixdown | `audio-mixer` (shared; tests: its test JAR) | `SoftwareMixer`, `MixOutput`, `MixLoop`, `AudioBackend` | `MixdownExample`
+- Mix voices in software for a new audio backend or an offline mixdown | `audio-mixer` (shared; tests: its test JAR) | `SoftwareMixer`, `MixedBackend`, `MixOutput`, `MixLoop`, `AudioBackend` | `MixdownExample`
 
 ## Network ([`areas/180-network.md`](areas/180-network.md))
 
@@ -283,7 +283,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Hide the system cursor over the desktop window and draw the game's own | `platform-api` (capability), `platform-awt`, `platform-lwjgl` | `SystemCursor`, `Platform`, `Shapes` | `CursorExample`
 - Capture the mouse to the desktop window and steer by its relative motion | `platform-api` (capability), `platform-awt`, `platform-lwjgl` | `PointerCapture`, `Platform`, `PresentationGeometry` | `PointerCaptureExample`
 - Know whether the player can type: a hardware keyboard attached (Android) | `platform-api` (capability), `platform-android` | `HardwareKeyboard`, `Platform` | `NameEntryExample`
-- Write a platform: share its worker pool, its close, focus and lifecycle listeners and the events it posts | `platform-api` | `ThreadWorkerPool`, `PlatformListeners`, `PostedPlatformEvent`, `PlatformEventHandler`, `PlatformEvent` | `PlatformSupportExample`
+- Write a platform: share its display state, its worker pool, its listeners, the events it posts and the pacing of its frames | `platform-api` | `AbstractPlatform`, `DisplayState`, `DisplayModePolicy`, `PlatformEvents`, `FramePacer`, `ThreadWorkerPool`, `PlatformListeners`, `PostedPlatformEvent`, `PlatformEventHandler`, `PlatformEvent` | `PlatformSupportExample`
 - Write a render backend: read the entries of a frame in drawing order | `render-api` | `CommandBuffer`, `RenderCommand`, `RenderStage`, `StageKind` | `RenderCommandExample`
 - Write a render backend: hold the index maps and line palettes of the rasters and draw the entries that name them | `render-api` (tests: `test-support`) | `TextureStore`, `RasterResources`, `RenderCommand`, `RecordedIndexMap`, `RecordedLinePalette` | *(the example of raster-effects batch 4)*
 - Write a render backend: draw the entries and the stages given a line table | `render-api` (tests: `test-support`) | `LineTable`, `WrapMode`, `RenderCommand`, `RenderStage`, `StageKind`, `RecordedLineTable` | *(the example of perspective-floor batch 4)*
@@ -296,7 +296,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Show replicated objects smoothly between snapshots, behind the server | `multiplayer` | `ClientWorld`, `TraitCodec` | `InterpolationExample`
 - Keep each client's inputs arriving just before the server needs them | `multiplayer` | `ClientWorld` | `TickAlignmentExample`
 - Make the local player's own objects respond at once, corrected by the server | `multiplayer` | `ReplicationSchemaBuilder`, `ClientWorld`, `NetProxy`, `InputState` | `PredictionExample`
-- Replicate the standard traits without writing codecs; check a codec of your own | `multiplayer` | `StandardCodecs`, `ReplicatedTrait`, `TraitCodec`, `ReplicationSchemaBuilder`, `RigidBody` | `PlatformerExample`
+- Replicate the standard traits without writing codecs; check a codec of your own | `multiplayer` | `StandardCodecs`, `DynamicsCodecs`, `ReplicatedTrait`, `TraitCodec`, `ReplicationSchemaBuilder`, `RigidBody` | `PlatformerExample`
 - Host a game: the server and the hosting player's own client in one program, levels numbered by world epoch | `multiplayer`, `network`, `platform-api` | `Host`, `ServerWorld`, `ClientWorld`, `MulticastLock`, `Platform` | `PlatformerExample`
 - Run a dedicated server and move many units with orders | `multiplayer`, `network`, `runtime` | `ServerWorld`, `StandardCodecs`, `MessageType`, `Delivery`, `Scene` | `OrdersExample`
 

@@ -96,12 +96,10 @@ final class WorldScene implements Scene
   static WorldSceneBuilder builder(CommandBuffer commands, World world, Views views)
   World getWorld()
   Views getViews()
-  int getMusicVoice()
   void enter()
   void update(double stepSeconds)
   void render(double alpha, double unscaledDeltaSeconds)
   void exit()
-  void dispose()
 final class WorldSceneBuilder
   WorldSceneBuilder tileMap(TileMap map)
   WorldSceneBuilder tileMap(TileMap map, CollisionSystem collision)

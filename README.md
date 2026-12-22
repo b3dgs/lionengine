@@ -104,9 +104,9 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 A game in a desktop window is a platform, a renderer, scenes and a loop (from the compiled example [`MovingRectangleDesktop`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/render/MovingRectangleDesktop.java)):
 
 ```java
-final AwtPlatform platform = new AwtPlatform(320, 240,
-                                             new DisplayRequest(ScreenMode.WINDOWED, null, null, ScalingPolicy.FIT,
-                                                                Collections.emptyList()),
+final AwtPlatform platform = new AwtPlatform(WIDTH,
+                                             HEIGHT,
+                                             DisplayRequest.of(ScreenMode.WINDOWED),
                                              log.getSink());
 final AwtRenderBackend backend = new AwtRenderBackend(platform);
 platform.attach(backend);
@@ -122,17 +122,16 @@ Where to go next:
 
 ## 📦 Modules
 
-Forty-four Maven modules (`lionengine-<name>`), plus the Android library modules built by Gradle in [`android/`](android). A game depends only on what it uses.
+Maven modules (`lionengine-<name>`), plus the Android library modules built by Gradle in [`android/`](android). A game depends only on what it uses.
 
 | Group | Modules | Role |
 |---|---|---|
-| Foundation | `core`, `runtime`, `resources` | Units, data files, logging, random; game loop and scenes; file access by key |
+| Foundation | `core`, `runtime`, `resources` | Units, data files, logging, random; game loop and scenes; file access by key (folders, ZIP archives, memory, packaged files), saves |
 | Contracts | `platform-api`, `render-api`, `audio-api`, `input-api` | What a platform, a renderer, an audio output and an input device must provide |
 | Media | `graphics`, `audio-mixer`, `audio-codec-ogg`, `audio-codec-sc68`, `audio-codec-adplug`, `audio-codec-adlmidi`, `render-libretro` | Images, sprites, animations, text; software mixer; OGG Vorbis; Atari ST and Amiga music (sc68); AdLib music (AdPlug); MIDI music on an emulated OPL3 chip (libADLMIDI); libretro shader files |
 | World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (optional), `level`, `dynamics` (optional) | Objects and behaviors, collision, rigid bodies, tile maps, camera, path finding |
 | Online | `network`, `multiplayer` | Transport, sessions and messages; world replication and prediction |
 | Gameplay | `inventory`, `inventory-ui`, `ui` | Grid inventory: items of several cells, stacks, an item catalog file, colored descriptions, sort, pockets, equipment slots; inventory panels read from a layout file and drawn, items picked and placed with the pointer; menus of pages of widgets played with the keys or a gamepad |
-| Resource providers | `resources-file`, `resources-memory`, `resources-archive` | Folders, memory, ZIP archives |
 | Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound |
 | Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android` (with the shared `render-opengl`) | Activity, assets, the files folder of the application (saves), image decoding, touch and gamepads, `AudioTrack` |
 | Development | `debug` | Debug overlay: frame times, draw calls, memory, collision boxes and the last log lines, drawn over the game |

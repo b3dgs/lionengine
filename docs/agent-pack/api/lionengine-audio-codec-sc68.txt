@@ -6,7 +6,6 @@ package com.b3dgs.lionengine.audio.codec.sc68
 final class Sc68Decoder implements AudioStreamDecoder
   static final int DEFAULT_SAMPLE_RATE
   static final int DEFAULT_MAX_FRAMES
-  static final int BLOCK_FRAMES
   static final int MAX_FILE_BYTES
   Sc68Decoder()
   Sc68Decoder(int sampleRate, int maxFrames)
@@ -22,6 +21,7 @@ final class SonicArrangerDecoder implements AudioStreamDecoder
   static final double MAX_REPLAY_RATE
   SonicArrangerDecoder()
   SonicArrangerDecoder(byte[] player)
+  SonicArrangerDecoder(byte[] player, double replayRate)
   SonicArrangerDecoder(byte[] player, int sampleRate, int maxFrames)
   SonicArrangerDecoder(byte[] player, int sampleRate, int maxFrames, double replayRate)
   boolean hasPlayer()

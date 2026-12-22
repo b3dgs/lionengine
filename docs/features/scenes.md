@@ -21,17 +21,16 @@ Scene content (world, camera, music: game code or `composition`); visual transit
 
 ### Scene contract (`REQ-SCENE-001`)
 
-- `enter()`: called once, before the first update; acquire resources, start loads.
+- `enter()`: called once each time the scene enters the stack, before the first update; acquire resources, start loads.
 - `update(stepSeconds)`: once per fixed step while the scene is on top.
 - `render(alpha, unscaledDeltaSeconds)`: once per presentation while the scene is in the stack (bottom to top).
-- `exit()`: called once when the scene leaves the stack; stop sounds, release acquired resources.
-- `dispose()`: called once after `exit()`; the instance is never used again.
+- `exit()`: called exactly once for each call of `enter()`, when the scene leaves the stack or at once when that `enter()` threw (ADR-0458); stop sounds, release what was acquired, which after a failed `enter()` may be a part only. An instance that left the stack may be entered again.
 
 A scene knows nothing of world, camera, graphics or audio types; it composes them itself.
 
 ### Scene manager (`REQ-SCENE-002`, `REQ-SCENE-003`)
 
-- First batch: one active scene; `switchTo(scene)` applies at the next frame boundary: current `exit`, `dispose`, then next `enter`.
+- First batch: one active scene; `switchTo(scene)` applies at the next frame boundary: current `exit`, then next `enter`.
 - Second batch: overlay stack with `push(scene)` and `pop()` at the frame boundary; only the top scene updates; all render bottom to top; a covered scene keeps its state.
 
 ### Scene flow (`REQ-SCENE-004` to `REQ-SCENE-008`)
@@ -39,12 +38,12 @@ A scene knows nothing of world, camera, graphics or audio types; it composes the
 - Built with a builder, validated at `build()`, immutable afterwards:
   - scenes: id `namespace:name` → `SceneFactory<C>` (`create(context)` returns a new scene instance);
   - start id;
-  - transitions `(from id or any scene, trigger, optional `TransitionCondition<C>` (`test(context)`), kind, target id)`.
-- Kinds: `SWITCH` (replace the whole stack), `PUSH` (overlay), `POP` (close the top overlay), `EXIT` (dispose everything, request the loop stop).
-- `trigger(name)` on the runtime thread: tries the top scene's transitions, then the any-scene transitions, each in declaration order; the first with that trigger and a true condition is selected and `true` is returned; otherwise `false` and nothing happens.
+  - transitions, one builder method per kind (ADR-0458): `switchTo(from, trigger, to)` (replace the whole stack), `push(from, trigger, to)` (overlay), `pop(from, trigger)` (close the top overlay), `exit(from, trigger)` (leave everything, request the loop stop); `from` is a scene id or any scene, and an optional `TransitionCondition<C>` (`test(context)`) is the last argument.
+- Running: `start(context, scenes, loop)` gives the flow the `SceneManager` that the game gives to its loop; a scene the game enters itself has no id, and only the transitions of any scene apply while it is on top (ADR-0458).
+- `trigger(name)` on the runtime thread: tries the top scene's transitions, then the any-scene transitions, each in declaration order; the first with that trigger and a true condition is selected and `true` is returned; otherwise `false` and nothing happens; a name that no transition declares is an `IllegalArgumentException` (ADR-0458).
 - The selected transition applies at the next frame boundary; until then other triggers return `false`.
 - Every entry creates a new instance from the factory; data travels between scenes through the context object.
-- Build errors (`IllegalStateException`): duplicate or invalid id, unknown start or target, invalid trigger name, wrong shape for the kind.
+- Build errors (`IllegalStateException`): duplicate or invalid id, unknown start or target, invalid trigger name, a pop from a scene that no push opens.
 - Observation: stack ids (top first) and a transition listener `(fromId, trigger, toId or none)`.
 
 ```mermaid
@@ -53,16 +52,16 @@ stateDiagram-v2
   Intro --> Menu: finished
   Menu --> Level: start [save slot selected]
   Menu --> Credits: credits
-  Level --> Pause: pause (PUSH)
-  Pause --> Level: resume (POP)
+  Level --> Pause: pause (push)
+  Pause --> Level: resume (pop)
   Level --> Credits: won [last level]
   Credits --> Menu: finished
-  Menu --> [*]: quit (EXIT, from any scene)
+  Menu --> [*]: quit (exit, from any scene)
 ```
 
 ## Envisaged APIs / contracts
 
-Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Scenes); canonical names (ADR-0037): `Scene`, `SceneManager`, `SceneFlow<C>`, `SceneFlowBuilder<C>`, `SceneFactory<C>`, `TransitionCondition<C>`, `TransitionKind`, `TransitionListener`; signatures written by the batch under `conventions.md`. `Scene` is declared by the contract skeleton (ADR-0049, [`contract-skeleton.md`](contract-skeleton.md)).
+Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Scenes); canonical names (ADR-0037): `Scene`, `SceneManager`, `SceneFlow<C>`, `SceneFlowBuilder<C>`, `SceneFactory<C>`, `TransitionCondition<C>`, `TransitionListener`; signatures written by the batch under `conventions.md`. `Scene` is declared by the contract skeleton (ADR-0049, [`contract-skeleton.md`](contract-skeleton.md)).
 
 ## Batches (order)
 
@@ -118,6 +117,8 @@ Batch 4 (2026-11-26), `PUSH` and `POP` in the scene flow, within this page, ADR-
 - Validation "when possible" (ADR-0036): a `POP` from a scene that no `PUSH` opens can never close an overlay and fails the build; a `POP` from any scene is checked when it applies, where a stack without overlay is an `IllegalStateException` (from the manager) that leaves the stack unchanged and calls no listener. A `PUSH` needs a declared target, a `POP` takes none.
 - A `SWITCH` or an `EXIT` from an overlay leaves the whole stack, the overlay first. The listener of a `POP` gets no target (`null`). A pushed scene whose enter throws is not added: the ids are unchanged.
 - Tests: `SceneFlowOverlayTest` (push and pop at the frame boundary, resolution against the overlay, switch and exit from an overlay, a pop without overlay, a failed push, the shapes of `PUSH` and `POP`); `SceneFlowExampleTest` (the level paused by a pushed menu and resumed by a pop, never exited meanwhile); device test `RuntimeTest.testSceneFlowOverlay` on API 21.
+
+2026-12-22, review ([ADR-0458](../decisions/0458-scene-loop-schema-and-text-contracts.md)), which changes the batches above on these points: `Scene.dispose()` is removed, `exit()` being called once for each `enter()`, a failed one included; `isSwitchPending()` and `hasActive()` leave `SceneManager` (`isChangePending()`, `getActive() != null`); `SceneFlow` drives the manager of the game, given to `start(context, scenes, loop)`, and has no `update`, `render` nor `clear` of its own; `transition(...)` and `TransitionKind` give way to `switchTo`, `push`, `pop` and `exit`; an unknown trigger is refused. Tests: `SceneManagerTest.testEnterFailure` and `testEnterAgain`, `SceneFlowTest.testSceneOfTheGame`, `testStartWhileChangePending` and `testUnknownTrigger`, `GameWiringTest.testSceneFlow`.
 
 ## Acceptance criteria
 

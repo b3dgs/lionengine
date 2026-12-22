@@ -5,6 +5,8 @@ package com.b3dgs.lionengine.input
 
 record Action(int id, String name, ActionKind kind)
   static final int MAX_ID
+  static Action digital(int id, String name)
+  static Action analog(int id, String name)
 final class ActionFrame
   ActionFrame(List<Action> actions)
   List<Action> getActions()
@@ -21,6 +23,14 @@ final class ActionFrame
   String toString()
 enum ActionKind
   DIGITAL, ANALOG
+abstract class AdapterDevice implements InputDevice
+  long getDroppedCount()
+  void attach(InputState state)
+  void detach()
+  boolean isAttached()
+  boolean isAttachedTo(InputState state)
+  int getIndex()
+  boolean isConnected()
 final class Bindings
   static final String FORMAT
   static final int VERSION
@@ -31,15 +41,21 @@ final class Bindings
   static final String NEGATIVE
   static Schema getSchema()
   static Bindings read(JsonValue root, List<Action> actions)
+  static Bindings read(JsonValue root, Bindings defaults)
   List<Action> getActions()
   boolean contains(Action action)
   int[] getCodes(Action action)
+  List<Action> getActions(int code)
+  void write(JsonWriter writer)
 final class BindingsBuilder
   BindingsBuilder()
+  BindingsBuilder(Bindings source)
   BindingsBuilder declare(Action action)
-  BindingsBuilder bind(Action action, int code)
-  BindingsBuilder bind(Action action, int code, int sign)
-  BindingsBuilder bind(Action action, int axis, int sign, double deadZone)
+  BindingsBuilder bind(Action action, int... codes)
+  BindingsBuilder bindNegative(Action action, int... codes)
+  BindingsBuilder bindAxis(Action action, int axis, int sign, double deadZone)
+  BindingsBuilder unbind(Action action, int code)
+  BindingsBuilder clear(Action action)
   Bindings build()
 final class BindingsLoader
   BindingsLoader(Resources resources)
@@ -47,8 +63,9 @@ final class BindingsLoader
   Bindings load(ResourceKey key, List<Action> actions)
 final class DeviceEvents implements InputDevice
   static final int DEFAULT_CAPACITY
-  DeviceEvents(Inbox inbox, int capacity)
-  DeviceEvents(Inbox inbox, int capacity, PointerConversion conversion)
+  DeviceEvents(Inbox inbox)
+  DeviceEvents(Inbox inbox, PointerConversion conversion)
+  DeviceEvents(Inbox inbox, int index, boolean connected)
   DeviceEvents(Inbox inbox, int capacity, PointerConversion conversion, int index, boolean connected)
   boolean press(int code)
   boolean release(int code)
@@ -89,16 +106,23 @@ final class GamepadButton
   static final int DPAD_RIGHT
   static final int START
   static final int BACK
+interface Gamepads
+  int getGamepadCount()
+  InputDevice getGamepad(int slot)
 final class InputCodes
   static final String KEY_PREFIX
   static final String POINTER_PREFIX
   static final String GAMEPAD_PREFIX
   static final String GAMEPAD_AXIS_PREFIX
   static boolean isCode(int code)
+  static boolean isKey(int code)
+  static boolean isPointer(int code)
+  static boolean isGamepad(int code)
   static boolean isAxis(int code)
   static boolean isName(String name)
   static int getCode(String name)
   static String getName(int code)
+  static String getShortName(int code)
 interface InputDevice
   double MAX_RUMBLE_SECONDS
   void attach(InputState state)
@@ -117,6 +141,8 @@ final class InputState
   InputState(Bindings bindings)
   Bindings getBindings()
   void setBindings(Bindings bindings)
+  void setHeld(Action action, boolean down)
+  void setValue(Action action, double value)
   void press(int code)
   void release(int code)
   void type(int codePoint)
@@ -213,13 +239,55 @@ final class Key
   static final int EQUAL
   static final int NUMPAD_ADD
   static final int NUMPAD_SUBTRACT
+  static final int NUMPAD_0
+  static final int NUMPAD_1
+  static final int NUMPAD_2
+  static final int NUMPAD_3
+  static final int NUMPAD_4
+  static final int NUMPAD_5
+  static final int NUMPAD_6
+  static final int NUMPAD_7
+  static final int NUMPAD_8
+  static final int NUMPAD_9
+  static final int NUMPAD_DECIMAL
+  static final int NUMPAD_DIVIDE
+  static final int NUMPAD_MULTIPLY
+  static final int NUMPAD_ENTER
+  static final int COMMA
+  static final int PERIOD
+  static final int SLASH
+  static final int SEMICOLON
+  static final int APOSTROPHE
+  static final int BRACKET_LEFT
+  static final int BRACKET_RIGHT
+  static final int BACKSLASH
+  static final int GRAVE
+  static final int CAPS_LOCK
+  static final int PRINT_SCREEN
+  static final int PAUSE
+  static final int MENU
+  static final int SUPER_LEFT
+  static final int SUPER_RIGHT
+  static final int F13
+  static final int F14
+  static final int F15
+  static final int F16
+  static final int F17
+  static final int F18
+  static final int F19
+  static final int F20
+  static final int F21
+  static final int F22
+  static final int F23
+  static final int F24
 final class PinchGesture
   static final double DEFAULT_DEAD_ZONE
   static final double MIN_DISTANCE
   static final int NONE
   PinchGesture()
   PinchGesture(double deadZone)
-  void update(InputState state, IntPredicate eligible)
+  void update(InputState state)
+  void update(InputState state, PointerFilter eligible)
   void reset()
   boolean isActive()
   boolean wasStarted()
@@ -247,6 +315,8 @@ interface PointerConversion
   boolean contains(double deviceX, double deviceY)
   double toLogicalX(double deviceX)
   double toLogicalY(double deviceY)
+interface PointerFilter
+  boolean accept(int pointer)
 final class TypedText
   static final int CAPACITY
   static boolean isTypable(int codePoint)

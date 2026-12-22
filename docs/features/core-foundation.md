@@ -89,6 +89,8 @@ Batches 1 to 4 are implemented in `core`, with the examples `DefinitionExample` 
 
 Not in these batches: iterating the member names of a `Configuration` (needed by the object definition file, whose `traits` keys are registry ids) is added by the ECS batch that reads that file.
 
+2026-12-22, review ([ADR-0458](../decisions/0458-scene-loop-schema-and-text-contracts.md)): `RegistryIds` holds the form of an id and of a name; `ParameterBuilder.defaultValue(null)` is refused, `optional()` declaring a parameter without default value; `Parameter.getChoices()` is never `null`; a color takes ASCII digits only; `JsonWriter.value(JsonValue)`; `RandomSource.nextInt(min, max)`, both bounds included, and `nextDouble(min, max)`; `Log.log(level, message, text)`; the limits `getMaxDepth()` and `getMaxStringLength()` of `JsonReader` are no longer public. Tests: `RegistryIdsTest`, `SchemaTest`, `JsonWriterTest`, `RandomSourceTest`, `LogTest`.
+
 ## Acceptance criteria
 
 - [x] Requirements covered; complete Javadoc; headless example (read a definition, create an object from a registry); API-index entry.

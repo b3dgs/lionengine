@@ -10,5 +10,3 @@ final class AssetProvider implements ResourceProvider
   String getRoot()
   boolean has(ResourceKey key)
   InputStream open(ResourceKey key)
-  boolean isWritable()
-  OutputStream openWrite(ResourceKey key)

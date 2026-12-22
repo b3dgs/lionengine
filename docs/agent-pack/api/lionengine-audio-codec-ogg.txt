@@ -5,7 +5,6 @@ package com.b3dgs.lionengine.audio.codec.ogg
 
 final class OggVorbisDecoder implements AudioStreamDecoder
   static final int DEFAULT_MAX_FRAMES
-  static final int BLOCK_FRAMES
   OggVorbisDecoder()
   OggVorbisDecoder(int maxFrames)
   int getMaxFrames()

@@ -22,13 +22,14 @@ final class Audio
   Audio(AudioBackend backend)
   Audio(AudioBackend backend, int maxVoices, VoicePolicy policy)
   int play(ShortSound sound)
+  int play(ShortSound sound, SoundEmitter emitter)
   int play(ShortSound sound, int priority)
   int play(ShortSound sound, int priority, SoundEmitter emitter)
   int play(VariantSet set)
   int play(VariantSet set, int priority)
   int play(VariantSet set, int priority, SoundEmitter emitter)
-  int play(VariantSet set, int priority, int[] voices)
-  int play(VariantSet set, int priority, SoundEmitter emitter, int[] voices)
+  int playAll(VariantSet set, int priority, int[] voices)
+  int playAll(VariantSet set, int priority, SoundEmitter emitter, int[] voices)
   int play(LongSound sound)
   int play(LongSound sound, SoundEmitter emitter)
   void stop(int voice)
@@ -78,6 +79,9 @@ interface AudioBackend extends AutoCloseable
   void close()
 interface AudioDecoder
   PcmBuffer decode(InputStream input)throws IOException
+final class AudioDecoders
+  AudioDecoders()
+  void set(String extension, AudioStreamDecoder decoder)
 final class AudioDecodingException extends RuntimeException
   AudioDecodingException(String message)
   AudioDecodingException(String message, Throwable cause)
@@ -99,6 +103,12 @@ final class LongSound
   void setGain(double gain)
   double getGain()
   void fade(double gain, double seconds)
+  void fadeOut(double seconds)
+  void stop()
+  void pause()
+  void resume()
+  boolean isPaused()
+  void setListener(LongSoundListener listener)
   void setGroup(String group)
   String getGroup()
   void setLooping(boolean looping)
@@ -106,15 +116,16 @@ final class LongSound
   PcmFormat getFormat()
   void prepare()
   void release()
+interface LongSoundListener
+  void onEnded(LongSound sound, RuntimeException failure)
 final class LongSoundLoader
   static final int DEFAULT_CHUNKS
   static final int DEFAULT_CHUNK_FRAMES
   LongSoundLoader(Resources resources)
-  void setDecoder(String extension, AudioStreamDecoder decoder)
+  LongSoundLoader(Resources resources, AudioDecoders decoders)
+  void setStreamBuffer(int chunks, int chunkFrames)
   LongSound stream(ResourceKey key)
   LongSound stream(ResourceKey key, int track)
-  LongSound stream(ResourceKey key, int chunks, int chunkFrames)
-  LongSound stream(ResourceKey key, int track, int chunks, int chunkFrames)
   LongSound decode(ResourceKey key)
   LongSound decode(ResourceKey key, int track)
 final class MixerGroup
@@ -133,6 +144,11 @@ final class PcmBuffer
   PcmFormat getFormat()
   int getFrames()
   double getDuration()
+final class PcmDecoding
+  static final int DEFAULT_MAX_FRAMES
+  static void checkTrack(int track)
+  static byte[] readFile(InputStream input, int maxBytes, String kind)throws IOException
+  static PcmBuffer readAll(PcmSource source, int maxFrames, String kind)throws IOException
 record PcmFormat(int sampleRate, int channels)
   static final int MONO
   static final int STEREO
@@ -154,6 +170,7 @@ final class Playlist
   boolean isAbortOnFailure()
   void play()
   void stop()
+  void fadeOut(double seconds)
   void pause()
   void resume()
   boolean isPaused()
@@ -182,8 +199,8 @@ final class ShortSoundCache
   static final double MAX_SECONDS
   static final long NO_LIMIT
   ShortSoundCache(Resources resources)
-  ShortSoundCache(Resources resources, long maxBytes)
-  void setDecoder(String extension, AudioDecoder decoder)
+  ShortSoundCache(Resources resources, AudioDecoders decoders)
+  ShortSoundCache(Resources resources, AudioDecoders decoders, long maxBytes)
   ShortSound load(ResourceKey key)
   ShortSound loadLazily(ResourceKey key)
   AsyncHandle<ShortSound> loadAsync(ResourceKey key, WorkerPool workers, Inbox inbox)
@@ -192,6 +209,25 @@ final class ShortSoundCache
   void reload(ResourceKey key)
   long getUsedBytes()
   long getMaxBytes()
+final class SilentAudioBackend implements AudioBackend
+  SilentAudioBackend()
+  int getMaxVoices()
+  void setVoiceListener(VoiceListener listener)
+  void setFadeListener(FadeListener listener)
+  int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
+  int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
+  void setGain(int voice, double gain)
+  void setPan(int voice, double pan)
+  void setPitch(int voice, double pitch)
+  void setLowPass(int voice, double cutoff)
+  void fade(int voice, double gain, double seconds)
+  void pause(int voice)
+  void resume(int voice)
+  void pauseOutput()
+  void resumeOutput()
+  void stop(int voice)
+  boolean isPlaying(int voice)
+  void close()
 final class SoundEmitter
   SoundEmitter()
   void setPan(double pan)
@@ -215,6 +251,13 @@ final class VariantSet
   double getWeight(int index)
   int getVoicesPerPlay()
   int getLastIndex()
+final class VoiceChecks
+  static void checkPlay(Object sound, double gain, double pan, double pitch, double lowPass)
+  static void checkGain(double gain)
+  static void checkSeconds(double seconds)
+  static void checkPan(double pan)
+  static void checkPitch(double pitch)
+  static void checkLowPass(double cutoff)
 interface VoiceListener
   void onVoiceEnded(int voice)
 enum VoicePolicy

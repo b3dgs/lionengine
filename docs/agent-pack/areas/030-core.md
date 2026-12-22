@@ -27,7 +27,7 @@ A factory declares each parameter once, as a constant: `static final Parameter<D
 - Example: `JsonWriterExample`
 - Since: 11.0.0
 
-Streaming, no tree: `beginObject()`, `name(n)` then a value for each member, `endObject()`; `beginArray()`, values, `endArray()`; `value(long)` (an `int` too), `value(double)`, `value(boolean)`, `value(String)`, `nullValue()`, each returning the writer; `toBytes()` gives the finished document (UTF-8, two-space layout, final `\n`) as a new array; `reset()` to write the next one with the same buffer. Refuses what `JsonReader` refuses (`NaN`, infinities, lone surrogates, duplicate names, the default depth, string and document limits) and misuse (`IllegalStateException`); a refused call writes nothing. Save files start with `format` and `version` (`Configuration.FORMAT`, `Configuration.VERSION`), enums by name; read them back with `JsonReader` and `checkFormat`. One thread at a time; a reset writer allocates nothing but for a `double` (REQ-SAVE-001, ADR-0190)
+Streaming, no tree: `beginObject()`, `name(n)` then a value for each member, `endObject()`; `beginArray()`, values, `endArray()`; `value(long)` (an `int` too), `value(double)`, `value(boolean)`, `value(String)`, `nullValue()`, `value(JsonValue)` for a value read before (ADR-0458), each returning the writer; `toBytes()` gives the finished document (UTF-8, two-space layout, final `\n`) as a new array; `reset()` to write the next one with the same buffer. Refuses what `JsonReader` refuses (`NaN`, infinities, lone surrogates, duplicate names, the default depth, string and document limits) and misuse (`IllegalStateException`); a refused call writes nothing. Save files start with `format` and `version` (`Configuration.FORMAT`, `Configuration.VERSION`), enums by name; read them back with `JsonReader` and `checkFormat`. One thread at a time; a reset writer allocates nothing but for a `double` (REQ-SAVE-001, ADR-0190)
 
 ## Log messages
 
@@ -36,7 +36,7 @@ Streaming, no tree: `beginObject()`, `name(n)` then a value for each member, `en
 - Example: `DefinitionExample`
 - Since: 11.0.0
 
-An instance, never static; level `WARNING` and `System.err` by default; constant messages with primitive arguments; a disabled level allocates nothing; a platform installs its own sink (REQ-CORE-006)
+An instance, never static; level `WARNING` and `System.err` by default; constant messages with a primitive or a text argument; a disabled level allocates nothing; a platform installs its own sink (REQ-CORE-006)
 
 ## Move a value over time along an easing curve (a slide, a fade, a pulse)
 
@@ -63,7 +63,7 @@ A plain object owned by the game, runtime thread only: `new Tween(from, to, seco
 - Example: `TimerExample`
 - Since: 11.0.0
 
-A plain object owned by the game, runtime thread only: `timer.start(periodSeconds, repeating)`, then `update(stepSeconds)` in each update step, which returns the number of fires of the step; a repeating timer fed 3.5 periods fires 3 times and keeps 0.5 (the catch-up rule of the loop, ADR-0017), a one-shot timer fires once then stops (a cooldown is read with `isRunning()`); `getRemaining()`, `stop()`; a stopped or finished timer fires nothing; a zero, negative or not finite period, a negative or not finite step throw `IllegalArgumentException`; no callback, no clock, no allocation after construction (ADR-0194)
+A plain object owned by the game, runtime thread only: `timer.start(seconds)` or `timer.startRepeating(periodSeconds)`, then `update(stepSeconds)` in each update step, which returns the number of fires of the step; a repeating timer fed 3.5 periods fires 3 times and keeps 0.5 (the catch-up rule of the loop, ADR-0017), a one-shot timer fires once then stops (a cooldown is read with `isRunning()`); `getRemaining()`, `stop()`; a stopped or finished timer fires nothing; a zero, negative or not finite period, a negative or not finite step throw `IllegalArgumentException`; no callback, no clock, no allocation after construction (ADR-0194)
 
 ## Drive the behavior of an object by states (a guard that patrols, chases, attacks and gives up; a character's idle, run and jump)
 
@@ -81,7 +81,7 @@ One machine per kind of object, immutable, shared: `new StateMachineBuilder<Mode
 - Example: `LocalizationExample`
 - Since: 11.0.0
 
-One file per language, keys of the game's choice (`strings/fr.json`): `"format": "lionengine.strings"`, `"version": 1`, `"language": "fr"`, `"strings": {"menu.start": "Commencer", "hud.score": "Score : {0}", "hud.lives": {"one": "{n} vie", "other": "{n} vies"}}`; load with `new StringTableLoader(resources).load(key)` (the built-in rule of the language, `PluralRule.forLanguage`) or `load(key, rule)` for a language the engine has no rule for; `fr.withFallback(en)` reads the keys French lacks from English. Each frame: `table.append(builder, "hud.score", score)` and `table.appendPlural(builder, "hud.lives", lives)` into a `StringBuilder` the game keeps (no allocation with an argument array kept), drawn by `BitmapFont`; `get(key)` and `getPlural(key, count)` return the stored text. `{0}` to `{9}` arguments, `{n}` the count, `{{` and `}}` braces; an unknown key throws `IllegalArgumentException`; `findMissing(en)` in a game test lists the keys a translation lacks. The game chooses the language (`Locale.getDefault().getLanguage()` or its settings). Any thread may read a table (REQ-L10N-001 to REQ-L10N-003, ADR-0200)
+One file per language, keys of the game's choice (`strings/fr.json`): `"format": "lionengine.strings"`, `"version": 1`, `"language": "fr"`, `"strings": {"menu.start": "Commencer", "hud.score": "Score : {0}", "hud.lives": {"one": "{n} vie", "other": "{n} vies"}}`; load with `new StringTableLoader(resources).load(key)` (the built-in rule of the language, `PluralRule.forLanguage`) or `load(key, rule)` for a language the engine has no rule for; `fr.withFallback(en)` reads the keys French lacks from English; in one call, `load("strings", "en", language)` gives the table of the language over the reference one, the reference alone when the language has no file (ADR-0457). Each frame: `table.append(builder, "hud.score", score)` and `table.appendPlural(builder, "hud.lives", lives)` into a `StringBuilder` the game keeps (no allocation with an argument array kept), drawn by `BitmapFont`; `get(key)` and `getPlural(key, count)` return the stored text. `{0}` to `{9}` arguments, `{n}` the count, `{{` and `}}` braces; an unknown key throws `IllegalArgumentException`; `fr.findProblems(en)` in a game test lists what a translation has wrong, empty when nothing: a key it lacks, the other kind of entry, placeholders that differ (ADR-0458). The game chooses the language (`Locale.getDefault().getLanguage()` or its settings). Any thread may read a table (REQ-L10N-001 to REQ-L10N-003, ADR-0200)
 
 ## Draw reproducible random numbers
 
@@ -90,4 +90,4 @@ One file per language, keys of the game's choice (`strings/fr.json`): `"format":
 - Example: `RandomExample`
 - Since: 11.0.0
 
-Same seed, same values on every platform; `nextInt(bound)` without bias; `reseed(seed)` restarts in place; simulation code uses the world's generator only (`World.getRandomSource()`, REQ-DET-003)
+Same seed, same values on every platform; `nextInt(bound)` without bias, `nextInt(min, max)` both bounds included, `nextDouble(min, max)`; `reseed(seed)` restarts in place; simulation code uses the world's generator only (`World.getRandomSource()`, REQ-DET-003)

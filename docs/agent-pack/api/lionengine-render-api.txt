@@ -96,8 +96,6 @@ final class FilterValues
   float getValue(String name)
   void setValue(String name, float value)
   String toString()
-record FrameScaling(ScalingPolicy policy, int x, int y, int width, int height, double scaleX, double scaleY)
-  static FrameScaling of(ScalingPolicy policy, int logicalWidth, int logicalHeight, int surfaceWidth, int surfaceHeight)
 enum FrameSource
   LOGICAL, SURFACE
 final class GuardBand

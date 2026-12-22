@@ -1,7 +1,7 @@
 ---
 title: Les mécanismes de base
 description: La boucle de jeu, les scènes, les ressources et les commandes de rendu, les quatre mécanismes que tout jeu LionEngine utilise.
-source: d60e918d0fba
+source: ef3510fe14e1
 examples:
   - GameLoopExample
   - SceneExample
@@ -53,8 +53,7 @@ Une scène est une partie du jeu. Une seule est active, et un `SceneManager` pas
 |---|---|
 | `enter` | charger ce dont la scène a besoin |
 | `update` et `render` | tournent à chaque tour |
-| `exit` | la scène est quittée |
-| `dispose` | libérer ce que la scène a chargé |
+| `exit` | la scène est quittée : libérer ce qu'elle a chargé |
 
 <<< @/../../lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/runtime/SceneExample.java#scene-lifecycle{java}
 

@@ -3,13 +3,13 @@
 
 package com.b3dgs.lionengine.input.sdl
 
-final class SdlGamepads implements AutoCloseable
+final class SdlGamepads implements Gamepads, AutoCloseable
   static final int DEFAULT_SLOTS
   static final int MAX_SLOTS
   static final String THREAD_NAME
   SdlGamepads(Platform platform, Inbox inbox)
   SdlGamepads(Platform platform, Inbox inbox, int slots)
-  InputDevice getSlot(int index)
-  int getSlotCount()
+  InputDevice getGamepad(int slot)
+  int getGamepadCount()
   long getDroppedCount()
   void close()

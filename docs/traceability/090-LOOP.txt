@@ -11,4 +11,8 @@
 | REQ-LOOP-011 | Must | VALIDATED | ADR-0031 | — | `GameLoopTest.testNoDrift` (10^6 steps), `testRemainderCarried`, `LoopConfigTest` (ranges), lag counters and listener | verified by tests |
 | REQ-LOOP-012 | Should | VALIDATED | ADR-0031 | — | `GameLoopTest.testSnapping`, `testSnappingDisabled`, unscaled delta during pause and at time scale 0.25 | verified by tests |
 + REQ-LOOP-007 | ADR | ADR-0448
-+ REQ-LOOP-007 | Tests | engine change request #1391 (2026-12-19), the frame rate cap of the loop: `LoopConfigTest.testMaxFrameRate` (none by default, set, kept by `withMaxFrameRate`, refused outside `0` and [1, 1000] Hz, given by `GameLoop.getMaxFrameRate`), `AwtPlatformTest.testFrameRate` (the slower of the refresh rate and the cap, 10 Hz in the background), `LwjglPlatformTest.testPacing` and `testFrameRateCap` (the period of the cap, the vertical synchronization off while the cap is below the refresh rate and on again), `GameLoopExampleTest.testRunPaced` (3 s at 50 Hz capped at 50 on a 60 Hz display: 150 updates, one per frame)
++ REQ-LOOP-007 | Tests | engine change request #1391 (2026-12-19), the frame rate cap of the loop: `LoopConfigTest.testMaxFrameRate` (none by default, set, kept by `withMaxFrameRate`, refused outside `0` and [1, 1000] Hz, given by `GameLoop.getMaxFrameRate`), `FramePacerTest` (the slower of the refresh rate and the cap, 10 Hz in the background, ADR-0459), `LwjglPlatformTest.testFrameRateCap` (the vertical synchronization off while the cap is below the refresh rate and on again), `GameLoopExampleTest.testRunPaced` (3 s at 50 Hz capped at 50 on a 60 Hz display: 150 updates, one per frame)
++ REQ-LOOP-009 | ADR | ADR-0458
++ REQ-LOOP-011 | ADR | ADR-0458
++ REQ-LOOP-009 | Tests | `LoopDriverContract` and `GameLoopTest` on `dropLag` (no step, no dropped lag, the pause kept, ADR-0458)
++ REQ-LOOP-011 | Tests | `LoopConfigTest` on `withUpdateRate` (ADR-0458)

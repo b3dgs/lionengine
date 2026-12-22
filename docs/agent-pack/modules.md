@@ -24,7 +24,7 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
         live reloaders | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-ecs`, `lionengine-camera`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-ui`, `lionengine-level` | compile |
 | `lionengine-edit-session` | Session of the desktop editor attached to a running game in a development build: the protocol, the
         game side over the in-game editor and the editor side | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-edit-live`, `lionengine-network` | compile |
-| `lionengine-editor` | Headless engine editor: extension registry, command line (schema, validate) | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-resources-file`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics`, `lionengine-graphics`, `lionengine-render-api`, `lionengine-render-awt`, `lionengine-platform-api`, `lionengine-platform-awt`, `lionengine-graphics-imageio`, `lionengine-input-api`, `lionengine-tilemap`, `lionengine-inventory`, `lionengine-inventory-ui`, `lionengine-runtime`, `lionengine-edit-live`, `lionengine-edit-session`, `lionengine-network`, `lionengine-camera`, `lionengine-debug`, `lionengine-level`, `lionengine-composition` | editor launcher |
+| `lionengine-editor` | Headless engine editor: extension registry, command line (schema, validate) | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics`, `lionengine-graphics`, `lionengine-render-api`, `lionengine-render-awt`, `lionengine-platform-api`, `lionengine-platform-awt`, `lionengine-graphics-imageio`, `lionengine-input-api`, `lionengine-tilemap`, `lionengine-inventory`, `lionengine-inventory-ui`, `lionengine-runtime`, `lionengine-edit-live`, `lionengine-edit-session`, `lionengine-network`, `lionengine-camera`, `lionengine-debug`, `lionengine-level`, `lionengine-composition` | editor launcher |
 | `lionengine-editor-swing` | Desktop editor on Swing and FlatLaf: the window over the editor workspace | `lionengine-editor`, `lionengine-edit-session`, `lionengine-network`, `lionengine-platform-awt`, `lionengine-render-awt` | editor launcher |
 | `lionengine-graphics` | Graphics | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-camera` | compile |
 | `lionengine-graphics-imageio` | Optional desktop image decoder on ImageIO, registered explicitly | `lionengine-graphics` | compile |
@@ -47,9 +47,6 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-render-libretro` | Loader of libretro GLSL shaders and presets as custom output filters | `lionengine-render-api`, `lionengine-resources` | compile |
 | `lionengine-render-opengl` | OpenGL ES 2.0 renderer over a binding given by the platform | `lionengine-render-api`, `lionengine-platform-api`, `lionengine-resources` | compile |
 | `lionengine-resources` | Resources | `lionengine-core` | compile |
-| `lionengine-resources-archive` | ZIP archive resource provider, read through the standard zip API | `lionengine-resources` | compile |
-| `lionengine-resources-file` | Filesystem resource provider | `lionengine-resources` | compile |
-| `lionengine-resources-memory` | Memory and temporary-storage resource provider | `lionengine-resources` | compile |
 | `lionengine-runtime` | Runtime | `lionengine-core` | compile |
 | `lionengine-test-support` | Headless application kit for tests | `lionengine-core`, `lionengine-runtime`, `lionengine-platform-api`, `lionengine-render-api` | test |
 | `lionengine-tilemap` | Tile maps | `lionengine-core`, `lionengine-resources`, `lionengine-graphics`, `lionengine-render-api`, `lionengine-physics` | compile |
@@ -66,4 +63,4 @@ Source modules of the engine's Gradle build (`android/<module>` of the engine re
 | `graphics-android` | `lionengine-graphics` |
 | `input-android` | `lionengine-input-api` |
 | `platform-android` | `lionengine-platform-api`, `lionengine-render-opengl` |
-| `resources-android` | `lionengine-resources`, `lionengine-resources-file` |
+| `resources-android` | `lionengine-resources` |

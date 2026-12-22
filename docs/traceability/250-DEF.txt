@@ -7,3 +7,5 @@
 + REQ-DEF-002 | Tests | `BackgroundLoaderTest` (`lionengine.background`: format and version, unknown members, `comment` at every level, a duplicate name, a `follow` without its plane or with `factor.x`, each error with its file, line, column, JSON path and field); `BackgroundTest` (a background built from the file draws what the layers given the same values in code draw, and takes a new definition of the same layers); `BackgroundExampleTest`
 + REQ-DEF-002 | ADR | ADR-0357
 + REQ-DEF-002 | Tests | `WaterLoaderTest` (`lionengine.water`: format and version, unknown members, `comment`, each error with its file, line, column, JSON path and field, the document limit of the reader); `WaterTest` (a water built from the default file equal to a copy of the water of Fox Hop's `Raster`, a new definition, refusals, no allocation per frame); `WaterExampleTest` of `examples` (a water read from a file, drawn at two times, then given a raised surface)
++ REQ-DEF-003 | ADR | ADR-0458
++ REQ-DEF-003 | Tests | `RegistryIdsTest` (ADR-0458)

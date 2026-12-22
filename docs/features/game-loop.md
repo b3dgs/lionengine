@@ -98,6 +98,8 @@ Batch 4 (2026-11-26), asynchronous handles and load groups, in `core` (ADR-0040)
 - `LoadGroup`: `add` (a `null` handle or a handle added twice is an `IllegalArgumentException`), `size`, `getProgress` (mean of the members, `1` when empty), `getState` (`FAILED` as soon as one member failed, otherwise `CANCELLED` if one was cancelled, otherwise `READY` when all are, an empty group included, otherwise `PENDING`), `getFailure` (the first member added that failed) and `cancel` (the pending members, returning their number). Reads allocate nothing. The group owns nothing: each loaded value belongs to the code that requested it.
 - `ImageCache.loadAsync(key, workers, inbox)`: the worker reads and decodes; the completion inserts the pixels on the runtime thread under the thread check and the memory limit, or shares the image cached meanwhile under the key. Example `LoadingScreenExample`: a loading scene starts two loads in `enter`, hands the images to the level when the group is `READY`, and cancels and releases on an early exit.
 
+2026-12-22, review ([ADR-0458](../decisions/0458-scene-loop-schema-and-text-contracts.md)): `LoopControl.dropLag()` drops once the time elapsed since the last measure, for a load longer than a frame, without a pause; `LoopConfig.withUpdateRate(rate)`; an `Error` thrown by an asynchronous work ends its handle as `FAILED`, wrapped in an `IllegalStateException`. Tests: `GameLoopTest`, `LoopDriverContract`, `LoopConfigTest`, `AsyncLoadingTest.testWorkError`.
+
 ## Acceptance criteria
 
 - [x] Requirements covered; complete Javadoc; headless example (start, update 3 seconds of simulated time, stop); API-index entry.

@@ -6,7 +6,6 @@ package com.b3dgs.lionengine.audio.codec.adlmidi
 final class AdlMidiDecoder implements AudioStreamDecoder
   static final int DEFAULT_SAMPLE_RATE
   static final int DEFAULT_MAX_FRAMES
-  static final int BLOCK_FRAMES
   static final int MAX_FILE_BYTES
   static final int DEFAULT_BANK
   static final int BANK_FILE

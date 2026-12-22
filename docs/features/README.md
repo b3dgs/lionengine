@@ -36,7 +36,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 5 | [`multiplayer.md`](multiplayer.md) | `multiplayer`, `traits` | REQ-MP-004 to REQ-MP-015, REQ-STD-011 |
 | 5 | [`inventory.md`](inventory.md) | `inventory` (new) | REQ-INV-001 to REQ-INV-010 |
 | 5 | [`inventory-ui.md`](inventory-ui.md) | `inventory-ui` (new) | REQ-INV-011 to REQ-INV-015 |
-| 5–6 | [`save-data.md`](save-data.md) | `core`, `resources`, `resources-memory`, `resources-file`, `resources-android`, `showcase` | REQ-SAVE-* |
+| 5–6 | [`save-data.md`](save-data.md) | `core`, `resources`, `resources-android`, `showcase` | REQ-SAVE-* |
 | 5–6 | [`timing-and-tweens.md`](timing-and-tweens.md) | `core` (proposed), `camera` | REQ-TWEEN-001 to REQ-TWEEN-003 |
 | 5–6 | [`text.md`](text.md) | `graphics`, `examples` | REQ-TEXT-001 to REQ-TEXT-003 |
 | 5–6 | [`ui-widgets.md`](ui-widgets.md) | `ui` (new), `examples`, `showcase` | REQ-UI-001 to REQ-UI-008 |
@@ -108,7 +108,7 @@ Phase 6 (the first game, [`../roadmap.md`](../roadmap.md)) is the owner's to sta
 | 1 | [`core-foundation.md`](core-foundation.md) | 4 | 1 to 4 (2026-11-24) | none |
 | 1–2 | [`game-loop.md`](game-loop.md) | 4 | 1 to 3 (2026-11-24), 4 (2026-11-26) | none |
 | 1–2 | [`scenes.md`](scenes.md) | 4 | 1 (2026-11-24), 2 (2026-11-26, #935), 3 (2026-11-26, #936), 4 (2026-11-26, #937) | none |
-| 1 | [`resources.md`](resources.md) | 5 | 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0116: `resources-android`; 2026-12-06, ADR-0212: `resources-archive`), 5 (2026-12-01, ADR-0140) | none |
+| 1 | [`resources.md`](resources.md) | 5 | 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0116: `resources-android`; 2026-12-06, ADR-0212: `ArchiveProvider`), 5 (2026-12-01, ADR-0140) | none |
 | 1–2 | [`platform-and-rendering.md`](platform-and-rendering.md) | 11 | 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0139), 5 (2026-12-02, ADR-0154), 6 (2026-12-02, ADR-0156), 7 (2026-12-06, ADR-0196, blend modes), 8 (2026-12-06, ADR-0197, drawn primitives), 9 (2026-12-08, ADR-0277, the hidden system cursor), 10 (2026-12-09, ADR-0293, whether a hardware keyboard is attached), 11 (2026-12-10, ADR-0351, the zoomed world view); the engine icon by default (2026-12-05, ADR-0187); the upright entries at their own size of `render-awt` without Java2D (2026-12-09, ADR-0300); the rotated entries and the scaled entries of the other blend modes of `render-awt` without Java2D (2026-12-09, ADR-0302); the bound on the frames `RecordingBackend` keeps (2026-12-13, ADR-0396) | none |
 | 2 | [`sprite-sheet.md`](sprite-sheet.md) | 5 | 1 to 4 (2026-11-25), 5 (2026-11-30, ADR-0105), `graphics-android` (2026-12-01, ADR-0116), `GifDecoder` (2026-12-01, ADR-0120), in-game editor batch 8 (2026-12-11, the live reload of a sheet) | none |
 | 2 | [`sprite.md`](sprite.md) | 7 | 1 to 3 (2026-11-26), 4 (2026-11-26, #931), 5 (2026-11-30, ADR-0111), 6 (2026-12-01, ADR-0136), 7 (2026-12-01, ADR-0142) | none; `REQ-SPRITE-004` parity on OpenGL and Android done with [`android-frontend.md`](android-frontend.md) batch 5 (ADR-0144) |

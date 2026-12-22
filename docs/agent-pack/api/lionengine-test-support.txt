@@ -3,7 +3,17 @@
 
 package com.b3dgs.lionengine.testsupport
 
-final class HeadlessPlatform implements Platform
+final class HeadlessGame
+  HeadlessGame(int width, int height, UpdateCallback update, RenderCallback render)
+  HeadlessGame(int width, int height, LoopConfig config, UpdateCallback update, RenderCallback render)
+  void start()
+  void run(int frames)
+  HeadlessPlatform getPlatform()
+  GameLoop getLoop()
+  ControllableClock getClock()
+  RecordingBackend getBackend()
+final class HeadlessPlatform extends AbstractPlatform
+  HeadlessPlatform(int logicalWidth, int logicalHeight)
   HeadlessPlatform(int logicalWidth, int logicalHeight, DisplayRequest request, LogSink logSink)
   <T> void setCapability(Class<T> type, T capability)
   void setScreenModeSupported(ScreenMode mode, boolean supported)
@@ -14,28 +24,7 @@ final class HeadlessPlatform implements Platform
   void iterate()
   FakeWorkerPool getWorkerPool()
   <T> T getCapability(Class<T> type)
-  boolean hasCapability(Class<?> type)
   void start(LoopDriver driver, Inbox inbox)
-  void attach(RenderBackend backend)
-  LogSink getLogSink()
-  void addCloseListener(CloseListener listener)
-  void removeCloseListener(CloseListener listener)
-  void addFocusListener(FocusListener listener)
-  void removeFocusListener(FocusListener listener)
-  void addLifecycleListener(LifecycleListener listener)
-  void removeLifecycleListener(LifecycleListener listener)
-  void addDisplayListener(DisplayListener listener)
-  void removeDisplayListener(DisplayListener listener)
-  List<DisplayMode> getDisplayModes()
-  boolean isSupported(ScreenMode mode)
-  DisplayRequest apply(DisplayRequest request)
-  EffectiveResult getEffectiveResult()
-  PresentationGeometry getPresentationGeometry()
-  LogicalSize setLogicalSize(LogicalSize size)
-  int getLogicalWidth()
-  int getLogicalHeight()
-  int getSurfaceWidth()
-  int getSurfaceHeight()
 final class RecordedCommand
   int getTexture()
   int getSourceX()
