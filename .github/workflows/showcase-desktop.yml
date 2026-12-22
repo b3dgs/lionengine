@@ -27,6 +27,7 @@ on:
           - grim-hollow
           - bog-and-bone
           - moonlit-colonnade
+          - copper-coast
       system:
         description: Desktop system of the package
         required: true

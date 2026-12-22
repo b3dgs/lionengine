@@ -84,7 +84,8 @@ final class ShowcaseDataTest
                          Arguments.of("meadow", new FoxHopEditor()),
                          Arguments.of("nebula", new StarMothEditor()),
                          Arguments.of("hollow", new GrimHollowEditor()),
-                         Arguments.of("bog", new BogAndBoneEditor()));
+                         Arguments.of("bog", new BogAndBoneEditor()),
+                         Arguments.of("coast", new CopperCoastEditor()));
     }
 
     /**

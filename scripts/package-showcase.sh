@@ -8,7 +8,8 @@
 #   scripts/package-showcase.sh GAME [--source-url URL] [--output DIR] [--skip-build]
 #   scripts/package-showcase.sh --check-image DIR
 #
-#   GAME          neon-rally, pearl-puff, fox-hop, star-moth, grim-hollow, bog-and-bone or moonlit-colonnade
+#   GAME          neon-rally, pearl-puff, fox-hop, star-moth, grim-hollow, bog-and-bone, moonlit-colonnade or
+#                 copper-coast
 #   --source-url URL  where the source of the bundled OpenJDK build is, written in RUNTIME.txt (default: the
 #                 java.vendor.url of the JDK, or https://openjdk.org/ when it gives none)
 #   --output DIR  where the application image and its archive are written (default target/showcase-package)
@@ -80,7 +81,7 @@ while [ $# -gt 0 ]; do
         --source-url) shift; SOURCE="$1" ;;
         --skip-build) BUILD=0 ;;
         --check-image) shift; check_image "$1"; exit $? ;;
-        -h|--help) sed -n '2,31p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,32p' "$0"; exit 0 ;;
         -*) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
         *) GAME="$1" ;;
     esac
@@ -95,6 +96,7 @@ case "$GAME" in
     grim-hollow) NAME="GrimHollow"; MAIN="hollow.GrimHollow" ;;
     bog-and-bone) NAME="BogAndBone"; MAIN="bog.BogAndBone" ;;
     moonlit-colonnade) NAME="MoonlitColonnade"; MAIN="colonnade.MoonlitColonnade" ;;
+    copper-coast) NAME="CopperCoast"; MAIN="coast.CopperCoast" ;;
     *) echo "Unknown game '$GAME' (see --help)" >&2; exit 2 ;;
 esac
 MAIN="com.b3dgs.lionengine.showcase.$MAIN"

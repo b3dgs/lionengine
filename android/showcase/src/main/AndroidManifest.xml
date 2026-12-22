@@ -103,6 +103,19 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".CopperCoastAndroid"
+            android:enabled="${coastEnabled}"
+            android:icon="@mipmap/showcase_coast"
+            android:label="Copper Coast"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
     </application>
 
 </manifest>
