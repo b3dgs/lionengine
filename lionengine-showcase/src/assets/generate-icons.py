@@ -13,10 +13,13 @@ Run it after the asset script of a game, whose sprites it reads. Writes, for eac
 Each icon is a rounded tile in the colors of the game, lit from the top left like the sprites (a light veil on its
 upper part, a border lighter toward the light), with its hero drawn on it over a soft shadow, scaled by whole factors
 so that its pixels stay sharp: the fox of Fox Hop, the moth of Star Moth, the puffer fish of Pearl Puff, the soldier
-of Grim Hollow in its leather armor with its sword and shield, the paddles and ball of Neon Rally, and a goblin raider
-of Bog and Bone in the crimson of side 1 before the azure banner of a crypt. Nothing third-party: the sprites come
-from the asset scripts of the same folder, so the icons share the license of the repository.
+of Grim Hollow in its leather armor with its sword and shield, the paddles and ball of Neon Rally, a goblin raider
+of Bog and Bone in the crimson of side 1 before the azure banner of a crypt, and the roadster of Copper Coast from
+behind, on the road toward the copper sun of the dusk (its asset script draws the car small for it, 144 by 96 being
+too large for the tile). Nothing third-party: the sprites come from the asset scripts of the same folder, so the icons
+share the license of the repository.
 """
+import importlib.util
 import json
 import os
 import sys
@@ -260,6 +263,46 @@ def rally(size):
     return image.resize((size, size), Image.LANCZOS), (255, 40, 200)
 
 
+def script(name):
+    """Loads an asset script of this folder as a module, for a sprite it draws at the size of the tile."""
+    spec = importlib.util.spec_from_file_location(name[:-3].replace("-", "_"), os.path.join(HERE, name))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def coast(size):
+    """Copper Coast: the copper roadster from behind, on the road that runs between two mesas toward the sun of the
+    dusk, half sunk and cut by two gaps of sky; the kerbs and the dashes of the road lead to it."""
+    tile = gradient(size, (56, 24, 110), (255, 132, 70))
+    glow(tile, 32, 25, ((30, 26), (23, 40), (18, 60)), (255, 196, 110))
+    veil(tile, [("ellipse", (19, 12, 45, 38), (255, 190, 80, 255)), ("ellipse", (20, 12, 42, 34), (255, 226, 124, 255)),
+                ("polygon", [(19.2, 24.5), (44.8, 24.5), (44.8, 25.5), (19.2, 25.5)], (226, 112, 92, 255)),
+                ("polygon", [(19.8, 27.5), (44.2, 27.5), (44.2, 29), (19.8, 29)], (236, 122, 84, 255)),
+                ("polygon", [(0, 32), (0, 22), (10, 22), (14, 32)], (104, 40, 70, 255)),
+                ("polygon", [(0, 22), (10, 22), (10, 23), (0, 23)], (196, 88, 84, 255)),
+                ("polygon", [(46, 32), (49, 24), (59, 24), (64, 29), (64, 32)], (104, 40, 70, 255)),
+                ("polygon", [(49, 24), (59, 24), (59, 25), (49, 25)], (196, 88, 84, 255)),
+                ("polygon", [(0, 31), (64, 31), (64, 64), (0, 64)], (212, 112, 62, 255)),
+                ("polygon", [(0, 36), (64, 36), (64, 42), (0, 42)], (194, 96, 54, 255)),
+                ("polygon", [(0, 52), (64, 52), (64, 64), (0, 64)], (194, 96, 54, 255)),
+                ("polygon", [(29, 31), (35, 31), (76, 64), (-12, 64)], (240, 222, 178, 255)),
+                ("polygon", [(27.7, 33), (36.3, 33), (39, 35), (25, 35)], (180, 48, 44, 255)),
+                ("polygon", [(21, 38), (43, 38), (48.5, 42), (15.5, 42)], (180, 48, 44, 255)),
+                ("polygon", [(8, 47), (56, 47), (66, 54), (-2, 54)], (180, 48, 44, 255)),
+                ("polygon", [(30, 31), (34, 31), (70, 64), (-6, 64)], (98, 82, 86, 255)),
+                ("polygon", [(25.3, 36), (38.7, 36), (45, 42), (19, 42)], (84, 70, 74, 255)),
+                ("polygon", [(8, 52), (56, 52), (70, 64), (-6, 64)], (84, 70, 74, 255))])
+    cream = (246, 232, 198, 255)
+    for side in (-1, 1):
+        veil(tile, [("polygon", [(32 + side * 0.9, 33), (32 + side * 1.5, 33), (32 + side * 2.6, 36),
+                                 (32 + side * 1.8, 36)], cream),
+                    ("polygon", [(32 + side * 3.2, 39), (32 + side * 4.2, 39), (32 + side * 7.2, 45),
+                                 (32 + side * 5.8, 45)], cream)])
+    paste(tile, script("generate-coast-assets.py").roadster(0, False, 0.36), 1, 6, 27)
+    return tile, (204, 112, 58)
+
+
 GAMES = {
     "meadow": meadow,
     "nebula": nebula,
@@ -267,6 +310,7 @@ GAMES = {
     "hollow": hollow,
     "rally": rally,
     "bog": bog,
+    "coast": coast,
 }
 
 

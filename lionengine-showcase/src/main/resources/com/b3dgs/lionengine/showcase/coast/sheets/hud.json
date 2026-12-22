@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The heads-up display, in cells of 16 by 16 pixels: a turbo charge, a spent one, the marker of the car, the marks of a checkpoint and of the goal, a clock.",
+  "image": "images/hud.png",
+  "cellWidth": 16,
+  "cellHeight": 16
+}

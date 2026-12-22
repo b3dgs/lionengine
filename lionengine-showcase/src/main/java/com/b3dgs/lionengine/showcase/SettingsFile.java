@@ -74,8 +74,8 @@ public final class SettingsFile implements LifecycleListener
      *
      * @param platform The platform of the game, which tells when the application goes to the background.
      * @param store The store of the saves of the showcase, read and written by this file alone.
-     * @param name The name of the game, its package: {@code rally}, {@code reef}, {@code meadow}, {@code nebula} or
-     *            {@code hollow}.
+     * @param name The name of the game, its package: {@code rally}, {@code reef}, {@code meadow}, {@code nebula},
+     *            {@code hollow}, {@code bog} or {@code coast}.
      * @param game The options of the game.
      * @param strings The texts of the game, whose language the file keeps.
      * @param display The display options of the game.

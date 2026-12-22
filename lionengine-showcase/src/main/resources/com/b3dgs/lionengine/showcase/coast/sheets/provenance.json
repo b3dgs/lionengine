@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-coast-assets.py with shading.py of the same folder, deterministic (fixed seeds)",
+  "model": "none: drawn and synthesized by the script, no generative image or audio model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2026-12-21",
+  "comment": "Sheet definitions of the Copper Coast showcase game (ADR-0455): the grids of the roadster, the traffic, the heads-up display and the font sheet. Run the script again to regenerate everything."
+}

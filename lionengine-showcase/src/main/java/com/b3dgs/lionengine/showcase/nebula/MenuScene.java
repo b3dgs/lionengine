@@ -101,9 +101,6 @@ final class MenuScene extends ShowcaseMenu<Game>
     private static List<List<MenuOption<Game>>> pages()
     {
         final MenuOption<Game> play = MenuOption.action("option.play", Game::showMatch);
-        final MenuOption<Game> crt = MenuOption.value("option.crt",
-                                                      g -> g.getDisplay().getCrtLabel(g.getStrings()),
-                                                      (g, step) -> g.getDisplay().toggleCrt());
         return List.of(List.of(MenuOption.value("option.shields",
                                                 g -> Settings.label(g.getSettings().getShields()),
                                                 (g, step) -> g.getSettings().changeShields(step)),
@@ -112,7 +109,7 @@ final class MenuScene extends ShowcaseMenu<Game>
                                MenuOption.action("option.quit", Game::quit)),
                        List.of(StandardOptions.display(),
                                StandardOptions.resolution(),
-                               crt.offeredWhen(g -> g.getDisplay().hasCrt()),
+                               StandardOptions.crtToggle(),
                                MenuOption.value("option.music",
                                                 g -> Settings.label(g.getSettings().getMusic()),
                                                 (g, step) ->

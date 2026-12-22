@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "written by hand",
+  "model": "none: a definition file of numbers, no generative image or audio model, no third-party material; the file was written with an AI coding agent",
+  "date": "2026-12-21",
+  "comment": "Particle definitions of the Copper Coast showcase game (ADR-0455): the dust the roadster raises on the verge, the flames of its exhausts during a turbo and the sparks of a contact."
+}
