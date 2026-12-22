@@ -108,11 +108,19 @@ public final class Mine
     }
 
     /**
+     * Counts a worker going in.
+     */
+    public void enter()
+    {
+        enter(true);
+    }
+
+    /**
      * Counts a worker in or out.
      *
      * @param in {@code true} for a worker going in, {@code false} for one coming out.
      */
-    public void enter(boolean in)
+    void enter(boolean in)
     {
         inside += in ? 1 : -1;
     }

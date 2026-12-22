@@ -33,7 +33,6 @@ import com.b3dgs.lionengine.platform.FakeSystemCursor;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
-import com.b3dgs.lionengine.showcase.hollow.Kind;
 import com.b3dgs.lionengine.showcase.hollow.Level;
 import com.b3dgs.lionengine.showcase.hollow.Realm;
 import com.b3dgs.lionengine.showcase.hollow.Tuning;

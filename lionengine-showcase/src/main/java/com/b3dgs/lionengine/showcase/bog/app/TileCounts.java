@@ -50,10 +50,10 @@ final class TileCounts
         try
         {
             final TiledLayers layers = new TiledMapLoader(resources).loadLayers(group, Maps.CROSSING_KEY);
-            for (int layer = 0; layer < Maps.RULES.length; layer++)
+            for (int layer = 0; layer < Maps.RULES.size(); layer++)
             {
                 final int tiles = layers.getMap(Level.NAMES.get(layer)).getTileset().getTileCount();
-                counts.put(new ResourceKey(Maps.RULES[layer]), Integer.valueOf(tiles));
+                counts.put(new ResourceKey(Maps.RULES.get(layer)), Integer.valueOf(tiles));
             }
             layers.close();
         }

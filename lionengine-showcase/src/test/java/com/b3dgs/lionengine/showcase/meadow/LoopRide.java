@@ -112,7 +112,7 @@ public final class LoopRide
             final double distance = actors.getRider().getDistance();
             stage.update(move, false, step);
             after.run();
-            record(before, distance);
+            note(before, distance);
             if (entries > 0)
             {
                 move = actors.getRider().isRiding() ? held : 0;
@@ -126,7 +126,7 @@ public final class LoopRide
      * @param before {@code true} if the fox rode the loop before the step.
      * @param distance The distance along the loop before the step, in meters.
      */
-    private void record(boolean before, double distance)
+    private void note(boolean before, double distance)
     {
         final long fox = actors.getHero();
         final TrackRider rider = actors.getRider();

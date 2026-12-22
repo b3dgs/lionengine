@@ -133,6 +133,18 @@ public final class Ground implements CostGrid, ShapeQuery
     }
 
     /**
+     * Adds a square footprint.
+     *
+     * @param x The column of its bottom-left cell.
+     * @param y The row of its bottom-left cell.
+     * @param size The side, in cells.
+     */
+    public void occupy(int x, int y, int size)
+    {
+        occupy(x, y, size, true);
+    }
+
+    /**
      * Adds or removes a square footprint.
      *
      * @param x The column of its bottom-left cell.
@@ -140,7 +152,7 @@ public final class Ground implements CostGrid, ShapeQuery
      * @param size The side, in cells.
      * @param add {@code true} to add it, {@code false} to remove it.
      */
-    public void occupy(int x, int y, int size, boolean add)
+    void occupy(int x, int y, int size, boolean add)
     {
         for (int row = Math.max(0, y); row < Math.min(height, y + size); row++)
         {

@@ -211,7 +211,7 @@ final class PanelTest
                 if (match.canBuild(Kind.WAR_CAMP, 1, x, y))
                 {
                     id = match.getBoard().addBuilding(Kind.WAR_CAMP, Match.PLAYER, x, y);
-                    match.getGround().occupy(x, y, Kind.WAR_CAMP.getSize(), true);
+                    match.getGround().occupy(x, y, Kind.WAR_CAMP.getSize());
                 }
             }
         }

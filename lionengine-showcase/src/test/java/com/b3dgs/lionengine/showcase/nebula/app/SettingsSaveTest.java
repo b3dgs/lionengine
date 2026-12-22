@@ -35,7 +35,6 @@ import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
-import com.b3dgs.lionengine.showcase.nebula.Kind;
 import com.b3dgs.lionengine.showcase.nebula.Tuning;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;

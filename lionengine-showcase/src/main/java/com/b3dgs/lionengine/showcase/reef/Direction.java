@@ -36,10 +36,23 @@ public enum Direction
     RIGHT(1, 0);
 
     /** The four moves, in the order that breaks ties. */
-    public static final Direction[] MOVES =
+    static final Direction[] MOVES =
     {
         UP, LEFT, DOWN, RIGHT
     };
+    /** The number of moves. */
+    public static final int COUNT = MOVES.length;
+
+    /**
+     * Returns a move by its rank, in the order that breaks ties: up, left, down, right.
+     *
+     * @param rank The rank, from {@code 0} to {@link #COUNT} excluded.
+     * @return The direction.
+     */
+    public static Direction move(int rank)
+    {
+        return MOVES[rank];
+    }
 
     /**
      * Returns the direction a move points to: its dominant axis, the vertical one if they are equal.

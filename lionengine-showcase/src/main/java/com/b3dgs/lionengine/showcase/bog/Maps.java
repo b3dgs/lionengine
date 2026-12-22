@@ -57,10 +57,10 @@ public final class Maps
      * The rules files of the layers, by layer: the terrains of the dirt for the ground (ADR-0318); the editor extension
      * of the game gives their tile counts (ADR-0342).
      */
-    public static final String[] RULES =
-    {
-        "levels/ground.autotile", "levels/water.autotile", "levels/mountains.autotile", "levels/forest.autotile"
-    };
+    public static final List<String> RULES = List.of("levels/ground.autotile",
+                                                     "levels/water.autotile",
+                                                     "levels/mountains.autotile",
+                                                     "levels/forest.autotile");
     /** Logged when no random map passed its checks. */
     private static final String NO_RANDOM = "No random map passed its checks; Mire Crossing instead";
 
@@ -89,12 +89,12 @@ public final class Maps
         crossingLayers = loader.loadLayers(group, CROSSING_KEY);
         barrowsLayers = loader.loadLayers(group, BARROWS_KEY);
         final AutoTileRulesLoader rulesLoader = new AutoTileRulesLoader(resources);
-        final Tileset[] tilesets = new Tileset[RULES.length];
-        final AutoTileRules[] rules = new AutoTileRules[RULES.length];
-        for (int layer = 0; layer < RULES.length; layer++)
+        final Tileset[] tilesets = new Tileset[RULES.size()];
+        final AutoTileRules[] rules = new AutoTileRules[RULES.size()];
+        for (int layer = 0; layer < RULES.size(); layer++)
         {
             tilesets[layer] = crossingLayers.getMap(Level.NAMES.get(layer)).getTileset();
-            rules[layer] = rulesLoader.load(new ResourceKey(RULES[layer]), tilesets[layer].getTileCount());
+            rules[layer] = rulesLoader.load(new ResourceKey(RULES.get(layer)), tilesets[layer].getTileCount());
         }
         played = layers(group, tilesets, rules);
         served = layers(group, tilesets, rules);

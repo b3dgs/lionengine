@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.showcase.reef.Tuning;
  * then the keys.
  *
  * <p>
- * Keys: four per player, in the order of {@link Direction#MOVES} (up, left, down, right), player 1 first: slot
+ * Keys: four per player, in the order of {@link Direction#move(int)} (up, left, down, right), player 1 first: slot
  * {@code player * 4 + move}. By default player 1 uses the arrows and player 2 {@code W}, {@code A}, {@code S},
  * {@code D}; alone, player 1 uses both.
  * </p>
@@ -45,7 +45,7 @@ import com.b3dgs.lionengine.showcase.reef.Tuning;
 final class Settings implements SettingsContent
 {
     /** Keys per player. */
-    static final int MOVES = Direction.MOVES.length;
+    static final int MOVES = Direction.COUNT;
     /** Number of key slots. */
     static final int KEY_COUNT = Round.MAX_PLAYERS * MOVES;
     /** Largest volume. */

@@ -201,7 +201,7 @@ final class EffectsTest
         final Mine mine = new Mine();
         mine.open(1, 1, Labor.LOAD);
         assertEquals(0, Actors.getFrame(mine));
-        mine.enter(true);
+        mine.enter();
         assertEquals(1, Actors.getFrame(mine));
         mine.take(Labor.LOAD * 2);
         assertEquals(2, Actors.getFrame(mine));

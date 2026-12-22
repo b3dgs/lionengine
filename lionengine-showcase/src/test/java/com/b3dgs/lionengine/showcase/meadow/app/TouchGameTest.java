@@ -38,7 +38,6 @@ import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.meadow.Actors;
-import com.b3dgs.lionengine.showcase.meadow.Kind;
 import com.b3dgs.lionengine.showcase.meadow.Stage;
 import com.b3dgs.lionengine.showcase.meadow.StageState;
 import com.b3dgs.lionengine.showcase.meadow.Tuning;

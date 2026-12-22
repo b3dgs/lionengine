@@ -293,7 +293,7 @@ final class Controls
             final boolean second = alone && input.wasPressed(MOVES[Settings.MOVES + move]);
             if (input.wasPressed(MOVES[player * Settings.MOVES + move]) || second)
             {
-                pressed = Direction.MOVES[move];
+                pressed = Direction.move(move);
             }
         }
         if (pressed == Direction.NONE)
