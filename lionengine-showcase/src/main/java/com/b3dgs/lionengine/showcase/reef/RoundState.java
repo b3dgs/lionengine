@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.showcase.reef;
 
 /**
  * The state of a round.
+ *
+ * @since 11.0.0
  */
-enum RoundState
+public enum RoundState
 {
     /** The actors wait for the start, the message "ready" shown. */
     READY,

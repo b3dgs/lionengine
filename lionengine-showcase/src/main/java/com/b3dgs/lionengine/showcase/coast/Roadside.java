@@ -26,13 +26,15 @@ package com.b3dgs.lionengine.showcase.coast;
  * and cranes in the harbor. A marked bend has its warnings on its outer side, pointing the way it turns. Immutable once
  * built.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Roadside
+public final class Roadside
 {
     /** Side of the road: the left. */
-    static final int LEFT = 0;
+    public static final int LEFT = 0;
     /** Side of the road: the right. */
-    static final int RIGHT = 1;
+    public static final int RIGHT = 1;
     /** Distance of the posts of a gantry from the axis, in meters. */
     static final double POST = 7.0;
     /** Half the width of a post of a gantry, in meters. */
@@ -222,7 +224,7 @@ final class Roadside
      * @param side The side, {@link #LEFT} or {@link #RIGHT}.
      * @return The object, {@code null} for none.
      */
-    Prop getProp(int segment, int side)
+    public Prop getProp(int segment, int side)
     {
         final int index = segment * 2 + side;
         return index >= 0 && index < props.length ? props[index] : null;
@@ -235,7 +237,7 @@ final class Roadside
      * @param side The side, {@link #LEFT} or {@link #RIGHT}.
      * @return Its distance from the axis, in meters, negative to the left.
      */
-    double getX(int segment, int side)
+    public double getX(int segment, int side)
     {
         return offsets[segment * 2 + side];
     }
@@ -246,7 +248,7 @@ final class Roadside
      * @param segment The segment.
      * @return The gantry of the line the segment starts, {@code null} for a segment without a line.
      */
-    Prop getGantry(int segment)
+    public Prop getGantry(int segment)
     {
         Prop gantry = null;
         for (int line = 0; line < Course.LINES; line++)

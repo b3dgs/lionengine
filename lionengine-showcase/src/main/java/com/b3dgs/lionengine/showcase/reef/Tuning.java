@@ -23,8 +23,10 @@ package com.b3dgs.lionengine.showcase.reef;
  * The world is the maze: one tile is one meter, {@code x} to the right, {@code y} up, the center of tile
  * {@code (tx, ty)} at {@code (tx + 0.5, ty + 0.5)}. Speeds are tiles per second, durations seconds.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Tuning
+public final class Tuning
 {
     /** Speed of a puffer played by a player. */
     static final double EATER_SPEED = 7.0;
@@ -43,11 +45,11 @@ final class Tuning
     /** Largest speed gained by the levels. */
     static final double MAX_LEVEL_GAIN = 0.24;
     /** Duration of the "ready" pause at the start of a level. */
-    static final double READY_TIME = 2.2;
+    public static final double READY_TIME = 2.2;
     /** Duration of the "ready" pause after a catch. */
-    static final double RESTART_TIME = 1.2;
+    public static final double RESTART_TIME = 1.2;
     /** Duration of the catch, before the restart. */
-    static final double CAUGHT_TIME = 1.6;
+    public static final double CAUGHT_TIME = 1.6;
     /** Duration of the end of a level. */
     static final double CLEARED_TIME = 2.2;
     /** Duration of the power of a sea star, at the first level. */
@@ -65,7 +67,7 @@ final class Tuning
     /** Side of the contact box of a puffer or a jelly, in meters. */
     static final double CONTACT = 0.5;
     /** Points of a pearl. */
-    static final int PEARL_POINTS = 10;
+    public static final int PEARL_POINTS = 10;
     /** Points of a sea star. */
     static final int STAR_POINTS = 50;
     /** Points of the first jelly eaten during one power; each next one doubles them. */
@@ -81,17 +83,17 @@ final class Tuning
     /** Distance to a jelly under which the computer puffer goes for a sea star, in tiles. */
     static final int STAR_ALERT = 8;
     /** Fewest jellies. */
-    static final int MIN_HUNTERS = 1;
+    public static final int MIN_HUNTERS = 1;
     /** Most jellies. */
-    static final int MAX_HUNTERS = 6;
+    public static final int MAX_HUNTERS = 6;
     /** Jellies by default. */
-    static final int DEFAULT_HUNTERS = 4;
+    public static final int DEFAULT_HUNTERS = 4;
     /** Most lives. */
-    static final int MAX_LIVES = 5;
+    public static final int MAX_LIVES = 5;
     /** Lives by default. */
-    static final int DEFAULT_LIVES = 3;
+    public static final int DEFAULT_LIVES = 3;
     /** Duration of a score shown where it was won. */
-    static final double POPUP_TIME = 1.0;
+    public static final double POPUP_TIME = 1.0;
 
     /**
      * Private constructor.

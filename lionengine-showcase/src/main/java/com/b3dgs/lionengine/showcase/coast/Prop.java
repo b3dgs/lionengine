@@ -21,8 +21,10 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 /**
  * The objects that stand beside the road, each one image drawn at {@value #PIXELS_PER_METER} pixels a meter, the
  * middle of its bottom edge on the ground (ADR-0455).
+ *
+ * @since 11.0.0
  */
-enum Prop
+public enum Prop
 {
     /** A tall palm. */
     PALM("palm", 0.4),
@@ -68,7 +70,7 @@ enum Prop
     GANTRY_GOAL("gantry-goal", 0.0);
 
     /** Pixels of an image for a meter of the world. */
-    static final double PIXELS_PER_METER = 32.0;
+    public static final double PIXELS_PER_METER = 32.0;
     /** Folder and extension of the images. */
     private static final String FOLDER = "images/";
     /** Extension of the images. */
@@ -96,7 +98,7 @@ enum Prop
      *
      * @return The key.
      */
-    ResourceKey getKey()
+    public ResourceKey getKey()
     {
         return key;
     }

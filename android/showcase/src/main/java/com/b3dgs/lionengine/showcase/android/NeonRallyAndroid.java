@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.Showcase;
-import com.b3dgs.lionengine.showcase.rally.Game;
+import com.b3dgs.lionengine.showcase.rally.app.Game;
 
 /**
  * Neon Rally on an Android device (ADR-0145): the paddle of player 1 follows the finger and a tap serves, as

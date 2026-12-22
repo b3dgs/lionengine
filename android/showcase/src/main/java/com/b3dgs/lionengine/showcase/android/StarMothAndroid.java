@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.Showcase;
-import com.b3dgs.lionengine.showcase.nebula.Game;
+import com.b3dgs.lionengine.showcase.nebula.app.Game;
 
 /**
  * Star Moth on an Android device (ADR-0145, ADR-0148): while a finger touches the screen, the moth follows its moves

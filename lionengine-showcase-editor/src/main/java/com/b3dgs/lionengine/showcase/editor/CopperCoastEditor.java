@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
-import com.b3dgs.lionengine.showcase.coast.Game;
+import com.b3dgs.lionengine.showcase.coast.app.Game;
 
 /**
  * The editor launcher of Copper Coast (ADR-0342, ADR-0367, ADR-0455, REQ-EDIT-012): the window and the command line of

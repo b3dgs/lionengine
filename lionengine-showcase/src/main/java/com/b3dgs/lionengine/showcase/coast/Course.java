@@ -28,13 +28,15 @@ package com.b3dgs.lionengine.showcase.coast;
  * step, so that neither jumps from a segment to the next. The first line is the start; each stretch ends on a line, the
  * last one on the goal, and a run-out follows it. Immutable once built: the same road at each run.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Course
+public final class Course
 {
     /** Number of stretches. */
-    static final int STAGES = 3;
+    public static final int STAGES = 3;
     /** Number of lines: the start, two checkpoints and the goal. */
-    static final int LINES = STAGES + 1;
+    public static final int LINES = STAGES + 1;
     /** Length of a line painted across the road, in meters. */
     static final double LINE_LENGTH = 4.0;
 
@@ -119,7 +121,7 @@ final class Course
     /**
      * Builds the road.
      */
-    Course()
+    public Course()
     {
         final int total = count(SEASIDE) + count(CANYON) + count(HARBOR) + RUN_OUT;
         bends = new double[total];
@@ -191,7 +193,7 @@ final class Course
      *
      * @return The number of segments of the road, its run-out included.
      */
-    int getSegmentCount()
+    public int getSegmentCount()
     {
         return size;
     }
@@ -202,7 +204,7 @@ final class Course
      * @param z The distance from the first meter of the road.
      * @return The segment, in {@code [0, getSegmentCount())}.
      */
-    int getSegment(double z)
+    public int getSegment(double z)
     {
         return Math.clamp((long) Math.floor(z / Tuning.SEGMENT), 0, size - 1);
     }
@@ -213,7 +215,7 @@ final class Course
      * @param segment The segment; one outside the road is straight.
      * @return The bend, in meters of drift per segment squared, positive to the right.
      */
-    double getBend(int segment)
+    public double getBend(int segment)
     {
         return segment >= 0 && segment < size ? bends[segment] : 0.0;
     }
@@ -225,7 +227,7 @@ final class Course
      *            its last meter.
      * @return The height, in meters.
      */
-    double getHeight(int segment)
+    public double getHeight(int segment)
     {
         return heights[Math.clamp(segment, 0, size)];
     }
@@ -236,7 +238,7 @@ final class Course
      * @param z The distance from the first meter of the road.
      * @return The height, in meters, between the heights of the ends of its segment.
      */
-    double getHeightAt(double z)
+    public double getHeightAt(double z)
     {
         final int segment = getSegment(z);
         final double part = Math.clamp(z / Tuning.SEGMENT - segment, 0.0, 1.0);
@@ -249,7 +251,7 @@ final class Course
      * @param line The line: {@code 0} the start, then the checkpoints, the last one the goal.
      * @return The distance of the line from the first meter of the road.
      */
-    double getLine(int line)
+    public double getLine(int line)
     {
         return lineSegments[line] * Tuning.SEGMENT;
     }
@@ -260,7 +262,7 @@ final class Course
      * @param line The line: {@code 0} the start, then the checkpoints, the last one the goal.
      * @return The segment the line starts.
      */
-    int getLineSegment(int line)
+    public int getLineSegment(int line)
     {
         return lineSegments[line];
     }
@@ -270,7 +272,7 @@ final class Course
      *
      * @return The distance of the goal line from the first meter of the road.
      */
-    double getGoal()
+    public double getGoal()
     {
         return getLine(STAGES);
     }
@@ -281,7 +283,7 @@ final class Course
      * @param z The distance from the first meter of the road.
      * @return The stretch, from {@code 0}: the one whose line is not reached yet, the last one after the goal.
      */
-    int getStage(double z)
+    public int getStage(double z)
     {
         int stage = 0;
         while (stage < STAGES - 1 && z >= getLine(stage + 1))
@@ -297,7 +299,7 @@ final class Course
      * @param z The distance from the first meter of the road.
      * @return The distance into the line, in meters, in {@code [0, LINE_LENGTH)}, or a negative value off the lines.
      */
-    double getLineOffset(double z)
+    public double getLineOffset(double z)
     {
         double offset = -1.0;
         for (int line = 0; line < LINES; line++)

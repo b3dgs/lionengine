@@ -23,10 +23,10 @@ import java.util.function.Predicate;
 /**
  * Drives a {@link Race} without a scene until something happens, for the tests that need a run in a given state.
  */
-final class Drives
+public final class Drives
 {
     /** An update step, in seconds. */
-    static final double STEP = 1.0 / 60.0;
+    public static final double STEP = 1.0 / 60.0;
 
     /** Steps after which a drive is given up: five minutes of play, longer than a whole run. */
     private static final int LIMIT = 5 * 60 * 60;
@@ -39,7 +39,7 @@ final class Drives
      * @param race The run.
      * @param until The state.
      */
-    static void pilot(Race race, Predicate<Race> until)
+    public static void pilot(Race race, Predicate<Race> until)
     {
         final Pilot pilot = new Pilot();
         for (int i = 0; i < LIMIT; i++)
@@ -62,7 +62,7 @@ final class Drives
      * @param gas {@code true} to hold the throttle.
      * @param until The state.
      */
-    static void hold(Race race, double steer, boolean gas, Predicate<Race> until)
+    public static void hold(Race race, double steer, boolean gas, Predicate<Race> until)
     {
         for (int i = 0; i < LIMIT; i++)
         {
@@ -82,7 +82,7 @@ final class Drives
      * @param offset The distance kept from the axis of the vehicle, on the side of the middle of the road.
      * @param until The state.
      */
-    static void chase(Race race, double offset, Predicate<Race> until)
+    public static void chase(Race race, double offset, Predicate<Race> until)
     {
         for (int i = 0; i < LIMIT; i++)
         {
@@ -102,7 +102,7 @@ final class Drives
      * @param offset The distance kept from the axis of the vehicle, on the side of the middle of the road.
      * @return The steering, which counters the bend too.
      */
-    static double aim(Race race, double offset)
+    public static double aim(Race race, double offset)
     {
         final Traffic traffic = race.getTraffic();
         double target = 0.0;
@@ -129,7 +129,7 @@ final class Drives
      * @param event The event.
      * @return The state of a run after a step with that event.
      */
-    static Predicate<Race> on(int event)
+    public static Predicate<Race> on(int event)
     {
         return race -> (race.getEvents() & event) != 0;
     }

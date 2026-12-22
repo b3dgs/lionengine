@@ -20,8 +20,10 @@ package com.b3dgs.lionengine.showcase.reef;
  * Side of the players, the option {@code SIDE} of the menu: the puffer against the jellies of the computer, the jellies
  * against the puffer of the computer (the reverse mode), or none, the computer playing both sides while the players
  * watch (ADR-0378). Its text in the menu is that of the key {@code side.} and its name in small letters (ADR-0204).
+ *
+ * @since 11.0.0
  */
-enum Side
+public enum Side
 {
     /** The players are puffers. */
     PUFFER,
@@ -35,7 +37,7 @@ enum Side
      *
      * @return {@code true} for the jellies and the spectator.
      */
-    boolean isReverse()
+    public boolean isReverse()
     {
         return this != PUFFER;
     }

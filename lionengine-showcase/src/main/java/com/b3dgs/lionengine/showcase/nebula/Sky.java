@@ -45,21 +45,23 @@ import com.b3dgs.lionengine.traits.Transformable;
  * generator of the world, seeded at its creation, draws the waves, so a flight is the same for the same seed on every
  * platform. Created again for each flight.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Sky
+public final class Sky
 {
     /** Collision layer of the moth. */
     static final int MOTH_LAYER = 1;
     /** Collision layer of the bolts. */
-    static final int BOLT_LAYER = 1 << 1;
+    public static final int BOLT_LAYER = 1 << 1;
     /** Collision layer of the foes. */
     static final int FOE_LAYER = 1 << 2;
     /** Collision layer of the orbs. */
-    static final int ORB_LAYER = 1 << 3;
+    public static final int ORB_LAYER = 1 << 3;
     /** Collision layer of the sparks. */
     static final int SPARK_LAYER = 1 << 4;
     /** Collision layer of the weapon pickups. */
-    static final int PICKUP_LAYER = 1 << 5;
+    public static final int PICKUP_LAYER = 1 << 5;
 
     /** The world. */
     private final World world;
@@ -138,7 +140,7 @@ final class Sky
      * @param velocityY The vertical velocity, in meters per second.
      * @return The trait of the foe, to set up.
      */
-    Foe addFoe(Kind kind, double x, double y, double velocityX, double velocityY)
+    public Foe addFoe(Kind kind, double x, double y, double velocityX, double velocityY)
     {
         final long id = place(x, y, kind.getSize(), kind.getSize());
         movables.add(id).setVelocity(velocityX, velocityY);
@@ -188,7 +190,7 @@ final class Sky
      * @param x The horizontal center, in meters.
      * @param y The vertical center, in meters.
      */
-    void addSpark(double x, double y)
+    public void addSpark(double x, double y)
     {
         final long id = place(x, y, Tuning.SPARK_SIZE, Tuning.SPARK_SIZE);
         movables.add(id).setVelocity(-Tuning.SPARK_SPEED, 0.0);
@@ -203,7 +205,7 @@ final class Sky
      * @param y The vertical center, in meters.
      * @param weapon The weapon it hands over.
      */
-    void addPickup(double x, double y, Weapon weapon)
+    public void addPickup(double x, double y, Weapon weapon)
     {
         final long id = place(x, y, Tuning.PICKUP_SIZE, Tuning.PICKUP_SIZE);
         movables.add(id).setVelocity(-Tuning.PICKUP_SPEED, 0.0);
@@ -287,7 +289,7 @@ final class Sky
      *
      * @return The object.
      */
-    long getMoth()
+    public long getMoth()
     {
         return moth;
     }
@@ -297,7 +299,7 @@ final class Sky
      *
      * @return Its position.
      */
-    Transformable getMothPosition()
+    public Transformable getMothPosition()
     {
         return transformables.get(moth);
     }
@@ -308,7 +310,7 @@ final class Sky
      * @param id The object.
      * @return Its position.
      */
-    Transformable getPosition(long id)
+    public Transformable getPosition(long id)
     {
         return transformables.get(id);
     }
@@ -319,7 +321,7 @@ final class Sky
      * @param id The object.
      * @return Its velocity.
      */
-    Movable getMotion(long id)
+    public Movable getMotion(long id)
     {
         return movables.get(id);
     }
@@ -330,7 +332,7 @@ final class Sky
      * @param id The object.
      * @return The layer.
      */
-    int getLayer(long id)
+    public int getLayer(long id)
     {
         return collidables.get(id).getLayer();
     }
@@ -341,7 +343,7 @@ final class Sky
      * @param id The object, a foe.
      * @return Its trait.
      */
-    Foe getFoe(long id)
+    public Foe getFoe(long id)
     {
         return foes.get(id);
     }
@@ -352,7 +354,7 @@ final class Sky
      * @param id The object, a bullet of the moth or a pickup.
      * @return Its weapon.
      */
-    Weapon getWeapon(long id)
+    public Weapon getWeapon(long id)
     {
         return shots.get(id).getWeapon();
     }
@@ -372,7 +374,7 @@ final class Sky
      *
      * @return The query.
      */
-    Query getFoeQuery()
+    public Query getFoeQuery()
     {
         return foeQuery;
     }
@@ -382,7 +384,7 @@ final class Sky
      *
      * @return The query.
      */
-    Query getShotQuery()
+    public Query getShotQuery()
     {
         return shotQuery;
     }

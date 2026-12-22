@@ -20,5 +20,11 @@
  * position and collision traits and the game traits and systems of the walk, the players and the computer; the walls
  * are a tile map, the camera shakes, and the menu, the display and the sounds share the helpers of the showcase
  * (ADR-0112).
+ *
+ * <p>
+ * This package holds the rules, played without a window or a sound: the mazes and their generation, the puffers and
+ * the jellies with their traits and systems, the computer players and a round. The sub-package {@code app} holds what
+ * plays them on a machine: the scenes, the drawing, the sounds, the input and the launcher (ADR-0456).
+ * </p>
  */
 package com.b3dgs.lionengine.showcase.reef;

@@ -29,7 +29,7 @@ final class TestStrings
      */
     static GameStrings create()
     {
-        return new GameStrings(PackagedResources.create(com.b3dgs.lionengine.showcase.rally.Game.class));
+        return new GameStrings(PackagedResources.create(com.b3dgs.lionengine.showcase.rally.app.Game.class));
     }
 
     /**

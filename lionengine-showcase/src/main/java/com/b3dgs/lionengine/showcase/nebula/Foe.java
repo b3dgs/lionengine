@@ -22,8 +22,10 @@ import com.b3dgs.lionengine.ecs.TraitType;
 /**
  * Game trait of a foe: its kind, the bolts it still takes, its spin, and the times of its flight, of its next orb and
  * of its white flash, read and written by the {@link FoeSystem} and the {@link Stage}.
+ *
+ * @since 11.0.0
  */
-final class Foe
+public final class Foe
 {
     /** Type of the trait. */
     static final TraitType<Foe> TYPE = new TraitType<>()
@@ -158,7 +160,7 @@ final class Foe
      *
      * @return The kind.
      */
-    Kind getKind()
+    public Kind getKind()
     {
         return kind;
     }
@@ -168,7 +170,7 @@ final class Foe
      *
      * @return The angle, in degrees.
      */
-    double getAngle()
+    public double getAngle()
     {
         return spin * age;
     }
@@ -188,7 +190,7 @@ final class Foe
      *
      * @return {@code true} during the flash.
      */
-    boolean isFlashing()
+    public boolean isFlashing()
     {
         return flash.isRunning();
     }

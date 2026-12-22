@@ -24,8 +24,10 @@ package com.b3dgs.lionengine.showcase.rally;
  * A return sends it back at an angle that grows from the center of the paddle to its edge, and the steeper the angle,
  * the more speed it gains ({@link #bounce(int, double, double)}).
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Ball
+public final class Ball
 {
     /** Lowest center position across the court. */
     static final double MIN_Y = Tuning.BALL_RADIUS;
@@ -79,7 +81,7 @@ final class Ball
      * @param speed The speed, in court units per second.
      * @param angle The angle from the court axis, in degrees, positive toward a larger {@code y}.
      */
-    void launch(int direction, double speed, double angle)
+    public void launch(int direction, double speed, double angle)
     {
         this.speed = speed;
         final double radians = Math.toRadians(angle);
@@ -155,7 +157,7 @@ final class Ball
      *
      * @return The position at the last step.
      */
-    double getX()
+    public double getX()
     {
         return x;
     }
@@ -165,7 +167,7 @@ final class Ball
      *
      * @return The position at the last step.
      */
-    double getY()
+    public double getY()
     {
         return y;
     }
@@ -176,7 +178,7 @@ final class Ball
      * @param alpha The interpolation factor, {@code 0} for the previous step, {@code 1} for the last one.
      * @return The position.
      */
-    double getX(double alpha)
+    public double getX(double alpha)
     {
         return previousX + (x - previousX) * alpha;
     }
@@ -187,7 +189,7 @@ final class Ball
      * @param alpha The interpolation factor.
      * @return The position.
      */
-    double getY(double alpha)
+    public double getY(double alpha)
     {
         return previousY + (y - previousY) * alpha;
     }
@@ -197,7 +199,7 @@ final class Ball
      *
      * @return The velocity, positive toward player 2.
      */
-    double getVelocityX()
+    public double getVelocityX()
     {
         return vx;
     }
@@ -217,7 +219,7 @@ final class Ball
      *
      * @return The speed, in court units per second.
      */
-    double getSpeed()
+    public double getSpeed()
     {
         return speed;
     }

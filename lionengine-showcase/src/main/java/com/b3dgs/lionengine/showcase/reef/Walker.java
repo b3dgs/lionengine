@@ -30,8 +30,10 @@ import com.b3dgs.lionengine.ecs.TraitType;
  * HunterSystem} and the {@link EaterSystem} for the computer. Reset state: tile {@code 0}, no direction, no wish, no
  * progress, no speed, no door.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Walker
+public final class Walker
 {
     /** Trait type. */
     static final TraitType<Walker> TYPE = new TraitType<>()
@@ -219,7 +221,7 @@ final class Walker
      *
      * @return The direction, {@link Direction#NONE} when stopped.
      */
-    Direction getDirection()
+    public Direction getDirection()
     {
         return direction;
     }

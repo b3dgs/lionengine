@@ -37,13 +37,13 @@ import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.showcase.bog.BogAndBone;
-import com.b3dgs.lionengine.showcase.coast.CopperCoast;
+import com.b3dgs.lionengine.showcase.coast.app.CopperCoast;
 import com.b3dgs.lionengine.showcase.colonnade.MoonlitColonnade;
 import com.b3dgs.lionengine.showcase.hollow.GrimHollow;
 import com.b3dgs.lionengine.showcase.meadow.FoxHop;
-import com.b3dgs.lionengine.showcase.nebula.StarMoth;
-import com.b3dgs.lionengine.showcase.rally.NeonRally;
-import com.b3dgs.lionengine.showcase.reef.PearlPuff;
+import com.b3dgs.lionengine.showcase.nebula.app.StarMoth;
+import com.b3dgs.lionengine.showcase.rally.app.NeonRally;
+import com.b3dgs.lionengine.showcase.reef.app.PearlPuff;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
 /**

@@ -34,31 +34,33 @@ package com.b3dgs.lionengine.showcase.coast;
  * The state of a step depends on the previous one and the inputs only: the same inputs give the same run. Nothing is
  * allocated after the creation. The events of a step are flags, read with {@link #getEvents()} until the next step.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Race
+public final class Race
 {
     /** Event: a count of the start. */
-    static final int EVENT_COUNT = 1;
+    public static final int EVENT_COUNT = 1;
     /** Event: the start. */
-    static final int EVENT_GO = 1 << 1;
+    public static final int EVENT_GO = 1 << 1;
     /** Event: a vehicle touched. */
-    static final int EVENT_BUMP = 1 << 2;
+    public static final int EVENT_BUMP = 1 << 2;
     /** Event: a roadside object hit. */
-    static final int EVENT_CRASH = 1 << 3;
+    public static final int EVENT_CRASH = 1 << 3;
     /** Event: a checkpoint crossed. */
-    static final int EVENT_CHECKPOINT = 1 << 4;
+    public static final int EVENT_CHECKPOINT = 1 << 4;
     /** Event: a close pass. */
-    static final int EVENT_CLOSE = 1 << 5;
+    public static final int EVENT_CLOSE = 1 << 5;
     /** Event: a turbo charge fired. */
-    static final int EVENT_TURBO = 1 << 6;
+    public static final int EVENT_TURBO = 1 << 6;
     /** Event: a tick of the last seconds. */
-    static final int EVENT_WARN = 1 << 7;
+    public static final int EVENT_WARN = 1 << 7;
     /** Event: the clock at zero. */
-    static final int EVENT_TIME_UP = 1 << 8;
+    public static final int EVENT_TIME_UP = 1 << 8;
     /** Event: the run lost. */
-    static final int EVENT_OVER = 1 << 9;
+    public static final int EVENT_OVER = 1 << 9;
     /** Event: the goal crossed. */
-    static final int EVENT_GOAL = 1 << 10;
+    public static final int EVENT_GOAL = 1 << 10;
 
     /** Distance of the roadster behind the start line at the start. */
     private static final double START_BACK = 3.0;
@@ -128,7 +130,7 @@ final class Race
     /**
      * Creates the rules, with their road, before a first run.
      */
-    Race()
+    public Race()
     {
         super();
     }
@@ -138,7 +140,7 @@ final class Race
      *
      * @param level The difficulty of the run.
      */
-    void start(Difficulty level)
+    public void start(Difficulty level)
     {
         difficulty = level;
         cruise = false;
@@ -153,7 +155,7 @@ final class Race
      * Starts a drive without a count, a clock or an end, for the road behind the menu: it goes back to the start line
      * at the goal.
      */
-    void startCruise()
+    public void startCruise()
     {
         difficulty = Difficulty.EASY;
         cruise = true;
@@ -197,7 +199,7 @@ final class Race
      * @param fire {@code true} in the step the turbo is asked for.
      * @param stepSeconds The step, in seconds.
      */
-    void update(double steering, boolean gas, boolean brake, boolean fire, double stepSeconds)
+    public void update(double steering, boolean gas, boolean brake, boolean fire, double stepSeconds)
     {
         car.keep();
         events = pending;
@@ -535,7 +537,7 @@ final class Race
      *
      * @return The road.
      */
-    Course getCourse()
+    public Course getCourse()
     {
         return course;
     }
@@ -545,7 +547,7 @@ final class Race
      *
      * @return The roadside.
      */
-    Roadside getRoadside()
+    public Roadside getRoadside()
     {
         return roadside;
     }
@@ -555,7 +557,7 @@ final class Race
      *
      * @return The traffic.
      */
-    Traffic getTraffic()
+    public Traffic getTraffic()
     {
         return traffic;
     }
@@ -565,7 +567,7 @@ final class Race
      *
      * @return The phase.
      */
-    Phase getPhase()
+    public Phase getPhase()
     {
         return phase;
     }
@@ -575,7 +577,7 @@ final class Race
      *
      * @return {@code true} once the run is won or lost and its last moment has passed.
      */
-    boolean isOver()
+    public boolean isOver()
     {
         return (phase == Phase.OVER || phase == Phase.GOAL) && timer <= 0.0;
     }
@@ -585,7 +587,7 @@ final class Race
      *
      * @return The distance from the first meter of the road, in meters.
      */
-    double getZ()
+    public double getZ()
     {
         return car.getZ();
     }
@@ -595,7 +597,7 @@ final class Race
      *
      * @return The distance from the first meter of the road, a step ago.
      */
-    double getPreviousZ()
+    public double getPreviousZ()
     {
         return car.getPreviousZ();
     }
@@ -605,7 +607,7 @@ final class Race
      *
      * @return The distance, in meters, negative to the left.
      */
-    double getX()
+    public double getX()
     {
         return car.getX();
     }
@@ -615,7 +617,7 @@ final class Race
      *
      * @return The distance, a step ago.
      */
-    double getPreviousX()
+    public double getPreviousX()
     {
         return car.getPreviousX();
     }
@@ -625,7 +627,7 @@ final class Race
      *
      * @return The speed, in meters per second.
      */
-    double getSpeed()
+    public double getSpeed()
     {
         return car.getSpeed();
     }
@@ -635,7 +637,7 @@ final class Race
      *
      * @return The steering, in {@code [-1, 1]}, negative to the left.
      */
-    double getSteer()
+    public double getSteer()
     {
         return car.getSteer();
     }
@@ -645,7 +647,7 @@ final class Race
      *
      * @return {@code true} while the brake is held and the roadster moves.
      */
-    boolean isBraking()
+    public boolean isBraking()
     {
         return car.isBraking();
     }
@@ -655,7 +657,7 @@ final class Race
      *
      * @return {@code true} on the verge.
      */
-    boolean isOffRoad()
+    public boolean isOffRoad()
     {
         return car.isOffRoad();
     }
@@ -665,7 +667,7 @@ final class Race
      *
      * @return {@code true} during a turbo.
      */
-    boolean isTurbo()
+    public boolean isTurbo()
     {
         return car.isTurbo();
     }
@@ -675,7 +677,7 @@ final class Race
      *
      * @return The number of charges.
      */
-    int getCharges()
+    public int getCharges()
     {
         return car.getCharges();
     }
@@ -685,7 +687,7 @@ final class Race
      *
      * @return The time, in seconds.
      */
-    double getClock()
+    public double getClock()
     {
         return clock;
     }
@@ -695,7 +697,7 @@ final class Race
      *
      * @return The number shown during the count, {@code 0} after it.
      */
-    int getCount()
+    public int getCount()
     {
         return count;
     }
@@ -705,7 +707,7 @@ final class Race
      *
      * @return The score.
      */
-    int getScore()
+    public int getScore()
     {
         final double driven = Math.min(car.getZ(), course.getGoal()) - course.getLine(0);
         return points + (int) Math.max(0.0, driven);
@@ -716,7 +718,7 @@ final class Race
      *
      * @return The part, in {@code [0, 1]}.
      */
-    double getProgress()
+    public double getProgress()
     {
         final double start = course.getLine(0);
         return Math.clamp((car.getZ() - start) / (course.getGoal() - start), 0.0, 1.0);
@@ -727,7 +729,7 @@ final class Race
      *
      * @return The stretch, from {@code 0}.
      */
-    int getStage()
+    public int getStage()
     {
         return course.getStage(car.getZ());
     }
@@ -737,7 +739,7 @@ final class Race
      *
      * @return The number of vehicles.
      */
-    int getPasses()
+    public int getPasses()
     {
         return passes;
     }
@@ -757,7 +759,7 @@ final class Race
      *
      * @return The points.
      */
-    int getLastClose()
+    public int getLastClose()
     {
         return lastClose;
     }
@@ -767,7 +769,7 @@ final class Race
      *
      * @return Its distance to the right of the roadster, in meters, negative to its left.
      */
-    double getLastSide()
+    public double getLastSide()
     {
         return lastSide;
     }
@@ -777,7 +779,7 @@ final class Race
      *
      * @return The seconds the last checkpoint gave back, or the seconds left at the goal.
      */
-    int getLastBonus()
+    public int getLastBonus()
     {
         return lastBonus;
     }
@@ -787,7 +789,7 @@ final class Race
      *
      * @return The flags {@code EVENT_*} of what happened.
      */
-    int getEvents()
+    public int getEvents()
     {
         return events;
     }

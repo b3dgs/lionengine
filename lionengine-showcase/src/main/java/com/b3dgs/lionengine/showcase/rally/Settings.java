@@ -27,11 +27,17 @@ import com.b3dgs.lionengine.showcase.SettingsReader;
  * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in the settings file of the game between two runs
  * (REQ-SAVE-006, ADR-0193): each choice by its name, then the keys. The menu shows each choice with its text in the
  * language of the player ({@link com.b3dgs.lionengine.showcase.GameStrings#getChoice(Enum)}).
+ *
+ * @since 11.0.0
  */
-final class Settings implements SettingsContent
+public final class Settings implements SettingsContent
 {
-    /** Who plays. */
-    enum Mode
+    /**
+     * Who plays.
+     *
+     * @since 11.0.0
+     */
+    public enum Mode
     {
         /** One player against a wall: the scores are the current and the best run of returns. */
         SOLO_WALL,
@@ -47,14 +53,18 @@ final class Settings implements SettingsContent
          *
          * @return {@code true} in the demo of the computer against itself.
          */
-        boolean isDemo()
+        public boolean isDemo()
         {
             return this == CPU_VS_CPU;
         }
     }
 
-    /** Skill of the computer: paddle speed, largest aiming error, reaction time. */
-    enum Difficulty
+    /**
+     * Skill of the computer: paddle speed, largest aiming error, reaction time.
+     *
+     * @since 11.0.0
+     */
+    public enum Difficulty
     {
         /** Slow, imprecise and late. */
         EASY(Tuning.EASY_SPEED, Tuning.EASY_ERROR, Tuning.EASY_REACTION),
@@ -85,8 +95,12 @@ final class Settings implements SettingsContent
         }
     }
 
-    /** Game speed: a factor on the ball, the keyboard paddles and the computer, never on the clock. */
-    enum Speed
+    /**
+     * Game speed: a factor on the ball, the keyboard paddles and the computer, never on the clock.
+     *
+     * @since 11.0.0
+     */
+    public enum Speed
     {
         /** The tuned speed. */
         STANDARD(1.0),
@@ -94,7 +108,7 @@ final class Settings implements SettingsContent
         FAST(Tuning.FAST_FACTOR);
 
         /** Speed factor. */
-        final double factor;
+        private final double factor;
 
         /**
          * Creates a speed.
@@ -105,13 +119,25 @@ final class Settings implements SettingsContent
         {
             this.factor = factor;
         }
+
+        /**
+         * Returns the speed factor.
+         *
+         * @return The factor on the ball, the keyboard paddles and the computer.
+         */
+        public double getFactor()
+        {
+            return factor;
+        }
     }
 
     /**
      * How smoothly the paddles of the players move: the rate at which a paddle closes the distance to the mouse, and
      * the largest change of its speed; the higher, the later the paddle follows.
+     *
+     * @since 11.0.0
      */
-    enum Smoothness
+    public enum Smoothness
     {
         /** At once at full speed, and onto the mouse. */
         OFF(0.0, 0.0),
@@ -150,8 +176,12 @@ final class Settings implements SettingsContent
         }
     }
 
-    /** Paddle length, fixed or shrinking at each return. */
-    enum Length
+    /**
+     * Paddle length, fixed or shrinking at each return.
+     *
+     * @since 11.0.0
+     */
+    public enum Length
     {
         /** Short paddles. */
         SHORT(Tuning.SHORT_LENGTH),
@@ -176,8 +206,12 @@ final class Settings implements SettingsContent
         }
     }
 
-    /** How the court is shown; the controls follow it. */
-    enum View
+    /**
+     * How the court is shown; the controls follow it.
+     *
+     * @since 11.0.0
+     */
+    public enum View
     {
         /** Player 1 on the left, the paddles move up and down. */
         HORIZONTAL,
@@ -186,15 +220,15 @@ final class Settings implements SettingsContent
     }
 
     /** Key slot moving the paddle up, in the horizontal view. */
-    static final int KEY_UP = 0;
+    public static final int KEY_UP = 0;
     /** Key slot moving the paddle down, in the horizontal view. */
-    static final int KEY_DOWN = 1;
+    public static final int KEY_DOWN = 1;
     /** Key slot moving the paddle left, in the vertical view. */
-    static final int KEY_LEFT = 2;
+    public static final int KEY_LEFT = 2;
     /** Key slot moving the paddle right, in the vertical view. */
-    static final int KEY_RIGHT = 3;
+    public static final int KEY_RIGHT = 3;
     /** Key slot serving the ball. */
-    static final int KEY_SERVE = 4;
+    public static final int KEY_SERVE = 4;
 
     /** Member of the settings file: the mode. */
     private static final String MEMBER_MODE = "mode";
@@ -244,7 +278,7 @@ final class Settings implements SettingsContent
      * Creates the default settings: against the normal computer, standard speed, slightly smooth normal paddles,
      * horizontal view, arrows and space.
      */
-    Settings()
+    public Settings()
     {
         super();
     }
@@ -284,7 +318,7 @@ final class Settings implements SettingsContent
      *
      * @param step {@code 1} for the next one, {@code -1} for the previous one.
      */
-    void cycleMode(int step)
+    public void cycleMode(int step)
     {
         mode = cycle(mode, step);
     }
@@ -294,7 +328,7 @@ final class Settings implements SettingsContent
      *
      * @param step {@code 1} for the next one, {@code -1} for the previous one.
      */
-    void cycleDifficulty(int step)
+    public void cycleDifficulty(int step)
     {
         difficulty = cycle(difficulty, step);
     }
@@ -304,7 +338,7 @@ final class Settings implements SettingsContent
      *
      * @param step {@code 1} for the next one, {@code -1} for the previous one.
      */
-    void cycleSpeed(int step)
+    public void cycleSpeed(int step)
     {
         speed = cycle(speed, step);
     }
@@ -314,7 +348,7 @@ final class Settings implements SettingsContent
      *
      * @param step {@code 1} for the next one, {@code -1} for the previous one.
      */
-    void cycleSmoothness(int step)
+    public void cycleSmoothness(int step)
     {
         smoothness = cycle(smoothness, step);
     }
@@ -324,7 +358,7 @@ final class Settings implements SettingsContent
      *
      * @param step {@code 1} for the next one, {@code -1} for the previous one.
      */
-    void cycleLength(int step)
+    public void cycleLength(int step)
     {
         length = cycle(length, step);
     }
@@ -332,7 +366,7 @@ final class Settings implements SettingsContent
     /**
      * Switches between the horizontal and the vertical view.
      */
-    void rotate()
+    public void rotate()
     {
         view = cycle(view, 1);
     }
@@ -342,7 +376,7 @@ final class Settings implements SettingsContent
      *
      * @return The keys, by slot, such as {@link #KEY_SERVE}.
      */
-    KeySlots getKeys()
+    public KeySlots getKeys()
     {
         return keys;
     }
@@ -352,7 +386,7 @@ final class Settings implements SettingsContent
      *
      * @return The mode.
      */
-    Mode getMode()
+    public Mode getMode()
     {
         return mode;
     }
@@ -362,7 +396,7 @@ final class Settings implements SettingsContent
      *
      * @return The difficulty.
      */
-    Difficulty getDifficulty()
+    public Difficulty getDifficulty()
     {
         return difficulty;
     }
@@ -372,7 +406,7 @@ final class Settings implements SettingsContent
      *
      * @return The speed.
      */
-    Speed getSpeed()
+    public Speed getSpeed()
     {
         return speed;
     }
@@ -382,7 +416,7 @@ final class Settings implements SettingsContent
      *
      * @return The smoothness.
      */
-    Smoothness getSmoothness()
+    public Smoothness getSmoothness()
     {
         return smoothness;
     }
@@ -392,7 +426,7 @@ final class Settings implements SettingsContent
      *
      * @return The length.
      */
-    Length getLength()
+    public Length getLength()
     {
         return length;
     }
@@ -402,7 +436,7 @@ final class Settings implements SettingsContent
      *
      * @return The view.
      */
-    View getView()
+    public View getView()
     {
         return view;
     }

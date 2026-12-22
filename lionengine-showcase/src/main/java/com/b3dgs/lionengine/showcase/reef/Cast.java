@@ -36,15 +36,17 @@ import com.b3dgs.lionengine.traits.Transformable;
  * an eaten jelly leaves its layer until it is home. The queries list the puffers and the jellies; the systems of {@link
  * Round} create their own. Created for each game, with the seed of its random source.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Cast
+public final class Cast
 {
     /** Collision layer of the puffers. */
     static final int EATER_LAYER = 1;
     /** Collision layer of the jellies. */
     static final int HUNTER_LAYER = 2;
     /** No player: played by the computer. */
-    static final int COMPUTER = -1;
+    public static final int COMPUTER = -1;
 
     /** Capacity of objects and traits: two puffers and the jellies. */
     private static final int CAPACITY = 16;
@@ -237,7 +239,7 @@ final class Cast
      * @param id The actor.
      * @return The player, {@link #COMPUTER} for the computer.
      */
-    int getPlayer(long id)
+    public int getPlayer(long id)
     {
         return pilots.has(id) ? pilots.get(id).getPlayer() : COMPUTER;
     }
@@ -257,7 +259,7 @@ final class Cast
      *
      * @return The storage.
      */
-    TraitStorage<Transformable> getTransformables()
+    public TraitStorage<Transformable> getTransformables()
     {
         return transformables;
     }
@@ -277,7 +279,7 @@ final class Cast
      *
      * @return The storage.
      */
-    TraitStorage<Walker> getWalkers()
+    public TraitStorage<Walker> getWalkers()
     {
         return walkers;
     }
@@ -307,7 +309,7 @@ final class Cast
      *
      * @return The storage.
      */
-    TraitStorage<Hunter> getHunters()
+    public TraitStorage<Hunter> getHunters()
     {
         return hunters;
     }
@@ -317,7 +319,7 @@ final class Cast
      *
      * @return The query.
      */
-    Query getEaterQuery()
+    public Query getEaterQuery()
     {
         return eaterQuery;
     }
@@ -327,7 +329,7 @@ final class Cast
      *
      * @return The query.
      */
-    Query getHunterQuery()
+    public Query getHunterQuery()
     {
         return hunterQuery;
     }

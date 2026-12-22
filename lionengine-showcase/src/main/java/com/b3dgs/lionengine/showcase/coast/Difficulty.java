@@ -24,8 +24,10 @@ package com.b3dgs.lionengine.showcase.coast;
  * The clocks were set from the drive of the {@link Pilot}, which loses no time and fires no turbo: it reaches the goal
  * with about 48 seconds left on the easy clock, 30 on the normal one and 12 on the hard one.
  * </p>
+ *
+ * @since 11.0.0
  */
-enum Difficulty
+public enum Difficulty
 {
     /** A generous clock and light traffic. */
     EASY(64.0, 52.0, 150.0, 100),
@@ -64,7 +66,7 @@ enum Difficulty
      *
      * @return The time, in seconds.
      */
-    double getStartSeconds()
+    public double getStartSeconds()
     {
         return startSeconds;
     }
@@ -74,7 +76,7 @@ enum Difficulty
      *
      * @return The time, in seconds.
      */
-    double getBonusSeconds()
+    public double getBonusSeconds()
     {
         return bonusSeconds;
     }

@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.showcase.reef;
 
 /**
  * What a jelly does.
+ *
+ * @since 11.0.0
  */
-enum HunterMode
+public enum HunterMode
 {
     /** Waits in the house until its release. */
     HOME,

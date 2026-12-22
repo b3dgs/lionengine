@@ -25,15 +25,17 @@ package com.b3dgs.lionengine.showcase.rally;
  * {@link #WIDTH}. One court unit is one pixel of the logical frame; speeds are court units per second.
  * The court view turns them into frame pixels, horizontally or vertically.
  * </p>
+ *
+ * @since 11.0.0
  */
-final class Tuning
+public final class Tuning
 {
     /** Court length, between the two goal lines. */
-    static final int LENGTH = 320;
+    public static final int LENGTH = 320;
     /** Court width, between the two side walls. */
-    static final int WIDTH = 240;
+    public static final int WIDTH = 240;
     /** Center of the court across. */
-    static final double CENTER = WIDTH / 2.0;
+    public static final double CENTER = WIDTH / 2.0;
     /** Radius of the ball. */
     static final double BALL_RADIUS = 4.0;
     /** Distance from a goal line to the center of its paddle. */
@@ -43,7 +45,7 @@ final class Tuning
     /** Length of a normal paddle. */
     static final double NORMAL_LENGTH = 44.0;
     /** Length of a long paddle. */
-    static final double LONG_LENGTH = 64.0;
+    public static final double LONG_LENGTH = 64.0;
     /** Length of a paddle at the start of each point in the shrink mode. */
     static final double SHRINK_START = 96.0;
     /** Length lost by a paddle at each of its returns in the shrink mode. */
@@ -63,23 +65,23 @@ final class Tuning
     /** Rate at which a paddle of high smoothness closes the distance to the mouse, per second. */
     static final double HIGH_FOLLOW = 14.0;
     /** Half the thickness of a paddle, along the court. */
-    static final double PADDLE_HALF_THICKNESS = 3.0;
+    public static final double PADDLE_HALF_THICKNESS = 3.0;
     /** Distance from the far goal line to the face of the wall of the solo mode. */
-    static final double WALL_INSET = 6.0;
+    public static final double WALL_INSET = 6.0;
     /** Speed of a served ball, before the game speed factor. */
-    static final double SERVE_SPEED = 190.0;
+    public static final double SERVE_SPEED = 190.0;
     /** Highest ball speed, before the game speed factor. */
-    static final double MAX_SPEED = 560.0;
+    public static final double MAX_SPEED = 560.0;
     /** Speed gained by a return at the very edge of a paddle, as a fraction of the current speed. */
     static final double EDGE_GAIN = 0.15;
     /** Speed gained by any return, as a fraction of the current speed. */
     static final double RETURN_GAIN = 0.02;
     /** Angle of a return at the very edge of a paddle, in degrees from the court axis. */
-    static final double MAX_ANGLE = 60.0;
+    public static final double MAX_ANGLE = 60.0;
     /** Largest serve angle, given by the paddle moving at full speed, in degrees. */
     static final double SERVE_ANGLE = 25.0;
     /** Speed of a paddle moved with the keyboard, before the game speed factor. */
-    static final double KEY_SPEED = 320.0;
+    public static final double KEY_SPEED = 320.0;
     /** Highest speed of a paddle following the mouse. */
     static final double MOUSE_SPEED = 1400.0;
     /** Points that win a match. */

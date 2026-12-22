@@ -21,11 +21,13 @@ import java.util.Arrays;
 /**
  * The points won, shown for a while where they were won: a ring of {@value #COUNT} popups, the oldest replaced by a new
  * one. Positions in meters, times in seconds; allocates nothing.
+ *
+ * @since 11.0.0
  */
-final class Popups
+public final class Popups
 {
     /** Number of popups. */
-    static final int COUNT = 4;
+    public static final int COUNT = 4;
 
     /** Horizontal position of each popup. */
     private final double[] xs = new double[COUNT];
@@ -89,7 +91,7 @@ final class Popups
      * @param index The popup.
      * @return The time, {@code 0} if hidden.
      */
-    double getTime(int index)
+    public double getTime(int index)
     {
         return times[index];
     }
@@ -100,7 +102,7 @@ final class Popups
      * @param index The popup.
      * @return The position.
      */
-    double getX(int index)
+    public double getX(int index)
     {
         return xs[index];
     }
@@ -111,7 +113,7 @@ final class Popups
      * @param index The popup.
      * @return The position.
      */
-    double getY(int index)
+    public double getY(int index)
     {
         return ys[index];
     }
@@ -122,7 +124,7 @@ final class Popups
      * @param index The popup.
      * @return The points.
      */
-    int getPoints(int index)
+    public int getPoints(int index)
     {
         return points[index];
     }

@@ -170,15 +170,15 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             // ADR-0215: the debug overlay of the Fox Hop development build, with its allocation counter of the JDK.
             "com/b3dgs/lionengine/showcase/JdkAllocationCounter.java",
             "com/b3dgs/lionengine/showcase/meadow/DebugProbe.java",
-            "com/b3dgs/lionengine/showcase/rally/NeonRally.java",
-            "com/b3dgs/lionengine/showcase/reef/PearlPuff.java",
+            "com/b3dgs/lionengine/showcase/rally/app/NeonRally.java",
+            "com/b3dgs/lionengine/showcase/reef/app/PearlPuff.java",
             "com/b3dgs/lionengine/showcase/meadow/FoxHop.java",
             // ADR-0406: the session of the desktop editor over UDP on 127.0.0.1, desktop only (edit-session).
             "com/b3dgs/lionengine/showcase/meadow/DesktopAttach.java",
-            "com/b3dgs/lionengine/showcase/nebula/StarMoth.java",
+            "com/b3dgs/lionengine/showcase/nebula/app/StarMoth.java",
             "com/b3dgs/lionengine/showcase/hollow/GrimHollow.java",
             "com/b3dgs/lionengine/showcase/bog/BogAndBone.java",
-            "com/b3dgs/lionengine/showcase/coast/CopperCoast.java",
+            "com/b3dgs/lionengine/showcase/coast/app/CopperCoast.java",
             // ADR-0304: the depth demo has no activity; its shared sources are compiled with the others.
             "com/b3dgs/lionengine/showcase/colonnade/MoonlitColonnade.java",
         ),

@@ -19,8 +19,10 @@ package com.b3dgs.lionengine.showcase.nebula;
 /**
  * Places told by the rules during a step, such as the bursts or the hits, for what is drawn there. A fixed number of
  * them: what exceeds {@value #CAPACITY} in one step is ignored, so that a step allocates nothing.
+ *
+ * @since 11.0.0
  */
-final class Marks
+public final class Marks
 {
     /** Most places kept in one step. */
     static final int CAPACITY = 16;
@@ -73,7 +75,7 @@ final class Marks
      *
      * @return The places, at most {@value #CAPACITY}.
      */
-    int getCount()
+    public int getCount()
     {
         return count;
     }
@@ -84,7 +86,7 @@ final class Marks
      * @param index The place.
      * @return The center, in meters.
      */
-    double getX(int index)
+    public double getX(int index)
     {
         return centerX[index];
     }
@@ -95,7 +97,7 @@ final class Marks
      * @param index The place.
      * @return The center, in meters.
      */
-    double getY(int index)
+    public double getY(int index)
     {
         return centerY[index];
     }
@@ -106,7 +108,7 @@ final class Marks
      * @param index The place.
      * @return The size, in meters.
      */
-    double getSize(int index)
+    public double getSize(int index)
     {
         return sizes[index];
     }
