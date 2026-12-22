@@ -59,12 +59,7 @@ final class InputCodec implements MessageCodec<InputMessage>
         if (count > 0)
         {
             writer.writeByte((byte) count);
-            final byte[] frames = message.getFrames();
-            final int bytes = count * message.getFrameSize();
-            for (int i = 0; i < bytes; i++)
-            {
-                writer.writeByte(frames[i]);
-            }
+            writer.writeBytes(message.getFrames(), 0, count * message.getFrameSize());
         }
     }
 
@@ -85,15 +80,11 @@ final class InputCodec implements MessageCodec<InputMessage>
             return received.set(InputMessage.NONE, InputMessage.NONE, 0);
         }
         final byte[] frames = received.getFrames();
+        reader.readBytes(frames, 0, count * size);
         boolean valid = true;
         for (int i = 0; i < count; i++)
         {
-            final int offset = i * size;
-            for (int j = 0; j < size; j++)
-            {
-                frames[offset + j] = reader.readByte();
-            }
-            valid = valid && layout.isValid(frames, offset);
+            valid = valid && layout.isValid(frames, i * size);
         }
         if (!valid)
         {

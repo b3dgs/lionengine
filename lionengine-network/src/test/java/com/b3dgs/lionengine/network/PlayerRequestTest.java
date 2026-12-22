@@ -99,7 +99,7 @@ final class PlayerRequestTest
     private NetworkClient join(String name, PlayerLog log)
     {
         final NetworkClient client = rig.client(rig.clientConfig(name));
-        client.addListener(log);
+        client.addConnectionListener(log);
         client.addPlayerListener(log);
         client.connect();
         rig.run(SETTLE);

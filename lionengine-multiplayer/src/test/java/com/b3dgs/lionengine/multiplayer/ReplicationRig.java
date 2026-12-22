@@ -304,7 +304,7 @@ final class ReplicationRig implements AutoCloseable
     }
 
     /**
-     * Joins a client and steps until it is connected.
+     * Joins a client and steps until it is connected and the server has its player.
      *
      * @param name The player name.
      * @param maxPayload The largest datagram of its transport.
@@ -317,15 +317,27 @@ final class ReplicationRig implements AutoCloseable
         final ClientSide client = new ClientSide(name, address, transport, time, gameTypes);
         clients.add(client);
         client.session.connect();
-        for (int i = 0; i < JOIN_STEPS && client.session.getState() != ConnectionState.CONNECTED; i++)
+        for (int i = 0; i < JOIN_STEPS && !isPlayer(client); i++)
         {
             step();
         }
-        if (client.session.getState() != ConnectionState.CONNECTED)
+        if (!isPlayer(client))
         {
             throw new IllegalStateException("Client not connected: " + name);
         }
         return client;
+    }
+
+    /**
+     * Tells whether a client is connected and among the players of the server.
+     *
+     * @param client The client.
+     * @return {@code true} if so.
+     */
+    private boolean isPlayer(ClientSide client)
+    {
+        return client.session.getState() == ConnectionState.CONNECTED
+               && server.session.getPlayers().has(client.session.getPlayerId());
     }
 
     /**

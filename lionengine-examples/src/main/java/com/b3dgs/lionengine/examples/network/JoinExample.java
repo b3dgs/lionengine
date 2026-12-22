@@ -20,7 +20,6 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.network.ConditionedTransport;
 import com.b3dgs.lionengine.network.ConnectionListener;
-import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.DisconnectReason;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetAddress;
@@ -98,7 +97,7 @@ public final class JoinExample
                                                     local.open(UdpTransport.EPHEMERAL_PORT),
                                                     time))
         {
-            host.addListener(hostEnd);
+            host.addConnectionListener(hostEnd);
             try (NetworkServer server = new NetworkServer(JoinConfigs.server(), serverLan, time))
             {
                 server.addHostTransport(serverLocal);
@@ -146,7 +145,7 @@ public final class JoinExample
                                                     new ConditionedTransport(network.open(0), lan, time),
                                                     time))
         {
-            late.addListener(refusal);
+            late.addConnectionListener(refusal);
             guest.connect();
             steps(now, WAIT_STEPS, server, host, guest);
             late.connect();
@@ -233,16 +232,15 @@ public final class JoinExample
         }
 
         @Override
-        public void onConnectionChanged(ConnectionState state,
-                                        RejectReason reject,
-                                        DisconnectReason disconnect,
-                                        String text)
+        public void onRejected(RejectReason reason, String text)
         {
-            if (state == ConnectionState.DISCONNECTED)
-            {
-                rejectReason = reject;
-                disconnectReason = disconnect;
-            }
+            rejectReason = reason;
+        }
+
+        @Override
+        public void onDisconnected(DisconnectReason reason, String text)
+        {
+            disconnectReason = reason;
         }
 
         /**

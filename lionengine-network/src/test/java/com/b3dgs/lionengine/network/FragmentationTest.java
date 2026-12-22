@@ -160,6 +160,7 @@ final class FragmentationTest
         ByteChannels.listen(client, clientLog);
         client.connect();
         run(1);
+        server.update();
         assertEquals(ConnectionState.CONNECTED, client.getState());
     }
 

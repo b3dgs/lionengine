@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.network;
 
 /**
  * Configuration of a {@link NetworkServer} (REQ-NET-005, REQ-NET-006, REQ-NET-008, REQ-NET-011, ADR-0039 sections 4
- * to 6 and 8, ADR-0103, ADR-0109).
+ * to 6 and 8, ADR-0103, ADR-0109, ADR-0466).
  *
  * <p>
  * Immutable: the constructor takes the required values, every other value has its default and is changed by a
@@ -28,7 +28,7 @@ package com.b3dgs.lionengine.network;
  *
  * <ul>
  * <li>Server name: 1 to {@value #MAX_NAME_LENGTH} characters (UTF-16 code units) after trimming, without control
- * character, kept trimmed; sent to each client at its acceptance.</li>
+ * character nor unpaired surrogate, kept trimmed; sent to each client at its acceptance.</li>
  * <li>Game id: a registry id {@code namespace:name} (ADR-0032) of at most {@value #MAX_GAME_ID_LENGTH} characters, so
  * that the information answer of a server fits 512 bytes ({@link ServerInfo}), and game version: any {@code int}; a
  * client of another id or version is refused with {@link RejectReason#GAME_MISMATCH}.</li>
@@ -41,10 +41,14 @@ package com.b3dgs.lionengine.network;
  * <li>Timeout: {@value #DEFAULT_TIMEOUT} s without any packet from a connection by default, in
  * [{@value #LOWEST_TIMEOUT}, {@value #HIGHEST_TIMEOUT}] s; a refused request is answered again with the same answer
  * for this duration.</li>
+ * <li>Request limit: a player may ask for {@value #DEFAULT_REQUEST_BURST} name and property changes in a row, then
+ * {@value #DEFAULT_REQUEST_RATE} per second, by default ({@link #withRequestLimit(int, int)}); a request over it is
+ * refused to its sender alone, so that no player can fill the reliable queues of the others.</li>
  * <li>Step rate: {@value #DEFAULT_STEP_RATE} Hz by default, in [{@value #LOWEST_STEP_RATE},
- * {@value #HIGHEST_STEP_RATE}] (the update rate of the game loop), and snapshot interval:
- * {@value #DEFAULT_SNAPSHOT_INTERVAL} ticks by default, in [{@value #LOWEST_SNAPSHOT_INTERVAL},
- * {@value #HIGHEST_SNAPSHOT_INTERVAL}]; sent to each client at its acceptance for {@code multiplayer}.</li>
+ * {@value #HIGHEST_STEP_RATE}] (the update rate of the game loop: a {@code ServerWorld} of {@code multiplayer} refuses
+ * another step), and snapshot interval: {@value #DEFAULT_SNAPSHOT_INTERVAL} ticks by default, in
+ * [{@value #LOWEST_SNAPSHOT_INTERVAL}, {@value #HIGHEST_SNAPSHOT_INTERVAL}]; sent to each client at its acceptance for
+ * {@code multiplayer}.</li>
  * </ul>
  *
  * @since 11.0.0
@@ -79,10 +83,24 @@ public final class ServerConfig
     public static final int LOWEST_SNAPSHOT_INTERVAL = 1;
     /** Highest snapshot interval, in ticks. */
     public static final int HIGHEST_SNAPSHOT_INTERVAL = 60;
+    /**
+     * Default number of name and property requests a player may send in a row: its {@value PlayerInfo#MAX_PROPERTIES}
+     * properties and its name at once, nearly twice (ADR-0466).
+     */
+    public static final int DEFAULT_REQUEST_BURST = 32;
+    /** Highest number of name and property requests a player may send in a row. */
+    public static final int HIGHEST_REQUEST_BURST = 256;
+    /**
+     * Default number of name and property requests given back to a player per second: more than a person makes in a
+     * lobby, and one minute of them, unacknowledged, fits in the 1,024 queued messages of another player (ADR-0466).
+     */
+    public static final int DEFAULT_REQUEST_RATE = 16;
+    /** Highest number of name and property requests given back to a player per second. */
+    public static final int HIGHEST_REQUEST_RATE = 100;
 
     /** Error message of an invalid server name. */
     private static final String ERROR_NAME = "Server name empty or over 24 characters after trimming, or with a "
-                                             + "control character: ";
+                                             + "control character or an unpaired surrogate: ";
     /** Error message of an invalid game id. */
     private static final String ERROR_GAME_ID = "Game id not a registry id namespace:name of at most 64 characters: ";
     /** Error message of a maximum number of players out of range. */
@@ -91,6 +109,11 @@ public final class ServerConfig
     private static final String ERROR_STEP_RATE = "Step rate out of [1, 1000]: ";
     /** Error message of a snapshot interval out of range. */
     private static final String ERROR_SNAPSHOT_INTERVAL = "Snapshot interval out of [1, 60]: ";
+
+    /** Error message of a request burst out of range. */
+    private static final String ERROR_REQUEST_BURST = "Request burst out of [1, 256]: ";
+    /** Error message of a request rate out of range. */
+    private static final String ERROR_REQUEST_RATE = "Request rate out of [1, 100]: ";
 
     /**
      * Checks a timeout.
@@ -161,12 +184,16 @@ public final class ServerConfig
     private int stepRate = DEFAULT_STEP_RATE;
     /** Snapshot interval, in ticks. */
     private int snapshotInterval = DEFAULT_SNAPSHOT_INTERVAL;
+    /** Name and property requests a player may send in a row. */
+    private int requestBurst = DEFAULT_REQUEST_BURST;
+    /** Name and property requests given back to a player per second. */
+    private int requestRate = DEFAULT_REQUEST_RATE;
 
     /**
      * Creates a configuration with the default values.
      *
      * @param serverName The server name, 1 to {@value #MAX_NAME_LENGTH} characters after trimming, without control
-     *            character.
+     *            character nor unpaired surrogate.
      * @param gameId The game id, a registry id {@code namespace:name} of at most {@value #MAX_GAME_ID_LENGTH}
      *            characters.
      * @param gameVersion The game version.
@@ -200,6 +227,8 @@ public final class ServerConfig
         timeout = other.timeout;
         stepRate = other.stepRate;
         snapshotInterval = other.snapshotInterval;
+        requestBurst = other.requestBurst;
+        requestRate = other.requestRate;
     }
 
     /**
@@ -263,7 +292,8 @@ public final class ServerConfig
     }
 
     /**
-     * Returns a copy with another step rate.
+     * Returns a copy with another step rate: the rate at which the game updates the server, which a {@code ServerWorld}
+     * of {@code multiplayer} checks against the step of its updates.
      *
      * @param value The step rate, in Hz, in [{@value #LOWEST_STEP_RATE}, {@value #HIGHEST_STEP_RATE}].
      * @return The copy.
@@ -292,6 +322,41 @@ public final class ServerConfig
                                            HIGHEST_SNAPSHOT_INTERVAL,
                                            ERROR_SNAPSHOT_INTERVAL);
         return copy;
+    }
+
+    /**
+     * Returns a copy with another limit of the name and property requests of a player
+     * ({@link NetworkClient#requestName(String)}, {@link NetworkClient#requestProperty(String, String)}). Each accepted
+     * change is sent to every player: the limit keeps one player from filling the queues of the others, which would
+     * disconnect them with {@link DisconnectReason#OVERFLOW}. A request over it changes nothing and is refused to its
+     * sender alone: {@link RejectReason#RATE_LIMITED} for a name, an empty text for a property. A game that follows a
+     * value every step sends a {@link MessageType} instead.
+     *
+     * @param burst The requests a player may send in a row, in [1, {@value #HIGHEST_REQUEST_BURST}].
+     * @param perSecond The requests given back per second, up to the burst, in [1, {@value #HIGHEST_REQUEST_RATE}].
+     * @return The copy.
+     * @throws IllegalArgumentException If a value is out of range.
+     */
+    public ServerConfig withRequestLimit(int burst, int perSecond)
+    {
+        final ServerConfig copy = new ServerConfig(this);
+        copy.requestBurst = checkRange(burst, 1, HIGHEST_REQUEST_BURST, ERROR_REQUEST_BURST);
+        copy.requestRate = checkRange(perSecond, 1, HIGHEST_REQUEST_RATE, ERROR_REQUEST_RATE);
+        return copy;
+    }
+
+    /**
+     * Returns the configuration of a client that joins a server of this configuration: the same game id and version,
+     * the same message types and extra content hash, and the same timeout, so that a game writes them once.
+     *
+     * @param server The address of the server (never {@code null}), its port not {@code 0}.
+     * @param playerName The name of the player (never {@code null}), checked by the server.
+     * @return The configuration, without authentication data.
+     * @throws IllegalArgumentException If an argument is {@code null} or the port is {@code 0}.
+     */
+    public ClientConfig toClient(NetAddress server, String playerName)
+    {
+        return ClientConfig.of(this, server, playerName);
     }
 
     /**
@@ -335,13 +400,14 @@ public final class ServerConfig
     }
 
     /**
-     * Returns the number of game message types.
+     * Tells whether a game message type is registered.
      *
-     * @return The number of registered types.
+     * @param type The type, compared by equality: the same id, delivery and codec.
+     * @return {@code true} if registered, {@code false} otherwise, for {@code null} too.
      */
-    public int getMessageTypeCount()
+    public boolean isRegistered(MessageType<?> type)
     {
-        return messageTypes.size();
+        return messageTypes.indexOf(type) >= 0;
     }
 
     /**
@@ -404,5 +470,25 @@ public final class ServerConfig
     public int getSnapshotInterval()
     {
         return snapshotInterval;
+    }
+
+    /**
+     * Returns the number of name and property requests a player may send in a row.
+     *
+     * @return The burst, {@value #DEFAULT_REQUEST_BURST} by default.
+     */
+    public int getRequestBurst()
+    {
+        return requestBurst;
+    }
+
+    /**
+     * Returns the number of name and property requests given back to a player per second.
+     *
+     * @return The rate, {@value #DEFAULT_REQUEST_RATE} by default.
+     */
+    public int getRequestRate()
+    {
+        return requestRate;
     }
 }

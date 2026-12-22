@@ -95,7 +95,7 @@ final class HostTest
         final Transport transport = lan.open(UdpTransport.DEFAULT_PORT);
         lanAddress = transport.getLocalAddress();
         return new Host(StandardLevel.serverConfig(),
-                        StandardLevel.clientConfig(Host.LOOPBACK_ADDRESS, "Host"),
+                        "Host",
                         transport,
                         time,
                         platform(lock));
@@ -158,7 +158,7 @@ final class HostTest
         assertFalse(lock.isHeld());
 
         try (Host without = new Host(StandardLevel.serverConfig(),
-                                     StandardLevel.clientConfig(Host.LOOPBACK_ADDRESS, "Host"),
+                                     "Host",
                                      lan.open(UdpTransport.DEFAULT_PORT),
                                      time,
                                      platform(null)))
@@ -273,29 +273,47 @@ final class HostTest
     }
 
     /**
-     * The arguments: a missing one, or a host client configuration naming another server, is refused; a configuration
-     * the server does not accept fails the host and closes its sessions.
+     * The host player is in the player list of both sessions once the host is created, with a name that is trimmed; its
+     * client has the game of the server.
+     */
+    @Test
+    void testHostName()
+    {
+        final ServerConfig config = StandardLevel.serverConfig();
+        try (Host host = new Host(config, " Ann ", lan.open(UdpTransport.DEFAULT_PORT), time, platform(null)))
+        {
+            assertEquals("Ann", host.getServer().getPlayers().find(host.getPlayerId()).getName());
+            assertEquals("Ann", host.getClient().getPlayers().find(host.getPlayerId()).getName());
+            assertEquals(config.getContentHash(), host.getClient().getConfig().getContentHash());
+        }
+    }
+
+    /**
+     * The arguments: a missing one is refused; a name the server refuses, or that UTF-8 cannot carry, fails the host
+     * and closes its sessions.
      */
     @Test
     void testArguments()
     {
         final HeadlessPlatform platform = platform(null);
-        final ClientConfig hostConfig = StandardLevel.clientConfig(Host.LOOPBACK_ADDRESS, "Host");
         final Transport transport = lan.open(UdpTransport.DEFAULT_PORT);
-        final ServerConfig serverConfig = StandardLevel.serverConfig();
-        assertThrows(IllegalArgumentException.class,
-                     () -> new Host(null, hostConfig, transport, time, platform));
-        assertThrows(IllegalArgumentException.class, () -> new Host(serverConfig, hostConfig, transport, time, null));
-        final ClientConfig elsewhere = StandardLevel.clientConfig(NetAddress.parse("100::", 1), "Host");
-        assertThrows(IllegalArgumentException.class,
-                     () -> new Host(serverConfig, elsewhere, transport, time, platform));
+        final ServerConfig config = StandardLevel.serverConfig();
+        assertThrows(IllegalArgumentException.class, () -> new Host(null, "Host", transport, time, platform));
+        assertThrows(IllegalArgumentException.class, () -> new Host(config, null, transport, time, platform));
+        assertThrows(IllegalArgumentException.class, () -> new Host(config, "Host", null, time, platform));
+        assertThrows(IllegalArgumentException.class, () -> new Host(config, "Host", transport, null, platform));
+        assertThrows(IllegalArgumentException.class, () -> new Host(config, "Host", transport, time, null));
 
         final FakeMulticastLock lock = new FakeMulticastLock();
-        final ClientConfig other = new ClientConfig(Host.LOOPBACK_ADDRESS, "Host", "test:other", 1);
         final HeadlessPlatform locked = platform(lock);
-        assertThrows(IllegalStateException.class,
-                     () -> new Host(serverConfig, other, transport, time, locked));
+        assertThrows(IllegalStateException.class, () -> new Host(config, " ", transport, time, locked));
         assertFalse(lock.isHeld());
         assertEquals(0, lock.getAcquisitions());
+
+        // The sessions of the refused host closed the transport: its port is free again
+        final Transport again = lan.open(UdpTransport.DEFAULT_PORT);
+        final String surrogate = "Host" + (char) 0xD800;
+        assertThrows(IllegalArgumentException.class, () -> new Host(config, surrogate, again, time, locked));
+        lan.open(UdpTransport.DEFAULT_PORT).close();
     }
 }

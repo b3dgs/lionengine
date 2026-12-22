@@ -20,7 +20,6 @@ import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.multiplayer.Host;
 import com.b3dgs.lionengine.multiplayer.ReplicationSchema;
-import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.network.ServerConfig;
 import com.b3dgs.lionengine.network.Transport;
@@ -56,11 +55,7 @@ final class Hilltop implements AutoCloseable
         final ServerConfig serverConfig = new ServerConfig("Hilltop",
                                                            PlatformerExample.GAME,
                                                            PlatformerExample.VERSION);
-        final ClientConfig hostConfig = new ClientConfig(Host.LOOPBACK_ADDRESS,
-                                                         "Host",
-                                                         PlatformerExample.GAME,
-                                                         PlatformerExample.VERSION);
-        host = new Host(schema.configure(serverConfig), schema.configure(hostConfig), transport, time, platform);
+        host = new Host(schema.configure(serverConfig), "Host", transport, time, platform);
         final World serverWorld = new World();
         final World hostWorld = new World();
         host.attach(serverWorld, schema, hostWorld, Jumpers.schema());

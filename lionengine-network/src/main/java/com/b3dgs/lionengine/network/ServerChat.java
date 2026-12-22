@@ -90,7 +90,7 @@ final class ServerChat
             throw new IllegalArgumentException("Chat text missing, empty, over 256 characters, or with a control "
                                                + "character or an unpaired surrogate");
         }
-        if (targetId != ChatMessage.EVERYONE && find(targetId) == null)
+        if (targetId != ChatMessage.EVERYONE && connections.find(targetId) == null)
         {
             throw new IllegalArgumentException("No connected player with id " + targetId);
         }
@@ -116,7 +116,7 @@ final class ServerChat
             {
                 connection.sendReliable(SessionMessages.writeChatLimited(writer, targetId, text));
             }
-            else if (targetId == ChatMessage.EVERYONE || find(targetId) != null)
+            else if (targetId == ChatMessage.EVERYONE || connections.find(targetId) != null)
             {
                 filter(new ChatMessage(connection.getPlayerId(), connection.getName(), targetId, text, tick));
             }
@@ -176,25 +176,5 @@ final class ServerChat
             }
         }
         listeners.post(ChatEvent.of(message));
-    }
-
-    /**
-     * Finds the connection of a player.
-     *
-     * @param playerId The player id.
-     * @return The connection, or {@code null} if no connected player has this id.
-     */
-    private Connection find(int playerId)
-    {
-        Connection found = null;
-        for (int i = 0; found == null && i < connections.size(); i++)
-        {
-            final Connection connection = connections.get(i);
-            if (connection.getPlayerId() == playerId)
-            {
-                found = connection;
-            }
-        }
-        return found;
     }
 }

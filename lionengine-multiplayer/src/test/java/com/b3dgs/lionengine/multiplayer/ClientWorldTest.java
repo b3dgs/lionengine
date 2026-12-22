@@ -36,8 +36,10 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.network.ClientConfig;
+import com.b3dgs.lionengine.network.ConnectionListener;
 import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.ControllableNetworkTime;
+import com.b3dgs.lionengine.network.DisconnectReason;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetReader;
@@ -469,7 +471,53 @@ final class ClientWorldTest
     }
 
     /**
-     * An invalid snapshot fails the update with an {@link IllegalStateException} and leaves the world unchanged.
+     * Checks that a client left the server that sent it an invalid snapshot, that its updates go on, and that it joins
+     * again and replicates.
+     *
+     * @param client The client.
+     * @param log The events of its session.
+     */
+    private void assertLeft(ReplicationRig.ClientSide client, List<String> log)
+    {
+        assertEquals(ConnectionState.DISCONNECTED, client.session.getState());
+        assertEquals(List.of("PROTOCOL_ERROR"), log);
+
+        rig.run(PUMP);
+
+        assertEquals(0, rig.getServer().session.getPlayers().size());
+
+        rig.getServer().ball(0, 1.0, 0.0);
+        client.session.connect();
+        rig.run(PUMP * 2);
+
+        assertEquals(ConnectionState.CONNECTED, client.session.getState());
+        assertEquals(1, client.query.getCount());
+        assertEquals(List.of("PROTOCOL_ERROR"), log);
+    }
+
+    /**
+     * Records why the connection of a client ends.
+     *
+     * @param client The client.
+     * @return The reasons, updated in place.
+     */
+    private static List<String> disconnections(ReplicationRig.ClientSide client)
+    {
+        final List<String> log = new ArrayList<>();
+        client.session.addConnectionListener(new ConnectionListener()
+        {
+            @Override
+            public void onDisconnected(DisconnectReason reason, String text)
+            {
+                log.add(reason.name());
+            }
+        });
+        return log;
+    }
+
+    /**
+     * An invalid snapshot leaves the world unchanged and disconnects the client with
+     * {@link DisconnectReason#PROTOCOL_ERROR}, its updates never throwing (ADR-0466).
      *
      * @param invalid The invalid snapshot.
      */
@@ -478,27 +526,30 @@ final class ClientWorldTest
     void testInvalidSnapshot(SnapshotBytes.Invalid invalid)
     {
         final ReplicationRig.ClientSide ann = rig.join("Ann");
+        final List<String> log = disconnections(ann);
         final int tick = ann.replica.getSnapshotTick();
         final SnapshotMessage message = SnapshotBytes.message(invalid.write());
 
-        assertThrows(IllegalStateException.class, () -> sendAndPump(ann, message));
+        sendAndPump(ann, message);
 
         ann.world.flush();
         assertEquals(tick, ann.replica.getSnapshotTick());
         assertEquals(0, ann.query.getCount());
         assertEquals(World.NO_OBJECT, ann.replica.findObject(1));
         assertEquals(World.NO_OBJECT, ann.replica.findObject(2));
+        assertLeft(ann, log);
     }
 
     /**
-     * A delta whose baseline is kept but whose structure is invalid (it removes an object the baseline lacks) fails the
-     * update with an {@link IllegalStateException} and leaves the world unchanged.
+     * A delta whose baseline is kept but whose structure is invalid (it removes an object the baseline lacks) leaves
+     * the world unchanged and disconnects the client with {@link DisconnectReason#PROTOCOL_ERROR}.
      */
     @Test
     void testInvalidDelta()
     {
         final ReplicationRig.ClientSide ann = rig.join("Ann");
         rig.run(PUMP);
+        final List<String> log = disconnections(ann);
         final int base = ann.replica.getSnapshotTick();
         assertNotEquals(ClientWorld.NO_SNAPSHOT, base);
         final SnapshotMessage delta = DeltaTest.header(new SnapshotMessage(),
@@ -508,10 +559,11 @@ final class ClientWorldTest
         delta.appendVarInt(5);
         delta.appendVarInt(0);
 
-        assertThrows(IllegalStateException.class, () -> sendAndPump(ann, delta));
+        sendAndPump(ann, delta);
 
         assertEquals(base, ann.replica.getSnapshotTick());
         assertEquals(0, ann.replica.getDroppedSnapshots());
+        assertLeft(ann, log);
     }
 
     /**

@@ -35,8 +35,9 @@ import com.b3dgs.lionengine.RandomSource;
  * </p>
  *
  * <p>
- * Each {@link #poll(NetReader)} reads the time once, then takes every datagram the wrapped transport received, in its
- * order, and draws for each, from a {@link RandomSource} seeded with {@link NetworkConditions#seed()}, in this order:
+ * Each {@link #poll(NetReader)} reads the time once, then takes the datagrams the wrapped transport received, at most
+ * 2,048, in its order, and draws for each, from a {@link RandomSource} seeded with {@link NetworkConditions#seed()}, in
+ * this order:
  * </p>
  * <ol>
  * <li>loss: the datagram is dropped when a value drawn in {@code [0, 1)} is below {@code loss}, and nothing else is
@@ -139,17 +140,22 @@ public final class ConditionedTransport implements Transport
     }
 
     /**
-     * Takes every datagram the wrapped transport received and applies the conditions to each.
+     * Takes the datagrams the wrapped transport received, at most those of an update, and applies the conditions to
+     * each.
      *
      * @param now The current time, in nanoseconds.
      */
     private void take(long now)
     {
         NetAddress sender = transport.poll(scratch);
-        while (sender != null)
+        for (int taken = 1; sender != null; taken++)
         {
             condition(sender, now);
-            sender = transport.poll(scratch);
+            sender = null;
+            if (taken < Protocol.UPDATE_PACKETS)
+            {
+                sender = transport.poll(scratch);
+            }
         }
     }
 

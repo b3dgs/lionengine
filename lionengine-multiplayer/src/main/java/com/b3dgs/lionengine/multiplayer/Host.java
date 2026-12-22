@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.multiplayer;
 
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.network.ClientConfig;
-import com.b3dgs.lionengine.network.ConnectionState;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
 import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkClient;
@@ -33,17 +32,18 @@ import com.b3dgs.lionengine.platform.Platform;
 /**
  * A game hosted by one of its players: the server and the host player's own client in one process, the host player
  * being an ordinary client connected through the loopback transport (REQ-MP-014, REQ-MP-015, ADR-0038 sections 14 and
- * 15, ADR-0117, ADR-0130).
+ * 15, ADR-0117, ADR-0130, ADR-0466).
  *
  * <p>
  * <b>Sessions.</b> The constructor creates the {@link NetworkServer} on the transport the other players reach (a
  * {@link UdpTransport} at the game port), a {@link LoopbackNetwork} of its own whose server end is added as the host
  * transport ({@link NetworkServer#addHostTransport(Transport)}), and the host player's {@link NetworkClient} on its
- * other end, then connects that client and updates both sessions until the server accepts it: the host player is the
- * first player of the session ({@link #getPlayerId()}). The configurations come from the {@code configure} methods of
- * the schema, the host's client configuration naming {@link #LOOPBACK_ADDRESS} as its server. The host player has no
- * hidden advantage: it runs the same client code as every other player, with the same interpolation delay and the same
- * prediction, and the host process holds two worlds, the second mostly of proxies.
+ * other end, then connects that client and updates both sessions until its player is in the player list of both: the
+ * host player is the first player of the session ({@link #getPlayerId()}). The configuration of the server comes from
+ * the {@code configure} method of the schema, and gives the one of the host's client
+ * ({@link ServerConfig#toClient(NetAddress, String)}). The host player has no hidden advantage: it runs the same client
+ * code as every other player, with the same interpolation delay and the same prediction, and the host process holds two
+ * worlds, the second mostly of proxies.
  * </p>
  *
  * <p>
@@ -77,33 +77,14 @@ import com.b3dgs.lionengine.platform.Platform;
  */
 public final class Host implements AutoCloseable
 {
-    /**
-     * The server address of the host's own client: the server end of the host's loopback network, the discard-only host
-     * {@code 100::} of every loopback transport at the port {@link UdpTransport#DEFAULT_PORT}.
-     */
-    public static final NetAddress LOOPBACK_ADDRESS = loopbackAddress();
     /** The largest number of session updates the host's client takes to be accepted. */
     public static final int MAX_JOIN_UPDATES = 16;
 
     /** Error message of a missing argument. */
-    private static final String ERROR_MISSING = "Missing configuration, transport, time or platform";
+    private static final String ERROR_MISSING = "Missing configuration, player name, transport, time or platform";
 
     /**
-     * Returns the address of a loopback transport at {@link UdpTransport#DEFAULT_PORT}: the server end of the host's
-     * loopback network.
-     *
-     * @return The address.
-     */
-    private static NetAddress loopbackAddress()
-    {
-        try (Transport transport = new LoopbackNetwork().open(UdpTransport.DEFAULT_PORT))
-        {
-            return transport.getLocalAddress();
-        }
-    }
-
-    /**
-     * Connects the host's client: updates both sessions until the server accepts it.
+     * Connects the host's client: updates both sessions until its player is in the list of both.
      *
      * @param server The server.
      * @param client The client.
@@ -112,12 +93,12 @@ public final class Host implements AutoCloseable
     private static void join(NetworkServer server, NetworkClient client)
     {
         client.connect();
-        for (int i = 0; i < MAX_JOIN_UPDATES && client.getState() != ConnectionState.CONNECTED; i++)
+        for (int i = 0; i < MAX_JOIN_UPDATES && !client.getPlayers().has(client.getPlayerId()); i++)
         {
             server.update();
             client.update();
         }
-        if (client.getState() != ConnectionState.CONNECTED)
+        if (!client.getPlayers().has(client.getPlayerId()))
         {
             throw new IllegalStateException("Host client not accepted by its server");
         }
@@ -127,16 +108,18 @@ public final class Host implements AutoCloseable
      * Creates the host's client and connects it to the server.
      *
      * @param server The server, its sessions closed by the caller if this fails.
-     * @param config The configuration of the host's client.
+     * @param playerName The name of the host player.
      * @param time The time source.
      * @return The connected client.
-     * @throws IllegalArgumentException If the configuration is refused.
+     * @throws IllegalArgumentException If the name is too long for the connect request, or holds an unpaired surrogate.
      * @throws IllegalStateException If the client is not accepted.
      */
-    private static NetworkClient connect(NetworkServer server, ClientConfig config, NetworkTime time)
+    private static NetworkClient connect(NetworkServer server, String playerName, NetworkTime time)
     {
         final LoopbackNetwork loopback = new LoopbackNetwork();
-        server.addHostTransport(loopback.open(UdpTransport.DEFAULT_PORT));
+        final Transport serverEnd = loopback.open(UdpTransport.DEFAULT_PORT);
+        server.addHostTransport(serverEnd);
+        final ClientConfig config = server.getConfig().toClient(serverEnd.getLocalAddress(), playerName);
         final NetworkClient client = new NetworkClient(config, loopback.open(UdpTransport.EPHEMERAL_PORT), time);
         try
         {
@@ -169,26 +152,24 @@ public final class Host implements AutoCloseable
      * Creates the server and the host player's client, connects the client, and acquires the multicast lock of the
      * platform if it has one.
      *
-     * @param serverConfig The configuration of the server (never {@code null}), from the {@code configure} method of
-     *            the schema.
-     * @param hostConfig The configuration of the host player's client (never {@code null}), from the {@code configure}
-     *            method of the schema, with the same game types, its server address {@link #LOOPBACK_ADDRESS}.
+     * @param config The configuration of the server (never {@code null}), from the {@code configure} method of the
+     *            schema; the host player's client has the same game, version, message types, content and timeout.
+     * @param playerName The name of the host player (never {@code null}), with the rules of a player name: 1 to
+     *            {@value ServerConfig#MAX_NAME_LENGTH} UTF-16 code units after trimming, without control character nor
+     *            unpaired surrogate. The host player joins before the game can set an
+     *            {@link com.b3dgs.lionengine.network.Authenticator}: it gives no authentication data.
      * @param transport The transport the other players reach (never {@code null}), owned by the host from now on.
      * @param time The time source of both sessions (never {@code null}), for example {@code System::nanoTime}.
      * @param platform The platform (never {@code null}), whose {@link MulticastLock} capability is held while the host
      *            serves.
-     * @throws IllegalArgumentException If an argument is {@code null}, or the server address of the host's client is
-     *             not {@link #LOOPBACK_ADDRESS}; the transport is then not owned.
-     * @throws IllegalStateException If the server does not accept the host's client (configurations of different game
-     *             ids, versions or content); the sessions are closed.
+     * @throws IllegalArgumentException If an argument is {@code null}, the transport then not being owned, or if the
+     *             name holds an unpaired surrogate or is too long for a connect request, the sessions then being
+     *             closed.
+     * @throws IllegalStateException If the server refuses the name of the host player; the sessions are closed.
      */
-    public Host(ServerConfig serverConfig,
-                ClientConfig hostConfig,
-                Transport transport,
-                NetworkTime time,
-                Platform platform)
+    public Host(ServerConfig config, String playerName, Transport transport, NetworkTime time, Platform platform)
     {
-        if (serverConfig == null || hostConfig == null || transport == null)
+        if (config == null || playerName == null || transport == null)
         {
             throw new IllegalArgumentException(ERROR_MISSING);
         }
@@ -196,14 +177,10 @@ public final class Host implements AutoCloseable
         {
             throw new IllegalArgumentException(ERROR_MISSING);
         }
-        if (!LOOPBACK_ADDRESS.equals(hostConfig.getServer()))
-        {
-            throw new IllegalArgumentException("Host client server address is not " + LOOPBACK_ADDRESS);
-        }
-        server = new NetworkServer(serverConfig, transport, time);
+        server = new NetworkServer(config, transport, time);
         try
         {
-            client = connect(server, hostConfig, time);
+            client = connect(server, playerName, time);
         }
         catch (final IllegalArgumentException | IllegalStateException exception)
         {

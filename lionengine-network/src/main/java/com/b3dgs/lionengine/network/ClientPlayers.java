@@ -26,8 +26,7 @@ package com.b3dgs.lionengine.network;
  * one, or one that does not match the list, breaks the connection) and its event is delivered before the next message
  * is applied, so that a listener reads the list as that change left it; the round trips of the session stream update
  * the players in place without allocation; the other messages are game messages, read by {@link GameMessages} (an
- * invalid one breaks the connection), or given whole to the channel listener of the tests of the package when one is
- * set. Runtime thread; not thread-safe.
+ * invalid one breaks the connection). Runtime thread; not thread-safe.
  * </p>
  */
 final class ClientPlayers implements ChannelListener
@@ -60,8 +59,6 @@ final class ClientPlayers implements ChannelListener
     private final ClientChat chat;
     /** Name of the server. */
     private String serverName = NO_TEXT;
-    /** Listener of the game messages as bytes, for the tests of the package, {@code null} to read them as types. */
-    private ChannelListener game;
 
     /**
      * Creates the players of a client.
@@ -153,16 +150,6 @@ final class ClientPlayers implements ChannelListener
     }
 
     /**
-     * Sets the listener of the game messages as bytes, for the tests of the package.
-     *
-     * @param listener The listener, or {@code null} to read the game messages as types.
-     */
-    void setGameListener(ChannelListener listener)
-    {
-        game = listener;
-    }
-
-    /**
      * Sends a name request.
      *
      * @param name The name, as given.
@@ -213,10 +200,6 @@ final class ClientPlayers implements ChannelListener
                 receive(message);
                 listeners.flush();
             }
-            else if (game != null)
-            {
-                game.onReliable(senderId, message);
-            }
             else if (!messages.receiveReliable(senderId, message, connection))
             {
                 connection.setBroken();
@@ -230,10 +213,6 @@ final class ClientPlayers implements ChannelListener
         if (stream == Protocol.SESSION_STREAM)
         {
             receiveRoundTrips(message);
-        }
-        else if (game != null)
-        {
-            game.onUnreliable(senderId, stream, message);
         }
         else if (!connection.isBroken() && !messages.receiveUnreliable(senderId, stream, message, connection))
         {
@@ -445,7 +424,9 @@ final class ClientPlayers implements ChannelListener
     {
         final String name = message.readString(SessionMessages.MAX_REQUESTED_NAME);
         final RejectReason reason = RejectReason.fromCode(message.readByte() & NetWriter.BYTE_MASK);
-        final boolean refused = reason == RejectReason.NAME_INVALID || reason == RejectReason.NAME_TAKEN;
+        final boolean refused = reason == RejectReason.NAME_INVALID
+                                || reason == RejectReason.NAME_TAKEN
+                                || reason == RejectReason.RATE_LIMITED;
         final boolean valid = SessionMessages.isRead(message) && refused;
         if (valid)
         {

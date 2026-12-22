@@ -20,7 +20,7 @@ package com.b3dgs.lionengine.network;
  * Client session: joins a server, keeps the connection alive, holds the player list of the server, chats, exchanges
  * game messages with the server and leaves it (REQ-NET-001, REQ-NET-003, REQ-NET-004, REQ-NET-005, REQ-NET-006,
  * REQ-NET-007, REQ-NET-008, REQ-NET-009, REQ-NET-010, REQ-NET-011, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103,
- * ADR-0106, ADR-0108, ADR-0109).
+ * ADR-0106, ADR-0108, ADR-0109, ADR-0466).
  *
  * <p>
  * The client owns its transport (usually a {@link UdpTransport} on an ephemeral port, or a loopback transport for a
@@ -28,15 +28,16 @@ package com.b3dgs.lionengine.network;
  * </p>
  *
  * <ul>
- * <li>Joining: {@link #connect()} moves from {@link ConnectionState#DISCONNECTED} to
- * {@link ConnectionState#CONNECTING} and sends a connect request padded to the maximum payload of the transport, with
- * a new random nonce; it is resent every 0.5 s until the server answers with this nonce: {@code CONNECT_ACCEPT} moves
- * to {@link ConnectionState#CONNECTED}, {@code CONNECT_REJECT} back to {@link ConnectionState#DISCONNECTED} with its
- * {@link RejectReason}; without answer for the timeout ({@link ClientConfig#getTimeout()}) the attempt ends with
- * {@link DisconnectReason#TIMEOUT}.</li>
+ * <li>Joining: {@link #connect()} moves from {@link ConnectionState#DISCONNECTED} to {@link ConnectionState#CONNECTING}
+ * and sends a connect request padded to the maximum payload of the transport, with a new random nonce; it is resent
+ * every 0.5 s until the server answers with this nonce: {@code CONNECT_ACCEPT} moves to
+ * {@link ConnectionState#CONNECTED} and is answered at once, which makes the client a player of the server,
+ * {@code CONNECT_REJECT} back to {@link ConnectionState#DISCONNECTED} with its {@link RejectReason}; without answer for
+ * the timeout ({@link ClientConfig#getTimeout()}) the attempt ends with {@link DisconnectReason#TIMEOUT}.</li>
  * <li>Liveness: an empty {@code DATA} packet is sent when nothing was sent for 0.1 s; without any valid packet from
  * the server for the timeout the connection ends with {@link DisconnectReason#TIMEOUT}, sent three times; a
- * {@code DISCONNECT} of the server ends it with its reason.</li>
+ * {@code DISCONNECT} of the server ends it with its reason; {@link #disconnect()} leaves the server, and
+ * {@link #connect()} then joins it again.</li>
  * <li>Players ({@link #getPlayers()}): the list of the server, filled after the acceptance by its reliable messages
  * (a joined event for each player already there, then for the client itself), changed in the order of the server,
  * with the round trips once per second, and emptied when the connection ends (a left event for each player, with the
@@ -61,10 +62,11 @@ package com.b3dgs.lionengine.network;
  *
  * <p>
  * Driving: the game calls {@link #update()} once per step on the runtime thread; it polls the transport, processes the
- * received packets, then sends what is due; nothing blocks and no thread is started. In steady state (connected,
- * exchanging keepalives and unreliable game messages whose codec allocates nothing) it allocates nothing. Not
- * thread-safe. {@link #close()} sends {@link DisconnectReason#QUIT} three times when connected and closes the
- * transport; the messages not sent are dropped, and a listener that closes the client stops the delivery.
+ * received packets, at most 2,048, the others waiting for the next update, then sends what is due; nothing blocks and
+ * no thread is started. In steady state (connected, exchanging keepalives and unreliable game messages whose codec
+ * allocates nothing) it allocates nothing. Not thread-safe. {@link #close()} sends {@link DisconnectReason#QUIT} three
+ * times when connected and closes the transport; the messages not sent are dropped, and a listener that closes the
+ * client stops the delivery.
  * </p>
  *
  * @since 11.0.0
@@ -86,8 +88,8 @@ public final class NetworkClient implements AutoCloseable
     private final SessionPacket packet = new SessionPacket();
     /** Connection to the server, reused by each join. */
     private final Connection connection = new Connection();
-    /** Channels of the connection. */
-    private final Channels channels = new Channels(buffers);
+    /** Reception and maintenance of the connection. */
+    private final SessionLink link;
     /** Players. */
     private final ClientPlayers players;
     /** Configuration. */
@@ -149,7 +151,7 @@ public final class NetworkClient implements AutoCloseable
         this.tokens = tokens;
         timeout = Protocol.nanos(config.getTimeout());
         players = new ClientPlayers(connection, config.getMessageTypes());
-        channels.setListener(players);
+        link = new SessionLink(buffers, players);
     }
 
     /**
@@ -158,7 +160,7 @@ public final class NetworkClient implements AutoCloseable
      * @param listener The listener, not registered yet.
      * @throws IllegalArgumentException If {@code null} or already registered.
      */
-    public void addListener(ConnectionListener listener)
+    public void addConnectionListener(ConnectionListener listener)
     {
         players.getListeners().add(listener);
     }
@@ -169,7 +171,7 @@ public final class NetworkClient implements AutoCloseable
      * @param listener A registered listener.
      * @throws IllegalArgumentException If not registered, {@code null} included.
      */
-    public void removeListener(ConnectionListener listener)
+    public void removeConnectionListener(ConnectionListener listener)
     {
         players.getListeners().remove(listener);
     }
@@ -210,8 +212,9 @@ public final class NetworkClient implements AutoCloseable
     /**
      * Requests a new name for the player of the client. The server checks it like the name of a join: accepted, every
      * peer reports {@link PlayerListener#onPlayerRenamed(PlayerInfo, String)}; refused, only this client reports
-     * {@link PlayerListener#onNameRefused(String, RejectReason)} with {@link RejectReason#NAME_INVALID} or
-     * {@link RejectReason#NAME_TAKEN}; the current name changes nothing.
+     * {@link PlayerListener#onNameRefused(String, RejectReason)} with {@link RejectReason#NAME_INVALID},
+     * {@link RejectReason#NAME_TAKEN}, or {@link RejectReason#RATE_LIMITED} over the request limit of the server
+     * ({@link ServerConfig#withRequestLimit(int, int)}); the current name changes nothing.
      *
      * @param name The name, as given (trimmed and checked by the server), at most {@value Protocol#MAX_TEXT} UTF-16
      *            code units without unpaired surrogate.
@@ -230,9 +233,10 @@ public final class NetworkClient implements AutoCloseable
 
     /**
      * Requests a property change for the player of the client. The server applies it when it changes the property,
-     * leaves the player at most {@value PlayerInfo#MAX_PROPERTIES} properties and its {@link PropertyValidator}
-     * accepts it: every peer then reports {@link PlayerListener#onPropertyChanged(PlayerInfo, String, String)};
-     * refused, only this client reports {@link PlayerListener#onPropertyRefused(String, String, String)}.
+     * leaves the player at most {@value PlayerInfo#MAX_PROPERTIES} properties, is within the request limit
+     * ({@link ServerConfig#withRequestLimit(int, int)}) and its {@link PropertyValidator} accepts it: every peer then
+     * reports {@link PlayerListener#onPropertyChanged(PlayerInfo, String, String)}; refused, only this client reports
+     * {@link PlayerListener#onPropertyRefused(String, String, String)}.
      *
      * @param key The key, matching {@code [a-z][a-z0-9_-]*} with at most {@value PlayerInfo#MAX_KEY_LENGTH} characters.
      * @param value The value, at most {@value PlayerInfo#MAX_VALUE_LENGTH} UTF-16 code units without unpaired
@@ -333,7 +337,7 @@ public final class NetworkClient implements AutoCloseable
 
     /**
      * Starts joining the server: clears the measurements, draws a new nonce, sends the first connect request and
-     * reports {@link ConnectionState#CONNECTING} to the listeners.
+     * reports {@link ConnectionListener#onConnecting()} to the listeners.
      *
      * @throws IllegalStateException If the client is closed, connecting or connected.
      */
@@ -353,12 +357,12 @@ public final class NetworkClient implements AutoCloseable
         connectStart = now;
         state = ConnectionState.CONNECTING;
         sendRequest(now);
-        players.getListeners().deliver(ConnectionState.CONNECTING, null, null, NO_TEXT);
+        players.getListeners().deliver(ConnectionEvent.connecting());
     }
 
     /**
-     * Polls the transport and processes the received packets, then ends a silent connection or a join attempt without
-     * answer, and sends the connect request or the keepalive due. Once per step, on the runtime thread.
+     * Polls the transport and processes the received packets, at most 2,048, then ends a silent connection or a join
+     * attempt without answer, and sends the connect request or the keepalive due. Once per step, on the runtime thread.
      *
      * @throws IllegalStateException If the client is closed.
      * @throws NetworkException If the socket fails while receiving.
@@ -368,15 +372,12 @@ public final class NetworkClient implements AutoCloseable
         checkOpen();
         final long now = time.nanoTime();
         NetAddress sender = transport.poll(buffers.getReader());
-        while (sender != null)
+        for (int polled = 1; sender != null; polled++)
         {
             receive(sender, now);
             players.getListeners().flush();
-            if (closed)
-            {
-                sender = null;
-            }
-            else
+            sender = null;
+            if (!closed && polled < Protocol.UPDATE_PACKETS)
             {
                 sender = transport.poll(buffers.getReader());
             }
@@ -387,14 +388,53 @@ public final class NetworkClient implements AutoCloseable
         }
         else if (state == ConnectionState.CONNECTED)
         {
-            connected(now);
+            leave(link.maintain(connection, now, timeout), now);
         }
     }
 
     /**
-     * Leaves: sends {@link DisconnectReason#QUIT} three times when connected, closes the transport and reports
-     * {@link ConnectionState#DISCONNECTED} with {@link DisconnectReason#QUIT} to the listeners when connecting or
-     * connected, after a left event for each player of the list. Idempotent.
+     * Leaves the server and keeps the client usable: sends {@link DisconnectReason#QUIT} three times when connected and
+     * reports {@link ConnectionListener#onDisconnected(DisconnectReason, String)} with this reason when connecting or
+     * connected, after a left event for each player of the list; nothing when disconnected. The messages not sent are
+     * dropped, the transport stays open, and {@link #connect()} joins again.
+     *
+     * @throws IllegalStateException If the client is closed.
+     */
+    public void disconnect()
+    {
+        disconnect(DisconnectReason.QUIT);
+    }
+
+    /**
+     * Leaves the server for a reason, as {@link #disconnect()}, for a layer above the session that finds that the
+     * server broke its own protocol: {@code multiplayer} leaves with {@link DisconnectReason#PROTOCOL_ERROR} a server
+     * that sends an invalid snapshot.
+     *
+     * @param reason The reason sent to the server and reported to the listeners (never {@code null}).
+     * @throws IllegalArgumentException If {@code reason} is {@code null}.
+     * @throws IllegalStateException If the client is closed.
+     */
+    public void disconnect(DisconnectReason reason)
+    {
+        checkOpen();
+        if (reason == null)
+        {
+            throw new IllegalArgumentException(ERROR_NULL);
+        }
+        if (state == ConnectionState.CONNECTED)
+        {
+            leave(reason, time.nanoTime());
+        }
+        else if (state == ConnectionState.CONNECTING)
+        {
+            end(reason, NO_TEXT);
+        }
+    }
+
+    /**
+     * Leaves for good: sends {@link DisconnectReason#QUIT} three times when connected, closes the transport and reports
+     * {@link ConnectionListener#onDisconnected(DisconnectReason, String)} with {@link DisconnectReason#QUIT} to the
+     * listeners when connecting or connected, after a left event for each player of the list. Idempotent.
      *
      * @throws NetworkException If the transport cannot be closed; the client is closed all the same.
      */
@@ -404,7 +444,7 @@ public final class NetworkClient implements AutoCloseable
         if (!closed)
         {
             closed = true;
-            channels.stop();
+            link.getChannels().stop();
             players.getMessages().stop();
             if (state == ConnectionState.CONNECTED)
             {
@@ -425,13 +465,13 @@ public final class NetworkClient implements AutoCloseable
     }
 
     /**
-     * Returns the players, for the tests of the package (their channel listener of bytes).
+     * Returns the channels, for the tests of the package (their listener).
      *
-     * @return The players.
+     * @return The channels.
      */
-    ClientPlayers getClientPlayers()
+    Channels getChannels()
     {
-        return players;
+        return link.getChannels();
     }
 
     /**
@@ -581,8 +621,9 @@ public final class NetworkClient implements AutoCloseable
     }
 
     /**
-     * Processes a {@code CONNECT_ACCEPT}: the first one with the nonce of the join connects, a repeated one keeps the
-     * connection alive.
+     * Processes a {@code CONNECT_ACCEPT}: the first one with the nonce of the join connects and is answered at once by
+     * a packet with its token, before a listener takes its time, since the server waits for it to join the player; a
+     * repeated one keeps the connection alive.
      *
      * @param now The current time, in nanoseconds.
      * @return {@code null} if processed, otherwise the cause of its drop.
@@ -604,7 +645,8 @@ public final class NetworkClient implements AutoCloseable
                 snapshotInterval = packet.getSnapshotInterval();
                 players.setServerName(packet.getServerName());
                 state = ConnectionState.CONNECTED;
-                players.getListeners().deliver(ConnectionState.CONNECTED, null, null, NO_TEXT);
+                connection.acknowledge(buffers, now);
+                players.getListeners().deliver(ConnectionEvent.connected());
             }
         }
         return cause;
@@ -645,41 +687,13 @@ public final class NetworkClient implements AutoCloseable
         DropCause cause = DropCause.UNEXPECTED;
         if (state == ConnectionState.CONNECTED)
         {
-            cause = connection.checkToken(buffers.getHeader());
-            if (cause == null)
-            {
-                cause = channels.read(buffers.getReader(), connection);
-            }
-            if (cause == null)
-            {
-                cause = connection.receive(buffers.getHeader(), now);
-            }
-            if (cause == null)
-            {
-                deliver(now);
-            }
+            cause = link.readData(connection, now);
+        }
+        if (cause == null)
+        {
+            leave(link.deliver(connection, SERVER_ID, now), now);
         }
         return cause;
-    }
-
-    /**
-     * Delivers the messages of a {@code DATA} packet; leaves a server that broke the protocol (the order of the
-     * reliable fragments or a session message), or acknowledges at once when many packets came without one sent
-     * back.
-     *
-     * @param now The current time, in nanoseconds.
-     */
-    private void deliver(long now)
-    {
-        final boolean delivered = channels.deliver(connection, SERVER_ID, buffers.getReader().getBuffer(), now);
-        if (state == ConnectionState.CONNECTED && (!delivered || connection.isBroken()))
-        {
-            leave(DisconnectReason.PROTOCOL_ERROR, now);
-        }
-        else if (state == ConnectionState.CONNECTED && connection.isAckRequired())
-        {
-            connection.acknowledge(buffers, now);
-        }
     }
 
     /**
@@ -693,19 +707,11 @@ public final class NetworkClient implements AutoCloseable
         DropCause cause = DropCause.UNEXPECTED;
         if (state == ConnectionState.CONNECTED)
         {
-            cause = connection.checkToken(buffers.getHeader());
-            if (cause == null)
-            {
-                cause = packet.readDisconnect(buffers.getReader());
-            }
-            if (cause == null)
-            {
-                cause = connection.receive(buffers.getHeader(), now);
-            }
+            cause = link.readDisconnect(connection, now);
         }
         if (cause == null)
         {
-            end(packet.getDisconnectReason(), packet.getText());
+            end(link.getDisconnectReason(), link.getDisconnectText());
         }
         return cause;
     }
@@ -763,28 +769,6 @@ public final class NetworkClient implements AutoCloseable
     }
 
     /**
-     * Ends a silent or overflowed connection, or sends what is due.
-     *
-     * @param now The current time, in nanoseconds.
-     */
-    private void connected(long now)
-    {
-        if (connection.isSilent(now, timeout))
-        {
-            leave(DisconnectReason.TIMEOUT, now);
-        }
-        else if (connection.isOverflowed())
-        {
-            leave(DisconnectReason.OVERFLOW, now);
-        }
-        else
-        {
-            channels.flush(connection, now);
-            connection.getStats().measureRates(now);
-        }
-    }
-
-    /**
      * Sends a connect request.
      *
      * @param now The current time, in nanoseconds.
@@ -806,7 +790,7 @@ public final class NetworkClient implements AutoCloseable
     private void refused()
     {
         state = ConnectionState.DISCONNECTED;
-        players.getListeners().deliver(ConnectionState.DISCONNECTED, packet.getRejectReason(), null, packet.getText());
+        players.getListeners().deliver(ConnectionEvent.rejected(packet.getRejectReason(), packet.getText()));
     }
 
     /**
@@ -818,8 +802,10 @@ public final class NetworkClient implements AutoCloseable
     private void end(DisconnectReason reason, String text)
     {
         state = ConnectionState.DISCONNECTED;
+        connection.end();
+        link.getChannels().cancel();
         players.end(reason, text);
-        players.getListeners().deliver(ConnectionState.DISCONNECTED, null, reason, text);
+        players.getListeners().deliver(ConnectionEvent.disconnected(reason, text));
     }
 
     /**
@@ -838,15 +824,18 @@ public final class NetworkClient implements AutoCloseable
     }
 
     /**
-     * Ends the connection: sends {@code DISCONNECT} three times with a reason, then reports it.
+     * Ends the connection, if it has to end: sends {@code DISCONNECT} three times with a reason, then reports it.
      *
-     * @param reason The reason.
+     * @param reason The reason, or {@code null} to keep the connection.
      * @param now The current time, in nanoseconds.
      */
     private void leave(DisconnectReason reason, long now)
     {
-        connection.sendDisconnect(buffers, reason, NO_TEXT, now);
-        end(reason, NO_TEXT);
+        if (reason != null)
+        {
+            connection.sendDisconnect(buffers, reason, NO_TEXT, now);
+            end(reason, NO_TEXT);
+        }
     }
 
     /**

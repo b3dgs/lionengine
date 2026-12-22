@@ -158,6 +158,18 @@ final class RawPeer implements AutoCloseable
     }
 
     /**
+     * Answers an acceptance, as a client does at once: an empty {@code DATA} packet with its token, whose sequence
+     * number is older than the first ones of the tests. The server then joins the player.
+     *
+     * @param target The server.
+     * @param token The token of the acceptance.
+     */
+    void answer(NetAddress target, long token)
+    {
+        send(target, PacketType.DATA, token, AckWindow.INITIAL_ACK - 1);
+    }
+
+    /**
      * Polls one datagram and opens it with protocol version 1.
      *
      * @return Its type, or {@code null} if none waits or it does not open.

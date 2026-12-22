@@ -20,7 +20,6 @@ import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.input.InputState;
-import com.b3dgs.lionengine.network.MessageListener;
 import com.b3dgs.lionengine.network.MessageType;
 import com.b3dgs.lionengine.network.NetworkServer;
 
@@ -28,7 +27,7 @@ import com.b3dgs.lionengine.network.NetworkServer;
  * The server side of a replicated world: wraps a {@link World} and a {@link NetworkServer}, marks the replicated
  * objects and sends snapshots of them to every client, each a delta against the last snapshot that client acknowledged,
  * and drives the input of each player from the input frames its client sends (REQ-MP-004, REQ-MP-005, REQ-MP-006,
- * REQ-MP-009, REQ-MP-012, REQ-MP-015, ADR-0038, ADR-0113, ADR-0115, ADR-0118, ADR-0130).
+ * REQ-MP-009, REQ-MP-012, REQ-MP-015, ADR-0038, ADR-0113, ADR-0115, ADR-0118, ADR-0130, ADR-0466).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the
@@ -47,7 +46,9 @@ import com.b3dgs.lionengine.network.NetworkServer;
  * </p>
  *
  * <p>
- * <b>Step.</b> Called once per loop step instead of {@code world.update}, {@link #update(double)}:
+ * <b>Step.</b> Called once per loop step instead of {@code world.update}, {@link #update(double)}, whose step is the
+ * one of the step rate of the configuration ({@link com.b3dgs.lionengine.network.ServerConfig#withStepRate(int)}, 60 Hz
+ * by default), which the clients use to align their tick and their interpolation:
  * </p>
  * <ol>
  * <li>updates the session ({@link NetworkServer#update()}: joins, messages, chat; its listeners run): the input frames
@@ -118,6 +119,12 @@ public final class ServerWorld implements AutoCloseable
     public static final int FRAME_BUFFER = PlayerInput.BUFFER;
     /** The world epoch of a server world created without one: the first world of a session. */
     public static final int FIRST_EPOCH = 0;
+
+    /**
+     * Largest difference between the step and the one of the step rate, as a fraction: far above the rounding of a loop
+     * to the nanosecond, far below two step rates a game chooses between (ADR-0466).
+     */
+    private static final double STEP_TOLERANCE = 0.01;
 
     /** The world. */
     private final World world;
@@ -264,14 +271,16 @@ public final class ServerWorld implements AutoCloseable
     /**
      * Runs one step: the session, the inputs, the world, the snapshots, the tick (see the class description).
      *
-     * @param stepSeconds The step duration, in seconds, as {@link World#update(double)} takes it.
+     * @param stepSeconds The step duration, in seconds, as {@link World#update(double)} takes it: one second divided by
+     *            the step rate of the configuration of the session, within 1 %.
      * @throws IllegalStateException If closed, if the session is closed, or if the world fails.
-     * @throws IllegalArgumentException If the step duration is refused by the world, or a codec writes more than 65,536
-     *             bytes for one trait.
+     * @throws IllegalArgumentException If the step duration is not the one of the step rate announced to the clients,
+     *             or a codec writes more than 65,536 bytes for one trait.
      */
     public void update(double stepSeconds)
     {
         checkOpen();
+        checkStep(stepSeconds);
         if (!started)
         {
             traits.registerAll();
@@ -516,6 +525,23 @@ public final class ServerWorld implements AutoCloseable
     }
 
     /**
+     * Checks a step duration against the step rate announced to the clients.
+     *
+     * @param stepSeconds The step duration, in seconds.
+     * @throws IllegalArgumentException If it is not the duration of a step at this rate, within
+     *             {@value #STEP_TOLERANCE} of it.
+     */
+    private void checkStep(double stepSeconds)
+    {
+        final int rate = server.getConfig().getStepRate();
+        if (!(Math.abs(stepSeconds * rate - 1.0) <= STEP_TOLERANCE))
+        {
+            throw new IllegalArgumentException("Step of " + stepSeconds + " s, but the clients are told " + rate
+                                               + " steps per second: set ServerConfig.withStepRate");
+        }
+    }
+
+    /**
      * Checks the constructor arguments.
      *
      * @param world The world.
@@ -534,18 +560,15 @@ public final class ServerWorld implements AutoCloseable
     /**
      * Checks that the session registered a message type of a schema.
      *
-     * @param <T> The message type.
      * @param server The session.
      * @param type The type.
      * @throws IllegalArgumentException If the type is not registered.
      */
-    private static <T> void checkRegistered(NetworkServer server, MessageType<T> type)
+    private static void checkRegistered(NetworkServer server, MessageType<?> type)
     {
-        final MessageListener<T> probe = (senderId, message) ->
+        if (!server.getConfig().isRegistered(type))
         {
-            // Only checks the registration: added then removed at once.
-        };
-        server.addMessageListener(type, probe);
-        server.removeMessageListener(type, probe);
+            throw new IllegalArgumentException("Message type not registered in the server configuration: " + type.id());
+        }
     }
 }

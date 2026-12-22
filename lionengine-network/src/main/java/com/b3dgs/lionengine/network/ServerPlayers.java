@@ -16,11 +16,13 @@
  */
 package com.b3dgs.lionengine.network;
 
+import java.util.Objects;
+
 /**
  * The players of a server: its player list, the session messages that keep the lists of its clients identical to it,
- * the requests of its clients, the round trips broadcast once per second, its player events, its chat and its game
- * messages (REQ-NET-007, REQ-NET-008, REQ-NET-009, REQ-NET-010, REQ-NET-011, ADR-0039 sections 6 to 8, ADR-0108,
- * ADR-0109).
+ * the requests of its clients within their rate limit, the round trips broadcast once per second, its player events,
+ * its chat and its game messages (REQ-NET-007, REQ-NET-008, REQ-NET-009, REQ-NET-010, REQ-NET-011, ADR-0039 sections 6
+ * to 8, ADR-0108, ADR-0109, ADR-0466).
  *
  * <p>
  * Every change of the list is sent to every connection in the order the server makes it, then reported to the
@@ -28,9 +30,8 @@ package com.b3dgs.lionengine.network;
  * joined message with every other client. Routes the messages of the channels: a reliable message whose first byte
  * is a session kind is read here (a malformed one breaks its connection) and its event delivered before the next
  * message is applied; the messages of the session stream are dropped (a client sends none); the others are game
- * messages, read by {@link GameMessages} (an invalid one breaks its connection), or given whole to the channel
- * listener of the tests of the package when one is set. The round trips allocate nothing. Runtime thread; not
- * thread-safe.
+ * messages, read by {@link GameMessages} (an invalid one breaks its connection). The round trips allocate nothing.
+ * Runtime thread; not thread-safe.
  * </p>
  */
 final class ServerPlayers implements ChannelListener
@@ -39,27 +40,6 @@ final class ServerPlayers implements ChannelListener
     private static final String NO_TEXT = "";
     /** Interval between two broadcasts of the round trips, in nanoseconds. */
     private static final long ROUND_TRIP_INTERVAL = Protocol.nanos(Protocol.ROUND_TRIP_INTERVAL);
-
-    /**
-     * Tells whether two optional values are the same.
-     *
-     * @param current The current value, or {@code null}.
-     * @param value The new value, or {@code null}.
-     * @return {@code true} if both are {@code null} or equal.
-     */
-    private static boolean isSame(String current, String value)
-    {
-        final boolean same;
-        if (current == null)
-        {
-            same = value == null;
-        }
-        else
-        {
-            same = current.equals(value);
-        }
-        return same;
-    }
 
     /**
      * Checks a property key.
@@ -94,8 +74,6 @@ final class ServerPlayers implements ChannelListener
     private String serverName;
     /** Property validator, {@code null} to accept every valid request. */
     private PropertyValidator validator;
-    /** Listener of the game messages as bytes, for the tests of the package, {@code null} to read them as types. */
-    private ChannelListener game;
     /** Time of the last broadcast of the round trips, in nanoseconds. */
     private long lastRoundTrips;
     /** {@code true} once the time of the broadcasts started. */
@@ -213,16 +191,6 @@ final class ServerPlayers implements ChannelListener
     }
 
     /**
-     * Sets the listener of the game messages as bytes, for the tests of the package.
-     *
-     * @param listener The listener, or {@code null} to read the game messages as types.
-     */
-    void setGameListener(ChannelListener listener)
-    {
-        game = listener;
-    }
-
-    /**
      * Sets the property validator.
      *
      * @param value The validator, or {@code null} to accept every valid request.
@@ -233,17 +201,14 @@ final class ServerPlayers implements ChannelListener
     }
 
     /**
-     * Adds the player of a connection just accepted: sends it the players already there, then its joined message to
-     * every connection, and queues its event.
+     * Adds the player of a connection whose client answered its acceptance: sends it the players already there, then
+     * its joined message to every connection, and queues its event.
      *
-     * @param connection The connection, already added to the connections of the server.
-     * @param name The name, trimmed, valid and free.
-     * @param host {@code true} if it joined through a host transport.
+     * @param connection The connection, already among those of the players.
      */
-    void join(Connection connection, String name, boolean host)
+    void join(Connection connection)
     {
-        connection.setName(name);
-        final PlayerInfo player = new PlayerInfo(connection.getPlayerId(), connection.getName(), host);
+        final PlayerInfo player = new PlayerInfo(connection.getPlayerId(), connection.getName(), connection.isHost());
         connection.setPlayer(player);
         for (int i = 0; i < list.size(); i++)
         {
@@ -256,7 +221,7 @@ final class ServerPlayers implements ChannelListener
 
     /**
      * Removes the player of a connection that ended: sends its left message to the other connections and queues its
-     * event.
+     * event; nothing for a connection whose client never answered its acceptance.
      *
      * @param connection The connection, already removed from the connections of the server.
      * @param reason The reason.
@@ -335,7 +300,7 @@ final class ServerPlayers implements ChannelListener
     void setProperty(PlayerInfo player, String key, String value)
     {
         final String current = player.getProperty(key);
-        if (!isSame(current, value))
+        if (!Objects.equals(current, value))
         {
             if (value == null)
             {
@@ -351,7 +316,8 @@ final class ServerPlayers implements ChannelListener
     }
 
     /**
-     * Sets the name of the server and sends it to every connection; nothing if it is the same.
+     * Sets the name of the server and sends it to every connection, those not answered yet keeping it queued until
+     * their client answers; nothing if it is the same.
      *
      * @param name The name, trimmed if valid.
      * @throws IllegalArgumentException If the name is invalid.
@@ -367,6 +333,10 @@ final class ServerPlayers implements ChannelListener
         {
             serverName = valid;
             broadcast(SessionMessages.writeServerRenamed(writer, valid));
+            for (int i = 0; i < connections.getPendingCount(); i++)
+            {
+                connections.getPending(i).sendReliable(writer);
+            }
         }
     }
 
@@ -414,7 +384,7 @@ final class ServerPlayers implements ChannelListener
     @Override
     public void onReliable(int senderId, NetReader message)
     {
-        final Connection connection = find(senderId);
+        final Connection connection = connections.find(senderId);
         if (connection != null && !connection.isBroken())
         {
             route(connection, message);
@@ -424,17 +394,11 @@ final class ServerPlayers implements ChannelListener
     @Override
     public void onUnreliable(int senderId, int stream, NetReader message)
     {
-        final Connection connection = find(senderId);
-        if (stream != Protocol.SESSION_STREAM && connection != null && !connection.isBroken())
+        final Connection connection = connections.find(senderId);
+        final boolean read = stream != Protocol.SESSION_STREAM && connection != null && !connection.isBroken();
+        if (read && !messages.receiveUnreliable(senderId, stream, message, connection))
         {
-            if (game != null)
-            {
-                game.onUnreliable(senderId, stream, message);
-            }
-            else if (!messages.receiveUnreliable(senderId, stream, message, connection))
-            {
-                connection.setBroken();
-            }
+            connection.setBroken();
         }
     }
 
@@ -453,10 +417,6 @@ final class ServerPlayers implements ChannelListener
                 connection.setBroken();
             }
             listeners.flush();
-        }
-        else if (game != null)
-        {
-            game.onReliable(connection.getPlayerId(), message);
         }
         else if (!messages.receiveReliable(connection.getPlayerId(), message, connection))
         {
@@ -485,7 +445,8 @@ final class ServerPlayers implements ChannelListener
     }
 
     /**
-     * Reads a name request and answers it: renamed, refused, or nothing for the current name.
+     * Reads a name request and answers it: renamed, refused, over the rate limit included, or nothing for the current
+     * name.
      *
      * @param connection The connection of the client.
      * @param message The message, after its kind.
@@ -498,13 +459,10 @@ final class ServerPlayers implements ChannelListener
         if (valid)
         {
             final String trimmed = Names.validName(name);
-            if (trimmed == null)
+            final RejectReason refusal = checkName(connection, trimmed);
+            if (refusal != null)
             {
-                connection.sendReliable(SessionMessages.writeNameRefused(writer, name, RejectReason.NAME_INVALID));
-            }
-            else if (isTaken(Names.key(trimmed), connection))
-            {
-                connection.sendReliable(SessionMessages.writeNameRefused(writer, name, RejectReason.NAME_TAKEN));
+                connection.sendReliable(SessionMessages.writeNameRefused(writer, name, refusal));
             }
             else if (!trimmed.equals(connection.getName()))
             {
@@ -515,7 +473,33 @@ final class ServerPlayers implements ChannelListener
     }
 
     /**
-     * Reads a property request and answers it: applied, refused, or nothing when it changes nothing.
+     * Checks a name request: its rate, its rules, then that no other player has it.
+     *
+     * @param connection The connection of the client.
+     * @param name The name trimmed, or {@code null} if invalid.
+     * @return The reason to refuse it, or {@code null} if it may be taken.
+     */
+    private RejectReason checkName(Connection connection, String name)
+    {
+        RejectReason refusal = null;
+        if (!connection.takeRequest())
+        {
+            refusal = RejectReason.RATE_LIMITED;
+        }
+        else if (name == null)
+        {
+            refusal = RejectReason.NAME_INVALID;
+        }
+        else if (connections.isNameTaken(Names.key(name), connection))
+        {
+            refusal = RejectReason.NAME_TAKEN;
+        }
+        return refusal;
+    }
+
+    /**
+     * Reads a property request and answers it: applied, refused, over the rate limit included, or nothing when it
+     * changes nothing.
      *
      * @param connection The connection of the client.
      * @param message The message, after its kind.
@@ -531,9 +515,10 @@ final class ServerPlayers implements ChannelListener
         }
         final boolean valid = SessionMessages.isRead(message) && Names.isPropertyKey(key);
         final PlayerInfo player = connection.getPlayer();
-        if (valid && !isSame(player.getProperty(key), value))
+        final boolean allowed = valid && connection.takeRequest();
+        if (valid && !Objects.equals(player.getProperty(key), value))
         {
-            if (player.canPut(key))
+            if (allowed && player.canPut(key))
             {
                 validate(connection, key, value);
             }
@@ -592,25 +577,7 @@ final class ServerPlayers implements ChannelListener
     }
 
     /**
-     * Checks whether another player has a name.
-     *
-     * @param key The name compared for uniqueness.
-     * @param connection The connection whose player is not compared.
-     * @return {@code true} if another player has it.
-     */
-    private boolean isTaken(String key, Connection connection)
-    {
-        boolean taken = false;
-        for (int i = 0; !taken && i < connections.size(); i++)
-        {
-            final Connection other = connections.get(i);
-            taken = other != connection && key.equals(other.getKey());
-        }
-        return taken;
-    }
-
-    /**
-     * Sends a session message to every connection.
+     * Sends a session message to the connection of every player.
      *
      * @param message The message.
      */
@@ -620,25 +587,5 @@ final class ServerPlayers implements ChannelListener
         {
             connections.get(i).sendReliable(message);
         }
-    }
-
-    /**
-     * Finds the connection of a player.
-     *
-     * @param playerId The player id.
-     * @return The connection, or {@code null} if no connected player has this id.
-     */
-    private Connection find(int playerId)
-    {
-        Connection found = null;
-        for (int i = 0; found == null && i < connections.size(); i++)
-        {
-            final Connection connection = connections.get(i);
-            if (connection.getPlayerId() == playerId)
-            {
-                found = connection;
-            }
-        }
-        return found;
     }
 }

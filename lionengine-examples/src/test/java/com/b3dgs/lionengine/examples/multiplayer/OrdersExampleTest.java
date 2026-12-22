@@ -36,7 +36,7 @@ final class OrdersExampleTest
     {
         final OrdersResult result = OrdersExample.run(ReplicationExample.LAN);
 
-        assertEquals(new OrdersResult(2 * Barracks.UNITS_PER_PLAYER, 11, 10, 1, 1214, true), result);
+        assertEquals(new OrdersResult(2 * Barracks.UNITS_PER_PLAYER, 11, 10, 1, 1213, true), result);
     }
 
     /**

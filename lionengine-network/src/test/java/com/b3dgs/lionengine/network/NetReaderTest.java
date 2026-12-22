@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.network;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -569,5 +570,61 @@ final class NetReaderTest
 
         assertThrows(IllegalArgumentException.class, () -> reader.readString(-1));
         assertFalse(reader.hasFailed());
+    }
+
+    /**
+     * Bytes are read into a range of an array and skipped, up to the last one.
+     */
+    @Test
+    void testBytes()
+    {
+        final NetReader reader = reader("0102030405");
+        final byte[] target = new byte[4];
+
+        reader.skip(1);
+        reader.readBytes(target, 1, 3);
+        reader.readBytes(target, 4, 0);
+        reader.skip(0);
+
+        assertArrayEquals(new byte[]
+        {
+            0, 2, 3, 4
+        }, target);
+        assertEquals(1, reader.getRemaining());
+
+        reader.skip(1);
+
+        assertEquals(0, reader.getRemaining());
+        assertFalse(reader.hasFailed());
+    }
+
+    /**
+     * A count of bytes from the network that is negative, past the end or over the room of the array fails the reader,
+     * the array unchanged; a range out of the array is an invalid argument of the local code.
+     *
+     * @param count The count.
+     */
+    @ParameterizedTest
+    @ValueSource(ints =
+    {
+        -1, Integer.MIN_VALUE, 3, 5, Integer.MAX_VALUE
+    })
+    void testBytesRefused(int count)
+    {
+        final byte[] target = new byte[4];
+        final NetReader reader = reader("0102");
+
+        reader.readBytes(target, 0, count);
+
+        assertFailed(reader);
+        assertArrayEquals(new byte[4], target);
+
+        final NetReader skipped = reader("0102");
+        skipped.skip(count);
+
+        assertFailed(skipped);
+        assertThrows(IllegalArgumentException.class, () -> reader.readBytes(null, 0, count));
+        assertThrows(IllegalArgumentException.class, () -> reader.readBytes(target, -1, count));
+        assertThrows(IllegalArgumentException.class, () -> reader.readBytes(target, 5, count));
     }
 }

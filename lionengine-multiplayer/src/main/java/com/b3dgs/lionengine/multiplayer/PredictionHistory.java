@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.multiplayer;
 
 import java.util.Arrays;
 
-import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 
 /**
@@ -55,8 +54,6 @@ final class PredictionHistory
     private final Slot[] slots = new Slot[SIZE];
     /** The bytes of one trait. */
     private final NetWriter traitBytes = new NetWriter(SnapshotMessage.CAPACITY);
-    /** Reads the bytes of a writer to copy them. */
-    private final NetReader copy = new NetReader(SnapshotMessage.CAPACITY);
     /** The oldest tick kept, {@link #NONE} if none. */
     private int first = NONE;
     /** The newest tick kept, {@link #NONE} if none. */
@@ -239,12 +236,8 @@ final class PredictionHistory
     {
         traitBytes.clear();
         traits.write(rank, objectId, traitBytes);
-        copy.load(traitBytes);
         slot.state.appendVarInt(traitBytes.getSize());
-        while (copy.getRemaining() > 0)
-        {
-            slot.state.appendByte(copy.readByte());
-        }
+        slot.state.append(traitBytes);
     }
 
     /**

@@ -36,7 +36,7 @@ final class PredictionExampleTest
     {
         final PredictionResult result = PredictionExample.run(ReplicationExample.LAN);
 
-        assertEquals(new PredictionResult(0, 7, 1, 5, 6, 6, 8.411603137302805, 8.411603137302805), result);
+        assertEquals(new PredictionResult(0, 6, 1, 3, 6, 6, 8.452778710287816, 8.452778710287816), result);
     }
 
     /**

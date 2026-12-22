@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.multiplayer;
 
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitReader;
-import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 
 /**
@@ -44,8 +43,6 @@ final class SnapshotEncoder
     private final Query query;
     /** The bytes of one trait. */
     private final NetWriter traitBytes = new NetWriter(SnapshotMessage.CAPACITY);
-    /** Reads the bytes of a writer to copy them. */
-    private final NetReader copy = new NetReader(SnapshotMessage.CAPACITY);
     /** The network ids of the objects, sorted at each capture. */
     private int[] networkIds = new int[INITIAL_OBJECTS];
     /** The positions of the objects in {@link #query}, in the order of {@link #networkIds}. */
@@ -132,8 +129,7 @@ final class SnapshotEncoder
             {
                 traitBytes.clear();
                 traits.write(rank, objectId, traitBytes);
-                copy.load(traitBytes);
-                into.addTrait(rank, copy, traitBytes.getSize());
+                into.addTrait(rank, traitBytes);
             }
         }
     }

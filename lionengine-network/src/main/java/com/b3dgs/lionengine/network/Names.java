@@ -23,9 +23,9 @@ import java.util.Locale;
  * sections 4 and 6, ADR-0103, ADR-0108).
  *
  * <ul>
- * <li>A player name, and a server name, is 1 to {@value #MAX_LENGTH} UTF-16 code units after
- * {@link String#trim()}, without control character ({@link Character#isISOControl(char)}); two player names are
- * the same when their lower-case forms with {@link Locale#ROOT} are equal.</li>
+ * <li>A player name, and a server name, is 1 to {@value #MAX_LENGTH} UTF-16 code units after {@link String#trim()},
+ * without control character ({@link Character#isISOControl(char)}) nor unpaired surrogate, which UTF-8 cannot carry
+ * (ADR-0466); two player names are the same when their lower-case forms with {@link Locale#ROOT} are equal.</li>
  * <li>A game id is a registry id: {@code namespace:name}, each part matching {@code [a-z][a-z0-9_-]*}.</li>
  * <li>A property key matches {@code [a-z][a-z0-9_-]*} with at most {@value PlayerInfo#MAX_KEY_LENGTH} characters; a
  * property value has at most {@value PlayerInfo#MAX_VALUE_LENGTH} UTF-16 code units and no unpaired surrogate.</li>
@@ -51,7 +51,8 @@ final class Names
         if (name != null)
         {
             final String trimmed = name.trim();
-            if (!trimmed.isEmpty() && trimmed.length() <= MAX_LENGTH && !hasControl(trimmed))
+            final boolean sized = !trimmed.isEmpty() && trimmed.length() <= MAX_LENGTH;
+            if (sized && !hasControl(trimmed) && NetWriter.utf8Bytes(trimmed) >= 0L)
             {
                 valid = trimmed;
             }

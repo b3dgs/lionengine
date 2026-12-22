@@ -202,7 +202,7 @@ final class ServerInfoTest
 
             peer.request(rig.getAddress(), rig.clientConfig("Ann"), NONCE, Protocol.MIN_REQUEST);
             rig.step();
-            assertEquals(PacketType.CONNECT_ACCEPT, peer.poll());
+            peer.answer(rig.getAddress(), peer.pollAccept().getToken());
             rig.run(LIMIT_STEPS);
             peer.info(rig.getAddress(), NONCE, 4, Protocol.INFO_REQUEST_SIZE);
             peer.info(rig.getAddress(), NONCE, 5, Protocol.INFO_REQUEST_SIZE);

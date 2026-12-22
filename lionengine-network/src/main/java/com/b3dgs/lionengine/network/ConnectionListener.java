@@ -17,34 +17,60 @@
 package com.b3dgs.lionengine.network;
 
 /**
- * Receives the changes of state of a {@link NetworkClient} with their reason (REQ-NET-006, ADR-0039 section 5,
- * ADR-0103).
+ * Receives the changes of state of a {@link NetworkClient}, one method per change with the reason it has
+ * (REQ-NET-006, ADR-0039 section 5, ADR-0103, ADR-0466).
  *
  * <p>
  * Called on the runtime thread: during {@link NetworkClient#update()} for a change coming from the network (accepted,
- * refused, timed out, disconnected by the server), and during {@link NetworkClient#connect()} and
- * {@link NetworkClient#close()} for a change the game asked for. Changes arrive in their order, also when a listener
- * calls {@code connect()} or {@code close()}: the change it causes is delivered after the current one reached every
- * listener. A listener registered during a call receives the changes after it (ADR-0018).
+ * refused, timed out, disconnected by the server), and during {@link NetworkClient#connect()},
+ * {@link NetworkClient#disconnect()} and {@link NetworkClient#close()} for a change the game asked for. Changes arrive
+ * in their order, also when a listener calls one of these methods: the change it causes is delivered after the current
+ * one reached every listener. A listener registered during a call receives the changes after it (ADR-0018). A join
+ * attempt is told by {@link #onConnecting()}, then by {@link #onConnected()}, {@link #onRejected(RejectReason, String)}
+ * or {@link #onDisconnected(DisconnectReason, String)}; a connection ends with
+ * {@link #onDisconnected(DisconnectReason, String)}. Each method does nothing by default, so that a game overrides only
+ * those it needs.
  * </p>
  *
  * @since 11.0.0
  */
-@FunctionalInterface
 public interface ConnectionListener
 {
     /**
-     * Called when the state of the client changed.
-     *
-     * @param state The new state.
-     * @param rejectReason The reason of the refusal when the server refused the client ({@code state} is
-     *            {@link ConnectionState#DISCONNECTED}), {@code null} otherwise.
-     * @param disconnectReason The reason of the end when the connection or the join attempt ended otherwise
-     *            ({@code state} is {@link ConnectionState#DISCONNECTED}), {@code null} otherwise.
-     * @param text The text of the refusal or of the end given by the server (at most 128 characters), empty when none.
+     * A join attempt starts: the client is {@link ConnectionState#CONNECTING}.
      */
-    void onConnectionChanged(ConnectionState state,
-                             RejectReason rejectReason,
-                             DisconnectReason disconnectReason,
-                             String text);
+    default void onConnecting()
+    {
+        // Nothing by default
+    }
+
+    /**
+     * The server accepted the client, which is {@link ConnectionState#CONNECTED}; the player list arrives next.
+     */
+    default void onConnected()
+    {
+        // Nothing by default
+    }
+
+    /**
+     * The server refused the client, which is {@link ConnectionState#DISCONNECTED}.
+     *
+     * @param reason The reason (never {@code null}).
+     * @param text The text of the {@link Authenticator} of the server, at most 128 characters, empty when none.
+     */
+    default void onRejected(RejectReason reason, String text)
+    {
+        // Nothing by default
+    }
+
+    /**
+     * The connection, or a join attempt without answer, ended: the client is {@link ConnectionState#DISCONNECTED}.
+     *
+     * @param reason The reason (never {@code null}).
+     * @param text The text given by the server, at most 128 characters, empty when none.
+     */
+    default void onDisconnected(DisconnectReason reason, String text)
+    {
+        // Nothing by default
+    }
 }

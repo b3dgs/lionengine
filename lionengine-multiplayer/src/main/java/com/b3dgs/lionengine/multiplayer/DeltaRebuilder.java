@@ -362,11 +362,7 @@ final class DeltaRebuilder
      */
     private void skipTrait(NetReader reader)
     {
-        final int length = reader.readVarInt();
-        valid = valid && length >= 0 && length <= reader.getRemaining();
-        for (int i = 0; valid && i < length; i++)
-        {
-            reader.readByte();
-        }
+        reader.skip(reader.readVarInt());
+        valid = valid && !reader.hasFailed();
     }
 }

@@ -53,8 +53,6 @@ public final class PingExample
     public static final int STEPS_PER_SECOND = 60;
     /** Laggy link: 50 ms each way, 10 ms of jitter, 10 % of datagrams lost, fixed seed. */
     public static final NetworkConditions LAGGY = new NetworkConditions(0.05, 0.01, 0.1, 0.0, 0.0, 42L);
-    /** Perfect link: no delay, no loss. */
-    public static final NetworkConditions PERFECT = new NetworkConditions(0.0, 0.0, 0.0, 0.0, 0.0, 0L);
 
     /** Nanoseconds per second. */
     private static final double NANOS_PER_SECOND = 1e9;
@@ -151,7 +149,7 @@ public final class PingExample
         final Log log = new Log();
         log.setLevel(LogLevel.INFO);
 
-        final PingResult perfect = run(MAIN_STEPS, PERFECT);
+        final PingResult perfect = run(MAIN_STEPS, NetworkConditions.PERFECT);
         log.log(LogLevel.INFO, "Perfect link, pings sent and answered:", perfect.sent(), perfect.answered());
         log.log(LogLevel.INFO, "Perfect link, mean round trip (s):", perfect.meanRoundTrip());
 

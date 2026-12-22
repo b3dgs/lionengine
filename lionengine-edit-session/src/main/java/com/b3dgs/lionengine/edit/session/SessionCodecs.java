@@ -55,10 +55,7 @@ final class SessionCodecs
     static void writeBytes(NetWriter writer, byte[] bytes)
     {
         writer.writeVarInt(bytes.length);
-        for (final byte value : bytes)
-        {
-            writer.writeByte(value);
-        }
+        writer.writeBytes(bytes, 0, bytes.length);
     }
 
     /**
@@ -75,10 +72,7 @@ final class SessionCodecs
             reader.fail();
         }
         final byte[] bytes = new byte[reader.hasFailed() ? 0 : length];
-        for (int i = 0; i < bytes.length; i++)
-        {
-            bytes[i] = reader.readByte();
-        }
+        reader.readBytes(bytes, 0, bytes.length);
         return bytes;
     }
 

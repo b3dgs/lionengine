@@ -56,6 +56,8 @@ final class SessionConfigTest
         assertEquals(10.0, config.getTimeout(), EPSILON);
         assertEquals(60, config.getStepRate());
         assertEquals(3, config.getSnapshotInterval());
+        assertEquals(32, config.getRequestBurst());
+        assertEquals(16, config.getRequestRate());
     }
 
     /**
@@ -69,13 +71,16 @@ final class SessionConfigTest
                                            .withMaxPlayers(64)
                                            .withTimeout(1.0)
                                            .withStepRate(1000)
-                                           .withSnapshotInterval(60);
+                                           .withSnapshotInterval(60)
+                                           .withRequestLimit(256, 100);
 
         assertEquals(5, changed.getExtraContentHash());
         assertEquals(64, changed.getMaxPlayers());
         assertEquals(1.0, changed.getTimeout(), EPSILON);
         assertEquals(1000, changed.getStepRate());
         assertEquals(60, changed.getSnapshotInterval());
+        assertEquals(256, changed.withMaxPlayers(2).getRequestBurst());
+        assertEquals(100, changed.withMaxPlayers(2).getRequestRate());
         assertEquals("A", changed.getServerName());
         assertEquals("a:b", changed.getGameId());
         assertEquals(1, changed.getGameVersion());
@@ -104,6 +109,22 @@ final class SessionConfigTest
         assertThrows(IllegalArgumentException.class, () -> config.withTimeout(0.999));
         assertThrows(IllegalArgumentException.class, () -> config.withTimeout(60.001));
         assertThrows(IllegalArgumentException.class, () -> config.withTimeout(Double.NaN));
+    }
+
+    /**
+     * A request limit out of its range is refused.
+     */
+    @Test
+    void testRequestLimitRanges()
+    {
+        final ServerConfig config = new ServerConfig("A", "a:b", 1);
+
+        assertEquals(1, config.withRequestLimit(1, 2).getRequestBurst());
+        assertEquals(2, config.withRequestLimit(1, 2).getRequestRate());
+        assertThrows(IllegalArgumentException.class, () -> config.withRequestLimit(0, 1));
+        assertThrows(IllegalArgumentException.class, () -> config.withRequestLimit(257, 1));
+        assertThrows(IllegalArgumentException.class, () -> config.withRequestLimit(1, 0));
+        assertThrows(IllegalArgumentException.class, () -> config.withRequestLimit(1, 101));
     }
 
     /**

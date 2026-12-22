@@ -25,8 +25,8 @@ import com.b3dgs.lionengine.network.NetReader;
  * ADR-0038 section 10, ADR-0113).
  *
  * <ol>
- * <li>Structure: the snapshot is checked before the world changes; an invalid one fails with
- * {@link IllegalStateException}.</li>
+ * <li>Structure: the snapshot is checked before the world changes; an invalid one is refused
+ * ({@link #check(SnapshotMessage, int)}).</li>
  * <li>Phase 1: each replicated object absent from the snapshot is removed; each object the snapshot brings is created
  * with {@link Replicated}, and {@link NetProxy} unless it is predicted, then its factory runs; the owner of the others
  * follows the snapshot, and one whose type differs is removed and created again. An object is predicted when its type
@@ -113,17 +113,12 @@ final class SnapshotApplier
      *
      * @param message The snapshot.
      * @param local The player id of the local player, {@code 0} for none.
-     * @return The server tick of the snapshot.
-     * @throws IllegalStateException If the snapshot is invalid.
+     * @return {@code true} if valid, its tick read by {@link #getDecoder()}; {@code false} if the snapshot is invalid.
      */
-    int check(SnapshotMessage message, int local)
+    boolean check(SnapshotMessage message, int local)
     {
-        if (!decoder.decode(message))
-        {
-            throw new IllegalStateException("Invalid snapshot from the server: " + message.getLength() + " bytes");
-        }
         localPlayer = local;
-        return decoder.getTick();
+        return decoder.decode(message);
     }
 
     /**
@@ -350,7 +345,7 @@ final class SnapshotApplier
             decoder.readObjectHeader();
             if (keepPredicted && isPredicted(i))
             {
-                skip(reader, decoder.getTraitEnd(i));
+                reader.skip(decoder.getTraitEnd(i) - reader.getPosition());
             }
             else
             {
@@ -380,20 +375,6 @@ final class SnapshotApplier
             {
                 recorded = true;
             }
-        }
-    }
-
-    /**
-     * Skips the traits of an object.
-     *
-     * @param reader The reader, on the first trait of the object.
-     * @param end The index after its last trait byte.
-     */
-    private static void skip(NetReader reader, int end)
-    {
-        while (reader.getPosition() < end)
-        {
-            reader.readByte();
         }
     }
 

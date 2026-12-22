@@ -66,7 +66,7 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
     @Override
     protected ReplicatedTrait<RigidBody> getTrait()
     {
-        return StandardCodecs.RIGID_BODY;
+        return DynamicsCodecs.RIGID_BODY;
     }
 
     @Override
@@ -168,10 +168,10 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
         assertEquals(91, size(polygon));
 
         final NetWriter writer = new NetWriter(128);
-        StandardCodecs.RIGID_BODY.codec().write(polygon, writer);
+        DynamicsCodecs.RIGID_BODY.codec().write(polygon, writer);
         final NetReader reader = new NetReader(128);
         reader.load(writer);
-        StandardCodecs.RIGID_BODY.codec().read(reader, box);
+        DynamicsCodecs.RIGID_BODY.codec().read(reader, box);
         assertFalse(reader.hasFailed());
         assertFalse(box.isCircle());
         assertTrue(box.getConvexShape() instanceof OrientedBox);
@@ -190,15 +190,15 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
         from.setAngle(350.0);
         to.setAngle(30.0);
 
-        assertTrue(StandardCodecs.RIGID_BODY.codec().interpolate(from, to, 0.25, out));
+        assertTrue(DynamicsCodecs.RIGID_BODY.codec().interpolate(from, to, 0.25, out));
         assertEquals(0.0, out.getAngle(), EPSILON);
-        StandardCodecs.RIGID_BODY.codec().interpolate(from, to, 0.125, out);
+        DynamicsCodecs.RIGID_BODY.codec().interpolate(from, to, 0.125, out);
         assertEquals(355.0, out.getAngle(), EPSILON);
-        StandardCodecs.RIGID_BODY.codec().interpolate(to, from, 0.5, out);
+        DynamicsCodecs.RIGID_BODY.codec().interpolate(to, from, 0.5, out);
         assertEquals(10.0, out.getAngle(), EPSILON);
         to.setAngle(170.0);
         from.setAngle(-10.0);
-        StandardCodecs.RIGID_BODY.codec().interpolate(from, to, 0.5, out);
+        DynamicsCodecs.RIGID_BODY.codec().interpolate(from, to, 0.5, out);
         assertEquals(80.0, out.getAngle(), EPSILON);
     }
 
@@ -211,7 +211,7 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
     private static int size(RigidBody body)
     {
         final NetWriter writer = new NetWriter(128);
-        StandardCodecs.RIGID_BODY.codec().write(body, writer);
+        DynamicsCodecs.RIGID_BODY.codec().write(body, writer);
         return writer.getSize();
     }
 

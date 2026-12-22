@@ -15,7 +15,7 @@ final class ByteChannels
      */
     static void listen(NetworkServer server, ChannelListener listener)
     {
-        server.getServerPlayers().setGameListener(listener);
+        listen(server.getChannels(), listener);
     }
 
     /**
@@ -26,7 +26,30 @@ final class ByteChannels
      */
     static void listen(NetworkClient client, ChannelListener listener)
     {
-        client.getClientPlayers().setGameListener(listener);
+        listen(client.getChannels(), listener);
+    }
+
+    /**
+     * Sets the channel listener of a session, which keeps its own messages.
+     *
+     * @param channels The channels of the session.
+     * @param listener The listener of the game messages, or {@code null} to give them to the session again.
+     */
+    private static void listen(Channels channels, ChannelListener listener)
+    {
+        ChannelListener session = channels.getListener();
+        if (session instanceof final Route route)
+        {
+            session = route.session();
+        }
+        if (listener == null)
+        {
+            channels.setListener(session);
+        }
+        else
+        {
+            channels.setListener(new Route(session, listener));
+        }
     }
 
     /**
@@ -93,5 +116,40 @@ final class ByteChannels
     private ByteChannels()
     {
         throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Gives the session messages to the session and the game messages to a listener.
+     *
+     * @param session The listener of the session.
+     * @param game The listener of the game messages.
+     */
+    private record Route(ChannelListener session, ChannelListener game) implements ChannelListener
+    {
+        @Override
+        public void onReliable(int senderId, NetReader message)
+        {
+            if (SessionMessages.isSession(message))
+            {
+                session.onReliable(senderId, message);
+            }
+            else
+            {
+                game.onReliable(senderId, message);
+            }
+        }
+
+        @Override
+        public void onUnreliable(int senderId, int stream, NetReader message)
+        {
+            if (stream == Protocol.SESSION_STREAM)
+            {
+                session.onUnreliable(senderId, stream, message);
+            }
+            else
+            {
+                game.onUnreliable(senderId, stream, message);
+            }
+        }
     }
 }

@@ -93,7 +93,7 @@ final class NetworkLivenessTest
     void testServerTimesOutClient()
     {
         final NetworkClient client = rig.join("Ann", new EventLog());
-        rig.step();
+        rig.run(2);
         final long silentSince = rig.getTime().nanoTime();
         rig.freeze(client);
         rig.run(BEFORE_TIMEOUT);
@@ -124,7 +124,7 @@ final class NetworkLivenessTest
                                                                     rig.getTime());
         final EventLog log = new EventLog();
         final NetworkClient client = rig.client(rig.clientConfig("Ann"), transport);
-        client.addListener(log);
+        client.addConnectionListener(log);
         client.connect();
         rig.step();
         rig.setServerRunning(false);
@@ -150,6 +150,7 @@ final class NetworkLivenessTest
     {
         final EventLog log = new EventLog();
         final NetworkClient client = rig.join("Ann", log);
+        rig.step();
         rig.setServerRunning(false);
         rig.run(BEFORE_TIMEOUT);
 
@@ -170,7 +171,7 @@ final class NetworkLivenessTest
         try (SessionRig quick = new SessionRig(SessionRig.serverConfig().withTimeout(1.0)))
         {
             final NetworkClient client = quick.join("Ann", new EventLog());
-            quick.step();
+            quick.run(2);
             quick.freeze(client);
             quick.run(SECOND - 1);
 
@@ -182,7 +183,7 @@ final class NetworkLivenessTest
 
             final EventLog log = new EventLog();
             final NetworkClient other = quick.client(quick.clientConfig("Bob").withTimeout(2.0));
-            other.addListener(log);
+            other.addConnectionListener(log);
             other.connect();
             quick.step();
             quick.setServerRunning(false);
@@ -255,7 +256,7 @@ final class NetworkLivenessTest
                                                                     rig.getTime());
         final EventLog log = new EventLog();
         final NetworkClient client = rig.client(rig.clientConfig("Ann"), transport);
-        client.addListener(log);
+        client.addConnectionListener(log);
         client.connect();
         rig.close(client);
 
@@ -265,7 +266,7 @@ final class NetworkLivenessTest
 
         final EventLog idle = new EventLog();
         final NetworkClient other = rig.client(rig.clientConfig("Bob"));
-        other.addListener(idle);
+        other.addConnectionListener(idle);
         rig.close(other);
 
         assertTrue(idle.getEvents().isEmpty());
@@ -281,18 +282,19 @@ final class NetworkLivenessTest
         final List<String> order = new ArrayList<>();
         final EventLog late = new EventLog();
         final NetworkClient client = rig.client(rig.clientConfig("Ann"));
-        final ConnectionListener closer = (state, reject, disconnect, text) ->
+        final ConnectionListener closer = new Named("first", order)
         {
-            order.add("first " + state);
-            if (state == ConnectionState.CONNECTED)
+            @Override
+            public void onConnected()
             {
-                client.addListener(late);
+                super.onConnected();
+                client.addConnectionListener(late);
                 client.close();
             }
         };
-        final ConnectionListener second = (state, reject, disconnect, text) -> order.add("second " + state);
-        client.addListener(closer);
-        client.addListener(second);
+        final ConnectionListener second = new Named("second", order);
+        client.addConnectionListener(closer);
+        client.addConnectionListener(second);
         client.connect();
         rig.step();
 
@@ -315,16 +317,18 @@ final class NetworkLivenessTest
         rig.getServer().setJoinable(false);
         final EventLog log = new EventLog();
         final NetworkClient client = rig.client(rig.clientConfig("Ann"));
-        final ConnectionListener retry = (state, reject, disconnect, text) ->
+        final ConnectionListener retry = new ConnectionListener()
         {
-            if (reject == RejectReason.NOT_JOINABLE)
+            @Override
+            public void onRejected(RejectReason reason, String text)
             {
+                assertEquals(RejectReason.NOT_JOINABLE, reason);
                 rig.getServer().setJoinable(true);
                 client.connect();
             }
         };
-        client.addListener(log);
-        client.addListener(retry);
+        client.addConnectionListener(log);
+        client.addConnectionListener(retry);
         client.connect();
         rig.step();
         rig.step();
@@ -332,13 +336,13 @@ final class NetworkLivenessTest
         assertEquals(List.of("CONNECTING", "DISCONNECTED NOT_JOINABLE", "CONNECTING", "CONNECTED"), log.getEvents());
         assertEquals(1, client.getPlayerId());
         assertThrows(IllegalStateException.class, client::connect);
-        assertThrows(IllegalArgumentException.class, () -> client.addListener(log));
-        assertThrows(IllegalArgumentException.class, () -> client.addListener(null));
+        assertThrows(IllegalArgumentException.class, () -> client.addConnectionListener(log));
+        assertThrows(IllegalArgumentException.class, () -> client.addConnectionListener(null));
 
-        client.removeListener(log);
-        client.removeListener(retry);
+        client.removeConnectionListener(log);
+        client.removeConnectionListener(retry);
 
-        assertThrows(IllegalArgumentException.class, () -> client.removeListener(log));
+        assertThrows(IllegalArgumentException.class, () -> client.removeConnectionListener(log));
         rig.close(client);
 
         assertEquals(4, log.getEvents().size());
@@ -353,18 +357,22 @@ final class NetworkLivenessTest
     {
         final EventLog log = new EventLog();
         final NetworkClient client = rig.client(rig.clientConfig("Ann"));
-        final ConnectionListener failing = (state, reject, disconnect, text) ->
+        final ConnectionListener failing = new ConnectionListener()
         {
-            throw new IllegalStateException(state.name());
+            @Override
+            public void onConnecting()
+            {
+                throw new IllegalStateException("Failure");
+            }
         };
-        client.addListener(failing);
-        client.addListener(log);
+        client.addConnectionListener(failing);
+        client.addConnectionListener(log);
 
         assertThrows(IllegalStateException.class, client::connect);
         assertTrue(log.getEvents().isEmpty());
         assertEquals(ConnectionState.CONNECTING, client.getState());
 
-        client.removeListener(failing);
+        client.removeConnectionListener(failing);
         rig.step();
 
         assertEquals(List.of("CONNECTED"), log.getEvents());
@@ -407,7 +415,7 @@ final class NetworkLivenessTest
             {
                 remote.connect();
                 final long deadline = System.nanoTime() + TIMEOUT;
-                while (remote.getState() == ConnectionState.CONNECTING && System.nanoTime() < deadline)
+                while (server.getConnectionCount() < 2 && System.nanoTime() < deadline)
                 {
                     server.update();
                     remote.update();
@@ -439,7 +447,7 @@ final class NetworkLivenessTest
                                                                  SessionRig.VERSION),
                                                 other.open(UdpTransport.EPHEMERAL_PORT));
         second.connect();
-        rig.step();
+        rig.run(2);
 
         assertEquals(ConnectionState.CONNECTED, second.getState());
         assertEquals(2, second.getPlayerId());
@@ -487,6 +495,47 @@ final class NetworkLivenessTest
             assertEquals("", created.getServerName());
             assertEquals(0, created.getStepRate());
             assertEquals(0, created.getSnapshotInterval());
+        }
+    }
+
+    /**
+     * A listener that records its name before each change.
+     */
+    private static class Named implements ConnectionListener
+    {
+        /** Name. */
+        private final String name;
+        /** Changes, shared. */
+        private final List<String> order;
+
+        /**
+         * Creates a listener.
+         *
+         * @param name The name.
+         * @param order The changes.
+         */
+        Named(String name, List<String> order)
+        {
+            this.name = name;
+            this.order = order;
+        }
+
+        @Override
+        public void onConnecting()
+        {
+            order.add(name + " CONNECTING");
+        }
+
+        @Override
+        public void onConnected()
+        {
+            order.add(name + " CONNECTED");
+        }
+
+        @Override
+        public void onDisconnected(DisconnectReason reason, String text)
+        {
+            order.add(name + " DISCONNECTED");
         }
     }
 }

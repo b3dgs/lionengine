@@ -208,7 +208,7 @@ final class Session implements ConnectionListener, PlayerListener
     private void listen(NetworkClient listened)
     {
         client = listened;
-        client.addListener(this);
+        client.addConnectionListener(this);
         client.addPlayerListener(this);
         client.addChatListener(chat);
         client.addMessageListener(Setup.TYPE, setups);
@@ -562,31 +562,15 @@ final class Session implements ConnectionListener, PlayerListener
     }
 
     @Override
-    public void onConnectionChanged(ConnectionState state,
-                                    RejectReason rejectReason,
-                                    DisconnectReason disconnectReason,
-                                    String text)
+    public void onConnected()
     {
-        if (state == ConnectionState.CONNECTED)
-        {
-            ask();
-        }
-        else if (state == ConnectionState.DISCONNECTED)
-        {
-            end(rejectReason, disconnectReason);
-        }
+        ask();
     }
 
-    /**
-     * Ends the connection: joins again under another name once when the name was taken, otherwise keeps the reason;
-     * during a match, the player wins.
-     *
-     * @param rejectReason The reason of a refusal, {@code null} if none.
-     * @param disconnectReason The reason of an end, {@code null} if none.
-     */
-    private void end(RejectReason rejectReason, DisconnectReason disconnectReason)
+    @Override
+    public void onRejected(RejectReason reason, String text)
     {
-        if (rejectReason == RejectReason.NAME_TAKEN && !renamed)
+        if (reason == RejectReason.NAME_TAKEN && !renamed)
         {
             renamed = true;
             final String name = client.getConfig().getPlayerName();
@@ -594,43 +578,61 @@ final class Session implements ConnectionListener, PlayerListener
         }
         else
         {
-            end = describe(rejectReason, disconnectReason);
-            if (mirror != null)
-            {
-                left = true;
-                mirror.win();
-            }
+            end(describe(reason));
         }
+    }
+
+    @Override
+    public void onDisconnected(DisconnectReason reason, String text)
+    {
+        end(describe(reason));
+    }
+
+    /**
+     * Ends the connection: keeps the text of its reason; during a match, the player wins.
+     *
+     * @param key The key of the text.
+     */
+    private void end(String key)
+    {
+        end = key;
+        if (mirror != null)
+        {
+            left = true;
+            mirror.win();
+        }
+    }
+
+    /**
+     * Returns the key of the text of a refusal.
+     *
+     * @param reason The reason.
+     * @return The key.
+     */
+    static String describe(RejectReason reason)
+    {
+        return switch (reason)
+        {
+            case PROTOCOL_MISMATCH, GAME_MISMATCH, CONTENT_MISMATCH -> MISMATCH;
+            case NOT_JOINABLE, SERVER_FULL -> FULL;
+            default -> REFUSED;
+        };
     }
 
     /**
      * Returns the key of the text of the end of a connection.
      *
-     * @param rejectReason The reason of a refusal, {@code null} if none.
-     * @param disconnectReason The reason of an end, {@code null} if none.
+     * @param reason The reason.
      * @return The key.
      */
-    static String describe(RejectReason rejectReason, DisconnectReason disconnectReason)
+    static String describe(DisconnectReason reason)
     {
-        final String key;
-        if (rejectReason != null)
+        return switch (reason)
         {
-            key = switch (rejectReason)
-            {
-                case PROTOCOL_MISMATCH, GAME_MISMATCH, CONTENT_MISMATCH -> MISMATCH;
-                case NOT_JOINABLE, SERVER_FULL -> FULL;
-                default -> REFUSED;
-            };
-        }
-        else if (disconnectReason == DisconnectReason.TIMEOUT)
-        {
-            key = TIMEOUT;
-        }
-        else
-        {
-            key = disconnectReason == DisconnectReason.SERVER_SHUTDOWN ? GONE : LOST;
-        }
-        return key;
+            case TIMEOUT -> TIMEOUT;
+            case SERVER_SHUTDOWN -> GONE;
+            default -> LOST;
+        };
     }
 
     @Override

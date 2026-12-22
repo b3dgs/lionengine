@@ -44,8 +44,11 @@ import java.util.Map;
  * <p>
  * A received datagram larger than the maximum payload is detected with a receive buffer one byte larger, then dropped
  * and counted. A datagram the system refuses to send (an unreachable network, an address family the socket cannot
- * reach, a full send buffer) is counted ({@link #getSendFailures()}). Port forwarding for internet play is the
- * host's business; host names are not resolved (IP literals only, {@link NetAddress}).
+ * reach, a full send buffer) is counted ({@link #getSendFailures()}). A datagram from source port {@code 0}, which UDP
+ * allows and nobody can answer, is dropped. One poll drops {@value #MAX_DROPS} datagrams at most (too large or from
+ * port {@code 0}), then returns {@code null} although others may wait, so that a flood of them never keeps the game in
+ * a poll (ADR-0466). Port forwarding for internet play is the host's business; host names are not resolved (IP literals
+ * only, {@link NetAddress}).
  * </p>
  *
  * <p>
@@ -87,6 +90,8 @@ public final class UdpTransport implements Transport
 
     /** Senders kept by the cache of a transport before it is cleared (ADR-0101). */
     static final int SENDER_CACHE = 256;
+    /** Datagrams one poll drops at most before it returns (ADR-0466). */
+    static final int MAX_DROPS = 100;
 
     /** Error message of a missing local address. */
     private static final String ERROR_LOCAL = "Missing local address";
@@ -312,15 +317,40 @@ public final class UdpTransport implements Transport
     }
 
     /**
+     * Loads the datagram of the receive buffer into a reader, unless it is dropped.
+     *
+     * @param socket The socket address of its sender, reported by the JDK.
+     * @param into The reader, unchanged when the datagram is dropped.
+     * @return The sender, or {@code null} if dropped: too large, counted, or from port {@code 0}.
+     */
+    private NetAddress load(SocketAddress socket, NetReader into)
+    {
+        NetAddress sender = null;
+        if (receiveView.position() > maxPayload)
+        {
+            oversizedDrops++;
+        }
+        else
+        {
+            sender = sender(socket);
+        }
+        if (sender != null)
+        {
+            into.load(received, 0, receiveView.position());
+        }
+        return sender;
+    }
+
+    /**
      * Returns the address of a sender, from the cache when already seen.
      *
      * @param socket The socket address reported by the JDK.
-     * @return The address.
+     * @return The address, or {@code null} if its port is {@code 0}: no answer reaches it.
      */
-    private NetAddress sender(SocketAddress socket)
+    NetAddress sender(SocketAddress socket)
     {
         NetAddress sender = senders.get(socket);
-        if (sender == null)
+        if (sender == null && ((InetSocketAddress) socket).getPort() != EPHEMERAL_PORT)
         {
             if (senders.size() == SENDER_CACHE)
             {
@@ -359,37 +389,30 @@ public final class UdpTransport implements Transport
     {
         TransportChecks.checkPoll(into, maxPayload, closed);
         NetAddress sender = null;
-        boolean more = true;
-        while (more)
+        SocketAddress socket = receive();
+        int polled = 0;
+        while (socket != null && sender == null)
         {
-            receiveView.clear();
-            final SocketAddress socket = receive();
-            if (socket == null)
+            sender = load(socket, into);
+            polled++;
+            socket = null;
+            if (sender == null && polled < MAX_DROPS)
             {
-                more = false;
-            }
-            else if (receiveView.position() > maxPayload)
-            {
-                oversizedDrops++;
-            }
-            else
-            {
-                into.load(received, 0, receiveView.position());
-                sender = sender(socket);
-                more = false;
+                socket = receive();
             }
         }
         return sender;
     }
 
     /**
-     * Receives the next datagram into the receive buffer.
+     * Receives the next datagram into the receive buffer, cleared first.
      *
      * @return The address of its sender, or {@code null} if none waits.
      * @throws NetworkException If the socket fails.
      */
     private SocketAddress receive()
     {
+        receiveView.clear();
         try
         {
             return channel.receive(receiveBuffer);

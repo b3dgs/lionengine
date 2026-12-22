@@ -230,7 +230,7 @@ final class StreamTransportTest
         {
             server.update();
             client.update();
-            if (!sent && client.getState() == ConnectionState.CONNECTED)
+            if (!sent && server.getConnectionCount() == 1)
             {
                 client.send(TestMessages.TEXT, "to server");
                 server.sendToAll(TestMessages.TEXT, "to client");
@@ -333,7 +333,95 @@ final class StreamTransportTest
     }
 
     /**
-     * A connection accepted beyond {@link StreamTransport#MAX_CONNECTIONS} is closed at once.
+     * Fills a transport with raw connections.
+     *
+     * @param transport The transport.
+     * @param used {@code true} to send a datagram through each connection.
+     * @return The connections, in their order.
+     * @throws IOException If a raw connection fails.
+     */
+    private List<SocketChannel> fill(StreamTransport transport, boolean used) throws IOException
+    {
+        final List<SocketChannel> channels = new ArrayList<>();
+        final NetReader reader = new NetReader(transport.getMaxPayload());
+        for (int i = 0; i < StreamTransport.MAX_CONNECTIONS; i++)
+        {
+            final SocketChannel channel = raw(transport);
+            channels.add(channel);
+            if (used)
+            {
+                write(channel, 0x4C, 0x53, RAW_PORT + i >>> 8, RAW_PORT + i & 0xFF, 0, 1, 7);
+                assertNotNull(receive(transport, reader));
+            }
+            awaitConnections(transport, i + 1);
+        }
+        return channels;
+    }
+
+    /**
+     * Connections that never sent a datagram do not lock the transport: a new peer takes the place of the oldest one,
+     * and its datagram arrives (ADR-0466).
+     *
+     * @throws IOException If a raw connection fails.
+     */
+    @Test
+    void testIdleConnectionsReleased() throws IOException
+    {
+        final StreamTransport transport = open(UdpTransport.DEFAULT_MAX_PAYLOAD);
+        final List<SocketChannel> idle = fill(transport, false);
+        final StreamTransport peer = open(UdpTransport.DEFAULT_MAX_PAYLOAD);
+        final NetReader reader = new NetReader(transport.getMaxPayload());
+
+        peer.send(datagram(VALUE), transport.getLocalAddress());
+
+        assertEquals(peer.getLocalAddress(), receive(transport, reader));
+        assertEquals(VALUE, reader.readInt());
+        assertEquals(StreamTransport.MAX_CONNECTIONS, transport.getConnectionCount());
+        assertEquals(-1, idle.get(0).read(ByteBuffer.allocate(1)));
+    }
+
+    /**
+     * A transport full of idle connections still opens one to a peer it sends to; full of used ones, the datagram is
+     * counted as not sent.
+     *
+     * @throws IOException If a raw connection fails.
+     */
+    @Test
+    void testSendWhenFull() throws IOException
+    {
+        final StreamTransport idle = open(UdpTransport.DEFAULT_MAX_PAYLOAD);
+        fill(idle, false);
+        final StreamTransport used = open(UdpTransport.DEFAULT_MAX_PAYLOAD);
+        fill(used, true);
+        final StreamTransport peer = open(UdpTransport.DEFAULT_MAX_PAYLOAD);
+        final NetReader reader = new NetReader(peer.getMaxPayload());
+
+        idle.send(datagram(VALUE), peer.getLocalAddress());
+        used.send(datagram(VALUE), peer.getLocalAddress());
+
+        assertEquals(idle.getLocalAddress(), receive(peer, reader));
+        assertEquals(0, idle.getSendFailures());
+        assertEquals(1, used.getSendFailures());
+        assertEquals(StreamTransport.MAX_CONNECTIONS, used.getConnectionCount());
+        assertNull(used.getAcceptFailure());
+    }
+
+    /**
+     * A datagram to an address the system refuses to reach is counted, never thrown.
+     */
+    @Test
+    void testSendRefusedAtOnce()
+    {
+        final StreamTransport transport = open(UdpTransport.DEFAULT_MAX_PAYLOAD);
+
+        transport.send(datagram(VALUE), NetAddress.BROADCAST.withPort(RAW_PORT));
+
+        assertEquals(1, transport.getSendFailures());
+        assertEquals(0, transport.getConnectionCount());
+    }
+
+    /**
+     * A connection accepted beyond {@link StreamTransport#MAX_CONNECTIONS} used ones is closed at once.
      *
      * @throws IOException If a raw connection fails.
      */
@@ -341,11 +429,7 @@ final class StreamTransportTest
     void testMaxConnections() throws IOException
     {
         final StreamTransport transport = open(UdpTransport.DEFAULT_MAX_PAYLOAD);
-        for (int i = 0; i < StreamTransport.MAX_CONNECTIONS; i++)
-        {
-            raw(transport);
-            awaitConnections(transport, i + 1);
-        }
+        fill(transport, true);
         final SocketChannel beyond = raw(transport);
 
         assertNothing(transport, new NetReader(transport.getMaxPayload()));

@@ -98,6 +98,8 @@ final class StreamConnection
     private boolean loaded;
     /** Last failure of the channel, kept for diagnosis, {@code null} if none. */
     private IOException failure;
+    /** {@code true} once the peer sent a whole datagram, or for a connection opened by this side. */
+    private boolean used;
     /** Closed flag. */
     private boolean closed;
 
@@ -115,6 +117,7 @@ final class StreamConnection
         this.maxPayload = maxPayload;
         this.peer = peer;
         this.connecting = connecting;
+        used = peer != null;
         input = ByteBuffer.allocate(OPENING + HEADER + maxPayload);
         inputView = input;
     }
@@ -138,6 +141,17 @@ final class StreamConnection
     NetAddress getPeer()
     {
         return peer;
+    }
+
+    /**
+     * Tells whether the connection carried something: an accepted connection whose peer never sent a whole datagram
+     * gives its place to a new one when the transport is full (ADR-0466).
+     *
+     * @return {@code true} once the peer sent a whole datagram, and always for a connection opened by this side.
+     */
+    boolean isUsed()
+    {
+        return used;
     }
 
     /**
@@ -299,7 +313,8 @@ final class StreamConnection
     }
 
     /**
-     * Reads the opening of an accepted connection; a wrong magic closes it.
+     * Reads the opening of an accepted connection; a wrong magic or a port {@code 0}, which nothing can answer, closes
+     * it.
      *
      * @return {@code true} once read.
      */
@@ -308,10 +323,12 @@ final class StreamConnection
         boolean read = false;
         if (input.remaining() >= OPENING)
         {
-            if (getShort(input) == MAGIC)
+            final int magic = getShort(input);
+            final int port = getShort(input);
+            if (magic == MAGIC && port != UdpTransport.EPHEMERAL_PORT)
             {
                 final InetSocketAddress remote = (InetSocketAddress) channel.socket().getRemoteSocketAddress();
-                peer = NetAddress.of(new InetSocketAddress(remote.getAddress(), getShort(input)));
+                peer = NetAddress.of(new InetSocketAddress(remote.getAddress(), port));
                 read = true;
             }
             else
@@ -347,6 +364,7 @@ final class StreamConnection
                 into.load(input.array(), input.position(), size);
                 inputView.position(input.position() + size);
                 loaded = true;
+                used = true;
                 read = true;
             }
             else

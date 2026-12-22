@@ -29,7 +29,8 @@ package com.b3dgs.lionengine.network;
  * </p>
  *
  * <p>
- * Immutable and thread-safe.
+ * {@link #PERFECT} changed by the {@code withXxx} methods names the values of a link:
+ * {@code NetworkConditions.PERFECT.withLatency(0.05, 0.01).withLoss(0.02).withSeed(42L)}. Immutable and thread-safe.
  * </p>
  *
  * @param latency The one-way delay added to each datagram, in seconds, finite, at least {@code 0}.
@@ -43,6 +44,9 @@ package com.b3dgs.lionengine.network;
 public record NetworkConditions(double latency, double jitter, double loss, double duplication, double reordering,
                                 long seed)
 {
+    /** A perfect link: no delay, no loss, no duplication, no reordering, the seed {@code 0}. */
+    public static final NetworkConditions PERFECT = new NetworkConditions(0.0, 0.0, 0.0, 0.0, 0.0, 0L);
+
     /** Error message of an invalid duration. */
     private static final String ERROR_DURATION = "Duration not finite or negative: ";
     /** Separator of two values in a message. */
@@ -94,5 +98,65 @@ public record NetworkConditions(double latency, double jitter, double loss, doub
         {
             throw new IllegalArgumentException(ERROR_RATIO + loss + SEPARATOR + duplication + SEPARATOR + reordering);
         }
+    }
+
+    /**
+     * Returns the conditions with another delay.
+     *
+     * @param newLatency The one-way delay added to each datagram, in seconds, finite, at least {@code 0}.
+     * @param newJitter The largest deviation of a delay from the latency, in seconds, finite, at least {@code 0}.
+     * @return The conditions, the other values kept.
+     * @throws IllegalArgumentException If a duration is negative or not finite.
+     */
+    public NetworkConditions withLatency(double newLatency, double newJitter)
+    {
+        return new NetworkConditions(newLatency, newJitter, loss, duplication, reordering, seed);
+    }
+
+    /**
+     * Returns the conditions with another loss.
+     *
+     * @param newLoss The probability that a datagram is lost, in {@code [0, 1]}.
+     * @return The conditions, the other values kept.
+     * @throws IllegalArgumentException If out of {@code [0, 1]} or NaN.
+     */
+    public NetworkConditions withLoss(double newLoss)
+    {
+        return new NetworkConditions(latency, jitter, newLoss, duplication, reordering, seed);
+    }
+
+    /**
+     * Returns the conditions with another duplication.
+     *
+     * @param newDuplication The probability that a datagram is delivered twice, in {@code [0, 1]}.
+     * @return The conditions, the other values kept.
+     * @throws IllegalArgumentException If out of {@code [0, 1]} or NaN.
+     */
+    public NetworkConditions withDuplication(double newDuplication)
+    {
+        return new NetworkConditions(latency, jitter, loss, newDuplication, reordering, seed);
+    }
+
+    /**
+     * Returns the conditions with another reordering.
+     *
+     * @param newReordering The probability that a datagram is released after the next one, in {@code [0, 1]}.
+     * @return The conditions, the other values kept.
+     * @throws IllegalArgumentException If out of {@code [0, 1]} or NaN.
+     */
+    public NetworkConditions withReordering(double newReordering)
+    {
+        return new NetworkConditions(latency, jitter, loss, duplication, newReordering, seed);
+    }
+
+    /**
+     * Returns the conditions with another seed, for a second transport under the same conditions.
+     *
+     * @param newSeed The seed of the random source of the conditions; any value.
+     * @return The conditions, the other values kept.
+     */
+    public NetworkConditions withSeed(long newSeed)
+    {
+        return new NetworkConditions(latency, jitter, loss, duplication, reordering, newSeed);
     }
 }

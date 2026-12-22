@@ -50,8 +50,8 @@ final class NetworkChecksTest
 
     /**
      * On the server, a packet of a connected address is counted on its connection: another token, a duplicate or too
-     * old sequence, a corrupted, truncated or unknown packet, an unexpected type, a malformed leave; a packet of another
-     * address is counted for the senders without connection, even with the right token.
+     * old sequence, a corrupted, truncated or unknown packet, an unexpected type, a malformed leave; a packet of
+     * another address is counted for the senders without connection, even with the right token.
      */
     @Test
     void testServerChecks()
@@ -124,7 +124,7 @@ final class NetworkChecksTest
                                                                      "Ann",
                                                                      SessionRig.GAME,
                                                                      SessionRig.VERSION));
-            client.addListener(log);
+            client.addConnectionListener(log);
             client.connect();
             final long nonce = server.pollRequest().getNonce();
             final NetAddress address = server.getSender();

@@ -19,16 +19,24 @@ package com.b3dgs.lionengine.network;
 import java.util.Map;
 
 /**
- * Joins and leaves of a server: the connect requests checked by {@link Admission}, the acceptances with their player
- * ids and session tokens, the answers to repeated requests, the {@code DISCONNECT} packets of the clients, the requests
- * of another protocol version, and the information requests answered by {@link ServerInfos} (REQ-NET-005,
- * REQ-NET-006, REQ-NET-013, REQ-NET-014, ADR-0039 sections 4, 5 and 11, ADR-0103, ADR-0108, ADR-0110).
+ * Joins of a server: the connect requests checked by {@link Admission}, the acceptances with their player
+ * ids and session tokens, the answers to repeated requests, the requests of another protocol version, and the
+ * information requests answered by {@link ServerInfos} (REQ-NET-005, REQ-NET-006, REQ-NET-013, REQ-NET-014, ADR-0039
+ * sections 4, 5 and 11, ADR-0103, ADR-0108, ADR-0110, ADR-0466).
  *
  * <p>
  * A request from an address without connection is answered by the kept refusal of its nonce or checked; an accepted
  * one creates its connection (player id from {@code 1}, never reused; a token from the {@link TokenSource}, never
- * {@code 0} nor the token of another connection), answered by {@code CONNECT_ACCEPT}, then joins its player. A request
- * from the address of a connection receives the same acceptance for the same nonce, and is dropped otherwise.
+ * {@code 0} nor the token of another connection), answered by {@code CONNECT_ACCEPT}. A request from the address of a
+ * connection receives the same acceptance for the same nonce, and is dropped otherwise.
+ * </p>
+ *
+ * <p>
+ * The acceptance is a challenge: until the client answers with a packet carrying its token
+ * ({@link #confirm(Connection)}), the address of the request may be another one than its sender's. Nothing but the
+ * acceptance, once per request, is sent to it, no larger than the request, and its player has not joined; without
+ * answer for {@value Protocol#ANSWER_TIMEOUT} s (or the timeout of the server if shorter), whatever is received
+ * meanwhile, the server ends the connection and frees its player slot.
  * </p>
  */
 final class ServerJoins
@@ -47,8 +55,8 @@ final class ServerJoins
     private final Admission admission;
     /** Information answers. */
     private final ServerInfos infos;
-    /** Holder of a received {@code DISCONNECT}. */
-    private final SessionPacket packet = new SessionPacket();
+    /** Longest time without answer to an acceptance, in nanoseconds. */
+    private final long answerTimeout;
     /** Id of the next accepted player. */
     private int nextPlayerId = 1;
     /** Server tick, sent at the acceptance. */
@@ -76,6 +84,7 @@ final class ServerJoins
         this.tokens = tokens;
         admission = new Admission(config);
         infos = new ServerInfos(config, buffers, connections, players, admission);
+        answerTimeout = Protocol.nanos(Math.min(config.getTimeout(), Protocol.ANSWER_TIMEOUT));
     }
 
     /**
@@ -169,48 +178,6 @@ final class ServerJoins
     }
 
     /**
-     * Reads a {@code DISCONNECT} packet of a connection, opened in the buffers: token, content, sequence.
-     *
-     * @param connection The connection of the sender.
-     * @param now The current time, in nanoseconds.
-     * @return {@code null} if valid (its reason and text then read with {@link #getDisconnectReason()} and
-     *         {@link #getDisconnectText()}), otherwise the cause of its drop.
-     */
-    DropCause readDisconnect(Connection connection, long now)
-    {
-        DropCause cause = connection.checkToken(buffers.getHeader());
-        if (cause == null)
-        {
-            cause = packet.readDisconnect(buffers.getReader());
-        }
-        if (cause == null)
-        {
-            cause = connection.receive(buffers.getHeader(), now);
-        }
-        return cause;
-    }
-
-    /**
-     * Returns the reason of the last {@code DISCONNECT} read.
-     *
-     * @return The reason.
-     */
-    DisconnectReason getDisconnectReason()
-    {
-        return packet.getDisconnectReason();
-    }
-
-    /**
-     * Returns the text of the last {@code DISCONNECT} read.
-     *
-     * @return The text, empty when none.
-     */
-    String getDisconnectText()
-    {
-        return packet.getText();
-    }
-
-    /**
      * Processes a connect request, opened in the buffers.
      *
      * @param transport The transport it came from.
@@ -281,7 +248,7 @@ final class ServerJoins
     }
 
     /**
-     * Accepts a request: creates its connection, answers it and joins its player.
+     * Accepts a request: creates its connection and answers it; its player joins once the client answered.
      *
      * @param transport The transport it came from.
      * @param addresses The connections by address of this transport.
@@ -296,18 +263,52 @@ final class ServerJoins
                         long now)
     {
         admission.forget(sender);
-        final Connection connection = new Connection();
+        final Connection connection = new Connection(config.getRequestBurst(), config.getRequestRate());
         connection.start(transport, sender, now);
         connection.setPayload(buffers.getReader().getSize());
         connection.setNonce(admission.getNonce());
         connection.accept(nextPlayerId, drawToken(), tick);
+        connection.setName(admission.getAdmittedName());
+        connection.setHost(host);
         nextPlayerId++;
         connection.getStats().attempt();
         connection.getStats().received(buffers.getReader().getSize());
         connections.add(connection);
         addresses.put(sender, connection);
         sendAccept(connection, now);
-        players.join(connection, admission.getAdmittedName(), host);
+    }
+
+    /**
+     * Takes a packet of a client with its token: the first one answers its acceptance, and its player joins.
+     *
+     * @param connection The connection of the client.
+     */
+    void confirm(Connection connection)
+    {
+        if (connection.getPlayer() == null)
+        {
+            connections.confirm(connection);
+            players.join(connection);
+        }
+    }
+
+    /**
+     * Finds an accepted connection whose client did not answer in time.
+     *
+     * @param now The current time, in nanoseconds.
+     * @return The connection, or {@code null} if none.
+     */
+    Connection findUnanswered(long now)
+    {
+        Connection found = null;
+        for (int i = 0; found == null && i < connections.getPendingCount(); i++)
+        {
+            if (connections.getPending(i).isOlder(now, answerTimeout))
+            {
+                found = connections.getPending(i);
+            }
+        }
+        return found;
     }
 
     /**
@@ -356,26 +357,10 @@ final class ServerJoins
     private long drawToken()
     {
         long token = tokens.nextLong();
-        while (token == 0L || isLive(token))
+        while (token == 0L || connections.isTokenTaken(token))
         {
             token = tokens.nextLong();
         }
         return token;
-    }
-
-    /**
-     * Checks whether a token belongs to a connection.
-     *
-     * @param token The token.
-     * @return {@code true} if a connection has it.
-     */
-    private boolean isLive(long token)
-    {
-        boolean live = false;
-        for (int i = 0; !live && i < connections.size(); i++)
-        {
-            live = connections.get(i).getToken() == token;
-        }
-        return live;
     }
 }

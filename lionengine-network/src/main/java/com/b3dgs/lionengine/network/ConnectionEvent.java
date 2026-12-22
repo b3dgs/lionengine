@@ -18,26 +18,70 @@ package com.b3dgs.lionengine.network;
 
 /**
  * A change of state of a client waiting to reach its listeners, so that the changes caused by a listener arrive after
- * the current one (ADR-0018, ADR-0103).
- *
- * @param state The new state.
- * @param rejectReason The reason of a refusal, or {@code null}.
- * @param disconnectReason The reason of another end, or {@code null}.
- * @param text The text of the refusal or of the end, empty when none.
+ * the current one (ADR-0018, ADR-0103, ADR-0466).
  */
-record ConnectionEvent(ConnectionState state,
-                       RejectReason rejectReason,
-                       DisconnectReason disconnectReason,
-                       String text) implements SessionEvent
+@FunctionalInterface
+interface ConnectionEvent extends SessionEvent
 {
+    /**
+     * Creates the event of a join attempt that starts.
+     *
+     * @return The event.
+     */
+    static ConnectionEvent connecting()
+    {
+        return ConnectionListener::onConnecting;
+    }
+
+    /**
+     * Creates the event of an accepted client.
+     *
+     * @return The event.
+     */
+    static ConnectionEvent connected()
+    {
+        return ConnectionListener::onConnected;
+    }
+
+    /**
+     * Creates the event of a refused client.
+     *
+     * @param reason The reason.
+     * @param text The text, empty when none.
+     * @return The event.
+     */
+    static ConnectionEvent rejected(RejectReason reason, String text)
+    {
+        return listener -> listener.onRejected(reason, text);
+    }
+
+    /**
+     * Creates the event of a connection, or of a join attempt, that ended otherwise.
+     *
+     * @param reason The reason.
+     * @param text The text, empty when none.
+     * @return The event.
+     */
+    static ConnectionEvent disconnected(DisconnectReason reason, String text)
+    {
+        return listener -> listener.onDisconnected(reason, text);
+    }
+
+    /**
+     * Tells a listener.
+     *
+     * @param listener The listener.
+     */
+    void tell(ConnectionListener listener);
+
     @Override
-    public void deliverTo(ConnectionListener[] connectionListeners,
-                          PlayerListener[] playerListeners,
-                          ChatListener[] chatListeners)
+    default void deliverTo(ConnectionListener[] connectionListeners,
+                           PlayerListener[] playerListeners,
+                           ChatListener[] chatListeners)
     {
         for (final ConnectionListener listener : connectionListeners)
         {
-            listener.onConnectionChanged(state, rejectReason, disconnectReason, text);
+            tell(listener);
         }
     }
 }

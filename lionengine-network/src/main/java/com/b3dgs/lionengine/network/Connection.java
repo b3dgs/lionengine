@@ -21,8 +21,9 @@ import java.util.Arrays;
 /**
  * State of one connection between a client and a server, on either side: the peer and the transport that reaches it,
  * the session token, the sequence numbers, the acknowledgements, the times of the last packets, the measurements and
- * the channels, and on a server the player and its chat rate limit (REQ-NET-003, REQ-NET-004, REQ-NET-006, REQ-NET-007,
- * REQ-NET-010, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103, ADR-0106, ADR-0108, ADR-0109).
+ * the channels, and on a server the player and the rate limits of its chat and of its requests (REQ-NET-003,
+ * REQ-NET-004, REQ-NET-006, REQ-NET-007, REQ-NET-010, REQ-NET-012, REQ-NET-014, ADR-0039, ADR-0103, ADR-0106, ADR-0108,
+ * ADR-0109, ADR-0466).
  *
  * <p>
  * Packets with a sequence number ({@code DATA}, {@code DISCONNECT}) carry the token and acknowledge the packets of the
@@ -36,10 +37,6 @@ final class Connection
 {
     /** Keepalive interval, in nanoseconds. */
     private static final long KEEPALIVE = Protocol.nanos(Protocol.KEEPALIVE_INTERVAL);
-    /** Time a chat message costs, in nanoseconds. */
-    private static final long CHAT_COST = Protocol.nanos(Protocol.CHAT_INTERVAL);
-    /** Time of a burst of chat messages, in nanoseconds. */
-    private static final long CHAT_BURST = CHAT_COST * Protocol.CHAT_BURST;
     /** Error message of a missing message. */
     private static final String ERROR_MESSAGE = "Missing message";
     /** Error message of a reliable message too large. */
@@ -65,6 +62,10 @@ final class Connection
     private final UnreliableSender unreliableOut = new UnreliableSender();
     /** Unreliable messages received from the peer. */
     private final UnreliableReceiver unreliableIn = new UnreliableReceiver();
+    /** Rate limit of the chat of the player. */
+    private final RateLimit chat = RateLimit.ofChat();
+    /** Rate limit of the name and property requests of the player. */
+    private final RateLimit requests;
     /** Transport reaching the peer. */
     private Transport transport;
     /** Address of the peer. */
@@ -77,6 +78,10 @@ final class Connection
     private int playerId;
     /** Player name, trimmed (server side). */
     private String name;
+    /** {@code true} if the client joined through a host transport (server side). */
+    private boolean host;
+    /** Time of the start of the connection, in nanoseconds. */
+    private long startTime;
     /** Server tick at the acceptance. */
     private int acceptTick;
     /** Sequence number of the next packet sent. */
@@ -95,19 +100,28 @@ final class Connection
     private boolean overflowed;
     /** {@code true} once the peer sent a session message that breaks the protocol. */
     private boolean broken;
-    /** {@code true} once a server removed the connection. */
+    /** {@code true} once the session ended the connection. */
     private boolean ended;
-    /** Player of the connection, on a server; {@code null} on a client. */
+    /** Player of the connection, on a server once the client answered its acceptance; {@code null} on a client. */
     private PlayerInfo player;
-    /** Theoretical time of the next chat message of the rate limit, in nanoseconds. */
-    private long chatTime;
 
     /**
-     * Creates a connection, started by {@link #start(Transport, NetAddress, long)}.
+     * Creates a connection with the default request limit, started by {@link #start(Transport, NetAddress, long)}.
      */
     Connection()
     {
-        super();
+        this(ServerConfig.DEFAULT_REQUEST_BURST, ServerConfig.DEFAULT_REQUEST_RATE);
+    }
+
+    /**
+     * Creates a connection, started by {@link #start(Transport, NetAddress, long)}.
+     *
+     * @param burst The name and property requests the player may send in a row.
+     * @param rate The requests given back per second.
+     */
+    Connection(int burst, int rate)
+    {
+        requests = RateLimit.ofRequests(burst, rate);
     }
 
     /**
@@ -129,6 +143,7 @@ final class Connection
         nonce = 0L;
         playerId = 0;
         sequence = 0;
+        startTime = now;
         lastSend = now;
         lastReceive = now;
         payload = transport.getMaxPayload();
@@ -138,7 +153,9 @@ final class Connection
         broken = false;
         ended = false;
         player = null;
-        chatTime = now;
+        host = false;
+        chat.reset(now);
+        requests.reset(now);
         reliableOut.reset();
         reliableIn.reset();
         unreliableOut.reset();
@@ -246,7 +263,7 @@ final class Connection
     }
 
     /**
-     * Marks the connection ended by its server.
+     * Marks the connection ended by its session: nothing received is delivered any more.
      */
     void end()
     {
@@ -254,9 +271,9 @@ final class Connection
     }
 
     /**
-     * Tells whether the server ended the connection.
+     * Tells whether the session ended the connection.
      *
-     * @return {@code true} once removed from its server.
+     * @return {@code true} from its end until the next {@link #start(Transport, NetAddress, long)}.
      */
     boolean isEnded()
     {
@@ -264,7 +281,7 @@ final class Connection
     }
 
     /**
-     * Sets the player of the connection, on a server.
+     * Sets the player of the connection, on a server, once the client answered its acceptance.
      *
      * @param value The player.
      */
@@ -276,7 +293,7 @@ final class Connection
     /**
      * Returns the player of the connection, on a server.
      *
-     * @return The player, {@code null} on a client.
+     * @return The player, {@code null} on a client and before the client answered.
      */
     PlayerInfo getPlayer()
     {
@@ -441,24 +458,24 @@ final class Connection
 
     /**
      * Takes a chat message from the rate limit of the player: a token bucket of {@value Protocol#CHAT_BURST} messages
-     * refilled at one per {@value Protocol#CHAT_INTERVAL} s, measured at the time of the last packet received, kept as
-     * the theoretical time of the next message (the generic cell rate algorithm, equivalent to the bucket).
+     * refilled at one per {@value Protocol#CHAT_INTERVAL} s, measured at the time of the last packet received.
      *
      * @return {@code true} if the message may be relayed, {@code false} if it exceeds the rate.
      */
     boolean takeChat()
     {
-        long next = chatTime;
-        if (next - lastReceive < 0L)
-        {
-            next = lastReceive;
-        }
-        final boolean taken = next + CHAT_COST - lastReceive <= CHAT_BURST;
-        if (taken)
-        {
-            chatTime = next + CHAT_COST;
-        }
-        return taken;
+        return chat.take(lastReceive);
+    }
+
+    /**
+     * Takes a name or property request from the rate limit of the player ({@link ServerConfig#getRequestBurst()} in a
+     * row, {@link ServerConfig#getRequestRate()} per second), measured at the time of the last packet received.
+     *
+     * @return {@code true} if the request may be examined, {@code false} if it exceeds the rate.
+     */
+    boolean takeRequest()
+    {
+        return requests.take(lastReceive);
     }
 
     /**
@@ -481,6 +498,18 @@ final class Connection
     boolean isSilent(long now, long timeout)
     {
         return Protocol.elapsed(now, lastReceive, timeout);
+    }
+
+    /**
+     * Checks whether the connection started at least a duration ago, whatever was received since.
+     *
+     * @param now The current time, in nanoseconds.
+     * @param duration The duration, in nanoseconds.
+     * @return {@code true} if {@code duration} elapsed since its start.
+     */
+    boolean isOlder(long now, long duration)
+    {
+        return Protocol.elapsed(now, startTime, duration);
     }
 
     /**
@@ -515,6 +544,26 @@ final class Connection
     void setName(String playerName)
     {
         name = playerName;
+    }
+
+    /**
+     * Records that the client joined through a host transport (server side).
+     *
+     * @param value {@code true} if so.
+     */
+    void setHost(boolean value)
+    {
+        host = value;
+    }
+
+    /**
+     * Tells whether the client joined through a host transport (server side).
+     *
+     * @return {@code true} if its player has the host flag.
+     */
+    boolean isHost()
+    {
+        return host;
     }
 
     /**
@@ -565,16 +614,6 @@ final class Connection
     String getName()
     {
         return name;
-    }
-
-    /**
-     * Returns the player name compared for uniqueness (server side).
-     *
-     * @return The lower-case form of the name.
-     */
-    String getKey()
-    {
-        return Names.key(name);
     }
 
     /**

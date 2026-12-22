@@ -72,7 +72,7 @@ final class SecureTokenSourceTest
                                                       time))
         {
             final EventLog log = new EventLog();
-            client.addListener(log);
+            client.addConnectionListener(log);
             client.connect();
             time.advance(SessionRig.STEP);
             server.update();

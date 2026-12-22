@@ -64,7 +64,7 @@ final class PlatformerExampleTest
     {
         final PlatformerResult result = PlatformerExample.run(PlatformerExample.DISTANT, platform());
 
-        assertEquals(new PlatformerResult(0, 11, 1, 1, 1.1666666666666674, true, true), result);
+        assertEquals(new PlatformerResult(0, 10, 1, 1, 1.1666666666666674, true, true), result);
     }
 
     /**

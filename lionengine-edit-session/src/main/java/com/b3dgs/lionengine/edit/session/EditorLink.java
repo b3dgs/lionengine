@@ -121,7 +121,7 @@ public final class EditorLink implements AutoCloseable
         final NetworkClient created = new NetworkClient(SessionProtocol.clientConfig(game, editorName, code),
                                                         transport,
                                                         time);
-        created.addListener(new Connection());
+        created.addConnectionListener(new Connection());
         created.addMessageListener(SessionMessages.PART, (id, part) -> receive(part));
         created.addMessageListener(SessionMessages.RECEIVED, (id, transfer) -> sender.received());
         created.addMessageListener(SessionMessages.APPLIED,
@@ -388,18 +388,27 @@ public final class EditorLink implements AutoCloseable
         }
 
         @Override
-        public void onConnectionChanged(ConnectionState state,
-                                        RejectReason rejectReason,
-                                        DisconnectReason disconnectReason,
-                                        String text)
+        public void onRejected(RejectReason reason, String text)
         {
-            if (state == ConnectionState.DISCONNECTED)
-            {
-                hello = null;
-                sender.clear();
-                receiver.clear();
-                listener.ended(rejectReason, disconnectReason, text);
-            }
+            clear();
+            listener.ended(reason, null, text);
+        }
+
+        @Override
+        public void onDisconnected(DisconnectReason reason, String text)
+        {
+            clear();
+            listener.ended(null, reason, text);
+        }
+
+        /**
+         * Forgets what the ended session exchanged.
+         */
+        private void clear()
+        {
+            hello = null;
+            sender.clear();
+            receiver.clear();
         }
     }
 }

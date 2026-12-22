@@ -26,8 +26,8 @@ package com.b3dgs.lionengine.network;
  * its unreliable messages are delivered in packet order when newer than the last of their stream (fragments
  * reassembled first), then its reliable messages are kept and every message in order is delivered. Each message is
  * copied into one reader of the session, which grows to the largest message delivered; delivering unreliable messages
- * allocates nothing once it has grown. Delivering stops when the session closes, even from a listener. Runtime thread;
- * not thread-safe.
+ * allocates nothing once it has grown. Delivering stops when the session closes or leaves its peer, even from a
+ * listener. Runtime thread; not thread-safe.
  * </p>
  */
 final class Channels
@@ -42,6 +42,8 @@ final class Channels
     private ChannelListener listener;
     /** {@code true} once the session closed. */
     private boolean stopped;
+    /** {@code true} once the session left the peer whose packet is delivered. */
+    private boolean cancelled;
 
     /**
      * Creates the channels of a session, without listener.
@@ -64,11 +66,39 @@ final class Channels
     }
 
     /**
+     * Returns the listener, for the tests of the package.
+     *
+     * @return The listener, or {@code null}.
+     */
+    ChannelListener getListener()
+    {
+        return listener;
+    }
+
+    /**
      * Stops delivering, when the session closes.
      */
     void stop()
     {
         stopped = true;
+    }
+
+    /**
+     * Stops delivering the current packet, when the session leaves its peer; the next packet is delivered.
+     */
+    void cancel()
+    {
+        cancelled = true;
+    }
+
+    /**
+     * Tells whether the messages of the current packet are still to be delivered.
+     *
+     * @return {@code false} once the session closed or left its peer.
+     */
+    private boolean isDelivering()
+    {
+        return !stopped && !cancelled;
     }
 
     /**
@@ -99,12 +129,13 @@ final class Channels
      */
     boolean deliver(Connection connection, int senderId, byte[] packet, long now)
     {
+        cancelled = false;
         final ReliableReceiver reliable = connection.getReliableIn();
         if (entries.hasReliable())
         {
             connection.setAckDue();
         }
-        for (int i = 0; !stopped && i < entries.size(); i++)
+        for (int i = 0; isDelivering() && i < entries.size(); i++)
         {
             if (entries.isReliable(i))
             {
@@ -120,7 +151,7 @@ final class Channels
                 deliverUnreliable(connection, senderId, i, packet, now);
             }
         }
-        while (!stopped && reliable.poll())
+        while (isDelivering() && reliable.poll())
         {
             final NetReader reader = load(reliable.getMessage(), 0, reliable.getLength());
             if (listener != null)

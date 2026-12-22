@@ -25,11 +25,11 @@ import com.b3dgs.lionengine.network.MessageListener;
  * <p>
  * A snapshot older than or as old as the one kept or the one applied last is ignored, so that a late or duplicated
  * snapshot never replaces a newer one. A snapshot whose header is malformed is remembered, so that the client world
- * fails at its next update rather than inside the session. The acknowledgement of the input frames of every snapshot
- * received is kept, the newest only (ADR-0118), and so is the input lead of the newest snapshot that carries one,
- * a late or duplicated snapshot never replacing it (ADR-0125). A snapshot of another world epoch than the one of its
- * client world is dropped whole, its acknowledgement and lead included, and counted (ADR-0130). Receiving allocates
- * nothing.
+ * leaves the server at its next update rather than inside the session (ADR-0466). The acknowledgement of the input
+ * frames of every snapshot received is kept, the newest only (ADR-0118), and so is the input lead of the newest
+ * snapshot that carries one, a late or duplicated snapshot never replacing it (ADR-0125). A snapshot of another world
+ * epoch than the one of its client world is dropped whole, its acknowledgement and lead included, and counted
+ * (ADR-0130). Receiving allocates nothing.
  * </p>
  */
 final class SnapshotInbox implements MessageListener<SnapshotMessage>
@@ -161,7 +161,7 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
     /**
      * Tells whether a malformed snapshot arrived.
      *
-     * @return {@code true} if one did.
+     * @return {@code true} if one did since the last {@link #dropped()}.
      */
     boolean isInvalid()
     {
@@ -198,11 +198,12 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
     }
 
     /**
-     * Forgets the snapshot kept without applying it: a delta whose baseline is not kept. A snapshot newer than the one
-     * applied last is kept again.
+     * Forgets the snapshot kept without applying it: a delta whose baseline is not kept, or a malformed snapshot. A
+     * snapshot newer than the one applied last is kept again.
      */
     void dropped()
     {
         pendingTick = NONE;
+        invalid = false;
     }
 }

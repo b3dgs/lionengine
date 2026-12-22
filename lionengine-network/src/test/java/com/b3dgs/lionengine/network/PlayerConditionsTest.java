@@ -199,7 +199,7 @@ final class PlayerConditionsTest
     {
         final NetworkClient client = rig.client(rig.clientConfig(name));
         final PlayerLog log = new PlayerLog();
-        client.addListener(log);
+        client.addConnectionListener(log);
         client.addPlayerListener(log);
         client.connect();
         clients.put(name, client);

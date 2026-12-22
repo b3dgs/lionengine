@@ -83,17 +83,21 @@ final class InputReplicationTest
      *
      * @param client The client.
      * @param script The script of its source, stepped with the rig, or {@code null}.
+     * @return The number of steps.
      */
-    private void settle(ReplicationRig.ClientSide client, TestInputs.Script script)
+    private int settle(ReplicationRig.ClientSide client, TestInputs.Script script)
     {
-        for (int i = 0; i < STEPS && client.replica.getFrame().getTick() == InputFrame.NO_TICK; i++)
+        int steps = 0;
+        while (steps < STEPS && client.replica.getFrame().getTick() == InputFrame.NO_TICK)
         {
             step(script);
+            steps++;
         }
         for (int i = 0; i < SETTLE; i++)
         {
             step(script);
         }
+        return steps + SETTLE;
     }
 
     /**
@@ -124,8 +128,8 @@ final class InputReplicationTest
         final TestInputs.Script script = new TestInputs.Script(11, 40, 20, 13);
         final TestInputs.Script local = new TestInputs.Script(11, 40, 20, 13);
         ann.replica.setInputSource(script.getState());
-        settle(ann, script);
-        for (int i = 0; i < SETTLE + 1; i++)
+        final int settled = settle(ann, script);
+        for (int i = 0; i < settled; i++)
         {
             local.step();
         }

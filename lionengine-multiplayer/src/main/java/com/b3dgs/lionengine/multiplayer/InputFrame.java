@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.input.ActionKind;
  * A frame declares the input action layout of the {@link ReplicationSchema} ({@link ReplicationSchema#getActions()}).
  * {@link #set(int, ActionFrame)} quantizes the action states of a step: an analog value {@code v} becomes
  * {@code q = rint(v * 32767)} ({@link #quantize(double)}, sticks in {@code [-1, 1]}, triggers in {@code [0, 1]}), read
- * back as {@code q / 32767.0} ({@link #dequantize(int)}); {@link #decode(ActionFrame)} writes the decoded states into
+ * back as {@code q / 32767.0} ({@link #getValue(Action)}); {@link #decode(ActionFrame)} writes the decoded states into
  * an {@link ActionFrame}, which drives an {@code InputState} with {@code advance(ActionFrame)}. A client simulates with
  * the decoded frame it sends, never with the raw device values, so that the server and the client see the same input.
  * </p>
@@ -81,7 +81,7 @@ public final class InputFrame
      * @return The value, in {@code [-1, 1]}.
      * @throws IllegalArgumentException If the quantized value is out of range.
      */
-    public static double dequantize(int quantized)
+    static double dequantize(int quantized)
     {
         if (quantized < -SCALE || quantized > SCALE)
         {
@@ -284,7 +284,7 @@ public final class InputFrame
      * @return The quantized value, in {@code [-32767, 32767]}.
      * @throws IllegalArgumentException If the action is {@code null}, not declared by the frame, or not analog.
      */
-    public int getQuantized(Action action)
+    int getQuantized(Action action)
     {
         return layout.readAnalog(bytes, 0, layout.slotOf(action, ActionKind.ANALOG));
     }

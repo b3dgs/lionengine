@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.multiplayer;
 
-import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Gravity;
 import com.b3dgs.lionengine.traits.Jumpable;
@@ -25,14 +24,13 @@ import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The replicated traits of the standard traits of {@code traits} and of the {@link RigidBody} of {@code dynamics},
- * each with its standard codec (REQ-MP-013, ADR-0038, ADR-0130, ADR-0257).
+ * The replicated traits of the standard traits of {@code traits}, each with its standard codec (REQ-MP-013, ADR-0038,
+ * ADR-0130, ADR-0466); those of the optional module {@code dynamics} are in {@link DynamicsCodecs}.
  *
  * <p>
  * A game adds the ones it replicates to its schema with {@link ReplicationSchemaBuilder#addTrait(ReplicatedTrait)}, in
  * its own order and among its own traits, on both sides. The ids are those of the standard traits in the object
- * definition files ({@code lionengine:transformable} to {@code lionengine:lifetime}, and
- * {@code lionengine:rigid-body}). Every codec writes each
+ * definition files ({@code lionengine:transformable} to {@code lionengine:lifetime}). Every codec writes each
  * {@code double} exactly ({@link com.b3dgs.lionengine.network.NetWriter#writeDouble(double)}, 8 bytes), so that a proxy
  * holds the server values exactly and a prediction compares exactly; a value its trait refuses, or a value its trait
  * documents as finite that is not, is refused with {@link com.b3dgs.lionengine.network.NetReader#fail()}.
@@ -72,8 +70,9 @@ import com.b3dgs.lionengine.traits.Transformable;
  * </tr>
  * <tr>
  * <td>{@link #COLLIDABLE}</td>
- * <td>size, offset, layer, mask, trigger</td>
- * <td>41</td>
+ * <td>one byte of the shape kind, the radius of a circle or the size of a box, offset, layer, mask, trigger, swept,
+ * one byte of the role</td>
+ * <td>44 (box), 36 (circle)</td>
  * <td>no</td>
  * </tr>
  * <tr>
@@ -81,14 +80,6 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <td>remaining duration</td>
  * <td>8</td>
  * <td>no</td>
- * </tr>
- * <tr>
- * <td>{@link #RIGID_BODY}</td>
- * <td>type, shape (the radius of a circle or the half extents of a box; a polygon not replicated), density, friction,
- * restitution, linear and angular damping, gravity scale, layer, mask, then one byte of flags: fixed rotation, sensor,
- * bullet, sleeping; angle, velocity, angular velocity</td>
- * <td>107 (box), 99 (circle), 91</td>
- * <td>angle, along the shorter arc</td>
  * </tr>
  * </table>
  *
@@ -126,7 +117,7 @@ public final class StandardCodecs
     public static final ReplicatedTrait<Jumpable> JUMPABLE = new ReplicatedTrait<>("lionengine:jumpable",
                                                                                    Jumpable.TYPE,
                                                                                    new JumpableCodec());
-    /** The {@link Collidable}: size, offset, layer, mask and trigger flag. */
+    /** The {@link Collidable}: shape, offset, layer, mask, trigger and swept flags, and role. */
     public static final ReplicatedTrait<Collidable> COLLIDABLE = new ReplicatedTrait<>("lionengine:collidable",
                                                                                        Collidable.TYPE,
                                                                                        new CollidableCodec());
@@ -134,13 +125,6 @@ public final class StandardCodecs
     public static final ReplicatedTrait<Lifetime> LIFETIME = new ReplicatedTrait<>("lionengine:lifetime",
                                                                                    Lifetime.TYPE,
                                                                                    new LifetimeCodec());
-    /**
-     * The {@link RigidBody} of the optional module {@code dynamics}: type, shape, material, layer, mask, flags, angle
-     * and velocities, the angle interpolated (ADR-0257).
-     */
-    public static final ReplicatedTrait<RigidBody> RIGID_BODY = new ReplicatedTrait<>("lionengine:rigid-body",
-                                                                                      RigidBody.TYPE,
-                                                                                      RigidBodyCodec.INSTANCE);
 
     /**
      * Interpolates linearly between two values, exactly at the endpoints.

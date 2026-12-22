@@ -55,10 +55,7 @@ final class JoinRequest
         writer.writeString(config.getPlayerName(), config.getPlayerName().length());
         final byte[] data = config.authData();
         writer.writeVarInt(data.length);
-        for (final byte value : data)
-        {
-            writer.writeByte(value);
-        }
+        writer.writeBytes(data, 0, data.length);
         if (writer.getSize() > size)
         {
             throw new IllegalArgumentException("Connect request larger than the maximum payload: " + writer.getSize());
@@ -115,10 +112,7 @@ final class JoinRequest
         else
         {
             authData.load(reader.getBuffer(), reader.getPosition(), length);
-            for (int i = 0; i < length; i++)
-            {
-                reader.readByte();
-            }
+            reader.skip(length);
         }
     }
 

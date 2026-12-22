@@ -95,12 +95,7 @@ public final class ReplicationExample
         final LoopbackNetwork network = new LoopbackNetwork();
         final Transport serverTransport = new ConditionedTransport(network.open(UdpTransport.DEFAULT_PORT), lan, time);
         final Arena arena = new Arena(serverTransport, time);
-        final NetworkConditions guestLan = new NetworkConditions(lan.latency(),
-                                                                 lan.jitter(),
-                                                                 lan.loss(),
-                                                                 lan.duplication(),
-                                                                 lan.reordering(),
-                                                                 lan.seed() + GUEST_SEED);
+        final NetworkConditions guestLan = lan.withSeed(lan.seed() + GUEST_SEED);
         final Guest guest = new Guest(serverTransport.getLocalAddress(),
                                       new ConditionedTransport(network.open(UdpTransport.EPHEMERAL_PORT),
                                                                guestLan,

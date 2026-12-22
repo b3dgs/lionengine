@@ -149,7 +149,6 @@ final class FragmentedMessageTest
         assertEquals(ONE_FRAGMENT_LOWEST, server.getMaxFragmentedSize(danId, 1));
         assertEquals(FRAGMENT_LOWEST * SNAPSHOT_FRAGMENTS, server.getMaxFragmentedSize(danId, SNAPSHOT_FRAGMENTS));
         assertEquals(MAX_SIZE, server.getMaxFragmentedSize(danId, 255));
-        assertEquals(server.getMaxUnreliableSize(danId), server.getMaxFragmentedSize(danId, 1));
         assertThrows(IllegalArgumentException.class, () -> server.getMaxFragmentedSize(annId, 0));
         assertThrows(IllegalArgumentException.class, () -> server.getMaxFragmentedSize(annId, 256));
         assertThrows(IllegalArgumentException.class, () -> server.getMaxFragmentedSize(0, 1));

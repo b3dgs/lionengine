@@ -254,7 +254,14 @@ final class PlayerInfoTest
                 calls.add("second joined " + player.getName());
             }
         };
-        final ConnectionListener connection = (state, reject, disconnect, text) -> calls.add("state " + state);
+        final ConnectionListener connection = new ConnectionListener()
+        {
+            @Override
+            public void onConnected()
+            {
+                calls.add("connected");
+            }
+        };
 
         assertThrows(IllegalArgumentException.class, () -> listeners.add((PlayerListener) null));
         assertThrows(IllegalArgumentException.class, () -> listeners.remove(first));
@@ -268,7 +275,7 @@ final class PlayerInfoTest
         assertThrows(IllegalArgumentException.class, () -> listeners.add(connection));
 
         listeners.post(PlayerEvent.joined(ann));
-        listeners.post(new ConnectionEvent(ConnectionState.CONNECTED, null, null, ""));
+        listeners.post(ConnectionEvent.connected());
 
         assertTrue(calls.isEmpty());
 
@@ -276,7 +283,7 @@ final class PlayerInfoTest
 
         assertEquals(List.of("first joined Ann",
                              "second joined Ann",
-                             "state CONNECTED",
+                             "connected",
                              "first left Ann",
                              "late left Ann"),
                      calls);

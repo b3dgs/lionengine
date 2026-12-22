@@ -19,13 +19,13 @@ package com.b3dgs.lionengine.multiplayer;
 /**
  * The snapshots of a client world: the newest one received, the complete form of a delta rebuilt from its baseline,
  * the snapshots applied kept as baselines, and the acknowledgement the client sends to the server (REQ-MP-006,
- * REQ-MP-008, ADR-0115, ADR-0118).
+ * REQ-MP-008, ADR-0115, ADR-0118, ADR-0466).
  *
  * <p>
  * The acknowledgement is the tick of the newest snapshot applied; it is a reset before the first snapshot applied and
  * after a delta whose baseline is not kept, which is dropped and counted, until the next snapshot applied, so that the
- * server sends a complete snapshot next. The client world sends it at every update, with its input frames. Allocates
- * nothing in steady state.
+ * server sends a complete snapshot next. The client world sends it at every update, with its input frames. A malformed
+ * snapshot is told by {@link #isInvalid()} and forgotten by {@link #drop()}. Allocates nothing in steady state.
  * </p>
  */
 final class ClientSnapshots
@@ -42,6 +42,8 @@ final class ClientSnapshots
     private SnapshotMessage taken;
     /** The deltas dropped because their baseline is not kept. */
     private int dropped;
+    /** {@code true} once the rebuilder refused a delta. */
+    private boolean invalid;
     /** The tick acknowledged, {@link PlayerBaseline#NONE} for a reset. */
     private int ack = PlayerBaseline.NONE;
 
@@ -71,13 +73,13 @@ final class ClientSnapshots
      * Returns the complete form of the newest snapshot received and not applied: the snapshot itself, or the delta
      * rebuilt from its baseline; a delta whose baseline is not kept is dropped and counted.
      *
-     * @return The snapshot to apply, then to pass to {@link #applied(int)}, or {@code null} if none.
-     * @throws IllegalStateException If a delta is invalid.
+     * @return The snapshot to apply, then to pass to {@link #applied(int)}, or {@code null} if none or if a snapshot
+     *         received is malformed ({@link #isInvalid()}).
      */
     SnapshotMessage next()
     {
         SnapshotMessage complete = null;
-        if (inbox.hasPending())
+        if (inbox.hasPending() && !inbox.isInvalid())
         {
             final SnapshotMessage pending = inbox.getPending();
             if (pending.isDelta())
@@ -91,6 +93,27 @@ final class ClientSnapshots
         }
         taken = complete;
         return complete;
+    }
+
+    /**
+     * Tells whether a snapshot received is malformed: its header, or a delta that does not match its baseline.
+     *
+     * @return {@code true} if one is, until {@link #drop()}.
+     */
+    boolean isInvalid()
+    {
+        return invalid || inbox.isInvalid();
+    }
+
+    /**
+     * Forgets the snapshot received and not applied, malformed: the acknowledgement is a reset.
+     */
+    void drop()
+    {
+        invalid = false;
+        taken = null;
+        ack = PlayerBaseline.NONE;
+        inbox.dropped();
     }
 
     /**
@@ -177,8 +200,7 @@ final class ClientSnapshots
      * Rebuilds the complete form of a delta, or drops it when its baseline is not kept.
      *
      * @param pending The delta.
-     * @return The complete form, or {@code null} if dropped.
-     * @throws IllegalStateException If the delta is invalid.
+     * @return The complete form, or {@code null} if dropped or invalid.
      */
     private SnapshotMessage rebuild(SnapshotMessage pending)
     {
@@ -196,8 +218,7 @@ final class ClientSnapshots
         }
         else
         {
-            throw new IllegalStateException("Invalid delta snapshot from the server: " + pending.getLength()
-                                            + " bytes");
+            invalid = true;
         }
         return complete;
     }

@@ -28,7 +28,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 
 /**
@@ -296,9 +295,7 @@ final class DeltaTest
         {
             writer.writeByte((byte) value);
         }
-        final NetReader reader = new NetReader(SnapshotMessage.CAPACITY);
-        reader.load(writer);
-        capture.addTrait(rank, reader, bytes.length);
+        capture.addTrait(rank, writer);
     }
 
     /**
@@ -516,7 +513,6 @@ final class DeltaTest
         final Capture source = current();
         capture.start(BASE_TICK);
         final NetWriter writer = new NetWriter(SnapshotMessage.CAPACITY);
-        final NetReader reader = new NetReader(SnapshotMessage.CAPACITY);
         for (int i = 0; i < source.getCount(); i++)
         {
             capture.addObject(source.getNetworkId(i),
@@ -533,8 +529,7 @@ final class DeltaTest
                 {
                     writer.writeByte(bytes.get(b));
                 }
-                reader.load(writer);
-                capture.addTrait(source.getRank(entry), reader, bytes.getLength());
+                capture.addTrait(source.getRank(entry), writer);
             }
         }
         return capture;
