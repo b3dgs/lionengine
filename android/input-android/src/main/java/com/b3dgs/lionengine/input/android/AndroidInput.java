@@ -50,9 +50,10 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
  * </p>
  *
  * <p>
- * Keys: the key of a keyboard maps by its Android key code to the engine key at the same position on a US layout, as on
- * the desktop (the letters, digits, function keys, arrows, editing keys, the left and right modifiers, the punctuation
- * and the numeric keypad, ADR-0351, ADR-0465); key repeat is not posted; a key without engine code (media, volume,
+ * Keys: the key of a keyboard maps by its Android key code to the engine key at the same position on a US layout,
+ * unless the keyboard layout chosen in the system maps the keys again ({@link Key}, ADR-0465): the letters, digits,
+ * function keys, arrows, editing keys, the left and right modifiers, the punctuation and the numeric keypad
+ * (ADR-0351); key repeat is not posted; a key without engine code (media, volume,
  * {@code MENU}) is passed on to the system. The back key, or the back callback from API 33, is {@link Key#BACK}, a
  * press then a release, and stays the close request of the platform unless the state this device is attached to binds
  * {@link Key#BACK}: a game that binds it plays it as a key and stops the loop itself to quit, a game that does not

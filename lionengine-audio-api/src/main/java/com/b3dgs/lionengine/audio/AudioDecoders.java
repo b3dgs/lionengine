@@ -32,9 +32,11 @@ import com.b3dgs.lionengine.resources.Resources;
  * REQ-AUDIO-003, REQ-AUDIO-006).
  *
  * <pre>
- * final AudioDecoders decoders = new AudioDecoders(); decoders.set("ogg", new OggVorbisDecoder()); final
- * ShortSoundCache effects = new ShortSoundCache(resources, decoders); final LongSoundLoader musics = new
- * LongSoundLoader(resources, decoders); </pre>
+ * final AudioDecoders decoders = new AudioDecoders();
+ * decoders.set("ogg", new OggVorbisDecoder());
+ * final ShortSoundCache effects = new ShortSoundCache(resources, decoders);
+ * final LongSoundLoader musics = new LongSoundLoader(resources, decoders);
+ * </pre>
  *
  * <p>
  * A decoder is chosen by the extension of the last segment of the key, after its last dot, compared exactly (asset

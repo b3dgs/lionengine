@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.input.Key;
  * ADR-0351).
  *
  * <p>
- * A key of a keyboard maps by its Android key code to the engine key at the same position on a US layout, as on the
- * desktop: the letters, the digits of the main row, {@code F1} to {@code F24}, the arrows (the directional keys of a
+ * A key of a keyboard maps by its Android key code to the engine key at the same position on a US layout, unless the
+ * keyboard layout chosen in the system maps the keys again (ADR-0465): the letters, the digits of the main row, {@code F1} to {@code F24}, the arrows (the directional keys of a
  * keyboard or a remote), {@code SPACE}, {@code ENTER}, {@code ESCAPE}, {@code TAB}, {@code DEL} as {@code BACKSPACE},
  * {@code FORWARD_DEL} as {@code DELETE}, {@code INSERT}, {@code MOVE_HOME}, {@code MOVE_END}, {@code PAGE_UP}, {@code
  * PAGE_DOWN}, the left and right {@code SHIFT}, {@code CTRL} and {@code ALT}, {@code MINUS} as {@link Key#MINUS},
