@@ -51,7 +51,7 @@ A plain object owned by the game, runtime thread only: `new Tween(from, to, seco
 
 - Module: `core`
 - Types: `Angles`, `EighthTurn`
-- Example: `RopeBridgeExample` (a point of a turned plank), `RasterEffectsExample` (`EighthTurn`: the swings of its camera, tide and hero)
+- Example: `RopeBridgeExample` (a point of a turned plank), `RasterEffectsExample` (the functions by eighth of a turn: the swings of its camera, tide and hero)
 - Since: 11.0.0
 
 `Angles.sin(degrees)` and `Angles.cos(degrees)` for any angle in degrees, `Angles.normalize(degrees)` in `[0, 360)` (ADR-0461), the sine and the cosine with the bits of `StrictMath` for the angle within an eighth of a turn (ADR-0471); under them, `EighthTurn.sin(radians)` and `EighthTurn.cos(radians)` for an angle of a magnitude of at most a quarter of pi (up to `0x1.921fbffffffffp-1`): the bits of `StrictMath.sin` and `cos`, without the array `StrictMath` may allocate at each call on the JDK (ADR-0292). Reduce a larger angle first by the symmetries of the circle, which is exact: a quarter turn swaps the sine and the cosine, a half turn changes their signs. A larger angle, an infinite one or a value that is not a number throws `IllegalArgumentException`. `Easing.SINE_IN_OUT` uses `EighthTurn`; the particles, the water, `LineScroll.wave`, the tracks and the wander of `Steering` use `Angles`

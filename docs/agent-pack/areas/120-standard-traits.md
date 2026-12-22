@@ -105,7 +105,7 @@ Register `world.register(Projectile.TYPE)` beside `Transformable.TYPE`, `Movable
 
 - Module: `physics`, `core`
 - Types: `BoxBuffer`, `ShapeQuery`, `Box`, `Sorts`
-- Example: `LineOfSightExample` (`BoxBuffer`), `SortsExample` (`Sorts`)
+- Example: `LineOfSightExample` (the buffer of boxes), `SortsExample` (the sort)
 - Since: 11.0.0
 
 `new BoxBuffer()` once per system, then `int count = buffer.query(shapes, area)` and `buffer.get(i)`: the buffer owns the boxes, grows and queries again when they do not fit, and never shrinks; two queries read at the same time need two buffers. `box.setBounds(minX, minY, maxX, maxY)` sets the area from its edges. `Sorts.sort(ids, count)` sorts the first `count` values of a `long[]` in place, without allocation; outside the path of a step, `Arrays.sort` is faster (REQ-PHYS-001, REQ-PERF-001, ADR-0463)
