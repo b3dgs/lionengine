@@ -50,8 +50,12 @@ final class ManualLoopDriverTest extends LoopDriverContract
         assertEquals(0.5, driver.getTimeScale());
         assertFalse(driver.isStopRequested());
 
+        assertEquals(0, driver.getLagDropCount());
+
         driver.resume();
+        driver.dropLag();
         driver.stop();
+        assertEquals(1, driver.getLagDropCount());
         assertFalse(driver.isPauseRequested());
         assertTrue(driver.isStopRequested());
     }

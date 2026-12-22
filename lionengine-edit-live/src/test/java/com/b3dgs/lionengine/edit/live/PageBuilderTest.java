@@ -79,7 +79,7 @@ final class PageBuilderTest
         inner.real("range").min(0.0).orRange().description("Range.").defaultValue(List.of(1.0, 2.0));
         inner.choice("mode", "A", "B").description("Mode.").defaultValue("A");
         final Schema schema = new Schema();
-        schema.object(GROUP, inner).description("Group.").defaultValue(null);
+        schema.object(GROUP, inner).description("Group.").optional();
         schema.bool("flags").list().minCount(2).maxCount(2).description("Flags.").defaultValue(List.of(true, false));
         schema.text("text").description("Text.").defaultValue("");
         schema.resourceKey("key").description("Key.").optional();

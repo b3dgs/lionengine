@@ -52,10 +52,4 @@ final class EmptyScene implements Scene
     {
         // Nothing to exit.
     }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing to dispose.
-    }
 }

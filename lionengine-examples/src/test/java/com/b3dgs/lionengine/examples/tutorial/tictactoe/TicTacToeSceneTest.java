@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.examples.tutorial.tictactoe;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Canvas;
@@ -265,7 +266,7 @@ final class TicTacToeSceneTest
 
         game.scenes().clear();
 
-        assertFalse(game.scenes().hasActive());
+        assertNull(game.scenes().getActive());
         assertFalse(backend.isAlive(background));
     }
 }

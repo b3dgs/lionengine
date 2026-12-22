@@ -228,7 +228,13 @@ public final class Schema
         {
             throw new IllegalArgumentException("Schema of object " + name + " must not be null");
         }
-        return new ParameterBuilder<>(this, name, Parameter.Type.OBJECT, Configuration::nested, null, schema, null);
+        return new ParameterBuilder<>(this,
+                                      name,
+                                      Parameter.Type.OBJECT,
+                                      Configuration::nested,
+                                      List.of(),
+                                      schema,
+                                      null);
     }
 
     /**

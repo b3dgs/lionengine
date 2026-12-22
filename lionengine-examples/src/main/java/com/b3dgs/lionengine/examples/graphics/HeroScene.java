@@ -125,16 +125,16 @@ final class HeroScene implements Scene
     @Override
     public void exit()
     {
-        sheets.release();
-        signImage.release();
+        if (sheets != null)
+        {
+            sheets.release();
+        }
+        if (signImage != null)
+        {
+            signImage.release();
+        }
     }
     // #endregion sprite-release
-
-    @Override
-    public void dispose()
-    {
-        // The images were released on exit.
-    }
 
     /**
      * Returns the number of update steps.

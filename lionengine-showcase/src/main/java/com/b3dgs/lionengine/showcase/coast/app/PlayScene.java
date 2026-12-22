@@ -235,12 +235,6 @@ final class PlayScene implements Scene
         game.setTimeScale(1.0);
     }
 
-    @Override
-    public void dispose()
-    {
-        // Nothing to release: the images belong to the game.
-    }
-
     /**
      * Returns the rules of the run, for the tests.
      *

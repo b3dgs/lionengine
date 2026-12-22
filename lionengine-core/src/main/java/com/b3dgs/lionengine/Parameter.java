@@ -44,12 +44,12 @@ import java.util.Set;
  * <p>
  * {@link #read(Configuration)} gives the value of the member, or the default when it is missing; the primitive reads
  * ({@link #readInt(Configuration)}, {@link #readLong(Configuration)}, {@link #readDouble(Configuration)},
- * {@link #readBoolean(Configuration)}) give the same without boxing. A missing required member, a member of the wrong
- * type, a value outside the range, not in the list of a choice, or not of the form of a registry id or a color, is
- * refused with a {@link DefinitionException} located at the value (at the object for a missing member) and naming the
- * parameter and the registry id, as {@link Configuration} does (REQ-DEF-002). The member is marked as read, so that
- * {@link Configuration#checkAllRead()} still refuses the members no parameter read, except
- * {@link Configuration#COMMENT}.
+ * {@link #readBoolean(Configuration)}) give the same value as a primitive, and refuse a missing member without
+ * default. A missing required member, a member of the wrong type, a value outside the range, not in the list of a
+ * choice, or not of the form of a registry id or a color, is refused with a {@link DefinitionException} located at the
+ * value (at the object for a missing member) and naming the parameter and the registry id, as {@link Configuration}
+ * does (REQ-DEF-002). The member is marked as read, so that {@link Configuration#checkAllRead()} still refuses the
+ * members no parameter read, except {@link Configuration#COMMENT}.
  * </p>
  *
  * <p>
@@ -157,7 +157,7 @@ public final class Parameter<T>
     static String toRegistryId(Configuration configuration, JsonValue value, String name)
     {
         final String text = configuration.toText(value, name);
-        if (!Registry.isValidId(text))
+        if (!RegistryIds.isValid(text))
         {
             throw configuration.createError(value, name, ERROR_REGISTRY_ID + text);
         }
@@ -282,7 +282,7 @@ public final class Parameter<T>
     }
 
     /**
-     * Reads the value of an {@link Type#INTEGER} or {@link Type#COLOR} parameter, without boxing.
+     * Reads the value of an {@link Type#INTEGER} or {@link Type#COLOR} parameter as a primitive.
      *
      * @param configuration The configuration of the object holding the member (never {@code null}).
      * @return The value, or the default when the member is missing.
@@ -294,31 +294,11 @@ public final class Parameter<T>
     public int readInt(Configuration configuration)
     {
         checkPrimitive(type == Type.INTEGER || type == Type.COLOR);
-        final JsonValue value = member(configuration);
-        final int result;
-        if (value == null)
-        {
-            result = ((Number) checkDefault()).intValue();
-        }
-        else if (type == Type.COLOR)
-        {
-            result = ColorText.toColor(configuration, value, name);
-            ValueChecks.checkOpaque(this, configuration, value, name);
-        }
-        else
-        {
-            result = configuration.toInt(value, name);
-            ValueChecks.checkRange(this, configuration, value, result, name);
-            if (notBelow != null)
-            {
-                ValueChecks.checkNotBelow(this, configuration, value, Integer.valueOf(result));
-            }
-        }
-        return result;
+        return ((Number) readPresent(configuration)).intValue();
     }
 
     /**
-     * Reads the value of a {@link Type#LONG} parameter, without boxing.
+     * Reads the value of a {@link Type#LONG} parameter as a primitive.
      *
      * @param configuration The configuration of the object holding the member (never {@code null}).
      * @return The value, or the default when the member is missing.
@@ -330,26 +310,11 @@ public final class Parameter<T>
     public long readLong(Configuration configuration)
     {
         checkPrimitive(type == Type.LONG);
-        final JsonValue value = member(configuration);
-        final long result;
-        if (value == null)
-        {
-            result = ((Number) checkDefault()).longValue();
-        }
-        else
-        {
-            result = configuration.toLong(value, name);
-            ValueChecks.checkRange(this, configuration, value, result, name);
-            if (notBelow != null)
-            {
-                ValueChecks.checkNotBelow(this, configuration, value, Long.valueOf(result));
-            }
-        }
-        return result;
+        return ((Number) readPresent(configuration)).longValue();
     }
 
     /**
-     * Reads the value of a {@link Type#REAL} parameter, without boxing.
+     * Reads the value of a {@link Type#REAL} parameter as a primitive.
      *
      * @param configuration The configuration of the object holding the member (never {@code null}).
      * @return The value, or the default when the member is missing.
@@ -361,26 +326,11 @@ public final class Parameter<T>
     public double readDouble(Configuration configuration)
     {
         checkPrimitive(type == Type.REAL);
-        final JsonValue value = member(configuration);
-        final double result;
-        if (value == null)
-        {
-            result = ((Number) checkDefault()).doubleValue();
-        }
-        else
-        {
-            result = configuration.toDouble(value, name);
-            ValueChecks.checkRange(this, configuration, value, result, name);
-            if (notBelow != null)
-            {
-                ValueChecks.checkNotBelow(this, configuration, value, Double.valueOf(result));
-            }
-        }
-        return result;
+        return ((Number) readPresent(configuration)).doubleValue();
     }
 
     /**
-     * Reads the value of a {@link Type#BOOLEAN} parameter, without boxing.
+     * Reads the value of a {@link Type#BOOLEAN} parameter as a primitive.
      *
      * @param configuration The configuration of the object holding the member (never {@code null}).
      * @return The value, or the default when the member is missing.
@@ -392,17 +342,7 @@ public final class Parameter<T>
     public boolean readBoolean(Configuration configuration)
     {
         checkPrimitive(type == Type.BOOLEAN);
-        final JsonValue value = member(configuration);
-        final boolean result;
-        if (value == null)
-        {
-            result = ((Boolean) checkDefault()).booleanValue();
-        }
-        else
-        {
-            result = configuration.toBoolean(value, name);
-        }
-        return result;
+        return ((Boolean) readPresent(configuration)).booleanValue();
     }
 
     /**
@@ -543,9 +483,9 @@ public final class Parameter<T>
     }
 
     /**
-     * Returns the key of a map: its type, {@link Type#TEXT} (any text), {@link Type#REGISTRY_ID} or
-     * {@link Type#CHOICE} with its accepted keys ({@link #getChoices()} of the key). It is required, has the name of
-     * the map and no description (ADR-0338).
+     * Returns the key of a map: its type, {@link Type#TEXT} (any text), {@link Type#REGISTRY_ID}, {@link Type#CHOICE}
+     * with its accepted keys ({@link #getChoices()} of the key) or {@link Type#COLOR} (ADR-0339). It is required, has
+     * the name of the map and no description (ADR-0338).
      *
      * @return The key, {@code null} for another type.
      */
@@ -971,7 +911,7 @@ public final class Parameter<T>
     private String describeKeyError(String text)
     {
         String error = null;
-        if (type == Type.REGISTRY_ID && !Registry.isValidId(text))
+        if (type == Type.REGISTRY_ID && !RegistryIds.isValid(text))
         {
             error = ERROR_KEY + text + EXPECTED_REGISTRY_ID;
         }
@@ -987,18 +927,22 @@ public final class Parameter<T>
     }
 
     /**
-     * Returns the default, for a primitive read of a missing member.
+     * Reads the value for a primitive read, which has no form for the absence of a value.
      *
-     * @return The default.
-     * @throws IllegalStateException If the parameter has no default.
+     * @param configuration The configuration of the object holding the member.
+     * @return The value, or the default when the member is missing (never {@code null}).
+     * @throws IllegalArgumentException If the configuration is {@code null}.
+     * @throws IllegalStateException If the member is missing and the parameter has no default.
+     * @throws DefinitionException If the member is required and missing, of the wrong type or invalid.
      */
-    private T checkDefault()
+    private T readPresent(Configuration configuration)
     {
-        if (defaultValue == null)
+        final T result = read(configuration);
+        if (result == null)
         {
             throw new IllegalStateException(ERROR_NO_DEFAULT + name);
         }
-        return defaultValue;
+        return result;
     }
 
     /**
@@ -1009,70 +953,66 @@ public final class Parameter<T>
     public enum Type
     {
         /** A JSON integer in the {@code int} range, read as an {@link Integer}. */
-        INTEGER(true, false),
+        INTEGER(true),
         /** A JSON integer, read as a {@link Long}. */
-        LONG(true, false),
+        LONG(true),
         /** A JSON number, an integer being converted, read as a {@link Double}. */
-        REAL(true, false),
+        REAL(true),
         /** A JSON boolean, read as a {@link Boolean}. */
-        BOOLEAN(false, false),
+        BOOLEAN(false),
         /** Any JSON string, read as a {@link String}. */
-        TEXT(false, true),
+        TEXT(false),
         /** A JSON string among the values of the parameter, read as a {@link String}. */
-        CHOICE(false, true),
+        CHOICE(false),
         /** A JSON string naming a resource, read as a {@link String} and resolved by the caller. */
-        RESOURCE_KEY(false, true),
+        RESOURCE_KEY(false),
         /** A JSON string {@code namespace:name} (REQ-DEF-003), read as a {@link String}. */
-        REGISTRY_ID(false, true),
+        REGISTRY_ID(false),
         /** A JSON string {@code #RRGGBB} or {@code #AARRGGBB}, read packed {@code 0xAARRGGBB} as an {@link Integer}. */
-        COLOR(false, false),
+        COLOR(false),
         /**
          * A JSON object whose members are the parameters of another schema, read as its {@link Configuration}; or a
          * registered object, whose schema the registry of its key gives.
          */
-        OBJECT(false, true),
+        OBJECT(false),
         /** A JSON array of values of one type, read as an unmodifiable {@link List}. */
-        LIST(false, true),
+        LIST(false),
         /**
          * A JSON object whose keys are data, of one kind, and whose values are of one type, read as an unmodifiable
          * {@link Map} in file order (ADR-0338).
          */
-        MAP(false, true),
+        MAP(false),
         /**
          * A JSON number, or an array of two numbers {@code [min, max]} with {@code min <= max}, read as an unmodifiable
          * {@link List} of the minimum and the maximum, a number giving it twice; the unit, range and step of its
          * {@link Parameter#getElement()} apply to both (ADR-0339).
          */
-        RANGE(false, true),
+        RANGE(false),
         /**
          * A JSON value of one of the forms of the parameter ({@link Parameter#getForms()}), each a parameter of another
          * type told apart by the JSON kind of the value, read by its form; {@link Parameter#formOf(Object)} tells the
          * form of a value read (ADR-0340).
          */
-        UNION(false, true),
+        UNION(false),
         /**
          * Any JSON value (an object, an array, a number, a boolean, a text or {@code null}), read as the
          * {@link JsonValue} written, with no constraint on its content; the members of an object or an array value are
          * not checked by {@link Configuration#checkAllRead()}, the parameter reading the value whole. No default
          * (ADR-0346).
          */
-        VALUE(false, true);
+        VALUE(false);
 
         /** Whether the type is a number with a unit, a range and a step. */
         private final boolean number;
-        /** Whether an optional parameter of the type may have no default. */
-        private final boolean nullable;
 
         /**
          * Creates a type.
          *
          * @param number {@code true} for a number with a unit, a range and a step.
-         * @param nullable {@code true} if an optional parameter of the type may have no default.
          */
-        Type(boolean number, boolean nullable)
+        Type(boolean number)
         {
             this.number = number;
-            this.nullable = nullable;
         }
 
         /**
@@ -1083,16 +1023,6 @@ public final class Parameter<T>
         boolean isNumber()
         {
             return number;
-        }
-
-        /**
-         * Tells whether an optional parameter of the type may have no default.
-         *
-         * @return {@code true} if the default may be {@code null}.
-         */
-        boolean isNullable()
-        {
-            return nullable;
         }
     }
 }

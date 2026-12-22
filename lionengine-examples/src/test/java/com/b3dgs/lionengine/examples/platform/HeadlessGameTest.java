@@ -93,7 +93,7 @@ final class HeadlessGameTest
     /**
      * The game updates while in the foreground, only renders in the background, is told when it goes to the background
      * and comes back (a {@code LifecycleListener}, ADR-0146), and stops when the player confirms the close; the level
-     * is then exited and disposed.
+     * is then exited.
      */
     @Test
     void testLifecycle()
@@ -137,7 +137,7 @@ final class HeadlessGameTest
         assertEquals(LoopState.STOPPED, loop.getState());
 
         scenes.clear();
-        assertTrue(level.disposed);
+        assertTrue(level.exited);
         assertEquals(123, level.renders);
     }
 
@@ -166,8 +166,8 @@ final class HeadlessGameTest
         private int updates;
         /** Number of renders. */
         private int renders;
-        /** {@code true} once disposed. */
-        private boolean disposed;
+        /** {@code true} once exited. */
+        private boolean exited;
 
         /**
          * Creates the level.
@@ -198,13 +198,8 @@ final class HeadlessGameTest
         @Override
         public void exit()
         {
-            // The level would stop its sounds here.
-        }
-
-        @Override
-        public void dispose()
-        {
-            disposed = true;
+            // The level would stop its sounds and release its content here.
+            exited = true;
         }
     }
 }

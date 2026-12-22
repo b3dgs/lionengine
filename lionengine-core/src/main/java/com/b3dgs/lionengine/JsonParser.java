@@ -88,8 +88,6 @@ final class JsonParser
     private static final int DECIMAL_RADIX = 10;
     /** Radix of Unicode escapes. */
     private static final int HEX_RADIX = 16;
-    /** Value of the hexadecimal digit {@code a}. */
-    private static final int HEX_LETTER_VALUE = 10;
     /** Number of digits of a Unicode escape. */
     private static final int UNICODE_ESCAPE_DIGITS = 4;
     /** Escape letters, in the order of {@link #UNESCAPED}. */
@@ -131,30 +129,6 @@ final class JsonParser
             description = String.format(Locale.ROOT, CODE_POINT, Integer.valueOf(c));
         }
         return description;
-    }
-
-    /**
-     * Returns the value of a hexadecimal digit.
-     *
-     * @param c The character.
-     * @return The value in {@code [0, 15]}, {@code -1} if the character is not an ASCII hexadecimal digit.
-     */
-    private static int hexValue(char c)
-    {
-        int value = -1;
-        if (JsonPath.isDigit(c))
-        {
-            value = c - '0';
-        }
-        else if (c >= 'a' && c <= 'f')
-        {
-            value = c - 'a' + HEX_LETTER_VALUE;
-        }
-        else if (c >= 'A' && c <= 'F')
-        {
-            value = c - 'A' + HEX_LETTER_VALUE;
-        }
-        return value;
     }
 
     /** Source of the document. */
@@ -596,7 +570,7 @@ final class JsonParser
         int value = 0;
         for (int i = 0; i < UNICODE_ESCAPE_DIGITS; i++)
         {
-            final int digit = hexValue(chars[position]);
+            final int digit = JsonPath.hexValue(chars[position]);
             if (digit < 0)
             {
                 throw errorAt(ERROR_UNICODE_ESCAPE, escapeColumn);

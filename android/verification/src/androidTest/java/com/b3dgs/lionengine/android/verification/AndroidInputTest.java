@@ -1084,6 +1084,12 @@ public final class AndroidInputTest
         }
 
         @Override
+        public void dropLag()
+        {
+            // Nothing runs.
+        }
+
+        @Override
         public void stop()
         {
             stopped.set(true);

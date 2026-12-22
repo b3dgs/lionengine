@@ -152,8 +152,8 @@ public final class Hero
      */
     void hit(double knockTime, double safeTime)
     {
-        knock.start(knockTime, false);
-        safe.start(safeTime, false);
+        knock.start(knockTime);
+        safe.start(safeTime);
     }
 
     /**

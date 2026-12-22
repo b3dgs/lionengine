@@ -67,7 +67,7 @@ final class SheetAnimations
                                                                     .sameCount(FRAMES)
                                                                     .description("Duration of each frame, one per"
                                                                                  + " frame, positive.")
-                                                                    .defaultValue(null);
+                                                                    .optional();
     /** The loop mode. */
     static final Parameter<String> LOOP = ANIMATION.choice("loop", loops())
                                                    .description("What follows the last frame.")

@@ -102,6 +102,24 @@ final class LoopConfigTest
     }
 
     /**
+     * Another update rate (ADR-0458) keeps the other values; a rate outside its range, or whose step is longer than the
+     * lag cap kept, is refused.
+     */
+    @Test
+    void testUpdateRate()
+    {
+        final LoopConfig config = new LoopConfig(100, 0.5, 2.0, 0.001, 16, 30).withUpdateRate(50);
+
+        assertEquals(new LoopConfig(50, 0.5, 2.0, 0.001, 16, 30), config);
+        assertEquals(20_000_000L, config.stepNanos());
+        assertEquals(LoopConfig.DEFAULT, LoopConfig.DEFAULT.withUpdateRate(50).withUpdateRate(60));
+        assertEquals(4, LoopConfig.DEFAULT.withUpdateRate(4).updateRate());
+        assertThrows(IllegalArgumentException.class, () -> LoopConfig.DEFAULT.withUpdateRate(3));
+        assertThrows(IllegalArgumentException.class, () -> LoopConfig.DEFAULT.withUpdateRate(0));
+        assertThrows(IllegalArgumentException.class, () -> LoopConfig.DEFAULT.withUpdateRate(1001));
+    }
+
+    /**
      * The step is {@code round(1e9 / rate)} nanoseconds.
      */
     @Test

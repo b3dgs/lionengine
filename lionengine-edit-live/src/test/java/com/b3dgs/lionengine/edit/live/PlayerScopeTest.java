@@ -102,7 +102,7 @@ final class PlayerScopeTest
         SCHEMA.choice("format", FORMAT).description("Kind.").required();
         SCHEMA.integer("version").description("Version.").min(1).required();
         SCHEMA.real("speed").description("Speed.").playerEditable("tuning.speed").defaultValue(Double.valueOf(1.0));
-        SCHEMA.object("size", SIZE).description("Size.").defaultValue(null);
+        SCHEMA.object("size", SIZE).description("Size.").optional();
         SCHEMA.object("items", ITEM).list().description("Items.").defaultValue(List.of());
         SCHEMA.integer("secret").description("Secret.").defaultValue(Integer.valueOf(0));
         SCHEMA.close();

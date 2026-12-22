@@ -72,6 +72,8 @@ public final class ParameterBuilder<T>
     static final String ERROR_RANGE = "Minimum above the maximum: ";
     /** Error start: an invalid default. */
     static final String ERROR_DEFAULT = "Invalid default of ";
+    /** Error end: a {@code null} default. */
+    static final String ERROR_NO_NULL = ": null, use optional()";
     /** Error start: a key kind of a map that is not text, registry id or choice, or its keys misplaced. */
     static final String ERROR_KEY_KIND = "Invalid key kind ";
     /** Error start: a registered object outside a map keyed by registry ids. */
@@ -648,17 +650,17 @@ public final class ParameterBuilder<T>
      * Ends the declaration of an optional parameter: a missing member gives the default.
      *
      * <p>
-     * A number, a boolean and a color have a default; a text, a choice, a resource key, a registry id, a list and a
-     * map may have none ({@code null}): a missing member then gives {@code null}. A nested object and a free value
-     * (ADR-0346) have none. A union may have none, or a value of one of its forms other than an object (ADR-0340). A
-     * list or map default is kept as given: give an immutable one, such as {@code List.of()} or {@code Map.of()}; the
-     * default of a list or a map of objects or of free values is empty or {@code null}.
+     * An optional parameter without default is declared by {@link #optional()}, for every type: {@code null} is refused
+     * here (ADR-0458). A nested object and a free value (ADR-0346) have no default. The default of a union is a value
+     * of one of its forms other than an object (ADR-0340). A list or map default is kept as given: give an immutable
+     * one, such as {@code List.of()} or {@code Map.of()}; the default of a list or a map of objects or of free values
+     * is empty.
      * </p>
      *
-     * @param value The default, in the unit of the parameter.
+     * @param value The default, in the unit of the parameter (never {@code null}).
      * @return The parameter, added to its schema.
-     * @throws IllegalArgumentException If the default is invalid for the type, or the name is already declared in the
-     *             schema.
+     * @throws IllegalArgumentException If the default is {@code null} or invalid for the type, or the name is already
+     *             declared in the schema.
      * @throws IllegalStateException If the declaration ended, has no description, the schema is closed, or this is a
      *             registered object (the value of a map only).
      */
@@ -728,16 +730,16 @@ public final class ParameterBuilder<T>
      * Checks a default for the type.
      *
      * @param value The default.
-     * @throws IllegalArgumentException If the default is invalid for the type.
+     * @throws IllegalArgumentException If the default is {@code null} or invalid for the type.
      */
     private void checkDefault(T value)
     {
-        final boolean valid;
         if (value == null)
         {
-            valid = type.isNullable();
+            throw new IllegalArgumentException(ERROR_DEFAULT + name + ERROR_NO_NULL);
         }
-        else if (!hasDefault(type))
+        final boolean valid;
+        if (!hasDefault(type))
         {
             valid = false;
         }
@@ -768,7 +770,7 @@ public final class ParameterBuilder<T>
     }
 
     /**
-     * Tells whether a type has a default other than {@code null}: a nested object and a free value have none.
+     * Tells whether a type has a default: a nested object and a free value have none.
      *
      * @param valueType The type.
      * @return {@code true} if a value of the type may be a default.

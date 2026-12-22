@@ -77,7 +77,7 @@ final class TilesetSchema
                                                                     .description("Duration of each frame, one per"
                                                                                  + " frame, positive, over"
                                                                                  + " frameDuration.")
-                                                                    .defaultValue(null);
+                                                                    .optional();
     /** The loop mode of an animation. */
     static final Parameter<String> LOOP = ANIMATION.choice("loop", loops())
                                                    .description("What follows the last frame.")

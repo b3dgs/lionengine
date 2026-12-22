@@ -222,7 +222,7 @@ public final class Round implements CollisionListener
     {
         power.stop();
         scatter = true;
-        phase.start(Tuning.SCATTER_TIME, false);
+        phase.start(Tuning.SCATTER_TIME);
         caught = World.NO_OBJECT;
         final Difficulty difficulty = options.difficulty();
         final double speed = isReverse() ? Tuning.AI_EATER_SPEED * difficulty.getSpeed() : Tuning.EATER_SPEED;
@@ -241,7 +241,7 @@ public final class Round implements CollisionListener
         state = next;
         if (duration > 0.0)
         {
-            clock.start(duration, false);
+            clock.start(duration);
         }
         else
         {
@@ -307,7 +307,7 @@ public final class Round implements CollisionListener
         if (phase.update(stepSeconds) > 0)
         {
             scatter = !scatter;
-            phase.start(scatter ? Tuning.SCATTER_TIME : Tuning.CHASE_TIME, false);
+            phase.start(scatter ? Tuning.SCATTER_TIME : Tuning.CHASE_TIME);
             // The hunting jellies keep their mode: they turn back, and choose their way again.
             cast.switchHunters(HunterMode.ACTIVE, HunterMode.ACTIVE);
         }
@@ -402,7 +402,7 @@ public final class Round implements CollisionListener
      */
     private void powerUp()
     {
-        power.start(Math.max(Tuning.MIN_POWER_TIME, Tuning.POWER_TIME - Tuning.POWER_LOSS * (level - 1)), false);
+        power.start(Math.max(Tuning.MIN_POWER_TIME, Tuning.POWER_TIME - Tuning.POWER_LOSS * (level - 1)));
         for (int i = 0; i < cast.getEaterQuery().getCount(); i++)
         {
             cast.getEaters().get(cast.getEaterQuery().getId(i)).setChain(0);

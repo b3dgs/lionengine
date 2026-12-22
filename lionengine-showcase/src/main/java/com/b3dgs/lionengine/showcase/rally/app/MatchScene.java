@@ -139,7 +139,7 @@ final class MatchScene implements Scene
         {
             if (settings.getMode().isDemo())
             {
-                restart.start(DEMO_RESTART, false);
+                restart.start(DEMO_RESTART);
             }
             final int color = match.getWinner() == Match.FIRST ? Palette.CYAN : Palette.MAGENTA;
             court.impact(Court.END_SHAKE, Court.END_EFFECT, color);
@@ -237,12 +237,6 @@ final class MatchScene implements Scene
     {
         // The match holds nothing else of its own: the images belong to the game.
         game.setCursorVisible(true);
-    }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing to release.
     }
 
     /**

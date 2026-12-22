@@ -193,6 +193,5 @@ final class DesertRunTest
         assertTrue(before < DesertRun.WIDTH + DesertRun.CELL_WIDTH / 2.0);
         assertEquals(before + DesertRun.SPEED - DesertRun.WIDTH - DesertRun.CELL_WIDTH, desert.getX(), 1e-9);
         desert.exit();
-        desert.dispose();
     }
 }

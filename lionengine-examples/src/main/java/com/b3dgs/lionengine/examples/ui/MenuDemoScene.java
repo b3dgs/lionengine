@@ -285,16 +285,22 @@ public final class MenuDemoScene implements Scene
     @Override
     public void exit()
     {
-        dialog.close();
-        menus.close();
-        backdrop.release();
-        sheets.release();
-    }
-
-    @Override
-    public void dispose()
-    {
-        // The images were released on exit.
+        if (dialog != null)
+        {
+            dialog.close();
+        }
+        if (menus != null)
+        {
+            menus.close();
+        }
+        if (backdrop != null)
+        {
+            backdrop.release();
+        }
+        if (sheets != null)
+        {
+            sheets.release();
+        }
     }
 
     /**

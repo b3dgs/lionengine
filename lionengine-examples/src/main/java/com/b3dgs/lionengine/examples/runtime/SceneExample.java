@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * <p>
  * The game creates each scene instance and requests the switch with {@link SceneManager#switchTo(Scene)} from the
  * running scene; the switch applies at the next frame boundary. The manager is given to the loop as both callbacks.
- * Once the loop has stopped, {@link SceneManager#clear()} exits and disposes the last scene. As in
+ * Once the loop has stopped, {@link SceneManager#clear()} exits the last scene. As in
  * {@link GameLoopExample}, the example drives the loop itself with a simulated clock, one 60 Hz display frame per
  * iteration, so it runs instantly and always gives the same result.
  * </p>
@@ -191,12 +191,6 @@ public final class SceneExample
         public void exit()
         {
             game.note(name, "exit");
-        }
-
-        @Override
-        public void dispose()
-        {
-            game.note(name, "dispose");
         }
     }
     // #endregion scene-lifecycle

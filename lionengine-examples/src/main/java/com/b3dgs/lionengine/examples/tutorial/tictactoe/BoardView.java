@@ -233,11 +233,14 @@ public final class BoardView
 
     // #region view-release
     /**
-     * Releases the images. The view can be loaded again afterwards.
+     * Releases the images loaded. The view can be loaded again afterwards.
      */
     public void release()
     {
-        sheets.release();
+        if (sheets != null)
+        {
+            sheets.release();
+        }
     }
     // #endregion view-release
 

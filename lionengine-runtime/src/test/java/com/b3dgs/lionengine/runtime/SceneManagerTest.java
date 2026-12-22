@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.runtime;
 
-import static com.b3dgs.lionengine.runtime.RecordingScene.DISPOSE;
 import static com.b3dgs.lionengine.runtime.RecordingScene.ENTER;
 import static com.b3dgs.lionengine.runtime.RecordingScene.EXIT;
 import static com.b3dgs.lionengine.runtime.RecordingScene.RENDER;
@@ -87,9 +86,8 @@ final class SceneManagerTest
     {
         frame(2);
 
-        assertFalse(manager.hasActive());
         assertNull(manager.getActive());
-        assertFalse(manager.isSwitchPending());
+        assertFalse(manager.isChangePending());
     }
 
     /**
@@ -100,15 +98,14 @@ final class SceneManagerTest
     void testFirstScene()
     {
         assertTrue(manager.switchTo(first));
-        assertTrue(manager.isSwitchPending());
-        assertFalse(manager.hasActive());
+        assertTrue(manager.isChangePending());
+        assertNull(manager.getActive());
 
         frame(1);
 
         assertEquals(List.of(first.entry(ENTER), first.entry(UPDATE), first.entry(RENDER)), calls);
-        assertTrue(manager.hasActive());
         assertSame(first, manager.getActive());
-        assertFalse(manager.isSwitchPending());
+        assertFalse(manager.isChangePending());
     }
 
     /**
@@ -127,7 +124,7 @@ final class SceneManagerTest
 
     /**
      * A switch requested during an update applies after the render of the frame: the other steps of the frame still
-     * update the current scene; then the current scene is exited and disposed before the next one is entered.
+     * update the current scene; then the current scene is exited before the next one is entered.
      */
     @Test
     void testSwitchAtFrameBoundary()
@@ -140,13 +137,12 @@ final class SceneManagerTest
         assertEquals(List.of(first.entry(UPDATE), first.entry(UPDATE), first.entry(UPDATE), first.entry(RENDER)),
                      calls);
         assertSame(first, manager.getActive());
-        assertTrue(manager.isSwitchPending());
+        assertTrue(manager.isChangePending());
 
         calls.clear();
         frame(1);
 
         assertEquals(List.of(first.entry(EXIT),
-                             first.entry(DISPOSE),
                              second.entry(ENTER),
                              second.entry(UPDATE),
                              second.entry(RENDER)),
@@ -168,7 +164,6 @@ final class SceneManagerTest
 
         assertEquals(List.of(first.entry(RENDER),
                              first.entry(EXIT),
-                             first.entry(DISPOSE),
                              second.entry(ENTER),
                              second.entry(RENDER)),
                      calls);
@@ -205,7 +200,7 @@ final class SceneManagerTest
         frame(1);
 
         assertSame(second, manager.getActive());
-        assertTrue(manager.isSwitchPending());
+        assertTrue(manager.isChangePending());
 
         frame(1);
 
@@ -223,12 +218,11 @@ final class SceneManagerTest
 
         assertThrows(IllegalArgumentException.class, () -> manager.switchTo(null));
         assertThrows(IllegalArgumentException.class, () -> manager.switchTo(first));
-        assertFalse(manager.isSwitchPending());
+        assertFalse(manager.isChangePending());
     }
 
     /**
-     * Clear exits and disposes the active scene, cancels the pending switch, is idempotent and leaves the manager
-     * usable.
+     * Clear exits the active scene, cancels the pending switch, is idempotent and leaves the manager usable.
      */
     @Test
     void testClear()
@@ -240,9 +234,9 @@ final class SceneManagerTest
         manager.clear();
         frame(1);
 
-        assertEquals(List.of(first.entry(EXIT), first.entry(DISPOSE)), calls);
-        assertFalse(manager.hasActive());
-        assertFalse(manager.isSwitchPending());
+        assertEquals(List.of(first.entry(EXIT)), calls);
+        assertNull(manager.getActive());
+        assertFalse(manager.isChangePending());
 
         manager.switchTo(third);
         frame(1);
@@ -275,7 +269,8 @@ final class SceneManagerTest
     }
 
     /**
-     * A scene whose enter throws is disposed, not exited, and the manager has no active scene (ADR-0052).
+     * A scene whose enter throws is exited once, to release what it acquired, and the manager has no active scene
+     * (ADR-0458).
      */
     @Test
     void testEnterFailure()
@@ -288,13 +283,13 @@ final class SceneManagerTest
         manager.render(ALPHA, STEP);
         manager.clear();
 
-        assertEquals(List.of(first.entry(EXIT), first.entry(DISPOSE), second.entry(ENTER), second.entry(DISPOSE)),
+        assertEquals(List.of(first.entry(EXIT), second.entry(ENTER), second.entry(EXIT)),
                      calls);
-        assertFalse(manager.hasActive());
+        assertNull(manager.getActive());
     }
 
     /**
-     * A scene whose exit throws is still disposed, and the next scene is not entered (ADR-0052).
+     * A scene whose exit throws leaves the stack, and the next scene is not entered.
      */
     @Test
     void testExitFailure()
@@ -306,13 +301,13 @@ final class SceneManagerTest
         assertThrows(IllegalStateException.class, () -> manager.update(STEP));
         manager.clear();
 
-        assertEquals(List.of(first.entry(EXIT), first.entry(DISPOSE)), calls);
-        assertFalse(manager.hasActive());
-        assertFalse(manager.isSwitchPending());
+        assertEquals(List.of(first.entry(EXIT)), calls);
+        assertNull(manager.getActive());
+        assertFalse(manager.isChangePending());
     }
 
     /**
-     * A scene whose update throws stays active: clearing the manager exits and disposes it.
+     * A scene whose update throws stays active: clearing the manager exits it.
      */
     @Test
     void testUpdateFailure()
@@ -323,11 +318,11 @@ final class SceneManagerTest
         assertThrows(IllegalStateException.class, () -> manager.update(STEP));
         manager.clear();
 
-        assertEquals(List.of(first.entry(UPDATE), first.entry(EXIT), first.entry(DISPOSE)), calls);
+        assertEquals(List.of(first.entry(UPDATE), first.entry(EXIT)), calls);
     }
 
     /**
-     * A failing exit during clear leaves no active scene and still disposes it.
+     * A failing exit during clear leaves no active scene.
      */
     @Test
     void testClearExitFailure()
@@ -338,34 +333,95 @@ final class SceneManagerTest
         assertThrows(IllegalStateException.class, manager::clear);
         manager.clear();
 
-        assertEquals(List.of(first.entry(EXIT), first.entry(DISPOSE)), calls);
-        assertFalse(manager.hasActive());
+        assertEquals(List.of(first.entry(EXIT)), calls);
+        assertNull(manager.getActive());
     }
 
     /**
-     * A disposal that fails after a failed exit is added to the first exception as a suppressed one, and the first
+     * An exit that fails after a failed enter is added to the first exception as a suppressed one, and the first
      * exception is the one that propagates.
      */
     @Test
-    void testDisposeFailureAfterExitFailure()
+    void testExitFailureAfterEnterFailure()
     {
         startFirst();
-        first.setAction(EXIT, () ->
+        final IllegalStateException failure = new IllegalStateException("enter");
+        second.setAction(ENTER, () ->
         {
-            throw new IllegalStateException("exit");
+            throw failure;
         });
-        first.setAction(DISPOSE, () ->
+        second.setAction(EXIT, () ->
         {
-            throw new IllegalStateException("dispose");
+            throw new IllegalArgumentException("exit");
         });
         manager.switchTo(second);
 
-        final IllegalStateException exception = assertThrows(IllegalStateException.class,
-                                                              () -> manager.update(STEP));
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> manager.update(STEP)));
 
-        assertEquals("exit", exception.getMessage());
-        assertEquals(1, exception.getSuppressed().length);
-        assertEquals("dispose", exception.getSuppressed()[0].getMessage());
-        assertEquals(List.of(first.entry(EXIT), first.entry(DISPOSE)), calls);
+        assertEquals(1, failure.getSuppressed().length);
+        assertEquals("exit", failure.getSuppressed()[0].getMessage());
+        assertEquals(List.of(first.entry(EXIT), second.entry(ENTER), second.entry(EXIT)), calls);
+        assertNull(manager.getActive());
+    }
+
+    /**
+     * An error of the enter of a scene, such as a lack of memory, exits the scene too; the same error thrown again by
+     * the exit is not added to itself.
+     */
+    @Test
+    void testEnterError()
+    {
+        final AssertionError error = new AssertionError("Too large");
+        first.setAction(ENTER, () ->
+        {
+            throw error;
+        });
+        first.setAction(EXIT, () ->
+        {
+            throw error;
+        });
+        manager.switchTo(first);
+
+        assertSame(error, assertThrows(AssertionError.class, () -> manager.update(STEP)));
+
+        assertEquals(0, error.getSuppressed().length);
+        assertEquals(List.of(first.entry(ENTER), first.entry(EXIT)), calls);
+        assertEquals(0, manager.getSceneCount());
+    }
+
+    /**
+     * An instance that left the stack is entered again as any other (ADR-0458), after a failed enter too: each enter
+     * has its exit.
+     */
+    @Test
+    void testEnterAgain()
+    {
+        startFirst();
+        manager.switchTo(second);
+        frame(0);
+        manager.switchTo(first);
+        frame(0);
+        second.failOn(ENTER);
+        manager.switchTo(second);
+        assertThrows(IllegalStateException.class, () -> manager.update(STEP));
+        manager.render(ALPHA, STEP);
+        second.failOn(null);
+        manager.switchTo(second);
+        frame(0);
+        manager.clear();
+
+        assertEquals(List.of(first.entry(EXIT),
+                             second.entry(ENTER),
+                             second.entry(RENDER),
+                             second.entry(EXIT),
+                             first.entry(ENTER),
+                             first.entry(RENDER),
+                             first.entry(EXIT),
+                             second.entry(ENTER),
+                             second.entry(EXIT),
+                             second.entry(ENTER),
+                             second.entry(RENDER),
+                             second.entry(EXIT)),
+                     calls);
     }
 }

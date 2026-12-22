@@ -656,6 +656,12 @@ final class AwtPlatformWindowTest
         }
 
         @Override
+        public void dropLag()
+        {
+            // Not used by these tests.
+        }
+
+        @Override
         public void stop()
         {
             stopRequested = true;

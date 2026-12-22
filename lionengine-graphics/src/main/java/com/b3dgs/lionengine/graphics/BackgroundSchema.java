@@ -176,7 +176,7 @@ final class BackgroundSchema
                                                                           .description("Parts of the scroll the layer"
                                                                                        + " follows.")
                                                                           .basic()
-                                                                          .defaultValue(null);
+                                                                          .optional();
     /** The bands of a parallax layer. */
     static final Parameter<List<Configuration>> BANDS = PARALLAX_LAYER.object("bands", BAND)
                                                                       .dottedNames()
@@ -220,12 +220,12 @@ final class BackgroundSchema
     static final Parameter<Configuration> PARALLAX_DRIFT = PARALLAX_LAYER.object(DRIFT, DRIFTS)
                                                                          .dottedNames()
                                                                          .description("Speed of the layer by itself.")
-                                                                         .defaultValue(null);
+                                                                         .optional();
     /** The repetition of a parallax layer. */
     static final Parameter<Configuration> REPEAT = PARALLAX_LAYER.object("repeat", REPEATS)
                                                                  .dottedNames()
                                                                  .description("Axes on which the image repeats.")
-                                                                 .defaultValue(null);
+                                                                 .optional();
     /** The render layer of a parallax layer. */
     static final Parameter<Integer> PARALLAX_LAYER_INDEX = PARALLAX_LAYER.integer(LAYER)
                                                                          .description(LAYER_TEXT)
@@ -286,14 +286,14 @@ final class BackgroundSchema
                                                               .dottedNames()
                                                               .description("Parts of the scroll the plane follows.")
                                                               .basic()
-                                                              .defaultValue(null);
+                                                              .optional();
     /** The scales of a plane. */
     static final Parameter<Configuration> SCALE = PLANE.object("scale", SCALES)
                                                        .dottedNames()
                                                        .description("Scales of the far and of the near edge: their"
                                                                     + " ratio is the depth of the view.")
                                                        .basic()
-                                                       .defaultValue(null);
+                                                       .optional();
     /** The horizontal offset of a plane. */
     static final Parameter<Double> PLANE_X = PLANE.real(X)
                                                   .unit(Unit.PIXELS)

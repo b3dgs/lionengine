@@ -599,11 +599,5 @@ final class StreamingScenario
                 preload.cancel();
             }
         }
-
-        @Override
-        public void dispose()
-        {
-            // The scenario owns what the scene uses.
-        }
     }
 }

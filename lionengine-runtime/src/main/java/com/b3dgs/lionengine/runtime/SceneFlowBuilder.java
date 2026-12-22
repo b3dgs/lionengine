@@ -21,18 +21,21 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.RegistryIds;
+
 /**
  * Declares a {@link SceneFlow}: its scenes by id, its start scene, its transitions and its listener, checked by
  * {@link #build()} (ADR-0036, REQ-SCENE-004, REQ-SCENE-005, REQ-SCENE-007).
  *
  * <p>
- * Scene ids have the registry form {@code namespace:name}, trigger names the form {@code [a-z][a-z0-9_-]*}
- * (ADR-0032). A transition goes from a scene id, or from {@link #ANY_SCENE}, on a trigger, under an optional
- * condition; its kind says what it does: {@link TransitionKind#SWITCH} or {@link TransitionKind#PUSH} to a target id,
- * {@link TransitionKind#POP} or {@link TransitionKind#EXIT} without target. A {@link TransitionKind#POP} from a scene
- * that no {@link TransitionKind#PUSH} opens can never close an overlay, and is refused; a pop from
- * {@link #ANY_SCENE} is checked when it applies. Transitions are tried in the order they are declared. A {@code null}
- * argument is refused at once; every other mistake is reported by {@link #build()}, naming the first problem found.
+ * Scene ids have the registry form {@code namespace:name}, trigger names the form {@code [a-z][a-z0-9_-]*} (ADR-0032).
+ * A transition goes from a scene id, or from {@link #ANY_SCENE}, on a trigger, under an optional condition:
+ * {@link #switchTo(String, String, String)} replaces the whole stack by a target scene,
+ * {@link #push(String, String, String)} opens one as an overlay, {@link #pop(String, String)} closes the overlay on
+ * top, {@link #exit(String, String)} leaves every scene and stops the loop. A pop from a scene that no push opens can
+ * never close an overlay, and is refused; a pop from {@link #ANY_SCENE} is checked when it applies. Transitions are
+ * tried in the order they are declared. A {@code null} argument is refused at once; every other mistake is reported by
+ * {@link #build()}, naming the first problem found.
  * </p>
  *
  * <p>
@@ -47,12 +50,6 @@ public final class SceneFlowBuilder<C>
     /** Source of a transition tried from any scene, after the transitions of the top scene. */
     public static final String ANY_SCENE = "*";
 
-    /** Name of the trigger argument, for the messages. */
-    private static final String NAME_TRIGGER = "Trigger";
-    /** Name of the kind argument, for the messages. */
-    private static final String NAME_KIND = "Kind";
-    /** Name of the source argument, for the messages. */
-    private static final String NAME_FROM = "From";
     /** Separator of the messages. */
     private static final String IN = " in ";
 
@@ -102,7 +99,7 @@ public final class SceneFlowBuilder<C>
     {
         checkNotNull(id, "Id");
         checkNotNull(factory, "Factory");
-        if (!FlowNames.isValidId(id))
+        if (!RegistryIds.isValid(id))
         {
             report("Invalid scene id, expected namespace:name: " + id);
         }
@@ -119,7 +116,7 @@ public final class SceneFlowBuilder<C>
 
     /**
      * Sets the start scene, entered at the first frame boundary after {@link SceneFlow#start(Object,
-     * com.b3dgs.lionengine.LoopControl)}.
+     * SceneManager, com.b3dgs.lionengine.LoopControl)}.
      *
      * @param id The id of a declared scene.
      * @return This builder.
@@ -137,45 +134,121 @@ public final class SceneFlowBuilder<C>
     }
 
     /**
-     * Declares a transition without condition.
+     * Declares a transition that replaces the whole stack by a target scene: every scene is left from the top, then the
+     * target is entered.
      *
      * @param from The id of the source scene, or {@link #ANY_SCENE}.
      * @param trigger The trigger name, {@code [a-z][a-z0-9_-]*}.
-     * @param kind The kind (never {@code null}).
-     * @param to The id of the target scene for {@link TransitionKind#SWITCH} and {@link TransitionKind#PUSH},
-     *            {@code null} for {@link TransitionKind#POP} and {@link TransitionKind#EXIT}.
+     * @param to The id of the target scene.
      * @return This builder.
-     * @throws IllegalArgumentException If {@code from}, {@code trigger} or {@code kind} is {@code null}.
+     * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    public SceneFlowBuilder<C> transition(String from, String trigger, TransitionKind kind, String to)
+    public SceneFlowBuilder<C> switchTo(String from, String trigger, String to)
     {
-        return transition(from, trigger, context -> true, kind, to);
+        return switchTo(from, trigger, to, context -> true);
     }
 
     /**
-     * Declares a transition with a condition, tested when the trigger is fired.
+     * Declares the transition of {@link #switchTo(String, String, String)}, selected only under a condition, tested
+     * when the trigger is fired.
      *
      * @param from The id of the source scene, or {@link #ANY_SCENE}.
      * @param trigger The trigger name, {@code [a-z][a-z0-9_-]*}.
-     * @param condition The condition on the game context, without side effect (never {@code null}).
-     * @param kind The kind (never {@code null}).
-     * @param to The id of the target scene for {@link TransitionKind#SWITCH} and {@link TransitionKind#PUSH},
-     *            {@code null} for {@link TransitionKind#POP} and {@link TransitionKind#EXIT}.
+     * @param to The id of the target scene.
+     * @param condition The condition on the game context, without side effect.
      * @return This builder.
-     * @throws IllegalArgumentException If an argument but {@code to} is {@code null}.
+     * @throws IllegalArgumentException If an argument is {@code null}.
      */
-    public SceneFlowBuilder<C> transition(String from,
-                                          String trigger,
-                                          TransitionCondition<C> condition,
-                                          TransitionKind kind,
-                                          String to)
+    public SceneFlowBuilder<C> switchTo(String from, String trigger, String to, TransitionCondition<C> condition)
     {
-        checkNotNull(from, NAME_FROM);
-        checkNotNull(trigger, NAME_TRIGGER);
-        checkNotNull(condition, "Condition");
-        checkNotNull(kind, NAME_KIND);
-        transitions.add(new FlowTransition<>(from, trigger, condition, kind, to));
-        return this;
+        return add(from, trigger, condition, TransitionKind.SWITCH, checkTarget(to));
+    }
+
+    /**
+     * Declares a transition that opens a target scene as an overlay above the stack: the covered scenes stop updating,
+     * keep their state and keep rendering.
+     *
+     * @param from The id of the source scene, or {@link #ANY_SCENE}.
+     * @param trigger The trigger name, {@code [a-z][a-z0-9_-]*}.
+     * @param to The id of the target scene.
+     * @return This builder.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public SceneFlowBuilder<C> push(String from, String trigger, String to)
+    {
+        return push(from, trigger, to, context -> true);
+    }
+
+    /**
+     * Declares the transition of {@link #push(String, String, String)}, selected only under a condition, tested when
+     * the trigger is fired.
+     *
+     * @param from The id of the source scene, or {@link #ANY_SCENE}.
+     * @param trigger The trigger name, {@code [a-z][a-z0-9_-]*}.
+     * @param to The id of the target scene.
+     * @param condition The condition on the game context, without side effect.
+     * @return This builder.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public SceneFlowBuilder<C> push(String from, String trigger, String to, TransitionCondition<C> condition)
+    {
+        return add(from, trigger, condition, TransitionKind.PUSH, checkTarget(to));
+    }
+
+    /**
+     * Declares a transition that closes the overlay on top: it is exited, and the scene below resumes updating.
+     *
+     * @param from The id of the source scene, or {@link #ANY_SCENE}.
+     * @param trigger The trigger name, {@code [a-z][a-z0-9_-]*}.
+     * @return This builder.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public SceneFlowBuilder<C> pop(String from, String trigger)
+    {
+        return pop(from, trigger, context -> true);
+    }
+
+    /**
+     * Declares the transition of {@link #pop(String, String)}, selected only under a condition, tested when the
+     * trigger is fired.
+     *
+     * @param from The id of the source scene, or {@link #ANY_SCENE}.
+     * @param trigger The trigger name, {@code [a-z][a-z0-9_-]*}.
+     * @param condition The condition on the game context, without side effect.
+     * @return This builder.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public SceneFlowBuilder<C> pop(String from, String trigger, TransitionCondition<C> condition)
+    {
+        return add(from, trigger, condition, TransitionKind.POP, null);
+    }
+
+    /**
+     * Declares a transition that leaves every scene of the stack from the top, then requests the stop of the loop.
+     *
+     * @param from The id of the source scene, or {@link #ANY_SCENE}.
+     * @param trigger The trigger name, {@code [a-z][a-z0-9_-]*}.
+     * @return This builder.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public SceneFlowBuilder<C> exit(String from, String trigger)
+    {
+        return exit(from, trigger, context -> true);
+    }
+
+    /**
+     * Declares the transition of {@link #exit(String, String)}, selected only under a condition, tested when the
+     * trigger is fired.
+     *
+     * @param from The id of the source scene, or {@link #ANY_SCENE}.
+     * @param trigger The trigger name, {@code [a-z][a-z0-9_-]*}.
+     * @param condition The condition on the game context, without side effect.
+     * @return This builder.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public SceneFlowBuilder<C> exit(String from, String trigger, TransitionCondition<C> condition)
+    {
+        return add(from, trigger, condition, TransitionKind.EXIT, null);
     }
 
     /**
@@ -195,10 +268,8 @@ public final class SceneFlowBuilder<C>
      *
      * @return The flow, immutable but for its run state.
      * @throws IllegalStateException Naming the first problem: an invalid or duplicated scene id, a start scene missing,
-     *             given twice or not declared, a source or target id not declared, an invalid trigger name, a
-     *             transition of the wrong shape for its kind (a target on {@link TransitionKind#POP} or
-     *             {@link TransitionKind#EXIT}, none on {@link TransitionKind#SWITCH} or {@link TransitionKind#PUSH}),
-     *             or a {@link TransitionKind#POP} from a scene that no {@link TransitionKind#PUSH} opens.
+     *             given twice or not declared, a source or target id not declared, an invalid trigger name, or a pop
+     *             from a scene that no push opens.
      */
     public SceneFlow<C> build()
     {
@@ -220,6 +291,43 @@ public final class SceneFlowBuilder<C>
             checkTransition(transitions.get(i));
         }
         return new SceneFlow<>(scenes, start, transitions, listener);
+    }
+
+    /**
+     * Checks the target of a switch or a push.
+     *
+     * @param to The id of the target scene.
+     * @return The id.
+     * @throws IllegalArgumentException If the id is {@code null}.
+     */
+    private static String checkTarget(String to)
+    {
+        checkNotNull(to, "Target");
+        return to;
+    }
+
+    /**
+     * Adds a transition.
+     *
+     * @param from The id of the source scene, or {@link #ANY_SCENE}.
+     * @param trigger The trigger name.
+     * @param condition The condition.
+     * @param kind The kind.
+     * @param to The id of the target scene, {@code null} for a pop and an exit.
+     * @return This builder.
+     * @throws IllegalArgumentException If an argument but {@code to} is {@code null}.
+     */
+    private SceneFlowBuilder<C> add(String from,
+                                    String trigger,
+                                    TransitionCondition<C> condition,
+                                    TransitionKind kind,
+                                    String to)
+    {
+        checkNotNull(from, "From");
+        checkNotNull(trigger, "Trigger");
+        checkNotNull(condition, "Condition");
+        transitions.add(new FlowTransition<>(from, trigger, condition, kind, to));
+        return this;
     }
 
     /**
@@ -249,40 +357,18 @@ public final class SceneFlowBuilder<C>
         {
             throw new IllegalStateException("Source scene not declared" + where);
         }
-        if (!FlowNames.isValidTrigger(transition.trigger()))
+        if (!RegistryIds.isValidName(transition.trigger()))
         {
             throw new IllegalStateException("Invalid trigger name, expected [a-z][a-z0-9_-]*" + where);
         }
-        checkShape(transition, where);
-        if (transition.kind() == TransitionKind.POP && !ANY_SCENE.equals(from) && !isPushed(from))
-        {
-            throw new IllegalStateException("POP from a scene that no PUSH opens" + where);
-        }
-    }
-
-    /**
-     * Checks the target of a transition against its kind.
-     *
-     * @param transition The transition.
-     * @param where The transition, for the messages.
-     * @throws IllegalStateException If the target does not suit the kind, or is not declared.
-     */
-    private void checkShape(FlowTransition<C> transition, String where)
-    {
         final String to = transition.to();
-        final TransitionKind kind = transition.kind();
-        final boolean targeted = kind == TransitionKind.SWITCH || kind == TransitionKind.PUSH;
-        if (!targeted && to != null)
-        {
-            throw new IllegalStateException("Target given to " + kind + where + ' ' + to);
-        }
-        if (targeted && to == null)
-        {
-            throw new IllegalStateException("No target for " + kind + where);
-        }
-        if (targeted && !scenes.containsKey(to))
+        if (to != null && !scenes.containsKey(to))
         {
             throw new IllegalStateException("Target scene not declared" + where + ' ' + to);
+        }
+        if (transition.kind() == TransitionKind.POP && !ANY_SCENE.equals(from) && !isPushed(from))
+        {
+            throw new IllegalStateException("Pop from a scene that no push opens" + where);
         }
     }
 
@@ -290,7 +376,7 @@ public final class SceneFlowBuilder<C>
      * Tells whether a scene is the target of a push.
      *
      * @param id The scene id.
-     * @return {@code true} if a {@link TransitionKind#PUSH} opens it.
+     * @return {@code true} if a push opens it.
      */
     private boolean isPushed(String id)
     {

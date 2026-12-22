@@ -229,7 +229,7 @@ final class ThemeSchema
                                                             .description("Bands of colors drawn under every layer;"
                                                                          + " nothing when absent.")
                                                             .basic()
-                                                            .defaultValue(null);
+                                                            .optional();
     /** The gradation. */
     static final Parameter<Configuration> GRADATION_GROUP = SCHEMA.object("gradation", GRADATION)
                                                                   .dottedNames()
@@ -237,7 +237,7 @@ final class ThemeSchema
                                                                                + " through a raster palette; none"
                                                                                + " when absent.")
                                                                   .basic()
-                                                                  .defaultValue(null);
+                                                                  .optional();
     /** The tints. */
     static final Parameter<List<Configuration>> TINTS = SCHEMA.object("tints", TINT)
                                                               .dottedNames()

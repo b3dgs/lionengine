@@ -363,12 +363,6 @@ final class PlayScene implements Scene
         screen.takeEvents();
     }
 
-    @Override
-    public void dispose()
-    {
-        // Nothing to release: the images and the panels belong to the game.
-    }
-
     /**
      * Returns the rules.
      *

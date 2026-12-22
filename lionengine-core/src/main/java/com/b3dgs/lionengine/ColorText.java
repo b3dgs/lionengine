@@ -57,7 +57,8 @@ final class ColorText
     }
 
     /**
-     * Tells whether a text is a color, {@code #RRGGBB} or {@code #AARRGGBB}.
+     * Tells whether a text is a color, {@code #RRGGBB} or {@code #AARRGGBB}, in ASCII hexadecimal digits of either
+     * case.
      *
      * @param text The text.
      * @return {@code true} if it is a color.
@@ -68,7 +69,7 @@ final class ColorText
         boolean color = (length == RGB_LENGTH || length == ARGB_LENGTH) && text.charAt(0) == HASH;
         for (int i = 1; color && i < length; i++)
         {
-            color = Character.digit(text.charAt(i), HEXADECIMAL) >= 0;
+            color = JsonPath.hexValue(text.charAt(i)) >= 0;
         }
         return color;
     }

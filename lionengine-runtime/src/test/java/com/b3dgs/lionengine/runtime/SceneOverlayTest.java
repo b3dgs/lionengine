@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.runtime;
 
-import static com.b3dgs.lionengine.runtime.RecordingScene.DISPOSE;
 import static com.b3dgs.lionengine.runtime.RecordingScene.ENTER;
 import static com.b3dgs.lionengine.runtime.RecordingScene.EXIT;
 import static com.b3dgs.lionengine.runtime.RecordingScene.RENDER;
@@ -105,7 +104,6 @@ final class SceneOverlayTest
 
         manager.update(STEP);
         assertTrue(manager.isChangePending());
-        assertFalse(manager.isSwitchPending());
         manager.update(STEP);
         assertSame(level, manager.getActive());
         manager.render(ALPHA, STEP);
@@ -130,7 +128,7 @@ final class SceneOverlayTest
     }
 
     /**
-     * A pop requested by the overlay applies at the next frame boundary: the top scene is exited and disposed, and the
+     * A pop requested by the overlay applies at the next frame boundary: the top scene is exited, and the
      * scene below is the top again without any call, updated from that frame.
      */
     @Test
@@ -148,7 +146,6 @@ final class SceneOverlayTest
                              level.entry(RENDER),
                              pause.entry(RENDER),
                              pause.entry(EXIT),
-                             pause.entry(DISPOSE),
                              level.entry(UPDATE),
                              level.entry(RENDER)),
                      calls);
@@ -226,7 +223,6 @@ final class SceneOverlayTest
                              pause.entry(RENDER),
                              options.entry(RENDER),
                              options.entry(EXIT),
-                             options.entry(DISPOSE),
                              pause.entry(UPDATE),
                              level.entry(RENDER),
                              pause.entry(RENDER)),
@@ -242,13 +238,11 @@ final class SceneOverlayTest
         startPaused();
 
         assertTrue(manager.switchTo(menu));
-        assertTrue(manager.isSwitchPending());
+        assertTrue(manager.isChangePending());
         frame(1);
 
         assertEquals(List.of(pause.entry(EXIT),
-                             pause.entry(DISPOSE),
                              level.entry(EXIT),
-                             level.entry(DISPOSE),
                              menu.entry(ENTER),
                              menu.entry(UPDATE),
                              menu.entry(RENDER)),
@@ -304,13 +298,13 @@ final class SceneOverlayTest
 
         manager.clear();
 
-        assertEquals(List.of(pause.entry(EXIT), pause.entry(DISPOSE), level.entry(EXIT), level.entry(DISPOSE)), calls);
+        assertEquals(List.of(pause.entry(EXIT), level.entry(EXIT)), calls);
         assertEquals(0, manager.getSceneCount());
         assertFalse(manager.isChangePending());
     }
 
     /**
-     * A pushed scene whose enter throws is disposed and not added: the stack below is unchanged.
+     * A pushed scene whose enter throws is exited and not added: the stack below is unchanged.
      */
     @Test
     void testPushEnterFailure()
@@ -321,13 +315,13 @@ final class SceneOverlayTest
 
         assertThrows(IllegalStateException.class, () -> manager.update(STEP));
 
-        assertEquals(List.of(options.entry(ENTER), options.entry(DISPOSE)), calls);
+        assertEquals(List.of(options.entry(ENTER), options.entry(EXIT)), calls);
         assertSame(pause, manager.getActive());
         assertEquals(2, manager.getSceneCount());
     }
 
     /**
-     * A popped scene whose exit throws is still disposed and removed.
+     * A popped scene whose exit throws is removed.
      */
     @Test
     void testPopExitFailure()
@@ -338,12 +332,12 @@ final class SceneOverlayTest
 
         assertThrows(IllegalStateException.class, () -> manager.update(STEP));
 
-        assertEquals(List.of(pause.entry(EXIT), pause.entry(DISPOSE)), calls);
+        assertEquals(List.of(pause.entry(EXIT)), calls);
         assertSame(level, manager.getActive());
     }
 
     /**
-     * When several scenes leave together and their exits throw, every one is still left and disposed; the first
+     * When several scenes leave together and their exits throw, every one is still left; the first
      * exception propagates with the later one suppressed; the switch enters no scene.
      */
     @Test
@@ -366,7 +360,7 @@ final class SceneOverlayTest
         assertEquals("pause", exception.getMessage());
         assertEquals(1, exception.getSuppressed().length);
         assertEquals("level", exception.getSuppressed()[0].getMessage());
-        assertEquals(List.of(pause.entry(EXIT), pause.entry(DISPOSE), level.entry(EXIT), level.entry(DISPOSE)), calls);
+        assertEquals(List.of(pause.entry(EXIT), level.entry(EXIT)), calls);
         assertEquals(0, manager.getSceneCount());
         assertFalse(manager.isChangePending());
     }

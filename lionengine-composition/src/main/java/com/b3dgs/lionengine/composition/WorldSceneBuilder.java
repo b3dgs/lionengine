@@ -214,7 +214,7 @@ public final class WorldSceneBuilder
     /**
      * Creates a scene with the parts given so far.
      *
-     * @return A new scene, never given to a scene manager.
+     * @return A new scene.
      */
     public WorldScene build()
     {

@@ -16,12 +16,12 @@
  */
 package com.b3dgs.lionengine.runtime;
 
-import static com.b3dgs.lionengine.runtime.RecordingScene.DISPOSE;
 import static com.b3dgs.lionengine.runtime.RecordingScene.ENTER;
 import static com.b3dgs.lionengine.runtime.RecordingScene.EXIT;
 import static com.b3dgs.lionengine.runtime.RecordingScene.RENDER;
 import static com.b3dgs.lionengine.runtime.RecordingScene.UPDATE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -30,7 +30,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-
 
 /**
  * Test the {@code PUSH} and {@code POP} transitions of {@link SceneFlow}: an overlay opened and closed at the frame
@@ -64,6 +63,8 @@ final class SceneFlowOverlayTest
     private final List<RecordingScene> created = new ArrayList<>();
     /** The applied transitions. */
     private final List<String> transitions = new ArrayList<>();
+    /** The scene manager of the game. */
+    private final SceneManager scenes = new SceneManager();
     /** The loop. */
     private final StopCountingLoop loop = new StopCountingLoop();
 
@@ -94,10 +95,10 @@ final class SceneFlowOverlayTest
                                        .scene(PAUSE, factory(PAUSE))
                                        .scene(MENU, factory(MENU))
                                        .start(LEVEL)
-                                       .transition(LEVEL, PAUSE_TRIGGER, TransitionKind.PUSH, PAUSE)
-                                       .transition(PAUSE, RESUME, TransitionKind.POP, null)
-                                       .transition(PAUSE, BACK, TransitionKind.SWITCH, MENU)
-                                       .transition(SceneFlowBuilder.ANY_SCENE, QUIT, TransitionKind.EXIT, null)
+                                       .push(LEVEL, PAUSE_TRIGGER, PAUSE)
+                                       .pop(PAUSE, RESUME)
+                                       .switchTo(PAUSE, BACK, MENU)
+                                       .exit(SceneFlowBuilder.ANY_SCENE, QUIT)
                                        .listener((from, trigger, to) -> transitions.add(from
                                                                                         + ' '
                                                                                         + trigger
@@ -107,13 +108,11 @@ final class SceneFlowOverlayTest
 
     /**
      * Runs a frame: one update then a render.
-     *
-     * @param flow The flow.
      */
-    private static void frame(SceneFlow<?> flow)
+    private void frame()
     {
-        flow.update(STEP);
-        flow.render(ALPHA, STEP);
+        scenes.update(STEP);
+        scenes.render(ALPHA, STEP);
     }
 
     /**
@@ -124,10 +123,10 @@ final class SceneFlowOverlayTest
     private SceneFlow<Object> startPaused()
     {
         final SceneFlow<Object> flow = builder().build();
-        flow.start(null, loop);
-        frame(flow);
+        flow.start(null, scenes, loop);
+        frame();
         assertTrue(flow.trigger(PAUSE_TRIGGER));
-        frame(flow);
+        frame();
         calls.clear();
         transitions.clear();
         return flow;
@@ -141,12 +140,12 @@ final class SceneFlowOverlayTest
     void testPush()
     {
         final SceneFlow<Object> flow = builder().build();
-        flow.start(null, loop);
-        frame(flow);
+        flow.start(null, scenes, loop);
+        frame();
         calls.clear();
 
         assertTrue(flow.trigger(PAUSE_TRIGGER));
-        frame(flow);
+        frame();
 
         assertEquals(List.of(PAUSE + ' ' + ENTER,
                              PAUSE + ' ' + UPDATE,
@@ -166,14 +165,14 @@ final class SceneFlowOverlayTest
         final SceneFlow<Object> flow = startPaused();
 
         assertTrue(flow.trigger(RESUME));
-        frame(flow);
+        frame();
 
-        assertEquals(List.of(PAUSE + ' ' + EXIT, PAUSE + ' ' + DISPOSE, LEVEL + ' ' + UPDATE, LEVEL + ' ' + RENDER),
+        assertEquals(List.of(PAUSE + ' ' + EXIT, LEVEL + ' ' + UPDATE, LEVEL + ' ' + RENDER),
                      calls);
         assertEquals(List.of(LEVEL), flow.getSceneIds());
         assertEquals(List.of(PAUSE + ' ' + RESUME + " null"), transitions);
         assertTrue(flow.trigger(PAUSE_TRIGGER));
-        frame(flow);
+        frame();
         assertNotSame(created.get(1), created.get(2));
     }
 
@@ -186,12 +185,10 @@ final class SceneFlowOverlayTest
         final SceneFlow<Object> flow = startPaused();
 
         assertTrue(flow.trigger(BACK));
-        frame(flow);
+        frame();
 
         assertEquals(List.of(PAUSE + ' ' + EXIT,
-                             PAUSE + ' ' + DISPOSE,
                              LEVEL + ' ' + EXIT,
-                             LEVEL + ' ' + DISPOSE,
                              MENU + ' ' + ENTER,
                              MENU + ' ' + UPDATE,
                              MENU + ' ' + RENDER),
@@ -208,9 +205,9 @@ final class SceneFlowOverlayTest
         final SceneFlow<Object> flow = startPaused();
 
         assertTrue(flow.trigger(QUIT));
-        frame(flow);
+        frame();
 
-        assertEquals(List.of(PAUSE + ' ' + EXIT, PAUSE + ' ' + DISPOSE, LEVEL + ' ' + EXIT, LEVEL + ' ' + DISPOSE),
+        assertEquals(List.of(PAUSE + ' ' + EXIT, LEVEL + ' ' + EXIT),
                      calls);
         assertTrue(flow.getSceneIds().isEmpty());
         assertEquals(1, loop.getStops());
@@ -225,24 +222,21 @@ final class SceneFlowOverlayTest
     {
         final SceneFlow<Object> flow = new SceneFlowBuilder<>().scene(LEVEL, factory(LEVEL))
                                                                .start(LEVEL)
-                                                               .transition(SceneFlowBuilder.ANY_SCENE,
-                                                                           BACK,
-                                                                           TransitionKind.POP,
-                                                                           null)
+                                                               .pop(SceneFlowBuilder.ANY_SCENE, BACK)
                                                                .listener((from, trigger, to) -> transitions.add(to))
                                                                .build();
-        flow.start(null, loop);
-        frame(flow);
+        flow.start(null, scenes, loop);
+        frame();
 
         assertTrue(flow.trigger(BACK));
-        assertThrows(IllegalStateException.class, () -> flow.update(STEP));
+        assertThrows(IllegalStateException.class, () -> scenes.update(STEP));
 
         assertEquals(List.of(LEVEL), flow.getSceneIds());
         assertTrue(transitions.isEmpty());
     }
 
     /**
-     * A pushed scene whose enter throws is disposed and not added: the ids are unchanged.
+     * A pushed scene whose enter throws is exited and not added: the ids are unchanged.
      */
     @Test
     void testPushFailure()
@@ -256,47 +250,60 @@ final class SceneFlowOverlayTest
         final SceneFlow<Object> flow = new SceneFlowBuilder<>().scene(LEVEL, factory(LEVEL))
                                                                .scene(PAUSE, failing)
                                                                .start(LEVEL)
-                                                               .transition(LEVEL,
-                                                                           PAUSE_TRIGGER,
-                                                                           TransitionKind.PUSH,
-                                                                           PAUSE)
+                                                               .push(LEVEL, PAUSE_TRIGGER, PAUSE)
                                                                .build();
-        flow.start(null, loop);
-        frame(flow);
+        flow.start(null, scenes, loop);
+        frame();
 
         flow.trigger(PAUSE_TRIGGER);
-        assertThrows(IllegalStateException.class, () -> flow.update(STEP));
+        assertThrows(IllegalStateException.class, () -> scenes.update(STEP));
 
         assertEquals(List.of(LEVEL), flow.getSceneIds());
     }
 
     /**
-     * Builds a flow with one more transition and returns the error of the build.
-     *
-     * @param from The source of the transition.
-     * @param kind The kind of the transition.
-     * @param to The target of the transition.
-     * @return The message of the error.
-     */
-    private String buildError(String from, TransitionKind kind, String to)
-    {
-        final SceneFlowBuilder<Object> builder = builder().transition(from, "close", kind, to);
-        return assertThrows(IllegalStateException.class, builder::build).getMessage();
-    }
-
-    /**
-     * A push needs a declared target; a pop takes no target and must start from a scene some push opens, or from any
-     * scene.
+     * A push needs a declared target; a pop must start from a scene some push opens, or from any scene.
      */
     @Test
     void testInvalidShapes()
     {
-        assertTrue(buildError(LEVEL, TransitionKind.PUSH, null).startsWith("No target for PUSH"));
-        assertTrue(buildError(LEVEL, TransitionKind.PUSH, "game:none").startsWith("Target scene not declared"));
-        assertTrue(buildError(PAUSE, TransitionKind.POP, LEVEL).startsWith("Target given to POP"));
-        assertTrue(buildError(MENU, TransitionKind.POP, null).startsWith("POP from a scene that no PUSH opens"));
-        assertEquals(List.of(), builder().transition(SceneFlowBuilder.ANY_SCENE, "close", TransitionKind.POP, null)
-                                         .build()
-                                         .getSceneIds());
+        final SceneFlowBuilder<Object> undeclared = builder().push(LEVEL, "close", "game:none");
+        assertTrue(assertThrows(IllegalStateException.class, undeclared::build).getMessage()
+                                                                               .startsWith("Target scene not declared"));
+        final SceneFlowBuilder<Object> notPushed = builder().pop(MENU, "close");
+        assertTrue(assertThrows(IllegalStateException.class, notPushed::build).getMessage()
+                                                                              .startsWith("Pop from a scene"));
+        assertEquals(List.of(), builder().pop(SceneFlowBuilder.ANY_SCENE, "close").build().getSceneIds());
+    }
+
+    /**
+     * A push and a pop under a condition are selected only when it is true.
+     */
+    @Test
+    void testConditions()
+    {
+        final boolean[] allowed = new boolean[1];
+        final SceneFlow<Object> flow = new SceneFlowBuilder<>().scene(LEVEL, factory(LEVEL))
+                                                               .scene(PAUSE, factory(PAUSE))
+                                                               .start(LEVEL)
+                                                               .push(LEVEL, PAUSE_TRIGGER, PAUSE, context -> allowed[0])
+                                                               .pop(PAUSE, RESUME, context -> allowed[0])
+                                                               .exit(LEVEL, QUIT, context -> allowed[0])
+                                                               .build();
+        flow.start(null, scenes, loop);
+        frame();
+        assertFalse(flow.trigger(PAUSE_TRIGGER));
+        assertFalse(flow.trigger(QUIT));
+        allowed[0] = true;
+        assertTrue(flow.trigger(PAUSE_TRIGGER));
+        frame();
+        allowed[0] = false;
+        assertFalse(flow.trigger(RESUME));
+        allowed[0] = true;
+        assertTrue(flow.trigger(RESUME));
+        frame();
+        assertTrue(flow.trigger(QUIT));
+        frame();
+        assertEquals(1, loop.getStops());
     }
 }

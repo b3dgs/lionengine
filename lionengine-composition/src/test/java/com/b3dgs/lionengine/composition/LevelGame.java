@@ -77,9 +77,9 @@ final class LevelGame
     {
         POINT.real("x").description("Coordinate.").required();
         RICH_SCHEMA.text("label").description("Label.").required();
-        RICH_SCHEMA.object("goal", POINT).description("Goal.").defaultValue(null);
+        RICH_SCHEMA.object("goal", POINT).description("Goal.").optional();
         RICH_SCHEMA.object("checkpoints", POINT).list().description("Checkpoints.").defaultValue(List.of());
-        RICH_SCHEMA.object("scores", POINT).map(Parameter.Type.TEXT).description("Scores.").defaultValue(null);
+        RICH_SCHEMA.object("scores", POINT).map(Parameter.Type.TEXT).description("Scores.").optional();
         RICH_SCHEMA.union("bonus", RICH_SCHEMA.real("bonus").form(), RICH_SCHEMA.object("bonus", POINT).form())
                    .description("Bonus.")
                    .optional();

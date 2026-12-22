@@ -218,6 +218,37 @@ final class AsyncLoadingTest
     }
 
     /**
+     * An error of the work, such as an image too large for the memory, fails the request at delivery too, wrapped in an
+     * exception that keeps it as its cause; the completion does not run and the worker survives.
+     */
+    @Test
+    void testWorkError()
+    {
+        final AssertionError error = new AssertionError("Too large");
+        final AsyncHandle<String> handle = AsyncLoading.<String, String>submit(workers, inbox, () ->
+        {
+            throw error;
+        }, result ->
+        {
+            completions.incrementAndGet();
+            return result;
+        });
+        final AsyncHandle<String> other = submit(workers, "slime");
+
+        workers.runAll();
+        assertEquals(AsyncState.PENDING, handle.getState());
+        inbox.deliverAll();
+
+        assertEquals(AsyncState.FAILED, handle.getState());
+        assertInstanceOf(IllegalStateException.class, handle.getFailure());
+        assertEquals("Asynchronous load failed", handle.getFailure().getMessage());
+        assertSame(error, handle.getFailure().getCause());
+        assertEquals(1.0, handle.getProgress());
+        assertEquals("loaded slime", other.get());
+        assertEquals(1, completions.get());
+    }
+
+    /**
      * A failure of the completion fails the request with that exception, and does not stop the delivery.
      */
     @Test

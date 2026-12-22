@@ -108,10 +108,4 @@ final class TimedScene implements Scene
     {
         story.note(name + " exit");
     }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing to release: the example has no resource.
-    }
 }

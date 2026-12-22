@@ -64,11 +64,11 @@ import java.util.Map;
  * </p>
  *
  * <p>
- * A table may fall back on another, usually the language the game is written in ({@link #withFallback(StringTable)}):
- * a key it lacks is read from the fallback, with the plural rule of the fallback. A key found in neither is a
- * programming error ({@link IllegalArgumentException}); {@link #findMissing(StringTable)} lists in a test the keys a
- * translation lacks. The engine does not choose the language: the game does, from its settings or from the language
- * of the system ({@code java.util.Locale.getDefault().getLanguage()}).
+ * A table may fall back on another, usually the language the game is written in ({@link #withFallback(StringTable)}): a
+ * key it lacks is read from the fallback, with the plural rule of the fallback. A key found in neither is a programming
+ * error ({@link IllegalArgumentException}); {@link #findProblems(StringTable)} lists in a test what a translation lacks
+ * or has wrong, placeholders included. The engine does not choose the language: the game does, from its settings or
+ * from the language of the system ({@code java.util.Locale.getDefault().getLanguage()}).
  * </p>
  *
  * <p>
@@ -362,31 +362,109 @@ public final class StringTable
     }
 
     /**
-     * Lists the keys of a reference table that this table lacks, or holds with the other kind (a text for a plural
-     * entry or the reverse); its fallback is not read. A test of the game calls it to check that a translation is
-     * complete.
+     * Lists what a translation has wrong against a reference table (ADR-0458), one line per key of the reference.
      *
-     * @param reference The reference table, usually the language the game is written in; its own fallback is not
-     *            read (never {@code null}).
-     * @return The keys, in the order of the reference, empty if none (a new list).
+     * <p>
+     * A line gives the key, then the reason:
+     * </p>
+     *
+     * <ul>
+     * <li>{@code hud.score: missing}: this table lacks the key;</li>
+     * <li>{@code hud.coins: a text, expected a plural entry}, or the reverse: it holds the other kind;</li>
+     * <li>{@code hud.score: placeholders {0}, expected {0} {1}}: its text does not use the same placeholders, so it
+     * would drop a value or fail when shown. The forms of a plural entry are taken together, {@code {n}} included: a
+     * form such as {@code one} may write its count in words, or leave a value out, when another form of the entry holds
+     * it.</li>
+     * </ul>
+     *
+     * <p>
+     * The fallback of neither table is read. A test of the game calls it for each translation and expects an empty
+     * list; called on the reference with the translation as argument, it also lists the keys the reference does not
+     * have.
+     * </p>
+     *
+     * @param reference The reference table, usually the language the game is written in (never {@code null}).
+     * @return The problems, in the order of the keys of the reference, empty if none (a new list, unmodifiable).
      * @throws IllegalArgumentException If the reference is {@code null}.
      */
-    public List<String> findMissing(StringTable reference)
+    public List<String> findProblems(StringTable reference)
     {
         checkNotNull(reference, "Reference");
-        final List<String> missing = new ArrayList<>();
+        final List<String> problems = new ArrayList<>();
         final int count = reference.keys.size();
         for (int i = 0; i < count; i++)
         {
             final String key = reference.keys.get(i);
-            final boolean plural = reference.plurals.containsKey(key);
-            final boolean present = plural ? plurals.containsKey(key) : texts.containsKey(key);
-            if (!present)
+            final String problem = describeProblem(reference, key);
+            if (problem != null)
             {
-                missing.add(key);
+                problems.add(key + problem);
             }
         }
-        return Collections.unmodifiableList(missing);
+        return Collections.unmodifiableList(problems);
+    }
+
+    /**
+     * Describes what is wrong with an entry against the reference.
+     *
+     * @param reference The reference table, which has the key.
+     * @param key The key.
+     * @return The end of the line of the problem, {@code null} if none.
+     */
+    private String describeProblem(StringTable reference, String key)
+    {
+        final boolean plural = reference.plurals.containsKey(key);
+        final String problem;
+        if (!texts.containsKey(key) && !plurals.containsKey(key))
+        {
+            problem = ": missing";
+        }
+        else if (plural && texts.containsKey(key))
+        {
+            problem = ": a text, expected a plural entry";
+        }
+        else if (!plural && plurals.containsKey(key))
+        {
+            problem = ": a plural entry, expected a text";
+        }
+        else
+        {
+            final int expected = reference.findPlaceholders(key);
+            final int actual = findPlaceholders(key);
+            problem = expected == actual ? null
+                                         : ": placeholders "
+                                           + StringPattern.describePlaceholders(actual)
+                                           + ", expected "
+                                           + StringPattern.describePlaceholders(expected);
+        }
+        return problem;
+    }
+
+    /**
+     * Finds the placeholders of an entry of this table, those of every form of a plural entry together.
+     *
+     * @param key The key of an entry of this table.
+     * @return The set of placeholders of {@link StringPattern#findPlaceholders(String)}.
+     */
+    private int findPlaceholders(String key)
+    {
+        final String[] forms = plurals.get(key);
+        int placeholders = 0;
+        if (forms == null)
+        {
+            placeholders = StringPattern.findPlaceholders(texts.get(key));
+        }
+        else
+        {
+            for (int i = 0; i < forms.length; i++)
+            {
+                if (forms[i] != null)
+                {
+                    placeholders |= StringPattern.findPlaceholders(forms[i]);
+                }
+            }
+        }
+        return placeholders;
     }
 
     /**

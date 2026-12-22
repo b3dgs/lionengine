@@ -41,8 +41,6 @@ public final class RecordingScene implements Scene
     public static final String RENDER = "render";
     /** Recorded name of {@link #exit()}. */
     public static final String EXIT = "exit";
-    /** Recorded name of {@link #dispose()}. */
-    public static final String DISPOSE = "dispose";
 
     /** Name of the scene in the records. */
     private final String name;
@@ -165,12 +163,6 @@ public final class RecordingScene implements Scene
     public void exit()
     {
         call(EXIT);
-    }
-
-    @Override
-    public void dispose()
-    {
-        call(DISPOSE);
     }
 
     @Override

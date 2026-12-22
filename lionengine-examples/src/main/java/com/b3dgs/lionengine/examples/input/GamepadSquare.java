@@ -247,10 +247,4 @@ public final class GamepadSquare implements Scene
         textures.release(connectedTexture);
         textures.release(disconnectedTexture);
     }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing more to release: the textures are released at exit.
-    }
 }

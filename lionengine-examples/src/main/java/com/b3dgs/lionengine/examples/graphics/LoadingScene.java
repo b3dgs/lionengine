@@ -123,20 +123,14 @@ final class LoadingScene implements Scene
         }
     }
 
-    @Override
-    public void dispose()
-    {
-        // Nothing else to release: the images belong to the level or were released on exit.
-    }
-
     /**
      * Releases the image of a ready load.
      *
-     * @param handle The load.
+     * @param handle The load, {@code null} if it was not started.
      */
     private static void release(AsyncHandle<Image> handle)
     {
-        if (handle.getState() == AsyncState.READY)
+        if (handle != null && handle.getState() == AsyncState.READY)
         {
             handle.get().release();
         }

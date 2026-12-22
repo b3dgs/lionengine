@@ -155,12 +155,6 @@ final class MatchScene implements Scene
         game.setCursorVisible(true);
     }
 
-    @Override
-    public void dispose()
-    {
-        // Nothing to release.
-    }
-
     /**
      * Returns the rules of the game, for the tests.
      *

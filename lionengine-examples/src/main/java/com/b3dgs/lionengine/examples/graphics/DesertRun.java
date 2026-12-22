@@ -180,13 +180,13 @@ public final class DesertRun implements Scene
     @Override
     public void exit()
     {
-        sheets.release();
-        backdropImage.release();
-    }
-
-    @Override
-    public void dispose()
-    {
-        // The images were released on exit.
+        if (sheets != null)
+        {
+            sheets.release();
+        }
+        if (backdropImage != null)
+        {
+            backdropImage.release();
+        }
     }
 }

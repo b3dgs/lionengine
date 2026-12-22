@@ -184,27 +184,27 @@ final class WaterSchema
                                                        .dottedNames()
                                                        .description("Slow move of the surface up and down, a sine.")
                                                        .basic()
-                                                       .defaultValue(null);
+                                                       .optional();
     /** The ripple. */
     static final Parameter<Configuration> RIPPLE = SCHEMA.object("ripple", RIPPLES)
                                                          .dottedNames()
                                                          .description("Wave that shifts the lines under the surface"
                                                                       + " sideways.")
                                                          .basic()
-                                                         .defaultValue(null);
+                                                         .optional();
     /** The tint. */
     static final Parameter<Configuration> TINT = SCHEMA.object("tint", TINTS)
                                                        .dottedNames()
                                                        .description("Translucent color over what is under the"
                                                                     + " surface.")
                                                        .basic()
-                                                       .defaultValue(null);
+                                                       .optional();
     /** The surface line. */
     static final Parameter<Configuration> SURFACE = SCHEMA.object("surface", SURFACES)
                                                           .dottedNames()
                                                           .description("Line of one pixel that marks the surface.")
                                                           .basic()
-                                                          .defaultValue(null);
+                                                          .optional();
     /** The render layer. */
     static final Parameter<Integer> LAYER = SCHEMA.integer("layer")
                                                   .description("Render layer of the tint and of the surface line,"

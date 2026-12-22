@@ -58,7 +58,7 @@ final class LocalizationExampleTest
 
         assertEquals(List.of("Score : 120", "0 vie restante", "1 vie restante", "2 vies restantes", "Commencer", "Quit"),
                      LocalizationExample.lines(french, "120"));
-        assertEquals(List.of("menu.quit"), french.findMissing(LocalizationExample.load("en")));
+        assertEquals(List.of("menu.quit: missing"), french.findProblems(LocalizationExample.load("en")));
     }
 
     /**

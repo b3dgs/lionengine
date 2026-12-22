@@ -390,6 +390,86 @@ final class GameLoopTest
     }
 
     /**
+     * A step that loads for long then drops the lag (ADR-0458): the next iteration measures no time, so nothing is
+     * caught up nor reported as dropped, and the time accumulated before is kept; the following one goes on as usual.
+     */
+    @Test
+    void testDropLagOfUpdate()
+    {
+        final ControllableClock clock = new ControllableClock();
+        final Recorder recorder = new Recorder();
+        final GameLoop[] holder = new GameLoop[1];
+        final GameLoop loop = new GameLoop(CONFIG, clock, new Log(recorder), step ->
+        {
+            recorder.update(step);
+            if (recorder.updates == 1L)
+            {
+                clock.advance(2_000_000_000L);
+                holder[0].dropLag();
+            }
+        }, recorder);
+        holder[0] = loop;
+        loop.iterate();
+        frame(loop, clock, 15_000_000L);
+        assertEquals(1L, recorder.updates);
+
+        loop.iterate();
+        assertEquals(1L, recorder.updates);
+        assertEquals(0L, loop.getDroppedLagCount());
+        assertEquals(0.5, recorder.alpha, 1e-9);
+        assertEquals(0.0, recorder.delta);
+
+        frame(loop, clock, STEP);
+        assertEquals(2L, recorder.updates);
+        assertEquals(0.01, recorder.delta, 1e-12);
+    }
+
+    /**
+     * An inbox event that loads for long then drops the lag acts on the measure of its own iteration.
+     */
+    @Test
+    void testDropLagOfInboxEvent()
+    {
+        final ControllableClock clock = new ControllableClock();
+        final Recorder recorder = new Recorder();
+        final GameLoop loop = start(CONFIG, clock, recorder);
+        loop.getInbox().post(() ->
+        {
+            clock.advance(2_000_000_000L);
+            loop.dropLag();
+        });
+
+        frame(loop, clock, STEP);
+        assertEquals(0L, recorder.updates);
+        assertEquals(0L, loop.getDroppedLagCount());
+
+        frame(loop, clock, STEP);
+        assertEquals(1L, recorder.updates);
+    }
+
+    /**
+     * Dropping the lag of a paused loop does not resume it, and leaves nothing to drop after the resume.
+     */
+    @Test
+    void testDropLagWhilePaused()
+    {
+        final ControllableClock clock = new ControllableClock();
+        final Recorder recorder = new Recorder();
+        final GameLoop loop = start(CONFIG, clock, recorder);
+        loop.pause();
+        loop.dropLag();
+        frame(loop, clock, 1_000_000_000L);
+        assertSame(LoopState.PAUSED, loop.getState());
+        assertEquals(0L, recorder.updates);
+
+        loop.resume();
+        frame(loop, clock, 1_000_000_000L);
+        frame(loop, clock, STEP);
+        assertSame(LoopState.RUNNING, loop.getState());
+        assertEquals(1L, recorder.updates);
+    }
+
+    /**
      * A pause requested before the first iteration starts the loop paused.
      */
     @Test

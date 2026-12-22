@@ -301,10 +301,4 @@ public final class TouchTargets implements Scene
         textures.release(markerTexture);
         textures.release(dotTexture);
     }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing more to release: the textures are released at exit.
-    }
 }

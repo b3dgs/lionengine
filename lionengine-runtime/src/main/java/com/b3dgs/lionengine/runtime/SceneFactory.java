@@ -26,7 +26,7 @@ package com.b3dgs.lionengine.runtime;
 public interface SceneFactory<C>
 {
     /**
-     * Creates a new scene instance, never given to a scene manager before.
+     * Creates a new scene instance.
      *
      * @param context The game context, shared by the scenes of the flow.
      * @return The new scene (never {@code null}).

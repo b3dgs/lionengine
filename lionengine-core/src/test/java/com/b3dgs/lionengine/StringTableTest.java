@@ -144,22 +144,50 @@ final class StringTableTest
         assertTrue(table.has(SCORE));
         assertFalse(partial.has(SCORE));
         assertEquals(List.of(START, "ru.only"), table.getKeys());
-        assertEquals(List.of(SCORE, COINS), table.findMissing(english));
-        assertEquals(List.of(), english.findMissing(english));
+        assertEquals(List.of(SCORE + ": missing", COINS + ": missing"), table.findProblems(english));
+        assertEquals(List.of(), english.findProblems(english));
     }
 
     /**
-     * A key of the other kind is a missing key.
+     * A key of the other kind is a problem, whatever its placeholders.
      */
     @Test
-    void testMissingKind()
+    void testProblemOfKind()
     {
         final StringTable swapped = new StringTableBuilder("en").putPlural(START, PluralCategory.OTHER, "x")
                                                                 .put(SCORE, "y")
                                                                 .put(COINS, "z")
                                                                 .build();
 
-        assertEquals(List.of(START, COINS), swapped.findMissing(english()));
+        assertEquals(List.of(START + ": a plural entry, expected a text",
+                             SCORE + ": placeholders none, expected {0} {1}",
+                             COINS + ": a text, expected a plural entry"),
+                     swapped.findProblems(english()));
+    }
+
+    /**
+     * A text that lost, gained or changed a placeholder is a problem; their order, their number and the doubled braces
+     * do not count. The forms of a plural entry count together: a form may leave the count out.
+     */
+    @Test
+    void testProblemOfPlaceholders()
+    {
+        final StringTable reference = english();
+        final StringTable moved = new StringTableBuilder("fr").put(START, "{{0}} Commencer")
+                                                              .put(SCORE, "{1} points pour {0} ({0})")
+                                                              .putPlural(COINS, PluralCategory.ONE, "une piece")
+                                                              .putPlural(COINS, PluralCategory.OTHER, "{0} : {n} pieces")
+                                                              .build();
+        assertEquals(List.of(), moved.findProblems(reference));
+
+        final StringTable wrong = new StringTableBuilder("fr").put(START, "Commencer {2}")
+                                                              .put(SCORE, "{1} points {{0}}")
+                                                              .putPlural(COINS, PluralCategory.OTHER, "{0} pieces")
+                                                              .build();
+        assertEquals(List.of(START + ": placeholders {2}, expected none",
+                             SCORE + ": placeholders {1}, expected {0} {1}",
+                             COINS + ": placeholders {0}, expected {0} {n}"),
+                     wrong.findProblems(reference));
     }
 
     /**
@@ -205,7 +233,7 @@ final class StringTableTest
         assertThrows(IllegalArgumentException.class, () -> table.appendPlural(null, COINS, 1));
         assertThrows(IllegalArgumentException.class, () -> table.appendPlural(target, COINS, 1, none));
         assertThrows(IllegalArgumentException.class, () -> table.withFallback(null));
-        assertThrows(IllegalArgumentException.class, () -> table.findMissing(null));
+        assertThrows(IllegalArgumentException.class, () -> table.findProblems(null));
     }
 
     /**

@@ -659,6 +659,12 @@ final class LwjglPlatformTest
         }
 
         @Override
+        public void dropLag()
+        {
+            manual.dropLag();
+        }
+
+        @Override
         public void stop()
         {
             manual.stop();

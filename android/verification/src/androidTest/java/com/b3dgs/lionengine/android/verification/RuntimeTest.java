@@ -39,7 +39,6 @@ import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.runtime.SceneFlow;
 import com.b3dgs.lionengine.runtime.SceneFlowBuilder;
 import com.b3dgs.lionengine.runtime.SceneManager;
-import com.b3dgs.lionengine.runtime.TransitionKind;
 import com.b3dgs.lionengine.runtime.UpdateCallback;
 
 /**
@@ -92,7 +91,7 @@ public final class RuntimeTest
      */
     private static final class Recorder implements UpdateCallback, RenderCallback, Scene
     {
-        /** Calls in order: {@code U} update, {@code R} render, {@code E} enter, {@code X} exit, {@code D} dispose. */
+        /** Calls in order: {@code U} update, {@code R} render, {@code E} enter, {@code X} exit. */
         private final StringBuilder calls = new StringBuilder();
         /** Number of updates. */
         private long updates;
@@ -134,12 +133,6 @@ public final class RuntimeTest
         public void exit()
         {
             calls.append('X');
-        }
-
-        @Override
-        public void dispose()
-        {
-            calls.append('D');
         }
     }
 
@@ -310,7 +303,7 @@ public final class RuntimeTest
 
     /**
      * An overlay pushed at a frame boundary is alone updated while both scenes render, bottom first; popped, it is
-     * exited and disposed and the base continues without being entered again (REQ-SCENE-003, ADR-0059).
+     * exited and the base continues without being entered again (REQ-SCENE-003, ADR-0059).
      */
     @Test
     public void testOverlayStack()
@@ -335,9 +328,9 @@ public final class RuntimeTest
         assertThrows(IllegalStateException.class, scenes::pop);
 
         assertEquals("EURRUR", base.calls.toString());
-        assertEquals("EURXD", overlay.calls.toString());
+        assertEquals("EURX", overlay.calls.toString());
         scenes.clear();
-        assertEquals("EURRURXD", base.calls.toString());
+        assertEquals("EURRURX", base.calls.toString());
     }
 
     /**
@@ -352,8 +345,8 @@ public final class RuntimeTest
             .scene("game:intro", context -> new Recorder())
             .scene("game:menu", context -> new Recorder())
             .start("game:intro")
-            .transition("game:intro", "finished", context -> context.length() == 0, TransitionKind.SWITCH, "game:menu")
-            .transition(SceneFlowBuilder.ANY_SCENE, "quit", TransitionKind.EXIT, null)
+            .switchTo("game:intro", "finished", "game:menu", context -> context.length() == 0)
+            .exit(SceneFlowBuilder.ANY_SCENE, "quit")
             .listener((from, trigger, to) -> transitions.append(from)
                                                         .append(' ')
                                                         .append(trigger)
@@ -361,20 +354,21 @@ public final class RuntimeTest
                                                         .append(to))
             .build();
         final ManualClock clock = new ManualClock();
-        final GameLoop loop = new GameLoop(CONFIG, clock, new Log(), flow, flow);
-        flow.start(new StringBuilder(), loop);
-        flow.update(0.01);
-        flow.render(0.0, 0.01);
+        final SceneManager scenes = new SceneManager();
+        final GameLoop loop = new GameLoop(CONFIG, clock, new Log(), scenes, scenes);
+        flow.start(new StringBuilder(), scenes, loop);
+        scenes.update(0.01);
+        scenes.render(0.0, 0.01);
 
         assertEquals("game:intro", flow.getSceneIds().get(0));
         assertTrue(flow.trigger("finished"));
         assertFalse(flow.trigger("quit"));
-        flow.update(0.01);
-        flow.render(0.0, 0.01);
+        scenes.update(0.01);
+        scenes.render(0.0, 0.01);
         assertEquals("game:menu", flow.getSceneIds().get(0));
         assertTrue(flow.trigger("quit"));
-        flow.update(0.01);
-        flow.render(0.0, 0.01);
+        scenes.update(0.01);
+        scenes.render(0.0, 0.01);
 
         assertTrue(flow.getSceneIds().isEmpty());
         assertEquals("game:intro finished game:menugame:menu quit null", transitions.toString());
@@ -391,34 +385,29 @@ public final class RuntimeTest
         final SceneFlow<Object> flow = new SceneFlowBuilder<>().scene("game:level", context -> new Recorder())
                                                                .scene("game:pause", context -> new Recorder())
                                                                .start("game:level")
-                                                               .transition("game:level",
-                                                                           "pause",
-                                                                           TransitionKind.PUSH,
-                                                                           "game:pause")
-                                                               .transition(SceneFlowBuilder.ANY_SCENE,
-                                                                           "resume",
-                                                                           TransitionKind.POP,
-                                                                           null)
+                                                               .push("game:level", "pause", "game:pause")
+                                                               .pop(SceneFlowBuilder.ANY_SCENE, "resume")
                                                                .build();
-        flow.start(null, new GameLoop(CONFIG, new ManualClock(), new Log(), flow, flow));
-        flow.update(0.01);
-        flow.render(0.0, 0.01);
+        final SceneManager scenes = new SceneManager();
+        flow.start(null, scenes, new GameLoop(CONFIG, new ManualClock(), new Log(), scenes, scenes));
+        scenes.update(0.01);
+        scenes.render(0.0, 0.01);
 
         assertTrue(flow.trigger("pause"));
-        flow.update(0.01);
-        flow.render(0.0, 0.01);
+        scenes.update(0.01);
+        scenes.render(0.0, 0.01);
         assertEquals(2, flow.getSceneIds().size());
         assertEquals("game:pause", flow.getSceneIds().get(0));
         assertTrue(flow.trigger("resume"));
-        flow.update(0.01);
-        flow.render(0.0, 0.01);
+        scenes.update(0.01);
+        scenes.render(0.0, 0.01);
         assertEquals(1, flow.getSceneIds().size());
         assertTrue(flow.trigger("resume"));
-        assertThrows(IllegalStateException.class, () -> flow.update(0.01));
+        assertThrows(IllegalStateException.class, () -> scenes.update(0.01));
         assertThrows(IllegalStateException.class,
                      () -> new SceneFlowBuilder<Object>().scene("game:level", context -> new Recorder())
                                                          .start("game:level")
-                                                         .transition("game:level", "back", TransitionKind.POP, null)
+                                                         .pop("game:level", "back")
                                                          .build());
     }
 }

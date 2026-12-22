@@ -68,7 +68,7 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  *
  * <p>
  * Ownership: the game owns the world, the cameras, the tile map, the collision system, the images of the layers, the
- * audio system and the music, and releases them; this scene holds references only and {@link #dispose()} releases
+ * audio system and the music, and releases them; this scene holds references only and {@link #exit()} releases
  * nothing. The game prepares and sets the looping of its music.
  * </p>
  *
@@ -290,14 +290,5 @@ public final class WorldScene implements Scene
                 collision.setPlatformQuery(null);
             }
         }
-    }
-
-    /**
-     * Releases nothing: the game owns everything the scene holds.
-     */
-    @Override
-    public void dispose()
-    {
-        // The world, the views, the map, the layers and the music belong to the game.
     }
 }

@@ -86,8 +86,10 @@ public final class GameSession implements AutoCloseable
     private static final int DIGITS = 10;
     /** Message of a refused group the inbox did not take. */
     private static final String NOT_POSTED = "Group not posted: the game's inbox is full or its editor closed";
+    /** Message of the log about the session itself, before what it tells. */
+    private static final String SESSION = "Edit session:";
     /** Prefix of the log lines. */
-    private static final String PREFIX = "Edit session: ";
+    private static final String PREFIX = SESSION + ' ';
 
     /** The in-game editor. */
     private final LiveEditor editor;
@@ -284,7 +286,7 @@ public final class GameSession implements AutoCloseable
         code = digits.toString();
         wrongCodes = 0;
         showCode();
-        log.log(LogLevel.INFO, PREFIX + editor.getNotice());
+        log.log(LogLevel.INFO, SESSION, editor.getNotice());
     }
 
     /**
@@ -518,7 +520,7 @@ public final class GameSession implements AutoCloseable
             player = info.getId();
             editorName = info.getName();
             editor.setNotice(NOTICE_ATTACHED + editorName);
-            log.log(LogLevel.INFO, PREFIX + NOTICE_ATTACHED + editorName);
+            log.log(LogLevel.INFO, PREFIX + "Attached:", editorName);
             sendHello();
         }
 
@@ -528,7 +530,7 @@ public final class GameSession implements AutoCloseable
             if (info.getId() == player)
             {
                 detach();
-                log.log(LogLevel.INFO, PREFIX + "editor left, " + reason);
+                log.log(LogLevel.INFO, PREFIX + "editor left,", reason.name());
                 if (server != null)
                 {
                     showCode();

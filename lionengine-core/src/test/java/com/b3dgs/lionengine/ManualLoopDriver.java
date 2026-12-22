@@ -42,6 +42,8 @@ public final class ManualLoopDriver implements LoopDriver
     private boolean stopped;
     /** Whether a pause is requested. */
     private boolean paused;
+    /** Number of requests to drop the lag. */
+    private int lagDrops;
     /** Whether a stop is requested. */
     private boolean stopRequested;
     /** Last requested time scale. */
@@ -89,6 +91,12 @@ public final class ManualLoopDriver implements LoopDriver
     public void resume()
     {
         paused = false;
+    }
+
+    @Override
+    public void dropLag()
+    {
+        lagDrops++;
     }
 
     @Override
@@ -141,6 +149,16 @@ public final class ManualLoopDriver implements LoopDriver
     public boolean isPauseRequested()
     {
         return paused;
+    }
+
+    /**
+     * Returns the number of requests to drop the lag (ADR-0458).
+     *
+     * @return The number of calls to {@link #dropLag()}.
+     */
+    public int getLagDropCount()
+    {
+        return lagDrops;
     }
 
     /**

@@ -21,10 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -49,8 +45,11 @@ final class ShowcaseStringsTest
     {
         0L, 1L, 2L, 3L, 5L, 11L, 21L, 101L, 1_000_000L
     };
-    /** A placeholder. */
-    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([0-9n])\\}");
+    /** The arguments of the placeholders, empty: what a game shows in their place is not checked here. */
+    private static final CharSequence[] ARGUMENTS =
+    {
+        "", "", "", "", "", "", "", "", "", ""
+    };
 
     /**
      * Reads the strings files of a folder, without fallback.
@@ -77,7 +76,8 @@ final class ShowcaseStringsTest
     }
 
     /**
-     * Returns the texts of an entry: the text, or the forms of a plural entry for the counts tried.
+     * Returns the texts of an entry as shown, its placeholders replaced: the text, or the forms of a plural entry for
+     * the counts tried.
      *
      * @param table The table.
      * @param key The key.
@@ -90,35 +90,14 @@ final class ShowcaseStringsTest
         {
             for (final long count : COUNTS)
             {
-                texts.add(table.getPlural(key, count));
+                texts.add(table.appendPlural(new StringBuilder(), key, count, ARGUMENTS).toString());
             }
         }
         else
         {
-            texts.add(table.get(key));
+            texts.add(table.append(new StringBuilder(), key, ARGUMENTS).toString());
         }
         return texts;
-    }
-
-    /**
-     * Returns the placeholders of the texts of an entry.
-     *
-     * @param table The table.
-     * @param key The key.
-     * @return The placeholders, such as {@code 0} and {@code n}.
-     */
-    private static Set<String> placeholders(StringTable table, String key)
-    {
-        final Set<String> found = new TreeSet<>();
-        for (final String text : texts(table, key))
-        {
-            final Matcher matcher = PLACEHOLDER.matcher(text);
-            while (matcher.find())
-            {
-                found.add(matcher.group(1));
-            }
-        }
-        return found;
     }
 
     /**
@@ -140,17 +119,13 @@ final class ShowcaseStringsTest
             final StringTable table = tables[language.ordinal()];
             final String where = folder + " " + language.getTag();
             assertEquals(language.getTag(), table.getLanguage(), where);
-            assertEquals(List.of(), table.findMissing(english), where);
-            assertEquals(List.of(), english.findMissing(table), where);
-            for (final String key : english.getKeys())
-            {
-                assertEquals(placeholders(english, key), placeholders(table, key), where + " " + key);
-            }
+            assertEquals(List.of(), table.findProblems(english), where);
+            assertEquals(List.of(), english.findProblems(table), where);
         }
     }
 
     /**
-     * Every text, but its placeholders, is in capitals and written with the characters of the fonts.
+     * Every text is in capitals and written with the characters of the fonts.
      *
      * @param folder The folder of the files.
      */
@@ -167,7 +142,7 @@ final class ShowcaseStringsTest
             {
                 for (final String text : texts(table, key))
                 {
-                    for (final char character : PLACEHOLDER.matcher(text).replaceAll("").toCharArray())
+                    for (final char character : text.toCharArray())
                     {
                         assertTrue(GameText.CHARACTERS.indexOf(character) >= 0,
                                    folder + " " + table.getLanguage() + " " + key + ": " + text);

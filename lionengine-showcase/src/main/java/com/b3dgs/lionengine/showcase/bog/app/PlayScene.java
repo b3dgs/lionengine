@@ -585,11 +585,6 @@ final class PlayScene implements Scene
         {
             game.closeSession();
         }
-    }
-
-    @Override
-    public void dispose()
-    {
         if (match != null)
         {
             match.close();

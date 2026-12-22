@@ -57,7 +57,7 @@ final class TimerTest
     void testRepeatingCatchUp()
     {
         final Timer timer = new Timer();
-        timer.start(2.0, true);
+        timer.startRepeating(2.0);
 
         assertTrue(timer.isRunning());
         assertEquals(2.0, timer.getRemaining());
@@ -77,7 +77,7 @@ final class TimerTest
     void testExactPeriodsAndPause()
     {
         final Timer timer = new Timer();
-        timer.start(0.25, true);
+        timer.startRepeating(0.25);
 
         assertEquals(0, timer.update(0.0));
         assertEquals(0.25, timer.getRemaining());
@@ -93,7 +93,7 @@ final class TimerTest
     void testSplitOfTime()
     {
         final Timer timer = new Timer();
-        timer.start(0.5, true);
+        timer.startRepeating(0.5);
         int fires = 0;
         for (int i = 0; i < 64; i++)
         {
@@ -110,7 +110,7 @@ final class TimerTest
     void testOneShot()
     {
         final Timer timer = new Timer();
-        timer.start(1.0, false);
+        timer.start(1.0);
 
         assertEquals(0, timer.update(0.5));
         assertEquals(0.5, timer.getRemaining());
@@ -127,13 +127,13 @@ final class TimerTest
     void testStop()
     {
         final Timer timer = new Timer();
-        timer.start(1.0, true);
+        timer.startRepeating(1.0);
         timer.stop();
 
         assertFalse(timer.isRunning());
         assertEquals(0.0, timer.getRemaining());
         assertEquals(0, timer.update(10.0));
-        timer.start(1.0, true);
+        timer.startRepeating(1.0);
         assertEquals(2, timer.update(2.5));
     }
 
@@ -144,9 +144,9 @@ final class TimerTest
     void testRestart()
     {
         final Timer timer = new Timer();
-        timer.start(1.0, true);
+        timer.startRepeating(1.0);
         timer.update(0.75);
-        timer.start(4.0, false);
+        timer.start(4.0);
 
         assertEquals(4.0, timer.getRemaining());
         assertEquals(0, timer.update(3.0));
@@ -161,25 +161,25 @@ final class TimerTest
     void testCountIsCapped()
     {
         final Timer timer = new Timer();
-        timer.start(1.0E-9, true);
+        timer.startRepeating(1.0E-9);
 
         assertEquals(Integer.MAX_VALUE, timer.update(1.0E9));
         assertTrue(timer.getRemaining() > 0.0);
     }
 
     /**
-     * A refused start leaves the timer unchanged.
+     * A refused start, of either kind, leaves the timer unchanged.
      */
     @Test
     void testRefusedStart()
     {
         final Timer timer = new Timer();
-        timer.start(2.0, true);
+        timer.startRepeating(2.0);
 
-        assertThrows(IllegalArgumentException.class, () -> timer.start(0.0, true));
-        assertThrows(IllegalArgumentException.class, () -> timer.start(-1.0, true));
-        assertThrows(IllegalArgumentException.class, () -> timer.start(Double.NaN, false));
-        assertThrows(IllegalArgumentException.class, () -> timer.start(Double.POSITIVE_INFINITY, false));
+        assertThrows(IllegalArgumentException.class, () -> timer.startRepeating(0.0));
+        assertThrows(IllegalArgumentException.class, () -> timer.startRepeating(-1.0));
+        assertThrows(IllegalArgumentException.class, () -> timer.start(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> timer.start(Double.POSITIVE_INFINITY));
         assertTrue(timer.isRunning());
         assertEquals(2.0, timer.getRemaining());
     }
@@ -191,7 +191,7 @@ final class TimerTest
     void testRefusedStep()
     {
         final Timer timer = new Timer();
-        timer.start(2.0, true);
+        timer.startRepeating(2.0);
 
         assertThrows(IllegalArgumentException.class, () -> timer.update(-0.1));
         assertThrows(IllegalArgumentException.class, () -> timer.update(Double.NaN));

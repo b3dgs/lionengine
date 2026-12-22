@@ -27,9 +27,10 @@ public interface TransitionListener
     /**
      * Called once a transition is applied: the scenes it leaves are left and its target is entered.
      *
-     * @param fromId The id of the scene on top when the trigger was fired.
+     * @param fromId The id of the scene on top when the trigger was fired, {@code null} if the game entered that scene
+     *            itself.
      * @param trigger The trigger name.
-     * @param toId The id of the target scene, {@code null} for an {@link TransitionKind#EXIT}.
+     * @param toId The id of the target scene, {@code null} for a pop and an exit.
      */
     void onTransition(String fromId, String trigger, String toId);
 }

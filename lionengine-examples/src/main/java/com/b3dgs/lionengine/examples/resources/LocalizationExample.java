@@ -43,9 +43,9 @@ import com.b3dgs.lionengine.resources.StringTableLoader;
  * language the game is written in, as is every text of a language the game does not ship. A
  * plural entry gives a form per category of the language: French says {@code 0 vie}, English {@code 0 lives}. Each
  * frame, the game formats its texts into one {@link StringBuilder} it keeps, which allocates nothing, and draws it
- * with a bitmap font, which takes a {@link CharSequence}. A test of the game checks that each translation is complete
- * with {@link StringTable#findMissing(StringTable)}. Headless: the files are written to a memory provider in place of
- * the game data; {@link #main(String[])} logs the texts.
+ * with a bitmap font, which takes a {@link CharSequence}. A test of the game checks that each translation has every
+ * key, of the same kind and with the same placeholders, with {@link StringTable#findProblems(StringTable)}. Headless:
+ * the files are written to a memory provider in place of the game data; {@link #main(String[])} logs the texts.
  * </p>
  *
  * @since 11.0.0
@@ -144,7 +144,8 @@ public final class LocalizationExample
     }
 
     /**
-     * Runs the example: logs the texts in the language given, or in English then French, and the keys French lacks.
+     * Runs the example: logs the texts in the language given, or in English then French, and the problems of the French
+     * file.
      *
      * @param args The language to show, {@code en} or {@code fr}; both when absent.
      */
@@ -164,7 +165,10 @@ public final class LocalizationExample
         final StringTable french = load(FR);
         log.log(LogLevel.INFO, "English: " + String.join(SEPARATOR, lines(english, score)));
         log.log(LogLevel.INFO, "French: " + String.join(SEPARATOR, lines(french, score)));
-        log.log(LogLevel.INFO, "Keys French lacks: " + String.join(", ", french.findMissing(english)));
+        for (final String problem : french.findProblems(english))
+        {
+            log.log(LogLevel.INFO, "Problem of the French file:", problem);
+        }
     }
 
     /**

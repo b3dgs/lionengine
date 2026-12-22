@@ -135,12 +135,6 @@ final class StreamingScene implements Scene
         }
     }
 
-    @Override
-    public void dispose()
-    {
-        // The game owns what the scene uses.
-    }
-
     /**
      * Advances the preload, then the change and the release.
      */

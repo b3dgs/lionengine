@@ -69,6 +69,9 @@ public final class RandomSource
     /** Number of 32-bit values: 2^32. */
     private static final long INT_VALUES = 1L << INT_BITS;
 
+    /** Error start: bounds that are not finite, or crossed. */
+    private static final String ERROR_BOUNDS = "Invalid bounds: ";
+
     /**
      * Returns the output of SplitMix64 for a state (Steele, Lea and Flood; reference code by Vigna). The generator
      * adds {@link #GOLDEN_GAMMA} to its state, then returns this function of the new state.
@@ -184,18 +187,25 @@ public final class RandomSource
         {
             throw new IllegalArgumentException("Bound must be positive: " + bound);
         }
-        long product = (nextLong() >>> INT_BITS) * bound;
-        long low = product & LOW_BITS;
-        if (low < bound)
+        return (int) nextBounded(bound);
+    }
+
+    /**
+     * Returns an integer between two bounds, both included, uniformly distributed as {@link #nextInt(int)} (ADR-0458):
+     * {@code nextInt(1, 6)} rolls a die. Usually consumes one value of the sequence, equal bounds included.
+     *
+     * @param min The lowest value, included.
+     * @param max The highest value, included, not below the lowest.
+     * @return The value, in {@code [min, max]}.
+     * @throws IllegalArgumentException If {@code max} is below {@code min}.
+     */
+    public int nextInt(int min, int max)
+    {
+        if (max < min)
         {
-            final long threshold = (INT_VALUES - bound) % bound;
-            while (low < threshold)
-            {
-                product = (nextLong() >>> INT_BITS) * bound;
-                low = product & LOW_BITS;
-            }
+            throw new IllegalArgumentException(ERROR_BOUNDS + min + ' ' + max);
         }
-        return (int) (product >>> INT_BITS);
+        return (int) (min + nextBounded((long) max - min + 1L));
     }
 
     /**
@@ -209,6 +219,32 @@ public final class RandomSource
     }
 
     /**
+     * Returns a value between two bounds (ADR-0458): {@code min + (max - min) * nextDouble()}. Consumes one value of
+     * the sequence, equal bounds included.
+     *
+     * <p>
+     * An expression that computes the same range in another order may round to another value: replace one by this
+     * method only where no recorded replay or seed depends on it.
+     * </p>
+     *
+     * @param min The lowest value, included, finite.
+     * @param max The upper bound, finite, not below the lowest value; never exceeded, and given only when the bounds
+     *            are equal or when the rounding of the sum reaches it.
+     * @return The value, in {@code [min, max]}.
+     * @throws IllegalArgumentException If a bound or their difference is not finite, or {@code max} is below
+     *             {@code min}.
+     */
+    public double nextDouble(double min, double max)
+    {
+        final double range = max - min;
+        if (!Double.isFinite(range) || range < 0.0)
+        {
+            throw new IllegalArgumentException(ERROR_BOUNDS + min + ' ' + max);
+        }
+        return Math.min(max, min + range * nextDouble());
+    }
+
+    /**
      * Returns a boolean: the highest bit of the next value.
      *
      * @return {@code true} or {@code false} with the same probability.
@@ -216,5 +252,27 @@ public final class RandomSource
     public boolean nextBoolean()
     {
         return nextLong() < 0L;
+    }
+
+    /**
+     * Returns a value in {@code [0, bound)}, uniformly distributed (Lemire's method).
+     *
+     * @param bound The exclusive upper bound, in {@code [1, 2^32]}.
+     * @return The value, in {@code [0, bound)}.
+     */
+    private long nextBounded(long bound)
+    {
+        long product = (nextLong() >>> INT_BITS) * bound;
+        long low = product & LOW_BITS;
+        if (low < bound)
+        {
+            final long threshold = (INT_VALUES - bound) % bound;
+            while (low < threshold)
+            {
+                product = (nextLong() >>> INT_BITS) * bound;
+                low = product & LOW_BITS;
+            }
+        }
+        return product >>> INT_BITS;
     }
 }

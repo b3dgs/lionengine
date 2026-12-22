@@ -14,24 +14,32 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.runtime;
+package com.b3dgs.lionengine;
 
 /**
- * Checks of the names of a {@link SceneFlow}: scene ids {@code namespace:name} and trigger names, each part matching
- * {@code [a-z][a-z0-9_-]*}, as the registry ids of ADR-0032 (ADR-0036).
+ * The form of the ids of the engine and of its games (ADR-0032, ADR-0458, REQ-DEF-003): a registry id is
+ * {@code namespace:name}, each part a name matching {@code [a-z][a-z0-9_-]*}, in ASCII.
+ *
+ * <p>
+ * Every module that takes an id or a name of this form checks it here: a {@link Registry}, the scene ids and triggers
+ * of a scene flow, the ids of a game. The checks allocate nothing; any thread may call them.
+ * </p>
+ *
+ * @since 11.0.0
  */
-final class FlowNames
+public final class RegistryIds
 {
-    /** Separator between the namespace and the name of an id. */
+    /** Separator between the namespace and the name. */
     private static final char SEPARATOR = ':';
 
     /**
-     * Tells whether a scene id has the {@code namespace:name} form.
+     * Tells whether a text is a registry id: {@code namespace:name}, each part a name of
+     * {@link #isValidName(String)}.
      *
-     * @param id The id, may be {@code null}.
-     * @return {@code true} if the id is valid.
+     * @param id The text, may be {@code null}.
+     * @return {@code true} if it is a registry id, {@code false} if not or {@code null}.
      */
-    static boolean isValidId(String id)
+    public static boolean isValid(String id)
     {
         boolean valid = id != null;
         if (valid)
@@ -43,23 +51,24 @@ final class FlowNames
     }
 
     /**
-     * Tells whether a trigger name matches {@code [a-z][a-z0-9_-]*}.
+     * Tells whether a text is a name, as each part of a registry id: an ASCII lower-case letter, then lower-case
+     * letters, digits, {@code _} or {@code -} ({@code [a-z][a-z0-9_-]*}).
      *
-     * @param trigger The trigger name, may be {@code null}.
-     * @return {@code true} if the name is valid.
+     * @param name The text, may be {@code null}.
+     * @return {@code true} if it is a name, {@code false} if not, empty or {@code null}.
      */
-    static boolean isValidTrigger(String trigger)
+    public static boolean isValidName(String name)
     {
-        return trigger != null && isValidPart(trigger, 0, trigger.length());
+        return name != null && isValidPart(name, 0, name.length());
     }
 
     /**
-     * Tells whether a part of a name matches {@code [a-z][a-z0-9_-]*}.
+     * Tells whether a part of a text matches {@code [a-z][a-z0-9_-]*}.
      *
-     * @param text The name.
+     * @param text The text.
      * @param start The index of the first character of the part.
      * @param end The index after the last character of the part.
-     * @return {@code true} if the part is valid.
+     * @return {@code true} if the part is a name.
      */
     private static boolean isValidPart(String text, int start, int end)
     {
@@ -67,20 +76,9 @@ final class FlowNames
         for (int i = start + 1; valid && i < end; i++)
         {
             final char c = text.charAt(i);
-            valid = isLowerCase(c) || isDigit(c) || c == '_' || c == '-';
+            valid = isLowerCase(c) || JsonPath.isDigit(c) || c == '_' || c == '-';
         }
         return valid;
-    }
-
-    /**
-     * Tells whether a character is an ASCII digit.
-     *
-     * @param c The character.
-     * @return {@code true} for {@code 0-9}.
-     */
-    private static boolean isDigit(char c)
-    {
-        return c >= '0' && c <= '9';
     }
 
     /**
@@ -97,7 +95,7 @@ final class FlowNames
     /**
      * Private constructor.
      */
-    private FlowNames()
+    private RegistryIds()
     {
         throw new UnsupportedOperationException();
     }

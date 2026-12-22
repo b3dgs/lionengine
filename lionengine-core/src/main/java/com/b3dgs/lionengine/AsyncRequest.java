@@ -39,6 +39,8 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
     private static final String ERROR_INBOX = "Inbox full: the result of the asynchronous load was refused";
     /** Error message of a work or completion that returned {@code null}. */
     private static final String ERROR_NULL_RESULT = "Asynchronous load returned null";
+    /** Error message of a work that ended by an error, not by a runtime exception. */
+    private static final String ERROR_WORK = "Asynchronous load failed";
 
     /**
      * Checks that an argument is not {@code null}.
@@ -148,8 +150,10 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
     }
 
     /**
-     * Runs the work on the worker, then posts its outcome. An exception of the work never escapes (contract of
-     * {@link WorkerTask}): it becomes the failure of the request.
+     * Runs the work on the worker, then posts its outcome. Nothing the work throws escapes (contract of
+     * {@link WorkerTask}): a runtime exception becomes the failure of the request; an error, such as a lack of memory,
+     * becomes the cause of its failure, since an outcome never posted would leave the request pending for ever
+     * (ADR-0458).
      */
     @Override
     public void execute()
@@ -166,6 +170,11 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
         catch (final RuntimeException exception)
         {
             workFailure = exception;
+        }
+        // CHECKSTYLE IGNORE LINE: IllegalCatch
+        catch (final Throwable error)
+        {
+            workFailure = new IllegalStateException(ERROR_WORK, error);
         }
         worked = true;
         post();

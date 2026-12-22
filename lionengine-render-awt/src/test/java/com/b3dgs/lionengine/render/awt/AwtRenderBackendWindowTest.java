@@ -401,6 +401,12 @@ final class AwtRenderBackendWindowTest
         }
 
         @Override
+        public void dropLag()
+        {
+            // Not used by this test.
+        }
+
+        @Override
         public void stop()
         {
             stopRequested = true;

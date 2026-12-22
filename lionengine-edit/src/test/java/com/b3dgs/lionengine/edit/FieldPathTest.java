@@ -82,7 +82,7 @@ final class FieldPathTest
         FACTOR.real("x").description("X.").min(0.0).max(2.0).step(0.01).defaultValue(Double.valueOf(1.0));
         FACTOR.real("y").description("Y.").min(0.0).max(2.0).step(0.01).defaultValue(Double.valueOf(1.0));
         LAYER.text("name").description("Name.").required();
-        LAYER.object("factor", FACTOR).description("Factor.").defaultValue(null);
+        LAYER.object("factor", FACTOR).description("Factor.").optional();
         COUNT = SCHEMA.integer("count").description("Count.").min(0).max(10).defaultValue(Integer.valueOf(3));
         LOOP = SCHEMA.bool("loop").description("Loop.").defaultValue(Boolean.FALSE);
         MODE = SCHEMA.choice("mode", "A", "B").description("Mode.").defaultValue("A");
@@ -98,13 +98,13 @@ final class FieldPathTest
                         .maxCount(2)
                         .description("Gravity.")
                         .defaultValue(List.of(Double.valueOf(0.0), Double.valueOf(-9.8)));
-        GROUP = SCHEMA.object("factor", FACTOR).description("Factor.").defaultValue(null);
+        GROUP = SCHEMA.object("factor", FACTOR).description("Factor.").optional();
         LAYERS = SCHEMA.object("layers", LAYER).list().description("Layers.").defaultValue(List.of());
-        FACTORS = SCHEMA.object("factors", FACTOR).map(Parameter.Type.TEXT).description("Factors.").defaultValue(null);
-        SCORES = SCHEMA.integer("scores").map(Parameter.Type.TEXT).description("Scores.").defaultValue(null);
+        FACTORS = SCHEMA.object("factors", FACTOR).map(Parameter.Type.TEXT).description("Factors.").optional();
+        SCORES = SCHEMA.integer("scores").map(Parameter.Type.TEXT).description("Scores.").optional();
         ICON_KEY = SCHEMA.text("icon").form();
         ICON_OBJECT = SCHEMA.object("icon", FACTOR).form();
-        ICON = SCHEMA.union("icon", ICON_KEY, ICON_OBJECT).description("Icon.").defaultValue(null);
+        ICON = SCHEMA.union("icon", ICON_KEY, ICON_OBJECT).description("Icon.").optional();
         SCHEMA.close();
     }
 

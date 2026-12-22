@@ -23,10 +23,11 @@ package com.b3dgs.lionengine;
  * A timer is a plain object owned by the game and used on the runtime thread only. It advances only by the seconds
  * given to {@link #update(double)}, in the update step of the game (ADR-0017), never by a clock, so the same inputs
  * give the same fires on every machine (REQ-LOOP-004); a game that is paused gives no seconds and the timer waits.
- * Nothing is called back: the game reads the number of fires returned by {@link #update(double)}. A repeating timer
- * fed a long step fires once per elapsed period and keeps the remainder, as the game loop does (ADR-0017); a one-shot
- * timer fires once, then stops, so a cooldown is a one-shot timer read with {@link #isRunning()}. A new timer is
- * stopped. After construction no call allocates (REQ-PERF-001).
+ * Nothing is called back: the game reads the number of fires returned by {@link #update(double)}. A repeating timer fed
+ * a long step fires once per elapsed period and keeps the remainder, as the game loop does (ADR-0017); a one-shot timer
+ * fires once, then stops, so a cooldown is a one-shot timer read with {@link #isRunning()}. {@link #start(double)}
+ * starts a one-shot timer, {@link #startRepeating(double)} a repeating one; a new timer is stopped. After construction
+ * no call allocates (REQ-PERF-001).
  * </p>
  *
  * @since 11.0.0
@@ -51,24 +52,27 @@ public final class Timer
     }
 
     /**
-     * Starts the timer, or restarts it if it runs, reusing the object. Allocates nothing. The timer is unchanged if
-     * an argument is refused.
+     * Starts the timer for one fire after a delay, then stopped, or restarts it if it runs, reusing the object.
+     * Allocates nothing. The timer is unchanged if the delay is refused.
      *
-     * @param periodSeconds The seconds before the first fire, and between two fires if repeating, finite and above
-     *            {@code 0}.
-     * @param repeating {@code true} to fire every period, {@code false} to fire once then stop.
+     * @param seconds The seconds before the fire, finite and above {@code 0}.
+     * @throws IllegalArgumentException If the delay is {@code NaN}, infinite, zero or negative.
+     */
+    public void start(double seconds)
+    {
+        start(seconds, false);
+    }
+
+    /**
+     * Starts the timer for a fire every period, until {@link #stop()}, or restarts it if it runs, reusing the object.
+     * Allocates nothing. The timer is unchanged if the period is refused.
+     *
+     * @param periodSeconds The seconds before the first fire and between two fires, finite and above {@code 0}.
      * @throws IllegalArgumentException If the period is {@code NaN}, infinite, zero or negative.
      */
-    public void start(double periodSeconds, boolean repeating)
+    public void startRepeating(double periodSeconds)
     {
-        if (!Double.isFinite(periodSeconds) || periodSeconds <= 0.0)
-        {
-            throw new IllegalArgumentException("Timer period must be finite and above 0: " + periodSeconds);
-        }
-        period = periodSeconds;
-        this.repeating = repeating;
-        remaining = periodSeconds;
-        running = true;
+        start(periodSeconds, true);
     }
 
     /**
@@ -98,7 +102,7 @@ public final class Timer
     }
 
     /**
-     * Stops the timer: it fires nothing more until the next {@link #start(double, boolean)}.
+     * Stops the timer: it fires nothing more until the next start.
      */
     public void stop()
     {
@@ -119,12 +123,31 @@ public final class Timer
     /**
      * Returns whether the timer runs.
      *
-     * @return {@code true} from {@link #start(double, boolean)} until {@link #stop()} or the fire of a one-shot
-     *         timer.
+     * @return {@code true} from {@link #start(double)} until its fire or {@link #stop()}, or from
+     *         {@link #startRepeating(double)} until {@link #stop()}.
      */
     public boolean isRunning()
     {
         return running;
+    }
+
+    /**
+     * Starts the timer.
+     *
+     * @param periodSeconds The seconds before the first fire, and between two fires if repeating.
+     * @param repeat {@code true} to fire every period, {@code false} to fire once then stop.
+     * @throws IllegalArgumentException If the period is {@code NaN}, infinite, zero or negative.
+     */
+    private void start(double periodSeconds, boolean repeat)
+    {
+        if (!Double.isFinite(periodSeconds) || periodSeconds <= 0.0)
+        {
+            throw new IllegalArgumentException("Timer period must be finite and above 0: " + periodSeconds);
+        }
+        period = periodSeconds;
+        repeating = repeat;
+        remaining = periodSeconds;
+        running = true;
     }
 
     /**

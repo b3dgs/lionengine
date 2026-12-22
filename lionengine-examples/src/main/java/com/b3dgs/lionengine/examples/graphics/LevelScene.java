@@ -85,12 +85,6 @@ final class LevelScene implements Scene
         tiles.release();
     }
 
-    @Override
-    public void dispose()
-    {
-        // The images were released on exit.
-    }
-
     /**
      * Returns the width of the hero image received.
      *

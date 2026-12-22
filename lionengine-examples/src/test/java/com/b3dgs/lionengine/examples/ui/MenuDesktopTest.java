@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -397,7 +398,7 @@ final class MenuDesktopTest
 
         assertFalse(thread.isAlive());
         assertEquals(LoopState.STOPPED, window.loop().getState());
-        assertFalse(window.scenes().hasActive());
+        assertNull(window.scenes().getActive());
         int gold = 0;
         for (final int pixel : pixels)
         {

@@ -257,4 +257,65 @@ final class RandomSourceTest
     {
         assertThrows(IllegalArgumentException.class, () -> new RandomSource(0L, 0L, 0L, 0L));
     }
+
+    /**
+     * An integer between two bounds is the lowest plus the bounded draw, from the same value of the sequence; the
+     * bounds are included and may be negative, equal or the whole range (ADR-0458).
+     */
+    @Test
+    void testNextIntBetween()
+    {
+        final RandomSource random = new RandomSource(7L);
+        final RandomSource expected = new RandomSource(7L);
+        boolean low = false;
+        boolean high = false;
+        for (int i = 0; i < 1000; i++)
+        {
+            final int value = random.nextInt(-3, 6);
+            assertEquals(-3 + expected.nextInt(10), value);
+            low |= value == -3;
+            high |= value == 6;
+        }
+        assertTrue(low && high);
+
+        assertEquals(5, random.nextInt(5, 5));
+        expected.nextLong();
+        assertEquals((int) (Integer.MIN_VALUE + (expected.nextLong() >>> 32)),
+                     random.nextInt(Integer.MIN_VALUE, Integer.MAX_VALUE));
+        assertEquals(expected.nextLong(), random.nextLong());
+        assertThrows(IllegalArgumentException.class, () -> random.nextInt(2, 1));
+        assertThrows(IllegalArgumentException.class, () -> random.nextInt(Integer.MAX_VALUE, Integer.MIN_VALUE));
+    }
+
+    /**
+     * A real number between two bounds is {@code min + (max - min) * nextDouble()}, from one value of the sequence,
+     * never outside the bounds; crossed or infinite bounds are refused and draw nothing (ADR-0458).
+     */
+    @Test
+    void testNextDoubleBetween()
+    {
+        final RandomSource random = new RandomSource(7L);
+        final RandomSource expected = new RandomSource(7L);
+        for (int i = 0; i < 1000; i++)
+        {
+            final double value = random.nextDouble(-1.5, 2.5);
+            assertEquals(-1.5 + 4.0 * expected.nextDouble(), value);
+            assertTrue(value >= -1.5 && value < 2.5);
+        }
+        final double next = Math.nextUp(1.0);
+        for (int i = 0; i < 100; i++)
+        {
+            final double value = random.nextDouble(1.0, next);
+            assertTrue(value >= 1.0 && value <= next);
+            expected.nextDouble();
+        }
+        assertEquals(3.0, random.nextDouble(3.0, 3.0));
+        expected.nextDouble();
+
+        assertThrows(IllegalArgumentException.class, () -> random.nextDouble(1.0, 0.5));
+        assertThrows(IllegalArgumentException.class, () -> random.nextDouble(Double.NaN, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> random.nextDouble(0.0, Double.POSITIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> random.nextDouble(-Double.MAX_VALUE, Double.MAX_VALUE));
+        assertEquals(expected.nextLong(), random.nextLong());
+    }
 }

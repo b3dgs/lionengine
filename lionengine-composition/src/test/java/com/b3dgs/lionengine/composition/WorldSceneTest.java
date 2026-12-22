@@ -444,7 +444,6 @@ final class WorldSceneTest
 
         assertFalse(music.isPlaying());
         assertEquals(0, audio.getLongPlayingCount());
-        scene.dispose();
         assertFalse(music.isReleased());
     }
 

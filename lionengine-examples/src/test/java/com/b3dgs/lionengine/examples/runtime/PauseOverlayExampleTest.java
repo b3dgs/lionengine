@@ -38,7 +38,7 @@ final class PauseOverlayExampleTest
     {
         final PauseOverlayExample.Result result = PauseOverlayExample.run(new Log());
 
-        assertEquals("level enter, pause enter, pause exit, pause dispose, level exit, level dispose", result.journal());
+        assertEquals("level enter, pause enter, pause exit, level exit", result.journal());
         assertEquals(Math.round(PauseOverlayExample.PLAY_SECONDS * LoopConfig.DEFAULT.updateRate()),
                      result.levelUpdates());
         assertEquals(Math.round(PauseOverlayExample.PAUSE_SECONDS * LoopConfig.DEFAULT.updateRate()),

@@ -34,6 +34,8 @@ final class StringPattern
     private static final char CLOSE = '}';
     /** Name of the count placeholder. */
     private static final char COUNT = 'n';
+    /** Bit of the count in a set of placeholders, after the bits of the arguments {@code 0} to {@code 9}. */
+    private static final int COUNT_BIT = 10;
     /** Length of a placeholder: a brace, a name and a brace. */
     private static final int PLACEHOLDER_LENGTH = 3;
 
@@ -117,6 +119,66 @@ final class StringPattern
             }
         }
         return target.append(text, start, length);
+    }
+
+    /**
+     * Finds the placeholders of a checked text; a doubled brace is none.
+     *
+     * @param text The checked text.
+     * @return The set of placeholders: bit {@code i} for the argument {@code i}, bit {@value #COUNT_BIT} for the
+     *         count.
+     */
+    static int findPlaceholders(String text)
+    {
+        final int length = text.length();
+        int placeholders = 0;
+        int i = 0;
+        while (i < length)
+        {
+            final char c = text.charAt(i);
+            if (isDoubled(text, i, c))
+            {
+                i += 2;
+            }
+            else if (c == OPEN)
+            {
+                final char name = text.charAt(i + 1);
+                placeholders |= 1 << (name == COUNT ? COUNT_BIT : name - '0');
+                i += PLACEHOLDER_LENGTH;
+            }
+            else
+            {
+                i++;
+            }
+        }
+        return placeholders;
+    }
+
+    /**
+     * Writes a set of placeholders, for a message.
+     *
+     * @param placeholders The set, from {@link #findPlaceholders(String)}.
+     * @return The placeholders as a text writes them, separated by a space, {@code none} for an empty set.
+     */
+    static String describePlaceholders(int placeholders)
+    {
+        final StringBuilder text = new StringBuilder();
+        for (int i = 0; i <= COUNT_BIT; i++)
+        {
+            if ((placeholders & 1 << i) != 0)
+            {
+                if (!text.isEmpty())
+                {
+                    text.append(' ');
+                }
+                text.append(OPEN).append(i == COUNT_BIT ? COUNT : (char) ('0' + i)).append(CLOSE);
+            }
+        }
+        if (text.isEmpty())
+        {
+            text.append("none");
+        }
+        return text.toString();
     }
 
     /**

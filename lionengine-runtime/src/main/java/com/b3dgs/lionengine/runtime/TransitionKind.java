@@ -17,12 +17,10 @@
 package com.b3dgs.lionengine.runtime;
 
 /**
- * Kind of a transition of a {@link SceneFlow}: what happens to the scene stack when it applies (ADR-0036,
- * REQ-SCENE-005, REQ-SCENE-006).
- *
- * @since 11.0.0
+ * Kind of a change of the stack of a {@link SceneManager}, requested by the game or by a transition of a
+ * {@link SceneFlow}: what happens to the stack when it applies (ADR-0036, REQ-SCENE-005, REQ-SCENE-006).
  */
-public enum TransitionKind
+enum TransitionKind
 {
     /** Replaces the whole stack by the target scene: every scene is left from the top, then the target is entered. */
     SWITCH,
@@ -31,8 +29,8 @@ public enum TransitionKind
      * keep rendering.
      */
     PUSH,
-    /** Closes the top overlay: it is exited and disposed, and the scene below resumes updating; no target. */
+    /** Closes the top overlay: it is exited, and the scene below resumes updating; no target. */
     POP,
-    /** Leaves every scene of the stack from the top, then requests the stop of the loop; no target. */
+    /** Leaves every scene of the stack from the top, then the flow requests the stop of the loop; no target. */
     EXIT
 }

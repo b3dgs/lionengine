@@ -134,7 +134,7 @@ final class ScreenshotExampleTest
         assertEquals(MovingRectangle.COLOR, image.getPixel(squareX + 1, centerY));
         assertEquals(BLACK, image.getPixel(image.getWidth() - 1, 0));
         assertEquals(image.getPixel(squareX + 1, centerY), read(folder, second).getPixel(squareX + 1, centerY));
-        square.dispose();
+        square.exit();
     }
 
     /**

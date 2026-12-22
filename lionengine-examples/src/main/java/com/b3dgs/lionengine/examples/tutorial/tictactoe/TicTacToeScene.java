@@ -143,12 +143,6 @@ public final class TicTacToeScene implements Scene
         view.release();
         sounds.release();
     }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing more to release: the images and the sounds are released at exit.
-    }
     // #endregion scene-exit
 
     // #region scene-play

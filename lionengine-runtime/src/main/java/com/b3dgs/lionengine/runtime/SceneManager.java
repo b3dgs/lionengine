@@ -21,14 +21,15 @@ package com.b3dgs.lionengine.runtime;
  * ADR-0031, ADR-0059, REQ-SCENE-001, REQ-SCENE-002, REQ-SCENE-003).
  *
  * <p>
- * The game creates the scene instances and requests changes; there is no registry and no lookup by id:
+ * The game creates the scene instances and requests changes, or lets a {@link SceneFlow} request them by named
+ * triggers; there is no registry and no lookup by id:
  * </p>
  *
  * <ul>
  * <li>{@link #switchTo(Scene)} replaces the whole stack: every scene is left from the top to the bottom, then the new
  * scene is entered alone;</li>
  * <li>{@link #push(Scene)} enters a scene on top, such as a pause menu; the covered scenes keep their state;</li>
- * <li>{@link #pop()} exits and disposes the top scene; the scene below becomes the top again without any call. A pop
+ * <li>{@link #pop()} exits the top scene; the scene below becomes the top again without any call. A pop
  * needs at least two scenes in the stack.</li>
  * </ul>
  *
@@ -49,12 +50,13 @@ package com.b3dgs.lionengine.runtime;
  * </p>
  *
  * <p>
- * An exception thrown by a scene propagates unchanged, so the game loop fails (ADR-0017). A scene whose
- * {@link Scene#enter()} or {@link Scene#exit()} threw is still disposed, once, and receives no other call
- * (ADR-0052); an exception thrown by that disposal is added to the first one as a suppressed exception. When several
- * scenes leave together, by a switch or {@link #clear()}, every one is left even if one fails: the first exception
- * propagates once all are left, with the later ones suppressed, and a switch then enters no scene. At the end of the
- * game, once the loop has stopped or failed, {@link #clear()} leaves every scene.
+ * An exception thrown by a scene propagates unchanged, so the game loop fails (ADR-0017). {@link Scene#exit()} is
+ * called exactly once for each call of {@link Scene#enter()} (ADR-0458): a scene whose {@link Scene#enter()} threw is
+ * exited at once, to release what it acquired, and is not added to the stack; an exception thrown by that exit is added
+ * to the first one as a suppressed exception. A scene that left the stack may be given to the manager again. When
+ * several scenes leave together, by a switch or {@link #clear()}, every one is left even if one fails: the first
+ * exception propagates once all are left, with the later ones suppressed, and a switch then enters no scene. At the end
+ * of the game, once the loop has stopped or failed, {@link #clear()} leaves every scene.
  * </p>
  *
  * <p>
@@ -73,33 +75,22 @@ public final class SceneManager implements UpdateCallback, RenderCallback
     /** Error message of a scene already in the stack. */
     private static final String ERROR_IN_STACK = "Scene already in the stack: ";
 
-    /**
-     * Kind of a pending change.
-     */
-    private enum Change
-    {
-        /** Replace the whole stack. */
-        SWITCH,
-        /** Enter a scene on top. */
-        PUSH,
-        /** Leave the top scene. */
-        POP
-    }
-
     /** Scenes of the stack, from the bottom; {@code null} above {@link #size}. */
     private Scene[] stack = new Scene[CAPACITY];
+    /** Ids of the scenes a {@link SceneFlow} entered, at the index of their scene; {@code null} for the others. */
+    private String[] ids = new String[CAPACITY];
     /** Number of scenes in the stack. */
     private int size;
     /** Kind of the change applied at the next frame boundary, {@code null} if none. */
-    private Change change;
-    /** Scene of the pending switch or push, {@code null} otherwise. */
+    private TransitionKind change;
+    /** Scene of the pending switch or push of the game, {@code null} otherwise. */
     private Scene pending;
+    /** Request of the pending change of a flow, {@code null} for a change of the game. */
+    private SceneRequest flowRequest;
     /** {@code true} between the first call of a frame and its render: the boundary of the frame is passed. */
     private boolean frameStarted;
     /** {@code true} while a scene method called by this manager runs. */
     private boolean calling;
-    /** Guard disposing a scene, reused by every change (no allocation). */
-    private final Disposal disposal = new Disposal();
 
     /**
      * Creates a manager without scene: until the first switch or push applies, updates and renders do nothing.
@@ -119,7 +110,7 @@ public final class SceneManager implements UpdateCallback, RenderCallback
      * {@link Scene#enter()}, may request the next change, which then applies at the following frame boundary.
      * </p>
      *
-     * @param next The scene to enter, a new instance that was never given to a manager.
+     * @param next The scene to enter, not in the stack; it may have left it before.
      * @return {@code true} if the switch is accepted, {@code false} if a change is already pending: {@code next} is
      *         then ignored and receives no call.
      * @throws IllegalArgumentException If {@code next} is {@code null} or is in the stack.
@@ -127,7 +118,7 @@ public final class SceneManager implements UpdateCallback, RenderCallback
     public boolean switchTo(Scene next)
     {
         checkNew(next);
-        return request(Change.SWITCH, next);
+        return request(TransitionKind.SWITCH, next);
     }
 
     /**
@@ -135,7 +126,7 @@ public final class SceneManager implements UpdateCallback, RenderCallback
      * updated and rendered last; the covered scenes are no longer updated, keep their state and are still rendered.
      * On an empty stack, the scene is entered as the only one.
      *
-     * @param overlay The scene to enter, a new instance that was never given to a manager.
+     * @param overlay The scene to enter, not in the stack; it may have left it before.
      * @return {@code true} if the push is accepted, {@code false} if a change is already pending: {@code overlay} is
      *         then ignored and receives no call.
      * @throws IllegalArgumentException If {@code overlay} is {@code null} or is in the stack.
@@ -143,12 +134,12 @@ public final class SceneManager implements UpdateCallback, RenderCallback
     public boolean push(Scene overlay)
     {
         checkNew(overlay);
-        return request(Change.PUSH, overlay);
+        return request(TransitionKind.PUSH, overlay);
     }
 
     /**
-     * Requests the removal of the top scene at the next frame boundary: it is exited and disposed, and the scene below
-     * becomes the top again, without any call.
+     * Requests the removal of the top scene at the next frame boundary: it is exited, and the scene below becomes the
+     * top again, without any call.
      *
      * @return {@code true} if the pop is accepted, {@code false} if a change is already pending.
      * @throws IllegalStateException If no change is pending and the stack holds fewer than two scenes: the base scene
@@ -156,21 +147,11 @@ public final class SceneManager implements UpdateCallback, RenderCallback
      */
     public boolean pop()
     {
-        if (change == null && size < 2)
+        if (change == null)
         {
-            throw new IllegalStateException("No overlay to pop, scenes in the stack: " + size);
+            checkOverlay();
         }
-        return request(Change.POP, null);
-    }
-
-    /**
-     * Checks if a switch waits for the next frame boundary.
-     *
-     * @return {@code true} if the pending change is a switch.
-     */
-    public boolean isSwitchPending()
-    {
-        return change == Change.SWITCH;
+        return request(TransitionKind.POP, (Scene) null);
     }
 
     /**
@@ -184,19 +165,9 @@ public final class SceneManager implements UpdateCallback, RenderCallback
     }
 
     /**
-     * Checks if a scene is active.
-     *
-     * @return {@code true} if the stack holds a scene.
-     */
-    public boolean hasActive()
-    {
-        return size > 0;
-    }
-
-    /**
      * Returns the active scene: the top of the stack.
      *
-     * @return The scene updated, {@code null} if none (see {@link #hasActive()}).
+     * @return The scene updated, {@code null} if the stack is empty.
      */
     public Scene getActive()
     {
@@ -250,6 +221,7 @@ public final class SceneManager implements UpdateCallback, RenderCallback
         checkNotCalling();
         change = null;
         pending = null;
+        flowRequest = null;
         calling = true;
         try
         {
@@ -289,7 +261,7 @@ public final class SceneManager implements UpdateCallback, RenderCallback
      * @param scene The scene of a switch or a push, {@code null} for a pop.
      * @return {@code true} if the change is accepted.
      */
-    private boolean request(Change kind, Scene scene)
+    private boolean request(TransitionKind kind, Scene scene)
     {
         final boolean accepted = change == null;
         if (accepted)
@@ -301,17 +273,32 @@ public final class SceneManager implements UpdateCallback, RenderCallback
     }
 
     /**
-     * Exits then disposes a scene. If its exit throws, it is still disposed before the exception propagates.
+     * Records a change of a flow if none is pending; its scene is created when it applies.
      *
-     * @param scene The scene to leave.
+     * @param kind The kind of change.
+     * @param request The request of the flow.
+     * @return {@code true} if the change is accepted.
      */
-    private void leave(Scene scene)
+    boolean request(TransitionKind kind, SceneRequest request)
     {
-        try (Disposal guard = disposal.guard(scene))
+        final boolean accepted = change == null;
+        if (accepted)
         {
-            scene.exit();
-            guard.keep(false);
+            change = kind;
+            flowRequest = request;
         }
+        return accepted;
+    }
+
+    /**
+     * Returns the id of a scene of the stack.
+     *
+     * @param index The index from the bottom of the stack, in {@code [0, getSceneCount())}.
+     * @return The id, {@code null} for a scene no flow entered.
+     */
+    String getSceneId(int index)
+    {
+        return ids[index];
     }
 
     /**
@@ -324,12 +311,10 @@ public final class SceneManager implements UpdateCallback, RenderCallback
         RuntimeException failure = null;
         while (size > 0)
         {
-            size--;
-            final Scene scene = stack[size];
-            stack[size] = null;
+            final Scene scene = removeTop();
             try
             {
-                leave(scene);
+                scene.exit();
             }
             // CHECKSTYLE IGNORE LINE: IllegalCatch
             catch (final RuntimeException exception)
@@ -351,38 +336,58 @@ public final class SceneManager implements UpdateCallback, RenderCallback
     }
 
     /**
-     * Enters a scene and puts it on top of the stack. If its enter throws, it is disposed (not exited) and not added
-     * before the exception propagates.
+     * Enters a scene and puts it on top of the stack. If its enter throws, it is exited and not added before the
+     * exception propagates.
      *
      * @param scene The scene to enter.
+     * @param id The id of the scene, {@code null} for a scene no flow entered.
      */
-    private void enter(Scene scene)
+    private void enter(Scene scene, String id)
     {
-        try (Disposal guard = disposal.guard(scene))
+        try
         {
             scene.enter();
-            guard.keep(true);
+        }
+        // CHECKSTYLE IGNORE LINE: IllegalCatch
+        catch (final RuntimeException | Error failure)
+        {
+            exitFailed(scene, failure);
+            throw failure;
         }
         if (size == stack.length)
         {
             final Scene[] grown = new Scene[size * 2];
             System.arraycopy(stack, 0, grown, 0, size);
             stack = grown;
+            final String[] grownIds = new String[size * 2];
+            System.arraycopy(ids, 0, grownIds, 0, size);
+            ids = grownIds;
         }
         stack[size] = scene;
+        ids[size] = id;
         size++;
     }
 
     /**
-     * Applies a pending change if this call starts a frame, for {@link SceneFlow}, which observes the change before
-     * the first update or render of the frame.
+     * Exits a scene whose enter threw, so that it releases what it acquired.
      *
-     * @throws IllegalStateException If called from a scene method called by this manager.
+     * @param scene The scene.
+     * @param failure The failure of its enter, which receives the one of its exit as suppressed.
      */
-    void beginFrame()
+    private void exitFailed(Scene scene, Throwable failure)
     {
-        checkNotCalling();
-        startFrame();
+        try
+        {
+            scene.exit();
+        }
+        // CHECKSTYLE IGNORE LINE: IllegalCatch
+        catch (final RuntimeException | Error exitFailure)
+        {
+            if (exitFailure != failure)
+            {
+                failure.addSuppressed(exitFailure);
+            }
+        }
     }
 
     /**
@@ -401,43 +406,95 @@ public final class SceneManager implements UpdateCallback, RenderCallback
     }
 
     /**
-     * Applies the pending change.
+     * Applies the pending change, then tells the flow that requested it, if any.
      */
     private void applyChange()
     {
-        final Change kind = change;
+        final TransitionKind kind = change;
         final Scene next = pending;
+        final SceneRequest request = flowRequest;
         change = null;
         pending = null;
+        flowRequest = null;
         calling = true;
         try
         {
-            switch (kind)
+            if (request == null)
             {
-                case SWITCH ->
+                apply(kind, next, null);
+            }
+            else
+            {
+                final Scene created = request.create();
+                if (created != null)
                 {
-                    leaveAll();
-                    enter(next);
+                    checkNew(created);
                 }
-                case PUSH -> enter(next);
-                default -> leaveTop();
+                apply(kind, created, request.getSceneId());
             }
         }
         finally
         {
             calling = false;
         }
+        if (request != null)
+        {
+            request.onApplied();
+        }
     }
 
     /**
-     * Removes the top scene of the stack, then exits and disposes it.
+     * Changes the stack.
+     *
+     * @param kind The kind of change.
+     * @param next The scene of a switch or a push, {@code null} otherwise.
+     * @param id The id of that scene, {@code null} if it has none.
+     * @throws IllegalStateException If the change is a pop of a flow and the stack holds fewer than two scenes.
      */
-    private void leaveTop()
+    private void apply(TransitionKind kind, Scene next, String id)
+    {
+        switch (kind)
+        {
+            case SWITCH ->
+            {
+                leaveAll();
+                enter(next, id);
+            }
+            case PUSH -> enter(next, id);
+            case POP ->
+            {
+                checkOverlay();
+                removeTop().exit();
+            }
+            default -> leaveAll();
+        }
+    }
+
+    /**
+     * Checks that the stack holds an overlay.
+     *
+     * @throws IllegalStateException If the stack holds fewer than two scenes.
+     */
+    private void checkOverlay()
+    {
+        if (size < 2)
+        {
+            throw new IllegalStateException("No overlay to pop, scenes in the stack: " + size);
+        }
+    }
+
+    /**
+     * Removes the top scene of the stack, without any call to it.
+     *
+     * @return The scene.
+     */
+    private Scene removeTop()
     {
         size--;
         final Scene top = stack[size];
         stack[size] = null;
-        leave(top);
+        ids[size] = null;
+        return top;
     }
 
     /**
@@ -503,60 +560,6 @@ public final class SceneManager implements UpdateCallback, RenderCallback
         finally
         {
             calling = false;
-        }
-    }
-
-    /**
-     * Disposes a scene when closed, unless kept. Used in a try-with-resources, so that a failure of the disposal is
-     * added to the exception already thrown by the scene instead of replacing it.
-     */
-    private static final class Disposal implements AutoCloseable
-    {
-        /** Scene to dispose. */
-        private Scene scene;
-        /** {@code true} if the scene is kept when closed. */
-        private boolean kept;
-
-        /**
-         * Creates an empty guard.
-         */
-        Disposal()
-        {
-            super();
-        }
-
-        /**
-         * Guards a scene.
-         *
-         * @param guarded The scene to dispose when closed.
-         * @return This guard.
-         */
-        Disposal guard(Scene guarded)
-        {
-            scene = guarded;
-            kept = false;
-            return this;
-        }
-
-        /**
-         * Tells whether the guarded scene is kept when closed.
-         *
-         * @param keep {@code true} to keep it, {@code false} to dispose it.
-         */
-        void keep(boolean keep)
-        {
-            kept = keep;
-        }
-
-        @Override
-        public void close()
-        {
-            final Scene guarded = scene;
-            scene = null;
-            if (!kept)
-            {
-                guarded.dispose();
-            }
         }
     }
 }

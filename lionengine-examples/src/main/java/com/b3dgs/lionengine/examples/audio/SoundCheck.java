@@ -217,16 +217,16 @@ public final class SoundCheck implements Scene
     @Override
     public void exit()
     {
-        musicSound.release();
-        chimeSound.release();
+        if (musicSound != null)
+        {
+            musicSound.release();
+        }
+        if (chimeSound != null)
+        {
+            chimeSound.release();
+        }
         textures.release(lightTexture);
         textures.release(dotTexture);
-    }
-
-    @Override
-    public void dispose()
-    {
-        // Nothing more to release: the sounds and the textures are released at exit.
     }
 
     /**

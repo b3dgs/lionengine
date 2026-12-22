@@ -91,10 +91,10 @@ public final class GameLoopExample
 
     /**
      * Runs a loop of {@value #PAL_RATE} steps per second capped at {@value #PAL_RATE} frames per second
-     * ({@link LoopConfig#withMaxFrameRate(int)}, ADR-0448) for 3 seconds of simulated time, its iterations paced as a
-     * desktop platform paces them on a display of a refresh rate: at the slower of the refresh rate and the cap of the
-     * loop ({@link GameLoop#getMaxFrameRate()}). On a 60 Hz monitor the window then presents one frame per update step,
-     * 50 per second, instead of showing one step in five twice.
+     * ({@link LoopConfig#withUpdateRate(int)}, {@link LoopConfig#withMaxFrameRate(int)}, ADR-0448) for 3 seconds of
+     * simulated time, its iterations paced as a desktop platform paces them on a display of a refresh rate: at the
+     * slower of the refresh rate and the cap of the loop ({@link GameLoop#getMaxFrameRate()}). On a 60 Hz monitor the
+     * window then presents one frame per update step, 50 per second, instead of showing one step in five twice.
      *
      * @param log The log given to the loop for its inbox reports.
      * @param refreshRate The refresh rate of the display, in Hz, positive.
@@ -102,12 +102,7 @@ public final class GameLoopExample
      */
     public static Result runPaced(Log log, int refreshRate)
     {
-        final LoopConfig config = new LoopConfig(PAL_RATE,
-                                                 LoopConfig.DEFAULT_LAG_CAP_SECONDS,
-                                                 LoopConfig.DEFAULT_TIME_SCALE,
-                                                 LoopConfig.DEFAULT_SNAP_TOLERANCE_SECONDS,
-                                                 LoopConfig.DEFAULT_INBOX_CAPACITY,
-                                                 PAL_RATE);
+        final LoopConfig config = LoopConfig.DEFAULT.withUpdateRate(PAL_RATE).withMaxFrameRate(PAL_RATE);
         final SimulatedClock clock = new SimulatedClock();
         final Game game = new Game();
         final GameLoop loop = new GameLoop(config, clock, log, game, game);

@@ -308,11 +308,6 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
     public void exit()
     {
         game.saveSettings();
-    }
-
-    @Override
-    public void dispose()
-    {
         if (screen != null)
         {
             screen.close();

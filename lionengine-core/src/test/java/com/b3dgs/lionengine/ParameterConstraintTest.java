@@ -360,6 +360,9 @@ final class ParameterConstraintTest
         assertTrue(templates.getElement().isCommentSkipped());
         final String invalid = "{\"templates\": {\"red\": {\"#FF00F\": \"#FF0000\"}}}";
         assertLocated(refused(templates, invalid), invalid, "\"#FF0000", "$.templates.red['#FF00F']", "#FF00F");
+        final String wide = "#FF00F" + (char) 0xFF11;
+        final String notAscii = "{\"templates\": {\"red\": {\"" + wide + "\": \"#FF0000\"}}}";
+        assertLocated(refused(templates, notAscii), notAscii, "\"#FF0000", "$.templates.red['" + wide + "']", wide);
         final String twice = "{\"templates\": {\"red\": {\"#FF00FF\": \"#FF0000\", \"#ffff00ff\": \"#00FF00\"}}}";
         final DefinitionException error = refused(templates, twice);
         assertLocated(error, twice, "\"#00FF00", "$.templates.red['#ffff00ff']", "#ffff00ff");

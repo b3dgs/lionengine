@@ -164,10 +164,4 @@ final class PausableLevel implements Scene
     {
         note("level exit");
     }
-
-    @Override
-    public void dispose()
-    {
-        note("level dispose");
-    }
 }

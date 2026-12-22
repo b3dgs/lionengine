@@ -186,12 +186,12 @@ final class ParticleSchema
     static final Parameter<Configuration> AREA_GROUP = SCHEMA.object("area", AREA)
                                                              .dottedNames()
                                                              .description("Emission area.")
-                                                             .defaultValue(null);
+                                                             .optional();
     /** The emission direction. */
     static final Parameter<Configuration> DIRECTION_GROUP = SCHEMA.object("direction", DIRECTION)
                                                                   .dottedNames()
                                                                   .description("Emission direction.")
-                                                                  .defaultValue(null);
+                                                                  .optional();
     /** The speed. */
     static final Parameter<List<Double>> SPEED = SCHEMA.real("speed")
                                                        .unit(Unit.METERS_PER_SECOND)
@@ -227,17 +227,17 @@ final class ParticleSchema
     static final Parameter<Configuration> SIZE_GROUP = SCHEMA.object("size", SIZE)
                                                              .dottedNames()
                                                              .description("Size at birth and at death.")
-                                                             .defaultValue(null);
+                                                             .optional();
     /** The color. */
     static final Parameter<Configuration> COLOR_GROUP = SCHEMA.object("color", COLOR)
                                                               .dottedNames()
                                                               .description("Color at birth and at death.")
-                                                              .defaultValue(null);
+                                                              .optional();
     /** The opacity. */
     static final Parameter<Configuration> OPACITY_GROUP = SCHEMA.object("opacity", OPACITY)
                                                                 .dottedNames()
                                                                 .description("Opacity at birth and at death.")
-                                                                .defaultValue(null);
+                                                                .optional();
     /** The easing. */
     static final Parameter<String> EASING = SCHEMA.choice("easing", names(Easing.values()))
                                                   .description("Curve of the change from birth to death.")
@@ -246,12 +246,12 @@ final class ParticleSchema
     static final Parameter<Configuration> ROTATION_GROUP = SCHEMA.object("rotation", ROTATION)
                                                                  .dottedNames()
                                                                  .description("Rotation at birth and spin.")
-                                                                 .defaultValue(null);
+                                                                 .optional();
     /** The frames. */
     static final Parameter<Configuration> FRAMES_GROUP = SCHEMA.object("frames", FRAMES)
                                                                .dottedNames()
                                                                .description("Frames of the image sheet.")
-                                                               .defaultValue(null);
+                                                               .optional();
     /** The blend mode. */
     static final Parameter<String> BLEND = SCHEMA.choice("blend", names(BlendMode.values()))
                                                  .description("How a particle is blended with the picture.")

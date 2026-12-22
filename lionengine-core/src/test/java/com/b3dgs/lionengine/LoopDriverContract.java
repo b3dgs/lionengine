@@ -107,6 +107,25 @@ public abstract class LoopDriverContract
     }
 
     /**
+     * The lag may be dropped at any time, before the first iteration and while paused included: the driver runs on, in
+     * the same pause state (ADR-0458).
+     */
+    @Test
+    void testDropLagKeepsRunning()
+    {
+        final LoopDriver driver = createDriver();
+        driver.dropLag();
+        assertFalse(driver.isRunning());
+        driver.iterate();
+        assertTrue(driver.isRunning());
+
+        driver.pause();
+        driver.dropLag();
+        driver.iterate();
+        assertTrue(driver.isRunning());
+    }
+
+    /**
      * Time scales inside [0.1, 4.0] are accepted.
      *
      * @param scale The time scale.

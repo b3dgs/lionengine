@@ -271,15 +271,25 @@ public final class InventoryScene implements Scene
     @Override
     public void exit()
     {
-        pouchPanel.close();
-        backpackPanel.close();
-        hud.close();
-        sheets.release();
+        close(pouchPanel);
+        close(backpackPanel);
+        close(hud);
+        if (sheets != null)
+        {
+            sheets.release();
+        }
     }
 
-    @Override
-    public void dispose()
+    /**
+     * Closes a panel.
+     *
+     * @param panel The panel, {@code null} if it was not created.
+     */
+    private static void close(InventoryPanel panel)
     {
-        // The images were released on exit.
+        if (panel != null)
+        {
+            panel.close();
+        }
     }
 }

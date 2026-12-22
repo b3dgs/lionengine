@@ -18,12 +18,15 @@ package com.b3dgs.lionengine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -227,6 +230,48 @@ final class SchemaTest
     }
 
     /**
+     * Only a choice has values: every other type gives an empty list, never {@code null}, a nested object included.
+     */
+    @Test
+    void testChoicesOfEveryType()
+    {
+        final Schema schema = new Schema();
+        schema.integer("integer").description(DESCRIPTION).required();
+        schema.longInteger("long").description(DESCRIPTION).required();
+        schema.real("real").description(DESCRIPTION).required();
+        schema.bool("flag").description(DESCRIPTION).required();
+        schema.text("text").description(DESCRIPTION).required();
+        schema.choice("choice", "a", "b").description(DESCRIPTION).required();
+        schema.resourceKey("key").description(DESCRIPTION).required();
+        schema.registryId("id").description(DESCRIPTION).required();
+        schema.color("color").description(DESCRIPTION).required();
+        schema.object("object", new Schema()).description(DESCRIPTION).required();
+        schema.text("list").list().description(DESCRIPTION).required();
+        schema.registeredObject("map").map(Parameter.Type.REGISTRY_ID).description(DESCRIPTION).required();
+        schema.real("range").orRange().description(DESCRIPTION).required();
+        final Parameter<String> text = schema.text("union").form();
+        final Parameter<Double> number = schema.real("union").form();
+        schema.union("union", text, number).description(DESCRIPTION).required();
+        schema.value("value").description(DESCRIPTION).required();
+
+        final Set<Parameter.Type> types = EnumSet.noneOf(Parameter.Type.class);
+        for (int i = 0; i < schema.getCount(); i++)
+        {
+            final Parameter<?> parameter = schema.get(i);
+            types.add(parameter.getType());
+            if (parameter.getType() == Parameter.Type.CHOICE)
+            {
+                assertEquals(List.of("a", "b"), parameter.getChoices());
+            }
+            else
+            {
+                assertEquals(List.of(), parameter.getChoices(), parameter.getName());
+            }
+        }
+        assertEquals(EnumSet.allOf(Parameter.Type.class), types);
+    }
+
+    /**
      * A nested object needs its schema.
      */
     @Test
@@ -238,30 +283,60 @@ final class SchemaTest
     }
 
     /**
-     * A default suits its type: a number, a boolean and a color have one, an object none, a list of objects is empty.
+     * A default suits its type: an object has none, a list of objects is empty, a list has no {@code null} element.
      */
     @Test
     void testDefaultArguments()
     {
         final Schema schema = new Schema();
         final Schema point = new Schema();
-        final ParameterBuilder<Integer> integer = schema.integer("integer").description(DESCRIPTION);
-        final ParameterBuilder<Boolean> flag = schema.bool("flag").description(DESCRIPTION);
-        final ParameterBuilder<Integer> color = schema.color("color").description(DESCRIPTION);
         final ParameterBuilder<Configuration> object = schema.object("object", point).description(DESCRIPTION);
         final ParameterBuilder<List<Configuration>> objects = schema.object("objects", point).list();
         final ParameterBuilder<List<String>> texts = schema.text("texts").list().description(DESCRIPTION);
         final Configuration configuration = new Configuration(new JsonReader().read("{}", "a.json").asObject());
 
-        assertThrows(IllegalArgumentException.class, () -> integer.defaultValue(null));
-        assertThrows(IllegalArgumentException.class, () -> flag.defaultValue(null));
-        assertThrows(IllegalArgumentException.class, () -> color.defaultValue(null));
         assertThrows(IllegalArgumentException.class, () -> object.defaultValue(configuration));
         final List<Configuration> configurations = List.of(configuration);
         assertThrows(IllegalArgumentException.class, () -> objects.defaultValue(configurations));
         final List<String> withNull = Arrays.asList("a", null);
         assertThrows(IllegalArgumentException.class, () -> texts.defaultValue(withNull));
         assertEquals(List.of("a"), texts.defaultValue(List.of("a")).getDefault());
+    }
+
+    /**
+     * A {@code null} default is refused for every type, naming the declaration that says it (ADR-0458); the parameter
+     * may still be declared, optional without default.
+     */
+    @Test
+    void testNullDefaultRefused()
+    {
+        final Schema schema = new Schema();
+        final Parameter<String> text = schema.text("union").form();
+        final Parameter<Double> number = schema.real("union").form();
+        final List<ParameterBuilder<?>> builders = List.of(schema.integer("integer"),
+                                                           schema.longInteger("long"),
+                                                           schema.real("real"),
+                                                           schema.bool("flag"),
+                                                           schema.text("text"),
+                                                           schema.choice("choice", "a"),
+                                                           schema.resourceKey("key"),
+                                                           schema.registryId("id"),
+                                                           schema.color("color"),
+                                                           schema.object("object", new Schema()),
+                                                           schema.text("list").list(),
+                                                           schema.text("map").map(Parameter.Type.TEXT),
+                                                           schema.real("range").orRange(),
+                                                           schema.union("union", text, number),
+                                                           schema.value("value"));
+        for (final ParameterBuilder<?> builder : builders)
+        {
+            builder.description(DESCRIPTION);
+            final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                                                                () -> builder.defaultValue(null));
+            assertEquals("Invalid default of " + builder.name + ": null, use optional()", error.getMessage());
+            assertNull(builder.optional().getDefault());
+        }
+        assertEquals(Parameter.Type.values().length, schema.getCount());
     }
 
     /**

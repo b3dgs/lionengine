@@ -212,7 +212,7 @@ public final class JsonReader
      *
      * @return The number of objects and arrays allowed inside one another.
      */
-    public int getMaxDepth()
+    int getMaxDepth()
     {
         return maxDepth;
     }
@@ -222,7 +222,7 @@ public final class JsonReader
      *
      * @return The limit, in characters.
      */
-    public int getMaxStringLength()
+    int getMaxStringLength()
     {
         return maxStringLength;
     }

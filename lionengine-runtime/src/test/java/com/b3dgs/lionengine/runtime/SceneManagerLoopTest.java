@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.runtime;
 
-import static com.b3dgs.lionengine.runtime.RecordingScene.DISPOSE;
 import static com.b3dgs.lionengine.runtime.RecordingScene.ENTER;
 import static com.b3dgs.lionengine.runtime.RecordingScene.EXIT;
 import static com.b3dgs.lionengine.runtime.RecordingScene.RENDER;
@@ -88,7 +87,6 @@ final class SceneManagerLoopTest
         GameLoopTest.frame(loop, clock, GameLoopTest.STEP);
 
         assertEquals(List.of(first.entry(EXIT),
-                             first.entry(DISPOSE),
                              second.entry(ENTER),
                              second.entry(UPDATE),
                              second.entry(RENDER)),
@@ -113,7 +111,6 @@ final class SceneManagerLoopTest
 
         assertEquals(List.of(first.entry(RENDER),
                              first.entry(EXIT),
-                             first.entry(DISPOSE),
                              second.entry(ENTER),
                              second.entry(RENDER)),
                      calls);
@@ -121,7 +118,7 @@ final class SceneManagerLoopTest
     }
 
     /**
-     * An exception of a scene fails the loop; clearing the manager afterwards exits and disposes the scene.
+     * An exception of a scene fails the loop; clearing the manager afterwards exits the scene.
      */
     @Test
     void testSceneFailureFailsLoop()
@@ -134,7 +131,7 @@ final class SceneManagerLoopTest
 
         manager.clear();
 
-        assertEquals(List.of(first.entry(UPDATE), first.entry(EXIT), first.entry(DISPOSE)), calls);
+        assertEquals(List.of(first.entry(UPDATE), first.entry(EXIT)), calls);
     }
 
     /**
@@ -150,7 +147,7 @@ final class SceneManagerLoopTest
         manager.clear();
 
         assertEquals(LoopState.STOPPED, loop.getState());
-        assertEquals(List.of(first.entry(UPDATE), first.entry(RENDER), first.entry(EXIT), first.entry(DISPOSE)),
+        assertEquals(List.of(first.entry(UPDATE), first.entry(RENDER), first.entry(EXIT)),
                      calls);
     }
 
@@ -201,8 +198,8 @@ final class SceneManagerLoopTest
     }
 
     /**
-     * Scene counting its calls without allocating. Entered again after a dispose, which the allocation test allows
-     * itself to avoid creating scenes while it measures.
+     * Scene counting its calls without allocating, entered again after its exit so that no scene is created while the
+     * allocation test measures.
      */
     private static final class CountingScene implements Scene
     {
@@ -239,12 +236,6 @@ final class SceneManagerLoopTest
 
         @Override
         public void exit()
-        {
-            others++;
-        }
-
-        @Override
-        public void dispose()
         {
             others++;
         }
